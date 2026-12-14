@@ -2,6 +2,7 @@ import { workspacePaths } from '../../../app/portal-paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { completeAuthenticator, IdentityError, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
 import { authCopy, authError, type AuthLocale } from '../auth-copy';
+import { readRecoveryMode } from '../password-recovery';
 
 type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
 type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed';
@@ -197,6 +198,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
                   </div>
                 </div>
                 <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>{busy ? copy.signingIn : copy.signIn}</button>
+                {readRecoveryMode() && <a className="portal-secondary" href={workspacePaths.forgotPassword + `?lang=${locale}`}>{copy.forgotPassword}</a>}
               </form>
             )}
             {session.status === 'authenticator' && (

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Jobs\Auth\DeliverPasswordRecovery;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -9,36 +10,106 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RequireRecoveryContext
 {
-    public static function enabled(): bool
+    public static function preview(): bool
     {
         return config('recovery.enabled') === true
             && config('recovery.delivery') === 'local_log'
             && app()->environment('local', 'testing');
     }
 
-    public function handle(Request $request, Closure $next): Response
+    public static function configured(): bool
+    {
+        return config('recovery.enabled') === true
+            && config('recovery.delivery') === 'configured_mail'
+            && config('app.debug') === false
+            && config('session.secure') === true
+            && self::canonicalHttpsOrigin()
+            && self::deliveryMailer() !== null
+            && self::deliveryQueue() !== null;
+    }
+
+    public static function enabled(): bool
+    {
+        return self::preview() || self::configured();
+    }
+
+    public static function availableFor(Request $request): bool
     {
         $origin = config('app.url');
+        if (! self::enabled() || config('app.debug') !== false || $request->getSchemeAndHttpHost() !== $origin) {
+            return false;
+        }
 
-        abort_unless(self::enabled()
-            && config('app.debug') === false
-            && is_string($origin)
-            && preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?\z~D', $origin) === 1
-            && $request->getSchemeAndHttpHost() === $origin
-            && in_array($request->ip(), ['127.0.0.1', '::1'], true), 404);
+        if (! self::preview()) {
+            return $request->isSecure();
+        }
+
+        if (preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?\z~D', $origin) !== 1
+            || ! in_array($request->ip(), ['127.0.0.1', '::1'], true)) {
+            return false;
+        }
 
         $connection = (new User)->getConnection();
         $database = $connection->getDatabaseName();
 
-        abort_unless(match ($connection->getDriverName()) {
+        return match ($connection->getDriverName()) {
             'sqlite' => str_ends_with($database, '.recovery-preview.sqlite')
                 || ($database === ':memory:' && app()->runningUnitTests()),
             'mysql' => str_ends_with($database, '_recovery_preview'),
             default => false,
-        }, 404);
+        };
+    }
+
+    public static function deliveryMailer(): ?string
+    {
+        $name = config('recovery.mailer');
+        if (! is_string($name) || preg_match('/\A[a-zA-Z0-9_-]+\z/', $name) !== 1) {
+            return null;
+        }
+
+        return in_array(config('mail.mailers.'.$name.'.transport'), ['smtp', 'ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
+            ? $name
+            : null;
+    }
+
+    public static function deliveryQueue(): ?string
+    {
+        $name = config('recovery.queue_connection');
+        if (! is_string($name) || preg_match('/\A[a-zA-Z0-9_-]+\z/', $name) !== 1) {
+            return null;
+        }
+
+        $connection = config('queue.connections.'.$name);
+
+        return is_array($connection) && ($connection['driver'] ?? null) === 'database'
+            && (int) ($connection['retry_after'] ?? 0) > DeliverPasswordRecovery::TIMEOUT
+            ? $name
+            : null;
+    }
+
+    private static function canonicalHttpsOrigin(): bool
+    {
+        $origin = config('app.url');
+        if (! is_string($origin) || filter_var($origin, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+
+        $host = parse_url($origin, PHP_URL_HOST);
+        $port = parse_url($origin, PHP_URL_PORT);
+
+        return is_string($host) && str_contains($host, '.')
+            && filter_var($host, FILTER_VALIDATE_IP) === false
+            && filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
+            && ($port === null || ($port > 0 && $port !== 443))
+            && $origin === 'https://'.strtolower($host).($port === null ? '' : ':'.$port);
+    }
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        abort_unless(self::availableFor($request), 404);
 
         if ($request->isMethod('POST')) {
-            abort_unless($request->header('Origin') === $origin, 403);
+            abort_unless($request->header('Origin') === config('app.url'), 403);
             abort_if($request->user() !== null, 409, __('auth.session_active'));
             abort_unless($request->isJson(), 422);
         }

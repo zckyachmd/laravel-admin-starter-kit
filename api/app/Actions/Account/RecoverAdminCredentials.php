@@ -2,6 +2,7 @@
 
 namespace App\Actions\Account;
 
+use App\Http\Middleware\RequireRecoveryContext;
 use App\Models\User;
 use Closure;
 use Illuminate\Auth\Passwords\DatabaseTokenRepository;
@@ -53,7 +54,7 @@ class RecoverAdminCredentials
 
     private function forAccount(#[SensitiveParameter] string $email, Closure $operation): ?string
     {
-        if (! app()->environment('local', 'testing')) {
+        if (! app()->environment('local', 'testing') && ! RequireRecoveryContext::configured()) {
             throw new LogicException('Credential recovery is unavailable.');
         }
 

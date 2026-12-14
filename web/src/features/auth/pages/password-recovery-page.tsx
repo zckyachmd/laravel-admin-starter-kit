@@ -5,7 +5,7 @@ import { requestPasswordReset, submitReset } from '../api/password-recovery-api'
 import { RequestPasswordResetForm, ResetPasswordForm } from '../components/password-recovery-forms';
 import { parseRecoveryFragment } from '../password-recovery';
 
-export function LocalRecoveryPage({ mode }: { mode: 'request' | 'reset' }) {
+export function PasswordRecoveryPage({ mode }: { mode: 'request' | 'reset' }) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const language = search.get('lang');

@@ -1,3 +1,11 @@
+export type RecoveryMode = 'email' | 'preview';
+
+export function readRecoveryMode(): RecoveryMode | undefined {
+  const mode = typeof document === 'undefined' ? undefined
+    : document.querySelector<HTMLMetaElement>('meta[name="account-password-recovery"]')?.content;
+  return mode === 'email' || mode === 'preview' ? mode : undefined;
+}
+
 export type RecoveryLink = { email: string; token: string };
 export type ResetPasswordInput = RecoveryLink & { password: string; password_confirmation: string };
 

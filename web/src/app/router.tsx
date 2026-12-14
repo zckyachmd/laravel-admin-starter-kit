@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams } from 'react-router';
-import { AuthPage, LocalRecoveryPage } from '../features/auth';
+import { AuthPage, PasswordRecoveryPage } from '../features/auth';
 import { InvitationPage, consumeInvitationLocation } from '../features/invitations';
 import { workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
@@ -37,8 +37,8 @@ export const router = createBrowserRouter([
   { path: '/', element: <Navigate to={workspacePaths.login} replace /> },
   { path: workspacePaths.invitation, element: <InvitationEntry /> },
   { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
-  { path: workspacePaths.forgotPassword, element: <LocalRecoveryPage key="request" mode="request" /> },
-  { path: workspacePaths.resetPassword, element: <LocalRecoveryPage key="reset" mode="reset" /> },
+  { path: workspacePaths.forgotPassword, element: <PasswordRecoveryPage key="request" mode="request" /> },
+  { path: workspacePaths.resetPassword, element: <PasswordRecoveryPage key="reset" mode="reset" /> },
   {
     element: <SessionEntry key="workspace" showWorkspace />,
     children: [

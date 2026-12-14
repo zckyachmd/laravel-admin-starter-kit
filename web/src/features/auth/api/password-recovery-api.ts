@@ -19,7 +19,7 @@ function responseStatus(error: unknown) {
     return error.status;
   }
 
-  throw new Error('Local recovery request failed.');
+  throw new Error('Password recovery request failed.');
 }
 
 export const requestPasswordReset: RequestPasswordReset = async (body) => {
@@ -28,7 +28,7 @@ export const requestPasswordReset: RequestPasswordReset = async (body) => {
     switch (response.status) {
       case 202: return { status: 202 };
       case 404: case 409: case 419: case 422: case 429: return { status: response.status };
-      default: throw new Error('Local recovery request failed.');
+      default: throw new Error('Password recovery request failed.');
     }
   } catch (error) {
     return { status: responseStatus(error) };
@@ -45,7 +45,7 @@ export const submitReset: ResetPassword = async (body) => {
           Array.isArray(failure.errors?.password_confirmation) };
       }
       case 204: case 404: case 409: case 419: case 429: return { status: response.status };
-      default: throw new Error('Local recovery request failed.');
+      default: throw new Error('Password recovery request failed.');
     }
   } catch (error) {
     return { status: responseStatus(error) };

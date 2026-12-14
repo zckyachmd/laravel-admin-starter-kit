@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { AuthLocale } from '../auth-copy';
 import { recoveryCopy } from '../password-recovery-copy';
-import { recoveryError, type RecoveryLink, type RequestPasswordReset, type ResetPassword } from '../password-recovery';
+import { readRecoveryMode, recoveryError, type RecoveryLink, type RequestPasswordReset, type ResetPassword } from '../password-recovery';
 
 type Navigation = { locale?: AuthLocale; onBack: () => void };
 
@@ -41,7 +41,7 @@ function RecoveryForm({ locale = 'en', onBack, mode, submit }: Navigation & {
   const showForm = submit !== null && !complete;
   const errorMessage = submit === null ? copy.invalidLink : error && copy[error];
   const statusMessage = busy ? copy[isReset ? 'saving' : 'sending']
-    : complete ? copy[isReset ? 'resetDone' : 'requested'] : '';
+    : complete ? copy[isReset ? 'resetDone' : readRecoveryMode() === 'preview' ? 'requestedPreview' : 'requested'] : '';
 
   useEffect(() => {
     if (complete) backButton.current?.focus();

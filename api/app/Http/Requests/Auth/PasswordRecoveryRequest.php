@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Middleware\RequireRecoveryContext;
 use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
@@ -20,7 +21,10 @@ class PasswordRecoveryRequest extends FormRequest
 
     public function rules(): array
     {
-        $rules = ['email' => ['bail', 'required', 'string', 'max:254', 'email:rfc', 'ends_with:@example.test']];
+        $rules = ['email' => ['bail', 'required', 'string', 'max:254', 'email:rfc']];
+        if (RequireRecoveryContext::preview()) {
+            $rules['email'][] = 'ends_with:@example.test';
+        }
 
         if ($this->routeIs('api.v1.auth.recovery.reset')) {
             $rules += [

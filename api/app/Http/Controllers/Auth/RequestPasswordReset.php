@@ -2,37 +2,38 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Account\RecoverAdminCredentials;
-use App\Actions\Account\SendRecoveryMessage;
+use App\Actions\Account\SendAccountRecoveryLink;
+use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Requests\Auth\PasswordRecoveryRequest;
+use App\Jobs\Auth\DeliverPasswordRecovery;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class RequestPasswordReset
 {
-    public function __invoke(
-        PasswordRecoveryRequest $request,
-        RecoverAdminCredentials $credentials,
-        SendRecoveryMessage $notify,
-    ): JsonResponse {
+    public function __invoke(PasswordRecoveryRequest $request, SendAccountRecoveryLink $send): JsonResponse
+    {
         $email = $request->validated('email');
-        $token = $credentials->issue($email);
+        $preview = RequireRecoveryContext::preview();
+        $connection = RequireRecoveryContext::deliveryQueue();
+        abort_if(! $preview && $connection === null, 404);
 
-        if ($token !== null) {
-            $link = config('app.url').route('portal.recovery.reset', absolute: false).'#'.http_build_query([
-                'email' => $email,
-                'token' => $token,
-            ], encoding_type: PHP_QUERY_RFC3986);
-
-            try {
-                $notify($email, $link);
-            } catch (Throwable) {
-                // Keep the guest result generic; admin diagnostics must not include recipients, links, or token values.
-                Log::warning('Local account recovery preview delivery failed.');
+        try {
+            if ($preview) {
+                $send->handle($email);
+            } else {
+                // The guest request never looks up an account, issues a token, or contacts the mail transport.
+                Bus::dispatch((new DeliverPasswordRecovery($email, now()->addMinutes(5)->timestamp))
+                    ->onConnection($connection)->onQueue(DeliverPasswordRecovery::QUEUE));
             }
+        } catch (Throwable) {
+            Log::warning($preview ? 'Account recovery preview delivery failed.' : 'Account recovery queue dispatch failed.');
         }
 
-        return response()->json(['message' => 'If eligible, check the private password reset preview inbox.'], 202);
+        return response()->json([
+            'message' => $preview ? __('recovery.preview_accepted') : __('recovery.request_accepted'),
+        ], 202);
     }
 }

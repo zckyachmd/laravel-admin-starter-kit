@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\Account\SendConfiguredRecoveryMessage;
 use App\Actions\Account\SendRecoveryLogMessage;
 use App\Actions\Account\SendRecoveryMessage;
 use App\Actions\Auth\SendConfiguredMemberInvitation;
@@ -9,6 +10,7 @@ use App\Actions\Auth\SendLocalMemberInvitation;
 use App\Actions\Auth\SendMemberInvitation;
 use App\Auth\EnabledUserProvider;
 use App\Http\Middleware\RequireInvitationContext;
+use App\Http\Middleware\RequireRecoveryContext;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
@@ -31,7 +33,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SendMemberInvitation::class, fn (Application $app): SendMemberInvitation => RequireInvitationContext::preview()
             ? $app->make(SendLocalMemberInvitation::class)
             : $app->make(SendConfiguredMemberInvitation::class));
-        $this->app->bind(SendRecoveryMessage::class, SendRecoveryLogMessage::class);
+        $this->app->bind(SendRecoveryMessage::class, fn (Application $app): SendRecoveryMessage => RequireRecoveryContext::preview()
+            ? $app->make(SendRecoveryLogMessage::class)
+            : $app->make(SendConfiguredRecoveryMessage::class));
     }
 
     /**

@@ -81,13 +81,13 @@ Rollback and retry now use one portable, benign interruption after token deletio
 
 ## Loopback-only password recovery QA mode
 
-The isolated browser candidate adds `/{portal-prefix}/forgot-password` and `/{portal-prefix}/reset-password` plus two first-party JSON endpoints. These routes are absent by default. The runtime guard also checks the flag and environment, so a stale route cache cannot activate the preview in production. There is no public Forgot Password link. The existing PasswordBroker and credential guards remain in force. The endpoint accepts only addresses ending in `@example.test`, requires exact origin and Laravel's CSRF token, rejects active sessions, throttles by IP and normalized email, and disallows caching and referrers. The one-time link keeps its parameters in the fragment, which the React page removes after reading.
+The isolated browser candidate adds `/{portal-prefix}/forgot-password` and `/{portal-prefix}/reset-password` plus two first-party JSON endpoints. These routes are absent by default. The runtime guard also checks the flag and environment, so a stale route cache cannot activate the preview in production. The portal sign-in displays a recovery link only when the current origin and feature configuration allow it. The existing PasswordBroker and credential guards remain in force. The endpoint accepts only addresses ending in `@example.test`, requires exact origin and Laravel's CSRF token, rejects active sessions, throttles by IP and normalized email, and disallows caching and referrers. The one-time link keeps its parameters in the fragment, which the React page removes after reading.
 
 ### Run on the active Mac
 
 1. Use a disposable checkout and run `sh scripts/build-local.sh` from the repository root.
 2. From `api/` use a fresh disposable SQLite file whose name ends with `.recovery-preview.sqlite`. The MySQL guard alternatively requires a disposable schema ending in `_recovery_preview` and transactional InnoDB tables. Set `APP_ENV=local`, `APP_DEBUG=false`, `ACCOUNT_PASSWORD_RECOVERY_ENABLED=true`, `ACCOUNT_PASSWORD_RECOVERY_DELIVERY=local_log`, `APP_URL=http://127.0.0.1:18991` and `SESSION_DRIVER=database`. Use an independent local app key and set the DB connection and database explicitly. Do not use the shared preview database or mount any real user data.
-3. Run the standard `php artisan app:install` with only a fictional administrator at `admin@example.test`. Bind the server with `php artisan serve --host=127.0.0.1 --port=18991`; do not forward it or use a proxy. Visit `http://127.0.0.1:18991/portal/forgot-password` with the default prefix from a guest Chrome profile.
+3. Run the standard `php artisan app:install` with only a fictional administrator at `admin@example.test`. Bind the server with `php artisan serve --host=127.0.0.1 --port=18991`; do not forward it or use a proxy. Visit `http://127.0.0.1:18991/portal/login` in a guest Chrome profile and choose **Forgot password?** (replace `portal` with the configured prefix).
 4. In the same isolated checkout, open `api/storage/logs/recovery-preview-mail.log` privately to use the local link. The log uses file mode `0600` and is separate from the application log; no mail goes to SMTP or to any external provider. Do not print or paste the link/token into terminals, reports, screenshots, or chat. Do not capture the address bar on initial reset-page navigation.
 5. Check that the browser removes the fragment, that reset completes, and that the new password can sign in while an independently started previous admin session no longer works. Remove the temporary database, mail log, browser test profile and loopback server after review. Preview must not run from an ordinary or shared checkout.
 
@@ -107,7 +107,23 @@ The portal recovery pages and sign-in return link use the server-configured port
 
 ## Explicit recovery configuration
 
-`ACCOUNT_PASSWORD_RECOVERY_ENABLED` defaults to false and `ACCOUNT_PASSWORD_RECOVERY_DELIVERY` defaults to `none`. The only available delivery adapter is Laravel's local log transport, selected explicitly with `local_log`. The application rejects all other delivery modes, and the existing local/testing, exact loopback origin, synthetic recipient and disposable database checks still apply. Enabling an approved mailer later would require a separately reviewed environment/recipient policy and adapter; changing the default app mailer does not affect recovery. There is no SMTP or external delivery in this candidate.
+`ACCOUNT_PASSWORD_RECOVERY_ENABLED` defaults to false and `ACCOUNT_PASSWORD_RECOVERY_DELIVERY` defaults to `none`. Select exactly one delivery mode:
+
+- `local_log`: synthetic `@example.test` recipients only, exact loopback origin and disposable database, in local/testing. The application does not call any network transport.
+- `configured_mail`: requires an exact canonical HTTPS `APP_URL`, a DNS hostname (no path, query or fragment), `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and an explicit trusted Laravel mailer name in `ACCOUNT_PASSWORD_RECOVERY_MAILER`. A configured SMTP, SES, Postmark, Mailgun or Resend transport may be selected; default, log, array, sendmail, fallback or round-robin transports cannot act as implicit delivery. Do not enable it until the environment owner has approved the specific transport and sender. Require HTTPS to be observed at the app via its existing trusted-proxy configuration; do not weaken origin checks to fix a deployment mismatch.
+
+Configured recovery also requires a named asynchronous database queue connection (defaults to `database`; set `ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION` to another reviewed database connection if needed). The synchronous, deferred, null and failover drivers do not qualify. Start and monitor a worker for the dedicated `password-recovery` queue before owner-approved enablement:
+
+```sh
+cd api
+php artisan queue:work database --queue=password-recovery --tries=1 --timeout=30
+```
+
+Use the configured queue connection name in that command. The connection's retry-after must exceed 30 seconds. Keep the worker's configuration and encryption key consistent with the web process and restart it after deployment/config changes. Do not manually replay failed, stale invitations to reset credentials: the guest can start a fresh request.
+
+Every syntactically valid configured-mode request queues the same Laravel-encrypted job before any account lookup. The job holds the encrypted recipient and a five-minute deadline; it does not contain a token or link. The worker drops expired jobs, rechecks the active configuration and account, and only then generates and sends the token. It makes one attempt; errors are reported without addresses or links. The HTTP response is generic even if enqueueing fails, so operator queue health monitoring is required. Preview log delivery stays synchronous because it has no network transport.
+
+Changing the default app mailer does not affect recovery. Both modes require normal browser CSRF, original storage guards, and active administrator eligibility. The guest returns to normal sign-in after resetting and an enrolled TOTP factor is still required. Request responses are generic even when the account is ineligible or the transport fails; delivery failures log a fixed message without the account, link or token. No real mail or external delivery was sent during QA.
 
 The current candidate also checks that password recovery leaves an already confirmed TOTP enrollment untouched. The focused Laravel lifecycle compares the encrypted authenticator secret, encrypted recovery-code set and confirmation timestamp, verifies that the replacement password starts the normal TOTP challenge rather than signing in immediately, then completes the native challenge with a fresh synthetic authenticator code. This is ordinary lifecycle coverage; it does not enable any recovery routes outside the opted-in loopback preview.
 
@@ -124,3 +140,7 @@ After the React feature-folder refactor, recovery logic is under the authenticat
 ### Final merged preview gate
 
 The integrated default-off preview at `642af42` passed 167 PHP tests (2,004 assertions; one MySQL-only case skipped on SQLite), 163 web tests, TypeScript, ESLint, Pint, PHPStan and the production client build. Docker MySQL 8.4.13 passed 17 focused recovery tests (116 assertions). Its container and data were removed. Existing enrolled TOTP remains required after reset. The previous native-browser `/console` proof remains scoped to its tested fixture. This merge does not enable the feature or permit external email.
+
+### Configured-delivery entry-point verification
+
+A disposable synthetic HTTPS kernel test opened the prefixed portal sign-in, checked that recovery was advertised only at the canonical secure origin, requested a reset through the actual guest endpoint with its real secure cookie and XSRF header, verified both eligible and unknown requests enqueued encrypted copies of the same job without an inline email or token, captured exactly one message after running the queue through a named in-memory Laravel transport, redeemed the unprinted emailed link, and signed in with the replacement password. The same 202 response was returned for an unknown fixture address. HTTP, a wrong host, lack of secure cookies and unsafe/unconfigured mailer choices fail closed. This test sends no email externally. It is not a verification of an actual provider, TLS termination/trusted proxies, email deliverability or configured delivery in a live browser.
