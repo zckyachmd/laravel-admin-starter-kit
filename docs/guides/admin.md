@@ -46,6 +46,12 @@
 
 **Access / Akses**: Activating a Member lets that account authenticate, but it does not grant access to the admin workspace. Mengaktifkan Anggota mengizinkan akun untuk masuk, tetapi tidak memberikan akses ke ruang kerja admin.
 
+### CSV import / Impor CSV (draft)
+
+**EN** — Use **Preview user CSV** to validate a `name,email` file and confirm creation of inactive Members. Registered emails are skipped. See the [CSV import guide](../features/user-csv-import-preview.md).
+
+**ID** — Gunakan **Pratinjau CSV pengguna** untuk memvalidasi berkas `name,email` dan mengonfirmasi pembuatan Anggota nonaktif. Email yang sudah terdaftar dilewati. Lihat [panduan impor CSV](../features/user-csv-import-preview.md#bahasa-indonesia).
+
 ## Sign out / Keluar
 
 **EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again. Public registration, password recovery, multi-factor authentication, role management, and operations are not included in this checkpoint.

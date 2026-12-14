@@ -8,4 +8,7 @@ return [
     'preview_invalid_encoding' => 'Simpan CSV sebagai UTF-8 lalu coba lagi.',
     'preview_invalid_header' => 'Baris pertama harus name,email. Format ekspor direktori berbeda.',
     'preview_too_many_rows' => 'CSV boleh berisi maksimal 1.000 baris data.',
+    'import_too_many_candidates' => 'Gunakan maksimal :limit kandidat valid per impor.',
+    'import_unavailable' => 'Impor tidak dapat diselesaikan. Coba lagi.',
+    'import_confirmation' => 'Konfirmasikan bahwa impor hanya membuat Anggota baru yang nonaktif.',
 ];

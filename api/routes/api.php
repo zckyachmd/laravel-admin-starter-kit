@@ -6,7 +6,9 @@ use App\Http\Controllers\Account\ReadAccountPreferences;
 use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
+use App\Http\Controllers\Admin\Users\ApplyAdminUserImport;
 use App\Http\Controllers\Admin\Users\ExportAdminUsers;
+use App\Http\Controllers\Admin\Users\ListAdminUserImportHistory;
 use App\Http\Controllers\Admin\Users\ListAdminUsers;
 use App\Http\Controllers\Admin\Users\ListAdminUserStatusHistory;
 use App\Http\Controllers\Admin\Users\PreviewAdminUserImport;
@@ -35,6 +37,14 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/admin/users/import/preview', PreviewAdminUserImport::class)
             ->middleware(['auth:web', 'can:access-admin', RequireBrowserCsrfToken::class])
             ->name('admin.users.import.preview');
+
+        Route::post('/admin/users/import/apply', ApplyAdminUserImport::class)
+            ->middleware(['auth:web', 'can:access-admin', RequireBrowserCsrfToken::class, 'throttle:5,1,admin-user-import:'])
+            ->name('admin.users.import.apply');
+
+        Route::get('/admin/users/import/history', ListAdminUserImportHistory::class)
+            ->middleware(['auth:web', 'can:access-admin'])
+            ->name('admin.users.import.history');
 
         Route::get('/admin/users/status-history', ListAdminUserStatusHistory::class)
             ->middleware(['auth:web', 'can:access-admin'])

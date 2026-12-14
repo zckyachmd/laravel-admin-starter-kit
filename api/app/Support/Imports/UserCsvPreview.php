@@ -11,7 +11,7 @@ final class UserCsvPreview
     private const MAX_LINE_BYTES = 4096;
 
     /**
-     * Preview only: validate a bounded, in-memory CSV without account lookups or writes.
+     * Validate a bounded, in-memory CSV without account lookups or writes.
      *
      * @return array{file_error: ?string, rows: list<array{line: int, data: ?array{name: string, email: string}, errors: list<string>}>}
      */

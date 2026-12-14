@@ -259,6 +259,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/import/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create inactive Members from a confirmed user CSV
+         * @description Requires an enabled administrator and the same-origin browser CSRF header. Revalidates the uploaded UTF-8 name,email CSV (256 KiB, 1,000 data lines, 25 valid candidates). Registered emails are skipped case-insensitively. All rows sharing a normalized email within the file are rejected. Accounts receive individual random credentials without delivery. Each accepted batch records its actor, timestamp and aggregate counts.
+         */
+        post: operations["applyAdminUserImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/import/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the 25 most recent user import batches
+         * @description Requires an enabled administrator. Returns the recorded actor ID, UTC timestamp, and aggregate counts, newest batch first.
+         */
+        get: operations["listAdminUserImportHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/status-history": {
         parameters: {
             query?: never;
@@ -1053,6 +1093,144 @@ export interface operations {
                         };
                     };
                 };
+            };
+        };
+    };
+    applyAdminUserImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    /** @enum {string} */
+                    confirmation: "create-only";
+                };
+            };
+        };
+        responses: {
+            /** @description Apply outcomes and counts with Cache-Control private, no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        batch_id: number;
+                        counts: {
+                            created: number;
+                            skipped: number;
+                            rejected: number;
+                        };
+                        data: {
+                            line: number;
+                            /** @enum {string} */
+                            status: "created" | "skipped" | "rejected";
+                            reasons: ("registered_email" | "invalid_row" | "invalid_name" | "invalid_email" | "duplicate_email")[];
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin access denied or request from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CSRF token missing or invalid */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Confirmation or file-level validation failure */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        errors: {
+                            file?: string[];
+                            confirmation?: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Import rate exceeded (five attempts per minute) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Import service unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminUserImportHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Batch summaries with Cache-Control private, no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            actor_id: number;
+                            /** @description UTC database timestamp */
+                            created_at: string;
+                            created: number;
+                            skipped: number;
+                            rejected: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

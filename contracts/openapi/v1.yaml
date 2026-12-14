@@ -540,6 +540,130 @@ paths:
                         type: array
                         items:
                           type: string
+  /api/v1/admin/users/import/apply:
+    post:
+      operationId: applyAdminUserImport
+      summary: Create inactive Members from a confirmed user CSV
+      description: Requires an enabled administrator and the same-origin browser CSRF header. Revalidates the uploaded UTF-8 name,email CSV (256 KiB, 1,000 data lines, 25 valid candidates). Registered emails are skipped case-insensitively. All rows sharing a normalized email within the file are rejected. Accounts receive individual random credentials without delivery. Each accepted batch records its actor, timestamp and aggregate counts.
+      parameters:
+        - name: X-XSRF-TOKEN
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, confirmation]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                confirmation:
+                  type: string
+                  enum: [create-only]
+      responses:
+        '200':
+          description: Apply outcomes and counts with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [batch_id, counts, data]
+                additionalProperties: false
+                properties:
+                  batch_id:
+                    type: integer
+                    minimum: 1
+                  counts:
+                    type: object
+                    required: [created, skipped, rejected]
+                    additionalProperties: false
+                    properties:
+                      created: { type: integer, minimum: 0 }
+                      skipped: { type: integer, minimum: 0 }
+                      rejected: { type: integer, minimum: 0 }
+                  data:
+                    type: array
+                    maxItems: 1000
+                    items:
+                      type: object
+                      required: [line, status, reasons]
+                      additionalProperties: false
+                      properties:
+                        line: { type: integer, minimum: 2, maximum: 1001 }
+                        status:
+                          type: string
+                          enum: [created, skipped, rejected]
+                        reasons:
+                          type: array
+                          items:
+                            type: string
+                            enum: [registered_email, invalid_row, invalid_name, invalid_email, duplicate_email]
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '419':
+          description: CSRF token missing or invalid
+        '422':
+          description: Confirmation or file-level validation failure
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, errors]
+                properties:
+                  message: { type: string }
+                  errors:
+                    type: object
+                    properties:
+                      file:
+                        type: array
+                        items: { type: string }
+                      confirmation:
+                        type: array
+                        items: { type: string }
+        '429':
+          description: Import rate exceeded (five attempts per minute)
+        '503':
+          description: Import service unavailable
+  /api/v1/admin/users/import/history:
+    get:
+      operationId: listAdminUserImportHistory
+      summary: List the 25 most recent user import batches
+      description: Requires an enabled administrator. Returns the recorded actor ID, UTC timestamp, and aggregate counts, newest batch first.
+      responses:
+        '200':
+          description: Batch summaries with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 25
+                    items:
+                      type: object
+                      required: [id, actor_id, created_at, created, skipped, rejected]
+                      additionalProperties: false
+                      properties:
+                        id: { type: integer, minimum: 1 }
+                        actor_id: { type: integer, minimum: 1 }
+                        created_at: { type: string, description: UTC database timestamp }
+                        created: { type: integer, minimum: 0 }
+                        skipped: { type: integer, minimum: 0 }
+                        rejected: { type: integer, minimum: 0 }
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied
   /api/v1/admin/users/status-history:
     get:
       operationId: listAdminUserStatusHistory

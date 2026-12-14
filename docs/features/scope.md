@@ -16,6 +16,10 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 - The same-origin directory CSV endpoint is available to enabled administrators. It applies the directory filters, includes only name, role and status, and rejects exports above 1,000 matching accounts before sending a file. See the [admin guide](../guides/admin.md).
 
+## Directory CSV import draft
+
+- Enabled administrators can preview a CSV and confirm creation of inactive Members. Registered emails are skipped. Batch history records aggregate counts and the acting administrator. Account activation and credential delivery are out of scope. See the [EN/ID import guide](user-csv-import-preview.md).
+
 ## Verified checkpoint
 
 - The install, sign-in, account and directory baseline is running on the same origin. Verified features include browser sign-in/sign-out, profile display name, password change, own-session review/revocation, saved language/theme, and activate/deactivate for non-admin accounts. See [verification evidence](../operations/baseline-evidence.md).
