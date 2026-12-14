@@ -131,8 +131,34 @@ csrf_header() {
     php -r 'echo "X-XSRF-TOKEN: ".rawurldecode($argv[1]);' "$token"
 }
 
+preferences_request() {
+    preferences_status=$1
+    shift
+    account_request "$preferences_status" account/preferences -H 'Content-Type: application/json' "$@"
+    if ! php -r '
+        $response = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+        if ($argv[2] === "200") {
+            $data = $response["data"] ?? [];
+            ksort($data);
+            exit($response === ["data" => $data] &&
+                $data === ["locale" => $argv[3], "theme" => $argv[4]] ? 0 : 1);
+        }
+        $errors = $response["errors"] ?? [];
+        exit(is_string($response["message"] ?? null) && !isset($response["data"]) &&
+            ($argv[2] !== "422" || (!empty($errors["locale"][0]) && !empty($errors["theme"][0]))) ? 0 : 1);
+    ' "$scratch/response.json" "$preferences_status" "$expected_locale" "$expected_theme" 2>/dev/null; then
+        printf 'Preferences smoke received an unexpected HTTP %s response body.\n' "$preferences_status" >&2
+        exit 1
+    fi
+}
+
+expected_locale=en
+expected_theme=system
+saved_preferences='{"locale":"id","theme":"dark"}'
 account_request 204 auth/csrf
 csrf=$(csrf_header)
+preferences_request 401
+preferences_request 401 -X PUT -H "$csrf" --data "$saved_preferences"
 account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"email\":\"$smoke_email\",\"password\":\"$smoke_password\"}"
 csrf=$(csrf_header)
@@ -240,6 +266,24 @@ jar=$first_jar
 account_request 200 auth/session
 printf 'Session HTTP smoke passed for listing, selective revocation and continued access from the current session.\n'
 
+preferences_request 200
+csrf=$(csrf_header)
+preferences_request 419 -X PUT --data "$saved_preferences"
+preferences_request 419 -X PUT -H 'X-XSRF-TOKEN: invalid' --data "$saved_preferences"
+preferences_request 422 -X PUT -H "$csrf" --data '{}'
+preferences_request 422 -X PUT -H "$csrf" --data '{"locale":"fr","theme":"sepia"}'
+preferences_request 200
+
+expected_locale=id
+expected_theme=dark
+preferences_request 200 -X PUT -H "$csrf" --data "$saved_preferences"
+csrf=$(csrf_header)
+account_request 204 auth/logout -X POST -H "$csrf"
+csrf=$(csrf_header)
+account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+    --data "{\"email\":\"$smoke_email\",\"password\":\"$replacement_password\"}"
+preferences_request 200
+
 if ! status=$(get -b "$jar" -H 'Accept: text/html' -o "$scratch/directory.html" \
     -w '%{http_code}' "$base/admin/users" 2>/dev/null) ||
     [ "$status" != 200 ] || ! cmp -s "$scratch/directory.html" "$scratch/shell.html"; then
@@ -344,6 +388,9 @@ csrf=$(csrf_header)
 printf '{"email":"%s","password":"%s"}' "$disabled_email" "$member_password" |
     account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' --data-binary @-
 account_request 403 auth/session
+csrf=$(csrf_header)
+preferences_request 403
+preferences_request 403 -X PUT -H "$csrf" --data '{"locale":"en","theme":"light"}'
 cp "$member_jar" "$scratch/prior-member-cookies"
 
 jar=$first_jar
@@ -368,3 +415,5 @@ account_request 401 auth/session
 jar=$first_jar
 account_request 200 auth/session
 printf 'User status HTTP smoke passed for administrator protection, status filters, session revocation, disabled sign-in denial and continued admin access.\n'
+preferences_request 200
+printf 'Preferences HTTP smoke passed for defaults, save and read after sign-in, validation, CSRF, guest denial and non-admin denial.\n'

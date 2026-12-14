@@ -12,6 +12,12 @@
 
 **ID**: Di bagian **Akun** pada dasbor, ubah dan simpan nama tampilan. Email untuk masuk tidak berubah. Jika sesi berakhir, masuk lagi sebelum menyimpan perubahan.
 
+## Preferences / Preferensi
+
+**EN**: While signed in as an administrator, use **Preferences** to save the workspace language and theme for your own account. The defaults are English and **System**, which follows your device’s light or dark setting. An explicit `?lang=en` or `?lang=id` in the URL takes priority over the saved language for that page. Saving a workspace language leaves the visitor sign-in language unchanged.
+
+**ID**: Setelah masuk sebagai admin, gunakan **Preferensi** untuk menyimpan bahasa dan tema ruang kerja akun sendiri. Setelan awalnya adalah bahasa Inggris dan tema **Sistem**, yang mengikuti setelan terang atau gelap perangkat. Parameter `?lang=en` atau `?lang=id` di URL mengutamakan bahasa tersebut pada halaman itu. Menyimpan bahasa ruang kerja tidak mengubah bahasa halaman masuk bagi pengunjung.
+
 ## Change password / Ganti kata sandi
 
 **EN**: Open **Security** in the dashboard. Enter your current password, a different new password, and its confirmation. Use at least 16 characters and no more than 72 UTF-8 bytes. After saving, sign in again with your new password on each device. This is not a forgotten-password flow.
