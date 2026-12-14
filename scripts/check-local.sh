@@ -45,8 +45,10 @@ smoke_password=$(php -r 'echo bin2hex(random_bytes(24));')
 smoke_name='Updated Smoke Admin'
 disabled_email=disabled-smoke@example.test
 disabled_name='Disabled %_ Sample'
+member_password=$(php -r 'echo bin2hex(random_bytes(24));')
 if ! (cd api && SMOKE_EMAIL="$smoke_email" SMOKE_PASSWORD="$smoke_password" \
-    DISABLED_EMAIL="$disabled_email" DISABLED_NAME="$disabled_name" LOG_CHANNEL='"null"' php <<'PHP'
+    DISABLED_EMAIL="$disabled_email" DISABLED_NAME="$disabled_name" MEMBER_PASSWORD="$member_password" \
+    LOG_CHANNEL='"null"' php <<'PHP'
 <?php
 require 'vendor/autoload.php';
 (require 'bootstrap/app.php')->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -60,7 +62,7 @@ $admin->is_admin = true;
 $disabled = new App\Models\User([
     'name' => getenv('DISABLED_NAME'),
     'email' => getenv('DISABLED_EMAIL'),
-    'password' => bin2hex(random_bytes(24)),
+    'password' => getenv('MEMBER_PASSWORD'),
 ]);
 $disabled->is_disabled = true;
 exit($admin->save() && $disabled->save() ? 0 : 1);
@@ -275,12 +277,13 @@ directory_request() {
         }
         foreach ($data as $index => $row) {
             $admin = $expectedRows[$index] === "admin";
+            $disabled = $expectedRows[$index] === "disabled";
             if (!is_array($row) || !is_int($row["id"] ?? null)) {
                 exit(1);
             }
             ksort($row);
             if ($row !== ["email" => $admin ? $adminEmail : $disabledEmail, "id" => $row["id"],
-                "is_admin" => $admin, "is_disabled" => !$admin, "name" => $admin ? $adminName : $disabledName]) {
+                "is_admin" => $admin, "is_disabled" => $disabled, "name" => $admin ? $adminName : $disabledName]) {
                 exit(1);
             }
         }
@@ -293,6 +296,8 @@ directory_request() {
 }
 
 directory_request '' 1 25 2 disabled admin
+member_id=$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["data"][0]["id"];' "$scratch/response.json")
+admin_id=$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["data"][1]["id"];' "$scratch/response.json")
 directory_request '?q=%25' 1 25 1 disabled
 directory_request '?q=_' 1 25 1 disabled
 directory_request '?q=PROFILE-SMOKE%40' 1 25 1 admin
@@ -300,3 +305,66 @@ directory_request '?status=disabled' 1 25 1 disabled
 directory_request '?status=active' 1 25 1 admin
 directory_request '?page=2&per_page=1' 2 1 2 admin
 printf 'Directory HTTP smoke passed for guest denial, admin entry, safe fields, search, status, pagination and private no-store caching.\n'
+
+# Status operation follows the OpenAPI contract at eece853.
+status_request() {
+    csrf=$(csrf_header)
+    account_request "$1" "admin/users/$2/status" -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
+        --data "{\"is_disabled\":$3}"
+}
+
+member_status() {
+    status_request 200 "$member_id" "$1"
+    if ! php -r '
+        [, $body, $id, $name, $email, $disabled] = $argv;
+        $response = json_decode(file_get_contents($body), true, 512, JSON_THROW_ON_ERROR);
+        $row = $response["data"] ?? null;
+        if (count($response) !== 1 || !is_array($row)) {
+            exit(1);
+        }
+        ksort($row);
+        exit($row === ["email" => $email, "id" => (int) $id, "is_admin" => false,
+            "is_disabled" => ($disabled === "true"), "name" => $name] ? 0 : 1);
+    ' "$scratch/response.json" "$member_id" "$disabled_name" "$disabled_email" "$1" 2>/dev/null; then
+        printf 'User status smoke received an unexpected member record.\n' >&2
+        exit 1
+    fi
+}
+
+status_request 409 "$admin_id" true
+member_status false
+directory_request '?status=disabled' 1 25 0
+directory_request '?status=active' 1 25 2 member admin
+
+member_jar="$scratch/member-cookies"
+jar=$member_jar
+touch "$jar"
+account_request 204 auth/csrf
+csrf=$(csrf_header)
+printf '{"email":"%s","password":"%s"}' "$disabled_email" "$member_password" |
+    account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' --data-binary @-
+account_request 403 auth/session
+cp "$member_jar" "$scratch/prior-member-cookies"
+
+jar=$first_jar
+member_status true
+directory_request '?status=disabled' 1 25 1 disabled
+directory_request '?status=active' 1 25 1 admin
+jar=$member_jar
+account_request 401 auth/session
+
+jar="$scratch/disabled-login-cookies"
+touch "$jar"
+account_request 204 auth/csrf
+csrf=$(csrf_header)
+printf '{"email":"%s","password":"%s"}' "$disabled_email" "$member_password" |
+    account_request 422 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' --data-binary @-
+unset member_password
+
+jar=$first_jar
+member_status false
+jar="$scratch/prior-member-cookies"
+account_request 401 auth/session
+jar=$first_jar
+account_request 200 auth/session
+printf 'User status HTTP smoke passed for administrator protection, status filters, session revocation, disabled sign-in denial and continued admin access.\n'
