@@ -56,8 +56,10 @@ class PasswordRecoveryTest extends TestCase
             config([
                 'app.url' => 'http://127.0.0.1',
                 'app.debug' => false,
+                'database.default' => 'sqlite',
                 'database.connections.sqlite.database' => $database,
                 'session.driver' => 'database',
+                'session.connection' => 'sqlite',
             ]);
             $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
 
