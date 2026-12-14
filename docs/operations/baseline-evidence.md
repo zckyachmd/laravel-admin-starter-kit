@@ -20,3 +20,10 @@ The initial run above used Node 26.13.1. The project now pins 26.15.0, which inc
 - The same-origin profile smoke verifies sign-in, CSRF-protected update, a separate session read confirming the new name and unchanged email, then logout and guest denial. The test account and database are disposable.
 - Browser check in Indonesian: sign in, save the display name, reload the dashboard, confirm the saved name and unchanged read-only email, and sign out to the login URL without losing the locale. No real user data was used.
 - 26 PHP tests and 29 web tests passed. Build and typecheck passed. MySQL 8.4 and production deployment were not tested in this checkpoint.
+
+## Password rotation integration · 2026-12-14
+
+- Tested on the Mac with PHP 8.4.28, Node 26.15.0 and disposable SQLite. 43 PHP tests (490 assertions) and 46 web tests passed, along with contract drift check, build, typecheck, Pint and Larastan.
+- Loopback smoke verified two signed-in sessions before the change. Both old sessions were denied afterward, the old password was rejected, and the replacement password signed in.
+- Browser verification in Indonesian: sign in as a fictional admin, change the password, see the distinct success notice on the sign-in URL, then sign in with the new password. The demo server and its temporary database were removed.
+- MySQL row-lock behavior under concurrent production traffic, device/session management UI, password recovery and higher authentication factors were not verified in this slice.
