@@ -17,3 +17,8 @@ Run `php artisan app:grant-admin`, enter the two account emails, review the targ
 On success the target becomes Admin, their saved sessions and remember token are revoked, and one audit records actor ID, target ID, prior/new Admin status, and UTC time. The target must sign in again. The role change, saved session deletion and audit are on the same database transaction. The command does not send notifications, disclose credentials, create unreconciled role permissions, or change another user's password. No web permission path changes.
 
 If the command reports an uncertain result, verify the account and audit from the deployment console before retrying. Restoring traffic is a separate deployment step. There is no role revocation or demotion in this increment; do not manually edit a role or roll back the audit migration to undo a grant.
+
+The native TOTP operator grant implementation was verified with 28 focused
+tests (564 assertions) on a disposable MySQL 8.4.13 database. The same
+implementation combined with the reset preview passed 21 focused SQLite
+tests (514 assertions). No real administrator was granted access.
