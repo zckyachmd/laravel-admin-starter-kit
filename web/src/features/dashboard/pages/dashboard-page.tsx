@@ -34,10 +34,10 @@ export function DashboardPage({
           controlsDisabled={controlsDisabled} runSave={(save) => runAction('preferences', save)} />
         <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
           controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
-        {identity.local_totp && <TotpEnrollmentPanel status={identity.local_totp} locale={locale}
+        {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale}
           controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
           onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
-        {identity.local_totp_backup_codes === true && (
+        {identity.totp_backup_codes === true && (
           <TotpRecoveryPanel locale={locale} disabled={controlsDisabled} running={action === 'totp-backup'}
             run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />
         )}

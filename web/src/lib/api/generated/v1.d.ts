@@ -953,9 +953,9 @@ export interface operations {
                              * @description Present only when new enrollment is enabled and request prerequisites are met.
                              * @enum {string}
                              */
-                            local_totp?: "available" | "enrolled" | "unavailable";
+                            totp_enrollment?: "available" | "enrolled" | "unavailable";
                             /** @description Present only for a confirmed authenticator when backup codes are enabled. */
-                            local_totp_backup_codes?: boolean;
+                            totp_backup_codes?: boolean;
                         };
                     };
                 };

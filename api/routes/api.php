@@ -126,7 +126,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         ->group(function (): void {
             if (TotpContext::enrollmentRoutesConfigured()) {
                 Route::prefix('totp-enrollment')->name('totp.')
-                    ->middleware([RequireXsrfToken::class, 'throttle:8,1,local-totp-enrollment:'])
+                    ->middleware([RequireXsrfToken::class, 'throttle:8,1,totp-enrollment:'])
                     ->group(function (): void {
                         Route::post('/', [TotpEnrollmentController::class, 'store'])->block(10, 5)->name('start');
                         Route::post('/confirm', [TotpEnrollmentController::class, 'confirm'])->block(10, 5)->name('confirm');

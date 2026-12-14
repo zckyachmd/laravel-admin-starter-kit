@@ -122,7 +122,7 @@ class FortifyTotpEnrollmentTest extends TestCase
         $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
         $signedIn = $this->browserCookies($this->browserAuth('POST', '/login', $guest, $credentials)
             ->assertOk()->assertExactJson(['two_factor' => false]));
-        $this->browserAuth('GET', '/session', $signedIn)->assertJsonPath('data.local_totp', 'available');
+        $this->browserAuth('GET', '/session', $signedIn)->assertJsonPath('data.totp_enrollment', 'available');
 
         $otherGuest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
         $otherSession = $this->browserCookies($this->browserAuth('POST', '/login', $otherGuest, $credentials)
@@ -169,7 +169,7 @@ class FortifyTotpEnrollmentTest extends TestCase
             'id' => $admin->id,
             'name' => $admin->name,
             'email' => $admin->email,
-            'local_totp' => 'enrolled',
+            'totp_enrollment' => 'enrolled',
         ]]);
         $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();
     }
@@ -242,7 +242,7 @@ class FortifyTotpEnrollmentTest extends TestCase
                 'email' => $admin->email, 'password' => $password,
             ])->assertOk());
             config(['auth.totp_backup_codes' => false]);
-            $this->browserAuth('GET', '/session', $initial)->assertJsonMissingPath('data.local_totp');
+            $this->browserAuth('GET', '/session', $initial)->assertJsonMissingPath('data.totp_enrollment');
             $this->browserAuth('POST', '/account/totp-enrollment', $initial, ['password' => $password])->assertNotFound();
 
             config(['auth.totp_backup_codes' => true, 'session.secure' => false]);
@@ -286,7 +286,7 @@ class FortifyTotpEnrollmentTest extends TestCase
         $authenticated = $this->browserCookies($redeemed);
         $this->assertTrue($authenticated[config('session.cookie')] !== $pending[config('session.cookie')]);
         $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id)
-            ->assertJsonPath('data.local_totp_backup_codes', true);
+            ->assertJsonPath('data.totp_backup_codes', true);
         $this->assertCount(7, $admin->refresh()->recoveryCodes());
         $this->browserAuth('POST', '/logout', $authenticated)->assertNoContent();
     }

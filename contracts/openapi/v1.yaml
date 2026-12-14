@@ -232,11 +232,11 @@ paths:
                       email:
                         type: string
                         format: email
-                      local_totp:
+                      totp_enrollment:
                         type: string
                         enum: [available, enrolled, unavailable]
                         description: Present only when new enrollment is enabled and request prerequisites are met.
-                      local_totp_backup_codes:
+                      totp_backup_codes:
                         type: boolean
                         description: Present only for a confirmed authenticator when backup codes are enabled.
         '401':
