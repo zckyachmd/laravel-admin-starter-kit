@@ -5,7 +5,9 @@ import { PasswordPanel } from '../account/password-panel';
 import { ProfilePanel } from '../account/profile-panel';
 import { SessionsPanel } from '../account/sessions-panel';
 import { Workspace } from './workspace';
+import { usePreferences } from '../account/use-preferences';
 
+vi.mock('../account/use-preferences', { spy: true });
 vi.mock('../account/profile-panel', { spy: true });
 vi.mock('../account/password-panel', { spy: true });
 vi.mock('../account/sessions-panel', { spy: true });
@@ -62,4 +64,23 @@ test('composes the account panels with the current identity and a shared action 
   await revoking;
   await sessions.runRevoke(revoke);
   expect(revoke).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ['/dashboard?lang=en', 'id', 'en', '?lang=en'],
+  ['/dashboard?lang=id', 'en', 'id', '?lang=id'],
+  ['/dashboard?lang=unsupported', 'id', 'id', ''],
+  ['/dashboard', 'id', 'id', ''],
+] as const)('uses only a valid URL override for links from %s', (url, locale, display, query) => {
+  vi.mocked(usePreferences).mockReturnValueOnce({
+    preferences: { locale, theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
+  });
+  const markup = renderToStaticMarkup(
+    <MemoryRouter initialEntries={[url]}>
+      <Workspace identity={{ id: 1, name: 'Test Admin', email: 'admin@example.test' }} locale="en" busy={false}
+        signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
+    </MemoryRouter>,
+  );
+  expect(markup).toContain(`class="admin-workspace" lang="${display}"`);
+  expect(markup).toContain(`href="/admin/users${query}"`);
 });

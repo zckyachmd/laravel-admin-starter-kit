@@ -10,8 +10,10 @@ export class IdentityError extends Error {
   }
 }
 
-export async function csrfHeaders() {
-  const { response } = await api.GET('/api/v1/auth/csrf');
+export async function csrfHeaders(signal?: AbortSignal) {
+  const { response } = await (signal
+    ? api.GET('/api/v1/auth/csrf', { signal })
+    : api.GET('/api/v1/auth/csrf'));
   if (response.status !== 204) throw new IdentityError(response.status);
 
   const cookie = document.cookie.split(';').map((part) => part.trim())

@@ -1,13 +1,14 @@
-import { createBrowserRouter, Navigate, useLocation, useSearchParams } from 'react-router';
+import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams } from 'react-router';
 import { AuthPage } from '../features/auth/auth-page';
 import { Workspace } from '../features/workspace/workspace';
 
-function SessionEntry({ page }: { page?: 'dashboard' | 'users' }) {
-  const showWorkspace = page !== undefined;
+function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
+  const page = useMatch('/admin/users') ? 'users' : 'dashboard';
   const [search] = useSearchParams();
   const location = useLocation();
-  const locale = search.get('lang') === 'id' ? 'id' : 'en';
-  const query = locale === 'id' ? '?lang=id' : '';
+  const language = search.get('lang');
+  const locale = language === 'id' ? 'id' : 'en';
+  const query = language === 'id' || language === 'en' ? `?lang=${language}` : '';
 
   const notice = location.state?.notice;
   const signedOutNotice = !showWorkspace && (notice === 'expired' || notice === 'passwordChanged') ? notice : undefined;
@@ -21,6 +22,11 @@ function SessionEntry({ page }: { page?: 'dashboard' | 'users' }) {
 
 export const router = createBrowserRouter([
   { path: '/', element: <SessionEntry key="entry" /> },
-  { path: '/dashboard', element: <SessionEntry key="dashboard" page="dashboard" /> },
-  { path: '/admin/users', element: <SessionEntry key="users" page="users" /> },
+  {
+    element: <SessionEntry key="workspace" showWorkspace />,
+    children: [
+      { path: '/dashboard', element: null },
+      { path: '/admin/users', element: null },
+    ],
+  },
 ]);

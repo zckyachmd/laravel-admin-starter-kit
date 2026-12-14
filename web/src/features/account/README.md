@@ -33,3 +33,15 @@ The prior product has a dedicated security page with a separate current-device
 card, a confirmation dialog, pagination, and bulk sign-out. The dashboard panel
 uses shared styling and the pinned API supports revoking one other session at
 a time. Responsive layout and keyboard behavior still need browser verification.
+
+## Preferences
+
+Administrators can save their language and theme from the Dashboard’s
+Preferences panel. Each save submits both values for the current account.
+The signed-in workspace loads the saved values before showing its navigation
+and panels. System theme follows the browser’s color scheme. Leaving the
+signed-in workspace restores the document’s prior theme.
+
+A valid `?lang=en` or `?lang=id` sets the displayed language until the
+administrator saves a language. Saving the theme leaves that override in place.
+Saving the language removes only the `lang` parameter.

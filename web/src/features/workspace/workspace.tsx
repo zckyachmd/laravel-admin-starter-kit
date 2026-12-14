@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
-import { NavLink } from 'react-router';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 import { PasswordPanel } from '../account/password-panel';
 import { ProfilePanel } from '../account/profile-panel';
+import { PreferencesPanel } from '../account/preferences-panel';
+import { usePreferences } from '../account/use-preferences';
 import { SessionsPanel } from '../account/sessions-panel';
 import { UsersDirectory, usersTitle } from '../users/users-directory';
 import type { Identity } from '../auth/auth-api';
@@ -11,13 +13,30 @@ const copy = {
   en: { workspace: 'Workspace', dashboard: 'Dashboard', signOut: 'Sign out', signingOut: 'Signing out…', welcome: 'Welcome', description: 'Manage your application from the administration workspace.' },
 };
 
-type Action = 'profile' | 'password' | 'logout' | 'revoke';
+type Action = 'profile' | 'password' | 'logout' | 'revoke' | 'preferences';
 
-export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, busy, locale, notice, page = 'dashboard' }: {
+export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
   expireSession: () => void; passwordChanged: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users';
 }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const currentLocation = useRef(location);
+  useLayoutEffect(() => { currentLocation.current = location; }, [location]);
+  const requestedLanguage = new URLSearchParams(location.search).get('lang');
+  const override = requestedLanguage === 'id' || requestedLanguage === 'en' ? requestedLanguage : undefined;
+  const preferences = usePreferences(expireSession);
+  const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
   const t = copy[locale];
+  const loading = !preferences.preferences && !preferences.loadError;
+
+  function clearOverride() {
+    const { pathname, search: currentSearch, hash, state } = currentLocation.current;
+    const search = new URLSearchParams(currentSearch);
+    if (search.get('lang') !== 'en' && search.get('lang') !== 'id') return;
+    search.delete('lang');
+    void navigate({ pathname, search: search.toString(), hash }, { replace: true, state });
+  }
   const [action, setAction] = useState<Action>();
   const pending = useRef(false);
   const controlsDisabled = busy || action !== undefined;
@@ -34,7 +53,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
     }
   }
 
-  const languageQuery = locale === 'id' ? '?lang=id' : '';
+  const languageQuery = override ? `?lang=${override}` : '';
   const navItem = 'admin-nav-item [&:not([aria-current])]:border-transparent [&:not([aria-current])]:bg-transparent';
   const links = (
     <>
@@ -50,42 +69,49 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   );
 
   return (
-    <div className="admin-workspace" lang={locale}>
-      <aside className="admin-sidebar">
-        <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span><span>Laravel Admin</span></div>
-        <nav aria-label={t.workspace}>
-          <p className="admin-nav-heading">{t.workspace}</p>
-          {links}
-        </nav>
-        <div className="admin-sidebar-account"><span className="admin-avatar" aria-hidden="true">{identity.name.slice(0, 1).toUpperCase()}</span><div><strong>{identity.name}</strong><p>{identity.email}</p></div></div>
-      </aside>
-      <div className="admin-workspace-body">
-        <header className="admin-topbar"><span><span className="admin-breadcrumb">{t.workspace} / </span>{page === 'users' ? usersTitle[locale] : t.dashboard}</span><button className="admin-secondary" type="button" disabled={controlsDisabled} onClick={() => void runAction('logout', signOut)}>{busy ? t.signingOut : t.signOut}</button></header>
-        <nav className="flex flex-wrap gap-1 px-4 pt-3 min-[721px]:hidden" aria-label={t.workspace}>{links}</nav>
-        <main className="admin-content">
-          {page === 'users' ? (
-            <>
-              <UsersDirectory locale={locale} expireSession={expireSession} />
-              {notice && <p className="admin-error" role="alert">{notice}</p>}
-            </>
-          ) : (
-            <>
-              <h1 className="admin-title">{t.welcome}, {identity.name}</h1>
-              <p className="admin-muted">{t.description}</p>
-              {notice && <p className="admin-error" role="alert">{notice}</p>}
-              <section className="admin-panels" aria-label={t.workspace}>
-                <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
-                  controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
-                <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
-                  controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
-                <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
-                  revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
-              </section>
-            </>
-          )}
-          <footer className="admin-footer">Laravel Admin Starter Kit</footer>
-        </main>
+    <>
+      {loading && <p className="admin-content" role="status" lang={locale}>
+        {locale === 'id' ? 'Memuat preferensi…' : 'Loading preferences…'}
+      </p>}
+      <div className="admin-workspace" lang={locale} hidden={loading}>
+        <aside className="admin-sidebar">
+          <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span><span>Laravel Admin</span></div>
+          <nav aria-label={t.workspace}>
+            <p className="admin-nav-heading">{t.workspace}</p>
+            {links}
+          </nav>
+          <div className="admin-sidebar-account"><span className="admin-avatar" aria-hidden="true">{identity.name.slice(0, 1).toUpperCase()}</span><div><strong>{identity.name}</strong><p>{identity.email}</p></div></div>
+        </aside>
+        <div className="admin-workspace-body">
+          <header className="admin-topbar"><span><span className="admin-breadcrumb">{t.workspace} / </span>{page === 'users' ? usersTitle[locale] : t.dashboard}</span><button className="admin-secondary" type="button" disabled={controlsDisabled} onClick={() => void runAction('logout', signOut)}>{busy ? t.signingOut : t.signOut}</button></header>
+          <nav className="flex flex-wrap gap-1 px-4 pt-3 min-[721px]:hidden" aria-label={t.workspace}>{links}</nav>
+          <main className="admin-content">
+            {page === 'users' ? (
+              <>
+                <UsersDirectory locale={locale} expireSession={expireSession} />
+                {notice && <p className="admin-error" role="alert">{notice}</p>}
+              </>
+            ) : (
+              <>
+                <h1 className="admin-title">{t.welcome}, {identity.name}</h1>
+                <p className="admin-muted">{t.description}</p>
+                {notice && <p className="admin-error" role="alert">{notice}</p>}
+                <section className="admin-panels" aria-label={t.workspace}>
+                  <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
+                    controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
+                  <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
+                    controlsDisabled={controlsDisabled} runSave={(save) => runAction('preferences', save)} />
+                  <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
+                    controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
+                  <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
+                    revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
+                </section>
+              </>
+            )}
+            <footer className="admin-footer">Laravel Admin Starter Kit</footer>
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
