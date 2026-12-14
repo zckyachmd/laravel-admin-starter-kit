@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\ChangeAccountPassword;
+use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\System\HealthCheck;
-use App\Http\Controllers\UpdateAccountProfile;
+use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Middleware\BrowserApiResponse;
 use Illuminate\Support\Facades\Route;
 
