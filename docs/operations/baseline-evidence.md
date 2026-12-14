@@ -13,3 +13,10 @@ Mac local PHP 8.6.0, Composer 2.11.3, Node 26.13.1/npm 11.20.0. Composer resolve
 ## Node security patch · 2026-12-14
 
 The initial run above used Node 26.13.1. The project now pins 26.15.0, which includes the December Node.js security fixes. Contract check, typecheck, web tests and build passed on the updated Mac runtime. See https://nodejs.org/en/blog/vulnerability/december-2026-security-releases.
+
+## Admin profile integration · 2026-12-14
+
+- Runtime: PHP 8.4.28, Node 26.15.0 and disposable SQLite on Mac. The profile contract is pinned in OpenAPI and matches generated TypeScript.
+- The same-origin profile smoke verifies sign-in, CSRF-protected update, a separate session read confirming the new name and unchanged email, then logout and guest denial. The test account and database are disposable.
+- Browser check in Indonesian: sign in, save the display name, reload the dashboard, confirm the saved name and unchanged read-only email, and sign out to the login URL without losing the locale. No real user data was used.
+- 26 PHP tests and 29 web tests passed. Build and typecheck passed. MySQL 8.4 and production deployment were not tested in this checkpoint.
