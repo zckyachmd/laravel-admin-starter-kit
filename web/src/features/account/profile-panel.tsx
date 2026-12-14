@@ -63,12 +63,12 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
   }
 
   return (
-    <div className="admin-panel">
+    <div className="portal-panel">
       <h2>{profile.heading}</h2>
-      <form className="admin-form" method="post" onSubmit={saveProfile} aria-busy={saving}>
-        <label className="admin-field">
+      <form className="portal-form" method="post" onSubmit={saveProfile} aria-busy={saving}>
+        <label className="portal-field">
           <span>{profile.name}</span>
-          <input className="admin-input" name="name" autoComplete="name" required maxLength={255}
+          <input className="portal-input" name="name" autoComplete="name" required maxLength={255}
             value={name} disabled={controlsDisabled} aria-invalid={feedback === 'invalid' || undefined}
             aria-describedby={feedback === 'invalid' ? nameErrorId : undefined}
             onChange={(event) => {
@@ -76,15 +76,15 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
               setFeedback(undefined);
             }} />
         </label>
-        <label className="admin-field">
+        <label className="portal-field">
           <span>{profile.email}</span>
-          <input className="admin-input" type="email" value={identity.email} readOnly />
+          <input className="portal-input" type="email" value={identity.email} readOnly />
         </label>
-        <button className="admin-button" type="submit" disabled={controlsDisabled}>
+        <button className="portal-button" type="submit" disabled={controlsDisabled}>
           {saving ? profile.saving : profile.save}
         </button>
       </form>
-      {error && <p id={nameErrorId} className="admin-error" role="alert">{error}</p>}
+      {error && <p id={nameErrorId} className="portal-error" role="alert">{error}</p>}
       <p role="status">{feedback === 'saved' ? profile.saved : ''}</p>
     </div>
   );

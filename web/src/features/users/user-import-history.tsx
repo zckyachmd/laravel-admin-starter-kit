@@ -3,7 +3,7 @@ import { api } from '../../shared/api/client';
 import type { operations } from '../../shared/api/generated/v1';
 import type { AuthLocale } from '../auth/auth-copy';
 
-type Batch = operations['listAdminUserImportHistory']['responses'][200]['content']['application/json']['data'][number];
+type Batch = operations['listPortalUserImportHistory']['responses'][200]['content']['application/json']['data'][number];
 const labels = {
   en: { title: 'Import history', pending: 'Loading import history…', none: 'No import batches yet.', failed: 'Could not load import history.',
     retry: 'Reload history', batch: 'Batch', date: 'Time', created: 'Created', skipped: 'Skipped', rejected: 'Rejected' },
@@ -17,7 +17,7 @@ export function UserImportHistory({ locale, expireSession }: { locale: AuthLocal
 
   return (
     <details className="mt-4" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="admin-secondary cursor-pointer">{t.title}</summary>
+      <summary className="portal-secondary cursor-pointer">{t.title}</summary>
       {open && <UserImportHistoryList locale={locale} expireSession={expireSession} />}
     </details>
   );
@@ -44,7 +44,7 @@ function UserImportHistoryList({ locale, expireSession }: { locale: AuthLocale; 
   if (result === 'failed') return (
     <div className="mt-3">
       <p role="alert">{t.failed}</p>
-      <button type="button" className="admin-secondary" onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>{t.retry}</button>
+      <button type="button" className="portal-secondary" onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>{t.retry}</button>
     </div>
   );
   if (!result.length) return <p role="status" className="mt-3">{t.none}</p>;

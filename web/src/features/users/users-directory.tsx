@@ -7,7 +7,7 @@ import { StatusHistory, statusHistoryLabel } from './status-history';
 import { UserImportHistory } from './user-import-history';
 import { UserImportPreview } from './user-import-preview';
 import { AccessCatalog } from './access-catalog';
-import { AdminActivity } from './admin-activity';
+import { PortalActivity } from './portal-activity';
 import { downloadUsersExport, listUsers, maxPage, maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from './users-api';
 
 const copy = {
@@ -112,35 +112,35 @@ export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="admin-title" ref={title} tabIndex={-1}>{t.title}</h1>
+        <h1 className="portal-title" ref={title} tabIndex={-1}>{t.title}</h1>
         <DirectoryExport key={JSON.stringify([q, status])} locale={locale} q={q} status={status} expireSession={expireSession} />
       </div>
       <UserImportPreview locale={locale} expireSession={expireSession}
         onApplied={() => setRevision((value) => value + 1)} />
       <UserImportHistory key={revision} locale={locale} expireSession={expireSession} />
       <AccessCatalog locale={locale} expireSession={expireSession} />
-      <AdminActivity locale={locale} expireSession={expireSession} />
-      <section className="admin-panel mt-6">
+      <PortalActivity locale={locale} expireSession={expireSession} />
+      <section className="portal-panel mt-6">
         <form key={key} className="flex flex-wrap items-end gap-4" role="search" aria-label={t.title} onSubmit={apply}>
-          <label className="admin-field min-w-0 flex-1 basis-56">
+          <label className="portal-field min-w-0 flex-1 basis-56">
             <span>{t.search}</span>
-            <input className="admin-input" name="q" type="search" disabled={pending} defaultValue={q ?? ''} maxLength={maxSearchLength} />
+            <input className="portal-input" name="q" type="search" disabled={pending} defaultValue={q ?? ''} maxLength={maxSearchLength} />
           </label>
-          <label className="admin-field">
+          <label className="portal-field">
             <span>{t.status}</span>
-            <select className="admin-input bg-[var(--panel)]" name="status" disabled={pending} defaultValue={status ?? ''}>
+            <select className="portal-input bg-[var(--panel)]" name="status" disabled={pending} defaultValue={status ?? ''}>
               <option value="">{t.all}</option>
               <option value="active">{t.active}</option>
               <option value="disabled">{t.disabled}</option>
             </select>
           </label>
-          <button className="admin-button" type="submit" disabled={pending}>{t.apply}</button>
+          <button className="portal-button" type="submit" disabled={pending}>{t.apply}</button>
         </form>
         <p role="status">{pending ? t.saving : feedback === 'saved' ? t.saved : ''}</p>
         {feedback && feedback !== 'saved' && (
           <div className="mt-3">
-            <p className="admin-error" role="alert">{t[feedback]}</p>
-            <button className="admin-secondary mt-2 max-w-full whitespace-normal" type="button" onClick={reload}>{t.reload}</button>
+            <p className="portal-error" role="alert">{t[feedback]}</p>
+            <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button" onClick={reload}>{t.reload}</button>
           </div>
         )}
         <DirectoryResults key={JSON.stringify([q, status, page])} locale={locale} q={q} status={status} page={page}
@@ -182,10 +182,10 @@ function DirectoryExport({ locale, q, status, expireSession }: Pick<ReturnType<t
 
   return (
     <div>
-      <button type="button" className="admin-secondary" disabled={pending} onClick={() => void exportCsv()}>
+      <button type="button" className="portal-secondary" disabled={pending} onClick={() => void exportCsv()}>
         {pending ? t.exporting : t.export}
       </button>
-      {error && <p className="admin-error mt-2" role="alert">{error}</p>}
+      {error && <p className="portal-error mt-2" role="alert">{error}</p>}
     </div>
   );
 }
@@ -230,8 +230,8 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
 
   if (typeof result === 'string') return (
     <>
-      <p className="admin-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t.failed}</p>
-      {result === 'failed' && <button className="admin-secondary mt-3" type="button" onClick={() => {
+      <p className="portal-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t.failed}</p>
+      {result === 'failed' && <button className="portal-secondary mt-3" type="button" onClick={() => {
         setAttempt((value) => value + 1);
       }}>{t.retry}</button>}
     </>
@@ -246,11 +246,11 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
       {selected && (
         <InlineConfirmation prompt={selected.is_disabled ? t.confirmActivate(selected.name) : t.confirmDeactivate(selected.name)}>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button className="admin-secondary" type="button" ref={cancel} disabled={pending} onClick={() => {
+            <button className="portal-secondary" type="button" ref={cancel} disabled={pending} onClick={() => {
               setSelected(undefined);
               trigger.current?.focus();
             }}>{t.cancel}</button>
-            <button className="admin-button" type="button" disabled={blocked}
+            <button className="portal-button" type="button" disabled={blocked}
               onClick={() => void changeStatus(selected)}>{feedback === 'updateFailed' ? t.retry : t.confirm}</button>
           </div>
         </InlineConfirmation>
@@ -273,7 +273,7 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
                   <td className="py-3">
                     <div>{user.is_disabled ? t.disabled : t.active}</div>
                     {!user.is_admin && (
-                      <button className="admin-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
+                      <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-expanded={selected?.id === user.id}
                         aria-label={`${user.is_disabled ? t.activate : t.deactivate} · ${user.name}`}
                         onClick={(event) => {
@@ -281,7 +281,7 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
                           setSelected(user);
                         }}>{user.is_disabled ? t.activate : t.deactivate}</button>
                     )}
-                    <button className="admin-secondary mt-2 max-w-full whitespace-normal" type="button"
+                    <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button"
                       aria-expanded={historyUser?.id === user.id}
                       aria-controls={historyUser?.id === user.id ? historyId : undefined}
                       aria-label={`${statusHistoryLabel[locale]} · ${user.name}`}
@@ -298,9 +298,9 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
       )}
       {result && (last > 1 || current > 1) && (
         <nav className="mt-3 flex flex-wrap gap-2" aria-label={t.pages}>
-          <button className="admin-secondary" type="button" disabled={pending || current <= 1}
+          <button className="portal-secondary" type="button" disabled={pending || current <= 1}
             onClick={() => setPage(Math.min(current - 1, last))}>{t.previous}</button>
-          <button className="admin-secondary" type="button" disabled={pending || current >= last}
+          <button className="portal-secondary" type="button" disabled={pending || current >= last}
             onClick={() => setPage(current + 1)}>{t.next}</button>
         </nav>
       )}

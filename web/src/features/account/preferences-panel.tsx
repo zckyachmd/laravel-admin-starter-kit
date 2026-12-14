@@ -65,34 +65,34 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
   }
 
   return (
-    <section className="admin-panel" aria-labelledby={heading}>
+    <section className="portal-panel" aria-labelledby={heading}>
       <h2 id={heading}>{t.heading}</h2>
       {preferences && (
         <>
-          <form className="admin-form" method="post" aria-busy={saving === 'locale'} onSubmit={(event) => submit(event, 'locale')}>
-            <label className="admin-field">
+          <form className="portal-form" method="post" aria-busy={saving === 'locale'} onSubmit={(event) => submit(event, 'locale')}>
+            <label className="portal-field">
               <span>{t.locale}</span>
-              <select key={override ?? preferences.locale} className="admin-input" name="locale"
+              <select key={override ?? preferences.locale} className="portal-input" name="locale"
                 defaultValue={override ?? preferences.locale} disabled={controlsDisabled}>
                 <option value="en" lang="en">{languages.en}</option>
                 <option value="id" lang="id">{languages.id}</option>
               </select>
             </label>
-            <button className="admin-button" type="submit" disabled={controlsDisabled}>{saving === 'locale' ? t.saving : t.saveLocale}</button>
+            <button className="portal-button" type="submit" disabled={controlsDisabled}>{saving === 'locale' ? t.saving : t.saveLocale}</button>
           </form>
-          <form className="admin-form" method="post" aria-busy={saving === 'theme'} onSubmit={(event) => submit(event, 'theme')}>
-            <label className="admin-field">
+          <form className="portal-form" method="post" aria-busy={saving === 'theme'} onSubmit={(event) => submit(event, 'theme')}>
+            <label className="portal-field">
               <span>{t.theme}</span>
-              <select className="admin-input" name="theme" defaultValue={preferences.theme} disabled={controlsDisabled}>
+              <select className="portal-input" name="theme" defaultValue={preferences.theme} disabled={controlsDisabled}>
                 {themes.map((theme) => <option key={theme} value={theme}>{t[theme]}</option>)}
               </select>
             </label>
-            <button className="admin-button" type="submit" disabled={controlsDisabled}>{saving === 'theme' ? t.saving : t.saveTheme}</button>
+            <button className="portal-button" type="submit" disabled={controlsDisabled}>{saving === 'theme' ? t.saving : t.saveTheme}</button>
           </form>
         </>
       )}
-      {error && <p className="admin-error" role="alert">{error}</p>}
-      {loadError && <button className="admin-secondary" type="button" disabled={controlsDisabled} onClick={retry}>{t.retry}</button>}
+      {error && <p className="portal-error" role="alert">{error}</p>}
+      {loadError && <button className="portal-secondary" type="button" disabled={controlsDisabled} onClick={retry}>{t.retry}</button>}
       <p role="status">{feedback === 'saved' ? t.saved : !preferences && !loadError ? t.loading : ''}</p>
     </section>
   );

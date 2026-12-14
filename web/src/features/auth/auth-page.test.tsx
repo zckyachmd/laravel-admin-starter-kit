@@ -17,9 +17,9 @@ test.each([
   ['id', 'en', 'English', 'Lewati ke konten'],
 ] as const)('provides a keyboard entry and the other language in %s', (locale, targetLocale, language, skip) => {
   const markup = renderToStaticMarkup(<AuthPage locale={locale} />);
-  expect(markup).toContain(`href="#admin-auth-content">${skip}</a>`);
-  expect(markup).toContain('id="admin-auth-content" tabindex="-1"');
-  expect(markup).toContain('aria-labelledby="admin-auth-title"');
-  expect(markup).toContain(`href="/?lang=${targetLocale}" hrefLang="${targetLocale}" lang="${targetLocale}" aria-label="${language}"`);
-  expect(markup).toContain('<footer class="admin-auth-footer">');
+  expect(markup).toContain(`href="#portal-auth-content">${skip}</a>`);
+  expect(markup).toContain('id="portal-auth-content" tabindex="-1"');
+  expect(markup).toContain('aria-labelledby="portal-auth-title"');
+  expect(markup).toContain(`href="/portal/login?lang=${targetLocale}" hrefLang="${targetLocale}" lang="${targetLocale}" aria-label="${language}"`);
+  expect(markup).toContain('<footer class="portal-auth-footer">');
 });

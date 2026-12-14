@@ -1,9 +1,10 @@
 const prefix = typeof document === 'undefined'
-  ? 'admin'
-  : document.querySelector<HTMLMetaElement>('meta[name="portal-prefix"]')?.content || 'admin';
+  ? 'portal'
+  : document.querySelector<HTMLMetaElement>('meta[name="portal-prefix"]')?.content || 'portal';
 
 export const workspacePaths = {
-  dashboard: '/dashboard',
+  login: `/${prefix}/login`,
+  dashboard: `/${prefix}/dashboard`,
   users: `/${prefix}/users`,
   diagnostics: `/${prefix}/diagnostics`,
 } as const;

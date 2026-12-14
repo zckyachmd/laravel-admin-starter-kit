@@ -17,14 +17,15 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const signedOutNotice = !showWorkspace && (notice === 'expired' || notice === 'passwordChanged') ? notice : undefined;
 
   return <AuthPage locale={locale} signedOutNotice={signedOutNotice}
-    signedOutView={showWorkspace ? (notice) => <Navigate to={'/' + query} state={notice ? { notice } : null} replace /> : undefined}
+    signedOutView={showWorkspace ? (notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace /> : undefined}
     renderWorkspace={(state) => showWorkspace
     ? <Workspace {...state} locale={locale} page={page} />
     : <Navigate to={workspacePaths.dashboard + query} replace />} />;
 }
 
 export const router = createBrowserRouter([
-  { path: '/', element: <SessionEntry key="entry" /> },
+  { path: '/', element: <Navigate to={workspacePaths.login} replace /> },
+  { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
   {
     element: <SessionEntry key="workspace" showWorkspace />,
     children: [

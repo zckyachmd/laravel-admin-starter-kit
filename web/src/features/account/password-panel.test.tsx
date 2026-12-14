@@ -11,7 +11,7 @@ test.each([
       expireSession={vi.fn()} passwordChanged={vi.fn()} runSave={async () => {}} />,
   );
 
-  expect(markup).toMatch(new RegExp(`<section class="admin-panel" aria-labelledby="[^"]+"><h2 id="[^"]+">${heading}</h2>`));
+  expect(markup).toMatch(new RegExp(`<section class="portal-panel" aria-labelledby="[^"]+"><h2 id="[^"]+">${heading}</h2>`));
   expect(markup).toContain(warning);
   expect(markup).toMatch(new RegExp(`<span>${current}</span><input[^>]+type="password"[^>]+autoComplete="current-password"[^>]+name="current_password"`));
   expect(markup).toMatch(new RegExp(`<span>${replacement}</span><input[^>]+type="password"[^>]+autoComplete="new-password"[^>]+name="password"`));

@@ -80,31 +80,31 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
   }
 
   return (
-    <section className="admin-panel" aria-labelledby={securityTitleId}>
+    <section className="portal-panel" aria-labelledby={securityTitleId}>
       <h2 id={securityTitleId}>{security.heading}</h2>
       <p id={securityHintId}>{security.warning} {security.policy}</p>
-      <form className="admin-form" method="post" onSubmit={submitPassword}
+      <form className="portal-form" method="post" onSubmit={submitPassword}
         onChange={() => setRotationError(undefined)} aria-describedby={securityHintId} aria-busy={changing} noValidate>
-        <label className="admin-field">
+        <label className="portal-field">
           <span>{security.current}</span>
-          <input className="admin-input" type="password" name="current_password" autoComplete="current-password"
+          <input className="portal-input" type="password" name="current_password" autoComplete="current-password"
             disabled={controlsDisabled} required />
         </label>
-        <label className="admin-field">
+        <label className="portal-field">
           <span>{security.replacement}</span>
-          <input className="admin-input" type="password" name="password" autoComplete="new-password"
+          <input className="portal-input" type="password" name="password" autoComplete="new-password"
             disabled={controlsDisabled} required />
         </label>
-        <label className="admin-field">
+        <label className="portal-field">
           <span>{security.confirmation}</span>
-          <input className="admin-input" type="password" name="password_confirmation" autoComplete="new-password"
+          <input className="portal-input" type="password" name="password_confirmation" autoComplete="new-password"
             disabled={controlsDisabled} required />
         </label>
-        <button className="admin-button" type="submit" disabled={controlsDisabled}>
+        <button className="portal-button" type="submit" disabled={controlsDisabled}>
           {changing ? security.submitting : security.submit}
         </button>
       </form>
-      {rotationError && <p className="admin-error" role="alert">{
+      {rotationError && <p className="portal-error" role="alert">{
         rotationError === 'csrf' || rotationError === 'forbidden' || rotationError === 'limited'
           ? authCopy[locale][rotationError]
           : security[rotationError]

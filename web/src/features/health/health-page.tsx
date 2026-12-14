@@ -15,7 +15,7 @@ export function HealthPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-20">
       <p className="text-sm font-semibold tracking-wide text-teal-700 dark:text-teal-300">DEVELOPMENT BASELINE</p>
-      <h1 className="mt-2 text-3xl font-bold">Laravel Admin Starter Kit</h1>
+      <h1 className="mt-2 text-3xl font-bold">Laravel Portal Starter Kit</h1>
       <p className="mt-4">React and Laravel on one origin. Administrative features are not enabled yet.</p>
       <p className="mt-8 text-sm font-medium" role="status">{status}</p>
     </main>

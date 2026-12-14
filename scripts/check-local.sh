@@ -25,7 +25,7 @@ server_pid=
 trap 'if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || :; wait "$server_pid" 2>/dev/null || :; fi; rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 
-export PORTAL_PREFIX=admin
+export PORTAL_PREFIX=portal
 export APP_ENV=testing APP_DEBUG=false APP_CONFIG_CACHE="$scratch/config.php"
 export APP_ROUTES_CACHE="$scratch/routes.php"
 export CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
@@ -77,7 +77,7 @@ fi
 unset PHP_CLI_SERVER_WORKERS
 # Use persistent sessions and Laravel's normal HTTP CSRF validation.
 # Keep quotes in LOG_CHANNEL so Laravel resolves the named channel.
-portal_prefix=${SMOKE_PORTAL_PREFIX:-admin}
+portal_prefix=${SMOKE_PORTAL_PREFIX:-portal}
 APP_ENV=local PORTAL_PREFIX="$portal_prefix" SESSION_DRIVER=database SESSION_CONNECTION=sqlite LOG_CHANNEL='"null"' \
     php -d display_errors=0 -d log_errors=0 -S 127.0.0.1:0 -t api/public >"$scratch/server.log" 2>&1 &
 server_pid=$!
@@ -95,19 +95,22 @@ get() {
     curl -q --noproxy '*' --silent --show-error --max-time 5 "$@"
 }
 base="http://127.0.0.1:$port"
-get --fail "$base/" -o "$scratch/shell.html"
-sed "s/name=\"portal-prefix\" content=\"admin\"/name=\"portal-prefix\" content=\"$portal_prefix\"/" web/dist/index.html >"$scratch/expected-shell.html"
+sign_in="$base/$portal_prefix/login"
+test "$(get -o /dev/null -w '%{http_code}' "$base/")" = 302
+test "$(get -L -o /dev/null -w '%{url_effective}' "$base/")" = "$sign_in"
+get --fail "$sign_in" -o "$scratch/shell.html"
+sed "s/name=\"portal-prefix\" content=\"portal\"/name=\"portal-prefix\" content=\"$portal_prefix\"/" web/dist/index.html >"$scratch/expected-shell.html"
 cmp "$scratch/shell.html" "$scratch/expected-shell.html"
-asset=$(sed -n 's/.*src="\(\/admin-assets\/assets\/[^"]*\.js\)".*/\1/p' "$scratch/shell.html")
+asset=$(sed -n 's/.*src="\(\/portal-assets\/assets\/[^"]*\.js\)".*/\1/p' "$scratch/shell.html")
 test -n "$asset"
 get --fail "$base$asset" -o "$scratch/asset.js"
-cmp "$scratch/asset.js" "web/dist/${asset#/admin-assets/}"
+cmp "$scratch/asset.js" "web/dist/${asset#/portal-assets/}"
 get --fail "$base/up" -o /dev/null
 health=$(get --fail "$base/api/v1/health")
 test "$health" = '{"data":{"status":"ok"}}'
 status=$(get -o /dev/null -w '%{http_code}' "$base/api/v1/unknown")
 test "$status" = 404
-printf 'HTTP smoke passed for /, built JS, /up, /api/v1/health and the unknown API route.\n'
+printf 'HTTP smoke passed for the landing redirect, sign-in, built JS, /up, /api/v1/health and the unknown API route.\n'
 
 jar="$scratch/cookies"
 touch "$jar"
@@ -183,11 +186,12 @@ account_request 401 account/profile -X PATCH -H "$csrf" -H 'Content-Type: applic
 printf 'Profile HTTP smoke passed for sign-in, profile update, session, logout and guest denial.\n'
 
 account_request 404 admin/users
+account_request 404 portal/users
 account_request 401 users
 if ! status=$(get -H 'Accept: text/html' -D "$scratch/directory.headers" \
     -o "$scratch/directory.html" -w '%{http_code}' "$base/$portal_prefix/users" 2>/dev/null) ||
     [ "$status" != 302 ] ||
-    [ "$(awk 'tolower($1) == "location:" { sub(/\r$/, ""); sub(/\/$/, "", $2); print $2 }' "$scratch/directory.headers")" != "$base" ] ||
+    [ "$(awk 'tolower($1) == "location:" { sub(/\r$/, ""); sub(/\/$/, "", $2); print $2 }' "$scratch/directory.headers")" != "$sign_in" ] ||
     grep -Fq -e "$asset" -e "$smoke_email" -e "$smoke_name" -e "$disabled_email" -e "$disabled_name" \
         "$scratch/directory.headers" "$scratch/directory.html" "$scratch/response.json"; then
     printf 'Directory smoke failed for guest access.\n' >&2
@@ -295,8 +299,8 @@ if ! status=$(get -b "$jar" -H 'Accept: text/html' -o "$scratch/directory.html" 
     exit 1
 fi
 
-if [ "$portal_prefix" != admin ]; then
-    old_status=$(get -b "$jar" -o /dev/null -w '%{http_code}' "$base/admin/users")
+if [ "$portal_prefix" != portal ]; then
+    old_status=$(get -b "$jar" -o /dev/null -w '%{http_code}' "$base/portal/users")
     test "$old_status" = 404
 fi
 

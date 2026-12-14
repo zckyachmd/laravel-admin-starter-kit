@@ -20,7 +20,7 @@ class User extends Authenticatable
 
     /** @param Builder<User> $query */
     #[Scope]
-    protected function forAdminDirectory(Builder $query, string $search, ?string $status): void
+    protected function forPortalDirectory(Builder $query, string $search, ?string $status): void
     {
         if ($search !== '') {
             $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';

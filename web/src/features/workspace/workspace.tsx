@@ -87,9 +87,9 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   function renderLinks(mobile = false) {
     return sections.map(({ label, items }) => (
       <section key={label} aria-label={label}>
-        <p className="admin-nav-heading" aria-hidden="true">{label}</p>
+        <p className="portal-nav-heading" aria-hidden="true">{label}</p>
         {items.map(({ name, path, icon }) => (
-          <NavLink key={path} end to={path + languageQuery} className="admin-nav-item" onClick={mobile ? closeMobileMenu : undefined}>
+          <NavLink key={path} end to={path + languageQuery} className="portal-nav-item" onClick={mobile ? closeMobileMenu : undefined}>
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">{icon}</svg>
             {name}
           </NavLink>
@@ -100,57 +100,57 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
 
   return (
     <>
-      {loading && <p className="admin-content" role="status" lang={locale}>
+      {loading && <p className="portal-content" role="status" lang={locale}>
         {locale === 'id' ? 'Memuat preferensi…' : 'Loading preferences…'}
       </p>}
-      <div className="admin-workspace" lang={locale} hidden={loading}>
-        <a className="admin-workspace-skip" href="#admin-workspace-content">{t.skip}</a>
-        <aside className="admin-sidebar">
-          <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span><span>Laravel Admin</span></div>
-          <nav className="admin-nav-groups" aria-label={t.navigation}>{renderLinks()}</nav>
-          <div className="admin-sidebar-account"><span className="admin-avatar" aria-hidden="true">{identity.name.slice(0, 1).toUpperCase()}</span><div><strong>{identity.name}</strong><p>{identity.email}</p></div></div>
+      <div className="portal-workspace" lang={locale} hidden={loading}>
+        <a className="portal-workspace-skip" href="#portal-workspace-content">{t.skip}</a>
+        <aside className="portal-sidebar">
+          <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span><span>Laravel Portal</span></div>
+          <nav className="portal-nav-groups" aria-label={t.navigation}>{renderLinks()}</nav>
+          <div className="portal-sidebar-account"><span className="portal-avatar" aria-hidden="true">{identity.name.slice(0, 1).toUpperCase()}</span><div><strong>{identity.name}</strong><p>{identity.email}</p></div></div>
         </aside>
-        <div className="admin-workspace-body">
-          <header className="admin-topbar">
-            <nav className="admin-breadcrumb" aria-label={t.location}>
+        <div className="portal-workspace-body">
+          <header className="portal-topbar">
+            <nav className="portal-breadcrumb" aria-label={t.location}>
               <span>{page === 'dashboard' ? t.workspace : t.administration}</span>
               <span aria-hidden="true"> / </span>
               <span aria-current="page">{currentTitle}</span>
             </nav>
-            <button className="admin-secondary" type="button" disabled={controlsDisabled} onClick={() => void runAction('logout', signOut)}>
+            <button className="portal-secondary" type="button" disabled={controlsDisabled} onClick={() => void runAction('logout', signOut)}>
               {busy ? t.signingOut : t.signOut}
             </button>
           </header>
-          <details className="admin-mobile-menu" ref={mobileMenu} onKeyDown={(event) => {
+          <details className="portal-mobile-menu" ref={mobileMenu} onKeyDown={(event) => {
             if (event.key !== 'Escape' || !event.currentTarget.open) return;
             event.preventDefault();
             event.currentTarget.open = false;
             menuToggle.current?.focus();
           }}>
-            <summary className="admin-secondary admin-mobile-menu-toggle" ref={menuToggle}>
+            <summary className="portal-secondary portal-mobile-menu-toggle" ref={menuToggle}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
               {t.menu}
-              <svg className="admin-mobile-menu-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              <svg className="portal-mobile-menu-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
-            <nav className="admin-nav-groups" aria-label={t.navigation}>{renderLinks(true)}</nav>
+            <nav className="portal-nav-groups" aria-label={t.navigation}>{renderLinks(true)}</nav>
           </details>
-          <main className="admin-content" id="admin-workspace-content" ref={content} tabIndex={-1}>
+          <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>
             {page === 'diagnostics' ? (
               <>
                 <Diagnostics locale={locale} expireSession={expireSession} />
-                {notice && <p className="admin-error" role="alert">{notice}</p>}
+                {notice && <p className="portal-error" role="alert">{notice}</p>}
               </>
             ) : page === 'users' ? (
               <>
                 <UsersDirectory locale={locale} expireSession={expireSession} />
-                {notice && <p className="admin-error" role="alert">{notice}</p>}
+                {notice && <p className="portal-error" role="alert">{notice}</p>}
               </>
             ) : (
               <>
-                <h1 className="admin-title">{t.welcome}, {identity.name}</h1>
-                <p className="admin-muted">{t.description}</p>
-                {notice && <p className="admin-error" role="alert">{notice}</p>}
-                <section className="admin-panels" aria-label={t.workspace}>
+                <h1 className="portal-title">{t.welcome}, {identity.name}</h1>
+                <p className="portal-muted">{t.description}</p>
+                {notice && <p className="portal-error" role="alert">{notice}</p>}
+                <section className="portal-panels" aria-label={t.workspace}>
                   <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
                     controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
                   <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
@@ -162,7 +162,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
                 </section>
               </>
             )}
-            <footer className="admin-footer">Laravel Admin Starter Kit</footer>
+            <footer className="portal-footer">Laravel Portal Starter Kit</footer>
           </main>
         </div>
       </div>

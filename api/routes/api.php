@@ -6,18 +6,18 @@ use App\Http\Controllers\Account\ReadAccountPreferences;
 use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
-use App\Http\Controllers\Admin\Access\ReadAccessCatalog;
-use App\Http\Controllers\Admin\Activity\ListAdminActivity;
-use App\Http\Controllers\Admin\System\ReadDiagnostics;
-use App\Http\Controllers\Admin\Users\ApplyAdminUserImport;
-use App\Http\Controllers\Admin\Users\ExportAdminUsers;
-use App\Http\Controllers\Admin\Users\ListAdminUserImportHistory;
-use App\Http\Controllers\Admin\Users\ListAdminUsers;
-use App\Http\Controllers\Admin\Users\ListAdminUserStatusHistory;
-use App\Http\Controllers\Admin\Users\PreviewAdminUserImport;
-use App\Http\Controllers\Admin\Users\UpdateAdminUserStatus;
 use App\Http\Controllers\Auth\IssueCsrfCookie;
 use App\Http\Controllers\Auth\ReadSession;
+use App\Http\Controllers\Portal\Access\ReadAccessCatalog;
+use App\Http\Controllers\Portal\Activity\ListPortalActivity;
+use App\Http\Controllers\Portal\System\ReadDiagnostics;
+use App\Http\Controllers\Portal\Users\ApplyPortalUserImport;
+use App\Http\Controllers\Portal\Users\ExportPortalUsers;
+use App\Http\Controllers\Portal\Users\ListPortalUserImportHistory;
+use App\Http\Controllers\Portal\Users\ListPortalUsers;
+use App\Http\Controllers\Portal\Users\ListPortalUserStatusHistory;
+use App\Http\Controllers\Portal\Users\PreviewPortalUserImport;
+use App\Http\Controllers\Portal\Users\UpdatePortalUserStatus;
 use App\Http\Controllers\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\PrepareLoginRequest;
@@ -38,40 +38,40 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
     });
 
-    Route::name('admin.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
+    Route::name('portal.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
         Route::get('/access-catalog', ReadAccessCatalog::class)
             ->name('access-catalog');
 
         Route::get('/diagnostics', ReadDiagnostics::class)
             ->name('diagnostics.show');
 
-        Route::get('/activity', ListAdminActivity::class)
+        Route::get('/activity', ListPortalActivity::class)
             ->name('activity.index');
 
         Route::prefix('users')->name('users.')->group(function (): void {
-            Route::get('/', ListAdminUsers::class)
+            Route::get('/', ListPortalUsers::class)
                 ->name('index');
 
-            Route::get('/export', ExportAdminUsers::class)
+            Route::get('/export', ExportPortalUsers::class)
                 ->name('export');
 
-            Route::post('/import/preview', PreviewAdminUserImport::class)
+            Route::post('/import/preview', PreviewPortalUserImport::class)
                 ->middleware([RequireXsrfToken::class])
                 ->name('import.preview');
 
-            Route::post('/import/apply', ApplyAdminUserImport::class)
-                ->middleware([RequireXsrfToken::class, 'throttle:5,1,admin-user-import:'])
+            Route::post('/import/apply', ApplyPortalUserImport::class)
+                ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-import:'])
                 ->name('import.apply');
 
-            Route::get('/import/history', ListAdminUserImportHistory::class)
+            Route::get('/import/history', ListPortalUserImportHistory::class)
                 ->name('import.history');
 
-            Route::get('/status-history', ListAdminUserStatusHistory::class)
+            Route::get('/status-history', ListPortalUserStatusHistory::class)
                 ->name('status-history.index');
 
-            Route::patch('/{user}/status', UpdateAdminUserStatus::class)
+            Route::patch('/{user}/status', UpdatePortalUserStatus::class)
                 ->where('user', '[1-9][0-9]*')
-                ->middleware([RequireXsrfToken::class, 'throttle:5,1,admin-user-status:'])
+                ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-status:'])
                 ->name('status.update');
         });
     });

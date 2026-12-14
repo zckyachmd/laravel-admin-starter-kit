@@ -17,14 +17,14 @@ test('composes the account panels with the current identity and a shared action 
   const updateIdentity = vi.fn();
   const passwordChanged = vi.fn();
   const markup = renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/dashboard']}>
+    <MemoryRouter initialEntries={['/portal/dashboard']}>
       <Workspace identity={identity} locale="en" busy={false}
         signOut={vi.fn()} updateIdentity={updateIdentity} expireSession={vi.fn()} passwordChanged={passwordChanged} />
     </MemoryRouter>,
   );
 
-  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/dashboard"/);
-  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/admin\/users"/);
+  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/portal\/dashboard"/);
+  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/portal\/users"/);
   expect(markup).toContain('Welcome, Saved Name');
   expect(markup).toContain('<strong>Saved Name</strong>');
   expect(markup).toContain('<h2>Account</h2>');
@@ -67,10 +67,10 @@ test('composes the account panels with the current identity and a shared action 
 });
 
 test.each([
-  ['/dashboard?lang=en', 'id', 'en', '?lang=en'],
-  ['/dashboard?lang=id', 'en', 'id', '?lang=id'],
-  ['/dashboard?lang=unsupported', 'id', 'id', ''],
-  ['/dashboard', 'id', 'id', ''],
+  ['/portal/dashboard?lang=en', 'id', 'en', '?lang=en'],
+  ['/portal/dashboard?lang=id', 'en', 'id', '?lang=id'],
+  ['/portal/dashboard?lang=unsupported', 'id', 'id', ''],
+  ['/portal/dashboard', 'id', 'id', ''],
 ] as const)('uses only a valid URL override for links from %s', (url, locale, display, query) => {
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale, theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
@@ -81,8 +81,8 @@ test.each([
         signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
     </MemoryRouter>,
   );
-  expect(markup).toContain(`class="admin-workspace" lang="${display}"`);
-  expect(markup).toContain(`href="/admin/users${query}"`);
+  expect(markup).toContain(`class="portal-workspace" lang="${display}"`);
+  expect(markup).toContain(`href="/portal/users${query}"`);
 });
 
 test('provides a closed mobile menu and a localized landmark and current location', () => {
@@ -90,18 +90,18 @@ test('provides a closed mobile menu and a localized landmark and current locatio
     preferences: { locale: 'id', theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const markup = renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/admin/users?lang=id']}>
+    <MemoryRouter initialEntries={['/portal/users?lang=id']}>
       <Workspace identity={{ id: 1, name: 'Test Admin', email: 'admin@example.test' }} locale="en" busy={false}
         signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} page="users" />
     </MemoryRouter>,
   );
 
-  expect(markup).toContain('href="#admin-workspace-content">Lewati ke konten</a>');
-  expect(markup).toContain('id="admin-workspace-content" tabindex="-1"');
-  expect(markup).toContain('<details class="admin-mobile-menu"><summary');
-  expect(markup).toContain('class="admin-nav-groups" aria-label="Navigasi utama"');
+  expect(markup).toContain('href="#portal-workspace-content">Lewati ke konten</a>');
+  expect(markup).toContain('id="portal-workspace-content" tabindex="-1"');
+  expect(markup).toContain('<details class="portal-mobile-menu"><summary');
+  expect(markup).toContain('class="portal-nav-groups" aria-label="Navigasi utama"');
   expect(markup).toContain('aria-label="Lokasi halaman"><span>Administrasi</span>');
   expect(markup).toContain('<span aria-current="page">Daftar Pengguna</span>');
-  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/admin\/users\?lang=id"/);
-  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/dashboard/);
+  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/portal\/users\?lang=id"/);
+  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/portal\/dashboard/);
 });

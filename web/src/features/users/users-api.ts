@@ -2,11 +2,11 @@ import { api } from '../../shared/api/client';
 import type { operations } from '../../shared/api/generated/v1';
 import { csrfHeaders, IdentityError, readSession } from '../auth/auth-api';
 
-type ListUsers = operations['listAdminUsers'];
+type ListUsers = operations['listPortalUsers'];
 type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
 export type UsersPage = ListUsers['responses'][200]['content']['application/json'];
 
-type ListStatusHistory = operations['listAdminUserStatusHistory'];
+type ListStatusHistory = operations['listPortalUserStatusHistory'];
 export type StatusHistoryPage = ListStatusHistory['responses'][200]['content']['application/json'];
 
 export const maxPage = 10_000;

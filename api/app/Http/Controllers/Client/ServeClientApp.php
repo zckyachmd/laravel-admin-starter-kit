@@ -18,7 +18,7 @@ class ServeClientApp extends Controller
         abort_if($html === false, 503);
 
         return response(str_replace(
-            'name="portal-prefix" content="admin"',
+            'name="portal-prefix" content="portal"',
             'name="portal-prefix" content="'.e(config()->string('portal.prefix')).'"',
             $html,
         ), 200, [

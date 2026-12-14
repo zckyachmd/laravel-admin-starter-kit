@@ -5,15 +5,16 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it('uses the server-provided portal prefix for section links without moving the dashboard', async () => {
-  const querySelector = vi.fn().mockReturnValue({ content: 'portal' });
+it('uses the server-provided portal prefix for section links including sign-in and dashboard', async () => {
+  const querySelector = vi.fn().mockReturnValue({ content: 'console' });
   vi.stubGlobal('document', { querySelector });
 
   const { workspacePaths } = await import('./paths');
   expect(querySelector).toHaveBeenCalledWith('meta[name="portal-prefix"]');
   expect(workspacePaths).toEqual({
-    dashboard: '/dashboard',
-    users: '/portal/users',
-    diagnostics: '/portal/diagnostics',
+    login: '/console/login',
+    dashboard: '/console/dashboard',
+    users: '/console/users',
+    diagnostics: '/console/diagnostics',
   });
 });

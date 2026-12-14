@@ -89,7 +89,7 @@ class AccountPasswordTest extends TestCase
         $this->assertSame($admin->password, $admin->fresh()->password);
     }
 
-    public function test_web_admin_access_and_persisted_access_are_required(): void
+    public function test_web_portal_access_and_persisted_access_are_required(): void
     {
         $this->putJson(self::PATH, self::payload())->assertUnauthorized();
         $this->actingAs(User::factory()->create(), 'web')->putJson(self::PATH, self::payload())->assertForbidden();

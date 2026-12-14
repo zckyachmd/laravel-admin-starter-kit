@@ -12,8 +12,8 @@ test.each([
       updateIdentity={vi.fn()} expireSession={vi.fn()} runSave={async () => {}} />,
   );
 
-  expect(markup).toContain(`<label class="admin-field"><span>${name}</span><input`);
-  expect(markup).toContain(`<label class="admin-field"><span>${email}</span><input`);
+  expect(markup).toContain(`<label class="portal-field"><span>${name}</span><input`);
+  expect(markup).toContain(`<label class="portal-field"><span>${email}</span><input`);
   expect(markup).toMatch(/<input[^>]+type="email"[^>]+readOnly=""[^>]+value="admin@example.test"/);
   expect(markup).toContain(`type="submit">${save}</button>`);
 });

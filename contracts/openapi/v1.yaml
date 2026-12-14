@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Laravel Admin Starter Kit
+  title: Laravel Portal Starter Kit
   version: 1.0.0
 paths:
   /api/v1/health:
@@ -321,7 +321,7 @@ paths:
           description: Session management requires the database session driver
   /api/v1/access-catalog:
     get:
-      operationId: readAdminAccessCatalog
+      operationId: readPortalAccessCatalog
       summary: Compare enabled administrator and member access
       description: Read-only baseline roles. Disabled accounts cannot sign in and are not included. This does not grant or edit access.
       responses:
@@ -340,7 +340,7 @@ paths:
                     maxItems: 2
                     items:
                       type: object
-                      required: [role, sign_in, admin_access]
+                      required: [role, sign_in, portal_access]
                       additionalProperties: false
                       properties:
                         role:
@@ -348,7 +348,7 @@ paths:
                           enum: [admin, member]
                         sign_in:
                           type: boolean
-                        admin_access:
+                        portal_access:
                           type: boolean
         '401':
           description: No valid authenticated session
@@ -356,7 +356,7 @@ paths:
           description: Admin access denied or request from another origin
   /api/v1/diagnostics:
     get:
-      operationId: readAdminDiagnostics
+      operationId: readPortalDiagnostics
       summary: Check whether the enabled administrator can reach the application
       description: Does not open a separate database connection or test any dependency.
       responses:
@@ -391,7 +391,7 @@ paths:
           description: Admin access denied or request from another origin
   /api/v1/activity:
     get:
-      operationId: listAdminActivity
+      operationId: listPortalActivity
       summary: List the latest redacted administrative events
       description: Bounded read-only overview of display-name changes and account status actions. No target identifiers, names, email addresses, credentials, or field values.
       responses:
@@ -428,7 +428,7 @@ paths:
           description: Admin access denied or request from another origin
   /api/v1/users:
     get:
-      operationId: listAdminUsers
+      operationId: listPortalUsers
       summary: List application accounts for an enabled administrator
       description: Read-only directory sorted by name then ID. Search trims surrounding whitespace and matches a literal substring in name or email using the database case rules. Returns no credentials or session data.
       parameters:
@@ -510,7 +510,7 @@ paths:
           description: Invalid filter or page parameters
   /api/v1/users/export:
     get:
-      operationId: exportAdminUsers
+      operationId: exportPortalUsers
       summary: Download the filtered directory as CSV for an enabled administrator
       description: Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status, with a header row even when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
       parameters:
@@ -565,7 +565,7 @@ paths:
                         type: string
   /api/v1/users/import/preview:
     post:
-      operationId: previewAdminUserImport
+      operationId: previewPortalUserImport
       summary: Preview a user CSV without changing any account
       description: Requires an enabled administrator and the same-origin browser CSRF header. Upload a UTF-8 CSV with exact name,email headers, no more than 256 KiB and 1,000 data lines. Preview validates input only; it does not look up, create, or update users.
       parameters:
@@ -649,7 +649,7 @@ paths:
                           type: string
   /api/v1/users/import/apply:
     post:
-      operationId: applyAdminUserImport
+      operationId: applyPortalUserImport
       summary: Create inactive Members from a confirmed user CSV
       description: Requires an enabled administrator and the same-origin browser CSRF header. Revalidates the uploaded UTF-8 name,email CSV (256 KiB, 1,000 data lines, 25 valid candidates). Registered emails are skipped case-insensitively. All rows sharing a normalized email within the file are rejected. Accounts receive individual random credentials without delivery. Each accepted batch records its actor, timestamp and aggregate counts.
       parameters:
@@ -740,7 +740,7 @@ paths:
           description: Import service unavailable
   /api/v1/users/import/history:
     get:
-      operationId: listAdminUserImportHistory
+      operationId: listPortalUserImportHistory
       summary: List the 25 most recent user import batches
       description: Requires an enabled administrator. Returns the recorded actor ID, UTC timestamp, and aggregate counts, newest batch first.
       responses:
@@ -773,7 +773,7 @@ paths:
           description: Admin access denied
   /api/v1/users/status-history:
     get:
-      operationId: listAdminUserStatusHistory
+      operationId: listPortalUserStatusHistory
       summary: List status changes for one existing account
       description: Requires an enabled administrator. Returns the selected account's audit entries in descending audit ID order, 25 per page. Actor names reflect current accounts and are null if the actor was deleted.
       parameters:
@@ -843,7 +843,7 @@ paths:
           description: Invalid user_id or page parameter
   /api/v1/users/{user}/status:
     patch:
-      operationId: updateAdminUserStatus
+      operationId: updatePortalUserStatus
       summary: Activate or deactivate an existing non-administrator account
       description: Requires an enabled admin and the browser CSRF token. Administrator accounts are protected. Deactivation removes the target's database sessions and both transitions are audited. Reactivation does not restore old sessions or grant any new permissions.
       parameters:

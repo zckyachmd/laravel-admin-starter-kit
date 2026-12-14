@@ -70,7 +70,7 @@ export function StatusHistory({ id, user, locale, expireSession, close }: {
         <h2 id={`${id}-title`} className="font-semibold" ref={heading} tabIndex={-1}>
           {statusHistoryLabel[locale]} · {user.name}
         </h2>
-        <button className="admin-secondary" type="button" onClick={close}>{t.close}</button>
+        <button className="portal-secondary" type="button" onClick={close}>{t.close}</button>
       </div>
       <p className="mt-2" role="status">
         {result === undefined ? t.loading : meta && (
@@ -79,9 +79,9 @@ export function StatusHistory({ id, user, locale, expireSession, close }: {
       </p>
       {typeof result === 'string' && (
         <div className="mt-2">
-          <p className="admin-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t[result]}</p>
+          <p className="portal-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t[result]}</p>
           {result === 'failed' && (
-            <button className="admin-secondary mt-2" type="button" onClick={() => load(page)}>{t.retry}</button>
+            <button className="portal-secondary mt-2" type="button" onClick={() => load(page)}>{t.retry}</button>
           )}
         </div>
       )}
@@ -109,9 +109,9 @@ export function StatusHistory({ id, user, locale, expireSession, close }: {
       )}
       {meta && (meta.last_page > 1 || meta.current_page > 1) && (
         <nav className="mt-3 flex flex-wrap gap-2" aria-label={t.pages}>
-          <button className="admin-secondary" type="button" disabled={meta.current_page <= 1}
+          <button className="portal-secondary" type="button" disabled={meta.current_page <= 1}
             onClick={() => load(Math.min(meta.current_page - 1, meta.last_page))}>{t.previous}</button>
-          <button className="admin-secondary" type="button" disabled={meta.current_page >= meta.last_page}
+          <button className="portal-secondary" type="button" disabled={meta.current_page >= meta.last_page}
             onClick={() => load(meta.current_page + 1)}>{t.next}</button>
         </nav>
       )}

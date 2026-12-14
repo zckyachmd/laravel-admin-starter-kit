@@ -210,7 +210,7 @@ export interface paths {
          * Compare enabled administrator and member access
          * @description Read-only baseline roles. Disabled accounts cannot sign in and are not included. This does not grant or edit access.
          */
-        get: operations["readAdminAccessCatalog"];
+        get: operations["readPortalAccessCatalog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -230,7 +230,7 @@ export interface paths {
          * Check whether the enabled administrator can reach the application
          * @description Does not open a separate database connection or test any dependency.
          */
-        get: operations["readAdminDiagnostics"];
+        get: operations["readPortalDiagnostics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -250,7 +250,7 @@ export interface paths {
          * List the latest redacted administrative events
          * @description Bounded read-only overview of display-name changes and account status actions. No target identifiers, names, email addresses, credentials, or field values.
          */
-        get: operations["listAdminActivity"];
+        get: operations["listPortalActivity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -270,7 +270,7 @@ export interface paths {
          * List application accounts for an enabled administrator
          * @description Read-only directory sorted by name then ID. Search trims surrounding whitespace and matches a literal substring in name or email using the database case rules. Returns no credentials or session data.
          */
-        get: operations["listAdminUsers"];
+        get: operations["listPortalUsers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -290,7 +290,7 @@ export interface paths {
          * Download the filtered directory as CSV for an enabled administrator
          * @description Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status, with a header row even when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
          */
-        get: operations["exportAdminUsers"];
+        get: operations["exportPortalUsers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -312,7 +312,7 @@ export interface paths {
          * Preview a user CSV without changing any account
          * @description Requires an enabled administrator and the same-origin browser CSRF header. Upload a UTF-8 CSV with exact name,email headers, no more than 256 KiB and 1,000 data lines. Preview validates input only; it does not look up, create, or update users.
          */
-        post: operations["previewAdminUserImport"];
+        post: operations["previewPortalUserImport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -332,7 +332,7 @@ export interface paths {
          * Create inactive Members from a confirmed user CSV
          * @description Requires an enabled administrator and the same-origin browser CSRF header. Revalidates the uploaded UTF-8 name,email CSV (256 KiB, 1,000 data lines, 25 valid candidates). Registered emails are skipped case-insensitively. All rows sharing a normalized email within the file are rejected. Accounts receive individual random credentials without delivery. Each accepted batch records its actor, timestamp and aggregate counts.
          */
-        post: operations["applyAdminUserImport"];
+        post: operations["applyPortalUserImport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -350,7 +350,7 @@ export interface paths {
          * List the 25 most recent user import batches
          * @description Requires an enabled administrator. Returns the recorded actor ID, UTC timestamp, and aggregate counts, newest batch first.
          */
-        get: operations["listAdminUserImportHistory"];
+        get: operations["listPortalUserImportHistory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -370,7 +370,7 @@ export interface paths {
          * List status changes for one existing account
          * @description Requires an enabled administrator. Returns the selected account's audit entries in descending audit ID order, 25 per page. Actor names reflect current accounts and are null if the actor was deleted.
          */
-        get: operations["listAdminUserStatusHistory"];
+        get: operations["listPortalUserStatusHistory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -396,7 +396,7 @@ export interface paths {
          * Activate or deactivate an existing non-administrator account
          * @description Requires an enabled admin and the browser CSRF token. Administrator accounts are protected. Deactivation removes the target's database sessions and both transitions are audited. Reactivation does not restore old sessions or grant any new permissions.
          */
-        patch: operations["updateAdminUserStatus"];
+        patch: operations["updatePortalUserStatus"];
         trace?: never;
     };
 }
@@ -967,7 +967,7 @@ export interface operations {
             };
         };
     };
-    readAdminAccessCatalog: {
+    readPortalAccessCatalog: {
         parameters: {
             query?: never;
             header?: never;
@@ -987,7 +987,7 @@ export interface operations {
                             /** @enum {string} */
                             role: "admin" | "member";
                             sign_in: boolean;
-                            admin_access: boolean;
+                            portal_access: boolean;
                         }[];
                     };
                 };
@@ -1008,7 +1008,7 @@ export interface operations {
             };
         };
     };
-    readAdminDiagnostics: {
+    readPortalDiagnostics: {
         parameters: {
             query?: never;
             header?: never;
@@ -1051,7 +1051,7 @@ export interface operations {
             };
         };
     };
-    listAdminActivity: {
+    listPortalActivity: {
         parameters: {
             query?: never;
             header?: never;
@@ -1094,7 +1094,7 @@ export interface operations {
             };
         };
     };
-    listAdminUsers: {
+    listPortalUsers: {
         parameters: {
             query?: {
                 q?: string;
@@ -1155,7 +1155,7 @@ export interface operations {
             };
         };
     };
-    exportAdminUsers: {
+    exportPortalUsers: {
         parameters: {
             query?: {
                 q?: string;
@@ -1210,7 +1210,7 @@ export interface operations {
             };
         };
     };
-    previewAdminUserImport: {
+    previewPortalUserImport: {
         parameters: {
             query?: never;
             header: {
@@ -1283,7 +1283,7 @@ export interface operations {
             };
         };
     };
-    applyAdminUserImport: {
+    applyPortalUserImport: {
         parameters: {
             query?: never;
             header: {
@@ -1377,7 +1377,7 @@ export interface operations {
             };
         };
     };
-    listAdminUserImportHistory: {
+    listPortalUserImportHistory: {
         parameters: {
             query?: never;
             header?: never;
@@ -1421,7 +1421,7 @@ export interface operations {
             };
         };
     };
-    listAdminUserStatusHistory: {
+    listPortalUserStatusHistory: {
         parameters: {
             query: {
                 user_id: number;
@@ -1487,7 +1487,7 @@ export interface operations {
             };
         };
     };
-    updateAdminUserStatus: {
+    updatePortalUserStatus: {
         parameters: {
             query?: never;
             header?: never;

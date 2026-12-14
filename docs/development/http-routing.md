@@ -25,17 +25,20 @@ it; replacing it with the default alone would change the policy.
 The API uses resource URLs such as `/api/v1/users`, `/api/v1/activity` and
 `/api/v1/diagnostics` regardless of the HTML portal prefix. Those API routes
 still require an authenticated, enabled admin; the internal route name group
-`api.v1.admin.*` is not a URL prefix. Old `/api/v1/admin/*` URLs are not aliases.
+`api.v1.portal.*` is not a URL prefix. Old `/api/v1/admin/*` URLs are not aliases.
 Update OpenAPI and rebuild the frontend together when changing the API.
 
-Set `PORTAL_PREFIX=portal` in `api/.env` to move pages like `/admin/users`
-to `/portal/users`. The prefix must be a single lowercase path segment and
-cannot be `api`, `up`, `dashboard` or `admin-assets`. Laravel sends the prefix
-in an HTML meta tag so React Router and navigation agree without rebuilding
-the frontend. The sign-in page, `/dashboard`, and the static asset path stay
-unchanged. Refresh Laravel's config and route caches after the change if
-enabled. The standalone Vite dev server is for the default prefix; verify a
-non-default prefix on the Laravel-served build.
+Portal pages live at `/portal/login`, `/portal/dashboard`, `/portal/users`
+and `/portal/diagnostics` by default. The root URL temporarily redirects to
+the portal sign-in. Future public pages can be added without a URL prefix.
+
+Set `PORTAL_PREFIX=console` in `api/.env` to move all portal pages under
+`/console`. The prefix must be a single lowercase path segment and cannot
+be `api`, `up` or `portal-assets`. Laravel sends it in an HTML meta tag so
+React Router and navigation agree without rebuilding the frontend. Static
+assets stay at `/portal-assets` and API endpoints remain under `/api/v1`.
+Refresh Laravel's config and route caches after changing the prefix if
+enabled. Verify a custom prefix against the Laravel-served build.
 
 References: [Laravel 13 controllers](https://laravel.com/php/docs/13.x/controllers#single-action-controllers),
 [CSRF](https://laravel.com/php/docs/13.x/csrf),

@@ -74,5 +74,5 @@ php -r '
 export DB_HOST=localhost DB_PORT=0 DB_SOCKET="$scratch/mysql.sock" DB_USERNAME=root DB_PASSWORD= DB_URL=
 export SESSION_CONNECTION=mysql LARAVEL_STORAGE_PATH="$scratch/storage"
 export APP_CONFIG_CACHE="$scratch/config.php" APP_ROUTES_CACHE="$scratch/routes.php"
-filter=${1:-'AuthTest|AccountPasswordTest|AccountPreferencesTest|AccountProfileTest|AccountSessionsTest|AdminUserDirectoryTest|AdminUserStatusTest|AdminUserStatusHistoryTest'}
+filter=${1:-'AuthTest|AccountPasswordTest|AccountPreferencesTest|AccountProfileTest|AccountSessionsTest|PortalUserDirectoryTest|PortalUserStatusTest|PortalUserStatusHistoryTest'}
 php vendor/bin/phpunit --configuration "$scratch/phpunit.xml" --filter "$filter"

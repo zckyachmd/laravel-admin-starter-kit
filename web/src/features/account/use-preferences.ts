@@ -32,11 +32,11 @@ export function usePreferences(expireSession: () => void) {
   useLayoutEffect(() => {
     if (!theme) return;
     const root = document.documentElement;
-    const previous = root.getAttribute('data-admin-theme');
-    root.setAttribute('data-admin-theme', theme);
+    const previous = root.getAttribute('data-portal-theme');
+    root.setAttribute('data-portal-theme', theme);
     return () => {
-      if (previous === null) root.removeAttribute('data-admin-theme');
-      else root.setAttribute('data-admin-theme', previous);
+      if (previous === null) root.removeAttribute('data-portal-theme');
+      else root.setAttribute('data-portal-theme', previous);
     };
   }, [theme]);
 

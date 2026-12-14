@@ -1,6 +1,6 @@
 # Project workflow
 
-1. Start at README.md, docs/architecture.md and docs/adr/0001-greenfield-admin-first.md.
+1. Start at README.md, docs/architecture.md and docs/adr/0001-greenfield-portal-first.md.
 2. Read docs/features/scope.md and docs/development/feature-playbook.md before editing; use the ownership table. Do not import old starter-kit implementation, data, env files or credentials. No in-place rewriting.
 3. Propose API and auth changes in contracts/openapi; generate TypeScript, do not hand-edit generated output. Use native Laravel classes and bounded features in web/src/features. Do not add architectural layers or dependencies without a concrete use case and review.
 4. Backend owns authorization, CSRF, validation, data, auditing and side effects. A frontend guard is never proof of permission. Keep logs and test fixtures free of real identifiers and secrets.

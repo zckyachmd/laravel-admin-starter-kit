@@ -3,7 +3,7 @@ import { api } from '../../shared/api/client';
 import type { operations } from '../../shared/api/generated/v1';
 import type { AuthLocale } from '../auth/auth-copy';
 
-type Catalog = operations['readAdminAccessCatalog']['responses'][200]['content']['application/json']['data'];
+type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content']['application/json']['data'];
 
 const copy = {
   en: {
@@ -25,7 +25,7 @@ export function AccessCatalog({ locale, expireSession }: { locale: AuthLocale; e
 
   return (
     <div className="mt-4">
-      <button type="button" className="admin-secondary" aria-expanded={open} aria-controls={id}
+      <button type="button" className="portal-secondary" aria-expanded={open} aria-controls={id}
         onClick={() => setOpen(!open)}>{t.title}</button>
       <div id={id} hidden={!open}>
         {open && <AccessCatalogContent locale={locale} expireSession={expireSession} />}
@@ -53,13 +53,13 @@ function AccessCatalogContent({ locale, expireSession }: { locale: AuthLocale; e
   }, [attempt]);
 
   return (
-    <section className="admin-panel mt-4" aria-label={t.title}>
+    <section className="portal-panel mt-4" aria-label={t.title}>
       <p className="text-sm text-[var(--muted)]">{t.description}</p>
       {!result && <p role="status">{t.loading}</p>}
       {result === 'failed' ? (
         <div className="mt-2">
-          <p role="alert" className="admin-error">{t.failed}</p>
-          <button className="admin-secondary mt-2" type="button" onClick={() => {
+          <p role="alert" className="portal-error">{t.failed}</p>
+          <button className="portal-secondary mt-2" type="button" onClick={() => {
             setResult(undefined);
             setAttempt((current) => current + 1);
           }}>{t.retry}</button>
@@ -75,7 +75,7 @@ function AccessCatalogContent({ locale, expireSession }: { locale: AuthLocale; e
             <tr key={item.role} className="border-t border-[var(--line)] align-top">
               <th scope="row" className="py-2 pr-2">{t[item.role]}</th>
               <td className="py-2 pr-2">{item.sign_in ? t.yes : t.no}</td>
-              <td className="py-2">{item.admin_access ? t.yes : t.no}</td>
+              <td className="py-2">{item.portal_access ? t.yes : t.no}</td>
             </tr>
           ))}</tbody>
         </table>

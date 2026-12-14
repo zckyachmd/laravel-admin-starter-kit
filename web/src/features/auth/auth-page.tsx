@@ -1,3 +1,4 @@
+import { workspacePaths } from '../workspace/paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { readSession, signIn, signOut, type Identity } from './auth-api';
 import { authCopy, authError, type AuthLocale } from './auth-copy';
@@ -10,8 +11,8 @@ type Session =
   | { status: 'signed-out'; notice?: Notice }
   | { status: 'signed-in'; identity: Identity; notice?: Notice };
 
-const inputClass = 'admin-input';
-const buttonClass = 'admin-button';
+const inputClass = 'portal-input';
+const buttonClass = 'portal-button';
 
 type Workspace = {
   identity: Identity;
@@ -104,30 +105,30 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   }
 
   return (
-    <div className="admin-auth" lang={locale}>
-      <a className="admin-auth-skip" href="#admin-auth-content">{copy.skip}</a>
-      <header className="admin-auth-header">
-        <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span> Laravel Admin Starter Kit</div>
-        <a className="admin-secondary admin-auth-language" href={locale === 'id' ? '/?lang=en' : '/?lang=id'}
+    <div className="portal-auth" lang={locale}>
+      <a className="portal-auth-skip" href="#portal-auth-content">{copy.skip}</a>
+      <header className="portal-auth-header">
+        <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>
+        <a className="portal-secondary portal-auth-language" href={`${workspacePaths.login}?lang=${locale === 'id' ? 'en' : 'id'}`}
           hrefLang={locale === 'id' ? 'en' : 'id'} lang={locale === 'id' ? 'en' : 'id'}
           aria-label={locale === 'id' ? 'English' : 'Bahasa Indonesia'}>{locale === 'id' ? 'EN' : 'ID'}</a>
       </header>
-      <main className="admin-auth-content" id="admin-auth-content" tabIndex={-1}>
-        <section className="admin-auth-card" aria-labelledby="admin-auth-title">
-          <div className="admin-auth-intro" aria-hidden="true">
-            <p className="admin-auth-eyebrow">{copy.workspace}</p>
-            <p className="admin-auth-welcome">{copy.welcome}</p>
-            <p className="admin-auth-intro-note">{copy.introNote}</p>
-            <svg className="admin-auth-motif" viewBox="0 0 420 292" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <main className="portal-auth-content" id="portal-auth-content" tabIndex={-1}>
+        <section className="portal-auth-card" aria-labelledby="portal-auth-title">
+          <div className="portal-auth-intro" aria-hidden="true">
+            <p className="portal-auth-eyebrow">{copy.workspace}</p>
+            <p className="portal-auth-welcome">{copy.welcome}</p>
+            <p className="portal-auth-intro-note">{copy.introNote}</p>
+            <svg className="portal-auth-motif" viewBox="0 0 420 292" fill="none" stroke="currentColor" strokeWidth="1.2">
               <path d="M12 103 210 20l198 83-198 83ZM12 132l198-83 198 83-198 83ZM12 161l198-83 198 83-198 83ZM12 190l198-83 198 83-198 83Z" />
             </svg>
           </div>
-          <div className="admin-auth-body">
-            <h1 id="admin-auth-title" className="admin-title">{session.status === 'signed-out' ? copy.signInTitle : copy.session}</h1>
-            {session.status === 'signed-out' && <p className="admin-muted">{copy.description}</p>}
+          <div className="portal-auth-body">
+            <h1 id="portal-auth-title" className="portal-title">{session.status === 'signed-out' ? copy.signInTitle : copy.session}</h1>
+            {session.status === 'signed-out' && <p className="portal-muted">{copy.description}</p>}
             {'notice' in session && session.notice && (session.notice === 'passwordChanged'
               ? <p role="status">{copy.passwordChanged}</p>
-              : <p className="admin-error" role="alert">{copy[session.notice]}</p>)}
+              : <p className="portal-error" role="alert">{copy[session.notice]}</p>)}
             {session.status === 'checking' && <p role="status">{copy.checking}</p>}
             {session.status === 'unavailable' && (
               <button className={buttonClass} type="button" onClick={() => {
@@ -136,18 +137,18 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
               }}>{copy.retry}</button>
             )}
             {session.status === 'signed-out' && (
-              <form method="post" className="admin-form" onSubmit={submitSignIn} aria-busy={busy}>
-                <label className="admin-field" htmlFor={emailId}>
+              <form method="post" className="portal-form" onSubmit={submitSignIn} aria-busy={busy}>
+                <label className="portal-field" htmlFor={emailId}>
                   <span>{copy.email}</span>
                   <input className={inputClass} id={emailId} name="email" type="email" autoComplete="username" required disabled={busy} />
                 </label>
-                <div className="admin-field">
+                <div className="portal-field">
                   <label htmlFor={passwordId}>{copy.password}</label>
-                  <div className="admin-password-field">
+                  <div className="portal-password-field">
                     <input className={inputClass} id={passwordId} name="password" type={passwordVisible ? 'text' : 'password'}
                       autoComplete="current-password" required disabled={busy} />
                     <button type="button" aria-controls={passwordId} aria-label={passwordVisible ? copy.hidePassword : copy.showPassword}
-                      className="admin-secondary admin-password-toggle" disabled={busy}
+                      className="portal-secondary portal-password-toggle" disabled={busy}
                       onClick={() => setPasswordVisible((visible) => !visible)}>
                       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                         <path d="M2 12s3.5-5.5 10-5.5S22 12 22 12s-3.5 5.5-10 5.5S2 12 2 12Z" />
@@ -174,7 +175,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
           </div>
         </section>
       </main>
-      <footer className="admin-auth-footer">© {new Date().getFullYear()} Laravel Admin Starter Kit</footer>
+      <footer className="portal-auth-footer">© {new Date().getFullYear()} Laravel Portal Starter Kit</footer>
     </div>
   );
 }

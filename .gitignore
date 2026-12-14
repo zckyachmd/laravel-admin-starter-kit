@@ -5,7 +5,7 @@
 node_modules/
 vendor/
 web/dist/
-api/public/admin-assets/
+api/public/portal-assets/
 *.sqlite*
 *.log
 api/storage/app/client/index.html

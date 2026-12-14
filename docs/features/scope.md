@@ -14,7 +14,7 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 ## Directory export
 
-- The same-origin directory CSV endpoint is available to enabled administrators. It applies the directory filters, includes only name, role and status, and rejects exports above 1,000 matching accounts before sending a file. See the [admin guide](../guides/admin.md).
+- The same-origin directory CSV endpoint is available to enabled administrators. It applies the directory filters, includes only name, role and status, and rejects exports above 1,000 matching accounts before sending a file. See the [admin guide](../guides/portal.md).
 
 ## Directory CSV import
 
@@ -29,4 +29,4 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 - The install, sign-in, account and directory baseline is running on the same origin. Verified features include browser sign-in/sign-out, profile display name, password change, own-session review/revocation, saved language/theme, and activate/deactivate for non-admin accounts. See [verification evidence](../operations/baseline-evidence.md).
 - Keep invite or reset mail limited to test transports until delivery settings have been explicitly configured. Do not expose account recovery, enrollment, MFA, or passkey controls before their end-to-end paths are verified.
 - Keep permission design explicit: use the existing administrator gate until a role and permission catalog has a product decision. Do not add open registration, expose account contacts in audit exports, or change who can enter the workspace as a side effect of design work.
-- Keep export/import and release evidence separate from visual parity. Record a verified restore into a disposable environment before considering production readiness. Visual parity is a later review against the [legacy UI reference](../design/admin-ui-review.md), using shared primitives and a single semantic palette.
+- Keep export/import and release evidence separate from visual parity. Record a verified restore into a disposable environment before considering production readiness. Visual parity is a later review against the [legacy UI reference](../design/portal-ui-review.md), using shared primitives and a single semantic palette.

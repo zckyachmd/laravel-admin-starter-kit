@@ -1,4 +1,4 @@
-# Laravel Admin Starter Kit
+# Laravel Portal Starter Kit
 
 A greenfield starter kit for administrative portals. A Laravel PHP backend and a React + TypeScript frontend in one repository, origin and release. No application data is migrated. Not a CMS, tenant platform, or production-ready application yet.
 
@@ -23,15 +23,15 @@ DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan ser
 
 Install runs migrations, calls the default seeder (currently empty), and provisions the first administrator. Use `app:install --demo` only in an isolated local or testing database to also create a disabled sample Member; see [backend setup](api/README.md).
 
-Open `http://127.0.0.1:19014/` to sign in as the newly provisioned admin. The dashboard and profile updates require an active admin session. `/up` and `/api/v1/health` report liveness without exposing account data. For frontend iteration, the loopback Vite server proxies `/api` to Laravel on port 19014. Verify sessions and protected page loads on the built, same-origin Laravel URL before review. Do not run Vite’s development server in production. See [portal URL configuration](docs/development/http-routing.md#urls) to change the protected page prefix without changing API URLs.
+Open `http://127.0.0.1:19014/portal/login` to sign in as the newly provisioned admin. The dashboard and profile updates require an active admin session. `/up` and `/api/v1/health` report liveness without exposing account data. For frontend iteration, the loopback Vite server proxies `/api` to Laravel on port 19014. Verify sessions and protected page loads on the built, same-origin Laravel URL before review. Do not run Vite’s development server in production. See [portal URL configuration](docs/development/http-routing.md#urls) to change the protected page prefix without changing API URLs.
 
 ## Work from here
 
 - [Architecture and source ownership](docs/architecture.md)
-- [Decisions and tradeoffs](docs/adr/0001-greenfield-admin-first.md)
+- [Decisions and tradeoffs](docs/adr/0001-greenfield-portal-first.md)
 - [Developer playbook](docs/development/feature-playbook.md)
 - [Feature phases and status](docs/features/scope.md)
-- [Admin user guide](docs/guides/admin.md)
+- [Admin user guide](docs/guides/portal.md)
 - [Verification and release](docs/operations/release.md)
 - [AI working rules](AGENTS.md) and [OpenAPI](contracts/openapi/v1.yaml)
 
