@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+vendor/
+web/dist/
+api/public/admin-assets/
+*.sqlite*
+*.log
+api/storage/app/admin-shell.html
+api/storage/app/admin-shell.html.tmp

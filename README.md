@@ -1,0 +1,36 @@
+# Laravel Admin Starter Kit
+
+A greenfield starter kit for administrative portals. A Laravel PHP backend and a React + TypeScript frontend in one repository, origin and release. No application data is migrated. Not a CMS, tenant platform, or production-ready application yet.
+
+## Local baseline
+
+Prerequisites: use the PHP and Node majors in [the baseline](docs/architecture.md) and the checked-in locks. Composer and npm are required. Use a new SQLite file for the local smoke test; MySQL 8.4 LTS is the production and integration reference. Do not point these steps at an existing project or database.
+
+```sh
+composer --working-dir=api install --no-interaction
+npm ci --prefix web
+npm --prefix web run api:check
+npm --prefix web run typecheck
+npm --prefix web run test
+./scripts/build-local.sh
+cd api
+test -f .env || { cp .env.example .env && php artisan key:generate; }
+test -f database/database.sqlite || touch database/database.sqlite
+DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate
+php artisan test
+php artisan serve --host=127.0.0.1 --port=19014
+```
+
+At / you should see the built baseline; /up is framework liveness and /api/v1/health is the typed baseline check. None of the three endpoints exposes business data. This phase does not ship authentication or an unlocked admin dashboard; those are next. For local edits, use the loopback Vite dev server, which proxies /api to Laravel on port 19014. Do not start it in production.
+
+## Work from here
+
+- [Architecture and source ownership](docs/architecture.md)
+- [Decisions and tradeoffs](docs/adr/0001-greenfield-admin-first.md)
+- [Developer playbook](docs/development/feature-playbook.md)
+- [Feature phases and status](docs/features/scope.md)
+- [Admin user guide](docs/guides/admin.md)
+- [Verification and release](docs/operations/release.md)
+- [AI working rules](AGENTS.md) and [OpenAPI](contracts/openapi/v1.yaml)
+
+MIT for original starter-kit code. Third-party dependencies retain their own licenses. No publication or remote is required for local development.

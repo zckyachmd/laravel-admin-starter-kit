@@ -1,0 +1,7 @@
+# Add a feature
+
+1. Define actor, route, permission, feature flags, success/empty/error states, and endpoint in OpenAPI. Use fixtures with reserved domains. Regenerate types and run the drift check.
+2. Build a thin Laravel controller using Form Request, policy and Resource. Keep validation and authorization on the backend. Orchestrate transactions/audit in an Action when needed.
+3. Add a web feature with route, typed API adapter, UI and co-located tests. Use shared components where they fit. Account for keyboard, mobile, English and Indonesian, retries, and session expiry.
+4. Prove 2xx and relevant negative cases through actual entry points, no duplicate mutation, and scoped queries. Run server tests, web tests/typecheck/build and contract check. Use MySQL for concurrency, not the SQLite smoke DB.
+5. Update the feature index, user guide and operations material when changed. Document exact commands/results and open blockers. Escalate only decisions with real scope or risk, not routine reversible implementations.

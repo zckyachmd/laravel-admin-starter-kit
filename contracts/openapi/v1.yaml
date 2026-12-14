@@ -1,0 +1,27 @@
+openapi: 3.1.0
+info:
+  title: Laravel Admin Starter Kit
+  version: 1.0.0
+paths:
+  /api/v1/health:
+    get:
+      operationId: readHealth
+      summary: Check HTTP liveness without publishing diagnostics
+      responses:
+        '200':
+          description: Application HTTP process is responding
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    required: [status]
+                    additionalProperties: false
+                    properties:
+                      status:
+                        type: string
+                        enum: [ok]

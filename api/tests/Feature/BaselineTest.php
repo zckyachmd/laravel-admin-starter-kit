@@ -1,0 +1,58 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class BaselineTest extends TestCase
+{
+    public function test_baseline_health_returns_only_public_safe_status(): void
+    {
+        $this->getJson('/api/v1/health')
+            ->assertOk()
+            ->assertExactJson(['data' => ['status' => 'ok']])
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function test_no_auth_mutations_or_workspace_fallback_are_available(): void
+    {
+        $this->postJson('/register', [])->assertNotFound();
+        $this->postJson('/login', [])->assertNotFound();
+        $this->get('/api/v1/unknown')->assertNotFound()
+            ->assertHeader('Content-Type', 'application/json');
+    }
+
+    public function test_shell_recovers_with_503_when_assets_are_not_built(): void
+    {
+        $this->withIsolatedStorage(fn () => $this->get('/')->assertServiceUnavailable());
+    }
+
+    public function test_built_shell_is_html_and_not_cacheable_or_indexable(): void
+    {
+        $this->withIsolatedStorage(function (): void {
+            File::put(storage_path('app/admin-shell.html'), '<!doctype html><title>Baseline</title>');
+
+            $this->get('/')->assertOk()
+                ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+                ->assertHeader('Cache-Control', 'no-store, private');
+        });
+    }
+
+    private function withIsolatedStorage(callable $check): void
+    {
+        $original = storage_path();
+        $directory = sys_get_temp_dir().'/admin-kit-test-'.Str::uuid();
+
+        try {
+            File::ensureDirectoryExists($directory.'/app');
+            $this->app->useStoragePath($directory);
+            $check();
+        } finally {
+            $this->app->useStoragePath($original);
+            File::deleteDirectory($directory);
+        }
+    }
+}
