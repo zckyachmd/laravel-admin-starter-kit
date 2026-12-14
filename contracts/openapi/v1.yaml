@@ -456,6 +456,90 @@ paths:
                       type: array
                       items:
                         type: string
+  /api/v1/admin/users/import/preview:
+    post:
+      operationId: previewAdminUserImport
+      summary: Preview a user CSV without changing any account
+      description: Requires an enabled administrator and the same-origin browser CSRF header. Upload a UTF-8 CSV with exact name,email headers, no more than 256 KiB and 1,000 data lines. Preview validates input only; it does not look up, create, or update users.
+      parameters:
+        - name: X-XSRF-TOKEN
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Preview rows, with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 1000
+                    items:
+                      type: object
+                      required: [line, data, errors]
+                      additionalProperties: false
+                      properties:
+                        line:
+                          type: integer
+                          minimum: 2
+                          maximum: 1001
+                        data:
+                          type: [object, 'null']
+                          additionalProperties: false
+                          required: [name, email]
+                          properties:
+                            name:
+                              type: string
+                              maxLength: 255
+                            email:
+                              type: string
+                              maxLength: 254
+                        errors:
+                          type: array
+                          items:
+                            type: string
+                            enum: [invalid_row, invalid_name, invalid_email, duplicate_email]
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '419':
+          description: CSRF token missing or invalid
+        '422':
+          description: A file-level validation failure; no preview rows returned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, errors]
+                properties:
+                  message:
+                    type: string
+                  errors:
+                    type: object
+                    required: [file]
+                    properties:
+                      file:
+                        type: array
+                        items:
+                          type: string
   /api/v1/admin/users/status-history:
     get:
       operationId: listAdminUserStatusHistory

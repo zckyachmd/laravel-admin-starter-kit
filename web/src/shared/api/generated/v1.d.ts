@@ -239,6 +239,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a user CSV without changing any account
+         * @description Requires an enabled administrator and the same-origin browser CSRF header. Upload a UTF-8 CSV with exact name,email headers, no more than 256 KiB and 1,000 data lines. Preview validates input only; it does not look up, create, or update users.
+         */
+        post: operations["previewAdminUserImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/status-history": {
         parameters: {
             query?: never;
@@ -957,6 +977,79 @@ export interface operations {
                         message: string;
                         errors: {
                             [key: string]: string[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    previewAdminUserImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Preview rows, with Cache-Control private, no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            line: number;
+                            data: {
+                                name: string;
+                                email: string;
+                            } | null;
+                            errors: ("invalid_row" | "invalid_name" | "invalid_email" | "duplicate_email")[];
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin access denied or request from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CSRF token missing or invalid */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A file-level validation failure; no preview rows returned */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        errors: {
+                            file: string[];
                         };
                     };
                 };

@@ -9,6 +9,7 @@ use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Controllers\Admin\Users\ExportAdminUsers;
 use App\Http\Controllers\Admin\Users\ListAdminUsers;
 use App\Http\Controllers\Admin\Users\ListAdminUserStatusHistory;
+use App\Http\Controllers\Admin\Users\PreviewAdminUserImport;
 use App\Http\Controllers\Admin\Users\UpdateAdminUserStatus;
 use App\Http\Controllers\System\HealthCheck;
 use App\Http\Middleware\BrowserApiResponse;
@@ -30,6 +31,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/admin/users/export', ExportAdminUsers::class)
             ->middleware(['auth:web', 'can:access-admin'])
             ->name('admin.users.export');
+
+        Route::post('/admin/users/import/preview', PreviewAdminUserImport::class)
+            ->middleware(['auth:web', 'can:access-admin', RequireBrowserCsrfToken::class])
+            ->name('admin.users.import.preview');
 
         Route::get('/admin/users/status-history', ListAdminUserStatusHistory::class)
             ->middleware(['auth:web', 'can:access-admin'])

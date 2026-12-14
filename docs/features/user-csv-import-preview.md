@@ -1,6 +1,19 @@
 # User CSV import preview (draft)
 
-This is an internal parser, not a route or an import workflow. The draft template
+This draft validates a file for preview only. In User Directory, choose
+**Preview user CSV** (ID: **Pratinjau CSV pengguna**), pick a file, and choose
+**Validate file**. The screen shows which lines need correction, but has no
+apply or save action. Closing the panel clears its preview and cancels an
+in-flight request.
+
+`POST /api/v1/admin/users/import/preview` requires the existing enabled-admin
+gate, same-origin browser middleware and the CSRF token header. It accepts one
+multipart `file` field, returns private/no-store JSON, and reports file-level
+errors under `errors.file`. The application doesn't move or retain the PHP
+temporary upload, write user/audit records, or log rows. Normal browser session
+handling is unchanged.
+
+The draft template
 is UTF-8 (optional BOM), comma-delimited, with an exact `name,email` header. Use
 LF or CRLF and doubled quotes inside quoted fields. Each row occupies one
 physical line. Files are limited to 256 KiB and 1,000 data lines; blank lines
