@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { IdentityError } from '../auth';
 import { readDiagnostics } from './diagnostics-api';
@@ -66,7 +67,7 @@ export function Diagnostics({ locale, expireSession }: { locale: keyof typeof co
       <h1 className="portal-title">{diagnosticsTitle[locale]}</h1>
       <p className="portal-muted">{t.description}</p>
       <section className="portal-panel mt-6" aria-label={diagnosticsTitle[locale]}>
-        <button type="button" className="portal-secondary" aria-disabled={state === 'pending'} aria-busy={state === 'pending'} onClick={() => void check()}>{t.refresh}</button>
+        <Button variant="secondary" aria-disabled={state === 'pending'} aria-busy={state === 'pending'} onClick={() => void check()}>{t.refresh}</Button>
         <p className="mt-4" role="status">{state === 'idle' || state === 'pending' || state === 'ok' ? t[state] : ''}</p>
         {state === 'ok' && <p className="portal-muted">{t.database}</p>}
         {(state === 'failed' || state === 'denied') && <p className="portal-error" role="alert">{t[state]}</p>}

@@ -14,3 +14,9 @@ The frontend is a React/TypeScript application served by Laravel, not a separate
 Keep tests next to the files they exercise. Import a feature's public interface through its `index.ts` where available; do not import business logic into global UI primitives, the layout, or the API transport. Do not add empty layers for hooks, types, or services. The Laravel routes remain authoritative; React handles navigation inside the client.
 
 From `web/`: `npm run api:generate` refreshes `src/lib/api/generated`. Check drift with `npm run api:check`, types with `npm run typecheck`, tests with `npm test`, and production assets with `npm run build`.
+
+## Lint and shared UI
+
+Run `npm run lint` for the flat ESLint configuration. It uses the recommended JavaScript and TypeScript rules and checks the Rules of Hooks and exhaustive dependencies. Generated OpenAPI types and production assets are excluded because they are regenerated, not maintained by hand. Hook compiler migration rules are not part of this baseline.
+
+`components.json` and `@/*` prepare this Vite project for shadcn/ui component imports. The first primitive, `@/components/ui/button`, is maintained as local source and maps its variants to the existing portal CSS. Browser controls retain their native semantics. This setup does not install a shadcn CLI at runtime or modify the portal theme; review any future generated components and tokens before adding them.
