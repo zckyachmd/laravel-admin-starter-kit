@@ -1,0 +1,19 @@
+# Grant the Admin role from the deployment console
+
+Existing portal accounts cannot grant or remove roles through the website. The deployment operator alone can run `php artisan app:grant-admin` from the trusted deployment console, and must authenticate an existing enabled Admin account in the command. Do not enable a web endpoint or copy someone else's credentials.
+
+## Before running
+
+- Use the release that includes both member setup and the role-audit migrations. Check the environment and database before changing any account. Do not run against a production database as a test.
+- Take the portal into maintenance mode on all serving nodes and stop new browser traffic, including maintenance bypass traffic. Wait for in-flight requests to finish before granting. This is an operator precondition: maintenance mode alone cannot prove request drainage.
+- Use database-backed sessions on the same connection as users. The interactive command will refuse a different session store. No background operation, unattended alias, or force option is supported.
+- Identify the existing enabled Admin and the separate, enabled Member who completed first-time setup. Accounts still requiring setup or already Admin are not eligible.
+- An acting Admin with authenticator data cannot authorize this version. There is no console second-factor prompt yet, and environments with only MFA-enrolled administrators must wait for one. Do not disable MFA to make a grant.
+
+## Interactive workflow
+
+Run `php artisan app:grant-admin`, enter the two account emails, review the target, and explicitly confirm the request-drain statement and role change. Enter the acting Admin's current password at the hidden prompt. Do not pass it as an argument, environment variable, email, or shared note.
+
+On success the target becomes Admin, their saved sessions and remember token are revoked, and one audit records actor ID, target ID, prior/new Admin status, and UTC time. The target must sign in again. The role change, saved session deletion and audit are on the same database transaction. The command does not send notifications, disclose credentials, create unreconciled role permissions, or change another user's password. No web permission path changes.
+
+If the command reports an uncertain result, verify the account and audit from the deployment console before retrying. Restoring traffic is a separate deployment step. There is no role revocation or demotion in this increment; do not manually edit a role or roll back the audit migration to undo a grant.
