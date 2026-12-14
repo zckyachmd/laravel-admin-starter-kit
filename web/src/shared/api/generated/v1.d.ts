@@ -1839,6 +1839,11 @@ export interface operations {
                             expires_at: string;
                             /** Format: uri */
                             url?: string;
+                            /**
+                             * @description Email delivery outcome. preview_log is not a delivered email.
+                             * @enum {string}
+                             */
+                            delivery?: "preview_log" | "email";
                         };
                     };
                 };

@@ -954,6 +954,10 @@ paths:
                       url:
                         type: string
                         format: uri
+                      delivery:
+                        type: string
+                        enum: [preview_log, email]
+                        description: Email delivery outcome. preview_log is not a delivered email.
         '401':
           description: No valid authenticated session
         '403':
