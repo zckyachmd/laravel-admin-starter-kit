@@ -1508,7 +1508,7 @@ export interface operations {
                             email: string;
                             is_admin: boolean;
                             is_disabled: boolean;
-                            /** @description Present and true for a pending imported account when invitation setup is available. */
+                            /** @description Present and true for a pending imported account, even if invitation issuance is disabled. */
                             requires_setup?: boolean;
                         }[];
                         meta: {
@@ -1516,6 +1516,8 @@ export interface operations {
                             last_page: number;
                             per_page: number;
                             total: number;
+                            /** @description Present and true only when this session can issue invitations. */
+                            invitation_available?: boolean;
                         };
                     };
                 };

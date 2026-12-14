@@ -626,7 +626,7 @@ paths:
                           type: boolean
                         requires_setup:
                           type: boolean
-                          description: Present and true for a pending imported account when invitation setup is available.
+                          description: Present and true for a pending imported account, even if invitation issuance is disabled.
                   meta:
                     type: object
                     required: [current_page, last_page, per_page, total]
@@ -640,6 +640,9 @@ paths:
                         type: integer
                       total:
                         type: integer
+                      invitation_available:
+                        type: boolean
+                        description: Present and true only when this session can issue invitations.
         '401':
           description: No valid authenticated session
         '403':
