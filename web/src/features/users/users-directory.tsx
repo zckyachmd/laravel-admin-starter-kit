@@ -1,8 +1,9 @@
-import { useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { InlineConfirmation } from '../../shared/ui/inline-confirmation';
 import { IdentityError } from '../auth/auth-api';
 import { authCopy, type AuthLocale } from '../auth/auth-copy';
+import { StatusHistory, statusHistoryLabel } from './status-history';
 import { listUsers, maxPage, maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from './users-api';
 
 const copy = {
@@ -141,6 +142,9 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
   const t = copy[locale];
   const [result, setResult] = useState<UsersPage | 'failed' | 'forbidden'>();
   const [selected, setSelected] = useState<User>();
+  const [historyUser, setHistoryUser] = useState<User>();
+  const historyId = useId();
+  const historyTrigger = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const blocked = pending || feedback === 'protected' || feedback === 'unavailable';
@@ -156,6 +160,7 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
   useLayoutEffect(() => {
     setResult(undefined);
     setSelected(undefined);
+    setHistoryUser(undefined);
     const controller = new AbortController();
     listUsers({ q, status, page }, controller.signal).then((data) => {
       if (!controller.signal.aborted) setResult(data);
@@ -221,6 +226,14 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
                           setSelected(user);
                         }}>{user.is_disabled ? t.activate : t.deactivate}</button>
                     )}
+                    <button className="admin-secondary mt-2" type="button"
+                      aria-expanded={historyUser?.id === user.id}
+                      aria-controls={historyUser?.id === user.id ? historyId : undefined}
+                      aria-label={`${statusHistoryLabel[locale]} · ${user.name}`}
+                      onClick={(event) => {
+                        historyTrigger.current = event.currentTarget;
+                        setHistoryUser(historyUser?.id === user.id ? undefined : user);
+                      }}>{statusHistoryLabel[locale]}</button>
                   </td>
                 </tr>
               ))}
@@ -235,6 +248,13 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
           <button className="admin-secondary" type="button" disabled={pending || current >= last}
             onClick={() => setPage(current + 1)}>{t.next}</button>
         </nav>
+      )}
+      {historyUser && (
+        <StatusHistory key={historyUser.id} id={historyId} user={historyUser} locale={locale}
+          expireSession={expireSession} close={() => {
+            setHistoryUser(undefined);
+            historyTrigger.current?.focus();
+          }} />
       )}
     </>
   );

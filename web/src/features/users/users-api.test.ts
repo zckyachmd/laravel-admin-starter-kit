@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '../../shared/api/client';
-import { listUsers, updateUserStatus, usersQuery } from './users-api';
+import { listStatusHistory, listUsers, updateUserStatus, usersQuery } from './users-api';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -39,6 +39,33 @@ test.each([401, 403, 422, 500])('exposes HTTP %i for directory error handling', 
 });
 
 const member = { id: 2, name: 'Example Member', email: 'member@example.test', is_admin: false };
+
+test('reads only the selected user’s history page with a cancellable request', async () => {
+  const signal = new AbortController().signal;
+  const result = {
+    data: [{
+      id: 12, actor_name: null, old_is_disabled: false, new_is_disabled: true,
+      occurred_at: '2026-12-14T13:00:00Z',
+    }],
+    meta: { current_page: 2, last_page: 2, per_page: 25, total: 26 },
+  };
+  const empty = { data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 } };
+  const request = vi.fn().mockResolvedValueOnce(Response.json(result)).mockResolvedValueOnce(Response.json(empty));
+  vi.stubGlobal('fetch', request);
+
+  await expect(listStatusHistory(member.id, 2, signal)).resolves.toEqual(result);
+  await expect(listStatusHistory(3, 1, signal)).resolves.toEqual(empty);
+  const options = { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal };
+  expect(request).toHaveBeenNthCalledWith(1, '/api/v1/admin/users/status-history?user_id=2&page=2', options);
+  expect(request).toHaveBeenNthCalledWith(2, '/api/v1/admin/users/status-history?user_id=3&page=1', options);
+});
+
+test.each([401, 403, 404, 422, 500])('exposes HTTP %i for history error handling', async (status) => {
+  const request = vi.fn().mockResolvedValue(new Response(null, { status }));
+  vi.stubGlobal('fetch', request);
+  await expect(listStatusHistory(member.id, 1, new AbortController().signal)).rejects.toMatchObject({ status });
+  expect(request).toHaveBeenCalledTimes(1);
+});
 
 function csrfCookie() {
   vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=example%2Btoken' });

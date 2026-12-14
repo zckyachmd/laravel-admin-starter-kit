@@ -6,6 +6,17 @@ type ListUsers = operations['listAdminUsers'];
 type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
 export type UsersPage = ListUsers['responses'][200]['content']['application/json'];
 
+export type StatusHistoryPage = {
+  data: {
+    id: number;
+    actor_name: string | null;
+    old_is_disabled: boolean;
+    new_is_disabled: boolean;
+    occurred_at: string;
+  }[];
+  meta: UsersPage['meta'];
+};
+
 export const maxPage = 10_000;
 export const maxSearchLength = 100;
 
@@ -26,6 +37,18 @@ export async function listUsers(query: UsersQuery, signal: AbortSignal): Promise
   const { response, data } = await api.GET('/api/v1/admin/users', { params: { query }, signal });
   if (response.status !== 200 || !data) throw new IdentityError(response.status);
   return data;
+}
+
+export async function listStatusHistory(userId: number, page: number, signal: AbortSignal): Promise<StatusHistoryPage> {
+  // Use the generated client once the coordinator adds the history contract.
+  const query = new URLSearchParams({ user_id: String(userId), page: String(page) });
+  const response = await fetch(`/api/v1/admin/users/status-history?${query}`, {
+    headers: { Accept: 'application/json' },
+    credentials: 'same-origin',
+    signal,
+  });
+  if (response.status !== 200) throw new IdentityError(response.status);
+  return response.json();
 }
 
 export async function updateUserStatus(id: number, isDisabled: boolean) {

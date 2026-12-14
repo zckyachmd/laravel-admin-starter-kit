@@ -8,3 +8,9 @@ restriction and requires database-backed sessions on the application connection.
 A successful update reloads the current search, status filter, and page. If the
 outcome is uncertain, the operator can explicitly retry or reload the list to
 check the current status. Reloading only reads the directory.
+
+**Status history** (**Riwayat status**) opens a read-only section for the
+selected directory row, including when the account has no recorded changes.
+Entries appear newest first with the time in the browser's time zone, the
+actor's name when available, and the status before and after. History pages
+leave the directory filters and pagination in place.
