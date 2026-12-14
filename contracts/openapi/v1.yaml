@@ -117,3 +117,53 @@ paths:
           description: No authenticated session or session expired
         '403':
           description: Account disabled, admin access denied, or browser request from another origin
+  /api/v1/account/profile:
+    patch:
+      operationId: updateAccountProfile
+      summary: Update the signed-in admin's display name
+      description: The authenticated account is the only target. Email is read-only in this phase. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          description: Saved identity with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, email]
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+        '401':
+          description: No authenticated admin session
+        '403':
+          description: Admin access denied or request from another origin
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid name or unexpected field
+        '429':
+          description: Too many updates
