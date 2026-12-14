@@ -50,19 +50,17 @@ test('reads only the selected user’s history page with a cancellable request',
     meta: { current_page: 2, last_page: 2, per_page: 25, total: 26 },
   };
   const empty = { data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 } };
-  const request = vi.fn().mockResolvedValueOnce(Response.json(result)).mockResolvedValueOnce(Response.json(empty));
-  vi.stubGlobal('fetch', request);
+  const request = vi.spyOn(api, 'GET').mockResolvedValueOnce({ response: new Response(), data: result })
+    .mockResolvedValueOnce({ response: new Response(), data: empty });
 
   await expect(listStatusHistory(member.id, 2, signal)).resolves.toEqual(result);
   await expect(listStatusHistory(3, 1, signal)).resolves.toEqual(empty);
-  const options = { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal };
-  expect(request).toHaveBeenNthCalledWith(1, '/api/v1/admin/users/status-history?user_id=2&page=2', options);
-  expect(request).toHaveBeenNthCalledWith(2, '/api/v1/admin/users/status-history?user_id=3&page=1', options);
+  expect(request).toHaveBeenNthCalledWith(1, '/api/v1/admin/users/status-history', { params: { query: { user_id: 2, page: 2 } }, signal });
+  expect(request).toHaveBeenNthCalledWith(2, '/api/v1/admin/users/status-history', { params: { query: { user_id: 3, page: 1 } }, signal });
 });
 
 test.each([401, 403, 404, 422, 500])('exposes HTTP %i for history error handling', async (status) => {
-  const request = vi.fn().mockResolvedValue(new Response(null, { status }));
-  vi.stubGlobal('fetch', request);
+  const request = vi.spyOn(api, 'GET').mockResolvedValue({ response: new Response(null, { status }) });
   await expect(listStatusHistory(member.id, 1, new AbortController().signal)).rejects.toMatchObject({ status });
   expect(request).toHaveBeenCalledTimes(1);
 });
