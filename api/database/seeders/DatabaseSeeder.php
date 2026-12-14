@@ -8,6 +8,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // A baseline installation never creates sample accounts.
+        // Register application defaults and idempotent catalog seeders here as they are introduced.
     }
 }

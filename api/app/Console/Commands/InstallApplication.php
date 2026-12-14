@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -10,13 +11,48 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
-class ProvisionFirstAdmin extends Command
+class InstallApplication extends Command
 {
-    protected $signature = 'identity:provision-first-admin';
+    protected $signature = 'app:install
+        {--force : Run the installation in production}
+        {--demo : Seed a disabled sample account in local or testing}';
 
-    protected $description = 'Create the first admin in an empty installation';
+    protected $description = 'Migrate the database, seed application defaults, and provision the first admin';
 
     public function handle(): int
+    {
+        $demo = $this->option('demo');
+        $force = $this->option('force');
+
+        if ($demo && ! app()->environment('local', 'testing')) {
+            $this->error('Demo data is only available in local and testing environments.');
+
+            return self::FAILURE;
+        }
+
+        if (app()->isProduction() && ! $force) {
+            $this->error('Production installation requires --force.');
+
+            return self::FAILURE;
+        }
+
+        $options = ['--force' => $force];
+        foreach (['migrate', 'db:seed'] as $stage) {
+            $status = $this->call($stage, $options);
+            if ($status !== self::SUCCESS) {
+                return $status;
+            }
+        }
+
+        $status = $this->provisionFirstAdmin();
+        if ($status === self::SUCCESS && $demo) {
+            return $this->call('db:seed', ['--class' => DemoSeeder::class]);
+        }
+
+        return $status;
+    }
+
+    private function provisionFirstAdmin(): int
     {
         $hasUsers = User::query()->exists();
 

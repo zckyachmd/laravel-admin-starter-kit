@@ -25,9 +25,10 @@ class IdentityTest extends TestCase
         $this->seed();
         $this->assertDatabaseCount('users', 0);
 
-        $this->artisan('identity:provision-first-admin', ['--no-interaction' => true])
+        $this->artisan('app:install', ['--no-interaction' => true])
             ->assertExitCode(1);
         $this->provision('short')->assertExitCode(1);
+        $this->provision(str_repeat('é', 37))->assertExitCode(1);
         $this->provision(self::PASSWORD, 'mismatched')->assertExitCode(1);
         $this->assertDatabaseCount('first_admin_claims', 0);
         $this->assertDatabaseCount('users', 0);
@@ -38,10 +39,10 @@ class IdentityTest extends TestCase
         $this->assertTrue($user->is_admin);
         $this->assertTrue(Hash::check(self::PASSWORD, $user->password));
 
-        $this->artisan('identity:provision-first-admin')->assertSuccessful();
+        $this->artisan('app:install')->assertSuccessful();
         $this->assertSame($user->password, $user->refresh()->password);
         $user->delete();
-        $this->artisan('identity:provision-first-admin')->assertSuccessful();
+        $this->artisan('app:install')->assertSuccessful();
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('first_admin_claims', 1);
     }
@@ -65,7 +66,7 @@ class IdentityTest extends TestCase
     {
         User::factory()->create();
 
-        $this->artisan('identity:provision-first-admin')->assertExitCode(1);
+        $this->artisan('app:install')->assertExitCode(1);
         $this->assertDatabaseCount('first_admin_claims', 0);
         $this->assertFalse(User::query()->sole()->is_admin);
     }
@@ -229,7 +230,7 @@ class IdentityTest extends TestCase
 
     private function provision(string $password, ?string $confirmation = null): PendingCommand
     {
-        return $this->artisan('identity:provision-first-admin')
+        return $this->artisan('app:install')
             ->expectsQuestion('Admin name', 'Test Admin')
             ->expectsQuestion('Admin email', 'Admin@Example.Test')
             ->expectsQuestion('Admin password (at least 16 characters)', $password)
