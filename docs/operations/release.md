@@ -19,7 +19,11 @@ git rev-parse HEAD
 
 The script prints the actual PHP, Composer, Node and npm versions, enforces the Node pin and checks Composer's installed platform requirements. It runs PHPUnit with the repository's in-memory SQLite test settings, migrates a fresh temporary SQLite file, checks OpenAPI type drift, runs Vitest and TypeScript, and builds the same-origin release assets.
 
-The HTTP smoke starts PHP on an OS-assigned loopback port. It compares the served shell and referenced hashed JavaScript to the fresh build, checks `/up` and the public-safe health payload, and expects 404 from `/api/v1/unknown`. The script exits nonzero on failure and cleans up the server and temporary database on exit. Installed dependencies and ignored build output remain in the worktree.
+The HTTP smoke starts PHP on an OS-assigned loopback port. It compares the served shell and referenced hashed JavaScript to the fresh build, checks `/up` and the public-safe health payload, and expects 404 from `/api/v1/unknown`.
+
+The smoke creates one fictional admin in the temporary SQLite database. It signs in using a cookie jar and the server-issued CSRF token, updates the display name through `PATCH /api/v1/account/profile`, and reads `GET /api/v1/identity/session` to verify the saved name and original email. It signs out and repeats the profile request with a valid CSRF token, expecting HTTP 401.
+
+The script reports check results without printing fixture values, cookies or profile response bodies. It exits nonzero on failure and cleans up the server, cookie jar and temporary database on exit. Installed dependencies and ignored build output remain in the worktree.
 
 Record the candidate commit, runtime versions and any failed or skipped checks. Record MySQL 8.4 migrations and concurrency, browser coverage, and dependency audits from separate runs.
 

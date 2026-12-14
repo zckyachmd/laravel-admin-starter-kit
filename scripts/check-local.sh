@@ -40,9 +40,33 @@ npm --prefix web run test
 npm --prefix web run typecheck
 ./scripts/build-local.sh
 
+smoke_email=profile-smoke@example.test
+smoke_password=$(php -r 'echo bin2hex(random_bytes(24));')
+smoke_name='Updated Smoke Admin'
+if ! (cd api && SMOKE_EMAIL="$smoke_email" SMOKE_PASSWORD="$smoke_password" LOG_CHANNEL='"null"' php <<'PHP'
+<?php
+require 'vendor/autoload.php';
+(require 'bootstrap/app.php')->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+$admin = new App\Models\User([
+    'name' => 'Smoke Admin',
+    'email' => getenv('SMOKE_EMAIL'),
+    'password' => getenv('SMOKE_PASSWORD'),
+]);
+$admin->is_admin = true;
+exit($admin->save() ? 0 : 1);
+PHP
+) >/dev/null 2>&1; then
+    printf 'Could not create the disposable profile smoke admin.\n' >&2
+    exit 1
+fi
+
 # Port zero lets the OS choose an unused loopback port.
 unset PHP_CLI_SERVER_WORKERS
-php -S 127.0.0.1:0 -t api/public >"$scratch/server.log" 2>&1 &
+# Use persistent sessions and Laravel's normal HTTP CSRF validation.
+# Keep quotes in LOG_CHANNEL so Laravel resolves the named channel.
+APP_ENV=local SESSION_DRIVER=database SESSION_CONNECTION=sqlite LOG_CHANNEL='"null"' \
+    php -d display_errors=0 -d log_errors=0 -S 127.0.0.1:0 -t api/public >"$scratch/server.log" 2>&1 &
 server_pid=$!
 for attempt in 1 2 3 4 5; do
     port=$(sed -n 's/.*(http:\/\/127\.0\.0\.1:\([0-9][0-9]*\)) started.*/\1/p' "$scratch/server.log")
@@ -55,7 +79,7 @@ if [ -z "$port" ]; then
 fi
 
 get() {
-    curl --noproxy '*' --silent --show-error --max-time 5 "$@"
+    curl -q --noproxy '*' --silent --show-error --max-time 5 "$@"
 }
 base="http://127.0.0.1:$port"
 get --fail "$base/" -o "$scratch/shell.html"
@@ -70,3 +94,50 @@ test "$health" = '{"data":{"status":"ok"}}'
 status=$(get -o /dev/null -w '%{http_code}' "$base/api/v1/unknown")
 test "$status" = 404
 printf 'HTTP smoke passed for /, built JS, /up, /api/v1/health and the unknown API route.\n'
+
+jar="$scratch/cookies"
+touch "$jar"
+identity_request() {
+    expected=$1
+    path=$2
+    shift 2
+    if ! status=$(get -b "$jar" -c "$jar" -H 'Accept: application/json' \
+        -o "$scratch/response.json" -w '%{http_code}' "$@" "$base/api/v1/$path" 2>/dev/null) ||
+        [ "$status" != "$expected" ]; then
+        printf 'Profile smoke failed for %s (expected HTTP %s, got %s).\n' \
+            "$path" "$expected" "${status:-no response}" >&2
+        exit 1
+    fi
+}
+
+csrf_header() {
+    # Read the current token after each response that can rotate it.
+    token=$(awk -F '\t' '$6 == "XSRF-TOKEN" { print $7 }' "$jar")
+    if [ -z "$token" ]; then
+        printf 'Profile smoke did not receive a CSRF cookie.\n' >&2
+        exit 1
+    fi
+    php -r 'echo "X-XSRF-TOKEN: ".rawurldecode($argv[1]);' "$token"
+}
+
+identity_request 204 identity/csrf
+csrf=$(csrf_header)
+identity_request 200 identity/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+    --data "{\"email\":\"$smoke_email\",\"password\":\"$smoke_password\"}"
+csrf=$(csrf_header)
+identity_request 200 account/profile -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
+    --data "{\"name\":\"$smoke_name\"}"
+identity_request 200 identity/session
+if ! php -r '
+    $identity = json_decode(file_get_contents($argv[1]), true)["data"] ?? [];
+    exit(($identity["name"] ?? null) === $argv[2] && ($identity["email"] ?? null) === $argv[3] ? 0 : 1);
+' "$scratch/response.json" "$smoke_name" "$smoke_email" 2>/dev/null; then
+    printf 'Profile smoke session did not return the saved name and original email.\n' >&2
+    exit 1
+fi
+csrf=$(csrf_header)
+identity_request 204 identity/logout -X POST -H "$csrf"
+csrf=$(csrf_header)
+identity_request 401 account/profile -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
+    --data "{\"name\":\"$smoke_name\"}"
+printf 'Profile HTTP smoke passed for sign-in, profile update, session, logout and guest denial.\n'
