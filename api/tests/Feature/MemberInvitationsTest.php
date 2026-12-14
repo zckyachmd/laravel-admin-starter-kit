@@ -70,7 +70,7 @@ final class MemberInvitationsTest extends TestCase
         $this->assertTrue(Hash::check(self::PASSWORD, $member->password));
         $this->assertGuest('web');
         $this->assertDatabaseMissing('member_invitations', ['user_id' => $member->id]);
-        $this->accept($token)->assertUnprocessable();
+        $this->accept($token)->assertUnprocessable()->assertJsonValidationErrors('token');
         $this->assertDatabaseHas('member_invitation_audits', [
             'user_id' => $member->id, 'actor_id' => $admin->id, 'action' => 'issued', 'channel' => 'link',
         ]);
@@ -153,9 +153,9 @@ final class MemberInvitationsTest extends TestCase
         $moved->email = 'renamed@example.test';
         $moved->save();
         Auth::forgetGuards();
-        $this->accept($movedToken)->assertUnprocessable();
+        $this->accept($movedToken)->assertUnprocessable()->assertJsonValidationErrors('token');
         $this->travel(31)->minutes();
-        $this->accept($expiredToken)->assertUnprocessable();
+        $this->accept($expiredToken)->assertUnprocessable()->assertJsonValidationErrors('token');
         $this->assertTrue($expired->refresh()->requires_setup);
         $this->assertTrue($moved->refresh()->requires_setup);
         $this->assertDatabaseCount('member_invitation_audits', 2);

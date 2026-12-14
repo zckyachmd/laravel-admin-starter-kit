@@ -1,8 +1,11 @@
+import type { paths } from '../../shared/api/generated/v1';
 import { csrfHeaders, IdentityError } from '../auth/auth-api';
 import { workspacePaths } from '../workspace/paths';
 
-export type InvitationChannel = 'email' | 'link';
-type NewPassword = { password: string; password_confirmation: string };
+type IssueBody = paths['/api/v1/users/{user}/invitation']['post']['requestBody']['content']['application/json'];
+type AcceptBody = paths['/api/v1/auth/accept-invitation']['post']['requestBody']['content']['application/json'];
+export type InvitationChannel = IssueBody['channel'];
+type NewPassword = Omit<AcceptBody, 'token'>;
 
 export function invitationToken(hash: string): string | undefined {
   const [token, ...duplicates] = new URLSearchParams(hash.slice(1)).getAll('token');
