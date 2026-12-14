@@ -45,7 +45,7 @@ class PortalUserExportTest extends TestCase
         User::factory()->create(['name' => 'Alex', 'email' => 'first@example.test', 'is_disabled' => true]);
         User::factory()->create(['name' => 'Alex', 'email' => 'second@example.test']);
         User::factory()->create(['name' => 'Other', 'email' => 'matchabc@example.test', 'is_disabled' => true]);
-        User::factory()->create(['name' => ' =Example']);
+        User::factory()->create(['name' => ' =Example', 'email' => 'formula-fixture@example.test']);
 
         $this->actingAs($admin, 'web')->get(self::PATH)
             ->assertOk()
