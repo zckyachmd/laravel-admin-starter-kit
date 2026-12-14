@@ -155,7 +155,7 @@ account_request 401 admin/users
 if ! status=$(get -H 'Accept: text/html' -D "$scratch/directory.headers" \
     -o "$scratch/directory.html" -w '%{http_code}' "$base/admin/users" 2>/dev/null) ||
     [ "$status" != 302 ] ||
-    [ "$(awk 'tolower($1) == "location:" { sub(/\r$/, ""); print $2 }' "$scratch/directory.headers")" != "$base/" ] ||
+    [ "$(awk 'tolower($1) == "location:" { sub(/\r$/, ""); sub(/\/$/, "", $2); print $2 }' "$scratch/directory.headers")" != "$base" ] ||
     grep -Fq -e "$asset" -e "$smoke_email" -e "$smoke_name" -e "$disabled_email" -e "$disabled_name" \
         "$scratch/directory.headers" "$scratch/directory.html" "$scratch/response.json"; then
     printf 'Directory smoke failed for guest access.\n' >&2
