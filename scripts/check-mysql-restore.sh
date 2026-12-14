@@ -27,6 +27,7 @@ php_bin=$(command -v php) || fail 'PHP is required.'
 "$php_bin" -r 'exit(extension_loaded("pdo_mysql") ? 0 : 1);' || fail 'PHP requires PDO MySQL.'
 
 umask 077
+rehearsal_key=$("$php_bin" -r 'echo "base64:".base64_encode(random_bytes(32));')
 scratch=$(mktemp -d /tmp/admin-kit-restore.XXXXXX)
 server=
 worker=
@@ -88,7 +89,7 @@ laravel() {
     schema=$1
     shift
     run 'Laravel rehearsal' env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
-        APP_ENV=testing APP_DEBUG=false APP_KEY='base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' \
+        APP_ENV=testing APP_DEBUG=false APP_KEY="$rehearsal_key" \
         APP_CONFIG_CACHE="$scratch/config.php" APP_ROUTES_CACHE="$scratch/routes.php" \
         APP_EVENTS_CACHE="$scratch/events.php" APP_PACKAGES_CACHE="$scratch/packages.php" \
         APP_SERVICES_CACHE="$scratch/services.php" LARAVEL_STORAGE_PATH="$scratch/storage" \
@@ -155,7 +156,7 @@ laravel scratch_source artisan migrate --no-interaction
 laravel scratch_source "$scratch/fixture.php" seed
 dump scratch_source > "$scratch/source.sql"
 # A positional database dump should never select or create a database.
-if grep -Eiq '^[[:space:]]*(/\*![0-9]+[[:space:]]*)?(CREATE[[:space:]]+(DATABASE|SCHEMA)|USE)[[:space:]]' "$scratch/source.sql"; then
+if grep -Eiq '^[[:space:]]*(/\*![0-9]+[[:space:]]*)?((CREATE|DROP|ALTER)[[:space:]]+(DATABASE|SCHEMA)|USE)[[:space:]]' "$scratch/source.sql"; then
     fail 'The dump contains a database-level directive.'
 else
     [ "$?" -eq 1 ] || fail 'The dump could not be checked.'
