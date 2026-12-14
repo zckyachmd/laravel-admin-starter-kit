@@ -19,15 +19,16 @@ final class TotpContext
         return app()->environment('local', 'testing') && config('auth.local_totp_recovery_codes') === true;
     }
 
-    public static function requireBackupCodePreview(Request $request): void
+    public static function canPreviewBackupCodes(Request $request): bool
     {
         $origin = config('app.url');
-        abort_unless(self::backupCodesEnabled()
+
+        return self::backupCodesEnabled()
             && config('app.debug') === false
             && is_string($origin)
             && preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?\z~D', $origin) === 1
             && $request->getSchemeAndHttpHost() === $origin
-            && in_array($request->ip(), ['127.0.0.1', '::1'], true), 404);
+            && in_array($request->ip(), ['127.0.0.1', '::1'], true);
     }
 
     public static function clear(Request $request): void

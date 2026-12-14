@@ -1,7 +1,7 @@
-import { PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, type usePreferences } from '../../account';
+import { PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../../account';
 import type { AuthLocale, Identity } from '../../auth';
 
-export type DashboardAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp';
+export type DashboardAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp' | 'totp-backup';
 
 export function DashboardPage({
   identity, locale, copy: t, notice, preferences, override, clearOverride, action, controlsDisabled,
@@ -37,6 +37,10 @@ export function DashboardPage({
         {identity.local_totp && <TotpEnrollmentPanel status={identity.local_totp} locale={locale}
           controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
           onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
+        {identity.local_totp_backup_codes === true && (
+          <TotpRecoveryPanel locale={locale} disabled={controlsDisabled} running={action === 'totp-backup'}
+            run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />
+        )}
         <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
           revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
       </section>

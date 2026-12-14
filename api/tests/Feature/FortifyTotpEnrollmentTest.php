@@ -227,7 +227,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
             return $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
                 'email' => $admin->email, 'password' => $password,
-            ])->assertExactJson(['two_factor' => true]));
+            ])->assertExactJson(['two_factor' => true, 'recovery_code_available' => true]));
         };
 
         $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $passwordStep(), [
@@ -246,7 +246,8 @@ class FortifyTotpEnrollmentTest extends TestCase
             ->assertNoContent();
         $authenticated = $this->browserCookies($redeemed);
         $this->assertTrue($authenticated[config('session.cookie')] !== $pending[config('session.cookie')]);
-        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id);
+        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id)
+            ->assertJsonPath('data.local_totp_backup_codes', true);
         $this->assertCount(7, $admin->refresh()->recoveryCodes());
         $this->browserAuth('POST', '/logout', $authenticated)->assertNoContent();
     }

@@ -19,6 +19,10 @@ class ReadSession extends Controller
             );
         }
 
+        if (TotpContext::canPreviewBackupCodes($request) && $user->hasEnabledTwoFactorAuthentication()) {
+            $data['local_totp_backup_codes'] = true;
+        }
+
         return response()->json(['data' => $data]);
     }
 }

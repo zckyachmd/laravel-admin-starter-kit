@@ -14,7 +14,7 @@ final class RedeemTotpRecoveryCode
 {
     public function __invoke(Request $request, ManageTotpRecoveryCodes $codes, StatefulGuard $guard): TwoFactorLoginResponse
     {
-        TotpContext::requireBackupCodePreview($request);
+        abort_unless(TotpContext::canPreviewBackupCodes($request), 404);
         abort_if($request->user() !== null, 409, __('auth.session_active'));
 
         $body = $request->isJson() ? $request->json()->all() : [];

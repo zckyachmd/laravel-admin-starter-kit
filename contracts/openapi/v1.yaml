@@ -64,6 +64,9 @@ paths:
                 properties:
                   two_factor:
                     type: boolean
+                  recovery_code_available:
+                    type: boolean
+                    description: Present only during an opted-in local backup-code challenge.
         '403':
           description: Browser request is from another origin
         '409':
@@ -233,6 +236,9 @@ paths:
                         type: string
                         enum: [available, enrolled, unavailable]
                         description: Present only in the opted-in local authenticator pilot.
+                      local_totp_backup_codes:
+                        type: boolean
+                        description: Present only for a confirmed authenticator in the local backup-code preview.
         '401':
           description: No authenticated session or session expired
         '403':

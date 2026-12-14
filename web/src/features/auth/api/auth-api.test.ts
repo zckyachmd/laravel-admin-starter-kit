@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '../../../lib/api/client';
-import { completeAuthenticator, readSession, signIn, signOut } from './auth-api';
+import { completeAuthenticator, readSession, redeemRecoveryCode, signIn, signOut } from './auth-api';
 import { authCopy, authError } from '../auth-copy';
 
 const credentials = { email: 'admin@example.test', password: 'test-only' };
@@ -115,4 +115,22 @@ test.each([401, 419, 422, 429])('challenge status %i is returned to the UI witho
   await expect(completeAuthenticator('012345')).rejects.toMatchObject({ status });
   expect(get).toHaveBeenCalledTimes(1);
   expect(post).toHaveBeenCalledTimes(1);
+});
+
+test('only an opted-in password challenge advertises recovery; redemption reads the authenticated session', async () => {
+  const get = csrf()
+    .mockResolvedValueOnce({ response: new Response(null, { status: 204 }) })
+    .mockResolvedValueOnce({ response: new Response(null, { status: 200 }), data: { data: identity } });
+  const post = vi.spyOn(api, 'POST')
+    .mockResolvedValueOnce({
+      response: new Response(null, { status: 200 }), data: { two_factor: true, recovery_code_available: true },
+    })
+    .mockResolvedValueOnce({ response: new Response(null, { status: 204 }) });
+  await expect(signIn(credentials)).resolves.toBe('recovery-available');
+  expect(get).toHaveBeenCalledTimes(1);
+  const code = 'abcdefghij-klmnopqrst';
+  await expect(redeemRecoveryCode(code)).resolves.toEqual(identity);
+  expect(post).toHaveBeenLastCalledWith('/api/v1/auth/two-factor-recovery', {
+    body: { recovery_code: code }, headers: { 'X-XSRF-TOKEN': 'token+value=' },
+  });
 });

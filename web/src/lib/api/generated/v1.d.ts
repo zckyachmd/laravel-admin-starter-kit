@@ -641,6 +641,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         two_factor: boolean;
+                        /** @description Present only during an opted-in local backup-code challenge. */
+                        recovery_code_available?: boolean;
                     };
                 };
             };
@@ -952,6 +954,8 @@ export interface operations {
                              * @enum {string}
                              */
                             local_totp?: "available" | "enrolled" | "unavailable";
+                            /** @description Present only for a confirmed authenticator in the local backup-code preview. */
+                            local_totp_backup_codes?: boolean;
                         };
                     };
                 };

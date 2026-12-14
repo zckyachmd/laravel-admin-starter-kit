@@ -1,14 +1,14 @@
 import { workspacePaths } from '../../../app/portal-paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { completeAuthenticator, IdentityError, readSession, signIn, signOut, type Identity } from '../api/auth-api';
+import { completeAuthenticator, IdentityError, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
 import { authCopy, authError, type AuthLocale } from '../auth-copy';
 
 type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
-type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed';
+type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed';
 type Session =
   | { status: 'checking' }
   | { status: 'unavailable'; notice: Notice }
-  | { status: 'authenticator'; notice?: Notice }
+  | { status: 'authenticator'; recoveryAvailable: boolean; notice?: Notice }
   | { status: 'signed-out'; notice?: Notice }
   | { status: 'signed-in'; identity: Identity; notice?: Notice };
 
@@ -36,6 +36,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   const [session, setSession] = useState<Session>({ status: 'checking' });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [usingRecovery, setUsingRecovery] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const pending = useRef(false);
 
@@ -59,13 +60,14 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
     const email = String(fields.get('email') ?? '');
     const password = String(fields.get('password') ?? '');
     setPasswordVisible(false);
+    setUsingRecovery(false);
     pending.current = true;
     setBusy(true);
     setSession({ status: 'signed-out' });
     try {
       const identity = await signIn({ email, password });
-      setSession(identity === 'authenticator-required'
-        ? { status: 'authenticator' }
+      setSession(identity === 'authenticator-required' || identity === 'recovery-available'
+        ? { status: 'authenticator', recoveryAvailable: identity === 'recovery-available' }
         : identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
       setSession({ status: 'signed-out', notice: authError(error, 'signInFailed') });
@@ -77,15 +79,16 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
 
   async function submitAuthenticator(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || session.status !== 'authenticator') return;
+    const recoveryAvailable = session.recoveryAvailable;
     const form = event.currentTarget;
     const code = String(new FormData(form).get('code') ?? '');
     form.reset();
     pending.current = true;
     setBusy(true);
-    setSession({ status: 'authenticator' });
+    setSession({ status: 'authenticator', recoveryAvailable });
     try {
-      const identity = await completeAuthenticator(code);
+      const identity = await (usingRecovery ? redeemRecoveryCode(code) : completeAuthenticator(code));
       setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'authenticatorEnded' });
     } catch (error) {
       const status = error instanceof IdentityError ? error.status : undefined;
@@ -94,7 +97,8 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
       } else {
         setSession({
           status: 'authenticator',
-          notice: status === 422 ? 'authenticatorInvalid' : authError(error, 'authenticatorFailed'),
+          recoveryAvailable,
+          notice: status === 422 ? (usingRecovery ? 'recoveryCodeInvalid' : 'authenticatorInvalid') : authError(error, 'authenticatorFailed'),
         });
       }
     } finally {
@@ -197,16 +201,25 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
             )}
             {session.status === 'authenticator' && (
               <form method="post" className="portal-form" onSubmit={submitAuthenticator} aria-busy={busy}>
-                <p className="portal-muted" id={authenticatorId + '-hint'}>{copy.authenticatorDescription}</p>
+                <p className="portal-muted" id={authenticatorId + '-hint'}>{usingRecovery ? copy.recoveryCodeDescription : copy.authenticatorDescription}</p>
                 <label className="portal-field" htmlFor={authenticatorId}>
-                  <span>{copy.authenticatorCode}</span>
-                  <input className={inputClass} id={authenticatorId} name="code" type="text" inputMode="numeric"
-                    autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy}
+                  <span>{usingRecovery ? copy.recoveryCodeLabel : copy.authenticatorCode}</span>
+                  <input className={inputClass} key={String(usingRecovery)} id={authenticatorId} name="code" type="text"
+                    inputMode={usingRecovery ? 'text' : 'numeric'} spellCheck={false}
+                    autoComplete={usingRecovery ? 'off' : 'one-time-code'}
+                    pattern={usingRecovery ? '[A-Za-z0-9]{10}-[A-Za-z0-9]{10}' : '[0-9]{6}'}
+                    maxLength={usingRecovery ? 21 : 6} required disabled={busy}
                     aria-describedby={authenticatorId + '-hint'} />
                 </label>
                 <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>
                   {busy ? copy.authenticatorVerifying : copy.authenticatorVerify}
                 </button>
+                {session.recoveryAvailable && (
+                  <button className="portal-secondary" type="button" disabled={busy} onClick={() => {
+                    setUsingRecovery(!usingRecovery);
+                    setSession({ status: 'authenticator', recoveryAvailable: true });
+                  }}>{usingRecovery ? copy.useAuthenticator : copy.useRecoveryCode}</button>
+                )}
                 <button className="portal-secondary" type="button" disabled={busy}
                   onClick={() => setSession({ status: 'signed-out' })}>{copy.authenticatorBack}</button>
               </form>

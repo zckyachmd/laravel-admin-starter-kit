@@ -42,7 +42,8 @@ export async function signIn(body: Credentials) {
   if (response.status !== 200 && response.status !== 409) {
     throw new IdentityError(response.status);
   }
-  if (data?.two_factor === true) return 'authenticator-required' as const;
+  if (data?.two_factor === true) return data.recovery_code_available === true
+    ? 'recovery-available' as const : 'authenticator-required' as const;
   return readSession();
 }
 
@@ -50,6 +51,14 @@ export async function completeAuthenticator(code: string) {
   const { response } = await api.POST('/api/v1/auth/two-factor-challenge', {
     body: { code },
     headers: await csrfHeaders(),
+  });
+  if (response.status !== 204) throw new IdentityError(response.status);
+  return readSession();
+}
+
+export async function redeemRecoveryCode(recoveryCode: string) {
+  const { response } = await api.POST('/api/v1/auth/two-factor-recovery', {
+    body: { recovery_code: recoveryCode }, headers: await csrfHeaders(),
   });
   if (response.status !== 204) throw new IdentityError(response.status);
   return readSession();
