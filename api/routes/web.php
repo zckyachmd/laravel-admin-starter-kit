@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\UpdateAccountProfile;
+use App\Http\Middleware\IdentityResponse;
 use Illuminate\Support\Facades\Route;
 
 $shell = function () {
@@ -25,6 +27,10 @@ Route::prefix('api/v1')->name('api.v1.')->group(function (): void {
     Route::get('/health', fn () => response()->json(['data' => ['status' => 'ok']])
         ->header('Cache-Control', 'no-store')
         ->header('X-Robots-Tag', 'noindex, nofollow'))->name('health');
+
+    Route::patch('/account/profile', UpdateAccountProfile::class)
+        ->middleware([IdentityResponse::class, 'auth:web', 'can:access-admin', 'throttle:5,1,account-profile:'])
+        ->name('account.profile.update');
 });
 
 require __DIR__.'/identity.php';

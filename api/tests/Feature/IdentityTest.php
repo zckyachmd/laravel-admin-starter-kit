@@ -112,6 +112,25 @@ class IdentityTest extends TestCase
         $this->requestIdentity('POST', '/logout', $signedIn)->assertStatus(419);
         $this->requestIdentity('POST', '/logout', $signedIn, token: $anonymous['XSRF-TOKEN'])->assertStatus(419);
 
+        $profileUrl = 'https://identity.example.test/api/v1/account/profile';
+        $profile = ['name' => 'Updated Admin'];
+        $guest = $this->cookiesFrom($this->requestIdentity('GET', '/csrf')->assertNoContent());
+        $this->requestBrowser('PATCH', $profileUrl, $guest, $profile, $guest['XSRF-TOKEN'])
+            ->assertUnauthorized();
+        $this->requestBrowser('PATCH', $profileUrl, $signedIn, $profile)->assertStatus(419);
+        $this->requestBrowser('PATCH', $profileUrl, $signedIn, $profile, $anonymous['XSRF-TOKEN'])
+            ->assertStatus(419);
+        foreach (['same-site', 'cross-site'] as $site) {
+            $this->requestBrowser('PATCH', $profileUrl, $signedIn, $profile, $signedIn['XSRF-TOKEN'], $site)
+                ->assertForbidden();
+        }
+        $this->assertSame('Test Admin', User::query()->sole()->name);
+        $this->requestBrowser('PATCH', $profileUrl, $signedIn, $profile, $signedIn['XSRF-TOKEN'])
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->requestIdentity('GET', '/session', $signedIn)->assertExactJson(['data' => [
+            'id' => User::query()->sole()->id, 'name' => 'Updated Admin', 'email' => 'admin@example.test',
+        ]]);
+
         $sessionId = $login->getCookie(config('session.cookie'))->getValue();
         $this->assertSame(1, DB::table('sessions')->where('id', $sessionId)
             ->update(['last_activity' => now()->subDay()->timestamp]));
@@ -181,6 +200,18 @@ class IdentityTest extends TestCase
         ?string $token = null,
         ?string $site = null,
     ): TestResponse {
+        return $this->requestBrowser($method, self::BASE.$path, $cookies, $body, $token, $site)
+            ->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    private function requestBrowser(
+        string $method,
+        string $url,
+        array $cookies,
+        array $body,
+        ?string $token = null,
+        ?string $site = null,
+    ): TestResponse {
         Auth::forgetGuards();
         $this->app->forgetInstance('auth.driver');
         foreach (Route::getRoutes()->getRoutes() as $route) {
@@ -198,8 +229,7 @@ class IdentityTest extends TestCase
             $headers['HTTP_SEC_FETCH_SITE'] = $site;
         }
 
-        return $this->call($method, self::BASE.$path, [], $cookies, [], $headers, json_encode($body))
-            ->assertHeader('Cache-Control', 'no-store, private');
+        return $this->call($method, $url, [], $cookies, [], $headers, json_encode($body));
     }
 
     private function cookiesFrom(TestResponse $response): array
