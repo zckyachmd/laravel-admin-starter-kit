@@ -21,7 +21,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/csrf": {
+    "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
             header?: never;
@@ -29,7 +29,7 @@ export interface paths {
             cookie?: never;
         };
         /** Start a same-origin session and issue the XSRF-TOKEN cookie */
-        get: operations["initializeIdentitySession"];
+        get: operations["initializeAuthSession"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/login": {
+    "/api/v1/auth/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -58,7 +58,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/logout": {
+    "/api/v1/auth/logout": {
         parameters: {
             query?: never;
             header?: never;
@@ -78,7 +78,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/session": {
+    "/api/v1/auth/session": {
         parameters: {
             query?: never;
             header?: never;
@@ -86,7 +86,7 @@ export interface paths {
             cookie?: never;
         };
         /** Read the signed-in admin's identity */
-        get: operations["readIdentitySession"];
+        get: operations["readAuthSession"];
         put?: never;
         post?: never;
         delete?: never;
@@ -172,7 +172,7 @@ export interface operations {
             };
         };
     };
-    initializeIdentitySession: {
+    initializeAuthSession: {
         parameters: {
             query?: never;
             header?: never;
@@ -303,7 +303,7 @@ export interface operations {
             };
         };
     };
-    readIdentitySession: {
+    readAuthSession: {
         parameters: {
             query?: never;
             header?: never;

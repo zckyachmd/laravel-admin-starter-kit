@@ -1,7 +1,7 @@
 import { api } from '../../shared/api/client';
 import type { operations } from '../../shared/api/generated/v1';
 
-export type Identity = operations['readIdentitySession']['responses'][200]['content']['application/json']['data'];
+export type Identity = operations['readAuthSession']['responses'][200]['content']['application/json']['data'];
 type Credentials = operations['signIn']['requestBody']['content']['application/json'];
 
 export class IdentityError extends Error {
@@ -11,7 +11,7 @@ export class IdentityError extends Error {
 }
 
 export async function csrfHeaders() {
-  const { response } = await api.GET('/api/v1/identity/csrf');
+  const { response } = await api.GET('/api/v1/auth/csrf');
   if (response.status !== 204) throw new IdentityError(response.status);
 
   const cookie = document.cookie.split(';').map((part) => part.trim())
@@ -26,14 +26,14 @@ export async function csrfHeaders() {
 }
 
 export async function readSession(signal?: AbortSignal): Promise<Identity | null> {
-  const { response, data } = await api.GET('/api/v1/identity/session', { signal });
+  const { response, data } = await api.GET('/api/v1/auth/session', { signal });
   if (response.status === 401) return null;
   if (response.status === 200 && data) return data.data;
   throw new IdentityError(response.status);
 }
 
 export async function signIn(body: Credentials) {
-  const { response } = await api.POST('/api/v1/identity/login', {
+  const { response } = await api.POST('/api/v1/auth/login', {
     body,
     headers: await csrfHeaders(),
   });
@@ -44,7 +44,7 @@ export async function signIn(body: Credentials) {
 }
 
 export async function signOut() {
-  const { response } = await api.POST('/api/v1/identity/logout', {
+  const { response } = await api.POST('/api/v1/auth/logout', {
     headers: await csrfHeaders(),
   });
   if (response.status !== 204 && response.status !== 401) {

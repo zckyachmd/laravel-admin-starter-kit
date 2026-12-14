@@ -22,7 +22,7 @@ test('a 401 session response renders the signed-out state through a null identit
   });
   const { signal } = new AbortController();
   await expect(readSession(signal)).resolves.toBeNull();
-  expect(get).toHaveBeenCalledWith('/api/v1/identity/session', { signal });
+  expect(get).toHaveBeenCalledWith('/api/v1/auth/session', { signal });
 });
 
 test('session access denied remains a distinct failure', async () => {
@@ -36,11 +36,11 @@ test.each([200, 409])('login status %i resolves through the authoritative sessio
   });
   const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status }) });
   await expect(signIn(credentials)).resolves.toEqual(identity);
-  expect(get).toHaveBeenNthCalledWith(1, '/api/v1/identity/csrf');
-  expect(post).toHaveBeenCalledWith('/api/v1/identity/login', {
+  expect(get).toHaveBeenNthCalledWith(1, '/api/v1/auth/csrf');
+  expect(post).toHaveBeenCalledWith('/api/v1/auth/login', {
     body: credentials, headers: { 'X-XSRF-TOKEN': 'token+value=' },
   });
-  expect(get).toHaveBeenNthCalledWith(2, '/api/v1/identity/session', { signal: undefined });
+  expect(get).toHaveBeenNthCalledWith(2, '/api/v1/auth/session', { signal: undefined });
 });
 
 test.each([
@@ -69,7 +69,7 @@ test.each([204, 401])('logout status %i leaves the user signed out', async (stat
   csrf('XSRF-TOKEN=rotated%3D');
   const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status }) });
   await expect(signOut()).resolves.toBeUndefined();
-  expect(post).toHaveBeenCalledWith('/api/v1/identity/logout', {
+  expect(post).toHaveBeenCalledWith('/api/v1/auth/logout', {
     headers: { 'X-XSRF-TOKEN': 'rotated=' },
   });
 });
@@ -84,5 +84,5 @@ test('logout only retries 419 after another explicit attempt, with fresh CSRF', 
   vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=fresh' });
   await expect(signOut()).resolves.toBeUndefined();
   expect(get).toHaveBeenCalledTimes(2);
-  expect(post).toHaveBeenLastCalledWith('/api/v1/identity/logout', { headers: { 'X-XSRF-TOKEN': 'fresh' } });
+  expect(post).toHaveBeenLastCalledWith('/api/v1/auth/logout', { headers: { 'X-XSRF-TOKEN': 'fresh' } });
 });
