@@ -14,8 +14,8 @@ const buttonClass = 'admin-button';
 
 type Workspace = { identity: Identity; signOut: () => void; busy: boolean; notice?: string };
 
-export function AuthPage({ locale = 'en', renderWorkspace }: {
-  locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode;
+export function AuthPage({ locale = 'en', renderWorkspace, signedOutView }: {
+  locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: ReactNode;
 }) {
   const copy = authCopy[locale];
   const emailId = useId();
@@ -73,6 +73,8 @@ export function AuthPage({ locale = 'en', renderWorkspace }: {
       setBusy(false);
     }
   }
+
+  if (signedOutView && session.status === 'signed-out') return signedOutView;
 
   if (renderWorkspace && session.status === 'signed-in') {
     return renderWorkspace({

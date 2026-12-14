@@ -45,6 +45,9 @@ class BaselineTest extends TestCase
     public function test_dashboard_document_requires_an_enabled_admin(): void
     {
         $this->get('/dashboard')->assertRedirect('/');
+        $this->get('/dashboard?lang=id')->assertRedirect('/?lang=id');
+        $this->get('/dashboard?lang=en&next=/dashboard')->assertRedirect('/');
+        $this->getJson('/dashboard?lang=id')->assertUnauthorized();
         $this->actingAs(User::factory()->make(['is_admin' => false, 'is_disabled' => false]))
             ->get('/dashboard')->assertForbidden();
         $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => true]))

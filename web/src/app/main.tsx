@@ -10,7 +10,7 @@ function SessionEntry({ showWorkspace }: { showWorkspace: boolean }) {
   const locale = search.get('lang') === 'id' ? 'id' : 'en';
   const query = locale === 'id' ? '?lang=id' : '';
 
-  return <AuthPage locale={locale} renderWorkspace={(state) => showWorkspace
+  return <AuthPage locale={locale} signedOutView={showWorkspace ? <Navigate to={'/' + query} replace /> : undefined} renderWorkspace={(state) => showWorkspace
     ? <Workspace {...state} locale={locale} />
     : <Navigate to={'/dashboard' + query} replace />} />;
 }
