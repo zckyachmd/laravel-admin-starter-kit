@@ -23,7 +23,7 @@ test('uses the typed PUT and decoded CSRF token once on success', async () => {
   const put = vi.spyOn(api, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status: 204 }) });
 
   await expect(changePassword(body)).resolves.toBeUndefined();
-  expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/identity/csrf');
+  expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
   expect(put).toHaveBeenCalledExactlyOnceWith('/api/v1/account/password', {
     body,
     headers: { 'X-XSRF-TOKEN': 'token+value=' },
@@ -48,7 +48,7 @@ test.each([200, 401])('checks the session after a 419 (session %i)', async (stat
 
   await expect(changePassword(body)).rejects.toMatchObject({ status: status === 401 ? 401 : 419 });
   expect(get).toHaveBeenCalledTimes(2);
-  expect(get).toHaveBeenLastCalledWith('/api/v1/identity/session', { signal: undefined });
+  expect(get).toHaveBeenLastCalledWith('/api/v1/auth/session', { signal: undefined });
   expect(put).toHaveBeenCalledTimes(1);
 });
 

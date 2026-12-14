@@ -21,7 +21,7 @@ test('sends only the name and decoded CSRF token, then returns the saved identit
   });
 
   await expect(updateProfile('Requested Name')).resolves.toEqual(identity);
-  expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/identity/csrf');
+  expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
   expect(patch).toHaveBeenCalledExactlyOnceWith('/api/v1/account/profile', {
     body: { name: 'Requested Name' },
     headers: { 'X-XSRF-TOKEN': 'token+value=' },
@@ -44,7 +44,7 @@ test.each([200, 401])('checks the session after a 419 without replaying the writ
   const patch = vi.spyOn(api, 'PATCH').mockResolvedValue({ response: new Response(null, { status: 419 }), error: undefined });
 
   await expect(updateProfile('Requested Name')).rejects.toMatchObject({ status: status === 401 ? 401 : 419 });
-  expect(get).toHaveBeenNthCalledWith(2, '/api/v1/identity/session', { signal: undefined });
+  expect(get).toHaveBeenNthCalledWith(2, '/api/v1/auth/session', { signal: undefined });
   expect(patch).toHaveBeenCalledTimes(1);
 });
 
