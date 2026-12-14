@@ -15,7 +15,7 @@ const buttonClass = 'admin-button';
 
 type Workspace = {
   identity: Identity;
-  signOut: () => void;
+  signOut: () => Promise<void>;
   updateIdentity: (identity: Identity) => void;
   expireSession: () => void;
   passwordChanged: () => void;
@@ -90,7 +90,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   if (renderWorkspace && session.status === 'signed-in') {
     return renderWorkspace({
       identity: session.identity,
-      signOut: () => void submitSignOut(session.identity),
+      signOut: () => submitSignOut(session.identity),
       updateIdentity: (identity) => setSession((current) => current.status === 'signed-in'
         ? { status: 'signed-in', identity }
         : current),

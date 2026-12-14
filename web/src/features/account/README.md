@@ -16,3 +16,5 @@ characters, fit within 72 UTF-8 bytes, and contain no NUL character. A successfu
 change ends all existing sign-ins and returns this browser to sign-in in the
 current language with a confirmation. A CSRF failure checks the session without
 replaying the password change.
+
+The workspace allows one profile save, password change, or sign-out at a time.

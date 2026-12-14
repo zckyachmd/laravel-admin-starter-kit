@@ -1,0 +1,91 @@
+import { useId, useState, type FormEvent } from 'react';
+import { authCopy, authError, type AuthLocale } from '../auth/auth-copy';
+import { IdentityError, type Identity } from '../auth/auth-api';
+import { updateProfile } from './profile-api';
+
+const profileCopy = {
+  en: {
+    heading: 'Account',
+    email: 'Email address',
+    name: 'Display name',
+    save: 'Save display name',
+    saving: 'Saving…',
+    saved: 'Display name saved.',
+    invalid: 'Enter a display name between 1 and 255 characters.',
+    saveFailed: 'We couldn’t confirm your display name was saved. Try again.',
+  },
+  id: {
+    heading: 'Akun',
+    email: 'Alamat email',
+    name: 'Nama tampilan',
+    save: 'Simpan nama tampilan',
+    saving: 'Menyimpan…',
+    saved: 'Nama tampilan tersimpan.',
+    invalid: 'Masukkan nama tampilan antara 1 dan 255 karakter.',
+    saveFailed: 'Penyimpanan nama tampilan tidak dapat dikonfirmasi. Coba lagi.',
+  },
+};
+
+export function ProfilePanel({ identity, locale, updateIdentity, expireSession, controlsDisabled, saving, runSave }: {
+  identity: Identity; updateIdentity: (identity: Identity) => void; saving: boolean;
+  locale: AuthLocale;
+  expireSession: () => void;
+  controlsDisabled: boolean;
+  runSave: (save: () => Promise<void>) => Promise<void>;
+}) {
+  const profile = profileCopy[locale];
+  const nameErrorId = useId();
+  const [name, setName] = useState(identity.name);
+  const [feedback, setFeedback] = useState<'saved' | 'invalid' | 'csrf' | 'forbidden' | 'limited' | 'saveFailed'>();
+  const error = feedback === 'invalid' || feedback === 'saveFailed' ? profile[feedback]
+    : feedback && feedback !== 'saved' ? authCopy[locale][feedback] : undefined;
+
+  function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (controlsDisabled) return;
+    if (!name.trim()) {
+      setFeedback('invalid');
+      return;
+    }
+
+    void runSave(async () => {
+      setFeedback(undefined);
+      try {
+        const saved = await updateProfile(name.trim());
+        updateIdentity(saved);
+        setName(saved.name);
+        setFeedback('saved');
+      } catch (error) {
+        if (error instanceof IdentityError && error.status === 401) expireSession();
+        else setFeedback(authError(error, 'saveFailed'));
+      }
+    });
+  }
+
+  return (
+    <div className="admin-panel">
+      <h2>{profile.heading}</h2>
+      <form className="admin-form" method="post" onSubmit={saveProfile} aria-busy={saving}>
+        <label className="admin-field">
+          <span>{profile.name}</span>
+          <input className="admin-input" name="name" autoComplete="name" required maxLength={255}
+            value={name} disabled={controlsDisabled} aria-invalid={feedback === 'invalid' || undefined}
+            aria-describedby={feedback === 'invalid' ? nameErrorId : undefined}
+            onChange={(event) => {
+              setName(event.target.value);
+              setFeedback(undefined);
+            }} />
+        </label>
+        <label className="admin-field">
+          <span>{profile.email}</span>
+          <input className="admin-input" type="email" value={identity.email} readOnly />
+        </label>
+        <button className="admin-button" type="submit" disabled={controlsDisabled}>
+          {saving ? profile.saving : profile.save}
+        </button>
+      </form>
+      {error && <p id={nameErrorId} className="admin-error" role="alert">{error}</p>}
+      <p role="status">{feedback === 'saved' ? profile.saved : ''}</p>
+    </div>
+  );
+}
