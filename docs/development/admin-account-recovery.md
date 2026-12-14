@@ -79,7 +79,7 @@ The recovery draft now also checks that the three required MySQL tables use Inno
 
 Rollback and retry now use one portable, benign interruption after token deletion in the disposable test harness instead of the SQLite trigger. The interrupted transaction preserves the account credential, remember state, session and token. Retrying successfully updates the credential and consumes the token. The focused proof at `678f636` passed in SQLite (14 passed, 71 assertions, one MySQL-only check skipped) and Docker MySQL 8.4.13 (15 passed, 73 assertions). No browser reset routes were added.
 
-## Loopback-only browser candidate (draft; not for merge or deployment)
+## Loopback-only password recovery QA mode
 
 The isolated browser candidate adds `/{portal-prefix}/forgot-password` and `/{portal-prefix}/reset-password` plus two first-party JSON endpoints. These routes are absent by default. The runtime guard also checks the flag and environment, so a stale route cache cannot activate the preview in production. There is no public Forgot Password link. The existing PasswordBroker and credential guards remain in force. The endpoint accepts only addresses ending in `@example.test`, requires exact origin and Laravel's CSRF token, rejects active sessions, throttles by IP and normalized email, and disallows caching and referrers. The one-time link keeps its parameters in the fragment, which the React page removes after reading.
 
@@ -91,7 +91,7 @@ The isolated browser candidate adds `/{portal-prefix}/forgot-password` and `/{po
 4. In the same isolated checkout, open `api/storage/logs/recovery-preview-mail.log` privately to use the local link. The log uses file mode `0600` and is separate from the application log; no mail goes to SMTP or to any external provider. Do not print or paste the link/token into terminals, reports, screenshots, or chat. Do not capture the address bar on initial reset-page navigation.
 5. Check that the browser removes the fragment, that reset completes, and that the new password can sign in while an independently started previous admin session no longer works. Remove the temporary database, mail log, browser test profile and loopback server after review. Preview must not run from an ordinary or shared checkout.
 
-Automated feature coverage checks the preview HTML shell, actual guest JSON lifecycle with the framework CSRF cookie/header, private log mode, response protections, successful password write, and runtime gating when disabled or in production. The test removes its temporary database and mail log. Browser, deployment, and production enablement are separate review gates; this draft authorizes none of them.
+Automated feature coverage checks the preview HTML shell, actual guest JSON lifecycle with the framework CSRF cookie/header, private log mode, response protections, successful password write, and runtime gating when disabled or in production. The test removes its temporary database and mail log. Browser QA and production enablement are separate review gates. The loopback mode is not a production delivery channel.
 
 The integrated local candidate was verified over live loopback HTTP with independent synthetic sessions: request accepted (202), reset completed (204) using the private log link, the old session was denied (401), and the new password could sign in. The Mac in-app browser also verified the localized request UI, generic response, and missing-link error. Successful token redemption in that browser was not performed. The separate browser-generated log contained only the synthetic test recipient and was verified mode 0600 without printing the link. Both previews and their disposable state were removed. Production routes and external email remain disabled.
 
@@ -120,3 +120,7 @@ The subsequent compatibility draft on the always-on enrolled-TOTP baseline reran
 ### Portal client layout compatibility
 
 After the React feature-folder refactor, recovery logic is under the authentication feature, with request adapters in `api/`, the screen in `pages/`, and shared form presentation in `components/`. The shared portal paths and existing invitation entry remain independent. Integration checks passed the full PHP and web suites, PHPStan, Pint, the generated API drift check, TypeScript and the production client build. Browser evidence above is still attributed to the earlier exact code; this layout-only integration did not repeat a live browser test.
+
+### Final merged preview gate
+
+The integrated default-off preview at `642af42` passed 167 PHP tests (2,004 assertions; one MySQL-only case skipped on SQLite), 163 web tests, TypeScript, ESLint, Pint, PHPStan and the production client build. Docker MySQL 8.4.13 passed 17 focused recovery tests (116 assertions). Its container and data were removed. Existing enrolled TOTP remains required after reset. The previous native-browser `/console` proof remains scoped to its tested fixture. This merge does not enable the feature or permit external email.
