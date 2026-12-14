@@ -5,6 +5,7 @@ use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\Account\ListAccountSessions;
 use App\Http\Controllers\Account\ReadAccountPreferences;
 use App\Http\Controllers\Account\RevokeAccountSession;
+use App\Http\Controllers\Account\RotateTotpRecoveryCodes;
 use App\Http\Controllers\Account\TotpEnrollmentController;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Auth\AcceptMemberInvitation;
 use App\Http\Controllers\Auth\CompleteTotp;
 use App\Http\Controllers\Auth\IssueCsrfCookie;
 use App\Http\Controllers\Auth\ReadSession;
+use App\Http\Controllers\Auth\RedeemTotpRecoveryCode;
 use App\Http\Controllers\Auth\RequestPasswordReset;
 use App\Http\Controllers\Auth\ResetPassword;
 use App\Http\Controllers\Portal\Access\ReadAccessCatalog;
@@ -49,6 +51,12 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp:'])
             ->block(10, 5)
             ->name('totp.complete');
+        if (TotpContext::backupCodesEnabled()) {
+            Route::post('/two-factor-recovery', RedeemTotpRecoveryCode::class)
+                ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery:'])
+                ->block(10, 5)
+                ->name('totp.redeem');
+        }
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
         Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
 
@@ -124,6 +132,13 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
                         Route::post('/confirm', [TotpEnrollmentController::class, 'confirm'])->block(10, 5)->name('confirm');
                         Route::delete('/', [TotpEnrollmentController::class, 'destroy'])->block(10, 5)->name('cancel');
                     });
+            }
+
+            if (TotpContext::backupCodesEnabled()) {
+                Route::post('/totp-recovery-codes', RotateTotpRecoveryCodes::class)
+                    ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery-rotate:'])
+                    ->block(10, 5)
+                    ->name('totp.rotate');
             }
 
             Route::patch('/profile', UpdateAccountProfile::class)

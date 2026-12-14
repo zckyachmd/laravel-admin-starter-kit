@@ -108,6 +108,89 @@ paths:
           description: Code is invalid
         '429':
           description: Too many attempts
+  /api/v1/auth/two-factor-recovery:
+    post:
+      operationId: redeemLocalTotpRecoveryCode
+      summary: Redeem a single-use backup code for a pending admin challenge
+      description: Only available with the loopback local/testing opt-in. Requires the pending browser session after valid password entry and the X-XSRF-TOKEN header. Never returns the submitted code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [recovery_code]
+              properties:
+                recovery_code:
+                  type: string
+                  pattern: '^[A-Za-z0-9]{10}-[A-Za-z0-9]{10}$'
+      responses:
+        '204':
+          description: Backup code consumed and authenticated session rotated
+        '403':
+          description: Cross-origin request rejected
+        '404':
+          description: Local backup-code pilot is disabled
+        '409':
+          description: A signed-in session already exists
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid code or no eligible pending challenge
+        '429':
+          description: Too many attempts
+  /api/v1/account/totp-recovery-codes:
+    post:
+      operationId: rotateLocalTotpRecoveryCodes
+      summary: Replace a confirmed admin authenticator's backup codes
+      description: Only available with the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, current password, and fresh authenticator code. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password, code]
+              properties:
+                password:
+                  type: string
+                  format: password
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+      responses:
+        '200':
+          description: Newly generated backup codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [codes]
+                    properties:
+                      codes:
+                        type: array
+                        minItems: 8
+                        maxItems: 8
+                        items:
+                          type: string
+        '401':
+          description: Sign-in required
+        '403':
+          description: Admin access required or cross-origin request rejected
+        '404':
+          description: Local backup-code pilot is disabled
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Input or fresh credential proof is invalid
+        '429':
+          description: Too many attempts
   /api/v1/auth/logout:
     post:
       operationId: signOut

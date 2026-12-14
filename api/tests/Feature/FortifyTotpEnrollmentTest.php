@@ -24,21 +24,25 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function createApplication(): Application
     {
-        if ($this->name() !== 'test_confirmed_synthetic_admin_completes_native_browser_challenge') {
+        $flag = match ($this->name()) {
+            'test_confirmed_synthetic_admin_completes_native_browser_challenge' => 'AUTH_LOCAL_TOTP',
+            'test_local_backup_code_rotation_and_password_then_recovery_sign_in' => 'AUTH_LOCAL_TOTP_RECOVERY_CODES',
+            default => null,
+        };
+        if ($flag === null) {
             return parent::createApplication();
         }
 
-        // Enable only this test boot so it exercises the consolidated, real routes.
         $environment = Env::getRepository();
-        $previous = $environment->get('AUTH_LOCAL_TOTP');
-        $environment->set('AUTH_LOCAL_TOTP', 'true');
+        $previous = $environment->get($flag);
+        $environment->set($flag, 'true');
 
         try {
             return parent::createApplication();
         } finally {
             $previous === null
-                ? $environment->clear('AUTH_LOCAL_TOTP')
-                : $environment->set('AUTH_LOCAL_TOTP', $previous);
+                ? $environment->clear($flag)
+                : $environment->set($flag, $previous);
         }
     }
 
@@ -195,6 +199,58 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->browserAuth('POST', '/logout', $authenticated)->assertNoContent();
     }
 
+    public function test_local_backup_code_rotation_and_password_then_recovery_sign_in(): void
+    {
+        $this->assertTrue(config('auth.local_totp_recovery_codes'));
+        config(['app.url' => 'https://127.0.0.1']);
+        $this->assertFalse(config('auth.local_totp'));
+        config(['app.debug' => false, 'session.driver' => 'database', 'session.secure' => true]);
+        $authenticator = new class extends Google2FA
+        {
+            public int $step = 60_000_000;
+
+            public function getTimestamp(): int
+            {
+                return $this->step;
+            }
+        };
+        $this->app->instance(Google2FA::class, $authenticator);
+        $password = 'synthetic-backup-code-http-passphrase';
+        $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);
+        app(EnableTwoFactorAuthentication::class)($admin);
+        $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
+        $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+
+        $this->app->instance('env', 'local');
+        $passwordStep = function () use ($admin, $password): array {
+            $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+
+            return $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
+                'email' => $admin->email, 'password' => $password,
+            ])->assertExactJson(['two_factor' => true]));
+        };
+
+        $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $passwordStep(), [
+            'code' => $authenticator->getCurrentOtp($secret),
+        ])->assertNoContent());
+        $authenticator->step += 2;
+        $rotated = $this->browserAuth('POST', '/account/totp-recovery-codes', $signedIn, [
+            'password' => $password, 'code' => $authenticator->getCurrentOtp($secret),
+        ])->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertJsonCount(8, 'data.codes');
+        $code = $rotated->json('data.codes.0');
+        $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();
+
+        $pending = $passwordStep();
+        $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();
+        $redeemed = $this->browserAuth('POST', '/two-factor-recovery', $pending, ['recovery_code' => $code])
+            ->assertNoContent();
+        $authenticated = $this->browserCookies($redeemed);
+        $this->assertTrue($authenticated[config('session.cookie')] !== $pending[config('session.cookie')]);
+        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id);
+        $this->assertCount(7, $admin->refresh()->recoveryCodes());
+        $this->browserAuth('POST', '/logout', $authenticated)->assertNoContent();
+    }
+
     private function browserAuth(string $method, string $path, array $cookies = [], array $body = []): TestResponse
     {
         Auth::forgetGuards();
@@ -212,7 +268,9 @@ class FortifyTotpEnrollmentTest extends TestCase
 
         $apiPath = str_starts_with($path, '/account/') ? $path : '/auth'.$path;
 
-        return $this->call($method, 'https://totp.example.test/api/v1'.$apiPath, [],
+        $origin = config('auth.local_totp_recovery_codes') ? config('app.url') : 'https://totp.example.test';
+
+        return $this->call($method, $origin.'/api/v1'.$apiPath, [],
             $cookies, [], $headers, json_encode($body, JSON_THROW_ON_ERROR))
             ->assertHeader('Cache-Control', 'no-store, private');
     }

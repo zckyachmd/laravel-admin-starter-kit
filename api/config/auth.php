@@ -5,6 +5,8 @@ use App\Models\User;
 return [
     'local_totp' => env('AUTH_LOCAL_TOTP', false),
 
+    'local_totp_recovery_codes' => env('AUTH_LOCAL_TOTP_RECOVERY_CODES', false),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

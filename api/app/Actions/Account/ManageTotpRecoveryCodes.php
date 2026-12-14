@@ -13,13 +13,13 @@ use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 use SensitiveParameter;
 
-/** Unmounted local candidate; callers must not log proofs, codes, or responses. */
+/** Local preview only; callers must not log proofs, codes, or responses. */
 final class ManageTotpRecoveryCodes
 {
     /** @return list<string> */
     public function rotate(User $admin, #[SensitiveParameter] string $password, #[SensitiveParameter] string $authenticatorCode): array
     {
-        abort_unless(TotpContext::enrollmentEnabled(), 404);
+        abort_unless(TotpContext::backupCodesEnabled(), 404);
 
         return $admin->getConnection()->transaction(function () use ($admin, $password, $authenticatorCode): array {
             $account = User::query()->lockForUpdate()->findOrFail($admin->getAuthIdentifier());
@@ -45,11 +45,11 @@ final class ManageTotpRecoveryCodes
 
     /**
      * Consume one code after a normal password challenge. This does not sign in a session;
-     * the eventual caller must establish it only after this transaction commits.
+     * the caller must establish it only after this transaction commits.
      */
     public function consume(Session $session, #[SensitiveParameter] string $recoveryCode): ?User
     {
-        abort_unless(TotpContext::enrollmentEnabled(), 404);
+        abort_unless(TotpContext::backupCodesEnabled(), 404);
         $pending = $session->get('auth.totp');
         $id = $session->get('login.id');
         if (! is_int($id) || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)

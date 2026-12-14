@@ -19,7 +19,7 @@ class ManageTotpRecoveryCodesTest extends TestCase
 
     public function test_rotation_returns_new_codes_once_and_a_pending_challenge_consumes_exactly_one(): void
     {
-        config(['auth.local_totp' => true]);
+        config(['auth.local_totp_recovery_codes' => true]);
         $authenticator = new class extends Google2FA
         {
             public int $step = 60_000_000;
