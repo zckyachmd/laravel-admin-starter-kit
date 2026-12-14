@@ -1,6 +1,6 @@
 # Activate an imported account
 
-Status: design pending delivery decision. No activation or delivery is enabled by this design.
+Status: both delivery channels approved. Implementation and rollout QA remain separate; this design does not enable the feature.
 
 ## Current workflow
 
@@ -14,7 +14,7 @@ CSV import creates inactive Member records, skips registered email addresses and
 4. In one transaction, successful setup consumes the invitation, stores the password, changes the pending Member to active, and writes a redacted audit event. Preserve the Member role and existing portal access checks. Reissue or cancellation invalidates the old invitation. No password or invitation value in exports, history, or application logs.
 5. Keep delivery in a local test transport during QA. Production issuance and message delivery require separate deployment review.
 
-The channel choice does not change the credential lifecycle. Email is preferred because it ties the invitation to the address on the imported record. A link shared by an administrator should remain a fallback only if the administrator can verify the recipient through an existing trusted channel.
+The two explicit choices share one credential lifecycle. Email sends to the account address via a configured transport; failures must be reported and must not reveal an invitation link. Copy link never sends email and remains available without SMTP. Admins sharing a link must verify the recipient through a trusted channel. Use the application log only for synthetic QA, never as a production delivery fallback.
 
 ## Acceptance
 

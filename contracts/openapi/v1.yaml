@@ -624,6 +624,9 @@ paths:
                           type: boolean
                         is_disabled:
                           type: boolean
+                        requires_setup:
+                          type: boolean
+                          description: Present and true for a pending imported account when invitation setup is available.
                   meta:
                     type: object
                     required: [current_page, last_page, per_page, total]
@@ -906,6 +909,108 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied
+  /api/v1/users/{user}/invitation:
+    post:
+      operationId: issueMemberInvitation
+      summary: Issue a one-use credential setup invitation for a pending Member
+      description: Optional feature, disabled by default. Requires an enabled administrator and same-origin CSRF. The manual link channel does not send email. Only the link response includes the URL.
+      parameters:
+        - in: path
+          name: user
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [channel]
+              properties:
+                channel:
+                  type: string
+                  enum: [email, link]
+      responses:
+        '201':
+          description: Invitation issued (private, no-store); a link is returned only for the link channel
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [expires_at]
+                    properties:
+                      expires_at:
+                        type: string
+                        format: date-time
+                      url:
+                        type: string
+                        format: uri
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Administrator access or origin check failed
+        '404':
+          description: Feature disabled or account unavailable
+        '409':
+          description: Account is not pending credential setup
+        '419':
+          description: CSRF validation failed
+        '422':
+          description: Invalid request
+        '429':
+          description: Too many requests
+        '503':
+          description: Delivery or setup service unavailable
+  /api/v1/auth/accept-invitation:
+    post:
+      operationId: acceptMemberInvitation
+      summary: Set the pending Member's password and activate the account
+      description: Optional feature, disabled by default. Requires a valid one-use invitation and same-origin CSRF. No login session is created and no role is changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password, password_confirmation]
+              properties:
+                token:
+                  type: string
+                  pattern: '^[0-9a-f]{64}$'
+                  writeOnly: true
+                password:
+                  type: string
+                  writeOnly: true
+                password_confirmation:
+                  type: string
+                  writeOnly: true
+      responses:
+        '204':
+          description: Setup completed; the Member may now sign in
+        '403':
+          description: Origin check failed
+        '404':
+          description: Feature disabled
+        '409':
+          description: Invitation expired, invalidated, or consumed, or a session is already active
+        '419':
+          description: CSRF validation failed
+        '422':
+          description: Invalid request or password does not meet the configured policy
+        '429':
+          description: Too many requests
+        '503':
+          description: Setup service unavailable
   /api/v1/users/status-history:
     get:
       operationId: listPortalUserStatusHistory
