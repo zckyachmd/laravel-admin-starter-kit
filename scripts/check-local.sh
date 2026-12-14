@@ -74,7 +74,7 @@ for attempt in 1 2 3 4 5; do
     sleep 1
 done
 if [ -z "$port" ]; then
-    cat "$scratch/server.log" >&2
+    printf 'Disposable HTTP server did not report a loopback port.\n' >&2
     exit 1
 fi
 
@@ -162,13 +162,58 @@ for jar in "$first_jar" "$second_jar"; do
     account_request 401 auth/session
 done
 
+first_jar="$scratch/replacement-cookies"
+second_jar="$scratch/replacement-other-cookies"
+touch "$first_jar" "$second_jar"
 jar=$first_jar
 account_request 204 auth/csrf
 csrf=$(csrf_header)
 account_request 422 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"email\":\"$smoke_email\",\"password\":\"$smoke_password\"}"
+for jar in "$first_jar" "$second_jar"; do
+    account_request 204 auth/csrf
+    csrf=$(csrf_header)
+    account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+        --data "{\"email\":\"$smoke_email\",\"password\":\"$replacement_password\"}"
+    account_request 200 auth/session
+done
+printf 'Password HTTP smoke passed for password change, denial of both previous sessions and old password, and both replacement sign-ins.\n'
+
+jar=$first_jar
+account_request 200 account/sessions
+if ! php -r '
+    $response = json_decode(file_get_contents($argv[1]), true);
+    $sessions = $response["data"] ?? null;
+    if (!is_array($response) || count($response) !== 1 ||
+        !is_array($sessions) || !array_is_list($sessions) || count($sessions) !== 2) {
+        exit(1);
+    }
+    foreach ($sessions as $index => $session) {
+        $current = $index === 0;
+        if (!is_array($session) || count($session) !== 4 ||
+            ($session["is_current"] ?? null) !== $current ||
+            !array_key_exists("device_label", $session) ||
+            ($session["device_label"] !== null && !is_string($session["device_label"])) ||
+            !is_string($session["last_active_at"] ?? null) ||
+            !array_key_exists("session_token", $session)) {
+            exit(1);
+        }
+        $selector = $session["session_token"];
+        if ($current ? $selector !== null :
+            (!is_string($selector) || trim($selector) === "" || strlen($selector) > 1024)) {
+            exit(1);
+        }
+    }
+    echo json_encode(["session_token" => $sessions[1]["session_token"]], JSON_THROW_ON_ERROR);
+' "$scratch/response.json" >"$scratch/revoke.json" 2>/dev/null; then
+    printf 'Session smoke did not receive the expected current and revocable session entries.\n' >&2
+    exit 1
+fi
 csrf=$(csrf_header)
-account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
-    --data "{\"email\":\"$smoke_email\",\"password\":\"$replacement_password\"}"
+account_request 204 account/sessions/revoke -X POST -H "$csrf" -H 'Content-Type: application/json' \
+    --data-binary "@$scratch/revoke.json"
+jar=$second_jar
+account_request 401 auth/session
+jar=$first_jar
 account_request 200 auth/session
-printf 'Password HTTP smoke passed for password change, denial of both previous sessions and old password, and replacement sign-in.\n'
+printf 'Session HTTP smoke passed for listing, selective revocation and continued access from the current session.\n'

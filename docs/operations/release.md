@@ -23,7 +23,9 @@ The HTTP smoke starts PHP on an OS-assigned loopback port. It compares the serve
 
 The smoke creates one fictional admin in the temporary SQLite database. It signs in using a cookie jar and the server-issued CSRF token, updates the display name through `PATCH /api/v1/account/profile`, and reads `GET /api/v1/auth/session` to verify the saved name and original email. It signs out and repeats the profile request with a valid CSRF token, expecting HTTP 401.
 
-The smoke signs the same admin in through two independent cookie jars and verifies that both sessions are active. It changes the password through `PUT /api/v1/account/password` using the first jar and expects HTTP 204. Separate session requests with each jar must return HTTP 401 and the old password must be rejected before the smoke signs in with the replacement password and verifies the new session.
+The smoke signs the same admin in through two independent cookie jars and verifies that both sessions are active. It changes the password through `PUT /api/v1/account/password` using the first jar and expects HTTP 204. Separate session requests with each jar must return HTTP 401 and the old password must be rejected. It then signs in with the replacement password through two fresh, independent cookie jars and verifies both sessions.
+
+Using the first fresh jar, the smoke calls `GET /api/v1/account/sessions` and checks for two entries with only the fields defined in OpenAPI. The current entry comes first and has a null selector. The other entry supplies an opaque selector. The smoke sends that selector and the server-issued CSRF header through `POST /api/v1/account/sessions/revoke` and expects HTTP 204. It checks that `GET /api/v1/auth/session` returns 401 with the revoked jar and 200 with the first jar.
 
 The script reports check results without printing fixture values, cookies or account response bodies. It exits nonzero on failure and cleans up the server, cookie jars and temporary database on exit. Installed dependencies and ignored build output remain in the worktree.
 
