@@ -40,6 +40,8 @@
 
 **ID**: Di **Pengguna**, buka riwayat status akun yang dipilih untuk melihat kapan akun diaktifkan atau dinonaktifkan dan siapa yang mengubahnya. Riwayat ini hanya bisa dilihat. Jika akun orang yang membuat perubahan telah dihapus, namanya tidak tersedia.
 
+**Access / Akses**: Activating a Member lets that account authenticate, but it does not grant access to the admin workspace. Mengaktifkan Anggota mengizinkan akun untuk masuk, tetapi tidak memberikan akses ke ruang kerja admin.
+
 ## Sign out / Keluar
 
 **EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again. Public registration, password recovery, multi-factor authentication, role management, and operations are not included in this checkpoint.
