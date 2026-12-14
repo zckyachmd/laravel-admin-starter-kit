@@ -54,3 +54,5 @@ requires an unprivileged account, creates an isolated socket-only server and
 temporary schema, and cleans them up. It never reads an existing MySQL database
 or uses a shared port. An optional PHPUnit filter can select one fresh installer
 test; run separate invocations for fresh-install tests.
+
+For recovery steps and the disposable restore drill, see [Backup and restore](restore.md).

@@ -5,3 +5,5 @@
 3. Add a web feature with route, typed API adapter, UI and co-located tests. Use shared components where they fit. Account for keyboard, mobile, English and Indonesian, retries, and session expiry.
 4. Prove 2xx and relevant negative cases through actual entry points, no duplicate mutation, and scoped queries. Run server tests, web tests/typecheck/build and contract check. Use MySQL for concurrency, not the SQLite smoke DB.
 5. Update the feature index, user guide and operations material when changed. Document exact commands/results and open blockers. Escalate only decisions with real scope or risk, not routine reversible implementations.
+
+Before activating account recovery, review [the recovery design and gates](admin-account-recovery.md). A design note does not authorize configuring an outbound mailbox or enabling the feature.
