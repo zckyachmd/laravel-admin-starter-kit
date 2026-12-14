@@ -46,7 +46,7 @@ export const authCopy = {
 export type AuthLocale = keyof typeof authCopy;
 type Failure = 'checkFailed' | 'signInFailed' | 'signOutFailed';
 
-export function authError(error: unknown, fallback: Failure) {
+export function authError<Fallback extends Failure | 'saveFailed'>(error: unknown, fallback: Fallback) {
   switch (error instanceof IdentityError ? error.status : undefined) {
     case 403: return 'forbidden';
     case 419: return 'csrf';

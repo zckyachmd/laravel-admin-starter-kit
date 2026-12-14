@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { readSession, signIn, signOut, type Identity } from './auth-api';
 import { authCopy, authError, type AuthLocale } from './auth-copy';
 
-type Notice = ReturnType<typeof authError> | 'expired';
+type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed'>> | 'expired';
 type Session =
   | { status: 'checking' }
   | { status: 'unavailable'; notice: Notice }
@@ -12,7 +12,14 @@ type Session =
 const inputClass = 'admin-input';
 const buttonClass = 'admin-button';
 
-type Workspace = { identity: Identity; signOut: () => void; busy: boolean; notice?: string };
+type Workspace = {
+  identity: Identity;
+  signOut: () => void;
+  updateIdentity: (identity: Identity) => void;
+  expireSession: () => void;
+  busy: boolean;
+  notice?: string;
+};
 
 export function AuthPage({ locale = 'en', renderWorkspace, signedOutView }: {
   locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: ReactNode;
@@ -74,12 +81,16 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView }: {
     }
   }
 
-  if (signedOutView && session.status === 'signed-out') return signedOutView;
+  if (signedOutView && session.status === 'signed-out' && !session.notice) return signedOutView;
 
   if (renderWorkspace && session.status === 'signed-in') {
     return renderWorkspace({
       identity: session.identity,
       signOut: () => void submitSignOut(session.identity),
+      updateIdentity: (identity) => setSession((current) => current.status === 'signed-in'
+        ? { status: 'signed-in', identity }
+        : current),
+      expireSession: () => setSession({ status: 'signed-out', notice: 'expired' }),
       busy,
       notice: session.notice ? copy[session.notice] : undefined,
     });

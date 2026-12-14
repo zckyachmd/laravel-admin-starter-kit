@@ -10,7 +10,7 @@ export class IdentityError extends Error {
   }
 }
 
-async function csrfHeaders() {
+export async function csrfHeaders() {
   const { response } = await api.GET('/api/v1/identity/csrf');
   if (response.status !== 204) throw new IdentityError(response.status);
 
