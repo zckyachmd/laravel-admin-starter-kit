@@ -273,6 +273,7 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
                   <td className="py-3">
                     {user.requires_setup === true
                       ? <UserInvitationActions user={user} locale={locale} available={result.meta.invitation_available === true}
+                        emailAvailable={result.meta.invitation_email_available === true}
                         disabled={blocked} expireSession={expireSession} />
                       : <div>{user.is_disabled ? t.disabled : t.active}</div>}
                     {!user.is_admin && user.requires_setup !== true && (

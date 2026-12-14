@@ -1518,6 +1518,8 @@ export interface operations {
                             total: number;
                             /** @description Present and true only when this session can issue invitations. */
                             invitation_available?: boolean;
+                            /** @description Whether invitation email is available in addition to the manual link. */
+                            invitation_email_available?: boolean;
                         };
                     };
                 };

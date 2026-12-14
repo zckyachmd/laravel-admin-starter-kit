@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Actions\Auth\SendConfiguredMemberInvitation;
 use App\Actions\Auth\SendLocalMemberInvitation;
 use App\Actions\Auth\SendMemberInvitation;
 use App\Auth\EnabledUserProvider;
+use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +23,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Fortify::ignoreRoutes();
-        $this->app->bind(SendMemberInvitation::class, SendLocalMemberInvitation::class);
+        $this->app->bind(SendMemberInvitation::class, fn (Application $app): SendMemberInvitation => RequireInvitationContext::preview()
+            ? $app->make(SendLocalMemberInvitation::class)
+            : $app->make(SendConfiguredMemberInvitation::class));
     }
 
     /**

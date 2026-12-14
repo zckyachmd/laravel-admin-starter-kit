@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Client\ServeClientApp;
-use App\Http\Middleware\LocalMemberInvitationPreview;
+use App\Http\Middleware\RequireInvitationContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -19,9 +19,9 @@ Route::get('/', fn (Request $request) => redirect()->route('portal.login',
 Route::prefix($portalPrefix)->name('portal.')->group(function (): void {
     Route::get('/login', ServeClientApp::class)->name('login');
 
-    if (LocalMemberInvitationPreview::enabled()) {
+    if (RequireInvitationContext::enabled()) {
         Route::get('/accept-invitation', ServeClientApp::class)
-            ->middleware(LocalMemberInvitationPreview::class)
+            ->middleware(RequireInvitationContext::class)
             ->name('accept-invitation');
     }
 

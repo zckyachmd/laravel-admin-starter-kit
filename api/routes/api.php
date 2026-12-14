@@ -25,9 +25,9 @@ use App\Http\Controllers\Portal\Users\PreviewPortalUserImport;
 use App\Http\Controllers\Portal\Users\UpdatePortalUserStatus;
 use App\Http\Controllers\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
-use App\Http\Middleware\LocalMemberInvitationPreview;
 use App\Http\Middleware\PrepareLoginRequest;
 use App\Http\Middleware\RememberPendingTotp;
+use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -49,9 +49,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
         Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
 
-        if (LocalMemberInvitationPreview::enabled()) {
+        if (RequireInvitationContext::enabled()) {
             Route::post('/accept-invitation', AcceptMemberInvitation::class)
-                ->middleware([LocalMemberInvitationPreview::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-accept:'])
+                ->middleware([RequireInvitationContext::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-accept:'])
                 ->name('invitations.accept');
         }
     });
@@ -87,10 +87,10 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             Route::get('/status-history', ListPortalUserStatusHistory::class)
                 ->name('status-history.index');
 
-            if (LocalMemberInvitationPreview::enabled()) {
+            if (RequireInvitationContext::enabled()) {
                 Route::post('/{user}/invitation', IssueMemberInvitation::class)
                     ->where('user', '[1-9][0-9]*')
-                    ->middleware([LocalMemberInvitationPreview::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-issue:'])
+                    ->middleware([RequireInvitationContext::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-issue:'])
                     ->name('invitations.issue');
             }
 

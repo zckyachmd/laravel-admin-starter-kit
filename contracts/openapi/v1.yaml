@@ -643,6 +643,9 @@ paths:
                       invitation_available:
                         type: boolean
                         description: Present and true only when this session can issue invitations.
+                      invitation_email_available:
+                        type: boolean
+                        description: Whether invitation email is available in addition to the manual link.
         '401':
           description: No valid authenticated session
         '403':

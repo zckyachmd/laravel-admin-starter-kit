@@ -2,7 +2,7 @@
 
 namespace App\Actions\Auth;
 
-use App\Http\Middleware\LocalMemberInvitationPreview;
+use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
@@ -19,7 +19,9 @@ final class MemberInvitations
     /** @return array{expires_at: string, url?: string, delivery?: string} */
     public function issue(int $actorId, int $userId, string $channel, SendMemberInvitation $send): array
     {
-        abort_unless(LocalMemberInvitationPreview::enabled(), 404);
+        abort_unless(RequireInvitationContext::enabled(), 404);
+        abort_if($channel === 'email' && ! RequireInvitationContext::preview()
+            && RequireInvitationContext::deliveryMailer() === null, 503, __('invitations.unavailable'));
         $connection = (new User)->getConnection();
         $token = bin2hex(random_bytes(32));
         $digest = hash('sha256', $token);
@@ -30,7 +32,7 @@ final class MemberInvitations
                 $actor = User::query()->lockForUpdate()->find($actorId);
                 abort_unless($actor?->can('access-admin'), 403);
                 $target = User::query()->lockForUpdate()->findOrFail($userId);
-                abort_unless($this->isPendingSyntheticMember($target), 409, __('invitations.not_pending'));
+                abort_unless($this->isPendingMember($target), 409, __('invitations.not_pending'));
 
                 $connection->table('member_invitations')->updateOrInsert(['user_id' => $target->id], [
                     'token_digest' => $digest,
@@ -70,7 +72,7 @@ final class MemberInvitations
 
     public function accept(#[SensitiveParameter] string $token, #[SensitiveParameter] string $password): void
     {
-        abort_unless(LocalMemberInvitationPreview::enabled(), 404);
+        abort_unless(RequireInvitationContext::enabled(), 404);
         $connection = (new User)->getConnection();
         $digest = hash('sha256', $token);
 
@@ -85,7 +87,7 @@ final class MemberInvitations
                 $invitation = $connection->table('member_invitations')
                     ->where('user_id', $userId)->where('token_digest', $digest)->lockForUpdate()->first();
 
-                if ($target === null || ! $this->isPendingSyntheticMember($target) || $invitation === null
+                if ($target === null || ! $this->isPendingMember($target) || $invitation === null
                     || ! hash_equals($invitation->email_digest, $this->emailDigest($target))
                     || ! Carbon::parse($invitation->expires_at, 'UTC')->isAfter(now('UTC'))) {
                     throw ValidationException::withMessages(['token' => __('invitations.invalid')]);
@@ -105,10 +107,10 @@ final class MemberInvitations
         }
     }
 
-    private function isPendingSyntheticMember(User $user): bool
+    private function isPendingMember(User $user): bool
     {
         return ! $user->is_admin && $user->is_disabled && $user->requires_setup
-            && str_ends_with(strtolower($user->email), '@example.test');
+            && (! RequireInvitationContext::preview() || str_ends_with(strtolower($user->email), '@example.test'));
     }
 
     private function emailDigest(User $user): string

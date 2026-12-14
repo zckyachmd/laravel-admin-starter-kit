@@ -1,6 +1,6 @@
 # Activate an imported account
 
-Status: both delivery channels approved. Implementation and rollout QA remain separate; this design does not enable the feature.
+Status: both delivery channels are implemented behind explicit configuration. The feature ships off by default; no deployment or external email has been enabled.
 
 ## Current workflow
 
@@ -24,3 +24,10 @@ The two explicit choices share one credential lifecycle. Email sends to the acco
 - Completion allows ordinary Member sign-in without administrator privileges; setup does not create a session.
 - Audit records only the actor, target reference, time, and lifecycle event. A failed write leaves the remaining invitation and account state consistent.
 - Browser, SQLite and disposable MySQL tests use synthetic accounts only.
+
+## Deployment configuration
+
+- `ACCOUNT_INVITATIONS_ENABLED` is off by default. Enable only after pairing the portal with its exact canonical HTTPS `APP_URL`, disabling debug mode, running migrations, and checking that cookies and CSRF work through the deployed proxy. Rebuild the Laravel configuration and route caches after changing settings.
+- **Copy invitation link** works without mail configuration. It does not send email. Send links only through a verified channel and treat the link as confidential until it is redeemed or expires.
+- **Email invitation** additionally requires an explicitly named supported transport in `ACCOUNT_INVITATIONS_MAILER` and a reviewed sender configuration. Log, array and composite transport configurations are not accepted for deployed email. If email is not configured, the directory offers only the copy option. If the chosen transport fails, the response contains no link and the failed invitation is cancelled.
+- Local synthetic QA retains the separate loopback-only private-log preview. A log entry never counts as a delivered email. Check real delivery separately after the deployment owner opts in and approves the sender.

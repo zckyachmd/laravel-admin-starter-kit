@@ -6,10 +6,10 @@ import { invitationCopy } from '../invitation-copy';
 type PendingCopy = { url: string; expiresAt: number; copyUntil: number };
 type Notice = 'emailed' | 'previewLog' | 'unknownDelivery' | 'copied' | 'copyFailed' | 'closed' | 'failed' | 'expiredCopy' | 'limited' | 'csrf' | 'forbidden';
 
-export function UserInvitationActions({ locale, user, available, disabled, expireSession }: {
+export function UserInvitationActions({ locale, user, available, emailAvailable = true, disabled, expireSession }: {
   locale: AuthLocale;
   user: { id: number; name: string; requires_setup?: boolean };
-  available: boolean; disabled: boolean; expireSession: () => void;
+  available: boolean; emailAvailable?: boolean; disabled: boolean; expireSession: () => void;
 }) {
   const t = invitationCopy[locale];
   const request = useRef<AbortController | undefined>(undefined);
@@ -49,7 +49,7 @@ export function UserInvitationActions({ locale, user, available, disabled, expir
   }
 
   async function issue(channel: InvitationChannel) {
-    if (!available || disabled || request.current) return;
+    if (!available || (channel === 'email' && !emailAvailable) || disabled || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
@@ -104,8 +104,8 @@ export function UserInvitationActions({ locale, user, available, disabled, expir
     <div className="mt-2 grid gap-2" aria-busy={busy}>
       <p className="font-semibold">{t.setup}</p>
       {available && <div className="flex flex-wrap gap-2">
-        <button className={button} type="button" disabled={disabled || busy}
-          aria-label={`${t.email} · ${user.name}`} onClick={() => void issue('email')}>{t.email}</button>
+        {emailAvailable && <button className={button} type="button" disabled={disabled || busy}
+          aria-label={`${t.email} · ${user.name}`} onClick={() => void issue('email')}>{t.email}</button>}
         <button className={button} type="button" disabled={disabled || busy}
           aria-label={`${t.copy} · ${user.name}`} onClick={() => void issue('link')}>{t.copy}</button>
       </div>}

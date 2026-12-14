@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Portal\Users;
 
-use App\Http\Middleware\LocalMemberInvitationPreview;
+use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Requests\Portal\Users\ListPortalUsersRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +32,10 @@ class ListPortalUsers
                 'last_page' => $users->lastPage(),
                 'per_page' => $users->perPage(),
                 'total' => $users->total(),
-                ...(LocalMemberInvitationPreview::availableFor($request) ? ['invitation_available' => true] : []),
+                ...(RequireInvitationContext::availableFor($request) ? [
+                    'invitation_available' => true,
+                    'invitation_email_available' => RequireInvitationContext::preview() || RequireInvitationContext::deliveryMailer() !== null,
+                ] : []),
             ],
         ]);
     }

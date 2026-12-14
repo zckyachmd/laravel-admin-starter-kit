@@ -5,13 +5,17 @@ namespace Tests\Feature;
 use App\Actions\Auth\SendMemberInvitation;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\SentMessage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Mockery;
 use RuntimeException;
 use SensitiveParameter;
 use Tests\TestCase;
@@ -168,6 +172,84 @@ final class MemberInvitationsTest extends TestCase
         config(['member-invitations.local_preview' => true]);
         $this->app->instance('env', 'production');
         $this->get(self::ORIGIN.'/qa-portal/accept-invitation')->assertNotFound();
+    }
+
+    public function test_configured_https_link_setup_works_without_an_email_transport(): void
+    {
+        $origin = $this->configuredOrigin();
+        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $member = $this->pending('link-member@example.invalid');
+
+        $this->getJson($origin.'/api/v1/users')->assertOk()
+            ->assertJsonPath('meta.invitation_available', true)
+            ->assertJsonPath('meta.invitation_email_available', false);
+        $this->postJson($origin.'/api/v1/users/'.$member->id.'/invitation', ['channel' => 'email'], $this->configuredHeaders($origin))
+            ->assertServiceUnavailable()->assertJsonMissingPath('data.url');
+        $this->assertDatabaseMissing('member_invitations', ['user_id' => $member->id]);
+
+        $link = $this->postJson($origin.'/api/v1/users/'.$member->id.'/invitation', ['channel' => 'link'], $this->configuredHeaders($origin))
+            ->assertCreated()->assertJsonMissingPath('data.delivery')->json('data.url');
+        $this->assertTrue(str_starts_with($link, $origin.'/qa-portal/accept-invitation#token='));
+        Auth::forgetGuards();
+        $this->postJson($origin.'/api/v1/auth/accept-invitation', [
+            'token' => $this->token($link),
+            'password' => self::PASSWORD,
+            'password_confirmation' => self::PASSWORD,
+        ], $this->configuredHeaders($origin))->assertNoContent();
+        $this->assertFalse($member->refresh()->requires_setup);
+        $this->assertFalse($member->is_admin);
+        $this->assertGuest('web');
+    }
+
+    public function test_configured_email_uses_the_explicit_mailer_without_returning_a_url(): void
+    {
+        $origin = $this->configuredOrigin();
+        config([
+            'member-invitations.mailer' => 'account-invitations',
+            'mail.mailers.account-invitations.transport' => 'smtp',
+        ]);
+        $mailer = Mockery::mock(Mailer::class);
+        $mailer->shouldReceive('raw')->once()
+            ->with(Mockery::on(fn (string $body): bool => str_contains($body, $origin.'/qa-portal/accept-invitation#token=')), Mockery::type('Closure'))
+            ->andReturn(Mockery::mock(SentMessage::class));
+        Mail::shouldReceive('mailer')->once()->with('account-invitations')->andReturn($mailer);
+        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $member = $this->pending('email-member@example.invalid');
+
+        $this->getJson($origin.'/api/v1/users')->assertOk()->assertJsonPath('meta.invitation_email_available', true);
+        $this->postJson($origin.'/api/v1/users/'.$member->id.'/invitation', ['channel' => 'email'], $this->configuredHeaders($origin))
+            ->assertCreated()->assertJsonPath('data.delivery', 'email')->assertJsonMissingPath('data.url');
+    }
+
+    public function test_configured_mode_requires_the_canonical_https_origin(): void
+    {
+        $this->configuredOrigin();
+        $this->get('http://portal.example.test/qa-portal/accept-invitation')->assertNotFound();
+        config(['app.url' => 'https://portal.example.test/path']);
+        $this->get('https://portal.example.test/qa-portal/accept-invitation')->assertNotFound();
+        config(['app.url' => 'https://127.0.0.1']);
+        $this->get('https://127.0.0.1/qa-portal/accept-invitation')->assertNotFound();
+    }
+
+    private function configuredHeaders(string $origin): array
+    {
+        return [
+            'Origin' => $origin,
+            'X-XSRF-TOKEN' => $this->get($origin.'/api/v1/auth/csrf')->assertNoContent()
+                ->getCookie('XSRF-TOKEN', false)->getValue(),
+        ];
+    }
+
+    private function configuredOrigin(): string
+    {
+        $this->app->instance('env', 'production');
+        config([
+            'app.url' => 'https://portal.example.test',
+            'member-invitations.enabled' => true,
+            'member-invitations.local_preview' => false,
+        ]);
+
+        return 'https://portal.example.test';
     }
 
     private function pending(string $email = 'pending@example.test'): User
