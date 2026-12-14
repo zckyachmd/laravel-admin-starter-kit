@@ -4,6 +4,7 @@ use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\Account\ListAccountSessions;
 use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountProfile;
+use App\Http\Controllers\Admin\Users\ListAdminUsers;
 use App\Http\Controllers\System\HealthCheck;
 use App\Http\Middleware\Account\RequireRevocationCsrfToken;
 use App\Http\Middleware\BrowserApiResponse;
@@ -16,6 +17,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     // Leave the health route and future stateless APIs outside this group.
     Route::middleware(['web', BrowserApiResponse::class])->group(function (): void {
         require __DIR__.'/api/auth.php';
+
+        Route::get('/admin/users', ListAdminUsers::class)
+            ->middleware(['auth:web', 'can:access-admin'])
+            ->name('admin.users.index');
 
         Route::prefix('account')->name('account.')
             ->middleware(['auth:web', 'can:access-admin'])
