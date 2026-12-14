@@ -15,3 +15,7 @@ No audit export or new logger, tracker, or background task is included.
 The display limit is not a retention policy: this increment does not delete
 historical audit rows. Define retention, deletion/archival and new events
 explicitly before expanding coverage.
+
+## Verification
+
+Focused activity, account-profile and per-user status history tests passed on SQLite and Docker MySQL 8.4.13 (21 tests, 165 assertions each). The Mac live browser changed a synthetic admin display name and showed exactly the event label, actor ID and time in the activity panel. The prior name, entered value and email were not displayed in the activity table. Production retention remains a separate policy decision.
