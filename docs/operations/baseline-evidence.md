@@ -41,3 +41,7 @@ The initial run above used Node 26.13.1. The project now pins 26.15.0, which inc
 - MySQL 8.4.13: 44 focused authentication/profile/password/session tests passed (841 assertions) in a fresh temporary socket-only database. No shared database, MySQL service, or production system was touched.
 - In-app browser on Mac, Indonesian locale and fictional data: opened two independent loopback sessions, cancelled the first attempt, then revoked the second session. The first stayed on the dashboard; the second returned to sign-in when reloaded.
 - The list reflects recent database session records, not online presence. Session metadata is deliberately coarse; raw session identifiers, IP addresses and payloads are not rendered. No deploy was performed.
+
+## Fresh installer on MySQL 8.4 · 2026-12-14
+
+Two focused installer checks (26 assertions) passed on separate fresh MySQL 8.4.13 databases with networking disabled: normal install and rerun remained at one administrator with no demo data; explicit local demo produced a disabled non-admin and did not overwrite it on rerun. This did not test two concurrent installs.
