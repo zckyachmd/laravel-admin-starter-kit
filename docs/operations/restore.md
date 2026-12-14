@@ -15,8 +15,14 @@
 
 ## Disposable local rehearsal
 
-`scripts/check-mysql-restore.sh` is the entry point intended for a local rehearsal with synthetic fixtures and fresh, disposable MySQL source and destination databases. Run it only in an isolated local worktree with no live connection settings, credentials or backup data. The rehearsal covers the local database backup and restore path. A real recovery requires the approved native backup, restore, validation and cutover steps above.
+`scripts/check-mysql-restore.sh` is the entry point intended for a local rehearsal with synthetic fixtures and fresh, disposable MySQL source and destination databases. Run it only in an isolated local worktree with no live connection settings, credentials or backup data. From that worktree, use an unprivileged shell with the pinned PHP and Composer dependencies already installed:
+
+```sh
+MYSQL_BIN_DIR=/path/to/mysql-8.4/bin ./scripts/check-mysql-restore.sh
+```
+
+The rehearsal creates its own socket-only MySQL server, dumps the synthetic source database, and restores into a different schema with a scoped import user. It checks migrations, admin access, preferences and status history, then removes the disposable dump and server. It covers the local database backup and restore path, not media, app-artifact rollback or production cutover. A real recovery requires the approved native backup, restore, validation and cutover steps above.
 
 Native references: [MySQL 8.4 logical backup](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) and [reloading SQL backups](https://dev.mysql.com/doc/refman/8.4/en/reloading-sql-format-dumps.html).
 
-See [Architecture](../architecture.md), [Verification and release](release.md) and [Baseline evidence](baseline-evidence.md). The recorded MySQL fixture checks provide local test evidence. This runbook records no restore execution or measured recovery time.
+See [Architecture](../architecture.md), [Verification and release](release.md) and [Baseline evidence](baseline-evidence.md). Use baseline evidence to confirm which checks ran and which release risks remain.
