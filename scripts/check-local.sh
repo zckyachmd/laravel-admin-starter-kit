@@ -441,9 +441,11 @@ if ! php -r '
             exit(1);
         }
     }
-    $events = array_column($rows, null, "id");
-    ksort($events, SORT_NUMERIC);
-    $transitions = array_map(fn ($row) => [$row["old_is_disabled"], $row["new_is_disabled"]], array_values($events));
+    $ids = array_column($rows, "id");
+    if ($ids[0] <= $ids[1] || $ids[1] <= $ids[2]) {
+        exit(1);
+    }
+    $transitions = array_map(fn ($row) => [$row["old_is_disabled"], $row["new_is_disabled"]], $rows);
     exit($transitions === [[true, false], [false, true], [true, false]] ? 0 : 1);
 ' "$scratch/response.json" "$smoke_name" 2>/dev/null; then
     printf 'Status history smoke received unexpected fields, transitions or pagination.\n' >&2
