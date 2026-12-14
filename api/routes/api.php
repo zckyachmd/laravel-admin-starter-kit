@@ -1,11 +1,14 @@
 <?php
 
+use App\Auth\LocalTotp;
 use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\Account\ListAccountSessions;
+use App\Http\Controllers\Account\LocalTotpEnrollmentController;
 use App\Http\Controllers\Account\ReadAccountPreferences;
 use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
+use App\Http\Controllers\Auth\CompleteTotp;
 use App\Http\Controllers\Auth\IssueCsrfCookie;
 use App\Http\Controllers\Auth\ReadSession;
 use App\Http\Controllers\Portal\Access\ReadAccessCatalog;
@@ -21,6 +24,7 @@ use App\Http\Controllers\Portal\Users\UpdatePortalUserStatus;
 use App\Http\Controllers\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\PrepareLoginRequest;
+use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -31,9 +35,16 @@ Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');
 Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::class])->group(function (): void {
     Route::prefix('auth')->name('auth.')->group(function (): void {
         Route::get('/csrf', IssueCsrfCookie::class)->name('csrf');
-        Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+        $login = Route::post('/login', [AuthenticatedSessionController::class, 'store'])
             ->middleware(PrepareLoginRequest::class)
             ->name('login');
+        if (LocalTotp::enabled()) {
+            $login->middleware(RememberPendingTotp::class)->block(10, 5);
+            Route::post('/two-factor-challenge', CompleteTotp::class)
+                ->middleware([RequireXsrfToken::class, 'throttle:5,1,local-totp:'])
+                ->block(10, 5)
+                ->name('totp.complete');
+        }
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
         Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
     });
@@ -79,6 +90,16 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     Route::prefix('account')->name('account.')
         ->middleware(['auth:web', 'can:access-admin'])
         ->group(function (): void {
+            if (LocalTotp::enabled()) {
+                Route::prefix('totp-enrollment')->name('totp.')
+                    ->middleware([RequireXsrfToken::class, 'throttle:8,1,local-totp-enrollment:'])
+                    ->group(function (): void {
+                        Route::post('/', [LocalTotpEnrollmentController::class, 'store'])->block(10, 5)->name('start');
+                        Route::post('/confirm', [LocalTotpEnrollmentController::class, 'confirm'])->block(10, 5)->name('confirm');
+                        Route::delete('/', [LocalTotpEnrollmentController::class, 'destroy'])->block(10, 5)->name('cancel');
+                    });
+            }
+
             Route::patch('/profile', UpdateAccountProfile::class)
                 ->middleware('throttle:5,1,account-profile:')
                 ->name('profile.update');

@@ -3,6 +3,7 @@
 use App\Models\User;
 
 return [
+    'local_totp' => env('AUTH_LOCAL_TOTP', false),
 
     /*
     |--------------------------------------------------------------------------

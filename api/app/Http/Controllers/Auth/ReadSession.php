@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\LocalTotp;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,6 +11,14 @@ class ReadSession extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        return response()->json(['data' => $request->user()->only(['id', 'name', 'email'])]);
+        $user = $request->user();
+        $data = $user->only(['id', 'name', 'email']);
+        if (LocalTotp::enabled()) {
+            $data['local_totp'] = $user->hasEnabledTwoFactorAuthentication() ? 'enrolled' : (
+                $user->two_factor_secret === null ? 'available' : 'unavailable'
+            );
+        }
+
+        return response()->json(['data' => $data]);
     }
 }

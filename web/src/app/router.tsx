@@ -14,7 +14,7 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const query = language === 'id' || language === 'en' ? `?lang=${language}` : '';
 
   const notice = location.state?.notice;
-  const signedOutNotice = !showWorkspace && (notice === 'expired' || notice === 'passwordChanged') ? notice : undefined;
+  const signedOutNotice = !showWorkspace && (notice === 'expired' || notice === 'passwordChanged' || notice === 'authenticatorEnabled') ? notice : undefined;
 
   return <AuthPage locale={locale} signedOutNotice={signedOutNotice}
     signedOutView={showWorkspace ? (notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace /> : undefined}

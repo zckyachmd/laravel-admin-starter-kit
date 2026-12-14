@@ -35,13 +35,23 @@ export async function readSession(signal?: AbortSignal): Promise<Identity | null
 }
 
 export async function signIn(body: Credentials) {
-  const { response } = await api.POST('/api/v1/auth/login', {
+  const { data, response } = await api.POST('/api/v1/auth/login', {
     body,
     headers: await csrfHeaders(),
   });
   if (response.status !== 200 && response.status !== 409) {
     throw new IdentityError(response.status);
   }
+  if (data?.two_factor === true) return 'authenticator-required' as const;
+  return readSession();
+}
+
+export async function completeAuthenticator(code: string) {
+  const { response } = await api.POST('/api/v1/auth/two-factor-challenge', {
+    body: { code },
+    headers: await csrfHeaders(),
+  });
+  if (response.status !== 204) throw new IdentityError(response.status);
   return readSession();
 }
 

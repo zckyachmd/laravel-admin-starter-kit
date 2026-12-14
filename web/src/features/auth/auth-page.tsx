@@ -1,13 +1,14 @@
 import { workspacePaths } from '../workspace/paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { readSession, signIn, signOut, type Identity } from './auth-api';
+import { completeAuthenticator, IdentityError, readSession, signIn, signOut, type Identity } from './auth-api';
 import { authCopy, authError, type AuthLocale } from './auth-copy';
 
-type SignedOutNotice = 'expired' | 'passwordChanged';
-type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed'>> | SignedOutNotice;
+type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
+type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed';
 type Session =
   | { status: 'checking' }
   | { status: 'unavailable'; notice: Notice }
+  | { status: 'authenticator'; notice?: Notice }
   | { status: 'signed-out'; notice?: Notice }
   | { status: 'signed-in'; identity: Identity; notice?: Notice };
 
@@ -20,6 +21,7 @@ type Workspace = {
   updateIdentity: (identity: Identity) => void;
   expireSession: () => void;
   passwordChanged: () => void;
+  authenticatorEnabled: () => void;
   busy: boolean;
   notice?: string;
 };
@@ -29,6 +31,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
 }) {
   const copy = authCopy[locale];
   const emailId = useId();
+  const authenticatorId = useId();
   const passwordId = useId();
   const [session, setSession] = useState<Session>({ status: 'checking' });
   const [attempt, setAttempt] = useState(0);
@@ -61,9 +64,39 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
     setSession({ status: 'signed-out' });
     try {
       const identity = await signIn({ email, password });
-      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'expired' });
+      setSession(identity === 'authenticator-required'
+        ? { status: 'authenticator' }
+        : identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
       setSession({ status: 'signed-out', notice: authError(error, 'signInFailed') });
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function submitAuthenticator(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
+    const form = event.currentTarget;
+    const code = String(new FormData(form).get('code') ?? '');
+    form.reset();
+    pending.current = true;
+    setBusy(true);
+    setSession({ status: 'authenticator' });
+    try {
+      const identity = await completeAuthenticator(code);
+      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'authenticatorEnded' });
+    } catch (error) {
+      const status = error instanceof IdentityError ? error.status : undefined;
+      if (status === 401 || status === 404) {
+        setSession({ status: 'signed-out', notice: 'authenticatorEnded' });
+      } else {
+        setSession({
+          status: 'authenticator',
+          notice: status === 422 ? 'authenticatorInvalid' : authError(error, 'authenticatorFailed'),
+        });
+      }
     } finally {
       pending.current = false;
       setBusy(false);
@@ -87,7 +120,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   }
 
   if (signedOutView && session.status === 'signed-out') return signedOutView(
-    session.notice === 'expired' || session.notice === 'passwordChanged' ? session.notice : undefined,
+    session.notice === 'expired' || session.notice === 'passwordChanged' || session.notice === 'authenticatorEnabled' ? session.notice : undefined,
   );
 
   if (renderWorkspace && session.status === 'signed-in') {
@@ -95,10 +128,11 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
       identity: session.identity,
       signOut: () => submitSignOut(session.identity),
       updateIdentity: (identity) => setSession((current) => current.status === 'signed-in'
-        ? { status: 'signed-in', identity }
+        ? { status: 'signed-in', identity: { ...current.identity, ...identity } }
         : current),
       expireSession: () => setSession({ status: 'signed-out', notice: 'expired' }),
       passwordChanged: () => setSession({ status: 'signed-out', notice: 'passwordChanged' }),
+      authenticatorEnabled: () => setSession({ status: 'signed-out', notice: 'authenticatorEnabled' }),
       busy,
       notice: session.notice ? copy[session.notice] : undefined,
     });
@@ -124,10 +158,10 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
             </svg>
           </div>
           <div className="portal-auth-body">
-            <h1 id="portal-auth-title" className="portal-title">{session.status === 'signed-out' ? copy.signInTitle : copy.session}</h1>
+            <h1 id="portal-auth-title" className="portal-title">{session.status === 'signed-out' ? copy.signInTitle : session.status === 'authenticator' ? copy.authenticator : copy.session}</h1>
             {session.status === 'signed-out' && <p className="portal-muted">{copy.description}</p>}
-            {'notice' in session && session.notice && (session.notice === 'passwordChanged'
-              ? <p role="status">{copy.passwordChanged}</p>
+            {'notice' in session && session.notice && (session.notice === 'passwordChanged' || session.notice === 'authenticatorEnabled'
+              ? <p role="status">{copy[session.notice]}</p>
               : <p className="portal-error" role="alert">{copy[session.notice]}</p>)}
             {session.status === 'checking' && <p role="status">{copy.checking}</p>}
             {session.status === 'unavailable' && (
@@ -159,6 +193,22 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
                   </div>
                 </div>
                 <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>{busy ? copy.signingIn : copy.signIn}</button>
+              </form>
+            )}
+            {session.status === 'authenticator' && (
+              <form method="post" className="portal-form" onSubmit={submitAuthenticator} aria-busy={busy}>
+                <p className="portal-muted" id={authenticatorId + '-hint'}>{copy.authenticatorDescription}</p>
+                <label className="portal-field" htmlFor={authenticatorId}>
+                  <span>{copy.authenticatorCode}</span>
+                  <input className={inputClass} id={authenticatorId} name="code" type="text" inputMode="numeric"
+                    autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy}
+                    aria-describedby={authenticatorId + '-hint'} />
+                </label>
+                <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>
+                  {busy ? copy.authenticatorVerifying : copy.authenticatorVerify}
+                </button>
+                <button className="portal-secondary" type="button" disabled={busy}
+                  onClick={() => setSession({ status: 'signed-out' })}>{copy.authenticatorBack}</button>
               </form>
             )}
             {session.status === 'signed-in' && (

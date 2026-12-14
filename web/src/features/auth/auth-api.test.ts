@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '../../shared/api/client';
-import { readSession, signIn, signOut } from './auth-api';
+import { completeAuthenticator, readSession, signIn, signOut } from './auth-api';
 import { authCopy, authError } from './auth-copy';
 
 const credentials = { email: 'admin@example.test', password: 'test-only' };
@@ -85,4 +85,34 @@ test('logout only retries 419 after another explicit attempt, with fresh CSRF', 
   await expect(signOut()).resolves.toBeUndefined();
   expect(get).toHaveBeenCalledTimes(2);
   expect(post).toHaveBeenLastCalledWith('/api/v1/auth/logout', { headers: { 'X-XSRF-TOKEN': 'fresh' } });
+});
+
+test('a native challenge response waits for the authenticator and does not read an authenticated session', async () => {
+  const get = csrf();
+  vi.spyOn(api, 'POST').mockResolvedValue({
+    response: new Response(null, { status: 200 }), data: { two_factor: true },
+  });
+  await expect(signIn(credentials)).resolves.toBe('authenticator-required');
+  expect(get).toHaveBeenCalledTimes(1);
+});
+
+test('authenticator verification sends fresh CSRF and reads the authoritative admin session', async () => {
+  const get = csrf().mockResolvedValueOnce({
+    response: new Response(null, { status: 200 }), data: { data: identity },
+  });
+  const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status: 204 }) });
+  const code = '012345'; // Mock form input, not an actual credential.
+  await expect(completeAuthenticator(code)).resolves.toEqual(identity);
+  expect(post).toHaveBeenCalledWith('/api/v1/auth/two-factor-challenge', {
+    body: { code }, headers: { 'X-XSRF-TOKEN': 'token+value=' },
+  });
+  expect(get).toHaveBeenNthCalledWith(2, '/api/v1/auth/session', { signal: undefined });
+});
+
+test.each([401, 419, 422, 429])('challenge status %i is returned to the UI without automatic replay', async (status) => {
+  const get = csrf();
+  const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status }) });
+  await expect(completeAuthenticator('012345')).rejects.toMatchObject({ status });
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(post).toHaveBeenCalledTimes(1);
 });

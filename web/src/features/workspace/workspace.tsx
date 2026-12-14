@@ -5,6 +5,7 @@ import { ProfilePanel } from '../account/profile-panel';
 import { PreferencesPanel } from '../account/preferences-panel';
 import { usePreferences } from '../account/use-preferences';
 import { SessionsPanel } from '../account/sessions-panel';
+import { TotpEnrollmentPanel } from '../account/totp-enrollment-panel';
 import { UsersDirectory, usersTitle } from '../users/users-directory';
 import { Diagnostics, diagnosticsTitle } from '../diagnostics/diagnostics';
 import { workspacePaths } from './paths';
@@ -15,11 +16,11 @@ const copy = {
   en: { navigation: 'Primary navigation', menu: 'Menu', administration: 'Administration', skip: 'Skip to content', location: 'Page location', workspace: 'Workspace', dashboard: 'Dashboard', signOut: 'Sign out', signingOut: 'Signing out…', welcome: 'Welcome', description: 'Manage your application from the administration workspace.' },
 };
 
-type Action = 'profile' | 'password' | 'logout' | 'revoke' | 'preferences';
+type Action = 'profile' | 'password' | 'logout' | 'revoke' | 'preferences' | 'totp';
 
-export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
+export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users' | 'diagnostics';
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users' | 'diagnostics';
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -157,6 +158,9 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
                     controlsDisabled={controlsDisabled} runSave={(save) => runAction('preferences', save)} />
                   <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
                     controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
+                  {identity.local_totp && <TotpEnrollmentPanel status={identity.local_totp} locale={locale}
+                    controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
+                    onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
                   <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
                     revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
                 </section>

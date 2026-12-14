@@ -55,7 +55,7 @@ paths:
                   format: password
       responses:
         '200':
-          description: Signed in with a rotated session
+          description: Signed in, or awaiting an authenticator in an opted-in local environment. The session ID rotates in either case.
           content:
             application/json:
               schema:
@@ -64,7 +64,6 @@ paths:
                 properties:
                   two_factor:
                     type: boolean
-                    const: false
         '403':
           description: Browser request is from another origin
         '409':
@@ -73,6 +72,42 @@ paths:
           description: Missing, invalid, or expired CSRF token
         '422':
           description: Invalid input or credentials, including disabled accounts
+        '429':
+          description: Too many attempts
+  /api/v1/auth/two-factor-challenge:
+    post:
+      operationId: completeLocalTotp
+      summary: Verify a local-only admin authenticator challenge
+      description: Disabled by default and unavailable outside opted-in local/testing. Send the current browser session cookie and the URL-decoded XSRF-TOKEN in X-XSRF-TOKEN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+                  minLength: 6
+                  maxLength: 6
+      responses:
+        '204':
+          description: Authenticator verified and authenticated session rotated
+        '401':
+          description: Challenge unavailable or expired; restart sign-in
+        '403':
+          description: Browser request is from another origin
+        '404':
+          description: Local authenticator pilot is not enabled
+        '409':
+          description: A signed-in session already exists
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Code is invalid
         '429':
           description: Too many attempts
   /api/v1/auth/logout:
@@ -113,10 +148,112 @@ paths:
                       email:
                         type: string
                         format: email
+                      local_totp:
+                        type: string
+                        enum: [available, enrolled, unavailable]
+                        description: Present only in the opted-in local authenticator pilot.
         '401':
           description: No authenticated session or session expired
         '403':
           description: Account disabled, admin access denied, or browser request from another origin
+  /api/v1/account/totp-enrollment:
+    post:
+      operationId: startLocalTotpEnrollment
+      summary: Start a local-only authenticator setup with the current admin password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Setup secret shown once with a five-minute window; private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [secret, expires_in]
+                    properties:
+                      secret:
+                        type: string
+                      expires_in:
+                        type: integer
+        '401':
+          description: Sign in again
+        '403':
+          description: Access denied
+        '404':
+          description: Pilot unavailable
+        '409':
+          description: Existing factor cannot be replaced here
+        '419':
+          description: CSRF check failed
+        '422':
+          description: Invalid input or password
+        '429':
+          description: Too many attempts
+        '503':
+          description: Session storage unsuitable for enrollment
+    delete:
+      operationId: cancelLocalTotpEnrollment
+      summary: Discard the current session's pending authenticator setup
+      responses:
+        '204':
+          description: Pending setup cleared
+        '401':
+          description: Sign in again
+        '403':
+          description: Access denied
+        '404':
+          description: Pilot unavailable
+        '419':
+          description: CSRF check failed
+        '429':
+          description: Too many attempts
+  /api/v1/account/totp-enrollment/confirm:
+    post:
+      operationId: confirmLocalTotpEnrollment
+      summary: Confirm a local-only authenticator and invalidate existing admin sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+      responses:
+        '204':
+          description: Authenticator enrolled; sign in again
+        '401':
+          description: Sign in again
+        '403':
+          description: Access denied
+        '404':
+          description: Pilot unavailable
+        '409':
+          description: Setup missing or expired, or a factor already exists
+        '419':
+          description: CSRF check failed
+        '422':
+          description: Invalid code
+        '429':
+          description: Too many attempts
+        '503':
+          description: Session storage unsuitable for enrollment
   /api/v1/account/profile:
     patch:
       operationId: updateAccountProfile

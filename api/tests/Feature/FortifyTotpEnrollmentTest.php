@@ -1,0 +1,199 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Env;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
+use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
+use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
+use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
+use Laravel\Fortify\Features;
+use Laravel\Fortify\Fortify;
+use PragmaRX\Google2FA\Google2FA;
+use Tests\TestCase;
+
+class FortifyTotpEnrollmentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function createApplication(): Application
+    {
+        if ($this->name() !== 'test_confirmed_synthetic_admin_completes_native_browser_challenge') {
+            return parent::createApplication();
+        }
+
+        // Enable only this test boot so it exercises the consolidated, real routes.
+        $environment = Env::getRepository();
+        $previous = $environment->get('AUTH_LOCAL_TOTP');
+        $environment->set('AUTH_LOCAL_TOTP', 'true');
+
+        try {
+            return parent::createApplication();
+        } finally {
+            $previous === null
+                ? $environment->clear('AUTH_LOCAL_TOTP')
+                : $environment->set('AUTH_LOCAL_TOTP', $previous);
+        }
+    }
+
+    public function test_native_enrollment_confirms_a_synthetic_authenticator_and_hides_credentials(): void
+    {
+        $this->assertFalse(Features::enabled(Features::twoFactorAuthentication()));
+        config(['fortify.features' => [Features::twoFactorAuthentication(['confirm' => true])]]);
+
+        $user = User::factory()->create(['email' => 'totp-proof@example.test', 'is_admin' => true]);
+
+        app(EnableTwoFactorAuthentication::class)($user);
+        $user->refresh();
+
+        $this->assertFalse($user->hasEnabledTwoFactorAuthentication());
+        $this->assertTrue(is_string($user->two_factor_secret) && is_string($user->two_factor_recovery_codes));
+        $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
+        $codes = $user->recoveryCodes();
+
+        $this->assertTrue($secret !== $user->two_factor_secret);
+        $this->assertCount(8, $codes);
+        $this->assertTrue(json_encode($codes) !== $user->two_factor_recovery_codes);
+        $public = $user->toArray();
+        $this->assertFalse(array_key_exists('two_factor_secret', $public));
+        $this->assertFalse(array_key_exists('two_factor_recovery_codes', $public));
+        $this->assertFalse(array_key_exists('two_factor_confirmed_at', $public));
+
+        $code = (new Google2FA)->getCurrentOtp($secret);
+        app(ConfirmTwoFactorAuthentication::class)($user, $code);
+        $this->assertTrue($user->refresh()->hasEnabledTwoFactorAuthentication());
+
+        app(GenerateNewRecoveryCodes::class)($user);
+        $replacement = $user->refresh()->recoveryCodes();
+        $this->assertCount(8, $replacement);
+        $this->assertTrue(array_intersect($codes, $replacement) === []);
+
+        app(DisableTwoFactorAuthentication::class)($user);
+        $this->assertFalse($user->refresh()->hasEnabledTwoFactorAuthentication());
+        $this->assertSame([], $user->recoveryCodes());
+    }
+
+    public function test_confirmed_synthetic_admin_completes_native_browser_challenge(): void
+    {
+        $this->assertTrue(config('auth.local_totp'));
+        $this->assertTrue(Features::enabled(Features::twoFactorAuthentication()));
+        $this->assertTrue(Route::has('api.v1.auth.totp.complete'));
+
+        config([
+            'app.debug' => false,
+            'session.driver' => 'database',
+            'session.secure' => true,
+        ]);
+
+        // Use a deterministic authenticator clock without changing the verifier or its cache.
+        $authenticator = new class extends Google2FA
+        {
+            public int $step = 60_000_000;
+
+            public function getTimestamp(): int
+            {
+                return $this->step;
+            }
+        };
+        $this->app->instance(Google2FA::class, $authenticator);
+
+        $password = 'disposable-totp-test-passphrase';
+        $admin = User::factory()->create([
+            'email' => 'totp-login@example.test',
+            'password' => $password,
+            'is_admin' => true,
+        ]);
+        // Match the existing auth test harness so unit-test CSRF skipping is not active.
+        $this->app->instance('env', 'local');
+        $credentials = ['email' => $admin->email, 'password' => $password];
+        $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+        $signedIn = $this->browserCookies($this->browserAuth('POST', '/login', $guest, $credentials)
+            ->assertOk()->assertExactJson(['two_factor' => false]));
+        $this->browserAuth('GET', '/session', $signedIn)->assertJsonPath('data.local_totp', 'available');
+
+        $otherGuest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+        $otherSession = $this->browserCookies($this->browserAuth('POST', '/login', $otherGuest, $credentials)
+            ->assertOk());
+        $this->browserAuth('GET', '/session', $otherSession)->assertOk();
+
+        $this->browserAuth('POST', '/account/totp-enrollment', $signedIn, ['password' => $password])->assertOk();
+        $this->browserAuth('DELETE', '/account/totp-enrollment', $signedIn)->assertNoContent();
+        $this->assertNull($admin->refresh()->two_factor_secret);
+
+        $setup = $this->browserAuth('POST', '/account/totp-enrollment', $signedIn, ['password' => $password])
+            ->assertOk()->assertJsonPath('data.expires_in', 300);
+        $secret = $setup->json('data.secret');
+        $this->assertTrue(is_string($secret) && $secret !== '');
+        $this->assertFalse($admin->refresh()->hasEnabledTwoFactorAuthentication());
+        $this->assertNull($admin->two_factor_secret);
+
+        $confirmed = $this->browserAuth('POST', '/account/totp-enrollment/confirm', $signedIn, [
+            'code' => $authenticator->getCurrentOtp($secret),
+        ])->assertNoContent();
+        $this->assertTrue($admin->refresh()->hasEnabledTwoFactorAuthentication());
+        $this->assertTrue(is_string($admin->two_factor_secret) && $admin->two_factor_secret !== $secret);
+        $this->browserAuth('GET', '/session', $signedIn)->assertUnauthorized();
+        $this->browserAuth('GET', '/session', $otherSession)->assertUnauthorized();
+
+        $guest = $this->browserCookies($confirmed);
+        $login = $this->browserAuth('POST', '/login', $guest, $credentials)
+            ->assertOk()->assertExactJson(['two_factor' => true]);
+        $pending = $this->browserCookies($login);
+
+        $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();
+
+        // Enrollment and login consume different standard TOTP time steps.
+        $authenticator->step += 2;
+        $challenge = $this->browserAuth('POST', '/two-factor-challenge', $pending, [
+            'code' => $authenticator->getCurrentOtp($secret),
+        ])->assertNoContent();
+        $signedIn = $this->browserCookies($challenge);
+        $this->assertTrue(
+            $login->getCookie(config('session.cookie'))->getValue() !== $challenge->getCookie(config('session.cookie'))->getValue(),
+            'Successful verification must issue a different browser session cookie.',
+        );
+        $this->browserAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
+            'id' => $admin->id,
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'local_totp' => 'enrolled',
+        ]]);
+        $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();
+    }
+
+    private function browserAuth(string $method, string $path, array $cookies = [], array $body = []): TestResponse
+    {
+        Auth::forgetGuards();
+        $this->app->forgetInstance('auth.driver');
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
+        $this->app['session']->forgetDrivers();
+        $this->app->forgetInstance('session.store');
+
+        $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_SEC_FETCH_SITE' => 'same-origin'];
+        if ($method !== 'GET') {
+            $headers['HTTP_X_XSRF_TOKEN'] = $cookies['XSRF-TOKEN'];
+        }
+
+        $apiPath = str_starts_with($path, '/account/') ? $path : '/auth'.$path;
+
+        return $this->call($method, 'https://totp.example.test/api/v1'.$apiPath, [],
+            $cookies, [], $headers, json_encode($body, JSON_THROW_ON_ERROR))
+            ->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    private function browserCookies(TestResponse $response): array
+    {
+        return [
+            config('session.cookie') => $response->getCookie(config('session.cookie'), false)->getValue(),
+            'XSRF-TOKEN' => $response->getCookie('XSRF-TOKEN', false)->getValue(),
+        ];
+    }
+}

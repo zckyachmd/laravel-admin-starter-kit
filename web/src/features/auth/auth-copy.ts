@@ -9,6 +9,16 @@ export const authCopy = {
     welcome: 'One place to access your workspace.',
     introNote: 'Use your registered account to access your workspace.',
     description: 'Sign in to continue to your administration workspace.',
+    authenticatorEnabled: 'Authenticator enabled. Sign in again with a new code.',
+    authenticator: 'Verify your identity',
+    authenticatorDescription: 'Enter the six-digit code from your authenticator app.',
+    authenticatorCode: 'Authenticator code',
+    authenticatorVerify: 'Verify',
+    authenticatorVerifying: 'Verifying…',
+    authenticatorInvalid: 'That code didn’t work. Enter a new code from your authenticator.',
+    authenticatorEnded: 'The verification session ended. Sign in again.',
+    authenticatorFailed: 'We couldn’t verify your code. Try again.',
+    authenticatorBack: 'Back to sign in',
     signOut: 'Sign out',
     session: 'Signed-in session',
     email: 'Email address',
@@ -37,6 +47,16 @@ export const authCopy = {
     welcome: 'Satu pintu masuk ke ruang kerjamu.',
     introNote: 'Gunakan akun yang terdaftar untuk mengakses ruang kerjamu.',
     description: 'Masuk untuk melanjutkan ke ruang kerja admin.',
+    authenticatorEnabled: 'Autentikator aktif. Masuk kembali dengan kode baru.',
+    authenticator: 'Verifikasi identitas',
+    authenticatorDescription: 'Masukkan kode enam digit dari aplikasi autentikator.',
+    authenticatorCode: 'Kode autentikator',
+    authenticatorVerify: 'Verifikasi',
+    authenticatorVerifying: 'Memverifikasi…',
+    authenticatorInvalid: 'Kode tidak cocok. Masukkan kode baru dari autentikator.',
+    authenticatorEnded: 'Sesi verifikasi berakhir. Silakan masuk lagi.',
+    authenticatorFailed: 'Kode belum dapat diverifikasi. Coba lagi.',
+    authenticatorBack: 'Kembali ke halaman masuk',
     signOut: 'Keluar',
     session: 'Sesi aktif',
     email: 'Alamat email',
@@ -60,7 +80,7 @@ export const authCopy = {
 };
 
 export type AuthLocale = keyof typeof authCopy;
-type Failure = 'checkFailed' | 'signInFailed' | 'signOutFailed';
+type Failure = 'authenticatorFailed' | 'checkFailed' | 'signInFailed' | 'signOutFailed';
 
 export function authError<Fallback extends Failure | 'saveFailed'>(error: unknown, fallback: Fallback) {
   switch (error instanceof IdentityError ? error.status : undefined) {
