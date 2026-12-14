@@ -1,4 +1,4 @@
-# User CSV preview and create-only import (draft)
+# User CSV preview and create-only import
 
 In User Directory, choose **Preview user CSV**, select a file, and choose
 **Validate file**. Review the line results, check the confirmation, and choose
@@ -44,7 +44,7 @@ errors under `errors.file`. The application doesn't move or retain the PHP
 temporary upload, write user/audit records, or log rows. Normal browser session
 handling is unchanged.
 
-The draft template
+The import template
 is UTF-8 (optional BOM), comma-delimited, with an exact `name,email` header. Use
 LF or CRLF and doubled quotes inside quoted fields. Each row occupies one
 physical line. Files are limited to 256 KiB and 1,000 data lines; blank lines

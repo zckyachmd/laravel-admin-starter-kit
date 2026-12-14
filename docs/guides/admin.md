@@ -46,7 +46,7 @@
 
 **Access / Akses**: Activating a Member lets that account authenticate, but it does not grant access to the admin workspace. Mengaktifkan Anggota mengizinkan akun untuk masuk, tetapi tidak memberikan akses ke ruang kerja admin.
 
-### CSV import / Impor CSV (draft)
+### CSV import / Impor CSV
 
 **EN** — Use **Preview user CSV** to validate a `name,email` file and confirm creation of inactive Members. Registered emails are skipped. See the [CSV import guide](../features/user-csv-import-preview.md).
 

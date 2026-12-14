@@ -16,7 +16,7 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 - The same-origin directory CSV endpoint is available to enabled administrators. It applies the directory filters, includes only name, role and status, and rejects exports above 1,000 matching accounts before sending a file. See the [admin guide](../guides/admin.md).
 
-## Directory CSV import draft
+## Directory CSV import
 
 - Enabled administrators can preview a CSV and confirm creation of inactive Members. Registered emails are skipped. Batch history records aggregate counts and the acting administrator. Account activation and credential delivery are out of scope. See the [EN/ID import guide](user-csv-import-preview.md).
 
