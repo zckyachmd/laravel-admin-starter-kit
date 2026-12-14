@@ -47,3 +47,5 @@ administrator saves a language. Saving the theme leaves that override in place.
 Saving the language removes only the `lang` parameter.
 
 Mobile QA: on the recent sessions card, confirm that the heading and refresh action wrap without clipping at 320 and 390 px, in English and Indonesian. With multiple sessions, verify that the current-session label remains visible, long device names wrap, and the end-session confirmation stays under the correct device.
+
+Live Mac QA at 320 and 390 CSS px confirmed the Recent Sessions card, its refresh action, and the current-session label using a synthetic database-backed account. At 320 px the page had no horizontal overflow. Sign-out worked and temporary preview resources were removed.
