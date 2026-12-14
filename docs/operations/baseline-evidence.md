@@ -27,3 +27,10 @@ The initial run above used Node 26.13.1. The project now pins 26.15.0, which inc
 - Loopback smoke verified two signed-in sessions before the change. Both old sessions were denied afterward, the old password was rejected, and the replacement password signed in.
 - Browser verification in Indonesian: sign in as a fictional admin, change the password, see the distinct success notice on the sign-in URL, then sign in with the new password. The demo server and its temporary database were removed.
 - MySQL row-lock behavior under concurrent production traffic, device/session management UI, password recovery and higher authentication factors were not verified in this slice.
+
+## Laravel conventions and installer · 2026-12-14
+
+- Laravel registers `api/routes/api.php` with the `/api` prefix; the browser authentication group is `/api/v1/auth`. Route cache and route listing succeeded. The health route does not set a session cookie.
+- `app:install` was tested with an empty SQLite database, with a resumed setup, and with opt-in local sample data. Production-mode tests denied demo setup before writes. No real installation or deployment was changed.
+- 50 PHP tests (572 assertions), 47 web tests, OpenAPI drift check, typecheck, build, Pint and PHPStan passed. The HTTP suite verified login, cookie/CSRF flow, profile update, password rotation, denial of old sessions and successful replacement sign-in.
+- QA used disposable SQLite on the Mac; no MySQL or production release was attempted.
