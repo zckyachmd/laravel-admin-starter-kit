@@ -6,7 +6,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
-class RequireBrowserCsrfToken extends PreventRequestForgery
+class RequireXsrfToken extends PreventRequestForgery
 {
     protected $addHttpCookie = false;
 

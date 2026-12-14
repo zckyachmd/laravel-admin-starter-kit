@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
-class PrepareBrowserLogin
+class PrepareLoginRequest
 {
     public function handle(Request $request, Closure $next): Response
     {

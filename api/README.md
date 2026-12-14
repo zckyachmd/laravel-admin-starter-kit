@@ -20,7 +20,7 @@ new migrations and review commands before running them against production.
 
 ## Browser authentication
 
-See the [browser HTTP boundary](../docs/development/browser-http-boundary.md)
+See the [HTTP routing and session policies](../docs/development/http-routing.md)
 for the Fortify overrides, React shell, and request middleware responsibilities.
 
 The same-origin browser API starts at `GET /api/v1/auth/csrf`. Keep cookies

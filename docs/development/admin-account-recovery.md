@@ -2,7 +2,7 @@
 
 **Design only. Recovery is not implemented.** See [Laravel password reset documentation](https://laravel.com/php/docs/13.x/passwords) for the native broker contract.
 
-Keep recovery off by default. When approved and enabled, register only the recovery endpoints in `api/routes/api/auth.php`, keeping Fortify’s automatic routes suppressed. Use Fortify’s reset feature and Laravel’s existing database password broker, `User` model, and enabled-users provider. Apply the existing `access-admin` eligibility rule at issuance and redemption. Email identifies the existing account and supplies the destination already on file. Recovery never changes email, verifies it, or registers an account.
+Keep recovery off by default. When approved and enabled, register only the recovery endpoints in the auth group in `api/routes/api.php`, keeping Fortify’s automatic routes suppressed. Use Fortify’s reset feature and Laravel’s existing database password broker, `User` model, and enabled-users provider. Apply the existing `access-admin` eligibility rule at issuance and redemption. Email identifies the existing account and supplies the destination already on file. Recovery never changes email, verifies it, or registers an account.
 
 ## Guest JSON contract
 

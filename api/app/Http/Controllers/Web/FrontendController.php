@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Response;
 
-class ServeAdminShell extends Controller
+class FrontendController extends Controller
 {
     public function __invoke(): Response
     {
-        $entry = storage_path('app/admin-shell.html');
+        $entry = storage_path('app/frontend/index.html');
 
         abort_unless(is_file($entry) && is_readable($entry), 503);
 

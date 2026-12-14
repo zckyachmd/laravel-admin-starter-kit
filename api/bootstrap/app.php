@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Middleware\BrowserApiResponse;
+use App\Http\Middleware\ApplySessionApiPolicy;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ));
         // Keep CSRF validation before API authentication when the api and web groups are combined.
         $middleware->prependToPriorityList(AuthenticatesRequests::class, PreventRequestForgery::class);
-        $middleware->prependToPriorityList(AuthenticatesRequests::class, BrowserApiResponse::class);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, ApplySessionApiPolicy::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
