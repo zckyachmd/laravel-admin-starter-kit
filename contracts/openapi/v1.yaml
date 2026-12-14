@@ -366,3 +366,68 @@ paths:
           description: Admin access denied or request from another origin
         '422':
           description: Invalid filter or page parameters
+  /api/v1/admin/users/{user}/status:
+    patch:
+      operationId: updateAdminUserStatus
+      summary: Activate or deactivate an existing non-administrator account
+      description: Requires an enabled admin and the browser CSRF token. Administrator accounts are protected. Deactivation removes the target's database sessions and both transitions are audited. Reactivation does not restore old sessions or grant any new permissions.
+      parameters:
+        - name: user
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [is_disabled]
+              properties:
+                is_disabled:
+                  type: boolean
+      responses:
+        '200':
+          description: Saved account state; an already applied state is a no-op
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, email, is_admin, is_disabled]
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+                      is_admin:
+                        type: boolean
+                      is_disabled:
+                        type: boolean
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '404':
+          description: Account not found
+        '409':
+          description: Administrator account is protected
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid requested status
+        '429':
+          description: Too many updates
+        '503':
+          description: Changing status requires database sessions on the application connection
