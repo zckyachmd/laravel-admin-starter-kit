@@ -8,11 +8,11 @@ Existing portal accounts cannot grant or remove roles through the website. The d
 - Take the portal into maintenance mode on all serving nodes and stop new browser traffic, including maintenance bypass traffic. Wait for in-flight requests to finish before granting. This is an operator precondition: maintenance mode alone cannot prove request drainage.
 - Use database-backed sessions on the same connection as users. The interactive command will refuse a different session store. No background operation, unattended alias, or force option is supported.
 - Identify the existing enabled Admin and the separate, enabled Member who completed first-time setup. Accounts still requiring setup or already Admin are not eligible.
-- An acting Admin with authenticator data cannot authorize this version. There is no console second-factor prompt yet, and environments with only MFA-enrolled administrators must wait for one. Do not disable MFA to make a grant.
+- If the acting Admin has TOTP enrolled, use their authenticator and a shared database cache on the application connection. Incomplete enrollment and unsupported cache configurations are refused. The command has no recovery-code or password-only fallback for an enrolled Admin. Do not disable MFA to make a grant.
 
 ## Interactive workflow
 
-Run `php artisan app:grant-admin`, enter the two account emails, review the target, and explicitly confirm the request-drain statement and role change. Enter the acting Admin's current password at the hidden prompt. Do not pass it as an argument, environment variable, email, or shared note.
+Run `php artisan app:grant-admin`, enter the two account emails, review the target, and explicitly confirm the request-drain statement and role change. Enter the acting Admin's current password at the hidden prompt. After the password is verified, an enrolled Admin is prompted for a fresh six-digit authenticator code, also hidden. Fortify verifies the code against the current factor before the grant. Do not pass passwords or codes as arguments, environment variables, email, or shared notes.
 
 On success the target becomes Admin, their saved sessions and remember token are revoked, and one audit records actor ID, target ID, prior/new Admin status, and UTC time. The target must sign in again. The role change, saved session deletion and audit are on the same database transaction. The command does not send notifications, disclose credentials, create unreconciled role permissions, or change another user's password. No web permission path changes.
 

@@ -54,7 +54,18 @@ final class GrantAdmin extends Command
                 return self::FAILURE;
             }
 
-            $grant($actor, $target, $password);
+            $code = null;
+            if ($grant->needsAuthenticatorCode($actor, $password)) {
+                $answer = $this->secret('Existing Admin authenticator code', false);
+                if (! is_string($answer)) {
+                    $this->error('The existing Admin authenticator code is required.');
+
+                    return self::FAILURE;
+                }
+                $code = $answer;
+            }
+
+            $grant($actor, $target, $password, $code);
         } catch (DomainException $exception) {
             $this->error($exception->getMessage());
 

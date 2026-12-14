@@ -8,7 +8,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\PendingCommand;
+use Laravel\Fortify\Fortify;
 use Mockery;
+use PragmaRX\Google2FA\Google2FA;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -77,13 +79,50 @@ class GrantAdminTest extends TestCase
         $this->assertDatabaseCount('user_role_audits', 0);
     }
 
-    public function test_console_grant_never_waives_an_admin_authenticator(): void
+    public function test_console_grant_accepts_native_totp_after_the_current_admin_password(): void
+    {
+        $this->maintenance();
+        config(['cache.default' => 'database']);
+        [$actor, $target] = $this->accounts();
+        $targetSession = $this->sessionFor($target);
+        $authenticator = new Google2FA;
+        $secret = $authenticator->generateSecretKey();
+        $actor->forceFill([
+            'two_factor_confirmed_at' => now(),
+            'two_factor_secret' => Fortify::currentEncrypter()->encrypt($secret),
+        ])->saveOrFail();
+
+        $this->grant($actor, $target, 'wrong-disposable-password')
+            ->expectsOutputToContain('Admin credentials could not be verified.')->assertFailed();
+        $this->grant($actor, $target)
+            ->expectsQuestion('Existing Admin authenticator code', 'invalid')
+            ->expectsOutputToContain('six-digit authenticator code')->assertFailed();
+        $this->assertFalse($target->refresh()->is_admin);
+        $this->assertDatabaseCount('user_role_audits', 0);
+
+        $this->grant($actor, $target)
+            ->expectsQuestion('Existing Admin authenticator code', $authenticator->getCurrentOtp($secret))
+            ->assertSuccessful();
+        $this->assertTrue($target->refresh()->is_admin);
+        $this->assertDatabaseMissing('sessions', ['id' => $targetSession]);
+        $this->assertDatabaseHas('user_role_audits', [
+            'actor_id' => $actor->id, 'target_id' => $target->id,
+            'old_is_admin' => false, 'new_is_admin' => true,
+        ]);
+    }
+
+    public function test_console_grant_rejects_incomplete_enrollment_and_unsupported_cache(): void
     {
         $this->maintenance();
         [$actor, $target] = $this->accounts();
-        $actor->forceFill(['two_factor_confirmed_at' => now(), 'two_factor_secret' => encrypt('synthetic-fixture')])->saveOrFail();
+        $actor->forceFill(['two_factor_secret' => encrypt('synthetic-fixture')])->saveOrFail();
 
         $this->grant($actor, $target)->expectsOutputToContain('Keep MFA enabled.')->assertFailed();
+
+        $actor->forceFill(['two_factor_confirmed_at' => now()])->saveOrFail();
+        config(['cache.default' => 'array']);
+        $this->grant($actor, $target)->expectsOutputToContain('requires a shared database cache')->assertFailed();
+
         $this->assertFalse($target->refresh()->is_admin);
         $this->assertDatabaseCount('user_role_audits', 0);
     }
