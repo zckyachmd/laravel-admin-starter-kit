@@ -1,0 +1,53 @@
+import { api } from '../../shared/api/client';
+import type { operations } from '../../shared/api/generated/v1';
+
+export type Identity = operations['readIdentitySession']['responses'][200]['content']['application/json']['data'];
+type Credentials = operations['signIn']['requestBody']['content']['application/json'];
+
+export class IdentityError extends Error {
+  constructor(readonly status: number) {
+    super(`Identity request failed (${status})`);
+  }
+}
+
+async function csrfHeaders() {
+  const { response } = await api.GET('/api/v1/identity/csrf');
+  if (response.status !== 204) throw new IdentityError(response.status);
+
+  const cookie = document.cookie.split(';').map((part) => part.trim())
+    .find((part) => part.startsWith('XSRF-TOKEN='));
+  try {
+    const token = decodeURIComponent(cookie?.slice('XSRF-TOKEN='.length) ?? '');
+    if (token) return { 'X-XSRF-TOKEN': token };
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error;
+  }
+  throw new IdentityError(419);
+}
+
+export async function readSession(signal?: AbortSignal): Promise<Identity | null> {
+  const { response, data } = await api.GET('/api/v1/identity/session', { signal });
+  if (response.status === 401) return null;
+  if (response.status === 200 && data) return data.data;
+  throw new IdentityError(response.status);
+}
+
+export async function signIn(body: Credentials) {
+  const { response } = await api.POST('/api/v1/identity/login', {
+    body,
+    headers: await csrfHeaders(),
+  });
+  if (response.status !== 200 && response.status !== 409) {
+    throw new IdentityError(response.status);
+  }
+  return readSession();
+}
+
+export async function signOut() {
+  const { response } = await api.POST('/api/v1/identity/logout', {
+    headers: await csrfHeaders(),
+  });
+  if (response.status !== 204 && response.status !== 401) {
+    throw new IdentityError(response.status);
+  }
+}
