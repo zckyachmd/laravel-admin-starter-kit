@@ -1,5 +1,5 @@
-import { api } from '../../shared/api/client';
-import { IdentityError } from '../auth/auth-api';
+import { api } from '../../lib/api/client';
+import { IdentityError } from '../auth';
 
 export async function readDiagnostics(signal: AbortSignal) {
   const { response, data } = await api.GET('/api/v1/diagnostics', { signal });

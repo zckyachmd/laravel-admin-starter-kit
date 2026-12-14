@@ -1,9 +1,8 @@
 import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams } from 'react-router';
-import { AuthPage } from '../features/auth/auth-page';
-import { InvitationPage } from '../features/invitations/invitation-page';
-import { consumeInvitationLocation } from '../features/invitations/invitation-api';
-import { workspacePaths } from '../features/workspace/paths';
-import { Workspace } from '../features/workspace/workspace';
+import { AuthPage } from '../features/auth';
+import { InvitationPage, consumeInvitationLocation } from '../features/invitations';
+import { workspacePaths } from './portal-paths';
+import { Workspace } from './portal-workspace';
 
 function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const isUsers = useMatch(workspacePaths.users);

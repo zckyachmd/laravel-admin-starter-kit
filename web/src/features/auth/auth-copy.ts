@@ -1,4 +1,4 @@
-import { IdentityError } from './auth-api';
+import { IdentityError } from './api/auth-api';
 
 export const authCopy = {
   en: {

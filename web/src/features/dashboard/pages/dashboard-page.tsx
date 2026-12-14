@@ -1,0 +1,45 @@
+import { PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, type usePreferences } from '../../account';
+import type { AuthLocale, Identity } from '../../auth';
+
+export type DashboardAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp';
+
+export function DashboardPage({
+  identity, locale, copy: t, notice, preferences, override, clearOverride, action, controlsDisabled,
+  runAction, updateIdentity, expireSession, passwordChanged, authenticatorEnabled,
+}: {
+  identity: Identity;
+  locale: AuthLocale;
+  copy: { welcome: string; description: string; workspace: string };
+  notice?: string;
+  preferences: ReturnType<typeof usePreferences>;
+  override?: AuthLocale;
+  clearOverride: () => void;
+  action?: DashboardAction | 'logout';
+  controlsDisabled: boolean;
+  runAction: (action: DashboardAction, run: () => Promise<void>) => Promise<void>;
+  updateIdentity: (identity: Identity) => void;
+  expireSession: () => void;
+  passwordChanged: () => void;
+  authenticatorEnabled?: () => void;
+}) {
+  return (
+    <>
+      <h1 className="portal-title">{t.welcome}, {identity.name}</h1>
+      <p className="portal-muted">{t.description}</p>
+      {notice && <p className="portal-error" role="alert">{notice}</p>}
+      <section className="portal-panels" aria-label={t.workspace}>
+        <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
+          controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
+        <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
+          controlsDisabled={controlsDisabled} runSave={(save) => runAction('preferences', save)} />
+        <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
+          controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
+        {identity.local_totp && <TotpEnrollmentPanel status={identity.local_totp} locale={locale}
+          controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
+          onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
+        <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
+          revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
+      </section>
+    </>
+  );
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IdentityError } from '../auth/auth-api';
+import { IdentityError } from '../auth';
 import { readDiagnostics } from './diagnostics-api';
 
 export const diagnosticsTitle = { en: 'Diagnostics', id: 'Diagnostik' };

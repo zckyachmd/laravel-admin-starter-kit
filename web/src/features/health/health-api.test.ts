@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { api } from '../../shared/api/client';
+import { api } from '../../lib/api/client';
 import { readHealth } from './health-api';
 
 afterEach(() => vi.restoreAllMocks());

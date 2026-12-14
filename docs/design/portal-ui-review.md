@@ -4,7 +4,7 @@
 
 ## Shared shadcn/ui foundation
 
-Use shadcn/ui primitives as the shared React foundation under `web/src/shared/ui`: buttons, inputs, selects, checkboxes, dialogs, menu, table, badges and navigation primitives. Adjust their styles centrally to the legacy reference with semantic CSS tokens for color, typography, density, radius and spacing. Keep page-specific composition inside its feature. Do not import a new template wholesale or duplicate primitive styling per page; prefer accessible variants and explicit interaction states.
+Use shadcn/ui primitives as the shared React foundation under `web/src/components/ui`: buttons, inputs, selects, checkboxes, dialogs, menu, table, badges and navigation primitives. Adjust their styles centrally to the legacy reference with semantic CSS tokens for color, typography, density, radius and spacing. Keep page-specific composition inside its feature. Do not import a new template wholesale or duplicate primitive styling per page; prefer accessible variants and explicit interaction states.
 
 Aim for 1:1 visual and interaction parity before proposing broader redesign. Document and compare intentional departures, such as compact mobile rows or regrouping account settings, rather than shipping them implicitly.
 
