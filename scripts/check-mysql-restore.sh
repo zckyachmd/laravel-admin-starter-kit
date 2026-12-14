@@ -119,11 +119,21 @@ $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 $credentials = ['email' => 'restore-admin@example.test', 'password' => 'restore-rehearsal-fixture-only'];
+$db = Illuminate\Support\Facades\DB::class;
+$guard = Illuminate\Support\Facades\Auth::guard('web');
+$passwordBroker = Illuminate\Support\Facades\Password::broker();
+$phase = $argv[1];
 
-if ($argv[1] === 'seed') {
+if ($phase === 'seed') {
     $admin = new App\Models\User(['name' => 'Restore Admin', ...$credentials]);
     $admin->is_admin = true;
+    $admin->setRememberToken(bin2hex(random_bytes(30)));
     $admin->saveOrFail();
+    $db::table('sessions')->insert([
+        'id' => bin2hex(random_bytes(20)), 'user_id' => $admin->id,
+        'payload' => base64_encode(serialize([])), 'last_activity' => time(),
+    ]);
+    $passwordBroker->createToken($admin);
     $target = App\Models\User::query()->create([
         'name' => 'Restore Target',
         'email' => 'restore-target@example.test',
@@ -136,8 +146,27 @@ if ($argv[1] === 'seed') {
     exit;
 }
 
-$db = Illuminate\Support\Facades\DB::class;
-$guard = Illuminate\Support\Facades\Auth::guard('web');
+if ($phase === 'purge-restored-access') {
+    // This branch is for the rehearsal only. Check the actual connected schema.
+    if ($db::selectOne('SELECT DATABASE() AS active_schema')->active_schema !== 'scratch_restore') {
+        exit(1);
+    }
+    $db::transaction(function () use ($db): void {
+        if ($db::table('sessions')->count() !== 1
+            || $db::table('password_reset_tokens')->count() !== 1
+            || App\Models\User::query()->whereNotNull('remember_token')->count() !== 1) {
+            throw new RuntimeException('Missing disposable access fixtures.');
+        }
+
+        $db::table('sessions')->delete();
+        $db::table('password_reset_tokens')->delete();
+        App\Models\User::query()->whereNotNull('remember_token')->update(['remember_token' => null]);
+    });
+    exit($db::table('sessions')->doesntExist()
+        && $db::table('password_reset_tokens')->doesntExist()
+        && App\Models\User::query()->whereNotNull('remember_token')->doesntExist() ? 0 : 1);
+}
+
 $migrations = array_map(fn ($file) => basename($file, '.php'), glob('database/migrations/*.php'));
 if ($migrations === [] || $db::table('migrations')->orderBy('migration')->pluck('migration')->all() !== $migrations
     || ! $guard->once($credentials) || ! $guard->user()->can('access-admin')) {
@@ -183,7 +212,8 @@ canonical_dump "$scratch/source.sql" > "$scratch/source-canonical.sql"
 canonical_dump "$scratch/restored.sql" > "$scratch/restored-canonical.sql"
 cmp -s "$scratch/source-canonical.sql" "$scratch/restored-canonical.sql" ||
     fail 'The restored schema or data differs from the dump.'
+laravel scratch_restore "$scratch/fixture.php" purge-restored-access
 laravel scratch_restore "$scratch/fixture.php" verify
 dump scratch_source > "$scratch/source-after.sql"
 cmp -s "$scratch/source.sql" "$scratch/source-after.sql" || fail 'The source changed during the rehearsal.'
-printf 'MySQL restore verified: migrations, accounts, preferences, status audit, admin authentication and unchanged source.\n'
+printf 'MySQL restore verified: migrations, accounts, preferences, status audit, removal of archived access records, fresh admin authentication and unchanged source.\n'

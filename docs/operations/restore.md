@@ -21,7 +21,7 @@
 MYSQL_BIN_DIR=/path/to/mysql-8.4/bin ./scripts/check-mysql-restore.sh
 ```
 
-The rehearsal creates its own socket-only MySQL server, dumps the synthetic source database, and restores into a different schema with a scoped import user. It checks migrations, admin access, preferences and status history, then removes the disposable dump and server. It covers the local database backup and restore path, not media, app-artifact rollback or production cutover. A real recovery requires the approved native backup, restore, validation and cutover steps above.
+The rehearsal creates its own socket-only MySQL server, dumps the synthetic source database, and restores into a different schema with a scoped import user. It checks migrations, preferences and status history. In the restored schema only, it clears the synthetic archived sessions, remember tokens and password-reset records, then confirms fresh admin authentication. The rehearsal removes the disposable dump and server. It covers the local database backup and restore path, not media, app-artifact rollback or production cutover. A real recovery requires the approved native backup, restore, validation and cutover steps above.
 
 Native references: [MySQL 8.4 logical backup](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) and [reloading SQL backups](https://dev.mysql.com/doc/refman/8.4/en/reloading-sql-format-dumps.html).
 

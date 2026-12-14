@@ -78,3 +78,5 @@ Two focused installer checks (26 assertions) passed on separate fresh MySQL 8.4.
 ## Lockfile advisory recheck · 2026-12-14
 
 On the locks at checkpoint `4168b29`, `composer audit --locked` reported zero known advisories or abandoned packages, and `npm audit --package-lock-only` reported zero advisories across all severities. No packages were installed or changed. This records the registries' current results for these specific locks, not a general security assurance.
+
+The follow-up restore drill cleared synthetic archived sessions, remember tokens, and password-reset token records in the restored schema only, then verified fresh admin authentication and an unchanged source dump. This verified the fixture records and cleanup, not real token replay or a production session provider.
