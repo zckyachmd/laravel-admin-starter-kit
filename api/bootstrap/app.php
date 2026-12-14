@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ApplySessionApiPolicy;
+use App\Http\Middleware\CheckPasskeySignInSession;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->authenticateSessions();
+        $middleware->web(append: [CheckPasskeySignInSession::class]);
         $middleware->redirectGuestsTo(fn (Request $request): string => route(
             'portal.login',
             $request->query('lang') === 'id' ? ['lang' => 'id'] : [],

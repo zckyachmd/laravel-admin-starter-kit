@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Auth\PasskeySignInContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireRecoveryContext;
 use Illuminate\Http\Request;
@@ -22,6 +23,9 @@ class ServeClientApp extends Controller
         $recovery = RequireRecoveryContext::availableFor($request)
             ? (RequireRecoveryContext::preview() ? 'preview' : 'email')
             : 'off';
+        if (PasskeySignInContext::available($request)) {
+            $html = str_replace('name="passkey-sign-in" content="disabled"', 'name="passkey-sign-in" content="enabled"', $html);
+        }
 
         return response(str_replace(
             ['name="portal-prefix" content="portal"', 'name="account-password-recovery" content="off"'],

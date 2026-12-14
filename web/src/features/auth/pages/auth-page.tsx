@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { showPasskeySignIn, signInWithPasskey } from '../api/passkey-sign-in-api';
 import { workspacePaths } from '../../../app/portal-paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { completeAuthenticator, IdentityError, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
@@ -5,7 +7,7 @@ import { authCopy, authError, type AuthLocale } from '../auth-copy';
 import { readRecoveryMode } from '../password-recovery';
 
 type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
-type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed';
+type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed';
 type Session =
   | { status: 'checking' }
   | { status: 'unavailable'; notice: Notice }
@@ -72,6 +74,22 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
         : identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
       setSession({ status: 'signed-out', notice: authError(error, 'signInFailed') });
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function submitPasskey() {
+    if (pending.current || session.status !== 'signed-out' || !showPasskeySignIn()) return;
+    pending.current = true;
+    setBusy(true);
+    setSession({ status: 'signed-out' });
+    try {
+      const identity = await signInWithPasskey();
+      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'passkeySignInFailed' });
+    } catch {
+      setSession({ status: 'signed-out', notice: 'passkeySignInFailed' });
     } finally {
       pending.current = false;
       setBusy(false);
@@ -200,6 +218,11 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
                 <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>{busy ? copy.signingIn : copy.signIn}</button>
                 {readRecoveryMode() && <a className="portal-secondary" href={workspacePaths.forgotPassword + `?lang=${locale}`}>{copy.forgotPassword}</a>}
               </form>
+            )}
+            {session.status === 'signed-out' && showPasskeySignIn() && (
+              <Button variant="secondary" className="mt-3 w-full" disabled={busy} onClick={() => void submitPasskey()}>
+                {copy.passkeySignIn}
+              </Button>
             )}
             {session.status === 'authenticator' && (
               <form method="post" className="portal-form" onSubmit={submitAuthenticator} aria-busy={busy}>

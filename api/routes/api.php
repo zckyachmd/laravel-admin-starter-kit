@@ -1,6 +1,7 @@
 <?php
 
 use App\Auth\PasskeyContext;
+use App\Auth\PasskeySignInContext;
 use App\Auth\TotpContext;
 use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\Account\ListAccountSessions;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Controllers\Auth\AcceptMemberInvitation;
 use App\Http\Controllers\Auth\CompleteTotp;
 use App\Http\Controllers\Auth\IssueCsrfCookie;
+use App\Http\Controllers\Auth\PasskeySignInController;
 use App\Http\Controllers\Auth\ReadSession;
 use App\Http\Controllers\Auth\RedeemTotpRecoveryCode;
 use App\Http\Controllers\Auth\RequestPasswordReset;
@@ -45,6 +47,12 @@ Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');
 Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::class])->group(function (): void {
     Route::prefix('auth')->name('auth.')->group(function (): void {
         Route::get('/csrf', IssueCsrfCookie::class)->name('csrf');
+        if (PasskeySignInContext::enabled()) {
+            Route::post('/passkey-sign-in-options', [PasskeySignInController::class, 'options'])
+                ->middleware([RequireXsrfToken::class, 'throttle:8,1,passkey-sign-in:'])->block(10, 5)->name('passkeys.options');
+            Route::post('/passkey-sign-in', [PasskeySignInController::class, 'store'])
+                ->middleware([RequireXsrfToken::class, 'throttle:8,1,passkey-sign-in:'])->block(10, 5)->name('passkeys.sign-in');
+        }
         Route::post('/login', [AuthenticatedSessionController::class, 'store'])
             ->middleware([PrepareLoginRequest::class, RememberPendingTotp::class])
             ->block(10, 5)
