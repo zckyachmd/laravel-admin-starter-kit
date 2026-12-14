@@ -3,10 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class AdminUserStatusTest extends TestCase
@@ -185,7 +186,7 @@ class AdminUserStatusTest extends TestCase
     public function test_fails_closed_when_session_store_is_unsupported(string $driver, ?string $connection): void
     {
         config([
-            'database.connections.session_fixture' => config('database.connections.sqlite'),
+            'database.connections.session_fixture' => array_replace(config('database.connections.sqlite'), ['database' => ':memory:']),
             'session.driver' => $driver,
             'session.connection' => $connection,
         ]);
@@ -221,12 +222,18 @@ class AdminUserStatusTest extends TestCase
         $this->signIn();
         $target = User::factory()->create(['remember_token' => 'fixture-token']);
         $this->sessionRow($target, 't');
-        Schema::drop('user_status_audits');
+        DB::listen(static function (QueryExecuted $query): void {
+            // Fail after the audit INSERT but before commit, without MySQL's implicit DDL commit.
+            if (preg_match('/^insert into [`"]user_status_audits[`"]/i', $query->sql) === 1) {
+                throw new RuntimeException('Simulated audit storage failure.');
+            }
+        });
 
         $this->patchJson($this->path($target->id), ['is_disabled' => true])->assertInternalServerError();
         $this->assertFalse($target->refresh()->is_disabled);
         $this->assertSame('fixture-token', $target->getRememberToken());
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
+        $this->assertDatabaseCount('user_status_audits', 0);
     }
 
     private function signIn(): User

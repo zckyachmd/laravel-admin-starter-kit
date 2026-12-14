@@ -1,6 +1,12 @@
 # Admin UI refinement handoff
 
-**Status:** proposed, not implemented. Keep the former Laravel Web Starter Kit as the visual reference. See [the visual baseline](visual-parity.md). Owner review precedes implementation; do not replace currently validated identity behavior or add visual placeholders for unfinished functionality.
+**Status:** visual parity direction approved on 14 December 2026; not implemented. Keep the former Laravel Web Starter Kit as the visual reference. See [the visual baseline](visual-parity.md). Use feature-level review before implementing intentional departures. Do not replace validated identity behavior or add visual placeholders for unfinished functionality.
+
+## Shared shadcn/ui foundation
+
+Use shadcn/ui primitives as the shared React foundation under `web/src/shared/ui`: buttons, inputs, selects, checkboxes, dialogs, menu, table, badges and navigation primitives. Adjust their styles centrally to the legacy reference with semantic CSS tokens for color, typography, density, radius and spacing. Keep page-specific composition inside its feature. Do not import a new template wholesale or duplicate primitive styling per page; prefer accessible variants and explicit interaction states.
+
+Aim for 1:1 visual and interaction parity before proposing broader redesign. Document and compare intentional departures, such as compact mobile rows or regrouping account settings, rather than shipping them implicitly.
 
 ## Implementation sequence
 
