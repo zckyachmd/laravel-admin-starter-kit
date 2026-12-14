@@ -140,7 +140,7 @@ export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; 
         {feedback && feedback !== 'saved' && (
           <div className="mt-3">
             <p className="admin-error" role="alert">{t[feedback]}</p>
-            <button className="admin-secondary mt-2" type="button" onClick={reload}>{t.reload}</button>
+            <button className="admin-secondary mt-2 max-w-full whitespace-normal" type="button" onClick={reload}>{t.reload}</button>
           </div>
         )}
         <DirectoryResults key={JSON.stringify([q, status, page])} locale={locale} q={q} status={status} page={page}
@@ -256,8 +256,8 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
         </InlineConfirmation>
       )}
       {!!result?.data.length && (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[36rem] table-fixed text-left" aria-label={t.title}>
+        <div className="relative mt-3 max-w-full overflow-x-auto focus-visible:-outline-offset-2" role="region" aria-label={t.title} tabIndex={0}>
+          <table className="w-full min-w-[36rem] table-fixed text-left [overflow-wrap:anywhere]" aria-label={t.title}>
             <thead><tr>
               <th scope="col" className="w-1/4 pb-2 pr-2">{t.name}</th>
               <th scope="col" className="w-[30%] pb-2 pr-2">{t.email}</th>
@@ -273,7 +273,7 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
                   <td className="py-3">
                     <div>{user.is_disabled ? t.disabled : t.active}</div>
                     {!user.is_admin && (
-                      <button className="admin-secondary mt-2" type="button" disabled={blocked}
+                      <button className="admin-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-expanded={selected?.id === user.id}
                         aria-label={`${user.is_disabled ? t.activate : t.deactivate} · ${user.name}`}
                         onClick={(event) => {
@@ -281,7 +281,7 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
                           setSelected(user);
                         }}>{user.is_disabled ? t.activate : t.deactivate}</button>
                     )}
-                    <button className="admin-secondary mt-2" type="button"
+                    <button className="admin-secondary mt-2 max-w-full whitespace-normal" type="button"
                       aria-expanded={historyUser?.id === user.id}
                       aria-controls={historyUser?.id === user.id ? historyId : undefined}
                       aria-label={`${statusHistoryLabel[locale]} · ${user.name}`}
