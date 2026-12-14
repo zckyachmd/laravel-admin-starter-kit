@@ -12,8 +12,8 @@ use App\Http\Controllers\Auth\AcceptMemberInvitation;
 use App\Http\Controllers\Auth\CompleteTotp;
 use App\Http\Controllers\Auth\IssueCsrfCookie;
 use App\Http\Controllers\Auth\ReadSession;
-use App\Http\Controllers\Auth\RequestLocalPasswordReset;
-use App\Http\Controllers\Auth\ResetLocalPassword;
+use App\Http\Controllers\Auth\RequestPasswordReset;
+use App\Http\Controllers\Auth\ResetPassword;
 use App\Http\Controllers\Portal\Access\ReadAccessCatalog;
 use App\Http\Controllers\Portal\Activity\ListPortalActivity;
 use App\Http\Controllers\Portal\System\ReadDiagnostics;
@@ -27,10 +27,10 @@ use App\Http\Controllers\Portal\Users\PreviewPortalUserImport;
 use App\Http\Controllers\Portal\Users\UpdatePortalUserStatus;
 use App\Http\Controllers\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
-use App\Http\Middleware\LocalRecoveryPreview;
 use App\Http\Middleware\PrepareLoginRequest;
 use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\RequireInvitationContext;
+use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -52,12 +52,12 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
         Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
 
-        if (LocalRecoveryPreview::enabled()) {
-            Route::middleware([LocalRecoveryPreview::class, RequireXsrfToken::class, 'throttle:local-recovery'])
+        if (RequireRecoveryContext::enabled()) {
+            Route::middleware([RequireRecoveryContext::class, RequireXsrfToken::class, 'throttle:local-recovery'])
                 ->name('recovery.')
                 ->group(function (): void {
-                    Route::post('/forgot-password', RequestLocalPasswordReset::class)->name('request');
-                    Route::post('/reset-password', ResetLocalPassword::class)->name('reset');
+                    Route::post('/forgot-password', RequestPasswordReset::class)->name('request');
+                    Route::post('/reset-password', ResetPassword::class)->name('reset');
                 });
         }
 

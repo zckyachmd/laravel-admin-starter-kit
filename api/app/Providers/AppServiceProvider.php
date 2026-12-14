@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Actions\Account\SendLocalRecoveryMessage;
+use App\Actions\Account\SendRecoveryLogMessage;
 use App\Actions\Account\SendRecoveryMessage;
 use App\Actions\Auth\SendConfiguredMemberInvitation;
 use App\Actions\Auth\SendLocalMemberInvitation;
@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SendMemberInvitation::class, fn (Application $app): SendMemberInvitation => RequireInvitationContext::preview()
             ? $app->make(SendLocalMemberInvitation::class)
             : $app->make(SendConfiguredMemberInvitation::class));
-        $this->app->bind(SendRecoveryMessage::class, SendLocalRecoveryMessage::class);
+        $this->app->bind(SendRecoveryMessage::class, SendRecoveryLogMessage::class);
     }
 
     /**

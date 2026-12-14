@@ -4,15 +4,15 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Account\RecoverAdminCredentials;
 use App\Actions\Account\SendRecoveryMessage;
-use App\Http\Requests\Auth\LocalRecoveryRequest;
+use App\Http\Requests\Auth\PasswordRecoveryRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class RequestLocalPasswordReset
+class RequestPasswordReset
 {
     public function __invoke(
-        LocalRecoveryRequest $request,
+        PasswordRecoveryRequest $request,
         RecoverAdminCredentials $credentials,
         SendRecoveryMessage $notify,
     ): JsonResponse {

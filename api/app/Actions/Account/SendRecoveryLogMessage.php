@@ -10,7 +10,7 @@ use SensitiveParameter;
 use Symfony\Component\Mime\Email;
 use Throwable;
 
-class SendLocalRecoveryMessage implements SendRecoveryMessage
+class SendRecoveryLogMessage implements SendRecoveryMessage
 {
     public function __invoke(
         #[SensitiveParameter] string $email,

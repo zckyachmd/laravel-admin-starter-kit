@@ -6,7 +6,7 @@ use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
-class LocalRecoveryRequest extends FormRequest
+class PasswordRecoveryRequest extends FormRequest
 {
     public function validationData(): array
     {

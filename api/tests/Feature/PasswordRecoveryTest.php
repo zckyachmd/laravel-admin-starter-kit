@@ -18,7 +18,7 @@ use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
-class LocalRecoveryPreviewTest extends TestCase
+class PasswordRecoveryTest extends TestCase
 {
     public function createApplication()
     {

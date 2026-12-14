@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Account\RecoverAdminCredentials;
-use App\Http\Requests\Auth\LocalRecoveryRequest;
+use App\Http\Requests\Auth\PasswordRecoveryRequest;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Http\Response;
 
-class ResetLocalPassword
+class ResetPassword
 {
-    public function __invoke(LocalRecoveryRequest $request, RecoverAdminCredentials $credentials): Response
+    public function __invoke(PasswordRecoveryRequest $request, RecoverAdminCredentials $credentials): Response
     {
         $status = $credentials->reset(
             $request->validated('email'),
