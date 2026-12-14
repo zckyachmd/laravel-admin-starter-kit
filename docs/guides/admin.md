@@ -2,9 +2,9 @@
 
 ## First access / Akses pertama
 
-**EN**: Complete the installation in the README, then run `php artisan identity:provision-first-admin` inside `api/` on the application host. Enter the first administrator’s name, email and a strong password when prompted. This command only works on a fresh install with no existing users; it does not promote an existing account. Open the application URL and sign in with the new admin account.
+**EN**: Complete the installation in the README, then run `php artisan app:install` inside `api/` on the application host. Enter the first administrator’s name, email and a strong password when prompted. The first admin is created only on a fresh database with no existing users. Re-running the installer does not promote an existing account. Open the application URL and sign in with the new admin account.
 
-**ID**: Ikuti instalasi di README, lalu jalankan `php artisan identity:provision-first-admin` dari folder `api/` di server aplikasi. Masukkan nama, email, dan kata sandi kuat saat diminta. Perintah hanya berjalan pada instalasi baru tanpa pengguna; akun lama tidak akan dinaikkan menjadi admin. Buka URL aplikasi dan masuk dengan akun admin tersebut.
+**ID**: Ikuti instalasi di README, lalu jalankan `php artisan app:install` dari folder `api/` di server aplikasi. Masukkan nama, email, dan kata sandi kuat saat diminta. Akun admin pertama hanya dibuat pada database baru yang belum berisi pengguna. Menjalankan installer lagi tidak menaikkan akun lama menjadi admin. Buka URL aplikasi dan masuk dengan akun admin tersebut.
 
 ## Profil / Profile
 
