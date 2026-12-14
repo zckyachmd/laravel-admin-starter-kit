@@ -319,6 +319,41 @@ paths:
           description: Too many revocations
         '503':
           description: Session management requires the database session driver
+  /api/v1/admin/access-catalog:
+    get:
+      operationId: readAdminAccessCatalog
+      summary: Compare enabled administrator and member access
+      description: Read-only baseline roles. Disabled accounts cannot sign in and are not included. This does not grant or edit access.
+      responses:
+        '200':
+          description: Fixed role overview, with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items:
+                      type: object
+                      required: [role, sign_in, admin_access]
+                      additionalProperties: false
+                      properties:
+                        role:
+                          type: string
+                          enum: [admin, member]
+                        sign_in:
+                          type: boolean
+                        admin_access:
+                          type: boolean
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
   /api/v1/admin/users:
     get:
       operationId: listAdminUsers
