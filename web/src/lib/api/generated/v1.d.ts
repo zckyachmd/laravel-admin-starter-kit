@@ -89,7 +89,7 @@ export interface paths {
         put?: never;
         /**
          * Redeem a single-use backup code for a pending admin challenge
-         * @description Only available with the loopback local/testing opt-in. Requires the pending browser session after valid password entry and the X-XSRF-TOKEN header. Never returns the submitted code.
+         * @description Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires the pending browser session after valid password entry and the X-XSRF-TOKEN header. Never returns the submitted code.
          */
         post: operations["redeemLocalTotpRecoveryCode"];
         delete?: never;
@@ -109,7 +109,7 @@ export interface paths {
         put?: never;
         /**
          * Replace a confirmed admin authenticator's backup codes
-         * @description Only available with the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, current password, and fresh authenticator code. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
+         * @description Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, current password, and fresh authenticator code. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
          */
         post: operations["rotateLocalTotpRecoveryCodes"];
         delete?: never;
@@ -164,7 +164,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a local-only authenticator setup with the current admin password */
+        /** Start authenticator setup with the current admin password */
         post: operations["startLocalTotpEnrollment"];
         /** Discard the current session's pending authenticator setup */
         delete: operations["cancelLocalTotpEnrollment"];
@@ -182,7 +182,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm a local-only authenticator and invalidate existing admin sessions */
+        /** Confirm an authenticator and invalidate existing admin sessions */
         post: operations["confirmLocalTotpEnrollment"];
         delete?: never;
         options?: never;
@@ -633,7 +633,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Signed in, or awaiting an authenticator in an opted-in local environment. The session ID rotates in either case. */
+            /** @description Signed in, or awaiting an authenticator for a previously enrolled account. The session ID rotates in either case. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -641,7 +641,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         two_factor: boolean;
-                        /** @description Present only during an opted-in local backup-code challenge. */
+                        /** @description Present only during a configured backup-code challenge. */
                         recovery_code_available?: boolean;
                     };
                 };
@@ -778,7 +778,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Local backup-code pilot is disabled */
+            /** @description Backup codes are disabled or request prerequisites are not met */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -859,7 +859,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Local backup-code pilot is disabled */
+            /** @description Backup codes are disabled or request prerequisites are not met */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -950,11 +950,11 @@ export interface operations {
                             /** Format: email */
                             email: string;
                             /**
-                             * @description Present only in the opted-in local authenticator pilot.
+                             * @description Present only when new enrollment is enabled and request prerequisites are met.
                              * @enum {string}
                              */
                             local_totp?: "available" | "enrolled" | "unavailable";
-                            /** @description Present only for a confirmed authenticator in the local backup-code preview. */
+                            /** @description Present only for a confirmed authenticator when backup codes are enabled. */
                             local_totp_backup_codes?: boolean;
                         };
                     };

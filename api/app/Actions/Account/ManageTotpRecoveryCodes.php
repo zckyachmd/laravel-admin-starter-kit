@@ -13,7 +13,7 @@ use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 use SensitiveParameter;
 
-/** Local preview only; callers must not log proofs, codes, or responses. */
+/** Callers must not log proofs, codes, or responses. */
 final class ManageTotpRecoveryCodes
 {
     /** @return list<string> */

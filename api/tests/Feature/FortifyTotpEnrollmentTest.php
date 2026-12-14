@@ -24,25 +24,28 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function createApplication(): Application
     {
-        $flag = match ($this->name()) {
-            'test_confirmed_synthetic_admin_completes_native_browser_challenge' => 'AUTH_LOCAL_TOTP',
-            'test_local_backup_code_rotation_and_password_then_recovery_sign_in' => 'AUTH_LOCAL_TOTP_RECOVERY_CODES',
-            default => null,
+        $variables = match ($this->name()) {
+            'test_confirmed_synthetic_admin_completes_native_browser_challenge' => ['AUTH_LOCAL_TOTP' => 'true'],
+            'test_local_backup_code_rotation_and_password_then_recovery_sign_in' => ['AUTH_LOCAL_TOTP_RECOVERY_CODES' => 'true'],
+            'test_deployment_can_enroll_rotate_and_recover_with_explicit_opt_ins' => [
+                'APP_ENV' => 'production', 'AUTH_TOTP_ENROLLMENT' => 'true', 'AUTH_TOTP_BACKUP_CODES' => 'true',
+            ],
+            default => [],
         };
-        if ($flag === null) {
-            return parent::createApplication();
-        }
 
         $environment = Env::getRepository();
-        $previous = $environment->get($flag);
-        $environment->set($flag, 'true');
+        $previous = [];
+        foreach ($variables as $flag => $value) {
+            $previous[$flag] = $environment->get($flag);
+            $environment->set($flag, $value);
+        }
 
         try {
             return parent::createApplication();
         } finally {
-            $previous === null
-                ? $environment->clear($flag)
-                : $environment->set($flag, $previous);
+            foreach ($previous as $flag => $value) {
+                $value === null ? $environment->clear($flag) : $environment->set($flag, $value);
+            }
         }
     }
 
@@ -202,9 +205,24 @@ class FortifyTotpEnrollmentTest extends TestCase
     public function test_local_backup_code_rotation_and_password_then_recovery_sign_in(): void
     {
         $this->assertTrue(config('auth.local_totp_recovery_codes'));
-        config(['app.url' => 'https://127.0.0.1']);
         $this->assertFalse(config('auth.local_totp'));
-        config(['app.debug' => false, 'session.driver' => 'database', 'session.secure' => true]);
+        $this->exerciseBackupCodes(false);
+    }
+
+    public function test_deployment_can_enroll_rotate_and_recover_with_explicit_opt_ins(): void
+    {
+        $this->assertTrue(config('auth.totp_enrollment'));
+        $this->assertTrue(config('auth.totp_backup_codes'));
+        $this->assertTrue(Route::has('api.v1.account.totp.start'));
+        $this->assertTrue(Route::has('api.v1.auth.totp.redeem'));
+        $this->exerciseBackupCodes(true);
+    }
+
+    private function exerciseBackupCodes(bool $deployed): void
+    {
+        config(['app.url' => $deployed ? 'https://totp.example.test' : 'https://127.0.0.1',
+            'app.debug' => false, 'session.driver' => 'database', 'session.secure' => true,
+            'cache.default' => 'database']);
         $authenticator = new class extends Google2FA
         {
             public int $step = 60_000_000;
@@ -217,20 +235,41 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->app->instance(Google2FA::class, $authenticator);
         $password = 'synthetic-backup-code-http-passphrase';
         $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);
-        app(EnableTwoFactorAuthentication::class)($admin);
-        $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
-        $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $this->app->instance('env', $deployed ? 'production' : 'local');
+        if ($deployed) {
+            $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+            $initial = $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
+                'email' => $admin->email, 'password' => $password,
+            ])->assertOk());
+            config(['auth.totp_backup_codes' => false]);
+            $this->browserAuth('GET', '/session', $initial)->assertJsonMissingPath('data.local_totp');
+            $this->browserAuth('POST', '/account/totp-enrollment', $initial, ['password' => $password])->assertNotFound();
 
-        $this->app->instance('env', 'local');
-        $passwordStep = function () use ($admin, $password): array {
+            config(['auth.totp_backup_codes' => true, 'session.secure' => false]);
+            $this->browserAuth('POST', '/account/totp-enrollment', $initial, ['password' => $password])->assertNotFound();
+            config(['session.secure' => true]);
+            $enrollment = $this->browserAuth('POST', '/account/totp-enrollment', $initial, ['password' => $password])->assertOk();
+            $secret = $enrollment->json('data.secret');
+            $this->browserAuth('POST', '/account/totp-enrollment/confirm', $initial, [
+                'code' => $authenticator->getCurrentOtp($secret),
+            ])->assertNoContent();
+            $this->browserAuth('GET', '/session', $initial)->assertUnauthorized();
+            $authenticator->step += 2;
+        } else {
+            app(EnableTwoFactorAuthentication::class)($admin);
+            $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
+            $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+        }
+
+        $passwordStep = function (bool $codesAvailable = true) use ($admin, $password): array {
             $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
 
             return $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
                 'email' => $admin->email, 'password' => $password,
-            ])->assertExactJson(['two_factor' => true, 'recovery_code_available' => true]));
+            ])->assertExactJson(['two_factor' => true] + ($codesAvailable ? ['recovery_code_available' => true] : [])));
         };
 
-        $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $passwordStep(), [
+        $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $passwordStep(! $deployed), [
             'code' => $authenticator->getCurrentOtp($secret),
         ])->assertNoContent());
         $authenticator->step += 2;

@@ -9,26 +9,72 @@ final class TotpContext
 {
     public const LIFETIME = 180;
 
+    public static function enrollmentRoutesConfigured(): bool
+    {
+        return self::enrollmentEnabled()
+            || (config('auth.totp_enrollment') === true && config('auth.totp_backup_codes') === true);
+    }
+
+    public static function backupCodeRoutesConfigured(): bool
+    {
+        return self::backupCodesEnabled() || config('auth.totp_backup_codes') === true;
+    }
+
     public static function enrollmentEnabled(): bool
     {
-        return app()->environment('local', 'testing') && config('auth.local_totp') === true;
+        return (app()->environment('local', 'testing') && config('auth.local_totp') === true)
+            || (self::deployment() && config('auth.totp_enrollment') === true && config('auth.totp_backup_codes') === true);
     }
 
     public static function backupCodesEnabled(): bool
     {
-        return app()->environment('local', 'testing') && config('auth.local_totp_recovery_codes') === true;
+        return (app()->environment('local', 'testing') && config('auth.local_totp_recovery_codes') === true)
+            || (self::deployment() && config('auth.totp_backup_codes') === true);
     }
 
-    public static function canPreviewBackupCodes(Request $request): bool
+    public static function canEnroll(Request $request): bool
     {
+        return self::enrollmentEnabled() && (! self::deployment() || self::allowsDeploymentRequest($request));
+    }
+
+    public static function canUseBackupCodes(Request $request): bool
+    {
+        if (! self::backupCodesEnabled()) {
+            return false;
+        }
+
+        if (self::deployment()) {
+            return self::allowsDeploymentRequest($request);
+        }
+
         $origin = config('app.url');
 
-        return self::backupCodesEnabled()
-            && config('app.debug') === false
+        return config('app.debug') === false
             && is_string($origin)
             && preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?\z~D', $origin) === 1
             && $request->getSchemeAndHttpHost() === $origin
             && in_array($request->ip(), ['127.0.0.1', '::1'], true);
+    }
+
+    private static function deployment(): bool
+    {
+        return app()->environment('staging', 'production');
+    }
+
+    private static function allowsDeploymentRequest(Request $request): bool
+    {
+        $origin = config('app.url');
+        $lockStore = config('session.block_store') ?? config('cache.default');
+        $sessionConnection = config('session.connection') ?? config('database.default');
+
+        return config('app.debug') === false
+            && is_string(config('app.key')) && config('app.key') !== ''
+            && config('session.driver') === 'database'
+            && config('session.secure') === true
+            && is_string($lockStore) && in_array(config("cache.stores.{$lockStore}.driver"), ['database', 'redis'], true)
+            && $sessionConnection === config('database.default')
+            && $request->isSecure()
+            && is_string($origin) && $request->getSchemeAndHttpHost() === $origin;
     }
 
     public static function clear(Request $request): void

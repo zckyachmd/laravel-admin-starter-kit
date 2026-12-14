@@ -2,11 +2,19 @@
 
 namespace App\Http\Requests\Account;
 
+use App\Auth\TotpContext;
 use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class ManageTotpEnrollmentRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        abort_unless(TotpContext::canEnroll($this), 404);
+
+        return true;
+    }
+
     public function rules(): array
     {
         return $this->routeIs('api.v1.account.totp.start')

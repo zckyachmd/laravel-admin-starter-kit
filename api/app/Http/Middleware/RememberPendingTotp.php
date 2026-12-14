@@ -30,7 +30,7 @@ final class RememberPendingTotp
                 'fingerprint' => TotpContext::fingerprint($user),
             ]);
 
-            if ($response instanceof JsonResponse && TotpContext::canPreviewBackupCodes($request) && $user->recoveryCodes() !== []) {
+            if ($response instanceof JsonResponse && TotpContext::canUseBackupCodes($request) && $user->recoveryCodes() !== []) {
                 $response->setData(['two_factor' => true, 'recovery_code_available' => true]);
             }
         }

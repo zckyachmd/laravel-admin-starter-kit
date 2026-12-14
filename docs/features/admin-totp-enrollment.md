@@ -1,6 +1,6 @@
 # Admin authenticator enrollment and local sign-in (draft)
 
-**Current state:** an opted-in local/testing manual-key setup and sign-in challenge for one synthetic admin. New enrollment is off by default and is unavailable in production. Signing in with an already confirmed factor requires TOTP independently of that setting. There is no factor replacement, disablement, recovery-code or passkey UI.
+**Current state:** an opted-in local/testing manual-key setup and sign-in challenge for one synthetic admin. New enrollment is off by default. See deployment opt-in below. Signing in with an already confirmed factor requires TOTP independently of that setting. There is no factor replacement, disablement, or passkey UI in this feature. Backup codes are a separate opt-in.
 
 The initial unmounted proof added the nullable storage and model trait used by the pinned Laravel Fortify. That first version did not change any route, login response, session behavior, screen, QR delivery, email, or production setting. The automated test enables Fortify's confirmation option for one synthetic lifecycle in disposable SQLite.
 
@@ -72,3 +72,17 @@ Docker MySQL 8.4.13 on the exact integrated code (`433535a`): 11 focused auth an
 The local enrollment flag controls only new enrollment. Fortify's confirmed-factor challenge runs at sign-in even when enrollment is disabled. The challenge route stays registered regardless of flags or route cache; it requires a live pending browser challenge created after password verification, CSRF, a rate limit, and an enabled administrator with the same enrolled factor. Accounts without a confirmed factor retain ordinary password sign-in.
 
 Rebuild the configuration and route caches and restart all application workers as part of changing enrollment settings. Use a stable application key, a shared lock-capable cache, and supported server-side session storage. Do not roll back to code that ties factor enforcement to the enrollment toggle if any confirmed factors exist. Before real enrollment, approve and verify an audited lost-factor procedure. Turning off enrollment or resetting the user's password must not be used to suppress the factor.
+
+
+### Deployment opt-in
+
+Both switches default to false and are evaluated independently from enforcement for enrolled accounts:
+
+| Setting | Purpose |
+| --- | --- |
+| `AUTH_TOTP_BACKUP_CODES=true` | Allows enrolled admins to generate and redeem backup codes in staging/production. Does not create or remove an authenticator. |
+| `AUTH_TOTP_ENROLLMENT=true` | Allows new authenticator enrollments in staging/production, only while the backup-code switch is also enabled. |
+
+A deployed request must use the exact canonical HTTPS `APP_URL` (scheme and host only), `APP_DEBUG=false`, `SESSION_DRIVER=database`, `SESSION_SECURE_COOKIE=true`, and the same database connection as users. Use a shared database or Redis cache for session locks and rate limits, and a stable application key across workers. Provision the database/session/cache tables and enable HTTPS before toggling either setting. Configure the trusted HTTPS proxy correctly if one terminates TLS. Rebuild config and route caches in the target environment, then restart all app workers. Do not copy local caches into a release. Confirm that the first enrolled admins create and securely save backup codes before relying on the feature. Establish a verified, audited operational recovery procedure if both factors are lost; there is no operator bypass here.
+
+The previous `AUTH_LOCAL_TOTP` and `AUTH_LOCAL_TOTP_RECOVERY_CODES` flags still only act in the isolated preview modes. Disabling either deployment switch does not disable confirmed factors. Do not disable backup redemption as a normal rollout rollback after users have enrolled; leaving it enabled allows existing backup codes to remain usable while enrollment is paused.

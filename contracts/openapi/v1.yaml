@@ -55,7 +55,7 @@ paths:
                   format: password
       responses:
         '200':
-          description: Signed in, or awaiting an authenticator in an opted-in local environment. The session ID rotates in either case.
+          description: Signed in, or awaiting an authenticator for a previously enrolled account. The session ID rotates in either case.
           content:
             application/json:
               schema:
@@ -66,7 +66,7 @@ paths:
                     type: boolean
                   recovery_code_available:
                     type: boolean
-                    description: Present only during an opted-in local backup-code challenge.
+                    description: Present only during a configured backup-code challenge.
         '403':
           description: Browser request is from another origin
         '409':
@@ -115,7 +115,7 @@ paths:
     post:
       operationId: redeemLocalTotpRecoveryCode
       summary: Redeem a single-use backup code for a pending admin challenge
-      description: Only available with the loopback local/testing opt-in. Requires the pending browser session after valid password entry and the X-XSRF-TOKEN header. Never returns the submitted code.
+      description: Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires the pending browser session after valid password entry and the X-XSRF-TOKEN header. Never returns the submitted code.
       requestBody:
         required: true
         content:
@@ -134,7 +134,7 @@ paths:
         '403':
           description: Cross-origin request rejected
         '404':
-          description: Local backup-code pilot is disabled
+          description: Backup codes are disabled or request prerequisites are not met
         '409':
           description: A signed-in session already exists
         '419':
@@ -147,7 +147,7 @@ paths:
     post:
       operationId: rotateLocalTotpRecoveryCodes
       summary: Replace a confirmed admin authenticator's backup codes
-      description: Only available with the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, current password, and fresh authenticator code. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
+      description: Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, current password, and fresh authenticator code. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
       requestBody:
         required: true
         content:
@@ -187,7 +187,7 @@ paths:
         '403':
           description: Admin access required or cross-origin request rejected
         '404':
-          description: Local backup-code pilot is disabled
+          description: Backup codes are disabled or request prerequisites are not met
         '419':
           description: Missing, invalid, or expired CSRF token
         '422':
@@ -235,10 +235,10 @@ paths:
                       local_totp:
                         type: string
                         enum: [available, enrolled, unavailable]
-                        description: Present only in the opted-in local authenticator pilot.
+                        description: Present only when new enrollment is enabled and request prerequisites are met.
                       local_totp_backup_codes:
                         type: boolean
-                        description: Present only for a confirmed authenticator in the local backup-code preview.
+                        description: Present only for a confirmed authenticator when backup codes are enabled.
         '401':
           description: No authenticated session or session expired
         '403':
@@ -246,7 +246,7 @@ paths:
   /api/v1/account/totp-enrollment:
     post:
       operationId: startLocalTotpEnrollment
-      summary: Start a local-only authenticator setup with the current admin password
+      summary: Start authenticator setup with the current admin password
       requestBody:
         required: true
         content:
@@ -310,7 +310,7 @@ paths:
   /api/v1/account/totp-enrollment/confirm:
     post:
       operationId: confirmLocalTotpEnrollment
-      summary: Confirm a local-only authenticator and invalidate existing admin sessions
+      summary: Confirm an authenticator and invalidate existing admin sessions
       requestBody:
         required: true
         content:

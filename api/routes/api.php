@@ -51,7 +51,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp:'])
             ->block(10, 5)
             ->name('totp.complete');
-        if (TotpContext::backupCodesEnabled()) {
+        if (TotpContext::backupCodeRoutesConfigured()) {
             Route::post('/two-factor-recovery', RedeemTotpRecoveryCode::class)
                 ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery:'])
                 ->block(10, 5)
@@ -124,7 +124,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     Route::prefix('account')->name('account.')
         ->middleware(['auth:web', 'can:access-admin'])
         ->group(function (): void {
-            if (TotpContext::enrollmentEnabled()) {
+            if (TotpContext::enrollmentRoutesConfigured()) {
                 Route::prefix('totp-enrollment')->name('totp.')
                     ->middleware([RequireXsrfToken::class, 'throttle:8,1,local-totp-enrollment:'])
                     ->group(function (): void {
@@ -134,7 +134,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
                     });
             }
 
-            if (TotpContext::backupCodesEnabled()) {
+            if (TotpContext::backupCodeRoutesConfigured()) {
                 Route::post('/totp-recovery-codes', RotateTotpRecoveryCodes::class)
                     ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery-rotate:'])
                     ->block(10, 5)

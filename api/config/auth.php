@@ -7,6 +7,10 @@ return [
 
     'local_totp_recovery_codes' => env('AUTH_LOCAL_TOTP_RECOVERY_CODES', false),
 
+    'totp_enrollment' => env('AUTH_TOTP_ENROLLMENT', false),
+
+    'totp_backup_codes' => env('AUTH_TOTP_BACKUP_CODES', false),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

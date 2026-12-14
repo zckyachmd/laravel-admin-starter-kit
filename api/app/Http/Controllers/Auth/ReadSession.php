@@ -13,13 +13,13 @@ class ReadSession extends Controller
     {
         $user = $request->user();
         $data = $user->only(['id', 'name', 'email']);
-        if (TotpContext::enrollmentEnabled()) {
+        if (TotpContext::canEnroll($request)) {
             $data['local_totp'] = $user->hasEnabledTwoFactorAuthentication() ? 'enrolled' : (
                 $user->two_factor_secret === null ? 'available' : 'unavailable'
             );
         }
 
-        if (TotpContext::canPreviewBackupCodes($request) && $user->hasEnabledTwoFactorAuthentication()) {
+        if (TotpContext::canUseBackupCodes($request) && $user->hasEnabledTwoFactorAuthentication()) {
             $data['local_totp_backup_codes'] = true;
         }
 
