@@ -4,7 +4,11 @@ import { csrfHeaders, IdentityError, readSession } from '../auth/auth-api';
 
 type ListUsers = operations['listPortalUsers'];
 type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
-export type UsersPage = ListUsers['responses'][200]['content']['application/json'];
+type GeneratedUsersPage = ListUsers['responses'][200]['content']['application/json'];
+export type UsersPage = Omit<GeneratedUsersPage, 'data' | 'meta'> & {
+  data: Array<GeneratedUsersPage['data'][number] & { requires_setup?: boolean }>;
+  meta: GeneratedUsersPage['meta'] & { invitation_available?: boolean };
+};
 
 type ListStatusHistory = operations['listPortalUserStatusHistory'];
 export type StatusHistoryPage = ListStatusHistory['responses'][200]['content']['application/json'];

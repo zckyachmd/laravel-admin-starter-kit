@@ -1,6 +1,7 @@
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { InlineConfirmation } from '../../shared/ui/inline-confirmation';
+import { UserInvitationActions } from '../invitations/user-invitation-actions';
 import { IdentityError } from '../auth/auth-api';
 import { authCopy, type AuthLocale } from '../auth/auth-copy';
 import { StatusHistory, statusHistoryLabel } from './status-history';
@@ -271,8 +272,11 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
                   <td className="py-3 pr-2">{user.email}</td>
                   <td className="py-3 pr-2">{user.is_admin ? t.admin : t.member}</td>
                   <td className="py-3">
-                    <div>{user.is_disabled ? t.disabled : t.active}</div>
-                    {!user.is_admin && (
+                    {user.requires_setup === true
+                      ? <UserInvitationActions user={user} locale={locale} available={result.meta.invitation_available === true}
+                        disabled={blocked} expireSession={expireSession} />
+                      : <div>{user.is_disabled ? t.disabled : t.active}</div>}
+                    {!user.is_admin && user.requires_setup !== true && (
                       <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-expanded={selected?.id === user.id}
                         aria-label={`${user.is_disabled ? t.activate : t.deactivate} · ${user.name}`}

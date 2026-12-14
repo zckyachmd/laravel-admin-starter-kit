@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams } from 'react-router';
 import { AuthPage } from '../features/auth/auth-page';
+import { InvitationPage } from '../features/invitations/invitation-page';
+import { consumeInvitationLocation } from '../features/invitations/invitation-api';
 import { workspacePaths } from '../features/workspace/paths';
 import { Workspace } from '../features/workspace/workspace';
 
@@ -23,8 +25,18 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
     : <Navigate to={workspacePaths.dashboard + query} replace />} />;
 }
 
+// Strip invitation material before React Router can retain the original location.
+let initialInvitationToken = consumeInvitationLocation(window.location, window.history);
+
+function InvitationEntry() {
+  const [query, setQuery] = useSearchParams();
+  return <InvitationPage locale={query.get('lang') === 'id' ? 'id' : 'en'} token={initialInvitationToken}
+    clearToken={() => { initialInvitationToken = undefined; }} onChangeLocale={(lang) => setQuery({ lang }, { replace: true })} />;
+}
+
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to={workspacePaths.login} replace /> },
+  { path: workspacePaths.invitation, element: <InvitationEntry /> },
   { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
   {
     element: <SessionEntry key="workspace" showWorkspace />,

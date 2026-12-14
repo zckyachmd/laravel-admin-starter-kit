@@ -13,6 +13,7 @@ it('uses the server-provided portal prefix for section links including sign-in a
   expect(querySelector).toHaveBeenCalledWith('meta[name="portal-prefix"]');
   expect(workspacePaths).toEqual({
     login: '/console/login',
+    invitation: '/console/accept-invitation',
     dashboard: '/console/dashboard',
     users: '/console/users',
     diagnostics: '/console/diagnostics',
