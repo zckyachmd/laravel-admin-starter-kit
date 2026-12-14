@@ -6,8 +6,8 @@ Use the project [README](../README.md) and [architecture](../docs/architecture.m
 
 Configure `.env`, `APP_KEY`, and a fresh database first. From an interactive
 terminal in `api/`, run `php artisan app:install`. It applies pending migrations,
-runs `DatabaseSeeder` for required defaults and any future catalog seeds, then
-prompts for the first administrator with hidden password input. There is no
+calls `DatabaseSeeder` (no application defaults or catalog records are currently
+seeded), then prompts for the first administrator with hidden password input. There is no
 application catalog to sync yet. Use a unique password of at least 16 characters
 and at most 72 UTF-8 bytes. It never promotes an existing user, and completing the
 first-admin step once prevents a rerun from creating another administrator.
@@ -29,14 +29,17 @@ cookie is HttpOnly. A session expires according to the server session lifetime.
 
 `GET /api/v1/auth/session` returns the enabled admin's ID, name, and email
 only. A missing or expired session returns 401. A signed-in non-admin or an
-account disabled after sign-in returns 403. Invalid and disabled sign-ins share
-the same failure response. Public registration, password recovery, persistent sign-in and MFA are not part of this checkpoint.
+account denied access by the admin gate returns 403. A session revoked when an
+account is deactivated returns 401. Invalid and disabled sign-ins share the same
+failure response. Public registration, password recovery, persistent sign-in and MFA are not part of this checkpoint.
 
 The automated suite verifies sequential retries and runs CSRF through the HTTP
-kernel with real middleware and SQLite-backed sessions. Provisioning claims are
-serialized by the database primary key. In a disposable SQLite smoke test, two
-interactive commands reached password confirmation before either wrote to the
-database. Both exited successfully and created one admin and one claim. MySQL 8.4 concurrency remains to be verified. See the release evidence for browser checks.
+kernel with actual middleware and database-backed sessions. Before migrations,
+the installer takes a Laravel command lock local to the install host. The
+first-admin provisioning claim also uses a database primary key. In disposable
+MySQL 8.4 verification the concurrent installer stopped before migrations and
+the first one created one admin and one claim. For the checked cases and
+same-host boundary, see [baseline evidence](../docs/operations/baseline-evidence.md).
 
 ## Account preferences
 
