@@ -12,7 +12,7 @@ use Illuminate\Testing\PendingCommand;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-class IdentityTest extends TestCase
+class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -80,8 +80,8 @@ class IdentityTest extends TestCase
         config(['session.driver' => 'database', 'session.secure' => true]);
 
         $credentials = ['email' => 'ADMIN@example.test', 'password' => self::PASSWORD, 'remember' => true];
-        $this->requestIdentity('GET', '/session')->assertUnauthorized();
-        $bootstrap = $this->requestIdentity('GET', '/csrf')->assertNoContent();
+        $this->requestAuth('GET', '/session')->assertUnauthorized();
+        $bootstrap = $this->requestAuth('GET', '/csrf')->assertNoContent();
         $cookie = $bootstrap->getCookie(config('session.cookie'), false);
         $xsrf = $bootstrap->getCookie('XSRF-TOKEN', false);
         $this->assertTrue($cookie->isHttpOnly());
@@ -92,30 +92,30 @@ class IdentityTest extends TestCase
         $this->assertTrue($xsrf->isSecure());
         $anonymous = $this->cookiesFrom($bootstrap);
 
-        $this->requestIdentity('POST', '/login', $anonymous, $credentials)->assertStatus(419);
-        $this->requestIdentity('POST', '/login', $anonymous, $credentials, 'bogus')->assertStatus(419);
-        $this->requestIdentity('POST', '/login', $anonymous, $credentials, $anonymous['XSRF-TOKEN'], 'same-site')
+        $this->requestAuth('POST', '/login', $anonymous, $credentials)->assertStatus(419);
+        $this->requestAuth('POST', '/login', $anonymous, $credentials, 'bogus')->assertStatus(419);
+        $this->requestAuth('POST', '/login', $anonymous, $credentials, $anonymous['XSRF-TOKEN'], 'same-site')
             ->assertForbidden();
 
-        $login = $this->requestIdentity('POST', '/login', $anonymous, $credentials, $anonymous['XSRF-TOKEN'])
+        $login = $this->requestAuth('POST', '/login', $anonymous, $credentials, $anonymous['XSRF-TOKEN'])
             ->assertOk()->assertExactJson(['two_factor' => false]);
         $signedIn = $this->cookiesFrom($login);
         $this->assertCount(2, $signedIn);
         $this->assertNotSame($bootstrap->getCookie(config('session.cookie'))->getValue(), $login->getCookie(config('session.cookie'))->getValue());
         $this->assertSame('', User::query()->sole()->getRememberToken());
 
-        $this->requestIdentity('GET', '/session', $anonymous)->assertUnauthorized();
-        $this->requestIdentity('GET', '/session', $signedIn)->assertExactJson(['data' => [
+        $this->requestAuth('GET', '/session', $anonymous)->assertUnauthorized();
+        $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
             'id' => User::query()->sole()->id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
         ]]);
-        $this->requestIdentity('GET', '/session', $signedIn, site: 'cross-site')->assertForbidden();
-        $this->requestIdentity('POST', '/login', $signedIn, $credentials, $signedIn['XSRF-TOKEN'])->assertConflict();
-        $this->requestIdentity('POST', '/logout', $signedIn)->assertStatus(419);
-        $this->requestIdentity('POST', '/logout', $signedIn, token: $anonymous['XSRF-TOKEN'])->assertStatus(419);
+        $this->requestAuth('GET', '/session', $signedIn, site: 'cross-site')->assertForbidden();
+        $this->requestAuth('POST', '/login', $signedIn, $credentials, $signedIn['XSRF-TOKEN'])->assertConflict();
+        $this->requestAuth('POST', '/logout', $signedIn)->assertStatus(419);
+        $this->requestAuth('POST', '/logout', $signedIn, token: $anonymous['XSRF-TOKEN'])->assertStatus(419);
 
         $profileUrl = 'https://identity.example.test/api/v1/account/profile';
         $profile = ['name' => 'Updated Admin'];
-        $guest = $this->cookiesFrom($this->requestIdentity('GET', '/csrf')->assertNoContent());
+        $guest = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
         $this->requestBrowser('PATCH', $profileUrl, $guest, $profile, $guest['XSRF-TOKEN'])
             ->assertUnauthorized();
         $this->requestBrowser('PATCH', $profileUrl, $signedIn, $profile)->assertStatus(419);
@@ -128,22 +128,22 @@ class IdentityTest extends TestCase
         $this->assertSame('Test Admin', User::query()->sole()->name);
         $this->requestBrowser('PATCH', $profileUrl, $signedIn, $profile, $signedIn['XSRF-TOKEN'])
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $this->requestIdentity('GET', '/session', $signedIn)->assertExactJson(['data' => [
+        $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
             'id' => User::query()->sole()->id, 'name' => 'Updated Admin', 'email' => 'admin@example.test',
         ]]);
 
         $sessionId = $login->getCookie(config('session.cookie'))->getValue();
         $this->assertSame(1, DB::table('sessions')->where('id', $sessionId)
             ->update(['last_activity' => now()->subDay()->timestamp]));
-        $this->requestIdentity('GET', '/session', $signedIn)->assertUnauthorized();
+        $this->requestAuth('GET', '/session', $signedIn)->assertUnauthorized();
 
-        $bootstrap = $this->cookiesFrom($this->requestIdentity('GET', '/csrf')->assertNoContent());
-        $signedIn = $this->cookiesFrom($this->requestIdentity('POST', '/login', $bootstrap, $credentials, $bootstrap['XSRF-TOKEN'])->assertOk());
-        $logout = $this->requestIdentity('POST', '/logout', $signedIn, token: $signedIn['XSRF-TOKEN'])->assertNoContent();
-        $this->requestIdentity('GET', '/session', $signedIn)->assertUnauthorized();
+        $bootstrap = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
+        $signedIn = $this->cookiesFrom($this->requestAuth('POST', '/login', $bootstrap, $credentials, $bootstrap['XSRF-TOKEN'])->assertOk());
+        $logout = $this->requestAuth('POST', '/logout', $signedIn, token: $signedIn['XSRF-TOKEN'])->assertNoContent();
+        $this->requestAuth('GET', '/session', $signedIn)->assertUnauthorized();
         $signedOut = $this->cookiesFrom($logout);
-        $this->requestIdentity('POST', '/logout', $signedOut, token: $signedIn['XSRF-TOKEN'])->assertStatus(419);
-        $this->requestIdentity('POST', '/logout', $signedOut, token: $signedOut['XSRF-TOKEN'])->assertUnauthorized();
+        $this->requestAuth('POST', '/logout', $signedOut, token: $signedIn['XSRF-TOKEN'])->assertStatus(419);
+        $this->requestAuth('POST', '/logout', $signedOut, token: $signedOut['XSRF-TOKEN'])->assertUnauthorized();
     }
 
     public function test_password_change_requires_csrf_and_revokes_both_browser_sessions(): void
@@ -161,14 +161,14 @@ class IdentityTest extends TestCase
         ];
         $credentials = ['email' => 'admin@example.test', 'password' => self::PASSWORD];
         $signIn = function (array $credentials): array {
-            $guest = $this->cookiesFrom($this->requestIdentity('GET', '/csrf')->assertNoContent());
+            $guest = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
 
-            return $this->cookiesFrom($this->requestIdentity('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])
+            return $this->cookiesFrom($this->requestAuth('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])
                 ->assertOk());
         };
         $initiator = $signIn($credentials);
         $other = $signIn($credentials);
-        $this->requestIdentity('GET', '/session', $other)->assertOk();
+        $this->requestAuth('GET', '/session', $other)->assertOk();
         $this->requestBrowser('PUT', $url, $initiator, $payload)->assertStatus(419)
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->requestBrowser('PUT', $url, $initiator, $payload, $other['XSRF-TOKEN'])->assertStatus(419);
@@ -180,13 +180,13 @@ class IdentityTest extends TestCase
         $changed = $this->requestBrowser('PUT', $url, $initiator, $payload, $initiator['XSRF-TOKEN'])
             ->assertNoContent()->assertHeader('Cache-Control', 'no-store, private');
         $guest = $this->cookiesFrom($changed);
-        $this->requestIdentity('GET', '/session', $initiator)->assertUnauthorized();
-        $this->requestIdentity('GET', '/session', $other)->assertUnauthorized();
-        $this->requestIdentity('GET', '/session', $guest)->assertUnauthorized();
+        $this->requestAuth('GET', '/session', $initiator)->assertUnauthorized();
+        $this->requestAuth('GET', '/session', $other)->assertUnauthorized();
+        $this->requestAuth('GET', '/session', $guest)->assertUnauthorized();
         $this->requestBrowser('PUT', $url, $guest, $payload, $initiator['XSRF-TOKEN'])->assertStatus(419);
         $this->requestBrowser('PUT', $url, $guest, $payload, $guest['XSRF-TOKEN'])->assertUnauthorized()
             ->assertHeader('Cache-Control', 'no-store, private');
-        $this->requestIdentity('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])->assertUnprocessable();
+        $this->requestAuth('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])->assertUnprocessable();
         $signIn(array_replace($credentials, ['password' => $replacement]));
     }
 
@@ -237,7 +237,7 @@ class IdentityTest extends TestCase
             ->expectsQuestion('Confirm admin password', $confirmation ?? $password);
     }
 
-    private function requestIdentity(
+    private function requestAuth(
         string $method,
         string $path,
         array $cookies = [],
