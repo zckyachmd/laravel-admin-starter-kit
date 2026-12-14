@@ -60,7 +60,7 @@ class BaselineTest extends TestCase
     public function test_built_shell_is_html_and_not_cacheable_or_indexable(): void
     {
         $this->withIsolatedStorage(function (): void {
-            File::put(storage_path('app/frontend/index.html'), '<!doctype html><title>Baseline</title>');
+            File::put(storage_path('app/client/index.html'), '<!doctype html><title>Baseline</title>');
 
             $this->get('/')->assertOk()
                 ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
@@ -81,7 +81,7 @@ class BaselineTest extends TestCase
             ->get('/dashboard')->assertForbidden();
 
         $this->withIsolatedStorage(function (): void {
-            File::put(storage_path('app/frontend/index.html'), '<!doctype html><title>Baseline</title>');
+            File::put(storage_path('app/client/index.html'), '<!doctype html><title>Baseline</title>');
 
             $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => false]))
                 ->get('/dashboard')->assertOk()
@@ -98,7 +98,7 @@ class BaselineTest extends TestCase
             ->get('/admin/users')->assertForbidden();
 
         $this->withIsolatedStorage(function (): void {
-            File::put(storage_path('app/frontend/index.html'), '<!doctype html><title>Baseline</title>');
+            File::put(storage_path('app/client/index.html'), '<!doctype html><title>Baseline</title>');
 
             $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => false]))
                 ->get('/admin/users')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
@@ -111,7 +111,7 @@ class BaselineTest extends TestCase
         $directory = sys_get_temp_dir().'/admin-kit-test-'.Str::uuid();
 
         try {
-            File::ensureDirectoryExists($directory.'/app/frontend');
+            File::ensureDirectoryExists($directory.'/app/client');
             $this->app->useStoragePath($directory);
             $check();
         } finally {

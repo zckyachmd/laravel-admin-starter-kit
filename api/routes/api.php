@@ -25,79 +25,78 @@ use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
-Route::prefix('v1')->name('api.v1.')->group(function (): void {
-    Route::get('/health', HealthCheck::class)->name('health');
+Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');
 
-    // First-party browser API: use Laravel's encrypted cookies, session and CSRF.
-    // Leave the health route and future stateless APIs outside this group.
-    Route::middleware(['web', ApplySessionApiPolicy::class])->group(function (): void {
-        Route::prefix('auth')->name('auth.')->group(function (): void {
-            Route::get('/csrf', IssueCsrfCookie::class)->name('csrf');
-            Route::post('/login', [AuthenticatedSessionController::class, 'store'])
-                ->middleware(PrepareLoginRequest::class)
-                ->name('login');
-            Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
-            Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
-        });
+// Session API uses Laravel cookies, sessions and CSRF. Health is stateless.
+Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::class])->group(function (): void {
+    Route::prefix('auth')->name('auth.')->group(function (): void {
+        Route::get('/csrf', IssueCsrfCookie::class)->name('csrf');
+        Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+            ->middleware(PrepareLoginRequest::class)
+            ->name('login');
+        Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
+        Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
+    });
 
-        Route::name('admin.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
-            Route::get('/access-catalog', ReadAccessCatalog::class)
-                ->name('access-catalog');
+    Route::name('admin.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
+        Route::get('/access-catalog', ReadAccessCatalog::class)
+            ->name('access-catalog');
 
-            Route::get('/diagnostics', ReadDiagnostics::class)
-                ->name('diagnostics.show');
+        Route::get('/diagnostics', ReadDiagnostics::class)
+            ->name('diagnostics.show');
 
-            Route::get('/activity', ListAdminActivity::class)
-                ->name('activity.index');
+        Route::get('/activity', ListAdminActivity::class)
+            ->name('activity.index');
 
-            Route::get('/users', ListAdminUsers::class)
-                ->name('users.index');
+        Route::prefix('users')->name('users.')->group(function (): void {
+            Route::get('/', ListAdminUsers::class)
+                ->name('index');
 
-            Route::get('/users/export', ExportAdminUsers::class)
-                ->name('users.export');
+            Route::get('/export', ExportAdminUsers::class)
+                ->name('export');
 
-            Route::post('/users/import/preview', PreviewAdminUserImport::class)
+            Route::post('/import/preview', PreviewAdminUserImport::class)
                 ->middleware([RequireXsrfToken::class])
-                ->name('users.import.preview');
+                ->name('import.preview');
 
-            Route::post('/users/import/apply', ApplyAdminUserImport::class)
+            Route::post('/import/apply', ApplyAdminUserImport::class)
                 ->middleware([RequireXsrfToken::class, 'throttle:5,1,admin-user-import:'])
-                ->name('users.import.apply');
+                ->name('import.apply');
 
-            Route::get('/users/import/history', ListAdminUserImportHistory::class)
-                ->name('users.import.history');
+            Route::get('/import/history', ListAdminUserImportHistory::class)
+                ->name('import.history');
 
-            Route::get('/users/status-history', ListAdminUserStatusHistory::class)
-                ->name('users.status-history.index');
+            Route::get('/status-history', ListAdminUserStatusHistory::class)
+                ->name('status-history.index');
 
-            Route::patch('/users/{user}/status', UpdateAdminUserStatus::class)
+            Route::patch('/{user}/status', UpdateAdminUserStatus::class)
                 ->where('user', '[1-9][0-9]*')
                 ->middleware([RequireXsrfToken::class, 'throttle:5,1,admin-user-status:'])
-                ->name('users.status.update');
+                ->name('status.update');
         });
-
-        Route::prefix('account')->name('account.')
-            ->middleware(['auth:web', 'can:access-admin'])
-            ->group(function (): void {
-                Route::patch('/profile', UpdateAccountProfile::class)
-                    ->middleware('throttle:5,1,account-profile:')
-                    ->name('profile.update');
-
-                Route::get('/preferences', ReadAccountPreferences::class)->name('preferences.show');
-
-                Route::put('/preferences', UpdateAccountPreferences::class)
-                    ->middleware([RequireXsrfToken::class, 'throttle:5,1,account-preferences:'])
-                    ->name('preferences.update');
-
-                Route::put('/password', ChangeAccountPassword::class)
-                    ->middleware('throttle:5,1,account-password:')
-                    ->name('password.update');
-
-                Route::get('/sessions', ListAccountSessions::class)->name('sessions.index');
-
-                Route::post('/sessions/revoke', RevokeAccountSession::class)
-                    ->middleware([RequireXsrfToken::class, 'throttle:5,1,account-session-revoke:'])
-                    ->name('sessions.revoke');
-            });
     });
+
+    Route::prefix('account')->name('account.')
+        ->middleware(['auth:web', 'can:access-admin'])
+        ->group(function (): void {
+            Route::patch('/profile', UpdateAccountProfile::class)
+                ->middleware('throttle:5,1,account-profile:')
+                ->name('profile.update');
+
+            Route::get('/preferences', ReadAccountPreferences::class)->name('preferences.show');
+
+            Route::put('/preferences', UpdateAccountPreferences::class)
+                ->middleware([RequireXsrfToken::class, 'throttle:5,1,account-preferences:'])
+                ->name('preferences.update');
+
+            Route::put('/password', ChangeAccountPassword::class)
+                ->middleware('throttle:5,1,account-password:')
+                ->name('password.update');
+
+            Route::get('/sessions', ListAccountSessions::class)->name('sessions.index');
+
+            Route::post('/sessions/revoke', RevokeAccountSession::class)
+                ->middleware([RequireXsrfToken::class, 'throttle:5,1,account-session-revoke:'])
+                ->name('sessions.revoke');
+        });
 });

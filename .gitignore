@@ -8,5 +8,5 @@ web/dist/
 api/public/admin-assets/
 *.sqlite*
 *.log
-api/storage/app/frontend/index.html
-api/storage/app/frontend/index.html.tmp
+api/storage/app/client/index.html
+api/storage/app/client/index.html.tmp
