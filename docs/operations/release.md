@@ -36,3 +36,13 @@ The script reports check results without printing fixture values, cookies or acc
 Record the candidate commit, runtime versions and any failed or skipped checks. Record MySQL 8.4 migrations and concurrency, browser coverage, and dependency audits from separate runs.
 
 See [baseline evidence](baseline-evidence.md) for current checked results and measured gaps.
+
+## Disposable MySQL verification
+
+On a development host with MySQL 8.4 binaries and PHP with PDO MySQL, run
+`MYSQL_BIN_DIR=/path/to/mysql-8.4/bin ./scripts/check-mysql-local.sh` from a
+disposable worktree with dependencies installed and no `api/.env`. The script
+requires an unprivileged account, creates an isolated socket-only server and
+temporary schema, and cleans them up. It never reads an existing MySQL database
+or uses a shared port. An optional PHPUnit filter can select one fresh installer
+test; run separate invocations for fresh-install tests.
