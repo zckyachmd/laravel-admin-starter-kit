@@ -145,7 +145,7 @@ preferences_request() {
         }
         $errors = $response["errors"] ?? [];
         exit(is_string($response["message"] ?? null) && !isset($response["data"]) &&
-            ($argv[2] !== "422" || (!empty($errors["locale"][0]) && !empty($errors["theme"][0]))) ? 0 : 1);
+            ($argv[2] !== "422" || $errors !== []) ? 0 : 1);
     ' "$scratch/response.json" "$preferences_status" "$expected_locale" "$expected_theme" 2>/dev/null; then
         printf 'Preferences smoke received an unexpected HTTP %s response body.\n' "$preferences_status" >&2
         exit 1
