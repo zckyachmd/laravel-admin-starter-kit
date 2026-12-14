@@ -68,3 +68,9 @@ Two focused installer checks (26 assertions) passed on separate fresh MySQL 8.4.
 
 - Full local check: 101 PHP tests (1,307 assertions), 111 web tests, typecheck, OpenAPI generation check, build, and HTTP smoke. Pint and Larastan passed; MySQL 8.4.13: 86 tests (1,181 assertions).
 - Mac browser fixture verified the empty state, new audit entry after a real status change, focus restoration after closing, and separation when switching to another user. The history is read-only and administrator-only; it does not expose actor email, session details, or another user's events.
+
+## Disposable MySQL backup/restore · 2026-12-14
+
+- MySQL 8.4.13 local rehearsal passed in about 18 seconds for the small synthetic fixture. It restored migrations, account status, preferences and status-audit rows into a fresh schema and authenticated the recovered administrator through Laravel's guard. Source schema and data remained unchanged. Temporary server and dump were removed.
+- Shell syntax passed; an isolated fixture with an `api/.env` file was rejected before accessing MySQL. The comparison preserves data byte-for-byte and normalizes only the redundant explicit charset spelling on matching MySQL column declarations.
+- This is not a production RTO/RPO measurement, deployment, media recovery test, or app-artifact rollback verification. See [the restore runbook](restore.md).
