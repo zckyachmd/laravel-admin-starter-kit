@@ -146,6 +146,46 @@ class AuthTest extends TestCase
         $this->requestAuth('POST', '/logout', $signedOut, token: $signedOut['XSRF-TOKEN'])->assertUnauthorized();
     }
 
+    public function test_admin_login_rehashes_an_older_bcrypt_password_and_persists_the_guard_fingerprint(): void
+    {
+        $this->app->instance('env', 'local');
+        config([
+            'hashing.driver' => 'bcrypt',
+            'hashing.bcrypt.rounds' => 5,
+            'session.driver' => 'database',
+            'session.secure' => true,
+        ]);
+
+        $olderHash = password_hash(self::PASSWORD, PASSWORD_BCRYPT, ['cost' => 4]);
+        $admin = User::factory()->create([
+            'email' => 'rehash-admin@example.test',
+            'is_admin' => true,
+            'password' => $olderHash,
+        ]);
+        $this->assertTrue($admin->refresh()->getAuthPassword() === $olderHash, 'The fixture must retain its older bcrypt hash.');
+
+        $guest = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
+        $login = $this->requestAuth('POST', '/login', $guest, [
+            'email' => $admin->email,
+            'password' => self::PASSWORD,
+        ], $guest['XSRF-TOKEN'])->assertOk();
+
+        $currentHash = $admin->refresh()->getAuthPassword();
+        $hashInfo = password_get_info($currentHash);
+        $this->assertSame('bcrypt', $hashInfo['algoName']);
+        $this->assertSame(config('hashing.bcrypt.rounds'), $hashInfo['options']['cost']);
+        $this->assertTrue(password_verify(self::PASSWORD, $currentHash), 'The rehash must preserve the login password.');
+
+        $sessionId = $login->getCookie(config('session.cookie'))->getValue();
+        $session = DB::table('sessions')->where('id', $sessionId)->where('user_id', $admin->id)->sole();
+        // Read persisted state before a protected request can initialize the fingerprint.
+        $attributes = json_decode(base64_decode($session->payload), true, flags: JSON_THROW_ON_ERROR);
+        $expected = Auth::guard('web')->hashPasswordForCookie($currentHash);
+        $this->assertTrue($expected === ($attributes['password_hash_web'] ?? null), 'Login must persist the rehashed guard fingerprint.');
+
+        $this->requestAuth('GET', '/session', $this->cookiesFrom($login))->assertOk()->assertJsonPath('data.id', $admin->id);
+    }
+
     public function test_password_change_requires_csrf_and_revokes_both_browser_sessions(): void
     {
         $this->provision(self::PASSWORD)->assertSuccessful();

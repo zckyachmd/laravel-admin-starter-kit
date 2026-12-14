@@ -85,3 +85,8 @@ The follow-up restore drill cleared synthetic archived sessions, remember tokens
 
 - The native Fortify password-change regression now checks fingerprint storage before the second login's first protected request. Both that session and a third, already-established session are rejected after ordinary password rotation, and a fresh sign-in works. The focused auth suite passed on SQLite and disposable MySQL 8.4.13 (8 tests, 247 assertions each). This is evidence for ordinary password rotation, not the unimplemented recovery flow, concurrent credentials, or missing-marker handling.
 - Local artifact switch passed from `8addf7c` to `1755b9a` and back to the exact original artifact on one loopback origin. Built both commits separately from matching locks and verified each private HTML entry, both emitted assets, liveness, and three expected 404s (unknown API, absent asset, direct private entry). A Laravel read verified a synthetic SQLite sentinel and the database hash stayed constant throughout. This did not test worker restart, production caches, or database rollback across incompatible schemas.
+
+## Sign-in after a bcrypt policy change · 2026-12-14
+
+- The focused browser-auth suite passed on SQLite and temporary socket-only MySQL 8.4.13 (9 tests, 263 assertions on each). Pint passed for the changed test. Normal sign-in with the synthetic administrator's older bcrypt hash saves the new cost, binds the database session to the updated hash before the first protected request, and accepts a fresh session-status request.
+- This proves the ordinary sequential path only. There is no password-reset endpoint, and this does not establish the behavior of concurrent rehash, recovery, or late session writes.
