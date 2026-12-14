@@ -401,6 +401,76 @@ paths:
           description: Admin access denied or request from another origin
         '422':
           description: Invalid filter or page parameters
+  /api/v1/admin/users/status-history:
+    get:
+      operationId: listAdminUserStatusHistory
+      summary: List status changes for one existing account
+      description: Requires an enabled administrator. Returns the selected account's audit entries in descending audit ID order, 25 per page. Actor names reflect current accounts and are null if the actor was deleted.
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 1
+      responses:
+        '200':
+          description: Status history for the selected account, with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 25
+                    items:
+                      type: object
+                      required: [id, actor_name, old_is_disabled, new_is_disabled, occurred_at]
+                      additionalProperties: false
+                      properties:
+                        id:
+                          type: integer
+                        actor_name:
+                          type: [string, 'null']
+                        old_is_disabled:
+                          type: boolean
+                        new_is_disabled:
+                          type: boolean
+                        occurred_at:
+                          type: string
+                          format: date-time
+                  meta:
+                    type: object
+                    required: [current_page, last_page, per_page, total]
+                    additionalProperties: false
+                    properties:
+                      current_page:
+                        type: integer
+                      last_page:
+                        type: integer
+                      per_page:
+                        type: integer
+                      total:
+                        type: integer
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '404':
+          description: Selected account not found
+        '422':
+          description: Invalid user_id or page parameter
   /api/v1/admin/users/{user}/status:
     patch:
       operationId: updateAdminUserStatus

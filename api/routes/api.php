@@ -7,6 +7,7 @@ use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Controllers\Admin\Users\ListAdminUsers;
+use App\Http\Controllers\Admin\Users\ListAdminUserStatusHistory;
 use App\Http\Controllers\Admin\Users\UpdateAdminUserStatus;
 use App\Http\Controllers\System\HealthCheck;
 use App\Http\Middleware\BrowserApiResponse;
@@ -24,6 +25,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/admin/users', ListAdminUsers::class)
             ->middleware(['auth:web', 'can:access-admin'])
             ->name('admin.users.index');
+
+        Route::get('/admin/users/status-history', ListAdminUserStatusHistory::class)
+            ->middleware(['auth:web', 'can:access-admin'])
+            ->name('admin.users.status-history.index');
 
         Route::patch('/admin/users/{user}/status', UpdateAdminUserStatus::class)
             ->where('user', '[1-9][0-9]*')
