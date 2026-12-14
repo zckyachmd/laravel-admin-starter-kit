@@ -22,3 +22,9 @@ Before merging visual surfaces, run both demos with synthetic data only, one at 
 Branch `integration/live-admin`: browser captures from Laravel running on Mac against a throwaway SQLite database with one fictional account. Verified real sign-in, admin dashboard session, sign-out, and guest redirect on reload. Capture used ChatGPT's in-app browser, not a Chrome profile. The temporary server and fixture are not required to reproduce the normal install.
 
 This is an early functional integration: neutral semantic colors, Plus Jakarta Sans with fallback, and old control/panel radii are used; the full navigation, account menu and responsive shell parity still need review. No older demo was run in this checkpoint. No deployment or merge to main.
+
+## Login frame candidate
+
+The candidate restores the legacy frame hierarchy only: a branded header and footer, side-by-side intro and form on desktop, and a single-column form on phones. The frame uses the common palette and control styles without replacing auth behavior. The language control uses the existing EN/ID URL selection. It adds no reset, MFA, passkey, or guest theme setting.
+
+Focused auth tests, TypeScript, build and live isolated Laravel shell/assets HTTP checks passed. Browser parity, keyboard interaction in a browser, 320/390/1440 px captures, and comparison in both color schemes remain review gates; this candidate is not parity sign-off.

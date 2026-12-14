@@ -102,46 +102,64 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   }
 
   return (
-    <main className="admin-auth" lang={locale}>
-      <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span> Laravel Admin Starter Kit</div>
-      <div className="admin-auth-card">
-      <h1 className="admin-title">{session.status === 'signed-out' ? copy.signIn : copy.session}</h1>
-      {session.status === 'signed-out' && <p className="admin-muted">{copy.description}</p>}
-      {'notice' in session && session.notice && (session.notice === 'passwordChanged'
-        ? <p role="status">{copy.passwordChanged}</p>
-        : <p className="admin-error" role="alert">{copy[session.notice]}</p>)}
-      {session.status === 'checking' && <p role="status">{copy.checking}</p>}
-      {session.status === 'unavailable' && (
-        <button className={buttonClass} type="button" onClick={() => {
-          setSession({ status: 'checking' });
-          setAttempt((value) => value + 1);
-        }}>{copy.retry}</button>
-      )}
-      {session.status === 'signed-out' && (
-        <form method="post" className="admin-form" onSubmit={submitSignIn} aria-busy={busy}>
-          <label className="admin-field" htmlFor={emailId}>
-            <span>{copy.email}</span>
-            <input className={inputClass} id={emailId} name="email" type="email" autoComplete="username" required disabled={busy} />
-          </label>
-          <label className="admin-field" htmlFor={passwordId}>
-            <span>{copy.password}</span>
-            <input className={inputClass} id={passwordId} name="password" type="password" autoComplete="current-password" required disabled={busy} />
-          </label>
-          <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>{busy ? copy.signingIn : copy.signIn}</button>
-        </form>
-      )}
-      {session.status === 'signed-in' && (
-        <>
-          <div className="wrap-anywhere">
-            <p className="font-semibold">{session.identity.name}</p>
-            <p>{session.identity.email}</p>
+    <div className="admin-auth" lang={locale}>
+      <a className="admin-auth-skip" href="#admin-auth-content">{copy.skip}</a>
+      <header className="admin-auth-header">
+        <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span> Laravel Admin Starter Kit</div>
+        <a className="admin-secondary admin-auth-language" href={locale === 'id' ? '/?lang=en' : '/?lang=id'}
+          hrefLang={locale === 'id' ? 'en' : 'id'} lang={locale === 'id' ? 'en' : 'id'}
+          aria-label={locale === 'id' ? 'English' : 'Bahasa Indonesia'}>{locale === 'id' ? 'EN' : 'ID'}</a>
+      </header>
+      <main className="admin-auth-content" id="admin-auth-content" tabIndex={-1}>
+        <section className="admin-auth-card" aria-labelledby="admin-auth-title">
+          <div className="admin-auth-intro" aria-hidden="true">
+            <p className="admin-auth-eyebrow">{copy.workspace}</p>
+            <p className="admin-auth-welcome">{copy.welcome}</p>
+            <svg className="admin-auth-motif" viewBox="0 0 420 292" fill="none" stroke="currentColor" strokeWidth="1.2">
+              <path d="M12 103 210 20l198 83-198 83ZM12 132l198-83 198 83-198 83ZM12 161l198-83 198 83-198 83ZM12 190l198-83 198 83-198 83Z" />
+            </svg>
           </div>
-          <button className={buttonClass} type="button" disabled={busy} onClick={() => void submitSignOut(session.identity)}>
-            {busy ? copy.signingOut : copy.signOut}
-          </button>
-        </>
-      )}
-      </div>
-    </main>
+          <div className="admin-auth-body">
+            <h1 id="admin-auth-title" className="admin-title">{session.status === 'signed-out' ? copy.signIn : copy.session}</h1>
+            {session.status === 'signed-out' && <p className="admin-muted">{copy.description}</p>}
+            {'notice' in session && session.notice && (session.notice === 'passwordChanged'
+              ? <p role="status">{copy.passwordChanged}</p>
+              : <p className="admin-error" role="alert">{copy[session.notice]}</p>)}
+            {session.status === 'checking' && <p role="status">{copy.checking}</p>}
+            {session.status === 'unavailable' && (
+              <button className={buttonClass} type="button" onClick={() => {
+                setSession({ status: 'checking' });
+                setAttempt((value) => value + 1);
+              }}>{copy.retry}</button>
+            )}
+            {session.status === 'signed-out' && (
+              <form method="post" className="admin-form" onSubmit={submitSignIn} aria-busy={busy}>
+                <label className="admin-field" htmlFor={emailId}>
+                  <span>{copy.email}</span>
+                  <input className={inputClass} id={emailId} name="email" type="email" autoComplete="username" required disabled={busy} />
+                </label>
+                <label className="admin-field" htmlFor={passwordId}>
+                  <span>{copy.password}</span>
+                  <input className={inputClass} id={passwordId} name="password" type="password" autoComplete="current-password" required disabled={busy} />
+                </label>
+                <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>{busy ? copy.signingIn : copy.signIn}</button>
+              </form>
+            )}
+            {session.status === 'signed-in' && (
+              <>
+                <div className="wrap-anywhere">
+                  <p className="font-semibold">{session.identity.name}</p>
+                  <p>{session.identity.email}</p>
+                </div>
+                <button className={buttonClass} type="button" disabled={busy} onClick={() => void submitSignOut(session.identity)}>
+                  {busy ? copy.signingOut : copy.signOut}
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+      </main>
+      <footer className="admin-auth-footer">© {new Date().getFullYear()} Laravel Admin Starter Kit</footer>
+    </div>
   );
 }
