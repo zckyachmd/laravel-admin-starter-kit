@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { InlineConfirmation } from '../../shared/ui/inline-confirmation';
 import { IdentityError } from '../auth/auth-api';
 import { authCopy, type AuthLocale } from '../auth/auth-copy';
 import { listAccountSessions, revokeAccountSession, type AccountSession } from './sessions-api';
@@ -71,7 +72,6 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
 }) {
   const t = copy[locale];
   const titleId = useId();
-  const confirmId = useId();
   const title = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [sessions, setSessions] = useState<AccountSession[]>();
@@ -160,8 +160,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
                   </button>
                 )}
                 {isSelected && (
-                  <div className="mt-2" role="group" aria-labelledby={confirmId}>
-                    <p id={confirmId}>{t.confirm}</p>
+                  <InlineConfirmation prompt={t.confirm}>
                     {feedback && feedback !== 'ended' && <p className="admin-error" role="alert">{errorText(feedback)}</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button className="admin-secondary" type="button" aria-disabled={controlsDisabled} onClick={() => {
@@ -173,7 +172,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
                       <button className="admin-button" type="button" aria-disabled={blocked || needsRefresh}
                         onClick={(event) => confirmRevoke(event.currentTarget)}>{feedback && !needsRefresh ? t.retryRevoke : t.submit}</button>
                     </div>
-                  </div>
+                  </InlineConfirmation>
                 )}
               </li>
             );

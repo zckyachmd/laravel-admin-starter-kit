@@ -1,8 +1,9 @@
-import { useEffectEvent, useLayoutEffect, useState, type FormEvent } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
+import { InlineConfirmation } from '../../shared/ui/inline-confirmation';
 import { IdentityError } from '../auth/auth-api';
 import { authCopy, type AuthLocale } from '../auth/auth-copy';
-import { listUsers, maxPage, maxSearchLength, usersQuery, type UsersPage } from './users-api';
+import { listUsers, maxPage, maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from './users-api';
 
 const copy = {
   en: {
@@ -10,6 +11,13 @@ const copy = {
     apply: 'Apply filters', name: 'Name', email: 'Email', role: 'Role', admin: 'Admin', member: 'Member',
     active: 'Active', disabled: 'Disabled', loading: 'Loading users…', empty: 'No users found.',
     failed: 'We couldn’t load the user directory.', retry: 'Try again', pages: 'User directory pages',
+    activate: 'Activate', deactivate: 'Deactivate', cancel: 'Cancel', confirm: 'Confirm',
+    confirmActivate: (name: string) => `Activate ${name}?`,
+    confirmDeactivate: (name: string) => `Deactivate ${name}? This will end all their active sessions.`,
+    saving: 'Updating account status…', saved: 'Account status updated.', reload: 'Reload users',
+    protected: 'Administrator accounts are protected. Reload the directory to see the current account details.',
+    unavailable: 'Changing account status requires database sessions on the application connection.',
+    updateFailed: 'We couldn’t confirm the status change. Try again or reload the directory.',
     previous: 'Previous', next: 'Next', page: (current: string, last: string) => `Page ${current} of ${last}`,
   },
   id: {
@@ -17,9 +25,19 @@ const copy = {
     apply: 'Terapkan filter', name: 'Nama', email: 'Email', role: 'Peran', admin: 'Admin', member: 'Anggota',
     active: 'Aktif', disabled: 'Nonaktif', loading: 'Memuat pengguna…', empty: 'Tidak ada pengguna yang ditemukan.',
     failed: 'Daftar pengguna tidak dapat dimuat.', retry: 'Coba lagi', pages: 'Halaman daftar pengguna',
+    activate: 'Aktifkan', deactivate: 'Nonaktifkan', cancel: 'Batal', confirm: 'Konfirmasi',
+    confirmActivate: (name: string) => `Aktifkan ${name}?`,
+    confirmDeactivate: (name: string) => `Nonaktifkan ${name}? Semua sesi aktif pengguna ini akan berakhir.`,
+    saving: 'Memperbarui status akun…', saved: 'Status akun diperbarui.', reload: 'Muat ulang pengguna',
+    protected: 'Akun administrator dilindungi. Muat ulang daftar untuk melihat detail akun terkini.',
+    unavailable: 'Perubahan status akun memerlukan penyimpanan sesi di database pada koneksi aplikasi.',
+    updateFailed: 'Perubahan status belum dapat dipastikan. Coba lagi atau muat ulang daftar.',
     previous: 'Sebelumnya', next: 'Berikutnya', page: (current: string, last: string) => `Halaman ${current} dari ${last}`,
   },
 };
+
+type User = UsersPage['data'][number];
+type Feedback = 'saved' | 'protected' | 'unavailable' | 'updateFailed';
 
 export const usersTitle = { en: copy.en.title, id: copy.id.title };
 
@@ -28,8 +46,42 @@ export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; 
   const [search, setSearch] = useSearchParams();
   const { key } = useLocation();
   const { q, status, page } = usersQuery(search);
+  const title = useRef<HTMLHeadingElement>(null);
+  const writing = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [feedback, setFeedback] = useState<Feedback>();
+
+  async function changeStatus(user: User) {
+    if (writing.current || user.is_admin) return;
+    writing.current = true;
+    setPending(true);
+    setFeedback(undefined);
+    try {
+      await updateUserStatus(user.id, !user.is_disabled);
+      title.current?.focus();
+      setRevision((value) => value + 1);
+      setFeedback('saved');
+    } catch (error) {
+      const status = error instanceof IdentityError ? error.status : undefined;
+      if (status === 401) expireSession();
+      else setFeedback(status === 409 ? 'protected' : status === 503 ? 'unavailable' : 'updateFailed');
+    } finally {
+      writing.current = false;
+      setPending(false);
+    }
+  }
+
+  function reload() {
+    if (writing.current) return;
+    title.current?.focus();
+    setFeedback(undefined);
+    setRevision((value) => value + 1);
+  }
 
   function navigate(next: Partial<ReturnType<typeof usersQuery>>) {
+    if (writing.current) return;
+    setFeedback(undefined);
     const params = new URLSearchParams(search);
     for (const [name, value] of Object.entries(next)) {
       if (value === undefined || (name === 'page' && value === 1)) params.delete(name);
@@ -50,40 +102,60 @@ export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; 
 
   return (
     <>
-      <h1 className="admin-title">{t.title}</h1>
+      <h1 className="admin-title" ref={title} tabIndex={-1}>{t.title}</h1>
       <section className="admin-panel mt-6">
         <form key={key} className="flex flex-wrap items-end gap-4" role="search" aria-label={t.title} onSubmit={apply}>
           <label className="admin-field min-w-0 flex-1 basis-56">
             <span>{t.search}</span>
-            <input className="admin-input" name="q" type="search" defaultValue={q ?? ''} maxLength={maxSearchLength} />
+            <input className="admin-input" name="q" type="search" disabled={pending} defaultValue={q ?? ''} maxLength={maxSearchLength} />
           </label>
           <label className="admin-field">
             <span>{t.status}</span>
-            <select className="admin-input bg-[var(--panel)]" name="status" defaultValue={status ?? ''}>
+            <select className="admin-input bg-[var(--panel)]" name="status" disabled={pending} defaultValue={status ?? ''}>
               <option value="">{t.all}</option>
               <option value="active">{t.active}</option>
               <option value="disabled">{t.disabled}</option>
             </select>
           </label>
-          <button className="admin-button" type="submit">{t.apply}</button>
+          <button className="admin-button" type="submit" disabled={pending}>{t.apply}</button>
         </form>
+        <p role="status">{pending ? t.saving : feedback === 'saved' ? t.saved : ''}</p>
+        {feedback && feedback !== 'saved' && (
+          <div className="mt-3">
+            <p className="admin-error" role="alert">{t[feedback]}</p>
+            <button className="admin-secondary mt-2" type="button" onClick={reload}>{t.reload}</button>
+          </div>
+        )}
         <DirectoryResults key={JSON.stringify([q, status, page])} locale={locale} q={q} status={status} page={page}
-          expireSession={expireSession} setPage={(page) => navigate({ page })} />
+          expireSession={expireSession} setPage={(page) => navigate({ page })} changeStatus={changeStatus}
+          pending={pending} feedback={feedback} revision={revision} />
       </section>
     </>
   );
 }
 
-function DirectoryResults({ locale, q, status, page, expireSession, setPage }: ReturnType<typeof usersQuery> & {
+function DirectoryResults({ locale, q, status, page, expireSession, setPage, changeStatus, pending, feedback, revision }: ReturnType<typeof usersQuery> & {
   locale: AuthLocale; expireSession: () => void; setPage: (page: number) => void;
+  changeStatus: (user: User) => Promise<void>; pending: boolean; feedback?: Feedback; revision: number;
 }) {
   const t = copy[locale];
   const [result, setResult] = useState<UsersPage | 'failed' | 'forbidden'>();
+  const [selected, setSelected] = useState<User>();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const blocked = pending || feedback === 'protected' || feedback === 'unavailable';
+
+  useLayoutEffect(() => {
+    if (selected) cancel.current?.focus();
+  }, [selected]);
+
   const [attempt, setAttempt] = useState(0);
   const expire = useEffectEvent(expireSession);
 
   // Cancel at commit so a superseded request cannot expire the current view.
   useLayoutEffect(() => {
+    setResult(undefined);
+    setSelected(undefined);
     const controller = new AbortController();
     listUsers({ q, status, page }, controller.signal).then((data) => {
       if (!controller.signal.aborted) setResult(data);
@@ -94,13 +166,12 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage }: R
       else setResult(code === 403 ? 'forbidden' : 'failed');
     });
     return () => controller.abort();
-  }, [q, status, page, attempt]);
+  }, [q, status, page, attempt, revision]);
 
   if (typeof result === 'string') return (
     <>
       <p className="admin-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t.failed}</p>
       {result === 'failed' && <button className="admin-secondary mt-3" type="button" onClick={() => {
-        setResult(undefined);
         setAttempt((value) => value + 1);
       }}>{t.retry}</button>}
     </>
@@ -112,31 +183,56 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage }: R
   return (
     <>
       <p role="status">{!result ? t.loading : result.data.length === 0 ? t.empty : t.page(number.format(current), number.format(last))}</p>
+      {selected && (
+        <InlineConfirmation prompt={selected.is_disabled ? t.confirmActivate(selected.name) : t.confirmDeactivate(selected.name)}>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button className="admin-secondary" type="button" ref={cancel} disabled={pending} onClick={() => {
+              setSelected(undefined);
+              trigger.current?.focus();
+            }}>{t.cancel}</button>
+            <button className="admin-button" type="button" disabled={blocked}
+              onClick={() => void changeStatus(selected)}>{feedback === 'updateFailed' ? t.retry : t.confirm}</button>
+          </div>
+        </InlineConfirmation>
+      )}
       {!!result?.data.length && (
-        <table className="mt-3 w-full table-fixed text-left" aria-label={t.title}>
-          <thead><tr>
-            <th scope="col" className="w-1/4 pb-2 pr-2">{t.name}</th>
-            <th scope="col" className="w-1/3 pb-2 pr-2">{t.email}</th>
-            <th scope="col" className="pb-2 pr-2">{t.role}</th>
-            <th scope="col" className="pb-2">{t.status}</th>
-          </tr></thead>
-          <tbody>
-            {result.data.map((user) => (
-              <tr key={user.id} className="border-t border-[var(--line)] align-top">
-                <th scope="row" className="py-3 pr-2 font-semibold">{user.name}</th>
-                <td className="py-3 pr-2">{user.email}</td>
-                <td className="py-3 pr-2">{user.is_admin ? t.admin : t.member}</td>
-                <td className="py-3">{user.is_disabled ? t.disabled : t.active}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[36rem] table-fixed text-left" aria-label={t.title}>
+            <thead><tr>
+              <th scope="col" className="w-1/4 pb-2 pr-2">{t.name}</th>
+              <th scope="col" className="w-[30%] pb-2 pr-2">{t.email}</th>
+              <th scope="col" className="pb-2 pr-2">{t.role}</th>
+              <th scope="col" className="w-1/5 pb-2">{t.status}</th>
+            </tr></thead>
+            <tbody>
+              {result.data.map((user) => (
+                <tr key={user.id} className="border-t border-[var(--line)] align-top">
+                  <th scope="row" className="py-3 pr-2 font-semibold">{user.name}</th>
+                  <td className="py-3 pr-2">{user.email}</td>
+                  <td className="py-3 pr-2">{user.is_admin ? t.admin : t.member}</td>
+                  <td className="py-3">
+                    <div>{user.is_disabled ? t.disabled : t.active}</div>
+                    {!user.is_admin && (
+                      <button className="admin-secondary mt-2" type="button" disabled={blocked}
+                        aria-expanded={selected?.id === user.id}
+                        aria-label={`${user.is_disabled ? t.activate : t.deactivate} · ${user.name}`}
+                        onClick={(event) => {
+                          trigger.current = event.currentTarget;
+                          setSelected(user);
+                        }}>{user.is_disabled ? t.activate : t.deactivate}</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {result && (last > 1 || current > 1) && (
         <nav className="mt-3 flex flex-wrap gap-2" aria-label={t.pages}>
-          <button className="admin-secondary" type="button" disabled={current <= 1}
+          <button className="admin-secondary" type="button" disabled={pending || current <= 1}
             onClick={() => setPage(Math.min(current - 1, last))}>{t.previous}</button>
-          <button className="admin-secondary" type="button" disabled={current >= last}
+          <button className="admin-secondary" type="button" disabled={pending || current >= last}
             onClick={() => setPage(current + 1)}>{t.next}</button>
         </nav>
       )}

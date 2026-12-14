@@ -1,6 +1,6 @@
 import { api } from '../../shared/api/client';
 import type { operations } from '../../shared/api/generated/v1';
-import { IdentityError } from '../auth/auth-api';
+import { csrfHeaders, IdentityError, readSession } from '../auth/auth-api';
 
 type ListUsers = operations['listAdminUsers'];
 type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
@@ -26,4 +26,20 @@ export async function listUsers(query: UsersQuery, signal: AbortSignal): Promise
   const { response, data } = await api.GET('/api/v1/admin/users', { params: { query }, signal });
   if (response.status !== 200 || !data) throw new IdentityError(response.status);
   return data;
+}
+
+export async function updateUserStatus(id: number, isDisabled: boolean) {
+  try {
+    const { response, data } = await api.PATCH('/api/v1/admin/users/{user}/status', {
+      params: { path: { user: id } },
+      body: { is_disabled: isDisabled },
+      headers: await csrfHeaders(),
+    });
+    if (response.status !== 200 || !data) throw new IdentityError(response.status);
+  } catch (error) {
+    if (error instanceof IdentityError && error.status === 419 && await readSession() === null) {
+      throw new IdentityError(401);
+    }
+    throw error;
+  }
 }
