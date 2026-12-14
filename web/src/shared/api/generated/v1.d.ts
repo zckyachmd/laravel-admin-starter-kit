@@ -115,6 +115,30 @@ export interface paths {
         patch: operations["updateAccountProfile"];
         trace?: never;
     };
+    "/api/v1/account/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the signed-in administrator's preferences
+         * @description Returns locale en and theme system when the account has no saved preferences. Reading defaults does not save them.
+         */
+        get: operations["readAccountPreferences"];
+        /**
+         * Replace the signed-in administrator's preferences
+         * @description Send both preferences and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. The session identifies the only account that can be updated.
+         */
+        put: operations["updateAccountPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/password": {
         parameters: {
             query?: never;
@@ -218,8 +242,27 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
-    responses: never;
+    schemas: {
+        AccountPreferences: {
+            /** @enum {string} */
+            locale: "en" | "id";
+            /** @enum {string} */
+            theme: "system" | "light" | "dark";
+        };
+    };
+    responses: {
+        /** @description Account preferences with Cache-Control private, no-store */
+        AccountPreferences: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["AccountPreferences"];
+                };
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -477,6 +520,83 @@ export interface operations {
                 content?: never;
             };
             /** @description Invalid name or unexpected field */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many updates */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readAccountPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AccountPreferences"];
+            /** @description No authenticated admin session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin access denied or request from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateAccountPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountPreferences"];
+            };
+        };
+        responses: {
+            200: components["responses"]["AccountPreferences"];
+            /** @description No authenticated admin session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin access denied or request from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid preference or unexpected field */
             422: {
                 headers: {
                     [name: string]: unknown;
