@@ -84,3 +84,24 @@ test.each([
   expect(markup).toContain(`class="admin-workspace" lang="${display}"`);
   expect(markup).toContain(`href="/admin/users${query}"`);
 });
+
+test('provides a closed mobile menu and a localized landmark and current location', () => {
+  vi.mocked(usePreferences).mockReturnValueOnce({
+    preferences: { locale: 'id', theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
+  });
+  const markup = renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/admin/users?lang=id']}>
+      <Workspace identity={{ id: 1, name: 'Test Admin', email: 'admin@example.test' }} locale="en" busy={false}
+        signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} page="users" />
+    </MemoryRouter>,
+  );
+
+  expect(markup).toContain('href="#admin-workspace-content">Lewati ke konten</a>');
+  expect(markup).toContain('id="admin-workspace-content" tabindex="-1"');
+  expect(markup).toContain('<details class="admin-mobile-menu"><summary');
+  expect(markup).toContain('class="admin-nav-groups" aria-label="Navigasi utama"');
+  expect(markup).toContain('aria-label="Lokasi halaman"><span>Administrasi</span>');
+  expect(markup).toContain('<span aria-current="page">Daftar Pengguna</span>');
+  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/admin\/users\?lang=id"/);
+  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/dashboard/);
+});

@@ -9,8 +9,8 @@ import { UsersDirectory, usersTitle } from '../users/users-directory';
 import type { Identity } from '../auth/auth-api';
 
 const copy = {
-  id: { workspace: 'Ruang kerja', dashboard: 'Dasbor', signOut: 'Keluar', signingOut: 'Sedang keluar…', welcome: 'Selamat datang', description: 'Kelola aplikasi dari ruang kerja admin.' },
-  en: { workspace: 'Workspace', dashboard: 'Dashboard', signOut: 'Sign out', signingOut: 'Signing out…', welcome: 'Welcome', description: 'Manage your application from the administration workspace.' },
+  id: { navigation: 'Navigasi utama', menu: 'Menu', administration: 'Administrasi', skip: 'Lewati ke konten', location: 'Lokasi halaman', workspace: 'Ruang kerja', dashboard: 'Dasbor', signOut: 'Keluar', signingOut: 'Sedang keluar…', welcome: 'Selamat datang', description: 'Kelola aplikasi dari ruang kerja admin.' },
+  en: { navigation: 'Primary navigation', menu: 'Menu', administration: 'Administration', skip: 'Skip to content', location: 'Page location', workspace: 'Workspace', dashboard: 'Dashboard', signOut: 'Sign out', signingOut: 'Signing out…', welcome: 'Welcome', description: 'Manage your application from the administration workspace.' },
 };
 
 type Action = 'profile' | 'password' | 'logout' | 'revoke' | 'preferences';
@@ -54,19 +54,43 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   }
 
   const languageQuery = override ? `?lang=${override}` : '';
-  const navItem = 'admin-nav-item [&:not([aria-current])]:border-transparent [&:not([aria-current])]:bg-transparent';
-  const links = (
-    <>
-      <NavLink end to={'/dashboard' + languageQuery} className={navItem}>
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        {t.dashboard}
-      </NavLink>
-      <NavLink end to={'/admin/users' + languageQuery} className={navItem}>
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg>
-        {usersTitle[locale]}
-      </NavLink>
-    </>
-  );
+  const mobileMenu = useRef<HTMLDetailsElement>(null);
+  const menuToggle = useRef<HTMLElement>(null);
+  const content = useRef<HTMLElement>(null);
+  const currentTitle = page === 'users' ? usersTitle[locale] : t.dashboard;
+
+  function closeMobileMenu() {
+    if (!mobileMenu.current?.open) return;
+    mobileMenu.current.open = false;
+    content.current?.focus();
+  }
+
+  const sections = [
+    {
+      label: t.workspace,
+      name: t.dashboard,
+      path: '/dashboard',
+      icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
+    },
+    {
+      label: t.administration,
+      name: usersTitle[locale],
+      path: '/admin/users',
+      icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
+    },
+  ];
+
+  function renderLinks(mobile = false) {
+    return sections.map(({ label, name, path, icon }) => (
+      <section key={path} aria-label={label}>
+        <p className="admin-nav-heading" aria-hidden="true">{label}</p>
+        <NavLink end to={path + languageQuery} className="admin-nav-item" onClick={mobile ? closeMobileMenu : undefined}>
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">{icon}</svg>
+          {name}
+        </NavLink>
+      </section>
+    ));
+  }
 
   return (
     <>
@@ -74,18 +98,37 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
         {locale === 'id' ? 'Memuat preferensi…' : 'Loading preferences…'}
       </p>}
       <div className="admin-workspace" lang={locale} hidden={loading}>
+        <a className="admin-workspace-skip" href="#admin-workspace-content">{t.skip}</a>
         <aside className="admin-sidebar">
           <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span><span>Laravel Admin</span></div>
-          <nav aria-label={t.workspace}>
-            <p className="admin-nav-heading">{t.workspace}</p>
-            {links}
-          </nav>
+          <nav className="admin-nav-groups" aria-label={t.navigation}>{renderLinks()}</nav>
           <div className="admin-sidebar-account"><span className="admin-avatar" aria-hidden="true">{identity.name.slice(0, 1).toUpperCase()}</span><div><strong>{identity.name}</strong><p>{identity.email}</p></div></div>
         </aside>
         <div className="admin-workspace-body">
-          <header className="admin-topbar"><span><span className="admin-breadcrumb">{t.workspace} / </span>{page === 'users' ? usersTitle[locale] : t.dashboard}</span><button className="admin-secondary" type="button" disabled={controlsDisabled} onClick={() => void runAction('logout', signOut)}>{busy ? t.signingOut : t.signOut}</button></header>
-          <nav className="flex flex-wrap gap-1 px-4 pt-3 min-[721px]:hidden" aria-label={t.workspace}>{links}</nav>
-          <main className="admin-content">
+          <header className="admin-topbar">
+            <nav className="admin-breadcrumb" aria-label={t.location}>
+              <span>{page === 'users' ? t.administration : t.workspace}</span>
+              <span aria-hidden="true"> / </span>
+              <span aria-current="page">{currentTitle}</span>
+            </nav>
+            <button className="admin-secondary" type="button" disabled={controlsDisabled} onClick={() => void runAction('logout', signOut)}>
+              {busy ? t.signingOut : t.signOut}
+            </button>
+          </header>
+          <details className="admin-mobile-menu" ref={mobileMenu} onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !event.currentTarget.open) return;
+            event.preventDefault();
+            event.currentTarget.open = false;
+            menuToggle.current?.focus();
+          }}>
+            <summary className="admin-secondary admin-mobile-menu-toggle" ref={menuToggle}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              {t.menu}
+              <svg className="admin-mobile-menu-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <nav className="admin-nav-groups" aria-label={t.navigation}>{renderLinks(true)}</nav>
+          </details>
+          <main className="admin-content" id="admin-workspace-content" ref={content} tabIndex={-1}>
             {page === 'users' ? (
               <>
                 <UsersDirectory locale={locale} expireSession={expireSession} />
