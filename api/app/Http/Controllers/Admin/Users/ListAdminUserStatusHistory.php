@@ -24,14 +24,19 @@ class ListAdminUserStatusHistory
                 page: (int) $request->validated('page', 1),
             );
 
-        return response()->json([
-            'data' => $history->getCollection()->map(static fn (object $record): array => [
+        $records = [];
+        foreach ($history->items() as $record) {
+            $records[] = [
                 'id' => (int) $record->id,
                 'actor_name' => $record->actor_name,
                 'old_is_disabled' => (bool) $record->old_is_disabled,
                 'new_is_disabled' => (bool) $record->new_is_disabled,
                 'occurred_at' => Carbon::parse($record->created_at, 'UTC')->format('Y-m-d\TH:i:s\Z'),
-            ]),
+            ];
+        }
+
+        return response()->json([
+            'data' => $records,
             'meta' => [
                 'current_page' => $history->currentPage(),
                 'last_page' => $history->lastPage(),
