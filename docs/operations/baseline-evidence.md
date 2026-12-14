@@ -63,3 +63,8 @@ Two focused installer checks (26 assertions) passed on separate fresh MySQL 8.4.
 - Full localhost check passed: 96 PHP tests (1,223 assertions), 103 web tests, OpenAPI drift and TypeScript, production build, and disposable HTTP smoke. Pint and Larastan passed separately.
 - MySQL 8.4.13 socket-only verification passed 81 tests (1,097 assertions).
 - Mac browser fixture verified language changes clear a valid temporary URL override and dark stays active on navigation and return after sign-out. Light, Dark and System use the expected document colors; signing out clears the private theme override. The older app only served as visual reference; no full shadcn/UI conversion is included in this checkpoint.
+
+## Per-user status history · 2026-12-14
+
+- Full local check: 101 PHP tests (1,307 assertions), 111 web tests, typecheck, OpenAPI generation check, build, and HTTP smoke. Pint and Larastan passed; MySQL 8.4.13: 86 tests (1,181 assertions).
+- Mac browser fixture verified the empty state, new audit entry after a real status change, focus restoration after closing, and separation when switching to another user. The history is read-only and administrator-only; it does not expose actor email, session details, or another user's events.
