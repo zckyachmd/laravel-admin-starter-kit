@@ -45,3 +45,9 @@ The initial run above used Node 26.13.1. The project now pins 26.15.0, which inc
 ## Fresh installer on MySQL 8.4 · 2026-12-14
 
 Two focused installer checks (26 assertions) passed on separate fresh MySQL 8.4.13 databases with networking disabled: normal install and rerun remained at one administrator with no demo data; explicit local demo produced a disabled non-admin and did not overwrite it on rerun. This did not test two concurrent installs.
+
+## Read-only user directory · 2026-12-14
+
+- SQLite: 70 PHP tests (1,018 assertions) and 76 web tests passed, plus OpenAPI drift, typecheck, build, Pint, Larastan, and the full ephemeral HTTP smoke.
+- MySQL 8.4.13: 12 directory tests (63 assertions) passed on a temporary socket-only instance.
+- Mac browser check with fictional data: direct access after login, search for one user, reload the bookmarked filter URL, and inspect a 390 px viewport. At this checkpoint the directory cannot create, change, disable, or export accounts.
