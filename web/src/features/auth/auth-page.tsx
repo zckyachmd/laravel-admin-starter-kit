@@ -21,8 +21,8 @@ type Workspace = {
   notice?: string;
 };
 
-export function AuthPage({ locale = 'en', renderWorkspace, signedOutView }: {
-  locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: ReactNode;
+export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, sessionExpired = false }: {
+  locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (expired: boolean) => ReactNode; sessionExpired?: boolean;
 }) {
   const copy = authCopy[locale];
   const emailId = useId();
@@ -36,14 +36,14 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView }: {
     const controller = new AbortController();
     readSession(controller.signal).then((identity) => {
       if (controller.signal.aborted) return;
-      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out' });
+      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: sessionExpired ? 'expired' : undefined });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
         setSession({ status: 'unavailable', notice: authError(error, 'checkFailed') });
       }
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, sessionExpired]);
 
   async function submitSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -81,7 +81,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView }: {
     }
   }
 
-  if (signedOutView && session.status === 'signed-out' && !session.notice) return signedOutView;
+  if (signedOutView && session.status === 'signed-out') return signedOutView(session.notice === 'expired');
 
   if (renderWorkspace && session.status === 'signed-in') {
     return renderWorkspace({

@@ -1,16 +1,19 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, Navigate, RouterProvider, useSearchParams } from 'react-router';
+import { createBrowserRouter, Navigate, RouterProvider, useLocation, useSearchParams } from 'react-router';
 import { AuthPage } from '../features/auth/auth-page';
 import { Workspace } from '../features/workspace/workspace';
 import '../shared/styles/app.css';
 
 function SessionEntry({ showWorkspace }: { showWorkspace: boolean }) {
   const [search] = useSearchParams();
+  const location = useLocation();
   const locale = search.get('lang') === 'id' ? 'id' : 'en';
   const query = locale === 'id' ? '?lang=id' : '';
 
-  return <AuthPage locale={locale} signedOutView={showWorkspace ? <Navigate to={'/' + query} replace /> : undefined} renderWorkspace={(state) => showWorkspace
+  return <AuthPage locale={locale} sessionExpired={!showWorkspace && location.state?.expired === true}
+    signedOutView={showWorkspace ? (expired) => <Navigate to={'/' + query} state={expired ? { expired: true } : null} replace /> : undefined}
+    renderWorkspace={(state) => showWorkspace
     ? <Workspace {...state} locale={locale} />
     : <Navigate to={'/dashboard' + query} replace />} />;
 }
