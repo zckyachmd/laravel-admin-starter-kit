@@ -10,7 +10,7 @@ final class AdminDiagnosticsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const API = '/api/v1/admin/diagnostics';
+    private const API = '/api/v1/diagnostics';
 
     public function test_enabled_admin_can_read_only_the_allowlisted_status(): void
     {

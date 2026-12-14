@@ -12,7 +12,7 @@ final class AdminUserImportPreviewTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PATH = '/api/v1/admin/users/import/preview';
+    private const PATH = '/api/v1/users/import/preview';
 
     public function test_enabled_admin_previews_rows_without_creating_or_changing_accounts(): void
     {
@@ -51,7 +51,7 @@ final class AdminUserImportPreviewTest extends TestCase
     public function test_requires_csrf_for_a_real_browser_session(): void
     {
         $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
-        $csrf = $this->getJson('/api/v1/admin/users')->assertOk()->getCookie('XSRF-TOKEN', false)->getValue();
+        $csrf = $this->getJson('/api/v1/users')->assertOk()->getCookie('XSRF-TOKEN', false)->getValue();
         $this->app->instance('env', 'local');
         $csv = "name,email\nAyu,ayu@example.test\n";
 

@@ -14,9 +14,9 @@ final class AdminUserImportApplyTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const APPLY = '/api/v1/admin/users/import/apply';
+    private const APPLY = '/api/v1/users/import/apply';
 
-    private const HISTORY = '/api/v1/admin/users/import/history';
+    private const HISTORY = '/api/v1/users/import/history';
 
     private const CSV = "name,email\nNew Member,new@example.test\n";
 
@@ -89,7 +89,7 @@ final class AdminUserImportApplyTest extends TestCase
         $this->upload(headers: ['Origin' => 'https://other.example.test'])->assertForbidden();
         $this->upload(headers: ['Sec-Fetch-Site' => 'same-site'])->assertForbidden();
 
-        $csrf = $this->getJson('/api/v1/admin/users')->assertOk()->getCookie('XSRF-TOKEN', false)->getValue();
+        $csrf = $this->getJson('/api/v1/users')->assertOk()->getCookie('XSRF-TOKEN', false)->getValue();
         $this->app->instance('env', 'local');
         $this->upload(headers: ['Sec-Fetch-Site' => 'same-origin'])->assertStatus(419);
         $headers = ['Sec-Fetch-Site' => 'same-origin', 'X-XSRF-TOKEN' => $csrf];

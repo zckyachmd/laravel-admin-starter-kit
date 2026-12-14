@@ -31,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
         $exceptions->respond(function (Response $response): Response {
-            if (request()->is('api/v1/auth/*', 'api/v1/account/*', 'api/v1/admin/*')) {
+            if (request()->routeIs('api.v1.auth.*', 'api.v1.account.*', 'api.v1.admin.*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
             }
 

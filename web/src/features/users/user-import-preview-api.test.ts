@@ -26,7 +26,7 @@ test('sends a browser-managed multipart body with CSRF and returns only the prev
   await expect(previewUserImport(file, signal)).resolves.toEqual([row]);
   expect(get).toHaveBeenCalledWith('/api/v1/auth/csrf', { signal });
   const [url, options] = request.mock.calls[0] ?? [];
-  expect(url).toBe('/api/v1/admin/users/import/preview');
+  expect(url).toBe('/api/v1/users/import/preview');
   expect(options).toMatchObject({
     signal, method: 'POST', credentials: 'same-origin',
     headers: { Accept: 'application/json', 'X-XSRF-TOKEN': 'synthetic=' },
@@ -59,7 +59,7 @@ test('applies the selected file with the create-only confirmation and explicit C
 
   await expect(applyUserImport(file, signal)).resolves.toEqual(outcome);
   const [url, options] = request.mock.calls[0] ?? [];
-  expect(url).toBe('/api/v1/admin/users/import/apply');
+  expect(url).toBe('/api/v1/users/import/apply');
   expect(options).toMatchObject({
     signal, method: 'POST', credentials: 'same-origin',
     headers: { Accept: 'application/json', 'X-XSRF-TOKEN': 'synthetic=' },

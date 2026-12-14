@@ -29,46 +29,41 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::middleware(['web', BrowserApiResponse::class])->group(function (): void {
         require __DIR__.'/api/auth.php';
 
-        Route::get('/admin/access-catalog', ReadAccessCatalog::class)
-            ->middleware(['auth:web', 'can:access-admin'])
-            ->name('admin.access-catalog');
+        Route::name('admin.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
+            Route::get('/access-catalog', ReadAccessCatalog::class)
+                ->name('access-catalog');
 
-        Route::get('/admin/diagnostics', ReadDiagnostics::class)
-            ->middleware(['auth:web', 'can:access-admin'])
-            ->name('admin.diagnostics.show');
+            Route::get('/diagnostics', ReadDiagnostics::class)
+                ->name('diagnostics.show');
 
-        Route::get('/admin/activity', ListAdminActivity::class)
-            ->middleware(['auth:web', 'can:access-admin'])
-            ->name('admin.activity.index');
+            Route::get('/activity', ListAdminActivity::class)
+                ->name('activity.index');
 
-        Route::get('/admin/users', ListAdminUsers::class)
-            ->middleware(['auth:web', 'can:access-admin'])
-            ->name('admin.users.index');
+            Route::get('/users', ListAdminUsers::class)
+                ->name('users.index');
 
-        Route::get('/admin/users/export', ExportAdminUsers::class)
-            ->middleware(['auth:web', 'can:access-admin'])
-            ->name('admin.users.export');
+            Route::get('/users/export', ExportAdminUsers::class)
+                ->name('users.export');
 
-        Route::post('/admin/users/import/preview', PreviewAdminUserImport::class)
-            ->middleware(['auth:web', 'can:access-admin', RequireBrowserCsrfToken::class])
-            ->name('admin.users.import.preview');
+            Route::post('/users/import/preview', PreviewAdminUserImport::class)
+                ->middleware([RequireBrowserCsrfToken::class])
+                ->name('users.import.preview');
 
-        Route::post('/admin/users/import/apply', ApplyAdminUserImport::class)
-            ->middleware(['auth:web', 'can:access-admin', RequireBrowserCsrfToken::class, 'throttle:5,1,admin-user-import:'])
-            ->name('admin.users.import.apply');
+            Route::post('/users/import/apply', ApplyAdminUserImport::class)
+                ->middleware([RequireBrowserCsrfToken::class, 'throttle:5,1,admin-user-import:'])
+                ->name('users.import.apply');
 
-        Route::get('/admin/users/import/history', ListAdminUserImportHistory::class)
-            ->middleware(['auth:web', 'can:access-admin'])
-            ->name('admin.users.import.history');
+            Route::get('/users/import/history', ListAdminUserImportHistory::class)
+                ->name('users.import.history');
 
-        Route::get('/admin/users/status-history', ListAdminUserStatusHistory::class)
-            ->middleware(['auth:web', 'can:access-admin'])
-            ->name('admin.users.status-history.index');
+            Route::get('/users/status-history', ListAdminUserStatusHistory::class)
+                ->name('users.status-history.index');
 
-        Route::patch('/admin/users/{user}/status', UpdateAdminUserStatus::class)
-            ->where('user', '[1-9][0-9]*')
-            ->middleware(['auth:web', 'can:access-admin', RequireBrowserCsrfToken::class, 'throttle:5,1,admin-user-status:'])
-            ->name('admin.users.status.update');
+            Route::patch('/users/{user}/status', UpdateAdminUserStatus::class)
+                ->where('user', '[1-9][0-9]*')
+                ->middleware([RequireBrowserCsrfToken::class, 'throttle:5,1,admin-user-status:'])
+                ->name('users.status.update');
+        });
 
         Route::prefix('account')->name('account.')
             ->middleware(['auth:web', 'can:access-admin'])

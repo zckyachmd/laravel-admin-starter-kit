@@ -37,6 +37,11 @@ class BaselineTest extends TestCase
 
         $this->get('/api/api/v1/health')->assertNotFound();
         $this->get('/api/v1/identity/session')->assertNotFound();
+        $this->getJson('/api/v1/admin/users')->assertNotFound();
+
+        $users = $routes->getByName('api.v1.admin.users.index');
+        $this->assertSame('api/v1/users', $users->uri());
+        $this->assertContains('can:access-admin', $users->gatherMiddleware());
     }
 
     public function test_no_auth_mutations_or_workspace_fallback_are_available(): void

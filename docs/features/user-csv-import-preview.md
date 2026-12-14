@@ -37,7 +37,7 @@ Riwayat hanya menyimpan ID admin, waktu, dan jumlah per hasil.
 
 ## Browser API
 
-`POST /api/v1/admin/users/import/preview` requires the existing enabled-admin
+`POST /api/v1/users/import/preview` requires the existing enabled-admin
 gate, same-origin browser middleware and the CSRF token header. It accepts one
 multipart `file` field, returns private/no-store JSON, and reports file-level
 errors under `errors.file`. The application doesn't move or retain the PHP
@@ -60,13 +60,13 @@ Nothing is persisted, sent or logged by the parser.
 
 The directory export contains Name, Role and Status and uses a different schema.
 
-`POST /api/v1/admin/users/import/apply` uses the same origin, enabled-admin and
+`POST /api/v1/users/import/apply` uses the same origin, enabled-admin and
 explicit CSRF checks as preview and limits apply to five requests per minute.
 Send multipart `file` and `confirmation=create-only`. File and confirmation
 errors use HTTP 422. The create and audit writes share one transaction. An
 unexpected write failure rolls back the batch.
 
-`GET /api/v1/admin/users/import/history` returns the latest 25 batches to enabled
+`GET /api/v1/users/import/history` returns the latest 25 batches to enabled
 administrators. The audit table stores the batch ID, actor ID, UTC time and
 three aggregate counts. Apply outcomes contain line numbers and reason codes.
 The application does not retain uploaded files or audit row contents, email

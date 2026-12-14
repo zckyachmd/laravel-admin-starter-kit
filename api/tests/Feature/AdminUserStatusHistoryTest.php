@@ -11,7 +11,7 @@ class AdminUserStatusHistoryTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PATH = '/api/v1/admin/users/status-history';
+    private const PATH = '/api/v1/users/status-history';
 
     public function test_only_enabled_first_party_admins_can_read_history(): void
     {

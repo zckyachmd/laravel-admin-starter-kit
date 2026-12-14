@@ -26,13 +26,13 @@ export function usersQuery(search: URLSearchParams) {
 }
 
 export async function listUsers(query: UsersQuery, signal: AbortSignal): Promise<UsersPage> {
-  const { response, data } = await api.GET('/api/v1/admin/users', { params: { query }, signal });
+  const { response, data } = await api.GET('/api/v1/users', { params: { query }, signal });
   if (response.status !== 200 || !data) throw new IdentityError(response.status);
   return data;
 }
 
 export async function listStatusHistory(userId: number, page: number, signal: AbortSignal): Promise<StatusHistoryPage> {
-  const { response, data } = await api.GET('/api/v1/admin/users/status-history', {
+  const { response, data } = await api.GET('/api/v1/users/status-history', {
     params: { query: { user_id: userId, page } },
     signal,
   });
@@ -42,7 +42,7 @@ export async function listStatusHistory(userId: number, page: number, signal: Ab
 
 export async function updateUserStatus(id: number, isDisabled: boolean) {
   try {
-    const { response, data } = await api.PATCH('/api/v1/admin/users/{user}/status', {
+    const { response, data } = await api.PATCH('/api/v1/users/{user}/status', {
       params: { path: { user: id } },
       body: { is_disabled: isDisabled },
       headers: await csrfHeaders(),
@@ -60,7 +60,7 @@ export function usersExportUrl({ q, status }: Pick<UsersQuery, 'q' | 'status'>):
   const query = new URLSearchParams();
   if (q) query.set('q', q);
   if (status) query.set('status', status);
-  return query.size ? `/api/v1/admin/users/export?${query}` : '/api/v1/admin/users/export';
+  return query.size ? `/api/v1/users/export?${query}` : '/api/v1/users/export';
 }
 
 export async function downloadUsersExport(query: Pick<UsersQuery, 'q' | 'status'>, signal: AbortSignal) {

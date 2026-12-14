@@ -1,9 +1,9 @@
 import type { operations, paths } from '../../shared/api/generated/v1';
 import { csrfHeaders, IdentityError, readSession } from '../auth/auth-api';
 
-const previewEndpoint = '/api/v1/admin/users/import/preview' satisfies keyof paths;
+const previewEndpoint = '/api/v1/users/import/preview' satisfies keyof paths;
 type Preview = operations['previewAdminUserImport']['responses'][200]['content']['application/json'];
-const applyEndpoint = '/api/v1/admin/users/import/apply' satisfies keyof paths;
+const applyEndpoint = '/api/v1/users/import/apply' satisfies keyof paths;
 export type ImportOutcome = operations['applyAdminUserImport']['responses'][200]['content']['application/json'];
 type FileError = operations['applyAdminUserImport']['responses'][422]['content']['application/json'];
 export type PreviewRow = Preview['data'][number];

@@ -154,7 +154,7 @@ class AdminUserStatusTest extends TestCase
         $this->signIn();
         $target = User::factory()->create();
         $this->withCredentials()->withCookie(config('session.cookie'), str_repeat('a', 40));
-        $csrf = $this->getJson('/api/v1/admin/users')->assertOk()->getCookie('XSRF-TOKEN', false)->getValue();
+        $csrf = $this->getJson('/api/v1/users')->assertOk()->getCookie('XSRF-TOKEN', false)->getValue();
         $this->app->instance('env', 'local');
 
         $headers = ['Sec-Fetch-Site' => 'same-origin'];
@@ -246,7 +246,7 @@ class AdminUserStatusTest extends TestCase
 
     private function path(int $id): string
     {
-        return "/api/v1/admin/users/{$id}/status";
+        return "/api/v1/users/{$id}/status";
     }
 
     private function sessionRow(User $owner, string $id): void

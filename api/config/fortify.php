@@ -3,6 +3,37 @@
 return [
     /*
     |--------------------------------------------------------------------------
+    | Authentication Guard and Password Broker
+    |--------------------------------------------------------------------------
+    |
+    | The guard is the session guard used by this application's web and API
+    | routes. The broker refers to the users entry in config/auth.php; setting
+    | the broker does not enable or expose password recovery.
+    |
+    */
+
+    'guard' => 'web',
+
+    'passwords' => 'users',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Login Identifier
+    |--------------------------------------------------------------------------
+    |
+    | The identity is the email field. Lowercasing keeps authentication in
+    | step with how user email addresses are stored.
+    |
+    */
+
+    'username' => 'email',
+
+    'email' => 'email',
+
+    'lowercase_usernames' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Fortify Views
     |--------------------------------------------------------------------------
     |
@@ -25,16 +56,4 @@ return [
     */
 
     'features' => [],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Login Identifier
-    |--------------------------------------------------------------------------
-    |
-    | Fortify uses email as the login identifier. Normalize its case before
-    | authentication; the browser submits the same email field for login.
-    |
-    */
-
-    'lowercase_usernames' => true,
 ];

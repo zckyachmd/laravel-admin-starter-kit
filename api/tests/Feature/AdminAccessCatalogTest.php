@@ -10,7 +10,7 @@ final class AdminAccessCatalogTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const CATALOG = '/api/v1/admin/access-catalog';
+    private const CATALOG = '/api/v1/access-catalog';
 
     public function test_an_enabled_admin_can_read_only_the_existing_role_overview(): void
     {

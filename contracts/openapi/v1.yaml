@@ -319,7 +319,7 @@ paths:
           description: Too many revocations
         '503':
           description: Session management requires the database session driver
-  /api/v1/admin/access-catalog:
+  /api/v1/access-catalog:
     get:
       operationId: readAdminAccessCatalog
       summary: Compare enabled administrator and member access
@@ -354,7 +354,7 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
-  /api/v1/admin/diagnostics:
+  /api/v1/diagnostics:
     get:
       operationId: readAdminDiagnostics
       summary: Check whether the enabled administrator can reach the application
@@ -389,7 +389,7 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
-  /api/v1/admin/activity:
+  /api/v1/activity:
     get:
       operationId: listAdminActivity
       summary: List the latest redacted administrative events
@@ -426,7 +426,7 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
-  /api/v1/admin/users:
+  /api/v1/users:
     get:
       operationId: listAdminUsers
       summary: List application accounts for an enabled administrator
@@ -508,7 +508,7 @@ paths:
           description: Admin access denied or request from another origin
         '422':
           description: Invalid filter or page parameters
-  /api/v1/admin/users/export:
+  /api/v1/users/export:
     get:
       operationId: exportAdminUsers
       summary: Download the filtered directory as CSV for an enabled administrator
@@ -563,7 +563,7 @@ paths:
                       type: array
                       items:
                         type: string
-  /api/v1/admin/users/import/preview:
+  /api/v1/users/import/preview:
     post:
       operationId: previewAdminUserImport
       summary: Preview a user CSV without changing any account
@@ -647,7 +647,7 @@ paths:
                         type: array
                         items:
                           type: string
-  /api/v1/admin/users/import/apply:
+  /api/v1/users/import/apply:
     post:
       operationId: applyAdminUserImport
       summary: Create inactive Members from a confirmed user CSV
@@ -738,7 +738,7 @@ paths:
           description: Import rate exceeded (five attempts per minute)
         '503':
           description: Import service unavailable
-  /api/v1/admin/users/import/history:
+  /api/v1/users/import/history:
     get:
       operationId: listAdminUserImportHistory
       summary: List the 25 most recent user import batches
@@ -771,7 +771,7 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied
-  /api/v1/admin/users/status-history:
+  /api/v1/users/status-history:
     get:
       operationId: listAdminUserStatusHistory
       summary: List status changes for one existing account
@@ -841,7 +841,7 @@ paths:
           description: Selected account not found
         '422':
           description: Invalid user_id or page parameter
-  /api/v1/admin/users/{user}/status:
+  /api/v1/users/{user}/status:
     patch:
       operationId: updateAdminUserStatus
       summary: Activate or deactivate an existing non-administrator account

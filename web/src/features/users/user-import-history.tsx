@@ -32,7 +32,7 @@ function UserImportHistoryList({ locale, expireSession }: { locale: AuthLocale; 
 
   useEffect(() => {
     const controller = new AbortController();
-    api.GET('/api/v1/admin/users/import/history', { signal: controller.signal }).then(({ data, response }) => {
+    api.GET('/api/v1/users/import/history', { signal: controller.signal }).then(({ data, response }) => {
       if (controller.signal.aborted) return;
       if (response.status === 401) expire();
       else setResult(data?.data ?? 'failed');

@@ -1,10 +1,11 @@
 import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams } from 'react-router';
 import { AuthPage } from '../features/auth/auth-page';
+import { workspacePaths } from '../features/workspace/paths';
 import { Workspace } from '../features/workspace/workspace';
 
 function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
-  const isUsers = useMatch('/admin/users');
-  const isDiagnostics = useMatch('/admin/diagnostics');
+  const isUsers = useMatch(workspacePaths.users);
+  const isDiagnostics = useMatch(workspacePaths.diagnostics);
   const page = isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
   const [search] = useSearchParams();
   const location = useLocation();
@@ -19,7 +20,7 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
     signedOutView={showWorkspace ? (notice) => <Navigate to={'/' + query} state={notice ? { notice } : null} replace /> : undefined}
     renderWorkspace={(state) => showWorkspace
     ? <Workspace {...state} locale={locale} page={page} />
-    : <Navigate to={'/dashboard' + query} replace />} />;
+    : <Navigate to={workspacePaths.dashboard + query} replace />} />;
 }
 
 export const router = createBrowserRouter([
@@ -27,9 +28,9 @@ export const router = createBrowserRouter([
   {
     element: <SessionEntry key="workspace" showWorkspace />,
     children: [
-      { path: '/dashboard', element: null },
-      { path: '/admin/users', element: null },
-      { path: '/admin/diagnostics', element: null },
+      { path: workspacePaths.dashboard, element: null },
+      { path: workspacePaths.users, element: null },
+      { path: workspacePaths.diagnostics, element: null },
     ],
   },
 ]);

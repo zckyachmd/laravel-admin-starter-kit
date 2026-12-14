@@ -11,7 +11,7 @@ final class AdminActivityTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ACTIVITY = '/api/v1/admin/activity';
+    private const ACTIVITY = '/api/v1/activity';
 
     public function test_activity_exposes_redacted_profile_and_existing_status_events(): void
     {
@@ -44,7 +44,7 @@ final class AdminActivityTest extends TestCase
                 'has_more' => false,
             ]);
 
-        $this->getJson('/api/v1/admin/users/status-history?user_id='.$member->id)
+        $this->getJson('/api/v1/users/status-history?user_id='.$member->id)
             ->assertOk()->assertJsonPath('data.0.new_is_disabled', true);
     }
 

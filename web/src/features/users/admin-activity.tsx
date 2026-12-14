@@ -46,7 +46,7 @@ function AdminActivityContent({ locale, expireSession }: { locale: AuthLocale; e
 
   useEffect(() => {
     const controller = new AbortController();
-    api.GET('/api/v1/admin/activity', { signal: controller.signal }).then(({ response, data }) => {
+    api.GET('/api/v1/activity', { signal: controller.signal }).then(({ response, data }) => {
       if (controller.signal.aborted) return;
       if (response.status === 401) expire();
       else setResult(data ?? 'failed');

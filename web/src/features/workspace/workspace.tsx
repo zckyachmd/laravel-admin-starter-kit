@@ -7,6 +7,7 @@ import { usePreferences } from '../account/use-preferences';
 import { SessionsPanel } from '../account/sessions-panel';
 import { UsersDirectory, usersTitle } from '../users/users-directory';
 import { Diagnostics, diagnosticsTitle } from '../diagnostics/diagnostics';
+import { workspacePaths } from './paths';
 import type { Identity } from '../auth/auth-api';
 
 const copy = {
@@ -69,16 +70,16 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   const sections = [
     { label: t.workspace, items: [{
       name: t.dashboard,
-      path: '/dashboard',
+      path: workspacePaths.dashboard,
       icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     }] },
     { label: t.administration, items: [{
       name: usersTitle[locale],
-      path: '/admin/users',
+      path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
     }, {
       name: diagnosticsTitle[locale],
-      path: '/admin/diagnostics',
+      path: workspacePaths.diagnostics,
       icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
     }] },
   ];

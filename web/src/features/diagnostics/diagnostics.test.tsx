@@ -28,6 +28,6 @@ test('reads the typed diagnostic flags and retains authorization failures', asyn
   get.mockResolvedValueOnce({ response: new Response(null, { status: 401 }), error: undefined });
 
   await expect(readDiagnostics(signal)).resolves.toEqual({ application: 'ok', database: 'not_checked' });
-  expect(get).toHaveBeenCalledWith('/api/v1/admin/diagnostics', { signal });
+  expect(get).toHaveBeenCalledWith('/api/v1/diagnostics', { signal });
   await expect(readDiagnostics(signal)).rejects.toMatchObject({ status: 401 });
 });

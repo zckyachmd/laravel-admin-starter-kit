@@ -11,7 +11,7 @@ class AdminUserDirectoryTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PATH = '/api/v1/admin/users';
+    private const PATH = '/api/v1/users';
 
     public function test_access_requires_an_enabled_admin_and_first_party_request(): void
     {

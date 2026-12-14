@@ -11,7 +11,7 @@ class AdminUserExportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PATH = '/api/v1/admin/users/export';
+    private const PATH = '/api/v1/users/export';
 
     public function test_only_enabled_admins_can_download_from_the_same_origin(): void
     {

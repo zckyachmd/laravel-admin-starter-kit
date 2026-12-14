@@ -25,6 +25,7 @@ server_pid=
 trap 'if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || :; wait "$server_pid" 2>/dev/null || :; fi; rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 
+export PORTAL_PREFIX=admin
 export APP_ENV=testing APP_DEBUG=false APP_CONFIG_CACHE="$scratch/config.php"
 export APP_ROUTES_CACHE="$scratch/routes.php"
 export CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
@@ -76,7 +77,8 @@ fi
 unset PHP_CLI_SERVER_WORKERS
 # Use persistent sessions and Laravel's normal HTTP CSRF validation.
 # Keep quotes in LOG_CHANNEL so Laravel resolves the named channel.
-APP_ENV=local SESSION_DRIVER=database SESSION_CONNECTION=sqlite LOG_CHANNEL='"null"' \
+portal_prefix=${SMOKE_PORTAL_PREFIX:-admin}
+APP_ENV=local PORTAL_PREFIX="$portal_prefix" SESSION_DRIVER=database SESSION_CONNECTION=sqlite LOG_CHANNEL='"null"' \
     php -d display_errors=0 -d log_errors=0 -S 127.0.0.1:0 -t api/public >"$scratch/server.log" 2>&1 &
 server_pid=$!
 for attempt in 1 2 3 4 5; do
@@ -94,7 +96,8 @@ get() {
 }
 base="http://127.0.0.1:$port"
 get --fail "$base/" -o "$scratch/shell.html"
-cmp "$scratch/shell.html" web/dist/index.html
+sed "s/name=\"portal-prefix\" content=\"admin\"/name=\"portal-prefix\" content=\"$portal_prefix\"/" web/dist/index.html >"$scratch/expected-shell.html"
+cmp "$scratch/shell.html" "$scratch/expected-shell.html"
 asset=$(sed -n 's/.*src="\(\/admin-assets\/assets\/[^"]*\.js\)".*/\1/p' "$scratch/shell.html")
 test -n "$asset"
 get --fail "$base$asset" -o "$scratch/asset.js"
@@ -179,9 +182,10 @@ account_request 401 account/profile -X PATCH -H "$csrf" -H 'Content-Type: applic
     --data "{\"name\":\"$smoke_name\"}"
 printf 'Profile HTTP smoke passed for sign-in, profile update, session, logout and guest denial.\n'
 
-account_request 401 admin/users
+account_request 404 admin/users
+account_request 401 users
 if ! status=$(get -H 'Accept: text/html' -D "$scratch/directory.headers" \
-    -o "$scratch/directory.html" -w '%{http_code}' "$base/admin/users" 2>/dev/null) ||
+    -o "$scratch/directory.html" -w '%{http_code}' "$base/$portal_prefix/users" 2>/dev/null) ||
     [ "$status" != 302 ] ||
     [ "$(awk 'tolower($1) == "location:" { sub(/\r$/, ""); sub(/\/$/, "", $2); print $2 }' "$scratch/directory.headers")" != "$base" ] ||
     grep -Fq -e "$asset" -e "$smoke_email" -e "$smoke_name" -e "$disabled_email" -e "$disabled_name" \
@@ -285,16 +289,21 @@ account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/
 preferences_request 200
 
 if ! status=$(get -b "$jar" -H 'Accept: text/html' -o "$scratch/directory.html" \
-    -w '%{http_code}' "$base/admin/users" 2>/dev/null) ||
+    -w '%{http_code}' "$base/$portal_prefix/users" 2>/dev/null) ||
     [ "$status" != 200 ] || ! cmp -s "$scratch/directory.html" "$scratch/shell.html"; then
     printf 'Directory smoke did not receive the built HTML entry for an admin.\n' >&2
     exit 1
 fi
 
+if [ "$portal_prefix" != admin ]; then
+    old_status=$(get -b "$jar" -o /dev/null -w '%{http_code}' "$base/admin/users")
+    test "$old_status" = 404
+fi
+
 directory_request() {
     query=$1
     shift
-    account_request 200 "admin/users$query" -D "$scratch/directory.headers"
+    account_request 200 "users$query" -D "$scratch/directory.headers"
     if ! php -r '
         [, $body, $headers, $adminEmail, $adminName, $disabledEmail, $disabledName,
             $page, $perPage, $total] = $argv;
@@ -350,10 +359,10 @@ directory_request '?status=active' 1 25 1 admin
 directory_request '?page=2&per_page=1' 2 1 2 admin
 printf 'Directory HTTP smoke passed for guest denial, admin entry, safe fields, search, status, pagination and private no-store caching.\n'
 
-# Status operation follows the OpenAPI contract at eece853.
+# Status operation follows the current OpenAPI contract.
 status_request() {
     csrf=$(csrf_header)
-    account_request "$1" "admin/users/$2/status" -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
+    account_request "$1" "users/$2/status" -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
         --data "{\"is_disabled\":$3}"
 }
 
@@ -414,7 +423,7 @@ jar=$first_jar
 account_request 200 auth/session
 printf 'User status HTTP smoke passed for administrator protection, status filters, session revocation, disabled sign-in denial and continued admin access.\n'
 
-history_path="admin/users/status-history?user_id=$member_id"
+history_path="users/status-history?user_id=$member_id"
 account_request 200 "$history_path"
 if ! php -r '
     $response = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
@@ -451,7 +460,7 @@ if ! php -r '
     printf 'Status history smoke received unexpected fields, transitions or pagination.\n' >&2
     exit 1
 fi
-account_request 200 "admin/users/status-history?user_id=$admin_id"
+account_request 200 "users/status-history?user_id=$admin_id"
 if ! php -r '
     $response = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
     exit(($response["data"] ?? null) === [] && ($response["meta"]["total"] ?? null) === 0 ? 0 : 1);
@@ -460,8 +469,8 @@ if ! php -r '
     exit 1
 fi
 unknown_id=$((member_id + admin_id))
-account_request 404 "admin/users/status-history?user_id=$unknown_id"
-account_request 422 'admin/users/status-history?user_id=0'
+account_request 404 "users/status-history?user_id=$unknown_id"
+account_request 422 'users/status-history?user_id=0'
 
 jar="$scratch/history-cookies"
 touch "$jar"

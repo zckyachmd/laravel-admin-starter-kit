@@ -23,7 +23,7 @@ test('passes literal lookup, status, page and cancellation to the typed API', as
   const get = vi.spyOn(api, 'GET').mockResolvedValue({ response: new Response(null), data });
 
   await expect(listUsers(query, signal)).resolves.toEqual(data);
-  expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/admin/users', {
+  expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/users', {
     params: { query: { q: 'a%+@example.test', status: 'active', page: 2 } }, signal,
   });
 });
@@ -55,8 +55,8 @@ test('reads only the selected user’s history page with a cancellable request',
 
   await expect(listStatusHistory(member.id, 2, signal)).resolves.toEqual(result);
   await expect(listStatusHistory(3, 1, signal)).resolves.toEqual(empty);
-  expect(request).toHaveBeenNthCalledWith(1, '/api/v1/admin/users/status-history', { params: { query: { user_id: 2, page: 2 } }, signal });
-  expect(request).toHaveBeenNthCalledWith(2, '/api/v1/admin/users/status-history', { params: { query: { user_id: 3, page: 1 } }, signal });
+  expect(request).toHaveBeenNthCalledWith(1, '/api/v1/users/status-history', { params: { query: { user_id: 2, page: 2 } }, signal });
+  expect(request).toHaveBeenNthCalledWith(2, '/api/v1/users/status-history', { params: { query: { user_id: 3, page: 1 } }, signal });
 });
 
 test.each([401, 403, 404, 422, 500])('exposes HTTP %i for history error handling', async (status) => {
@@ -80,7 +80,7 @@ test.each([true, false])('submits is_disabled=%s once with the browser CSRF head
   await updateUserStatus(member.id, isDisabled);
 
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
-  expect(patch).toHaveBeenCalledExactlyOnceWith('/api/v1/admin/users/{user}/status', {
+  expect(patch).toHaveBeenCalledExactlyOnceWith('/api/v1/users/{user}/status', {
     params: { path: { user: member.id } },
     body: { is_disabled: isDisabled },
     headers: { 'X-XSRF-TOKEN': 'example+token' },
@@ -121,8 +121,8 @@ test('requires a CSRF cookie before attempting the write', async () => {
 
 test('exports every match for the applied directory filters, not just the current page', () => {
   const filters = usersQuery(new URLSearchParams({ q: ' Rina & Agus ', status: 'active', page: '3' }));
-  expect(usersExportUrl(filters)).toBe('/api/v1/admin/users/export?q=Rina+%26+Agus&status=active');
-  expect(usersExportUrl({})).toBe('/api/v1/admin/users/export');
+  expect(usersExportUrl(filters)).toBe('/api/v1/users/export?q=Rina+%26+Agus&status=active');
+  expect(usersExportUrl({})).toBe('/api/v1/users/export');
 });
 
 test('does not start a CSV download if the session has expired', async () => {
@@ -131,7 +131,7 @@ test('does not start a CSV download if the session has expired', async () => {
   const signal = new AbortController().signal;
 
   await expect(downloadUsersExport({ status: 'disabled' }, signal)).rejects.toMatchObject({ status: 401 });
-  expect(fetch).toHaveBeenCalledWith('/api/v1/admin/users/export?status=disabled', expect.objectContaining({
+  expect(fetch).toHaveBeenCalledWith('/api/v1/users/export?status=disabled', expect.objectContaining({
     signal, credentials: 'same-origin',
   }));
 });
