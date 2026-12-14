@@ -11,8 +11,11 @@ function SessionEntry({ showWorkspace }: { showWorkspace: boolean }) {
   const locale = search.get('lang') === 'id' ? 'id' : 'en';
   const query = locale === 'id' ? '?lang=id' : '';
 
-  return <AuthPage locale={locale} sessionExpired={!showWorkspace && location.state?.expired === true}
-    signedOutView={showWorkspace ? (expired) => <Navigate to={'/' + query} state={expired ? { expired: true } : null} replace /> : undefined}
+  const notice = location.state?.notice;
+  const signedOutNotice = !showWorkspace && (notice === 'expired' || notice === 'passwordChanged') ? notice : undefined;
+
+  return <AuthPage locale={locale} signedOutNotice={signedOutNotice}
+    signedOutView={showWorkspace ? (notice) => <Navigate to={'/' + query} state={notice ? { notice } : null} replace /> : undefined}
     renderWorkspace={(state) => showWorkspace
     ? <Workspace {...state} locale={locale} />
     : <Navigate to={'/dashboard' + query} replace />} />;

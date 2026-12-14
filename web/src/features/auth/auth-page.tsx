@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { readSession, signIn, signOut, type Identity } from './auth-api';
 import { authCopy, authError, type AuthLocale } from './auth-copy';
 
-type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed'>> | 'expired';
+type SignedOutNotice = 'expired' | 'passwordChanged';
+type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed'>> | SignedOutNotice;
 type Session =
   | { status: 'checking' }
   | { status: 'unavailable'; notice: Notice }
@@ -17,12 +18,13 @@ type Workspace = {
   signOut: () => void;
   updateIdentity: (identity: Identity) => void;
   expireSession: () => void;
+  passwordChanged: () => void;
   busy: boolean;
   notice?: string;
 };
 
-export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, sessionExpired = false }: {
-  locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (expired: boolean) => ReactNode; sessionExpired?: boolean;
+export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signedOutNotice }: {
+  locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (notice?: SignedOutNotice) => ReactNode; signedOutNotice?: SignedOutNotice;
 }) {
   const copy = authCopy[locale];
   const emailId = useId();
@@ -36,14 +38,14 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, sessio
     const controller = new AbortController();
     readSession(controller.signal).then((identity) => {
       if (controller.signal.aborted) return;
-      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: sessionExpired ? 'expired' : undefined });
+      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: signedOutNotice });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
         setSession({ status: 'unavailable', notice: authError(error, 'checkFailed') });
       }
     });
     return () => controller.abort();
-  }, [attempt, sessionExpired]);
+  }, [attempt, signedOutNotice]);
 
   async function submitSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -81,7 +83,9 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, sessio
     }
   }
 
-  if (signedOutView && session.status === 'signed-out') return signedOutView(session.notice === 'expired');
+  if (signedOutView && session.status === 'signed-out') return signedOutView(
+    session.notice === 'expired' || session.notice === 'passwordChanged' ? session.notice : undefined,
+  );
 
   if (renderWorkspace && session.status === 'signed-in') {
     return renderWorkspace({
@@ -91,6 +95,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, sessio
         ? { status: 'signed-in', identity }
         : current),
       expireSession: () => setSession({ status: 'signed-out', notice: 'expired' }),
+      passwordChanged: () => setSession({ status: 'signed-out', notice: 'passwordChanged' }),
       busy,
       notice: session.notice ? copy[session.notice] : undefined,
     });
@@ -102,7 +107,9 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, sessio
       <div className="admin-auth-card">
       <h1 className="admin-title">{session.status === 'signed-out' ? copy.signIn : copy.session}</h1>
       {session.status === 'signed-out' && <p className="admin-muted">{copy.description}</p>}
-      {'notice' in session && session.notice && <p className="admin-error" role="alert">{copy[session.notice]}</p>}
+      {'notice' in session && session.notice && (session.notice === 'passwordChanged'
+        ? <p role="status">{copy.passwordChanged}</p>
+        : <p className="admin-error" role="alert">{copy[session.notice]}</p>)}
       {session.status === 'checking' && <p role="status">{copy.checking}</p>}
       {session.status === 'unavailable' && (
         <button className={buttonClass} type="button" onClick={() => {
