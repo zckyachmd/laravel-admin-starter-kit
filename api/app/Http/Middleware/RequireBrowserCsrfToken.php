@@ -1,18 +1,18 @@
 <?php
 
-namespace App\Http\Middleware\Account;
+namespace App\Http\Middleware;
 
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
-class RequireRevocationCsrfToken extends PreventRequestForgery
+class RequireBrowserCsrfToken extends PreventRequestForgery
 {
     protected $addHttpCookie = false;
 
     protected function hasValidOrigin($request): bool
     {
-        // Revocation requires the XSRF token even for same-origin requests.
+        // These routes require the XSRF token even for same-origin requests.
         return false;
     }
 

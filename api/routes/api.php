@@ -5,9 +5,10 @@ use App\Http\Controllers\Account\ListAccountSessions;
 use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Controllers\Admin\Users\ListAdminUsers;
+use App\Http\Controllers\Admin\Users\UpdateAdminUserStatus;
 use App\Http\Controllers\System\HealthCheck;
-use App\Http\Middleware\Account\RequireRevocationCsrfToken;
 use App\Http\Middleware\BrowserApiResponse;
+use App\Http\Middleware\RequireBrowserCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -21,6 +22,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/admin/users', ListAdminUsers::class)
             ->middleware(['auth:web', 'can:access-admin'])
             ->name('admin.users.index');
+
+        Route::patch('/admin/users/{user}/status', UpdateAdminUserStatus::class)
+            ->where('user', '[1-9][0-9]*')
+            ->middleware(['auth:web', 'can:access-admin', RequireBrowserCsrfToken::class, 'throttle:5,1,admin-user-status:'])
+            ->name('admin.users.status.update');
 
         Route::prefix('account')->name('account.')
             ->middleware(['auth:web', 'can:access-admin'])
@@ -36,7 +42,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('/sessions', ListAccountSessions::class)->name('sessions.index');
 
                 Route::post('/sessions/revoke', RevokeAccountSession::class)
-                    ->middleware([RequireRevocationCsrfToken::class, 'throttle:5,1,account-session-revoke:'])
+                    ->middleware([RequireBrowserCsrfToken::class, 'throttle:5,1,account-session-revoke:'])
                     ->name('sessions.revoke');
             });
     });
