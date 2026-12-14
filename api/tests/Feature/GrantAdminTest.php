@@ -6,10 +6,10 @@ use App\Models\User;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\PendingCommand;
 use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 class GrantAdminTest extends TestCase
@@ -105,7 +105,12 @@ class GrantAdminTest extends TestCase
         [$actor, $target] = $this->accounts();
         $targetSession = $this->sessionFor($target);
 
-        Schema::drop('user_role_audits');
+        // Keep this failure inside the transaction on both SQLite and MySQL.
+        DB::connection()->beforeExecuting(static function (string $query): void {
+            if (str_starts_with(strtolower($query), 'insert into') && str_contains($query, 'user_role_audits')) {
+                throw new RuntimeException('Synthetic role audit write interrupted.');
+            }
+        });
 
         $this->grant($actor, $target)
             ->expectsOutputToContain('Could not complete or confirm the Admin grant.')
