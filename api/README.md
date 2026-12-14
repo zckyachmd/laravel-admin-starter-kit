@@ -20,6 +20,9 @@ new migrations and review commands before running them against production.
 
 ## Browser authentication
 
+See the [browser HTTP boundary](../docs/development/browser-http-boundary.md)
+for the Fortify overrides, React shell, and request middleware responsibilities.
+
 The same-origin browser API starts at `GET /api/v1/auth/csrf`. Keep cookies
 and send the decoded `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` on JSON calls to
 `POST /api/v1/auth/login` and `POST /api/v1/auth/logout`. Read the latest
