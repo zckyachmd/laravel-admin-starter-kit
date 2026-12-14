@@ -98,3 +98,7 @@ On macOS, the integrated CSV implementation passed the full SQLite PHP suite (10
 ### Admin access catalog and operator diagnostics
 
 The combined increment passed 118 PHP tests (1,448 assertions) and 122 web tests, plus the build, TypeScript, and OpenAPI verification. Five focused tests passed on disposable MySQL 8.4.13 (33 assertions). In the Mac live browser a synthetic admin navigated to Diagnostics, explicitly ran the check, and saw the application respond with database health marked not checked. In User Directory, the read-only access catalog correctly showed Admin can use the portal and Member cannot. No role changes, extra database probe, external call, or production diagnostic data were added. Preview and test resources were removed.
+
+### Create-only user import
+
+The integrated app passed 127 PHP tests (1,560 assertions), 123 web tests, TypeScript and OpenAPI drift checks. The 13 focused import/parser tests also passed in disposable Docker MySQL 8.4.13 (126 assertions). In the Mac live browser, an administrator validated a synthetic CSV, confirmed the create-only operation, and saw one inactive Member created, one existing email skipped without a name change, and one invalid row rejected. The import history displayed only the aggregate 1/1/1 counts. No invitations or passwords were sent. This does not add an account-activation workflow.
