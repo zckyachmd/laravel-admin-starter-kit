@@ -33,3 +33,7 @@ template. The email field is a candidate address, not a decision to match,
 create, update, invite, change login addresses, or assign roles. Decide the
 authorized operation and stable identity before adding a write flow; revalidate
 rows at apply time, with separately reviewed permissions and audit/history.
+
+## Acceptance for the preview increment
+
+On the login/navigation baseline `ac926eb`, all 113 PHP tests and 119 web tests passed, as did TypeScript, OpenAPI drift and the production build. The live Mac browser used an isolated SQLite account and uploaded a synthetic CSV: the screen showed one valid row and one invalid email at the correct line, no Apply action, and an unchanged directory. Closing cleared the preview. Browser sign-out passed. This ships validation only, not account import.
