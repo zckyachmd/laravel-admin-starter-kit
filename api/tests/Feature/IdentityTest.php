@@ -1,0 +1,215 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\PendingCommand;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+class IdentityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PASSWORD = 'disposable-test-passphrase';
+
+    private const BASE = 'https://identity.example.test/api/v1/identity';
+
+    public function test_seed_and_invalid_input_create_no_account_then_setup_is_idempotent(): void
+    {
+        $this->seed();
+        $this->assertDatabaseCount('users', 0);
+
+        $this->artisan('identity:provision-first-admin', ['--no-interaction' => true])
+            ->assertExitCode(1);
+        $this->provision('short')->assertExitCode(1);
+        $this->provision(self::PASSWORD, 'mismatched')->assertExitCode(1);
+        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertDatabaseCount('users', 0);
+
+        $this->provision(self::PASSWORD)->assertSuccessful();
+        $user = User::query()->sole();
+        $this->assertSame('admin@example.test', $user->email);
+        $this->assertTrue($user->is_admin);
+        $this->assertTrue(Hash::check(self::PASSWORD, $user->password));
+
+        $this->artisan('identity:provision-first-admin')->assertSuccessful();
+        $this->assertSame($user->password, $user->refresh()->password);
+        $user->delete();
+        $this->artisan('identity:provision-first-admin')->assertSuccessful();
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('first_admin_claims', 1);
+    }
+
+    public function test_setup_rolls_back_the_claim_if_user_creation_fails(): void
+    {
+        User::creating(static fn (): bool => false);
+
+        try {
+            $this->provision(self::PASSWORD)->assertExitCode(1);
+        } finally {
+            User::flushEventListeners();
+        }
+
+        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertDatabaseCount('users', 0);
+        $this->provision(self::PASSWORD)->assertSuccessful();
+    }
+
+    public function test_setup_does_not_elevate_existing_users(): void
+    {
+        User::factory()->create();
+
+        $this->artisan('identity:provision-first-admin')->assertExitCode(1);
+        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertFalse(User::query()->sole()->is_admin);
+    }
+
+    public function test_real_csrf_and_cookie_session_login_expiry_and_logout(): void
+    {
+        $this->provision(self::PASSWORD)->assertSuccessful();
+
+        // Exercise the production middleware and wire cookies through independent kernel requests.
+        $this->app->instance('env', 'local');
+        config(['session.driver' => 'database', 'session.secure' => true]);
+
+        $credentials = ['email' => 'ADMIN@example.test', 'password' => self::PASSWORD, 'remember' => true];
+        $this->requestIdentity('GET', '/session')->assertUnauthorized();
+        $bootstrap = $this->requestIdentity('GET', '/csrf')->assertNoContent();
+        $cookie = $bootstrap->getCookie(config('session.cookie'), false);
+        $xsrf = $bootstrap->getCookie('XSRF-TOKEN', false);
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertTrue($cookie->isSecure());
+        $this->assertSame('lax', $cookie->getSameSite());
+        $this->assertNull($cookie->getDomain());
+        $this->assertFalse($xsrf->isHttpOnly());
+        $this->assertTrue($xsrf->isSecure());
+        $anonymous = $this->cookiesFrom($bootstrap);
+
+        $this->requestIdentity('POST', '/login', $anonymous, $credentials)->assertStatus(419);
+        $this->requestIdentity('POST', '/login', $anonymous, $credentials, 'bogus')->assertStatus(419);
+        $this->requestIdentity('POST', '/login', $anonymous, $credentials, $anonymous['XSRF-TOKEN'], 'same-site')
+            ->assertForbidden();
+
+        $login = $this->requestIdentity('POST', '/login', $anonymous, $credentials, $anonymous['XSRF-TOKEN'])
+            ->assertOk()->assertExactJson(['two_factor' => false]);
+        $signedIn = $this->cookiesFrom($login);
+        $this->assertCount(2, $signedIn);
+        $this->assertNotSame($bootstrap->getCookie(config('session.cookie'))->getValue(), $login->getCookie(config('session.cookie'))->getValue());
+        $this->assertSame('', User::query()->sole()->getRememberToken());
+
+        $this->requestIdentity('GET', '/session', $anonymous)->assertUnauthorized();
+        $this->requestIdentity('GET', '/session', $signedIn)->assertExactJson(['data' => [
+            'id' => User::query()->sole()->id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
+        ]]);
+        $this->requestIdentity('GET', '/session', $signedIn, site: 'cross-site')->assertForbidden();
+        $this->requestIdentity('POST', '/login', $signedIn, $credentials, $signedIn['XSRF-TOKEN'])->assertConflict();
+        $this->requestIdentity('POST', '/logout', $signedIn)->assertStatus(419);
+        $this->requestIdentity('POST', '/logout', $signedIn, token: $anonymous['XSRF-TOKEN'])->assertStatus(419);
+
+        $sessionId = $login->getCookie(config('session.cookie'))->getValue();
+        $this->assertSame(1, DB::table('sessions')->where('id', $sessionId)
+            ->update(['last_activity' => now()->subDay()->timestamp]));
+        $this->requestIdentity('GET', '/session', $signedIn)->assertUnauthorized();
+
+        $bootstrap = $this->cookiesFrom($this->requestIdentity('GET', '/csrf')->assertNoContent());
+        $signedIn = $this->cookiesFrom($this->requestIdentity('POST', '/login', $bootstrap, $credentials, $bootstrap['XSRF-TOKEN'])->assertOk());
+        $logout = $this->requestIdentity('POST', '/logout', $signedIn, token: $signedIn['XSRF-TOKEN'])->assertNoContent();
+        $this->requestIdentity('GET', '/session', $signedIn)->assertUnauthorized();
+        $signedOut = $this->cookiesFrom($logout);
+        $this->requestIdentity('POST', '/logout', $signedOut, token: $signedIn['XSRF-TOKEN'])->assertStatus(419);
+        $this->requestIdentity('POST', '/logout', $signedOut, token: $signedOut['XSRF-TOKEN'])->assertUnauthorized();
+    }
+
+    public function test_disabled_and_invalid_login_share_errors_and_attempts_are_throttled(): void
+    {
+        $user = User::factory()->create(['is_disabled' => true, 'password' => self::PASSWORD]);
+        $attempt = $this->postJson('/api/v1/identity/login', [
+            'email' => 'missing@example.test', 'password' => self::PASSWORD,
+        ])->assertUnprocessable()->json();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/identity/login', [
+                'email' => $user->email, 'password' => self::PASSWORD,
+            ])->assertUnprocessable()->assertExactJson($attempt);
+        }
+
+        $this->postJson('/api/v1/identity/login', [
+            'email' => $user->email, 'password' => self::PASSWORD,
+        ])->assertTooManyRequests();
+        $this->assertGuest();
+    }
+
+    public function test_server_gate_checks_admin_and_disabled_state(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->getJson('/api/v1/identity/session')->assertForbidden();
+        $user->forceFill(['is_admin' => true])->save();
+        $this->getJson('/api/v1/identity/session')->assertOk();
+        $user->forceFill(['is_disabled' => true])->save();
+        $this->getJson('/api/v1/identity/session')->assertForbidden();
+    }
+
+    public function test_other_identity_flows_are_unavailable(): void
+    {
+        foreach (['register', 'forgot-password', 'reset-password', 'login/passkey', 'two-factor-challenge',
+            'user/confirm-password', 'user/two-factor-authentication', 'user/passkeys', 'email/verification-notification'] as $path) {
+            $this->postJson('/'.$path)->assertNotFound();
+            $this->postJson('/api/v1/identity/'.$path)->assertNotFound();
+        }
+    }
+
+    private function provision(string $password, ?string $confirmation = null): PendingCommand
+    {
+        return $this->artisan('identity:provision-first-admin')
+            ->expectsQuestion('Admin name', 'Test Admin')
+            ->expectsQuestion('Admin email', 'Admin@Example.Test')
+            ->expectsQuestion('Admin password (at least 16 characters)', $password)
+            ->expectsQuestion('Confirm admin password', $confirmation ?? $password);
+    }
+
+    private function requestIdentity(
+        string $method,
+        string $path,
+        array $cookies = [],
+        array $body = [],
+        ?string $token = null,
+        ?string $site = null,
+    ): TestResponse {
+        Auth::forgetGuards();
+        $this->app->forgetInstance('auth.driver');
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
+        $this->app['session']->forgetDrivers();
+        $this->app->forgetInstance('session.store');
+        $headers = ['CONTENT_TYPE' => 'application/json'];
+
+        if ($token !== null) {
+            $headers['HTTP_X_XSRF_TOKEN'] = $token;
+        }
+
+        if ($site !== null) {
+            $headers['HTTP_SEC_FETCH_SITE'] = $site;
+        }
+
+        return $this->call($method, self::BASE.$path, [], $cookies, [], $headers, json_encode($body))
+            ->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    private function cookiesFrom(TestResponse $response): array
+    {
+        $cookies = [];
+
+        foreach ($response->headers->getCookies() as $cookie) {
+            $cookies[$cookie->getName()] = $cookie->getValue();
+        }
+
+        return $cookies;
+    }
+}

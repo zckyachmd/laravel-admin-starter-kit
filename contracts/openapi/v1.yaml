@@ -25,3 +25,95 @@ paths:
                       status:
                         type: string
                         enum: [ok]
+  /api/v1/identity/csrf:
+    get:
+      operationId: initializeIdentitySession
+      summary: Start a same-origin session and issue the XSRF-TOKEN cookie
+      responses:
+        '204':
+          description: Session and CSRF cookies issued with Cache-Control private, no-store
+        '403':
+          description: Browser request is from another origin
+  /api/v1/identity/login:
+    post:
+      operationId: signIn
+      summary: Sign in with email and password
+      description: Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Signed in with a rotated session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [two_factor]
+                properties:
+                  two_factor:
+                    type: boolean
+                    const: false
+        '403':
+          description: Browser request is from another origin
+        '409':
+          description: A signed-in session already exists
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid input or credentials, including disabled accounts
+        '429':
+          description: Too many attempts
+  /api/v1/identity/logout:
+    post:
+      operationId: signOut
+      summary: Invalidate the current session
+      description: Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
+      responses:
+        '204':
+          description: Session invalidated and CSRF token rotated
+        '401':
+          description: No authenticated session
+        '403':
+          description: Browser request is from another origin
+        '419':
+          description: Missing, invalid, or expired CSRF token
+  /api/v1/identity/session:
+    get:
+      operationId: readIdentitySession
+      summary: Read the signed-in admin's identity
+      responses:
+        '200':
+          description: Current enabled admin identity with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, email]
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+        '401':
+          description: No authenticated session or session expired
+        '403':
+          description: Account disabled, admin access denied, or browser request from another origin

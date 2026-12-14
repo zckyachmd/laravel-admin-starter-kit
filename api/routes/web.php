@@ -23,3 +23,5 @@ Route::prefix('api/v1')->name('api.v1.')->group(function (): void {
         ->header('Cache-Control', 'no-store')
         ->header('X-Robots-Tag', 'noindex, nofollow'))->name('health');
 });
+
+require __DIR__.'/identity.php';
