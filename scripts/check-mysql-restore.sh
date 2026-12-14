@@ -173,7 +173,16 @@ run 'Schema import' env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
     --binary-mode --local-infile=0 scratch_restore <"$scratch/source.sql" >>"$scratch/diagnostics"
 
 dump scratch_restore > "$scratch/restored.sql"
-cmp -s "$scratch/source.sql" "$scratch/restored.sql" || fail 'The restored schema or data differs from the dump.'
+# SHOW CREATE TABLE can emit an explicit charset on restored column definitions.
+# This collation already implies utf8mb4. Normalize only that spelling on DDL
+# column lines; data, other charset/collation combinations and directives stay intact.
+canonical_dump() {
+    sed '/^  `/s/ CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci/ COLLATE utf8mb4_unicode_ci/' "$1"
+}
+canonical_dump "$scratch/source.sql" > "$scratch/source-canonical.sql"
+canonical_dump "$scratch/restored.sql" > "$scratch/restored-canonical.sql"
+cmp -s "$scratch/source-canonical.sql" "$scratch/restored-canonical.sql" ||
+    fail 'The restored schema or data differs from the dump.'
 laravel scratch_restore "$scratch/fixture.php" verify
 dump scratch_source > "$scratch/source-after.sql"
 cmp -s "$scratch/source.sql" "$scratch/source-after.sql" || fail 'The source changed during the rehearsal.'
