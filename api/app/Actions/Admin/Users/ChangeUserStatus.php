@@ -42,7 +42,7 @@ class ChangeUserStatus
                 'target_id' => $target->id,
                 'old_is_disabled' => $previous,
                 'new_is_disabled' => $disabled,
-                'created_at' => now(),
+                'created_at' => now('UTC'),
             ]);
 
             return $target;
