@@ -59,8 +59,11 @@ The rehearsal demonstrates a local artifact switch with one compatible fixture. 
 
 ## Open-source handoff gate
 
-- [ ] Review the proposed handoff tree and full Git history reachable from every included branch and tag. Check historical blobs, commit messages, author and committer identities, and tag metadata for secrets, personal data and private references. Keep the handoff blocked until findings are resolved. Record review scope and disposition without reproducing sensitive values.
-- [ ] Verify that the MIT license covers the original material intended for handoff. Review third-party code, dependencies and shipped assets for applicable licenses, attribution, notices and redistribution terms. Resolve outstanding rights or notice questions before handoff.
+- [ ] Start from a clean, QA-approved commit. Review its entire tracked tree for secrets, personal data, private URLs, test evidence, generated assets and nonredistributable material. Exclude environment files, credentials, personal browser profiles and deployment fixtures.
+- [ ] Review the Git history actually going public: branch and tag reachability, historical blobs, commit messages and author/committer identities. Do not publish private development history by default. For a one-commit public handoff, build it from the exact reviewed tracked tree in a separate repository, verify its tree hash against the approved commit, and confirm that it has one root commit, no additional refs, and an approved public author/committer identity. The public commit hash will differ; leave the original checkout and history intact. Recheck all gates if the reviewed tree changes.
+- [ ] Verify that the MIT license covers the original material intended for handoff. Review third-party code, dependencies and shipped assets for applicable licenses, attribution, notices and redistribution terms. Resolve findings without reproducing sensitive values.
+- [ ] Rehearse installation using only the proposed public files and documented defaults. Check the README commands, migration/seed behavior, production build, and a fresh Portal login. Published instructions must distinguish default-off features from deployed services and identify which login and recovery flows have been verified on a deployment-shaped environment.
+- [ ] Confirm the repository owner, name and public visibility before the first push. Push only the reviewed branch, not all refs or tags. Afterwards, compare the remote default branch's tree to the approved tree and check that the README and license are accessible without authentication. A public source handoff is not a production deployment.
 
 ## Disposable MySQL verification
 
