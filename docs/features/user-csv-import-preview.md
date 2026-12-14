@@ -1,0 +1,22 @@
+# User CSV import preview (draft)
+
+This is an internal parser, not a route or an import workflow. The draft template
+is UTF-8 (optional BOM), comma-delimited, with an exact `name,email` header. Use
+LF or CRLF and doubled quotes inside quoted fields. Each row occupies one
+physical line. Files are limited to 256 KiB and 1,000 data lines; blank lines
+count toward the limit but do not produce preview rows.
+
+Names are required, at most 255 characters, and contain no control characters.
+Emails are required, ASCII email addresses, at most 254 bytes, and compared
+case-insensitively within the file. All rows sharing a normalized email are
+flagged, so there is no implicit first-row-wins rule. A wrong header, invalid
+encoding or file-level limit yields no rows. For other files, each preview row
+returns its physical line number and either normalized fields or error codes.
+Nothing is persisted, sent or logged by the parser.
+
+The current admin export is a report with Name, Role and Status and deliberately
+does not contain an account identifier. It cannot be reimported as an update
+template. The email field is a candidate address, not a decision to match,
+create, update, invite, change login addresses, or assign roles. Decide the
+authorized operation and stable identity before adding a write flow; revalidate
+rows at apply time, with separately reviewed permissions and audit/history.
