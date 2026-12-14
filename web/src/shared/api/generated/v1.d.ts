@@ -184,7 +184,7 @@ export interface paths {
         };
         /**
          * List application accounts for an enabled administrator
-         * @description Read-only directory sorted by name then ID. Search is a literal case-insensitive substring match in name or email. Returns no credentials or session data.
+         * @description Read-only directory sorted by name then ID. Search trims surrounding whitespace and matches a literal substring in name or email using the database case rules. Returns no credentials or session data.
          */
         get: operations["listAdminUsers"];
         put?: never;
