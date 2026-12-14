@@ -1,0 +1,22 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { expect, test, vi } from 'vitest';
+import { Workspace } from '../workspace/workspace';
+
+test('renders the localized directory from URL filters inside the workspace', () => {
+  const markup = renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/admin/users?lang=id&q=Example&status=disabled&page=3']}>
+      <Workspace identity={{ id: 1, name: 'Example Admin', email: 'admin@example.test' }} locale="id"
+        page="users" busy={false} signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
+    </MemoryRouter>,
+  );
+
+  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/admin\/users\?lang=id"/);
+  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/dashboard/);
+  expect(markup).toContain('href="/dashboard?lang=id"');
+  expect(markup).toContain('>Daftar Pengguna</h1>');
+  expect(markup).toContain('role="search" aria-label="Daftar Pengguna"');
+  expect(markup).toMatch(/<label[^>]*><span>Cari berdasarkan nama atau email<\/span><input[^>]*value="Example"/);
+  expect(markup).toContain('<option value="disabled" selected="">Nonaktif</option>');
+  expect(markup).toContain('<p role="status">Memuat pengguna…</p>');
+});

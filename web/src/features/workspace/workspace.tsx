@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
+import { NavLink } from 'react-router';
 import { PasswordPanel } from '../account/password-panel';
 import { ProfilePanel } from '../account/profile-panel';
 import { SessionsPanel } from '../account/sessions-panel';
+import { UsersDirectory, usersTitle } from '../users/users-directory';
 import type { Identity } from '../auth/auth-api';
 
 const copy = {
@@ -11,9 +13,9 @@ const copy = {
 
 type Action = 'profile' | 'password' | 'logout' | 'revoke';
 
-export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, busy, locale, notice }: {
+export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, busy, locale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; busy: boolean; locale: keyof typeof copy; notice?: string;
+  expireSession: () => void; passwordChanged: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users';
 }) {
   const t = copy[locale];
   const [action, setAction] = useState<Action>();
@@ -32,33 +34,55 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
     }
   }
 
+  const languageQuery = locale === 'id' ? '?lang=id' : '';
+  const navItem = 'admin-nav-item [&:not([aria-current])]:border-transparent [&:not([aria-current])]:bg-transparent';
+  const links = (
+    <>
+      <NavLink end to={'/dashboard' + languageQuery} className={navItem}>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        {t.dashboard}
+      </NavLink>
+      <NavLink end to={'/admin/users' + languageQuery} className={navItem}>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg>
+        {usersTitle[locale]}
+      </NavLink>
+    </>
+  );
+
   return (
     <div className="admin-workspace" lang={locale}>
       <aside className="admin-sidebar">
         <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span><span>Laravel Admin</span></div>
         <nav aria-label={t.workspace}>
           <p className="admin-nav-heading">{t.workspace}</p>
-          <a href={locale === 'id' ? '/dashboard?lang=id' : '/dashboard'} aria-current="page" className="admin-nav-item">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            {t.dashboard}
-          </a>
+          {links}
         </nav>
         <div className="admin-sidebar-account"><span className="admin-avatar" aria-hidden="true">{identity.name.slice(0, 1).toUpperCase()}</span><div><strong>{identity.name}</strong><p>{identity.email}</p></div></div>
       </aside>
       <div className="admin-workspace-body">
-        <header className="admin-topbar"><span><span className="admin-breadcrumb">{t.workspace} / </span>{t.dashboard}</span><button className="admin-secondary" type="button" disabled={controlsDisabled} onClick={() => void runAction('logout', signOut)}>{busy ? t.signingOut : t.signOut}</button></header>
+        <header className="admin-topbar"><span><span className="admin-breadcrumb">{t.workspace} / </span>{page === 'users' ? usersTitle[locale] : t.dashboard}</span><button className="admin-secondary" type="button" disabled={controlsDisabled} onClick={() => void runAction('logout', signOut)}>{busy ? t.signingOut : t.signOut}</button></header>
+        <nav className="flex flex-wrap gap-1 px-4 pt-3 min-[721px]:hidden" aria-label={t.workspace}>{links}</nav>
         <main className="admin-content">
-          <h1 className="admin-title">{t.welcome}, {identity.name}</h1>
-          <p className="admin-muted">{t.description}</p>
-          {notice && <p className="admin-error" role="alert">{notice}</p>}
-          <section className="admin-panels" aria-label={t.workspace}>
-            <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
-              controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
-            <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
-              controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
-            <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
-              revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
-          </section>
+          {page === 'users' ? (
+            <>
+              <UsersDirectory locale={locale} expireSession={expireSession} />
+              {notice && <p className="admin-error" role="alert">{notice}</p>}
+            </>
+          ) : (
+            <>
+              <h1 className="admin-title">{t.welcome}, {identity.name}</h1>
+              <p className="admin-muted">{t.description}</p>
+              {notice && <p className="admin-error" role="alert">{notice}</p>}
+              <section className="admin-panels" aria-label={t.workspace}>
+                <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
+                  controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
+                <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
+                  controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
+                <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
+                  revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
+              </section>
+            </>
+          )}
           <footer className="admin-footer">Laravel Admin Starter Kit</footer>
         </main>
       </div>

@@ -2,7 +2,8 @@ import { createBrowserRouter, Navigate, useLocation, useSearchParams } from 'rea
 import { AuthPage } from '../features/auth/auth-page';
 import { Workspace } from '../features/workspace/workspace';
 
-function SessionEntry({ showWorkspace }: { showWorkspace: boolean }) {
+function SessionEntry({ page }: { page?: 'dashboard' | 'users' }) {
+  const showWorkspace = page !== undefined;
   const [search] = useSearchParams();
   const location = useLocation();
   const locale = search.get('lang') === 'id' ? 'id' : 'en';
@@ -14,11 +15,12 @@ function SessionEntry({ showWorkspace }: { showWorkspace: boolean }) {
   return <AuthPage locale={locale} signedOutNotice={signedOutNotice}
     signedOutView={showWorkspace ? (notice) => <Navigate to={'/' + query} state={notice ? { notice } : null} replace /> : undefined}
     renderWorkspace={(state) => showWorkspace
-    ? <Workspace {...state} locale={locale} />
+    ? <Workspace {...state} locale={locale} page={page} />
     : <Navigate to={'/dashboard' + query} replace />} />;
 }
 
 export const router = createBrowserRouter([
-  { path: '/', element: <SessionEntry key="entry" showWorkspace={false} /> },
-  { path: '/dashboard', element: <SessionEntry key="dashboard" showWorkspace /> },
+  { path: '/', element: <SessionEntry key="entry" /> },
+  { path: '/dashboard', element: <SessionEntry key="dashboard" page="dashboard" /> },
+  { path: '/admin/users', element: <SessionEntry key="users" page="users" /> },
 ]);

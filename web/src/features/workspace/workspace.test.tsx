@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { PasswordPanel } from '../account/password-panel';
 import { ProfilePanel } from '../account/profile-panel';
@@ -14,10 +15,14 @@ test('composes the account panels with the current identity and a shared action 
   const updateIdentity = vi.fn();
   const passwordChanged = vi.fn();
   const markup = renderToStaticMarkup(
-    <Workspace identity={identity} locale="en" busy={false}
-      signOut={vi.fn()} updateIdentity={updateIdentity} expireSession={vi.fn()} passwordChanged={passwordChanged} />,
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <Workspace identity={identity} locale="en" busy={false}
+        signOut={vi.fn()} updateIdentity={updateIdentity} expireSession={vi.fn()} passwordChanged={passwordChanged} />
+    </MemoryRouter>,
   );
 
+  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/dashboard"/);
+  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/admin\/users"/);
   expect(markup).toContain('Welcome, Saved Name');
   expect(markup).toContain('<strong>Saved Name</strong>');
   expect(markup).toContain('<h2>Account</h2>');
