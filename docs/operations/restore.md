@@ -15,6 +15,8 @@
 
 ## Disposable local rehearsal
 
-`scripts/check-mysql-restore.sh` is the entry point intended for a local rehearsal with synthetic fixtures and fresh, disposable MySQL source and destination databases. At the reviewed revision (`89a4227`), the script is absent. Use it only once available and only in an isolated local worktree with no live connection settings, credentials or backup data. The rehearsal covers the local database backup and restore path. A real recovery requires the approved native backup, restore, validation and cutover steps above.
+`scripts/check-mysql-restore.sh` is the entry point intended for a local rehearsal with synthetic fixtures and fresh, disposable MySQL source and destination databases. Run it only in an isolated local worktree with no live connection settings, credentials or backup data. The rehearsal covers the local database backup and restore path. A real recovery requires the approved native backup, restore, validation and cutover steps above.
+
+Native references: [MySQL 8.4 logical backup](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) and [reloading SQL backups](https://dev.mysql.com/doc/refman/8.4/en/reloading-sql-format-dumps.html).
 
 See [Architecture](../architecture.md), [Verification and release](release.md) and [Baseline evidence](baseline-evidence.md). The recorded MySQL fixture checks provide local test evidence. This runbook records no restore execution or measured recovery time.
