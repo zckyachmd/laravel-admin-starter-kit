@@ -63,3 +63,5 @@ No setup key, authenticator code, or account credential is included in this evid
 ### Portal integration candidate
 
 Integrated on portal base `1037ae1`: enrollment and challenge use shared `portal-*` styles, the configured portal login path, the existing session API policy and the shared current-password validation rule. Global new-password validation and the portal API/route names are unchanged. PHP 8.4.28 / SQLite: 135 tests, 1,702 assertions. Web: 133 tests, TypeScript, OpenAPI drift and build. Route inventory remained 0 with local off, 4 with local on, and 0 with production on or off. Focused static analysis and formatting passed. The full live synthetic enrollment evidence above predates this portal integration; no new live browser or MySQL run on the integrated candidate is claimed.
+
+Docker MySQL 8.4.13 on the exact integrated code (`433535a`): 11 focused auth and enrollment tests, 347 assertions. The disposable database used loopback only and its container and volumes were removed. No production activation.
