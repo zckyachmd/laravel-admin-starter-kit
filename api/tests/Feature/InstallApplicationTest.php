@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
@@ -12,6 +13,29 @@ use Tests\TestCase;
 
 class InstallApplicationTest extends TestCase
 {
+    public function test_concurrent_install_exits_before_migrations_and_can_retry(): void
+    {
+        config(['cache.default' => 'database']);
+        $this->assertFalse(Schema::hasTable('cache'));
+
+        $command = Artisan::all()['app:install'];
+        $mutex = $this->app->make(CacheCommandMutex::class)->useStore('file');
+        $this->assertTrue($mutex->create($command));
+
+        try {
+            $this->artisan('app:install')
+                ->expectsOutputToContain('The [app:install] command is already running.')
+                ->assertExitCode(1);
+            $this->assertFalse(Schema::hasTable('migrations'));
+        } finally {
+            $mutex->forget($command);
+        }
+
+        $this->install()->assertSuccessful();
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('first_admin_claims', 1);
+    }
+
     public function test_fresh_install_continues_after_a_noninteractive_attempt_and_defaults_to_no_demo(): void
     {
         $this->assertFalse(Schema::hasTable('users'));

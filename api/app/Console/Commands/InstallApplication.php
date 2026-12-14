@@ -4,20 +4,32 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
-class InstallApplication extends Command
+class InstallApplication extends Command implements Isolatable
 {
     protected $signature = 'app:install
         {--force : Run the installation in production}
         {--demo : Seed a disabled sample account in local or testing}';
 
     protected $description = 'Migrate the database, seed application defaults, and provision the first admin';
+
+    protected $isolated = true;
+
+    protected $isolatedExitCode = self::FAILURE;
+
+    protected function commandIsolationMutex(): CacheCommandMutex
+    {
+        // The default database cache may not exist until the installer migrates it.
+        return $this->laravel->make(CacheCommandMutex::class)->useStore('file');
+    }
 
     public function handle(): int
     {

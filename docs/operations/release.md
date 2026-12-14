@@ -6,6 +6,12 @@
 - If a release is unhealthy, roll back code and assets together if the DB schema is compatible. DB restore is a distinct approval-gated operation. Keep worker jobs and migration compatibility in the rollback plan.
 - Report vulnerability advisories with package/version and remediation; audits are scoped evidence, never a security guarantee.
 
+## Installer concurrency
+
+`php artisan app:install` acquires a file lock before migrations, including when the default cache uses the database. A second invocation using the same configured file lock directory exits with status `1` and reports that the installer is already running. Wait for the first process to finish before retrying. Laravel's default lock expires one hour after acquisition if it is still held.
+
+For a database shared by multiple hosts, designate a single installer host and run all installation attempts from the same checkout and configured app storage. Invocations using different file lock directories can run concurrently.
+
 ## Independent local check
 
 Run from the repository root in a disposable worktree at the candidate commit, without `api/.env` or `api/.env.testing`. Select a compatible PHP CLI with PDO SQLite and the exact Node version in `web/.nvmrc`. Composer, npm and curl must be available.
