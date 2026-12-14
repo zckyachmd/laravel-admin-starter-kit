@@ -97,7 +97,7 @@ printf 'HTTP smoke passed for /, built JS, /up, /api/v1/health and the unknown A
 
 jar="$scratch/cookies"
 touch "$jar"
-identity_request() {
+account_request() {
     expected=$1
     path=$2
     shift 2
@@ -120,14 +120,14 @@ csrf_header() {
     php -r 'echo "X-XSRF-TOKEN: ".rawurldecode($argv[1]);' "$token"
 }
 
-identity_request 204 identity/csrf
+account_request 204 auth/csrf
 csrf=$(csrf_header)
-identity_request 200 identity/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"email\":\"$smoke_email\",\"password\":\"$smoke_password\"}"
 csrf=$(csrf_header)
-identity_request 200 account/profile -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
+account_request 200 account/profile -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"name\":\"$smoke_name\"}"
-identity_request 200 identity/session
+account_request 200 auth/session
 if ! php -r '
     $identity = json_decode(file_get_contents($argv[1]), true)["data"] ?? [];
     exit(($identity["name"] ?? null) === $argv[2] && ($identity["email"] ?? null) === $argv[3] ? 0 : 1);
@@ -136,9 +136,9 @@ if ! php -r '
     exit 1
 fi
 csrf=$(csrf_header)
-identity_request 204 identity/logout -X POST -H "$csrf"
+account_request 204 auth/logout -X POST -H "$csrf"
 csrf=$(csrf_header)
-identity_request 401 account/profile -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
+account_request 401 account/profile -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"name\":\"$smoke_name\"}"
 printf 'Profile HTTP smoke passed for sign-in, profile update, session, logout and guest denial.\n'
 
@@ -146,29 +146,29 @@ first_jar=$jar
 second_jar="$scratch/other-cookies"
 touch "$second_jar"
 for jar in "$first_jar" "$second_jar"; do
-    identity_request 204 identity/csrf
+    account_request 204 auth/csrf
     csrf=$(csrf_header)
-    identity_request 200 identity/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+    account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
         --data "{\"email\":\"$smoke_email\",\"password\":\"$smoke_password\"}"
-    identity_request 200 identity/session
+    account_request 200 auth/session
 done
 
 replacement_password=$(php -r 'echo bin2hex(random_bytes(24));')
 jar=$first_jar
 csrf=$(csrf_header)
-identity_request 204 account/password -X PUT -H "$csrf" -H 'Content-Type: application/json' \
+account_request 204 account/password -X PUT -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"current_password\":\"$smoke_password\",\"password\":\"$replacement_password\",\"password_confirmation\":\"$replacement_password\"}"
 for jar in "$first_jar" "$second_jar"; do
-    identity_request 401 identity/session
+    account_request 401 auth/session
 done
 
 jar=$first_jar
-identity_request 204 identity/csrf
+account_request 204 auth/csrf
 csrf=$(csrf_header)
-identity_request 422 identity/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+account_request 422 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"email\":\"$smoke_email\",\"password\":\"$smoke_password\"}"
 csrf=$(csrf_header)
-identity_request 200 identity/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"email\":\"$smoke_email\",\"password\":\"$replacement_password\"}"
-identity_request 200 identity/session
+account_request 200 auth/session
 printf 'Password HTTP smoke passed for password change, denial of both previous sessions and old password, and replacement sign-in.\n'

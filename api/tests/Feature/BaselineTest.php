@@ -14,7 +14,29 @@ class BaselineTest extends TestCase
         $this->getJson('/api/v1/health')
             ->assertOk()
             ->assertExactJson(['data' => ['status' => 'ok']])
-            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertHeaderMissing('Set-Cookie');
+    }
+
+    public function test_api_registration_preserves_browser_middleware_boundaries(): void
+    {
+        $routes = app('router')->getRoutes();
+        $health = $routes->getByName('api.v1.health');
+        $this->assertSame('api/v1/health', $health->uri());
+        $this->assertContains('api', $health->gatherMiddleware());
+        $this->assertNotContains('web', $health->gatherMiddleware());
+        $this->assertNotSame('Closure', $health->getActionName());
+
+        foreach (['auth.csrf', 'auth.login', 'auth.logout', 'auth.session', 'account.profile.update', 'account.password.update'] as $name) {
+            $route = $routes->getByName('api.v1.'.$name);
+            $this->assertStringStartsWith('api/v1/', $route->uri());
+            $this->assertContains('api', $route->gatherMiddleware());
+            $this->assertContains('web', $route->gatherMiddleware());
+            $this->assertNotSame('Closure', $route->getActionName());
+        }
+
+        $this->get('/api/api/v1/health')->assertNotFound();
+        $this->get('/api/v1/identity/session')->assertNotFound();
     }
 
     public function test_no_auth_mutations_or_workspace_fallback_are_available(): void

@@ -1,16 +1,18 @@
 <?php
 
-use App\Http\Middleware\IdentityResponse;
+use App\Http\Middleware\BrowserApiResponse;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -20,14 +22,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'login',
             $request->query('lang') === 'id' ? ['lang' => 'id'] : [],
         ));
-        $middleware->prependToPriorityList(AuthenticatesRequests::class, IdentityResponse::class);
+        // Keep CSRF validation before API authentication when the api and web groups are combined.
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, PreventRequestForgery::class);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, BrowserApiResponse::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
         $exceptions->respond(function (Response $response): Response {
-            if (request()->is('api/v1/identity/*', 'api/v1/account/*')) {
+            if (request()->is('api/v1/auth/*', 'api/v1/account/*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
             }
 

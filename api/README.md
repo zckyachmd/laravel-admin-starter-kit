@@ -12,14 +12,14 @@ same transaction. Repeated runs leave the database as it is, including after
 the original account is removed. An installation with existing users and no
 claim requires operator review.
 
-The same-origin browser API starts at `GET /api/v1/identity/csrf`. Keep cookies
+The same-origin browser API starts at `GET /api/v1/auth/csrf`. Keep cookies
 and send the decoded `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` on JSON calls to
-`POST /api/v1/identity/login` and `POST /api/v1/identity/logout`. Read the latest
+`POST /api/v1/auth/login` and `POST /api/v1/auth/logout`. Read the latest
 cookies after either mutation. Configure HTTPS and `SESSION_SECURE_COOKIE=true`
 for deployments, with a host-only session cookie and SameSite Lax. The session
 cookie is HttpOnly. A session expires according to the server session lifetime.
 
-`GET /api/v1/identity/session` returns the enabled admin's ID, name, and email
+`GET /api/v1/auth/session` returns the enabled admin's ID, name, and email
 only. A missing or expired session returns 401. A signed-in non-admin or an
 account disabled after sign-in returns 403. Invalid and disabled sign-ins share
 the same failure response. Registration, enrollment, recovery, persistent

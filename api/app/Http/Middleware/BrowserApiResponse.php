@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
-class IdentityResponse
+class BrowserApiResponse
 {
     public function handle(Request $request, Closure $next): Response
     {
@@ -17,7 +17,7 @@ class IdentityResponse
             abort(403, __('auth.origin'));
         }
 
-        if ($request->routeIs('api.v1.identity.login')) {
+        if ($request->routeIs('api.v1.auth.login')) {
             abort_if($request->user() !== null, 409, __('auth.session_active'));
 
             $request->merge(['remember' => false]);

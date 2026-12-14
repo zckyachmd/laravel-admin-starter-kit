@@ -18,7 +18,7 @@ class IdentityTest extends TestCase
 
     private const PASSWORD = 'disposable-test-passphrase';
 
-    private const BASE = 'https://identity.example.test/api/v1/identity';
+    private const BASE = 'https://identity.example.test/api/v1/auth';
 
     public function test_seed_and_invalid_input_create_no_account_then_setup_is_idempotent(): void
     {
@@ -192,17 +192,17 @@ class IdentityTest extends TestCase
     public function test_disabled_and_invalid_login_share_errors_and_attempts_are_throttled(): void
     {
         $user = User::factory()->create(['is_disabled' => true, 'password' => self::PASSWORD]);
-        $attempt = $this->postJson('/api/v1/identity/login', [
+        $attempt = $this->postJson('/api/v1/auth/login', [
             'email' => 'missing@example.test', 'password' => self::PASSWORD,
         ])->assertUnprocessable()->json();
 
         for ($i = 0; $i < 5; $i++) {
-            $this->postJson('/api/v1/identity/login', [
+            $this->postJson('/api/v1/auth/login', [
                 'email' => $user->email, 'password' => self::PASSWORD,
             ])->assertUnprocessable()->assertExactJson($attempt);
         }
 
-        $this->postJson('/api/v1/identity/login', [
+        $this->postJson('/api/v1/auth/login', [
             'email' => $user->email, 'password' => self::PASSWORD,
         ])->assertTooManyRequests();
         $this->assertGuest();
@@ -211,11 +211,11 @@ class IdentityTest extends TestCase
     public function test_server_gate_checks_admin_and_disabled_state(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->getJson('/api/v1/identity/session')->assertForbidden();
+        $this->actingAs($user)->getJson('/api/v1/auth/session')->assertForbidden();
         $user->forceFill(['is_admin' => true])->save();
-        $this->getJson('/api/v1/identity/session')->assertOk();
+        $this->getJson('/api/v1/auth/session')->assertOk();
         $user->forceFill(['is_disabled' => true])->save();
-        $this->getJson('/api/v1/identity/session')->assertForbidden();
+        $this->getJson('/api/v1/auth/session')->assertForbidden();
     }
 
     public function test_other_identity_flows_are_unavailable(): void
@@ -223,7 +223,7 @@ class IdentityTest extends TestCase
         foreach (['register', 'forgot-password', 'reset-password', 'login/passkey', 'two-factor-challenge',
             'user/confirm-password', 'user/two-factor-authentication', 'user/passkeys', 'email/verification-notification'] as $path) {
             $this->postJson('/'.$path)->assertNotFound();
-            $this->postJson('/api/v1/identity/'.$path)->assertNotFound();
+            $this->postJson('/api/v1/auth/'.$path)->assertNotFound();
         }
     }
 

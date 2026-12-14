@@ -25,16 +25,16 @@ paths:
                       status:
                         type: string
                         enum: [ok]
-  /api/v1/identity/csrf:
+  /api/v1/auth/csrf:
     get:
-      operationId: initializeIdentitySession
+      operationId: initializeAuthSession
       summary: Start a same-origin session and issue the XSRF-TOKEN cookie
       responses:
         '204':
           description: Session and CSRF cookies issued with Cache-Control private, no-store
         '403':
           description: Browser request is from another origin
-  /api/v1/identity/login:
+  /api/v1/auth/login:
     post:
       operationId: signIn
       summary: Sign in with email and password
@@ -75,7 +75,7 @@ paths:
           description: Invalid input or credentials, including disabled accounts
         '429':
           description: Too many attempts
-  /api/v1/identity/logout:
+  /api/v1/auth/logout:
     post:
       operationId: signOut
       summary: Invalidate the current session
@@ -89,9 +89,9 @@ paths:
           description: Browser request is from another origin
         '419':
           description: Missing, invalid, or expired CSRF token
-  /api/v1/identity/session:
+  /api/v1/auth/session:
     get:
-      operationId: readIdentitySession
+      operationId: readAuthSession
       summary: Read the signed-in admin's identity
       responses:
         '200':
