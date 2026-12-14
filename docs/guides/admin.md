@@ -48,12 +48,18 @@
 
 ## Sign out / Keluar
 
-**EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again. Public registration, password recovery, multi-factor authentication, role management, and operations are not included in this checkpoint.
+**EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again. Public registration, password recovery, multi-factor authentication, and role editing are not included in this checkpoint.
 
-**ID**: Pilih **Keluar** untuk mengakhiri sesi saat ini. Halaman yang dilindungi akan meminta kamu masuk lagi. Pendaftaran publik, pemulihan kata sandi, autentikasi multi-faktor, pengelolaan peran, dan operasi belum tersedia pada tahap ini.
+**ID**: Pilih **Keluar** untuk mengakhiri sesi saat ini. Halaman yang dilindungi akan meminta kamu masuk lagi. Pendaftaran publik, pemulihan kata sandi, autentikasi multi-faktor, dan pengeditan peran belum tersedia pada tahap ini.
 
 ### Role access / Akses peran
 
 **EN**: In **User Directory**, select **Role access** to compare the two baseline roles. An enabled Admin may sign in and use the admin portal. An enabled Member may sign in but cannot use the admin portal. Disabled accounts cannot sign in. This read-only view doesn't grant roles or change permissions; the account status control remains separate and cannot disable administrators.
 
 **ID**: Di **Daftar Pengguna**, pilih **Akses peran** untuk membandingkan dua peran dasar. Admin aktif dapat masuk dan menggunakan portal admin. Anggota aktif dapat masuk, tetapi tidak dapat menggunakan portal admin. Akun nonaktif tidak dapat masuk. Tampilan ini tidak menetapkan peran atau mengubah izin; pengaturan status akun tetap terpisah dan tidak dapat menonaktifkan admin.
+
+## Diagnostics / Diagnostik
+
+**EN**: In **Administration → Diagnostics**, choose **Check now** to verify that the signed-in workspace can reach the application. **Database: not checked** means no database health test ran.
+
+**ID**: Buka **Administrasi → Diagnostik**, lalu pilih **Periksa sekarang** untuk memeriksa apakah ruang kerja dapat menghubungi aplikasi. **Basis data: tidak diperiksa** berarti uji kondisi basis data tidak dijalankan.

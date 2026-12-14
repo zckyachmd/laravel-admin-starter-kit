@@ -7,6 +7,7 @@ use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Controllers\Admin\Access\ReadAccessCatalog;
+use App\Http\Controllers\Admin\System\ReadDiagnostics;
 use App\Http\Controllers\Admin\Users\ExportAdminUsers;
 use App\Http\Controllers\Admin\Users\ListAdminUsers;
 use App\Http\Controllers\Admin\Users\ListAdminUserStatusHistory;
@@ -28,6 +29,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/admin/access-catalog', ReadAccessCatalog::class)
             ->middleware(['auth:web', 'can:access-admin'])
             ->name('admin.access-catalog');
+
+        Route::get('/admin/diagnostics', ReadDiagnostics::class)
+            ->middleware(['auth:web', 'can:access-admin'])
+            ->name('admin.diagnostics.show');
 
         Route::get('/admin/users', ListAdminUsers::class)
             ->middleware(['auth:web', 'can:access-admin'])

@@ -3,7 +3,9 @@ import { AuthPage } from '../features/auth/auth-page';
 import { Workspace } from '../features/workspace/workspace';
 
 function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
-  const page = useMatch('/admin/users') ? 'users' : 'dashboard';
+  const isUsers = useMatch('/admin/users');
+  const isDiagnostics = useMatch('/admin/diagnostics');
+  const page = isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
   const [search] = useSearchParams();
   const location = useLocation();
   const language = search.get('lang');
@@ -27,6 +29,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/dashboard', element: null },
       { path: '/admin/users', element: null },
+      { path: '/admin/diagnostics', element: null },
     ],
   },
 ]);

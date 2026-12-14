@@ -6,6 +6,7 @@ import { PreferencesPanel } from '../account/preferences-panel';
 import { usePreferences } from '../account/use-preferences';
 import { SessionsPanel } from '../account/sessions-panel';
 import { UsersDirectory, usersTitle } from '../users/users-directory';
+import { Diagnostics, diagnosticsTitle } from '../diagnostics/diagnostics';
 import type { Identity } from '../auth/auth-api';
 
 const copy = {
@@ -17,7 +18,7 @@ type Action = 'profile' | 'password' | 'logout' | 'revoke' | 'preferences';
 
 export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users';
+  expireSession: () => void; passwordChanged: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users' | 'diagnostics';
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -57,7 +58,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   const mobileMenu = useRef<HTMLDetailsElement>(null);
   const menuToggle = useRef<HTMLElement>(null);
   const content = useRef<HTMLElement>(null);
-  const currentTitle = page === 'users' ? usersTitle[locale] : t.dashboard;
+  const currentTitle = page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
 
   function closeMobileMenu() {
     if (!mobileMenu.current?.open) return;
@@ -66,28 +67,32 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   }
 
   const sections = [
-    {
-      label: t.workspace,
+    { label: t.workspace, items: [{
       name: t.dashboard,
       path: '/dashboard',
       icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
-    },
-    {
-      label: t.administration,
+    }] },
+    { label: t.administration, items: [{
       name: usersTitle[locale],
       path: '/admin/users',
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
-    },
+    }, {
+      name: diagnosticsTitle[locale],
+      path: '/admin/diagnostics',
+      icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
+    }] },
   ];
 
   function renderLinks(mobile = false) {
-    return sections.map(({ label, name, path, icon }) => (
-      <section key={path} aria-label={label}>
+    return sections.map(({ label, items }) => (
+      <section key={label} aria-label={label}>
         <p className="admin-nav-heading" aria-hidden="true">{label}</p>
-        <NavLink end to={path + languageQuery} className="admin-nav-item" onClick={mobile ? closeMobileMenu : undefined}>
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">{icon}</svg>
-          {name}
-        </NavLink>
+        {items.map(({ name, path, icon }) => (
+          <NavLink key={path} end to={path + languageQuery} className="admin-nav-item" onClick={mobile ? closeMobileMenu : undefined}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">{icon}</svg>
+            {name}
+          </NavLink>
+        ))}
       </section>
     ));
   }
@@ -107,7 +112,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
         <div className="admin-workspace-body">
           <header className="admin-topbar">
             <nav className="admin-breadcrumb" aria-label={t.location}>
-              <span>{page === 'users' ? t.administration : t.workspace}</span>
+              <span>{page === 'dashboard' ? t.workspace : t.administration}</span>
               <span aria-hidden="true"> / </span>
               <span aria-current="page">{currentTitle}</span>
             </nav>
@@ -129,7 +134,12 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
             <nav className="admin-nav-groups" aria-label={t.navigation}>{renderLinks(true)}</nav>
           </details>
           <main className="admin-content" id="admin-workspace-content" ref={content} tabIndex={-1}>
-            {page === 'users' ? (
+            {page === 'diagnostics' ? (
+              <>
+                <Diagnostics locale={locale} expireSession={expireSession} />
+                {notice && <p className="admin-error" role="alert">{notice}</p>}
+              </>
+            ) : page === 'users' ? (
               <>
                 <UsersDirectory locale={locale} expireSession={expireSession} />
                 {notice && <p className="admin-error" role="alert">{notice}</p>}

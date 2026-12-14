@@ -354,6 +354,41 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
+  /api/v1/admin/diagnostics:
+    get:
+      operationId: readAdminDiagnostics
+      summary: Check whether the enabled administrator can reach the application
+      description: Does not open a separate database connection or test any dependency.
+      responses:
+        '200':
+          description: Private, no-store diagnostic result
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [application, database]
+                    properties:
+                      application:
+                        type: string
+                        enum: [ok]
+                      database:
+                        type: string
+                        enum: [not_checked]
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
   /api/v1/admin/users:
     get:
       operationId: listAdminUsers
