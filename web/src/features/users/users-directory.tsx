@@ -4,11 +4,13 @@ import { InlineConfirmation } from '../../shared/ui/inline-confirmation';
 import { IdentityError } from '../auth/auth-api';
 import { authCopy, type AuthLocale } from '../auth/auth-copy';
 import { StatusHistory, statusHistoryLabel } from './status-history';
-import { listUsers, maxPage, maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from './users-api';
+import { downloadUsersExport, listUsers, maxPage, maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from './users-api';
 
 const copy = {
   en: {
     title: 'User Directory', search: 'Search by name or email', status: 'Status', all: 'All statuses',
+    export: 'Export CSV', exporting: 'Preparing CSV…', exportFailed: 'CSV could not be downloaded.',
+    exportLimit: 'Too many users. Narrow the filters before exporting.',
     apply: 'Apply filters', name: 'Name', email: 'Email', role: 'Role', admin: 'Admin', member: 'Member',
     active: 'Active', disabled: 'Disabled', loading: 'Loading users…', empty: 'No users found.',
     failed: 'We couldn’t load the user directory.', retry: 'Try again', pages: 'User directory pages',
@@ -23,6 +25,8 @@ const copy = {
   },
   id: {
     title: 'Daftar Pengguna', search: 'Cari berdasarkan nama atau email', status: 'Status', all: 'Semua status',
+    export: 'Ekspor CSV', exporting: 'Menyiapkan CSV…', exportFailed: 'CSV tidak dapat diunduh.',
+    exportLimit: 'Terlalu banyak pengguna. Persempit filter sebelum mengekspor.',
     apply: 'Terapkan filter', name: 'Nama', email: 'Email', role: 'Peran', admin: 'Admin', member: 'Anggota',
     active: 'Aktif', disabled: 'Nonaktif', loading: 'Memuat pengguna…', empty: 'Tidak ada pengguna yang ditemukan.',
     failed: 'Daftar pengguna tidak dapat dimuat.', retry: 'Coba lagi', pages: 'Halaman daftar pengguna',
@@ -103,7 +107,10 @@ export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; 
 
   return (
     <>
-      <h1 className="admin-title" ref={title} tabIndex={-1}>{t.title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="admin-title" ref={title} tabIndex={-1}>{t.title}</h1>
+        <DirectoryExport key={JSON.stringify([q, status])} locale={locale} q={q} status={status} expireSession={expireSession} />
+      </div>
       <section className="admin-panel mt-6">
         <form key={key} className="flex flex-wrap items-end gap-4" role="search" aria-label={t.title} onSubmit={apply}>
           <label className="admin-field min-w-0 flex-1 basis-56">
@@ -132,6 +139,45 @@ export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; 
           pending={pending} feedback={feedback} revision={revision} />
       </section>
     </>
+  );
+}
+
+function DirectoryExport({ locale, q, status, expireSession }: Pick<ReturnType<typeof usersQuery>, 'q' | 'status'> & {
+  locale: AuthLocale; expireSession: () => void;
+}) {
+  const t = copy[locale];
+  const request = useRef<AbortController | undefined>(undefined);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
+
+  useLayoutEffect(() => () => request.current?.abort(), []);
+
+  async function exportCsv() {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
+    setError(undefined);
+    try {
+      await downloadUsersExport({ q, status }, controller.signal);
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      const status = cause instanceof IdentityError ? cause.status : undefined;
+      if (status === 401) expireSession();
+      else setError(status === 422 ? t.exportLimit : t.exportFailed);
+    } finally {
+      request.current = undefined;
+      if (!controller.signal.aborted) setPending(false);
+    }
+  }
+
+  return (
+    <div>
+      <button type="button" className="admin-secondary" disabled={pending} onClick={() => void exportCsv()}>
+        {pending ? t.exporting : t.export}
+      </button>
+      {error && <p className="admin-error mt-2" role="alert">{error}</p>}
+    </div>
   );
 }
 

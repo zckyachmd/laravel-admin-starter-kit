@@ -15,6 +15,7 @@ test('renders the localized directory from URL filters inside the workspace', ()
   expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/dashboard/);
   expect(markup).toContain('href="/dashboard?lang=id"');
   expect(markup).toContain('>Daftar Pengguna</h1>');
+  expect(markup).toContain('>Ekspor CSV</button>');
   expect(markup).toContain('role="search" aria-label="Daftar Pengguna"');
   expect(markup).toMatch(/<label[^>]*><span>Cari berdasarkan nama atau email<\/span><input[^>]*value="Example"/);
   expect(markup).toContain('<option value="disabled" selected="">Nonaktif</option>');

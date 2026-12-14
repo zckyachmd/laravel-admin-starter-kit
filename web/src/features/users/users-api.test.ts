@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '../../shared/api/client';
-import { listStatusHistory, listUsers, updateUserStatus, usersQuery } from './users-api';
+import { downloadUsersExport, usersExportUrl, listStatusHistory, listUsers, updateUserStatus, usersQuery } from './users-api';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -117,4 +117,29 @@ test('requires a CSRF cookie before attempting the write', async () => {
 
   await expect(updateUserStatus(member.id, true)).rejects.toMatchObject({ status: 419 });
   expect(patch).not.toHaveBeenCalled();
+});
+
+test('exports every match for the applied directory filters, not just the current page', () => {
+  const filters = usersQuery(new URLSearchParams({ q: ' Rina & Agus ', status: 'active', page: '3' }));
+  expect(usersExportUrl(filters)).toBe('/api/v1/admin/users/export?q=Rina+%26+Agus&status=active');
+  expect(usersExportUrl({})).toBe('/api/v1/admin/users/export');
+});
+
+test('does not start a CSV download if the session has expired', async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }));
+  vi.stubGlobal('fetch', fetch);
+  const signal = new AbortController().signal;
+
+  await expect(downloadUsersExport({ status: 'disabled' }, signal)).rejects.toMatchObject({ status: 401 });
+  expect(fetch).toHaveBeenCalledWith('/api/v1/admin/users/export?status=disabled', expect.objectContaining({
+    signal, credentials: 'same-origin',
+  }));
+});
+
+test('does not treat a success status with the wrong content type as CSV', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html></html>', {
+    headers: { 'Content-Type': 'text/html' },
+  })));
+
+  await expect(downloadUsersExport({}, new AbortController().signal)).rejects.toMatchObject({ status: 200 });
 });

@@ -55,3 +55,33 @@ export async function updateUserStatus(id: number, isDisabled: boolean) {
     throw error;
   }
 }
+
+export function usersExportUrl({ q, status }: Pick<UsersQuery, 'q' | 'status'>): string {
+  const query = new URLSearchParams();
+  if (q) query.set('q', q);
+  if (status) query.set('status', status);
+  return query.size ? `/api/v1/admin/users/export?${query}` : '/api/v1/admin/users/export';
+}
+
+export async function downloadUsersExport(query: Pick<UsersQuery, 'q' | 'status'>, signal: AbortSignal) {
+  const response = await fetch(usersExportUrl(query), {
+    signal,
+    credentials: 'same-origin',
+    headers: { Accept: 'text/csv, application/json' },
+  });
+  if (!response.ok || !response.headers.get('Content-Type')?.toLowerCase().startsWith('text/csv')) {
+    throw new IdentityError(response.status);
+  }
+
+  const file = await response.blob();
+  if (signal.aborted) return;
+  const filename = response.headers.get('Content-Disposition')?.match(/filename="?([a-z0-9_-]+\.csv)"?(?:;|$)/i)?.[1];
+  const href = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = filename ?? 'users.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(href), 1_000);
+}
