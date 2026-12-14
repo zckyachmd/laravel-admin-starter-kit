@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\PasskeyContext;
 use App\Auth\TotpContext;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,10 @@ class ReadSession extends Controller
 
         if (TotpContext::canUseBackupCodes($request) && $user->hasEnabledTwoFactorAuthentication()) {
             $data['totp_backup_codes'] = true;
+        }
+
+        if (PasskeyContext::available($request)) {
+            $data['passkeys_available'] = true;
         }
 
         return response()->json(['data' => $data]);

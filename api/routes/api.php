@@ -1,8 +1,10 @@
 <?php
 
+use App\Auth\PasskeyContext;
 use App\Auth\TotpContext;
 use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\Account\ListAccountSessions;
+use App\Http\Controllers\Account\PasskeysController;
 use App\Http\Controllers\Account\ReadAccountPreferences;
 use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\RotateTotpRecoveryCodes;
@@ -139,6 +141,19 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
                     ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery-rotate:'])
                     ->block(10, 5)
                     ->name('totp.rotate');
+            }
+
+            if (PasskeyContext::enabled()) {
+                Route::get('/passkeys', [PasskeysController::class, 'index'])->name('passkeys.index');
+                Route::prefix('passkeys')->name('passkeys.')
+                    ->middleware([RequireXsrfToken::class, 'throttle:12,1,passkey-account:'])
+                    ->group(function (): void {
+                        Route::post('/enrollment-options', [PasskeysController::class, 'enrollmentOptions'])->block(10, 5)->name('enroll.options');
+                        Route::post('/', [PasskeysController::class, 'enroll'])->block(10, 5)->name('enroll');
+                        Route::post('/verification-options', [PasskeysController::class, 'verificationOptions'])->block(10, 5)->name('verify.options');
+                        Route::post('/verify', [PasskeysController::class, 'verify'])->block(10, 5)->name('verify');
+                        Route::delete('/{key}', [PasskeysController::class, 'destroy'])->where('key', '[1-9][0-9]*')->block(10, 5)->name('remove');
+                    });
             }
 
             Route::patch('/profile', UpdateAccountProfile::class)

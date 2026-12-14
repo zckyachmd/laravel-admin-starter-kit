@@ -239,6 +239,10 @@ paths:
                       totp_backup_codes:
                         type: boolean
                         description: Present only for a confirmed authenticator when backup codes are enabled.
+                      passkeys_available:
+                        type: boolean
+                        const: true
+                        description: Passkey account management is available on the configured origin.
         '401':
           description: No authenticated session or session expired
         '403':
@@ -341,6 +345,213 @@ paths:
           description: Too many attempts
         '503':
           description: Session storage unsuitable for enrollment
+  /api/v1/account/passkeys:
+    get:
+      operationId: listAccountPasskeys
+      summary: List passkeys for the authenticated account
+      responses:
+        '200':
+          description: Private response on the configured origin
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, created_at, last_used_at]
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        created_at:
+                          type: [string, 'null']
+                          format: date-time
+                        last_used_at:
+                          type: [string, 'null']
+                          format: date-time
+        '401':
+          description: Sign in again
+        '403':
+          description: Not permitted
+        '404':
+          description: Passkeys unavailable or credential not found
+        '419':
+          description: Security check expired
+        '422':
+          description: Password or credential not accepted
+        '429':
+          description: Too many attempts
+    post:
+      operationId: enrollAccountPasskey
+      summary: Complete the bounded account passkey enrollment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential, name]
+              properties:
+                credential:
+                  type: object
+                  additionalProperties: true
+                name:
+                  type: string
+                  maxLength: 64
+      responses:
+        '204':
+          description: Request completed
+        '401':
+          description: Sign in again
+        '403':
+          description: Not permitted
+        '404':
+          description: Passkeys unavailable or credential not found
+        '419':
+          description: Security check expired
+        '422':
+          description: Password or credential not accepted
+        '429':
+          description: Too many attempts
+  /api/v1/account/passkeys/enrollment-options:
+    post:
+      operationId: startAccountPasskeyEnrollment
+      summary: Reconfirm the password and start passkey enrollment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Private response on the configured origin
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [options]
+                properties:
+                  options:
+                    type: object
+                    additionalProperties: true
+        '401':
+          description: Sign in again
+        '403':
+          description: Not permitted
+        '404':
+          description: Passkeys unavailable or credential not found
+        '419':
+          description: Security check expired
+        '422':
+          description: Password or credential not accepted
+        '429':
+          description: Too many attempts
+  /api/v1/account/passkeys/verification-options:
+    post:
+      operationId: startAccountPasskeyVerification
+      summary: Start a same-account passkey check without changing the session
+      responses:
+        '200':
+          description: Private response on the configured origin
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [options]
+                properties:
+                  options:
+                    type: object
+                    additionalProperties: true
+        '401':
+          description: Sign in again
+        '403':
+          description: Not permitted
+        '404':
+          description: Passkeys unavailable or credential not found
+        '419':
+          description: Security check expired
+        '422':
+          description: Password or credential not accepted
+        '429':
+          description: Too many attempts
+  /api/v1/account/passkeys/verify:
+    post:
+      operationId: verifyAccountPasskey
+      summary: Check a passkey owned by the current authenticated account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '204':
+          description: Request completed
+        '401':
+          description: Sign in again
+        '403':
+          description: Not permitted
+        '404':
+          description: Passkeys unavailable or credential not found
+        '419':
+          description: Security check expired
+        '422':
+          description: Password or credential not accepted
+        '429':
+          description: Too many attempts
+  /api/v1/account/passkeys/{key}:
+    delete:
+      operationId: removeAccountPasskey
+      summary: Remove an owned passkey after reconfirming the password
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  format: password
+      responses:
+        '204':
+          description: Request completed
+        '401':
+          description: Sign in again
+        '403':
+          description: Not permitted
+        '404':
+          description: Passkeys unavailable or credential not found
+        '419':
+          description: Security check expired
+        '422':
+          description: Password or credential not accepted
+        '429':
+          description: Too many attempts
   /api/v1/account/profile:
     patch:
       operationId: updateAccountProfile

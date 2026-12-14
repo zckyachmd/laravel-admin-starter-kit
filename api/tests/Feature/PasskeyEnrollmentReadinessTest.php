@@ -4,13 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Fortify\Features;
 use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Passkeys\Support\WebAuthn;
-use Tests\Fixtures\SyntheticPasskeyAdmin;
 use Tests\TestCase;
 use Webauthn\AuthenticatorAttestationResponseValidator;
 use Webauthn\PublicKeyCredentialCreationOptions;
@@ -21,17 +19,9 @@ class PasskeyEnrollmentReadinessTest extends TestCase
 
     public function test_native_registration_options_for_one_synthetic_admin_without_enabling_passkeys(): void
     {
-        if (DB::getDriverName() !== 'sqlite' || DB::connection()->getDatabaseName() !== ':memory:') {
-            $this->markTestSkipped('Temporary vendor schema proof runs only on in-memory SQLite.');
-        }
-
         $this->assertFalse(Features::enabled(Features::passkeys()));
         $this->assertFalse(Passkeys::shouldRegisterRoutes());
-        $this->assertFalse(Schema::hasTable('passkeys'));
-
-        // Exercise only the pinned package migration, inside the disposable test database.
-        $migration = require Passkeys::migrationPath().'/2024_01_01_000000_create_passkeys_table.php';
-        $migration->up();
+        $this->assertTrue(Schema::hasTable('passkeys'));
 
         try {
             config([
@@ -47,7 +37,7 @@ class PasskeyEnrollmentReadinessTest extends TestCase
                 'is_disabled' => false,
             ]);
             $this->assertTrue($record->is_admin && ! $record->is_disabled);
-            $admin = SyntheticPasskeyAdmin::query()->findOrFail($record->id);
+            $admin = $record;
 
             $generate = app(GenerateRegistrationOptions::class);
             $options = $generate($admin);
@@ -78,11 +68,10 @@ class PasskeyEnrollmentReadinessTest extends TestCase
             $this->assertFalse($admin->hasPasskeysEnabled());
             $this->assertDatabaseCount('passkeys', 0);
         } finally {
-            $migration->down();
             WebAuthn::flush();
         }
 
-        $this->assertFalse(Schema::hasTable('passkeys'));
+        $this->assertDatabaseCount('passkeys', 0);
         $this->assertFalse(Features::enabled(Features::passkeys()));
         $this->postJson('/api/v1/auth/login/passkey')->assertNotFound();
         $this->postJson('/user/passkeys')->assertNotFound();
