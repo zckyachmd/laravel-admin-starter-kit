@@ -94,3 +94,7 @@ The follow-up restore drill cleared synthetic archived sessions, remember tokens
 ### Filtered user directory export
 
 On macOS, the integrated CSV implementation passed the full SQLite PHP suite (106 tests, 1,380 assertions), the full web suite (114 tests), TypeScript and OpenAPI drift checks. Focused directory/export/status checks passed in disposable Docker MySQL 8.4.13 (40 tests, 318 assertions). In the live in-app browser, a synthetic administrator applied a name filter then selected Export CSV. The saved file contained exactly the three documented columns and one matching synthetic row, with no email or ID. The test file and disposable MySQL container/volumes were removed.
+
+### Admin access catalog and operator diagnostics
+
+The combined increment passed 118 PHP tests (1,448 assertions) and 122 web tests, plus the build, TypeScript, and OpenAPI verification. Five focused tests passed on disposable MySQL 8.4.13 (33 assertions). In the Mac live browser a synthetic admin navigated to Diagnostics, explicitly ran the check, and saw the application respond with database health marked not checked. In User Directory, the read-only access catalog correctly showed Admin can use the portal and Member cannot. No role changes, extra database probe, external call, or production diagnostic data were added. Preview and test resources were removed.

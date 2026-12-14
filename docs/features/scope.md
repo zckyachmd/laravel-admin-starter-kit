@@ -20,6 +20,10 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 - Enabled administrators can preview a CSV and confirm creation of inactive Members. Registered emails are skipped. Batch history records aggregate counts and the acting administrator. Account activation and credential delivery are out of scope. See the [EN/ID import guide](user-csv-import-preview.md).
 
+## Operator diagnostics
+
+- Enabled administrators can check if the application responds. Database health is explicitly not checked. See [operator diagnostics](operator-diagnostics.md).
+
 ## Verified checkpoint
 
 - The install, sign-in, account and directory baseline is running on the same origin. Verified features include browser sign-in/sign-out, profile display name, password change, own-session review/revocation, saved language/theme, and activate/deactivate for non-admin accounts. See [verification evidence](../operations/baseline-evidence.md).
