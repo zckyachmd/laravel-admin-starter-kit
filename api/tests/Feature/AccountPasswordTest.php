@@ -62,8 +62,21 @@ class AccountPasswordTest extends TestCase
             'short multibyte' => [self::payload(str_repeat('é', 15)), 'password'],
             'oversize multibyte' => [self::payload(str_repeat('é', 37)), 'password'],
             'NUL replacement' => [self::payload(self::REPLACEMENT."\0"), 'password'],
+            'non-string confirmation' => [array_replace(self::payload(), ['password_confirmation' => 123]), 'password_confirmation'],
+            'nested credentials' => [['credentials' => self::payload()], 'credentials'],
             'confirmation' => [array_replace(self::payload(), ['password_confirmation' => trim(self::REPLACEMENT)]), 'password'],
         ];
+    }
+
+    public function test_bcrypt_accepts_exactly_72_utf8_bytes(): void
+    {
+        $admin = $this->admin();
+        $password = str_repeat('é', 36);
+
+        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload($password))
+            ->assertNoContent();
+
+        $this->assertTrue(Hash::check($password, $admin->fresh()->password));
     }
 
     public function test_only_json_body_supplies_credentials(): void

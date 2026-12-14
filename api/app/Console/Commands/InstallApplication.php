@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Rules\BcryptPassword;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
@@ -91,14 +92,13 @@ class InstallApplication extends Command implements Isolatable
         $password = $this->secret('Admin password (at least 16 characters)', false);
         $confirmation = $this->secret('Confirm admin password', false);
 
-        $validator = Validator::make(compact('name', 'email', 'password'), [
+        $validator = Validator::make(compact('name', 'email', 'password') + ['password_confirmation' => $confirmation], [
             'name' => 'required|string|max:255',
             'email' => 'required|email:rfc|max:255',
-            'password' => 'required|string|min:16',
+            'password' => ['bail', 'required', 'string', 'min:16', new BcryptPassword, 'confirmed'],
         ]);
 
-        if ($validator->fails() || ! is_string($password) || strlen($password) > 72
-            || str_contains($password, "\0") || $password !== $confirmation) {
+        if ($validator->fails() || ! is_string($password)) {
             $this->error('Invalid name, email, or password. Use a matching password of 16 or more characters and at most 72 bytes.');
 
             return self::FAILURE;

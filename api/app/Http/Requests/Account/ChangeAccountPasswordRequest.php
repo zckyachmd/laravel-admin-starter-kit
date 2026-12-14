@@ -2,41 +2,27 @@
 
 namespace App\Http\Requests\Account;
 
+use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Validator;
 
 class ChangeAccountPasswordRequest extends FormRequest
 {
     public function validationData(): array
     {
         $contentType = strtolower(trim(explode(';', $this->header('Content-Type', ''))[0]));
+        $credentials = $contentType === 'application/json' ? $this->json()->all() : [];
 
-        return ['credentials' => $contentType === 'application/json' ? $this->json()->all() : []];
+        // Keep the strict body allowlist and the public error keys for individual fields.
+        return array_replace($credentials, ['credentials' => $credentials]);
     }
 
     public function rules(): array
     {
-        return ['credentials' => ['array:current_password,password,password_confirmation']];
-    }
-
-    public function after(): array
-    {
         return [
-            function (Validator $validator): void {
-                $credentials = $validator->getData()['credentials'];
-
-                foreach (['current_password' => 1, 'password' => 16, 'password_confirmation' => 16] as $field => $minimum) {
-                    $value = $credentials[$field] ?? null;
-
-                    if (! is_string($value) || strlen($value) > 72 || str_contains($value, "\0") || mb_strlen($value, 'UTF-8') < $minimum) {
-                        $validator->errors()->add($field, __('validation.regex', ['attribute' => str_replace('_', ' ', $field)]));
-                    }
-                }
-
-                if ($validator->errors()->isEmpty() && $credentials['password'] !== $credentials['password_confirmation']) {
-                    $validator->errors()->add('password', __('validation.confirmed', ['attribute' => 'password']));
-                }
-            },
+            'credentials' => ['array:current_password,password,password_confirmation'],
+            'current_password' => ['bail', 'required', 'string', new BcryptPassword],
+            'password' => ['bail', 'required', 'string', 'min:16', new BcryptPassword, 'confirmed'],
+            'password_confirmation' => ['bail', 'required', 'string', 'min:16', new BcryptPassword],
         ];
     }
 }

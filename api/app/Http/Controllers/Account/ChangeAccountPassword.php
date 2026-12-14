@@ -14,8 +14,8 @@ class ChangeAccountPassword extends Controller
     {
         $changePassword(
             $request->user('web')->getAuthIdentifier(),
-            $request->validated('credentials.current_password'),
-            $request->validated('credentials.password'),
+            $request->validated('current_password'),
+            $request->validated('password'),
         );
 
         Auth::guard('web')->logoutCurrentDevice();
