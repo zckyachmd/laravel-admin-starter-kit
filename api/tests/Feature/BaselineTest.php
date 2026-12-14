@@ -84,6 +84,22 @@ class BaselineTest extends TestCase
         });
     }
 
+    public function test_user_directory_document_requires_an_enabled_admin(): void
+    {
+        $this->get('/admin/users?lang=id')->assertRedirect('/?lang=id');
+        $this->actingAs(User::factory()->make(['is_admin' => false, 'is_disabled' => false]))
+            ->get('/admin/users')->assertForbidden();
+        $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => true]))
+            ->get('/admin/users')->assertForbidden();
+
+        $this->withIsolatedStorage(function (): void {
+            File::put(storage_path('app/admin-shell.html'), '<!doctype html><title>Baseline</title>');
+
+            $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => false]))
+                ->get('/admin/users')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        });
+    }
+
     private function withIsolatedStorage(callable $check): void
     {
         $original = storage_path();

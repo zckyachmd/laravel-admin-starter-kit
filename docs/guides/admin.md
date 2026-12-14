@@ -24,6 +24,12 @@
 
 **ID**: Di **Sesi terbaru**, kamu bisa melihat sesi browser ini dan sesi masuk lainnya. Waktu yang ditampilkan adalah aktivitas terakhir yang tercatat, bukan penanda sedang online. Untuk mengakhiri sesi lain, pilih **Akhiri sesi** dan konfirmasi. Untuk sesi yang sedang dipakai, pilih **Keluar**. Bagian ini mungkin tidak tersedia jika aplikasi tidak menyimpan sesi di database.
 
+## User directory / Daftar pengguna
+
+**EN**: Open **Users** from the workspace to find an account by name or email and filter active or disabled accounts. The list shows account access type and status; it does not allow changes. Only enabled administrators can open this directory.
+
+**ID**: Buka **Pengguna** dari ruang kerja untuk mencari akun berdasarkan nama atau email dan memfilter akun aktif atau nonaktif. Daftar menampilkan jenis akses dan status akun; data tidak dapat diubah dari halaman ini. Hanya admin aktif yang bisa membukanya.
+
 ## Sign out / Keluar
 
 **EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again. Public registration, password recovery, multi-factor authentication, role management, and operations are not included in this checkpoint.
