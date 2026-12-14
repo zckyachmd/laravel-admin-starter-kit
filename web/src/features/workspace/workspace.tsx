@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
 import { PasswordPanel } from '../account/password-panel';
 import { ProfilePanel } from '../account/profile-panel';
+import { SessionsPanel } from '../account/sessions-panel';
 import type { Identity } from '../auth/auth-api';
 
 const copy = {
-  id: { workspace: 'Ruang kerja', dashboard: 'Dasbor', signOut: 'Keluar', signingOut: 'Sedang keluar…', welcome: 'Selamat datang', description: 'Kelola aplikasi dari ruang kerja admin.', session: 'Sesi aktif', sessionText: 'Anda masuk sebagai administrator.' },
-  en: { workspace: 'Workspace', dashboard: 'Dashboard', signOut: 'Sign out', signingOut: 'Signing out…', welcome: 'Welcome', description: 'Manage your application from the administration workspace.', session: 'Active session', sessionText: 'You are signed in as an administrator.' },
+  id: { workspace: 'Ruang kerja', dashboard: 'Dasbor', signOut: 'Keluar', signingOut: 'Sedang keluar…', welcome: 'Selamat datang', description: 'Kelola aplikasi dari ruang kerja admin.' },
+  en: { workspace: 'Workspace', dashboard: 'Dashboard', signOut: 'Sign out', signingOut: 'Signing out…', welcome: 'Welcome', description: 'Manage your application from the administration workspace.' },
 };
 
-type Action = 'profile' | 'password' | 'logout';
+type Action = 'profile' | 'password' | 'logout' | 'revoke';
 
 export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, busy, locale, notice }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
@@ -51,11 +52,12 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
           <p className="admin-muted">{t.description}</p>
           {notice && <p className="admin-error" role="alert">{notice}</p>}
           <section className="admin-panels" aria-label={t.workspace}>
-            <div className="admin-panel"><h2>{t.session}</h2><p>{t.sessionText}</p></div>
             <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
               controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
             <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
               controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
+            <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
+              revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
           </section>
           <footer className="admin-footer">Laravel Admin Starter Kit</footer>
         </main>

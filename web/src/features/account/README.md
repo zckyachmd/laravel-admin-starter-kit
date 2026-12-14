@@ -17,4 +17,19 @@ change ends all existing sign-ins and returns this browser to sign-in in the
 current language with a confirmation. A CSRF failure checks the session without
 replaying the password change.
 
-The workspace allows one profile save, password change, or sign-out at a time.
+The workspace allows one profile save, password change, session revocation, or sign-out at a time.
+
+## Recent sessions
+
+The dashboard replaces its session placeholder with a recent browser session
+list and per-device inline confirmation. The server lists up to 50 sessions
+within its configured lifetime. Refresh updates the list. Failed refreshes keep
+the last loaded list visible, and a failed write requires another explicit
+confirmation or retry. A CSRF failure checks the current session without
+replaying the write. Session selectors live in component memory and go only in
+the revoke request body. Revocation uses the shared account action lock.
+
+The prior product has a dedicated security page with a separate current-device
+card, a confirmation dialog, pagination, and bulk sign-out. The dashboard panel
+uses shared styling and the pinned API supports revoking one other session at
+a time. Responsive layout and keyboard behavior still need browser verification.

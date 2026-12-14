@@ -2,10 +2,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { PasswordPanel } from '../account/password-panel';
 import { ProfilePanel } from '../account/profile-panel';
+import { SessionsPanel } from '../account/sessions-panel';
 import { Workspace } from './workspace';
 
 vi.mock('../account/profile-panel', { spy: true });
 vi.mock('../account/password-panel', { spy: true });
+vi.mock('../account/sessions-panel', { spy: true });
 
 test('composes the account panels with the current identity and a shared action guard', async () => {
   const identity = { id: 1, name: 'Saved Name', email: 'admin@example.test' };
@@ -21,6 +23,9 @@ test('composes the account panels with the current identity and a shared action 
   expect(markup).toContain('<h2>Account</h2>');
   expect(markup).toContain('>Security</h2>');
 
+  expect(markup).toContain('>Recent sessions</h2>');
+
+  const sessions = vi.mocked(SessionsPanel).mock.calls[0]![0];
   const profile = vi.mocked(ProfilePanel).mock.calls[0]![0];
   const password = vi.mocked(PasswordPanel).mock.calls[0]![0];
   expect(profile.identity).toEqual(identity);
@@ -34,8 +39,22 @@ test('composes the account panels with the current identity and a shared action 
   await password.runSave(changePassword);
   expect(changePassword).not.toHaveBeenCalled();
 
+  const revoke = vi.fn(async () => {});
+  await sessions.runRevoke(revoke);
+  expect(revoke).not.toHaveBeenCalled();
+
   finishSave();
   await saving;
   await password.runSave(changePassword);
   expect(changePassword).toHaveBeenCalledTimes(1);
+
+  let finishRevoke!: () => void;
+  const revoking = sessions.runRevoke(() => new Promise<void>((resolve) => { finishRevoke = resolve; }));
+  await profile.runSave(revoke);
+  await password.runSave(revoke);
+  expect(revoke).not.toHaveBeenCalled();
+  finishRevoke();
+  await revoking;
+  await sessions.runRevoke(revoke);
+  expect(revoke).toHaveBeenCalledTimes(1);
 });
