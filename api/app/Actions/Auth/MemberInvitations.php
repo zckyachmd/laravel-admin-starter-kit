@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Actions\Auth;
+
+use App\Http\Middleware\LocalMemberInvitationPreview;
+use App\Models\User;
+use Illuminate\Database\Connection;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
+use SensitiveParameter;
+use Throwable;
+
+final class MemberInvitations
+{
+    private const MINUTES_VALID = 30;
+
+    /** @return array{expires_at: string, url?: string, delivery?: string} */
+    public function issue(int $actorId, int $userId, string $channel, SendMemberInvitation $send): array
+    {
+        abort_unless(LocalMemberInvitationPreview::enabled(), 404);
+        $connection = (new User)->getConnection();
+        $token = bin2hex(random_bytes(32));
+        $digest = hash('sha256', $token);
+        $expires = now('UTC')->addMinutes(self::MINUTES_VALID);
+
+        try {
+            $email = $connection->transaction(function () use ($connection, $actorId, $userId, $channel, $digest, $expires): string {
+                $actor = User::query()->lockForUpdate()->find($actorId);
+                abort_unless($actor?->can('access-admin'), 403);
+                $target = User::query()->lockForUpdate()->findOrFail($userId);
+                abort_unless($this->isPendingSyntheticMember($target), 409, __('invitations.not_pending'));
+
+                $connection->table('member_invitations')->updateOrInsert(['user_id' => $target->id], [
+                    'token_digest' => $digest,
+                    'email_digest' => $this->emailDigest($target),
+                    'expires_at' => $expires,
+                ]);
+                $this->audit($connection, $target->id, $actor->id, 'issued', $channel);
+
+                return $target->email;
+            });
+        } catch (QueryException) {
+            abort(503, __('invitations.unavailable'));
+        }
+
+        $url = config('app.url').route('portal.accept-invitation', absolute: false).'#token='.$token;
+        $result = ['expires_at' => $expires->toISOString()];
+        if ($channel === 'link') {
+            return $result + ['url' => $url];
+        }
+
+        try {
+            return $result + ['delivery' => $send->handle($email, $url)];
+        } catch (Throwable) {
+            try {
+                $connection->transaction(function () use ($connection, $userId, $actorId, $digest): void {
+                    User::query()->lockForUpdate()->find($userId);
+                    $connection->table('member_invitations')->where('user_id', $userId)->where('token_digest', $digest)->delete();
+                    $this->audit($connection, $userId, $actorId, 'failed', 'email');
+                });
+            } catch (QueryException) {
+                abort(503, __('invitations.unavailable'));
+            }
+
+            abort(503, __('invitations.unavailable'));
+        }
+    }
+
+    public function accept(#[SensitiveParameter] string $token, #[SensitiveParameter] string $password): void
+    {
+        abort_unless(LocalMemberInvitationPreview::enabled(), 404);
+        $connection = (new User)->getConnection();
+        $digest = hash('sha256', $token);
+
+        try {
+            $userId = $connection->table('member_invitations')->where('token_digest', $digest)->value('user_id');
+            abort_if($userId === null, 422, __('invitations.invalid'));
+
+            $connection->transaction(function () use ($connection, $digest, $userId, $password): void {
+                $target = User::query()->lockForUpdate()->find($userId);
+                $invitation = $connection->table('member_invitations')
+                    ->where('user_id', $userId)->where('token_digest', $digest)->lockForUpdate()->first();
+
+                abort_unless($target !== null && $this->isPendingSyntheticMember($target) && $invitation !== null
+                    && hash_equals($invitation->email_digest, $this->emailDigest($target))
+                    && Carbon::parse($invitation->expires_at, 'UTC')->isAfter(now('UTC')), 422, __('invitations.invalid'));
+
+                $target->password = Hash::make($password);
+                $target->requires_setup = false;
+                $target->is_disabled = false;
+                $target->setRememberToken(null);
+                abort_unless($target->save(), 503, __('invitations.unavailable'));
+
+                $connection->table('member_invitations')->where('user_id', $target->id)->delete();
+                $this->audit($connection, $target->id, null, 'accepted');
+            });
+        } catch (QueryException) {
+            abort(503, __('invitations.unavailable'));
+        }
+    }
+
+    private function isPendingSyntheticMember(User $user): bool
+    {
+        return ! $user->is_admin && $user->is_disabled && $user->requires_setup
+            && str_ends_with(strtolower($user->email), '@example.test');
+    }
+
+    private function emailDigest(User $user): string
+    {
+        return hash_hmac('sha256', $user->email, config('app.key'));
+    }
+
+    private function audit(Connection $connection, int $userId, ?int $actorId, string $action, ?string $channel = null): void
+    {
+        $connection->table('member_invitation_audits')->insert([
+            'user_id' => $userId,
+            'actor_id' => $actorId,
+            'action' => $action,
+            'channel' => $channel,
+            'created_at' => now('UTC'),
+        ]);
+    }
+}

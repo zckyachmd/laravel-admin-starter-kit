@@ -35,6 +35,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 $response->headers->set('Cache-Control', 'private, no-store');
             }
 
+            if (request()->routeIs('portal.accept-invitation', 'api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*')) {
+                $response->headers->set('Cache-Control', 'private, no-store');
+                $response->headers->set('Referrer-Policy', 'no-referrer');
+            }
+
             return $response;
         });
     })->create();

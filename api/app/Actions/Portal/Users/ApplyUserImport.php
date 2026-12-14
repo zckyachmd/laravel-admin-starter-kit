@@ -69,6 +69,7 @@ final class ApplyUserImport
         $user = new User([...$data, 'password' => bin2hex(random_bytes(32))]);
         $user->is_admin = false;
         $user->is_disabled = true;
+        $user->requires_setup = true;
 
         try {
             abort_unless($user->save(), 503, __('users.import_unavailable'));

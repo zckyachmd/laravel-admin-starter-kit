@@ -18,6 +18,7 @@ class ChangeUserStatus
 
             $target = User::query()->lockForUpdate()->findOrFail($targetId);
             abort_if($target->is_admin, 409);
+            abort_if(! $disabled && $target->requires_setup, 409, __('invitations.setup_required'));
 
             abort_unless(
                 config('session.driver') === 'database'

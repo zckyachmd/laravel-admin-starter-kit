@@ -8,6 +8,7 @@ use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\TotpEnrollmentController;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
+use App\Http\Controllers\Auth\AcceptMemberInvitation;
 use App\Http\Controllers\Auth\CompleteTotp;
 use App\Http\Controllers\Auth\IssueCsrfCookie;
 use App\Http\Controllers\Auth\ReadSession;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Portal\Activity\ListPortalActivity;
 use App\Http\Controllers\Portal\System\ReadDiagnostics;
 use App\Http\Controllers\Portal\Users\ApplyPortalUserImport;
 use App\Http\Controllers\Portal\Users\ExportPortalUsers;
+use App\Http\Controllers\Portal\Users\IssueMemberInvitation;
 use App\Http\Controllers\Portal\Users\ListPortalUserImportHistory;
 use App\Http\Controllers\Portal\Users\ListPortalUsers;
 use App\Http\Controllers\Portal\Users\ListPortalUserStatusHistory;
@@ -23,6 +25,7 @@ use App\Http\Controllers\Portal\Users\PreviewPortalUserImport;
 use App\Http\Controllers\Portal\Users\UpdatePortalUserStatus;
 use App\Http\Controllers\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
+use App\Http\Middleware\LocalMemberInvitationPreview;
 use App\Http\Middleware\PrepareLoginRequest;
 use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\RequireXsrfToken;
@@ -45,6 +48,12 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             ->name('totp.complete');
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
         Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
+
+        if (LocalMemberInvitationPreview::enabled()) {
+            Route::post('/accept-invitation', AcceptMemberInvitation::class)
+                ->middleware([LocalMemberInvitationPreview::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-accept:'])
+                ->name('invitations.accept');
+        }
     });
 
     Route::name('portal.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
@@ -77,6 +86,13 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
 
             Route::get('/status-history', ListPortalUserStatusHistory::class)
                 ->name('status-history.index');
+
+            if (LocalMemberInvitationPreview::enabled()) {
+                Route::post('/{user}/invitation', IssueMemberInvitation::class)
+                    ->where('user', '[1-9][0-9]*')
+                    ->middleware([LocalMemberInvitationPreview::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-issue:'])
+                    ->name('invitations.issue');
+            }
 
             Route::patch('/{user}/status', UpdatePortalUserStatus::class)
                 ->where('user', '[1-9][0-9]*')

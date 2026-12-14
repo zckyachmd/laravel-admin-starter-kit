@@ -8,6 +8,6 @@ class EnabledUserProvider extends EloquentUserProvider
 {
     public function retrieveByCredentials(#[\SensitiveParameter] array $credentials)
     {
-        return parent::retrieveByCredentials([...$credentials, 'is_disabled' => false]);
+        return parent::retrieveByCredentials([...$credentials, 'is_disabled' => false, 'requires_setup' => false]);
     }
 }

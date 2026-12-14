@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Portal\Users;
 
+use App\Http\Middleware\LocalMemberInvitationPreview;
 use App\Http\Requests\Portal\Users\ListPortalUsersRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,7 @@ class ListPortalUsers
         $filters = $request->validated();
         $users = User::query()->forPortalDirectory($filters['q'] ?? '', $filters['status'] ?? null)->paginate(
             perPage: (int) ($filters['per_page'] ?? 25),
-            columns: ['id', 'name', 'email', 'is_admin', 'is_disabled'],
+            columns: ['id', 'name', 'email', 'is_admin', 'is_disabled', 'requires_setup'],
             page: (int) ($filters['page'] ?? 1),
         );
 
@@ -24,12 +25,14 @@ class ListPortalUsers
                 'email' => $user->email,
                 'is_admin' => $user->is_admin,
                 'is_disabled' => $user->is_disabled,
+                ...($user->requires_setup ? ['requires_setup' => true] : []),
             ]),
             'meta' => [
                 'current_page' => $users->currentPage(),
                 'last_page' => $users->lastPage(),
                 'per_page' => $users->perPage(),
                 'total' => $users->total(),
+                ...(LocalMemberInvitationPreview::availableFor($request) ? ['invitation_available' => true] : []),
             ],
         ]);
     }

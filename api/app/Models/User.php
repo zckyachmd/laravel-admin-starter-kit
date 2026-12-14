@@ -52,6 +52,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'is_disabled' => 'boolean',
+            'requires_setup' => 'boolean',
         ];
     }
 }

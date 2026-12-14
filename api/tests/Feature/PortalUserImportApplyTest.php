@@ -48,6 +48,7 @@ final class PortalUserImportApplyTest extends TestCase
         $other = User::query()->where('email', 'other@example.test')->firstOrFail();
         self::assertSame('New Member', $new->name);
         self::assertTrue($new->is_disabled);
+        self::assertTrue($new->requires_setup);
         self::assertFalse($new->is_admin);
         self::assertNull($new->email_verified_at);
         self::assertNull($new->remember_token);
