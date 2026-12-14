@@ -239,6 +239,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the latest redacted administrative events
+         * @description Bounded read-only overview of display-name changes and account status actions. No target identifiers, names, email addresses, credentials, or field values.
+         */
+        get: operations["listAdminActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -972,6 +992,49 @@ export interface operations {
                             /** @enum {string} */
                             database: "not_checked";
                         };
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin access denied or request from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAdminActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 50 newest events with Cache-Control private, no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more: boolean;
+                        data: {
+                            actor_id: number;
+                            /** @enum {string} */
+                            event: "display_name_changed" | "user_activated" | "user_deactivated";
+                            /** Format: date-time */
+                            occurred_at: string;
+                        }[];
                     };
                 };
             };

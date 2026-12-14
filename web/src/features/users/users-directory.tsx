@@ -6,6 +6,7 @@ import { authCopy, type AuthLocale } from '../auth/auth-copy';
 import { StatusHistory, statusHistoryLabel } from './status-history';
 import { UserImportPreview } from './user-import-preview';
 import { AccessCatalog } from './access-catalog';
+import { AdminActivity } from './admin-activity';
 import { downloadUsersExport, listUsers, maxPage, maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from './users-api';
 
 const copy = {
@@ -115,6 +116,7 @@ export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; 
       </div>
       <UserImportPreview locale={locale} expireSession={expireSession} />
       <AccessCatalog locale={locale} expireSession={expireSession} />
+      <AdminActivity locale={locale} expireSession={expireSession} />
       <section className="admin-panel mt-6">
         <form key={key} className="flex flex-wrap items-end gap-4" role="search" aria-label={t.title} onSubmit={apply}>
           <label className="admin-field min-w-0 flex-1 basis-56">
