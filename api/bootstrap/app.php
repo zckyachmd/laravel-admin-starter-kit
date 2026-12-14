@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
         $exceptions->respond(function (Response $response): Response {
-            if (request()->is('api/v1/identity/*')) {
+            if (request()->is('api/v1/identity/*', 'api/v1/account/profile')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
             }
 

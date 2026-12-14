@@ -18,10 +18,11 @@ test -f .env || { cp .env.example .env && php artisan key:generate; }
 test -f database/database.sqlite || touch database/database.sqlite
 DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate
 php artisan test
-php artisan serve --host=127.0.0.1 --port=19014
+DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan identity:provision-first-admin
+DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan serve --host=127.0.0.1 --port=19014
 ```
 
-At / you should see the built baseline; /up is framework liveness and /api/v1/health is the typed baseline check. None of the three endpoints exposes business data. This phase does not ship authentication or an unlocked admin dashboard; those are next. For local edits, use the loopback Vite dev server, which proxies /api to Laravel on port 19014. Do not start it in production.
+Open `http://127.0.0.1:19014/` to sign in as the newly provisioned admin. The dashboard and profile updates require an active admin session. `/up` and `/api/v1/health` report liveness without exposing account data. For frontend iteration, the loopback Vite server proxies `/api` to Laravel on port 19014. Verify sessions and protected page loads on the built, same-origin Laravel URL before review. Do not run Vite’s development server in production.
 
 ## Work from here
 
