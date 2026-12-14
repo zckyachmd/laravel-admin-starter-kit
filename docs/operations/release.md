@@ -45,6 +45,23 @@ Record the candidate commit, runtime versions and any failed or skipped checks. 
 
 See [baseline evidence](baseline-evidence.md) for current checked results and measured gaps.
 
+## Local artifact rollback rehearsal
+
+Repeat the [recorded A → B → A rehearsal](baseline-evidence.md#session-issuance-and-artifact-rollback--2026-12-14) with local commits A (`8addf7c`) and B (`1755b9a`), or record a new pair with compatible schemas and distinguishable build output.
+
+- [ ] **Isolate the run.** Use two clean disposable checkouts and a private temporary directory. Start with a clean process environment and an explicit toolchain on `PATH`. Exclude `.env` files, inherited service URLs and credentials, and prebuilt Laravel caches. Set `APP_ENV=local`, `APP_DEBUG=false`, a fresh throwaway `APP_KEY`, array session/cache/mail drivers and `QUEUE_CONNECTION=sync`. Use only SQLite with an absolute temporary `DB_DATABASE` and no `DB_URL`. Start no queue workers or schedulers and connect to no live database or services.
+- [ ] **Build each artifact once.** From each checkout root, use the lockfile install commands above and run `./scripts/build-local.sh`. Keep each checkout’s PHP and `api/vendor`, private `api/storage/app/admin-shell.html`, and complete `api/public/admin-assets/assets` tree together. Record both full commit IDs and the SHA-256 of the shell and each asset by relative path. Keep the original A for the last pass.
+- [ ] **Prepare one data fixture.** With B, run `php artisan migrate --no-interaction` from `api` against the fresh SQLite file. Insert one synthetic `users` row with a reserved `.test` email, a fixed sample name and a throwaway password hash. Close the writer, make the file read-only and record its SHA-256. Use that same file for all three passes.
+- [ ] **Serve A, B, then the original A.** From each artifact’s `api` directory run `php -S 127.0.0.1:<port> -t public`, reusing one free port and stopping the previous process before each switch. Bypass proxies and client caches. On every pass, require HTTP 200 from `/`, `/up`, `/api/v1/health` and every emitted asset. Compare the served HTML and asset bytes to that artifact, confirm all shell asset references resolve within its asset tree, check the shell’s private/no-store cache directives, and check that the API health body is `{"data":{"status":"ok"}}`. Require HTTP 404 from `/api/v1/unknown`, `/admin-shell.html` and a deliberately absent path under `/admin-assets/assets/`.
+- [ ] **Verify and record.** On each pass, use Laravel’s DB connection (for example via `php artisan tinker`) in the active artifact to read the synthetic row by email and assert its expected name. Recheck the SQLite SHA-256 against the pre-switch hash. Record the runtime versions, commands, per-pass HTTP statuses, shell and asset hashes, and sentinel result. Pass only if B’s shell or asset manifest differs from A’s, final A matches the original A in full, and all checks pass. Record failures and skipped checks, omit keys and fixture values, and stop the server and remove disposable data when finished.
+
+The rehearsal demonstrates a local artifact switch with one compatible fixture. Production deployment and traffic cutover, worker restarts and in-flight jobs, production caches, MySQL compatibility, and migration rollback or database recovery require separate verification.
+
+## Open-source handoff gate
+
+- [ ] Review the proposed handoff tree and full Git history reachable from every included branch and tag. Check historical blobs, commit messages, author and committer identities, and tag metadata for secrets, personal data and private references. Keep the handoff blocked until findings are resolved. Record review scope and disposition without reproducing sensitive values.
+- [ ] Verify that the MIT license covers the original material intended for handoff. Review third-party code, dependencies and shipped assets for applicable licenses, attribution, notices and redistribution terms. Resolve outstanding rights or notice questions before handoff.
+
 ## Disposable MySQL verification
 
 On a development host with MySQL 8.4 binaries and PHP with PDO MySQL, run
