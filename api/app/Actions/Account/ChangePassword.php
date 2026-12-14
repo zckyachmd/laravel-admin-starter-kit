@@ -32,6 +32,8 @@ class ChangePassword
             $user->password = Hash::make($password);
             $user->setRememberToken(null);
             abort_unless($user->save(), 500);
+
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
         });
     }
 }

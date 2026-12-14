@@ -2,12 +2,40 @@
 
 namespace App\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Contracts\Auth\Authenticatable;
 
 class EnabledUserProvider extends EloquentUserProvider
 {
     public function retrieveByCredentials(#[\SensitiveParameter] array $credentials)
     {
         return parent::retrieveByCredentials([...$credentials, 'is_disabled' => false, 'requires_setup' => false]);
+    }
+
+    public function rehashPasswordIfRequired(Authenticatable $user, #[\SensitiveParameter] array $credentials, bool $force = false): void
+    {
+        if (! $user instanceof User) {
+            parent::rehashPasswordIfRequired($user, $credentials, $force);
+
+            return;
+        }
+
+        $verifiedHash = $user->getAuthPassword();
+
+        if (! $force && ! $this->hasher->needsRehash($verifiedHash)) {
+            return;
+        }
+
+        $user->getConnection()->transaction(function () use ($user, $credentials, $force, $verifiedHash): void {
+            $current = $user->newQuery()->lockForUpdate()->find($user->getKey());
+
+            if ($current === null || $current->is_disabled || $current->requires_setup || ! hash_equals($current->getAuthPassword(), $verifiedHash)) {
+                // Do not bind the guard's original user instance to a credential it did not verify.
+                return;
+            }
+
+            parent::rehashPasswordIfRequired($user, $credentials, $force);
+        });
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Client\ServeClientApp;
+use App\Http\Middleware\LocalRecoveryPreview;
 use App\Http\Middleware\RequireInvitationContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,13 @@ Route::get('/', fn (Request $request) => redirect()->route('portal.login',
 
 Route::prefix($portalPrefix)->name('portal.')->group(function (): void {
     Route::get('/login', ServeClientApp::class)->name('login');
+
+    if (LocalRecoveryPreview::enabled()) {
+        Route::middleware(LocalRecoveryPreview::class)->name('recovery.')->group(function (): void {
+            Route::get('/forgot-password', ServeClientApp::class)->name('request');
+            Route::get('/reset-password', ServeClientApp::class)->name('reset');
+        });
+    }
 
     if (RequireInvitationContext::enabled()) {
         Route::get('/accept-invitation', ServeClientApp::class)

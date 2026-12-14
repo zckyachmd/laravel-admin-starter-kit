@@ -1,0 +1,26 @@
+import { useLayoutEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { workspacePaths } from '../../../app/portal-paths';
+import { requestPasswordReset, submitReset } from '../api/password-recovery-api';
+import { RequestPasswordResetForm, ResetPasswordForm } from '../components/password-recovery-forms';
+import { parseRecoveryFragment } from '../password-recovery';
+
+export function LocalRecoveryPage({ mode }: { mode: 'request' | 'reset' }) {
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const language = search.get('lang');
+  const locale = language === 'id' ? 'id' : 'en';
+  const [link] = useState(() => mode === 'reset' ? parseRecoveryFragment(window.location.hash) : null);
+
+  useLayoutEffect(() => {
+    if (mode === 'reset' && window.location.hash) {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
+  }, [mode]);
+
+  const back = () => navigate(workspacePaths.login + (language === 'id' ? '?lang=id' : ''), { replace: true });
+
+  return mode === 'reset'
+    ? <ResetPasswordForm locale={locale} onBack={back} link={link} reset={submitReset} />
+    : <RequestPasswordResetForm locale={locale} onBack={back} request={requestPasswordReset} />;
+}

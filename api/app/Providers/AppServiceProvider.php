@@ -2,15 +2,20 @@
 
 namespace App\Providers;
 
+use App\Actions\Account\SendLocalRecoveryMessage;
+use App\Actions\Account\SendRecoveryMessage;
 use App\Actions\Auth\SendConfiguredMemberInvitation;
 use App\Actions\Auth\SendLocalMemberInvitation;
 use App\Actions\Auth\SendMemberInvitation;
 use App\Auth\EnabledUserProvider;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
@@ -26,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SendMemberInvitation::class, fn (Application $app): SendMemberInvitation => RequireInvitationContext::preview()
             ? $app->make(SendLocalMemberInvitation::class)
             : $app->make(SendConfiguredMemberInvitation::class));
+        $this->app->bind(SendRecoveryMessage::class, SendLocalRecoveryMessage::class);
     }
 
     /**
@@ -40,5 +46,16 @@ class AppServiceProvider extends ServiceProvider
         Password::defaults(fn (): Password => Password::min((int) config('account.password_min_length')));
 
         Gate::define('access-admin', fn (User $user): bool => $user->is_admin && ! $user->is_disabled);
+
+        RateLimiter::for('local-recovery', function (Request $request): array {
+            $email = $request->json('email');
+            $email = is_string($email) && strlen($email) <= 254 ? strtolower(trim($email)) : '';
+            $scope = $request->route()->getName();
+
+            return [
+                Limit::perMinute(10)->by($scope.':ip:'.$request->ip()),
+                Limit::perMinute(5)->by($scope.':email:'.hash_hmac('sha256', $email, config('app.key'))),
+            ];
+        });
     }
 }
