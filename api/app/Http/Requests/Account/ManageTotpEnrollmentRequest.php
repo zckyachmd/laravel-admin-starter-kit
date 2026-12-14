@@ -5,7 +5,7 @@ namespace App\Http\Requests\Account;
 use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
 
-final class ManageLocalTotpEnrollmentRequest extends FormRequest
+final class ManageTotpEnrollmentRequest extends FormRequest
 {
     public function rules(): array
     {

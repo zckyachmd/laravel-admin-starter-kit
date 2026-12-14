@@ -3,9 +3,9 @@
 use App\Auth\LocalTotp;
 use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\Account\ListAccountSessions;
-use App\Http\Controllers\Account\LocalTotpEnrollmentController;
 use App\Http\Controllers\Account\ReadAccountPreferences;
 use App\Http\Controllers\Account\RevokeAccountSession;
+use App\Http\Controllers\Account\TotpEnrollmentController;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Controllers\Auth\CompleteTotp;
@@ -94,9 +94,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
                 Route::prefix('totp-enrollment')->name('totp.')
                     ->middleware([RequireXsrfToken::class, 'throttle:8,1,local-totp-enrollment:'])
                     ->group(function (): void {
-                        Route::post('/', [LocalTotpEnrollmentController::class, 'store'])->block(10, 5)->name('start');
-                        Route::post('/confirm', [LocalTotpEnrollmentController::class, 'confirm'])->block(10, 5)->name('confirm');
-                        Route::delete('/', [LocalTotpEnrollmentController::class, 'destroy'])->block(10, 5)->name('cancel');
+                        Route::post('/', [TotpEnrollmentController::class, 'store'])->block(10, 5)->name('start');
+                        Route::post('/confirm', [TotpEnrollmentController::class, 'confirm'])->block(10, 5)->name('confirm');
+                        Route::delete('/', [TotpEnrollmentController::class, 'destroy'])->block(10, 5)->name('cancel');
                     });
             }
 

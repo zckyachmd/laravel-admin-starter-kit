@@ -13,7 +13,7 @@ use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 
-final class ManageLocalTotpEnrollment
+final class ManageTotpEnrollment
 {
     private const SESSION_KEY = 'auth.totp_enrollment';
 

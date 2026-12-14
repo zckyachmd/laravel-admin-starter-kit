@@ -2,25 +2,25 @@
 
 namespace App\Http\Controllers\Account;
 
-use App\Actions\Account\ManageLocalTotpEnrollment;
+use App\Actions\Account\ManageTotpEnrollment;
 use App\Auth\LocalTotp;
-use App\Http\Requests\Account\ManageLocalTotpEnrollmentRequest;
+use App\Http\Requests\Account\ManageTotpEnrollmentRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
-final class LocalTotpEnrollmentController
+final class TotpEnrollmentController
 {
-    public function store(ManageLocalTotpEnrollmentRequest $request, ManageLocalTotpEnrollment $enrollment): JsonResponse
+    public function store(ManageTotpEnrollmentRequest $request, ManageTotpEnrollment $enrollment): JsonResponse
     {
         return response()->json(['data' => [
             'secret' => $enrollment->begin($request->session(), $request->user(), $request->validated('password')),
-            'expires_in' => ManageLocalTotpEnrollment::LIFETIME,
+            'expires_in' => ManageTotpEnrollment::LIFETIME,
         ]]);
     }
 
-    public function confirm(ManageLocalTotpEnrollmentRequest $request, ManageLocalTotpEnrollment $enrollment): Response
+    public function confirm(ManageTotpEnrollmentRequest $request, ManageTotpEnrollment $enrollment): Response
     {
         $enrollment->confirm($request->session(), $request->user(), $request->validated('code'));
         Auth::guard('web')->logoutCurrentDevice();
@@ -30,7 +30,7 @@ final class LocalTotpEnrollmentController
         return response()->noContent();
     }
 
-    public function destroy(Request $request, ManageLocalTotpEnrollment $enrollment): Response
+    public function destroy(Request $request, ManageTotpEnrollment $enrollment): Response
     {
         abort_unless(LocalTotp::enabled(), 404);
         $enrollment->cancel($request->session());
