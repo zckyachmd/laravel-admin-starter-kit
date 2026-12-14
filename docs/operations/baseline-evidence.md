@@ -57,3 +57,9 @@ Two focused installer checks (26 assertions) passed on separate fresh MySQL 8.4.
 - 90 PHP tests and 88 web tests passed on SQLite; 75 focused tests (1,033 assertions) passed on MySQL 8.4.13 via the new socket-only fixture runner. Tests include transactional audit rollback, non-admin-only changes, and prior-session denial after reactivation.
 - The HTTP smoke confirmed admin protection, target session revocation, denial of a new disabled-account sign-in, and continued access for the acting admin. Browser verification checked cancel, confirm, reload, and persisted status using fictional accounts.
 - Before isolation, two simultaneous first installs on a fresh MySQL database produced one migration collision. With Laravel's local file command mutex the second process stopped at the explicit busy guard before migrations; the winner installed one admin and one claim. This is a same-installation-host check, not a distributed lock.
+
+## Account language and theme · 2026-12-14
+
+- Full localhost check passed: 96 PHP tests (1,223 assertions), 103 web tests, OpenAPI drift and TypeScript, production build, and disposable HTTP smoke. Pint and Larastan passed separately.
+- MySQL 8.4.13 socket-only verification passed 81 tests (1,097 assertions).
+- Mac browser fixture verified language changes clear a valid temporary URL override and dark stays active on navigation and return after sign-out. Light, Dark and System use the expected document colors; signing out clears the private theme override. The older app only served as visual reference; no full shadcn/UI conversion is included in this checkpoint.
