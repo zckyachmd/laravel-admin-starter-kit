@@ -167,6 +167,41 @@ paths:
           description: Invalid name or unexpected field
         '429':
           description: Too many updates
+  /api/v1/account/preferences:
+    get:
+      operationId: readAccountPreferences
+      summary: Read the signed-in administrator's preferences
+      description: Returns locale en and theme system when the account has no saved preferences. Reading defaults does not save them.
+      responses:
+        '200':
+          $ref: '#/components/responses/AccountPreferences'
+        '401':
+          description: No authenticated admin session
+        '403':
+          description: Admin access denied or request from another origin
+    put:
+      operationId: updateAccountPreferences
+      summary: Replace the signed-in administrator's preferences
+      description: Send both preferences and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. The session identifies the only account that can be updated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPreferences'
+      responses:
+        '200':
+          $ref: '#/components/responses/AccountPreferences'
+        '401':
+          description: No authenticated admin session
+        '403':
+          description: Admin access denied or request from another origin
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Missing or invalid preference or unexpected field
+        '429':
+          description: Too many updates
   /api/v1/account/password:
     put:
       operationId: changeAccountPassword
@@ -431,3 +466,28 @@ paths:
           description: Too many updates
         '503':
           description: Changing status requires database sessions on the application connection
+components:
+  schemas:
+    AccountPreferences:
+      type: object
+      required: [locale, theme]
+      additionalProperties: false
+      properties:
+        locale:
+          type: string
+          enum: [en, id]
+        theme:
+          type: string
+          enum: [system, light, dark]
+  responses:
+    AccountPreferences:
+      description: Account preferences with Cache-Control private, no-store
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            additionalProperties: false
+            properties:
+              data:
+                $ref: '#/components/schemas/AccountPreferences'

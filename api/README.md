@@ -37,3 +37,13 @@ kernel with real middleware and SQLite-backed sessions. Provisioning claims are
 serialized by the database primary key. In a disposable SQLite smoke test, two
 interactive commands reached password confirmation before either wrote to the
 database. Both exited successfully and created one admin and one claim. MySQL 8.4 concurrency remains to be verified. See the release evidence for browser checks.
+
+## Account preferences
+
+An enabled administrator can read their preferences at
+`GET /api/v1/account/preferences`. The API returns locale `en` and theme
+`system` until the first save. Reading defaults creates no database row.
+Send both `locale` (`en` or `id`) and `theme` (`system`, `light`, or `dark`)
+in a JSON body to `PUT /api/v1/account/preferences`, along with the decoded
+`XSRF-TOKEN` cookie in `X-XSRF-TOKEN`. Both endpoints return the preferences
+under `data`, and the session identifies the account.

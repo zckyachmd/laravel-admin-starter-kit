@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\Account\ListAccountSessions;
+use App\Http\Controllers\Account\ReadAccountPreferences;
 use App\Http\Controllers\Account\RevokeAccountSession;
+use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Controllers\Admin\Users\ListAdminUsers;
 use App\Http\Controllers\Admin\Users\UpdateAdminUserStatus;
@@ -34,6 +36,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::patch('/profile', UpdateAccountProfile::class)
                     ->middleware('throttle:5,1,account-profile:')
                     ->name('profile.update');
+
+                Route::get('/preferences', ReadAccountPreferences::class)->name('preferences.show');
+
+                Route::put('/preferences', UpdateAccountPreferences::class)
+                    ->middleware([RequireBrowserCsrfToken::class, 'throttle:5,1,account-preferences:'])
+                    ->name('preferences.update');
 
                 Route::put('/password', ChangeAccountPassword::class)
                     ->middleware('throttle:5,1,account-password:')
