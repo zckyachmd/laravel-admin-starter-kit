@@ -74,3 +74,7 @@ Two focused installer checks (26 assertions) passed on separate fresh MySQL 8.4.
 - MySQL 8.4.13 local rehearsal passed in about 18 seconds for the small synthetic fixture. It restored migrations, account status, preferences and status-audit rows into a fresh schema and authenticated the recovered administrator through Laravel's guard. Source schema and data remained unchanged. Temporary server and dump were removed.
 - Shell syntax passed; an isolated fixture with an `api/.env` file was rejected before accessing MySQL. The comparison preserves data byte-for-byte and normalizes only the redundant explicit charset spelling on matching MySQL column declarations.
 - This is not a production RTO/RPO measurement, deployment, media recovery test, or app-artifact rollback verification. See [the restore runbook](restore.md).
+
+## Lockfile advisory recheck · 2026-12-14
+
+On the locks at checkpoint `4168b29`, `composer audit --locked` reported zero known advisories or abandoned packages, and `npm audit --package-lock-only` reported zero advisories across all severities. No packages were installed or changed. This records the registries' current results for these specific locks, not a general security assurance.
