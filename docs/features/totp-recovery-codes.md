@@ -10,3 +10,5 @@ The official candidate is one-time backup codes, not an operator switch that byp
 ### Native browser QA
 
 The exact integrated candidate `f7016c3` passed an isolated Mac browser check using only synthetic data and SQLite. A confirmed administrator signed in with a password and native authenticator, used the next authenticator time step to rotate the backup set, and acknowledged the one-time list; the list no longer appeared. After sign-out, password sign-in showed the recovery-code alternative. One backup code opened the protected dashboard, did not re-display the list, and sign-out succeeded. The loopback listener, synthetic database, authenticator fixture and build output were removed after review. No codes or fixture credentials are part of this record. This check does not cover MySQL concurrency or production behavior.
+
+Docker MySQL 8.4.13 verified the same runtime code in candidate `f8ab809`: five focused tests, 172 assertions. The disposable container and database were removed. The merged preview remains off by default and is not enabled in production.
