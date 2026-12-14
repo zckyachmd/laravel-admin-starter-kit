@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -37,6 +38,23 @@ class BaselineTest extends TestCase
             $this->get('/')->assertOk()
                 ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
                 ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+                ->assertHeader('Cache-Control', 'no-store, private');
+        });
+    }
+
+    public function test_dashboard_document_requires_an_enabled_admin(): void
+    {
+        $this->get('/dashboard')->assertRedirect('/');
+        $this->actingAs(User::factory()->make(['is_admin' => false, 'is_disabled' => false]))
+            ->get('/dashboard')->assertForbidden();
+        $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => true]))
+            ->get('/dashboard')->assertForbidden();
+
+        $this->withIsolatedStorage(function (): void {
+            File::put(storage_path('app/admin-shell.html'), '<!doctype html><title>Baseline</title>');
+
+            $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => false]))
+                ->get('/dashboard')->assertOk()
                 ->assertHeader('Cache-Control', 'no-store, private');
         });
     }

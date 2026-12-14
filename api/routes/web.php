@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
+$shell = function () {
     $entry = storage_path('app/admin-shell.html');
 
     abort_unless(is_file($entry), 503);
@@ -16,7 +16,10 @@ Route::get('/', function () {
         'Cache-Control' => 'no-store, private',
         'X-Robots-Tag' => 'noindex, nofollow',
     ]);
-})->name('baseline.shell');
+};
+
+Route::get('/', $shell)->name('login');
+Route::get('/dashboard', $shell)->middleware(['auth:web', 'can:access-admin'])->name('dashboard');
 
 Route::prefix('api/v1')->name('api.v1.')->group(function (): void {
     Route::get('/health', fn () => response()->json(['data' => ['status' => 'ok']])

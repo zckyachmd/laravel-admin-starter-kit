@@ -3,6 +3,7 @@ import { IdentityError } from './auth-api';
 export const authCopy = {
   en: {
     signIn: 'Sign in',
+    description: 'Sign in to continue to your administration workspace.',
     signOut: 'Sign out',
     session: 'Signed-in session',
     email: 'Email address',
@@ -22,6 +23,7 @@ export const authCopy = {
   },
   id: {
     signIn: 'Masuk',
+    description: 'Masuk untuk melanjutkan ke ruang kerja admin.',
     signOut: 'Keluar',
     session: 'Sesi aktif',
     email: 'Alamat email',

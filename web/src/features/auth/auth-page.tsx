@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { readSession, signIn, signOut, type Identity } from './auth-api';
 import { authCopy, authError, type AuthLocale } from './auth-copy';
 
@@ -9,10 +9,14 @@ type Session =
   | { status: 'signed-out'; notice?: Notice }
   | { status: 'signed-in'; identity: Identity; notice?: Notice };
 
-const inputClass = 'block w-full rounded border border-zinc-500 px-3 py-2';
-const buttonClass = 'rounded bg-teal-800 px-4 py-2 font-semibold text-white disabled:opacity-60';
+const inputClass = 'admin-input';
+const buttonClass = 'admin-button';
 
-export function AuthPage({ locale = 'en' }: { locale?: AuthLocale }) {
+type Workspace = { identity: Identity; signOut: () => void; busy: boolean; notice?: string };
+
+export function AuthPage({ locale = 'en', renderWorkspace }: {
+  locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode;
+}) {
   const copy = authCopy[locale];
   const emailId = useId();
   const passwordId = useId();
@@ -70,10 +74,22 @@ export function AuthPage({ locale = 'en' }: { locale?: AuthLocale }) {
     }
   }
 
+  if (renderWorkspace && session.status === 'signed-in') {
+    return renderWorkspace({
+      identity: session.identity,
+      signOut: () => void submitSignOut(session.identity),
+      busy,
+      notice: session.notice ? copy[session.notice] : undefined,
+    });
+  }
+
   return (
-    <main className="mx-auto max-w-md space-y-5 px-6 py-16" lang={locale}>
-      <h1 className="text-3xl font-bold">{session.status === 'signed-out' ? copy.signIn : copy.session}</h1>
-      {'notice' in session && session.notice && <p role="alert">{copy[session.notice]}</p>}
+    <main className="admin-auth" lang={locale}>
+      <div className="admin-brand"><span aria-hidden="true" className="admin-mark">A</span> Laravel Admin Starter Kit</div>
+      <div className="admin-auth-card">
+      <h1 className="admin-title">{session.status === 'signed-out' ? copy.signIn : copy.session}</h1>
+      {session.status === 'signed-out' && <p className="admin-muted">{copy.description}</p>}
+      {'notice' in session && session.notice && <p className="admin-error" role="alert">{copy[session.notice]}</p>}
       {session.status === 'checking' && <p role="status">{copy.checking}</p>}
       {session.status === 'unavailable' && (
         <button className={buttonClass} type="button" onClick={() => {
@@ -82,16 +98,16 @@ export function AuthPage({ locale = 'en' }: { locale?: AuthLocale }) {
         }}>{copy.retry}</button>
       )}
       {session.status === 'signed-out' && (
-        <form method="post" className="space-y-4" onSubmit={submitSignIn} aria-busy={busy}>
-          <label className="block space-y-1" htmlFor={emailId}>
+        <form method="post" className="admin-form" onSubmit={submitSignIn} aria-busy={busy}>
+          <label className="admin-field" htmlFor={emailId}>
             <span>{copy.email}</span>
             <input className={inputClass} id={emailId} name="email" type="email" autoComplete="username" required disabled={busy} />
           </label>
-          <label className="block space-y-1" htmlFor={passwordId}>
+          <label className="admin-field" htmlFor={passwordId}>
             <span>{copy.password}</span>
             <input className={inputClass} id={passwordId} name="password" type="password" autoComplete="current-password" required disabled={busy} />
           </label>
-          <button className={buttonClass} type="submit" disabled={busy}>{busy ? copy.signingIn : copy.signIn}</button>
+          <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>{busy ? copy.signingIn : copy.signIn}</button>
         </form>
       )}
       {session.status === 'signed-in' && (
@@ -105,6 +121,7 @@ export function AuthPage({ locale = 'en' }: { locale?: AuthLocale }) {
           </button>
         </>
       )}
+      </div>
     </main>
   );
 }

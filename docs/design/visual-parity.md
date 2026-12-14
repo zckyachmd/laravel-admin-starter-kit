@@ -16,3 +16,9 @@ New portal e64d050 was run as an isolated static demo in ChatGPT's in-app browse
 ## Acceptance
 
 Before merging visual surfaces, run both demos with synthetic data only, one at a time if the Mac is busy; use the verified intended browser profile or the in-app browser. Capture the same screen, state, theme, locale and viewport (at least 390 and 1440 CSS px). Compare sidebar/topbar, long labels, form states and focus, test keyboard/drawer and dark/light; record differences, what is intentional, and what is fixed. Styling or navigation changes away from the old reference require owner approval. Stop temporary preview servers afterwards.
+
+## Live integration checkpoint · 2026-12-14
+
+Branch `integration/live-admin`: browser captures from Laravel running on Mac against a throwaway SQLite database with one fictional account. Verified real sign-in, admin dashboard session, sign-out, and guest redirect on reload. Capture used ChatGPT's in-app browser, not a Chrome profile. The temporary server and fixture are not required to reproduce the normal install.
+
+This is an early functional integration: neutral semantic colors, Plus Jakarta Sans with fallback, and old control/panel radii are used; the full navigation, account menu and responsive shell parity still need review. No older demo was run in this checkpoint. No deployment or merge to main.

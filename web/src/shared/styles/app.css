@@ -2,5 +2,52 @@
 
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  --canvas: #f6f7f9; --panel: #fff; --text: #18181b; --muted: #5b606a;
+  --line: #e1e4eb; --control: #858b97; --primary: #202024; --primary-text: #fff;
+  background: var(--canvas); color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --canvas: #141518; --panel: #1c1d21; --text: #f4f4f5; --muted: #b7b8c0; --line: #36383f; --control: #858894; --primary: #f4f4f5; --primary-text: #202024; }
+}
+:focus-visible { outline: 2px solid #6589d7; outline-offset: 3px; }
+.admin-auth { min-height: 100svh; display: grid; justify-items: center; align-content: center; gap: 22px; padding: 20px; }
+.admin-brand { display: flex; gap: 10px; align-items: center; font-weight: 700; letter-spacing: -.02em; }
+.admin-mark, .admin-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 10px; background: var(--primary); color: var(--primary-text); font-size: 14px; }
+.admin-auth-card, .admin-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+.admin-auth-card { width: min(100%, 400px); }
+.admin-title { font-size: 26px; line-height: 1.25; font-weight: 670; letter-spacing: -.035em; }
+.admin-muted, .admin-panel p { margin-top: 6px; color: var(--muted); }
+.admin-form { display: grid; gap: 16px; margin-top: 24px; }
+.admin-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.admin-input, .admin-button, .admin-secondary { min-height: 42px; border-radius: 12px; padding: 8px 12px; }
+.admin-input { width: 100%; color: var(--text); border: 1px solid var(--control); font-size: 16px; }
+.admin-button, .admin-secondary { font-weight: 650; cursor: pointer; }
+.admin-button { background: var(--primary); color: var(--primary-text); }
+.admin-secondary { min-height: 38px; border: 1px solid var(--line); font-size: 14px; background: var(--panel); }
+.admin-button:disabled, .admin-secondary:disabled { opacity: .6; cursor: wait; }
+.admin-error { margin-top: 14px; color: var(--text); padding: 10px; border: 1px solid #b65050; border-radius: 12px; }
+.admin-workspace { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100svh; }
+.admin-sidebar { min-width: 0; display: flex; flex-direction: column; gap: 24px; border-right: 1px solid var(--line); background: var(--panel); padding: 16px; }
+.admin-nav-heading { padding-inline: 10px; margin-bottom: 6px; color: var(--muted); font-size: 13px; }
+.admin-nav-item { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; background: var(--canvas); color: var(--text); font-size: 14px; font-weight: 650; }
+.admin-sidebar-account { margin-top: auto; display: flex; gap: 9px; align-items: center; overflow-wrap: anywhere; font-size: 13px; }
+.admin-sidebar-account p { color: var(--muted); font-size: 12px; }
+.admin-avatar { border-radius: 50%; }
+.admin-topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; padding: 10px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.admin-breadcrumb { color: var(--muted); }
+.admin-content { max-width: 64rem; margin-inline: auto; padding: 28px 24px; overflow-wrap: anywhere; }
+.admin-panels { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-top: 24px; }
+.admin-panel h2 { font-size: 17px; font-weight: 650; }
+.admin-panel strong { display: block; margin-top: 2px; font-size: 14px; }
+.admin-footer { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 12px; }
+@media (max-width: 720px) {
+  .admin-workspace { grid-template-columns: minmax(0,1fr); }
+  .admin-sidebar { display: none; }
+  .admin-panels { grid-template-columns: 1fr; }
+  .admin-content, .admin-topbar { padding-inline: 16px; }
+  .admin-auth-card { padding: 20px; }
+  .admin-input, .admin-button, .admin-secondary { min-height: 44px; }
 }
