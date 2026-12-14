@@ -207,3 +207,80 @@ paths:
           description: Wrong current password, invalid replacement or confirmation, or unexpected field
         '429':
           description: Too many attempts
+  /api/v1/account/sessions:
+    get:
+      operationId: listAccountSessions
+      summary: List up to 50 recent browser sessions owned by the current admin
+      description: Requires Laravel database sessions. Entries are records within the configured session lifetime, not a live device presence signal. Raw session IDs, IPs, user agents and payloads are not returned.
+      responses:
+        '200':
+          description: Current session first, then recent sessions with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [session_token, device_label, is_current, last_active_at]
+                      properties:
+                        session_token:
+                          type: [string, 'null']
+                          description: Opaque account-bound selector for another session; null for the current session.
+                        device_label:
+                          type: [string, 'null']
+                          description: Coarse label such as Firefox · macOS; null when not recognized.
+                        is_current:
+                          type: boolean
+                        last_active_at:
+                          type: string
+                          format: date-time
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '503':
+          description: Session management requires the database session driver
+  /api/v1/account/sessions/revoke:
+    post:
+      operationId: revokeAccountSession
+      summary: End another browser session owned by the current admin
+      description: Requires the current session cookie and decoded XSRF-TOKEN in X-XSRF-TOKEN. Use the session selector from the list, not a raw session ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [session_token]
+              properties:
+                session_token:
+                  type: string
+                  minLength: 1
+                  maxLength: 1024
+      responses:
+        '204':
+          description: The other session has ended
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '404':
+          description: Session missing, expired, unavailable to this account, or selector no longer valid
+        '409':
+          description: The selected session is now current; use sign-out instead
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid request body
+        '429':
+          description: Too many revocations
+        '503':
+          description: Session management requires the database session driver
