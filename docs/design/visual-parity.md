@@ -1,0 +1,18 @@
+# UI/UX baseline: preserve the existing product experience
+
+Status: owner direction accepted 2026-12-14, visual parity not yet signed off. The previous Laravel Web Starter Kit is the reference for UI/UX; the greenfield architecture is not permission to redesign it. Reimplement the desired behavior with React primitives; do not port Blade presentation or migration bridges. Read the old source and compare to captures before accepting any new screen. Existing candidate screenshots are evidence; they do not establish approval of every visual variation.
+
+## Reference and coverage
+
+- [Pinned design contract](https://github.com/zckyachmd/laravel-web-starter-kit/blob/b2cd6864c72e4fda82087b5adaeb93b6cc7e7949/DESIGN.md) and [visual review log](https://github.com/zckyachmd/laravel-web-starter-kit/blob/b2cd6864c72e4fda82087b5adaeb93b6cc7e7949/docs/DESIGN-SYSTEM-VISUAL-REVIEW.md).
+- Retain Plus Jakarta Sans with fallbacks, semantic neutral palettes and restrained accents, control/overlay/panel radii 12/16/20, established density and spacing, 44px narrow touch targets, and clear focus/error states.
+- Shell: familiar sidebar groups, collapse behavior, active state, topbar and account menu, focused drawer on mobile, and no navigation entries the account cannot use. Dashboard, account, users, and auth are separate parity reviews.
+- Login: same task hierarchy, copy tone, field labels/feedback including loading and errors, keyboard path, and display options appropriate to the existing workflow. Auth behavior is governed by server policy independently of visual fidelity.
+
+## Initial Mac review
+
+New portal e64d050 was run as an isolated static demo in ChatGPT's in-app browser on the Mac. Compared against the previous repo's checked-in workspace/primitive evidence; the old full app was not started. No Chrome profile was used. The new generic green-tinted shell, system type, minimal menu and placeholder hierarchy are technical scaffolding, not an approved design. The old design has neutral surfaces, Plus Jakarta Sans, fuller navigation/app actions, and clearer control hierarchy. Do not promote the placeholder as canonical.
+
+## Acceptance
+
+Before merging visual surfaces, run both demos with synthetic data only, one at a time if the Mac is busy; use the verified intended browser profile or the in-app browser. Capture the same screen, state, theme, locale and viewport (at least 390 and 1440 CSS px). Compare sidebar/topbar, long labels, form states and focus, test keyboard/drawer and dark/light; record differences, what is intentional, and what is fixed. Styling or navigation changes away from the old reference require owner approval. Stop temporary preview servers afterwards.

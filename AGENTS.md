@@ -6,3 +6,5 @@
 4. Backend owns authorization, CSRF, validation, data, auditing and side effects. A frontend guard is never proof of permission. Keep logs and test fixtures free of real identifiers and secrets.
 5. Each task must carry focused tests, user-facing EN/ID copy where applicable, and a docs change where behavior shifts. Test only disposable data. Report exact commands, actual outcomes, limitations, and the commit reviewed.
 6. Use a separate worktree for parallel changes. Never edit or launch the old repo, use production, push, publish, open a PR or merge without direction. Request review before touching shared gates, contracts or identity boundaries.
+
+For UI work, the prior product is the design reference. Read docs/design/visual-parity.md and prove parity before proposing a redesign.

@@ -34,3 +34,5 @@ At / you should see the built baseline; /up is framework liveness and /api/v1/he
 - [AI working rules](AGENTS.md) and [OpenAPI](contracts/openapi/v1.yaml)
 
 MIT for original starter-kit code. Third-party dependencies retain their own licenses. No publication or remote is required for local development.
+
+UI and interaction decisions: [Visual parity](docs/design/visual-parity.md).
