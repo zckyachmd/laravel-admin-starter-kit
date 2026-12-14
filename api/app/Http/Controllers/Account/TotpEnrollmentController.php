@@ -32,7 +32,7 @@ final class TotpEnrollmentController
 
     public function destroy(Request $request, ManageTotpEnrollment $enrollment): Response
     {
-        abort_unless(TotpContext::enabled(), 404);
+        abort_unless(TotpContext::enrollmentEnabled(), 404);
         $enrollment->cancel($request->session());
 
         return response()->noContent();

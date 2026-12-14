@@ -86,7 +86,7 @@ final class ManageTotpEnrollment
 
     private function requireDatabaseSessions(): void
     {
-        abort_unless(TotpContext::enabled(), 404);
+        abort_unless(TotpContext::enrollmentEnabled(), 404);
         abort_unless(config('session.driver') === 'database'
             && in_array(config('session.connection'), [null, config('database.default')], true), 503);
     }

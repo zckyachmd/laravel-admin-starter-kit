@@ -18,7 +18,6 @@ final class CompleteTotpRequest extends TwoFactorLoginRequest
 
     public function authorize(): bool
     {
-        abort_unless(TotpContext::enabled(), 404);
         abort_if($this->user() !== null, 409, __('auth.session_active'));
 
         $pending = $this->session()->get('auth.totp');

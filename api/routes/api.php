@@ -35,16 +35,14 @@ Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');
 Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::class])->group(function (): void {
     Route::prefix('auth')->name('auth.')->group(function (): void {
         Route::get('/csrf', IssueCsrfCookie::class)->name('csrf');
-        $login = Route::post('/login', [AuthenticatedSessionController::class, 'store'])
-            ->middleware(PrepareLoginRequest::class)
+        Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+            ->middleware([PrepareLoginRequest::class, RememberPendingTotp::class])
+            ->block(10, 5)
             ->name('login');
-        if (TotpContext::enabled()) {
-            $login->middleware(RememberPendingTotp::class)->block(10, 5);
-            Route::post('/two-factor-challenge', CompleteTotp::class)
-                ->middleware([RequireXsrfToken::class, 'throttle:5,1,local-totp:'])
-                ->block(10, 5)
-                ->name('totp.complete');
-        }
+        Route::post('/two-factor-challenge', CompleteTotp::class)
+            ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp:'])
+            ->block(10, 5)
+            ->name('totp.complete');
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
         Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
     });
@@ -90,7 +88,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     Route::prefix('account')->name('account.')
         ->middleware(['auth:web', 'can:access-admin'])
         ->group(function (): void {
-            if (TotpContext::enabled()) {
+            if (TotpContext::enrollmentEnabled()) {
                 Route::prefix('totp-enrollment')->name('totp.')
                     ->middleware([RequireXsrfToken::class, 'throttle:8,1,local-totp-enrollment:'])
                     ->group(function (): void {

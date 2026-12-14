@@ -68,8 +68,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Verify a local-only admin authenticator challenge
-         * @description Disabled by default and unavailable outside opted-in local/testing. Send the current browser session cookie and the URL-decoded XSRF-TOKEN in X-XSRF-TOKEN.
+         * Verify an enrolled admin authenticator challenge
+         * @description Available only for a pending authenticated-factor challenge after password verification, independently of new enrollment availability. Send the current browser session cookie and the URL-decoded XSRF-TOKEN in X-XSRF-TOKEN.
          */
         post: operations["completeLocalTotp"];
         delete?: never;
@@ -632,13 +632,6 @@ export interface operations {
             };
             /** @description Browser request is from another origin */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Local authenticator pilot is not enabled */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

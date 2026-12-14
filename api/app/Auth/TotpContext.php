@@ -9,7 +9,7 @@ final class TotpContext
 {
     public const LIFETIME = 180;
 
-    public static function enabled(): bool
+    public static function enrollmentEnabled(): bool
     {
         return app()->environment('local', 'testing') && config('auth.local_totp') === true;
     }

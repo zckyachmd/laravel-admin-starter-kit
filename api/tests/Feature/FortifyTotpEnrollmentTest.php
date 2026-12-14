@@ -44,8 +44,8 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function test_native_enrollment_confirms_a_synthetic_authenticator_and_hides_credentials(): void
     {
-        $this->assertFalse(Features::enabled(Features::twoFactorAuthentication()));
-        config(['fortify.features' => [Features::twoFactorAuthentication(['confirm' => true])]]);
+        $this->assertFalse(config('auth.local_totp'));
+        $this->assertTrue(Features::enabled(Features::twoFactorAuthentication()));
 
         $user = User::factory()->create(['email' => 'totp-proof@example.test', 'is_admin' => true]);
 
@@ -165,6 +165,34 @@ class FortifyTotpEnrollmentTest extends TestCase
             'local_totp' => 'enrolled',
         ]]);
         $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();
+    }
+
+    public function test_confirmed_factor_remains_required_when_enrollment_is_off(): void
+    {
+        $this->assertFalse(config('auth.local_totp'));
+        $this->assertTrue(Route::has('api.v1.auth.totp.complete'));
+        $this->assertFalse(Route::has('api.v1.account.totp.start'));
+
+        config(['app.debug' => false, 'session.driver' => 'database', 'session.secure' => true]);
+        $password = 'synthetic-existing-admin-passphrase';
+        $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);
+        app(EnableTwoFactorAuthentication::class)($admin);
+        $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
+        $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+
+        // Use the real same-origin cookie/CSRF flow with no new enrollment.
+        $this->app->instance('env', 'local');
+        $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+        $pending = $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
+            'email' => $admin->email,
+            'password' => $password,
+        ])->assertExactJson(['two_factor' => true]));
+        $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();
+        $authenticated = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $pending, [
+            'code' => (new Google2FA)->getCurrentOtp($secret),
+        ])->assertNoContent());
+        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id);
+        $this->browserAuth('POST', '/logout', $authenticated)->assertNoContent();
     }
 
     private function browserAuth(string $method, string $path, array $cookies = [], array $body = []): TestResponse

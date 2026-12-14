@@ -1,6 +1,6 @@
 # Admin authenticator enrollment and local sign-in (draft)
 
-**Current state:** an opted-in local/testing manual-key setup and sign-in challenge for one synthetic admin. The two-factor feature is off by default, not available in production, and has no factor replacement, disablement, recovery-code or passkey UI.
+**Current state:** an opted-in local/testing manual-key setup and sign-in challenge for one synthetic admin. New enrollment is off by default and is unavailable in production. Signing in with an already confirmed factor requires TOTP independently of that setting. There is no factor replacement, disablement, recovery-code or passkey UI.
 
 The initial unmounted proof added the nullable storage and model trait used by the pinned Laravel Fortify. That first version did not change any route, login response, session behavior, screen, QR delivery, email, or production setting. The automated test enables Fortify's confirmation option for one synthetic lifecycle in disposable SQLite.
 
@@ -65,3 +65,10 @@ No setup key, authenticator code, or account credential is included in this evid
 Integrated on portal base `1037ae1`: enrollment and challenge use shared `portal-*` styles, the configured portal login path, the existing session API policy and the shared current-password validation rule. Global new-password validation and the portal API/route names are unchanged. PHP 8.4.28 / SQLite: 135 tests, 1,702 assertions. Web: 133 tests, TypeScript, OpenAPI drift and build. Route inventory remained 0 with local off, 4 with local on, and 0 with production on or off. Focused static analysis and formatting passed. The full live synthetic enrollment evidence above predates this portal integration; no new live browser or MySQL run on the integrated candidate is claimed.
 
 Docker MySQL 8.4.13 on the exact integrated code (`433535a`): 11 focused auth and enrollment tests, 347 assertions. The disposable database used loopback only and its container and volumes were removed. No production activation.
+
+
+### Enrollment and existing-factor enforcement
+
+The local enrollment flag controls only new enrollment. Fortify's confirmed-factor challenge runs at sign-in even when enrollment is disabled. The challenge route stays registered regardless of flags or route cache; it requires a live pending browser challenge created after password verification, CSRF, a rate limit, and an enabled administrator with the same enrolled factor. Accounts without a confirmed factor retain ordinary password sign-in.
+
+Rebuild the configuration and route caches and restart all application workers as part of changing enrollment settings. Use a stable application key, a shared lock-capable cache, and supported server-side session storage. Do not roll back to code that ties factor enforcement to the enrollment toggle if any confirmed factors exist. Before real enrollment, approve and verify an audited lost-factor procedure. Turning off enrollment or resetting the user's password must not be used to suppress the factor.

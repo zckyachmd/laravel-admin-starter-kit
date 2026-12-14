@@ -274,7 +274,7 @@ class AuthTest extends TestCase
 
     public function test_other_identity_flows_are_unavailable(): void
     {
-        foreach (['register', 'forgot-password', 'reset-password', 'login/passkey', 'two-factor-challenge',
+        foreach (['register', 'forgot-password', 'reset-password', 'login/passkey',
             'user/confirm-password', 'user/two-factor-authentication', 'user/passkeys', 'email/verification-notification'] as $path) {
             $this->postJson('/'.$path)->assertNotFound();
             $this->postJson('/api/v1/auth/'.$path)->assertNotFound();

@@ -13,7 +13,7 @@ class ReadSession extends Controller
     {
         $user = $request->user();
         $data = $user->only(['id', 'name', 'email']);
-        if (TotpContext::enabled()) {
+        if (TotpContext::enrollmentEnabled()) {
             $data['local_totp'] = $user->hasEnabledTwoFactorAuthentication() ? 'enrolled' : (
                 $user->two_factor_secret === null ? 'available' : 'unavailable'
             );

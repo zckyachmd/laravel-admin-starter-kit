@@ -77,8 +77,8 @@ paths:
   /api/v1/auth/two-factor-challenge:
     post:
       operationId: completeLocalTotp
-      summary: Verify a local-only admin authenticator challenge
-      description: Disabled by default and unavailable outside opted-in local/testing. Send the current browser session cookie and the URL-decoded XSRF-TOKEN in X-XSRF-TOKEN.
+      summary: Verify an enrolled admin authenticator challenge
+      description: Available only for a pending authenticated-factor challenge after password verification, independently of new enrollment availability. Send the current browser session cookie and the URL-decoded XSRF-TOKEN in X-XSRF-TOKEN.
       requestBody:
         required: true
         content:
@@ -100,8 +100,6 @@ paths:
           description: Challenge unavailable or expired; restart sign-in
         '403':
           description: Browser request is from another origin
-        '404':
-          description: Local authenticator pilot is not enabled
         '409':
           description: A signed-in session already exists
         '419':

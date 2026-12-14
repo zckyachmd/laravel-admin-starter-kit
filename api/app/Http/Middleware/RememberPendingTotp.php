@@ -12,10 +12,6 @@ final class RememberPendingTotp
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! TotpContext::enabled()) {
-            return $next($request);
-        }
-
         TotpContext::clear($request);
         $response = $next($request);
         $id = $request->session()->get('login.id');

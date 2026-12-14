@@ -1,5 +1,7 @@
 <?php
 
+use Laravel\Fortify\Features;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -49,11 +51,12 @@ return [
     | Optional Authentication Features
     |--------------------------------------------------------------------------
     |
-    | Start with password sign-in only. Do not enable registration, recovery,
-    | MFA, or passkeys here until their application flows have passed review.
+    | Always enforce a confirmed TOTP factor at sign-in. The separate local
+    | enrollment flag controls new enrollments only, not existing factors.
+    | Registration, password recovery and passkeys remain disabled.
     | Unspecified keys inherit the installed Fortify package defaults.
     |
     */
 
-    'features' => [],
+    'features' => [Features::twoFactorAuthentication(['confirm' => true])],
 ];
