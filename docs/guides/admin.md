@@ -36,6 +36,10 @@
 
 **ID**: Buka **Pengguna** dari ruang kerja untuk mencari akun berdasarkan nama atau email dan memfilter akun aktif atau nonaktif. Daftar menampilkan jenis akses dan status akun. Untuk pengguna non-admin, pilih **Nonaktifkan akun** atau **Aktifkan akun**, lalu konfirmasi. Menonaktifkan akun mengakhiri sesi yang ada. Akun administrator tidak bisa diubah dari halaman ini. Hanya admin aktif yang bisa membukanya.
 
+**EN**: In **Users**, open the selected account’s status history to review when it was activated or deactivated and who made each change. The history is read-only. If the person who made a change has been deleted, their name is unavailable.
+
+**ID**: Di **Pengguna**, buka riwayat status akun yang dipilih untuk melihat kapan akun diaktifkan atau dinonaktifkan dan siapa yang mengubahnya. Riwayat ini hanya bisa dilihat. Jika akun orang yang membuat perubahan telah dihapus, namanya tidak tersedia.
+
 ## Sign out / Keluar
 
 **EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again. Public registration, password recovery, multi-factor authentication, role management, and operations are not included in this checkpoint.

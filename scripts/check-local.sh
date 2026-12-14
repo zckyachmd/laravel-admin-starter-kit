@@ -406,8 +406,6 @@ account_request 204 auth/csrf
 csrf=$(csrf_header)
 printf '{"email":"%s","password":"%s"}' "$disabled_email" "$member_password" |
     account_request 422 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' --data-binary @-
-unset member_password
-
 jar=$first_jar
 member_status false
 jar="$scratch/prior-member-cookies"
@@ -415,5 +413,65 @@ account_request 401 auth/session
 jar=$first_jar
 account_request 200 auth/session
 printf 'User status HTTP smoke passed for administrator protection, status filters, session revocation, disabled sign-in denial and continued admin access.\n'
+
+history_path="admin/users/status-history?user_id=$member_id"
+account_request 200 "$history_path"
+if ! php -r '
+    $response = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+    $rows = $response["data"] ?? null;
+    $meta = $response["meta"] ?? null;
+    if (count($response) !== 2 || !is_array($rows) || !array_is_list($rows) ||
+        count($rows) !== 3 || !is_array($meta)) {
+        exit(1);
+    }
+    ksort($meta);
+    if ($meta !== ["current_page" => 1, "last_page" => 1, "per_page" => 25, "total" => 3]) {
+        exit(1);
+    }
+    foreach ($rows as $row) {
+        if (!is_array($row)) {
+            exit(1);
+        }
+        $keys = array_keys($row);
+        sort($keys);
+        if ($keys !== ["actor_name", "id", "new_is_disabled", "occurred_at", "old_is_disabled"] ||
+            $row["actor_name"] !== $argv[2] || !is_int($row["id"]) || $row["id"] < 1 ||
+            !is_string($row["occurred_at"]) ||
+            !preg_match("/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/D", $row["occurred_at"])) {
+            exit(1);
+        }
+    }
+    $events = array_column($rows, null, "id");
+    ksort($events, SORT_NUMERIC);
+    $transitions = array_map(fn ($row) => [$row["old_is_disabled"], $row["new_is_disabled"]], array_values($events));
+    exit($transitions === [[true, false], [false, true], [true, false]] ? 0 : 1);
+' "$scratch/response.json" "$smoke_name" 2>/dev/null; then
+    printf 'Status history smoke received unexpected fields, transitions or pagination.\n' >&2
+    exit 1
+fi
+account_request 200 "admin/users/status-history?user_id=$admin_id"
+if ! php -r '
+    $response = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+    exit(($response["data"] ?? null) === [] && ($response["meta"]["total"] ?? null) === 0 ? 0 : 1);
+' "$scratch/response.json" 2>/dev/null; then
+    printf 'Status history smoke expected no events for the admin account.\n' >&2
+    exit 1
+fi
+unknown_id=$((member_id + admin_id))
+account_request 404 "admin/users/status-history?user_id=$unknown_id"
+account_request 422 'admin/users/status-history?user_id=0'
+
+jar="$scratch/history-cookies"
+touch "$jar"
+account_request 401 "$history_path"
+account_request 204 auth/csrf
+csrf=$(csrf_header)
+printf '{"email":"%s","password":"%s"}' "$disabled_email" "$member_password" |
+    account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' --data-binary @-
+unset member_password
+account_request 403 "$history_path"
+jar=$first_jar
+printf 'Status history HTTP smoke passed for scoped history, safe fields, pagination, validation, missing target and access control.\n'
+
 preferences_request 200
 printf 'Preferences HTTP smoke passed for defaults, save and read after sign-in, validation, CSRF, guest denial and non-admin denial.\n'
