@@ -167,3 +167,43 @@ paths:
           description: Invalid name or unexpected field
         '429':
           description: Too many updates
+  /api/v1/account/password:
+    put:
+      operationId: changeAccountPassword
+      summary: Change the signed-in administrator's password
+      description: Verify the current password. The new password must differ, have at least 16 characters, fit in 72 UTF-8 bytes, and contain no NUL. On success this browser is signed out and previous sign-ins cannot be reused. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password:
+                  type: string
+                  format: password
+                password:
+                  type: string
+                  format: password
+                  minLength: 16
+                  maxLength: 72
+                password_confirmation:
+                  type: string
+                  format: password
+                  minLength: 16
+                  maxLength: 72
+      responses:
+        '204':
+          description: Password changed and current session invalidated
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Wrong current password, invalid replacement or confirmation, or unexpected field
+        '429':
+          description: Too many attempts

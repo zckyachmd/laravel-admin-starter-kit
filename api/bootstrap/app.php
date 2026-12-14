@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->authenticateSessions();
         $middleware->redirectGuestsTo(fn (Request $request): string => route(
             'login',
             $request->query('lang') === 'id' ? ['lang' => 'id'] : [],
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
         $exceptions->respond(function (Response $response): Response {
-            if (request()->is('api/v1/identity/*', 'api/v1/account/profile')) {
+            if (request()->is('api/v1/identity/*', 'api/v1/account/*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
             }
 
