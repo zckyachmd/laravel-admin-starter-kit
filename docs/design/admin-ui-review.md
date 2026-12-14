@@ -8,6 +8,10 @@ Use shadcn/ui primitives as the shared React foundation under `web/src/shared/ui
 
 Aim for 1:1 visual and interaction parity before proposing broader redesign. Document and compare intentional departures, such as compact mobile rows or regrouping account settings, rather than shipping them implicitly.
 
+### Recoloring acceptance
+
+Map brand/reference values to semantic tokens such as `primary`, `primary-foreground`, `background`, `border`, and `destructive`. Recolor the app by changing the theme palette in one place; components and feature files must not change. Keep destructive/success/notice colors independent of branding. Verify readable foregrounds and focus/error states for the default palette and a second accent in light and dark.
+
 ## Implementation sequence
 
 1. Define shared typography and interaction states: Plus Jakarta Sans, semantic neutral surfaces, control/overlay/panel radii 12/16/20, accessible focus and 44 px touch targets. Keep light and dark interchangeable.
