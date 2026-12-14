@@ -30,3 +30,9 @@ The candidate restores the legacy frame hierarchy only: a branded header and foo
 Focused auth tests, TypeScript, build and live isolated Laravel shell/assets HTTP checks passed. Browser parity, keyboard interaction in a browser, 320/390/1440 px captures, and comparison in both color schemes remain review gates; this candidate is not parity sign-off.
 
 Root live review on the Mac (in-app browser; no personal Chrome profile): the dark EN login displayed the two-column frame at the 1280 px default desktop width; the dark ID login displayed a single-column form at 390 px. At 320 px the controls were still present in the accessibility tree, and Tab followed by Enter moved focus from the skip link to the form container. Matched legacy screenshots, light mode, a 1440 px comparison, and an end-to-end sign-in check were not part of this review. Keep the candidate separate from main until visual parity is reviewed.
+
+### Combined login and portal review
+
+Compared the integrated build against archived legacy dark login captures at 1440×900 and 390×844. The login moves closer to the old frame and type hierarchy, with its two-column desktop layout, single-column mobile form, and accessible keyboard password visibility control. The new version retains its own branding, email-only credentials and semantic palette. Unsupported reset, remembered login, and guest theme controls remain absent instead of being displayed as placeholders.
+
+In the signed-in local browser the grouped navigation, account and session panel worked, and saving the Light theme displayed a light portal on mobile. The 390 px login showed no horizontal overflow; Enter on the visibility control masked, revealed, and re-masked the field. Sign-in and sign-out succeeded with a synthetic account. All 117 web tests, TypeScript and the production build passed. A light-theme legacy comparison and parity audit of the other screens remain open.

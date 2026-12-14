@@ -32,6 +32,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   const [session, setSession] = useState<Session>({ status: 'checking' });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const pending = useRef(false);
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get('email') ?? '');
     const password = String(fields.get('password') ?? '');
+    setPasswordVisible(false);
     pending.current = true;
     setBusy(true);
     setSession({ status: 'signed-out' });
@@ -115,12 +117,13 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
           <div className="admin-auth-intro" aria-hidden="true">
             <p className="admin-auth-eyebrow">{copy.workspace}</p>
             <p className="admin-auth-welcome">{copy.welcome}</p>
+            <p className="admin-auth-intro-note">{copy.introNote}</p>
             <svg className="admin-auth-motif" viewBox="0 0 420 292" fill="none" stroke="currentColor" strokeWidth="1.2">
               <path d="M12 103 210 20l198 83-198 83ZM12 132l198-83 198 83-198 83ZM12 161l198-83 198 83-198 83ZM12 190l198-83 198 83-198 83Z" />
             </svg>
           </div>
           <div className="admin-auth-body">
-            <h1 id="admin-auth-title" className="admin-title">{session.status === 'signed-out' ? copy.signIn : copy.session}</h1>
+            <h1 id="admin-auth-title" className="admin-title">{session.status === 'signed-out' ? copy.signInTitle : copy.session}</h1>
             {session.status === 'signed-out' && <p className="admin-muted">{copy.description}</p>}
             {'notice' in session && session.notice && (session.notice === 'passwordChanged'
               ? <p role="status">{copy.passwordChanged}</p>
@@ -138,10 +141,22 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
                   <span>{copy.email}</span>
                   <input className={inputClass} id={emailId} name="email" type="email" autoComplete="username" required disabled={busy} />
                 </label>
-                <label className="admin-field" htmlFor={passwordId}>
-                  <span>{copy.password}</span>
-                  <input className={inputClass} id={passwordId} name="password" type="password" autoComplete="current-password" required disabled={busy} />
-                </label>
+                <div className="admin-field">
+                  <label htmlFor={passwordId}>{copy.password}</label>
+                  <div className="admin-password-field">
+                    <input className={inputClass} id={passwordId} name="password" type={passwordVisible ? 'text' : 'password'}
+                      autoComplete="current-password" required disabled={busy} />
+                    <button type="button" aria-controls={passwordId} aria-label={passwordVisible ? copy.hidePassword : copy.showPassword}
+                      className="admin-secondary admin-password-toggle" disabled={busy}
+                      onClick={() => setPasswordVisible((visible) => !visible)}>
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M2 12s3.5-5.5 10-5.5S22 12 22 12s-3.5 5.5-10 5.5S2 12 2 12Z" />
+                        <circle cx="12" cy="12" r="2.5" />
+                        {passwordVisible && <path d="m4 4 16 16" />}
+                      </svg>
+                    </button>
+                  </div>
+                </div>
                 <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>{busy ? copy.signingIn : copy.signIn}</button>
               </form>
             )}

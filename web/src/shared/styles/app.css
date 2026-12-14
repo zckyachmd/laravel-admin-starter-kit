@@ -21,8 +21,8 @@
 :root[data-admin-theme="dark"] { color-scheme: dark; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .admin-auth { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; }
-.admin-auth-header, .admin-auth-content, .admin-auth-footer { width: min(calc(100% - 2rem), 72rem); margin-inline: auto; }
-.admin-auth-header, .admin-auth-footer { display: flex; align-items: center; min-height: 4rem; padding-block: .5rem; }
+.admin-auth-header, .admin-auth-content, .admin-auth-footer { width: min(calc(100% - 2rem), 64rem); margin-inline: auto; }
+.admin-auth-header, .admin-auth-footer { display: flex; align-items: center; min-height: 4.25rem; padding-block: .5rem; }
 .admin-auth-header { justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--line); }
 .admin-auth-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
 .admin-auth-content { display: grid; align-content: center; padding-block: clamp(2.5rem, 6vw, 5.5rem); }
@@ -35,11 +35,16 @@
 .admin-panel { padding: 24px; }
 .admin-auth-card { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); width: min(100%, 58rem); justify-self: center; }
 .admin-auth-intro, .admin-auth-body { padding: clamp(1.5rem, 4.5vw, 3rem); overflow-wrap: anywhere; }
-.admin-auth-intro { position: relative; isolation: isolate; overflow: hidden; border-inline-end: 1px solid var(--line); border-radius: 19px 0 0 19px; background: color-mix(in srgb, var(--canvas) 75%, var(--panel)); }
+.admin-auth-intro { display: flex; flex-direction: column; min-height: 25rem; position: relative; isolation: isolate; overflow: hidden; border-inline-end: 1px solid var(--line); border-radius: 19px 0 0 19px; background: color-mix(in srgb, var(--canvas) 75%, var(--panel)); }
 .admin-auth-eyebrow { color: var(--muted); font-size: .875rem; font-weight: 650; }
 .admin-auth-welcome { max-width: 16ch; margin-top: .5rem; font-size: clamp(1.65rem, 3.5vw, 2.35rem); line-height: 1.16; font-weight: 750; letter-spacing: -.035em; }
 .admin-auth-motif { position: absolute; z-index: -1; inset: auto -16% -11% auto; width: 110%; color: var(--muted); opacity: .19; pointer-events: none; }
+.admin-auth-intro-note { margin-top: auto; padding-top: 3rem; max-width: 35ch; color: var(--muted); font-size: .8125rem; }
 .admin-auth-body { align-self: center; }
+.admin-auth-body > h1 { font-size: clamp(1.75rem, 3.4vw, 2.4rem); line-height: 1.18; }
+.admin-password-field { position: relative; }
+.admin-password-field .admin-input { padding-inline-end: 3rem; }
+.admin-auth .admin-password-toggle { display: grid; position: absolute; inset: 0 0 0 auto; width: 44px; border-color: transparent; place-items: center; padding: 0; background: transparent; }
 .admin-auth .admin-input, .admin-auth .admin-button { min-height: 44px; }
 .admin-title { font-size: 26px; line-height: 1.25; font-weight: 670; letter-spacing: -.035em; }
 .admin-muted, .admin-panel p { margin-top: 6px; color: var(--muted); }
@@ -90,7 +95,7 @@ select.admin-input { background: var(--panel); }
   .admin-mobile-menu .admin-nav-item { min-height: 44px; }
   .admin-panels { grid-template-columns: 1fr; }
   .admin-content, .admin-topbar { padding-inline: 16px; }
-  .admin-auth-content { align-content: start; }
+  .admin-auth-content { align-content: start; padding-block-start: clamp(2.5rem, 14vw, 3.5rem); }
   .admin-auth-card { grid-template-columns: minmax(0, 1fr); max-width: 28rem; }
   .admin-auth-intro { display: none; }
   .admin-input, .admin-button, .admin-secondary { min-height: 44px; }
