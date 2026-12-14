@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class InstallApplication extends Command implements Isolatable
 {
@@ -89,17 +90,18 @@ class InstallApplication extends Command implements Isolatable
 
         $name = trim((string) $this->ask('Admin name'));
         $email = Str::lower(trim((string) $this->ask('Admin email')));
-        $password = $this->secret('Admin password (at least 16 characters)', false);
+        $minimum = (int) config('account.password_min_length');
+        $password = $this->secret("Admin password (at least {$minimum} characters)", false);
         $confirmation = $this->secret('Confirm admin password', false);
 
         $validator = Validator::make(compact('name', 'email', 'password') + ['password_confirmation' => $confirmation], [
             'name' => 'required|string|max:255',
-            'email' => 'required|email:rfc|max:255',
-            'password' => ['bail', 'required', 'string', 'min:16', new BcryptPassword, 'confirmed'],
+            'email' => config('account.email_rules'),
+            'password' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults(), 'confirmed'],
         ]);
 
         if ($validator->fails() || ! is_string($password)) {
-            $this->error('Invalid name, email, or password. Use a matching password of 16 or more characters and at most 72 bytes.');
+            $this->error("Invalid name, email, or password. Use a matching password of {$minimum} or more characters and at most 72 bytes.");
 
             return self::FAILURE;
         }

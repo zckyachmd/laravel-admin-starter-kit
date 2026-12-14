@@ -4,6 +4,7 @@ namespace App\Http\Requests\Account;
 
 use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 class ChangeAccountPasswordRequest extends FormRequest
 {
@@ -21,8 +22,8 @@ class ChangeAccountPasswordRequest extends FormRequest
         return [
             'credentials' => ['array:current_password,password,password_confirmation'],
             'current_password' => ['bail', 'required', 'string', new BcryptPassword],
-            'password' => ['bail', 'required', 'string', 'min:16', new BcryptPassword, 'confirmed'],
-            'password_confirmation' => ['bail', 'required', 'string', 'min:16', new BcryptPassword],
+            'password' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults(), 'confirmed'],
+            'password_confirmation' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults()],
         ];
     }
 }

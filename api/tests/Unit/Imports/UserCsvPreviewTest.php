@@ -3,10 +3,20 @@
 namespace Tests\Unit\Imports;
 
 use App\Support\Imports\UserCsvPreview;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 final class UserCsvPreviewTest extends TestCase
 {
+    public function test_preview_uses_the_global_account_email_policy(): void
+    {
+        config()->set('account.email_rules', ['required', 'string', 'email:rfc', 'max:16']);
+
+        $result = (new UserCsvPreview)->parse("name,email\nExample,example@example.test\n");
+
+        self::assertSame(['invalid_email'], $result['rows'][0]['errors']);
+        self::assertNull($result['rows'][0]['data']);
+    }
+
     public function test_preview_accepts_bom_and_quoted_names_and_retains_line_numbers(): void
     {
         $actual = (new UserCsvPreview)->parse(

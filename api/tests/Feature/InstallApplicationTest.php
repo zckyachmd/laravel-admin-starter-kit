@@ -55,6 +55,27 @@ class InstallApplicationTest extends TestCase
         $this->assertDatabaseCount('first_admin_claims', 1);
     }
 
+    public function test_install_uses_the_configured_password_and_email_policy(): void
+    {
+        config(['account.password_min_length' => 24]);
+
+        $attempt = function (): PendingCommand {
+            return $this->artisan('app:install')
+                ->expectsQuestion('Admin name', 'Fixture Admin')
+                ->expectsQuestion('Admin email', 'fixture-admin@example.test')
+                ->expectsQuestion('Admin password (at least 24 characters)', str_repeat('r', 24))
+                ->expectsQuestion('Confirm admin password', str_repeat('r', 24));
+        };
+
+        config(['account.email_rules' => ['required', 'string', 'email:rfc', 'max:20']]);
+        $attempt()->assertFailed();
+        $this->assertDatabaseCount('users', 0);
+
+        config(['account.email_rules' => ['required', 'string', 'email:rfc', 'max:254']]);
+        $attempt()->assertSuccessful();
+        $this->assertDatabaseCount('users', 1);
+    }
+
     public function test_demo_is_disabled_non_admin_and_repeatable_without_overwriting(): void
     {
         $this->install(['--demo' => true])->assertSuccessful();
