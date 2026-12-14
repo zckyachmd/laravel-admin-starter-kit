@@ -1,31 +1,27 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Actions\Account;
 
-use App\Http\Requests\ChangeAccountPasswordRequest;
 use App\Models\User;
-use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-class ChangeAccountPassword extends Controller
+class ChangePassword
 {
-    public function __invoke(ChangeAccountPasswordRequest $request): Response
+    public function __invoke(int|string $userId, string $currentPassword, string $password): void
     {
-        DB::transaction(function () use ($request): void {
-            $user = User::query()->lockForUpdate()->find($request->user('web')->getAuthIdentifier());
+        DB::transaction(function () use ($userId, $currentPassword, $password): void {
+            $user = User::query()->lockForUpdate()->find($userId);
             abort_if($user === null, 401);
             Gate::forUser($user)->authorize('access-admin');
 
             $hash = $user->getAuthPassword();
-            if (! Hash::check($request->validated('credentials.current_password'), $hash)) {
+            if (! Hash::check($currentPassword, $hash)) {
                 throw ValidationException::withMessages(['current_password' => __('auth.failed')]);
             }
 
-            $password = $request->validated('credentials.password');
             if (Hash::check($password, $hash)) {
                 throw ValidationException::withMessages([
                     'password' => __('validation.different', ['attribute' => 'password', 'other' => 'current password']),
@@ -37,11 +33,5 @@ class ChangeAccountPassword extends Controller
             $user->setRememberToken(null);
             abort_unless($user->save(), 500);
         });
-
-        Auth::guard('web')->logoutCurrentDevice();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return response()->noContent();
     }
 }

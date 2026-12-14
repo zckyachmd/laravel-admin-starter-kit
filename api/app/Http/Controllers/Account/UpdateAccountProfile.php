@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Account;
 
-use App\Http\Requests\UpdateAccountProfileRequest;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Account\UpdateAccountProfileRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
