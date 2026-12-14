@@ -45,3 +45,5 @@ signed-in workspace restores the document’s prior theme.
 A valid `?lang=en` or `?lang=id` sets the displayed language until the
 administrator saves a language. Saving the theme leaves that override in place.
 Saving the language removes only the `lang` parameter.
+
+Mobile QA: on the recent sessions card, confirm that the heading and refresh action wrap without clipping at 320 and 390 px, in English and Indonesian. With multiple sessions, verify that the current-session label remains visible, long device names wrap, and the end-session confirmation stays under the correct device.

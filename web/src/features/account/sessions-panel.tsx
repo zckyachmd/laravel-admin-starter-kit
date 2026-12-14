@@ -134,10 +134,12 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
 
   return (
     <section className="admin-panel" aria-labelledby={titleId}>
-      <h2 id={titleId} ref={title} tabIndex={-1}>{t.heading}</h2>
-      <button className="admin-secondary mt-3" type="button" aria-disabled={blocked} onClick={refresh}>
-        {loadError ? t.retryList : t.refresh}
-      </button>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id={titleId} ref={title} tabIndex={-1}>{t.heading}</h2>
+        <button className="admin-secondary" type="button" aria-disabled={blocked} onClick={refresh}>
+          {loadError ? t.retryList : t.refresh}
+        </button>
+      </header>
       <p role="status">{loading ? t.loading : revoking ? t.revoking : feedback === 'ended' ? t.ended : ''}</p>
       {loadError && <p className="admin-error" role="alert">{errorText(loadError)}</p>}
       {sessions?.length === 0 && <p>{t.empty}</p>}
@@ -148,9 +150,15 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
             const isSelected = session === selected;
             return (
               <li key={session.session_token ?? "current"} className="border-t border-[var(--line)] pt-3">
-                <strong>{browser}</strong>
-                {session.is_current && <p>{t.current}</p>}
-                <p>{t.lastActive}{' '}<time dateTime={session.last_active_at}>{dateTime.format(new Date(session.last_active_at))}</time></p>
+                <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+                  <strong className="min-w-0 [overflow-wrap:anywhere]">{browser}</strong>
+                  {session.is_current && (
+                    <span className="rounded-full border border-[var(--line)] bg-[var(--canvas)] px-2 py-0.5 text-xs text-[var(--muted)]">
+                      {t.current}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm">{t.lastActive}{' '}<time dateTime={session.last_active_at}>{dateTime.format(new Date(session.last_active_at))}</time></p>
                 {!session.is_current && session.session_token && (
                   <button ref={isSelected ? trigger : undefined} className="admin-secondary mt-2" type="button"
                     aria-label={`${t.revoke} · ${browser}`} aria-expanded={isSelected}

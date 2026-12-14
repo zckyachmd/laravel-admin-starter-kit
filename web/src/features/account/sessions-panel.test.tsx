@@ -11,9 +11,9 @@ test.each([
       expireSession={vi.fn()} runRevoke={vi.fn()} />,
   );
 
-  expect(markup).toMatch(/<section class="admin-panel" aria-labelledby="([^"]+)"><h2 id="\1"/);
+  expect(markup).toMatch(/<section class="admin-panel" aria-labelledby="([^"]+)"><header[^>]+><h2 id="\1"/);
   expect(markup).toContain(`>${heading}</h2>`);
   expect(markup).toContain(`<p role="status">${loading}</p>`);
-  expect(markup).toContain(`>${refresh}</button>`);
+  expect(markup).toContain(`>${refresh}</button></header>`);
   expect(markup).not.toContain('<ul');
 });
