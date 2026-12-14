@@ -6,6 +6,7 @@ use App\Http\Controllers\Account\ReadAccountPreferences;
 use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Account\UpdateAccountProfile;
+use App\Http\Controllers\Admin\Users\ExportAdminUsers;
 use App\Http\Controllers\Admin\Users\ListAdminUsers;
 use App\Http\Controllers\Admin\Users\ListAdminUserStatusHistory;
 use App\Http\Controllers\Admin\Users\UpdateAdminUserStatus;
@@ -25,6 +26,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/admin/users', ListAdminUsers::class)
             ->middleware(['auth:web', 'can:access-admin'])
             ->name('admin.users.index');
+
+        Route::get('/admin/users/export', ExportAdminUsers::class)
+            ->middleware(['auth:web', 'can:access-admin'])
+            ->name('admin.users.export');
 
         Route::get('/admin/users/status-history', ListAdminUserStatusHistory::class)
             ->middleware(['auth:web', 'can:access-admin'])

@@ -5,6 +5,8 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -15,6 +17,26 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /** @param Builder<User> $query */
+    #[Scope]
+    protected function forAdminDirectory(Builder $query, string $search, ?string $status): void
+    {
+        if ($search !== '') {
+            $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+            $query->where(function (Builder $query) use ($pattern): void {
+                $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(email) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+            });
+        }
+
+        if ($status !== null) {
+            $query->where('is_disabled', $status === 'disabled');
+        }
+
+        $query->orderBy('name')->orderBy('id');
+    }
 
     /**
      * Get the attributes that should be cast.

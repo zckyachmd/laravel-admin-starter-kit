@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin\Users;
 
 use App\Http\Requests\Admin\Users\ListAdminUsersRequest;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 
 class ListAdminUsers
@@ -12,22 +11,7 @@ class ListAdminUsers
     public function __invoke(ListAdminUsersRequest $request): JsonResponse
     {
         $filters = $request->validated();
-        $query = User::query();
-
-        if (($search = $filters['q'] ?? '') !== '') {
-            $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-
-            $query->where(function (Builder $query) use ($pattern): void {
-                $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
-                    ->orWhereRaw("LOWER(email) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
-            });
-        }
-
-        if (isset($filters['status'])) {
-            $query->where('is_disabled', $filters['status'] === 'disabled');
-        }
-
-        $users = $query->orderBy('name')->orderBy('id')->paginate(
+        $users = User::query()->forAdminDirectory($filters['q'] ?? '', $filters['status'] ?? null)->paginate(
             perPage: (int) ($filters['per_page'] ?? 25),
             columns: ['id', 'name', 'email', 'is_admin', 'is_disabled'],
             page: (int) ($filters['page'] ?? 1),

@@ -219,6 +219,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the filtered directory as CSV for an enabled administrator
+         * @description Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status, with a header row even when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
+         */
+        get: operations["exportAdminUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/status-history": {
         parameters: {
             query?: never;
@@ -885,6 +905,61 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    exportAdminUsers: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "active" | "disabled";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Spreadsheet-safe directory CSV */
+            200: {
+                headers: {
+                    /** @example no-store, private */
+                    "Cache-Control"?: string;
+                    /** @example attachment; filename=users-20261215T000000Z.csv */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin access denied or request from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid filters or more than 1000 matching accounts (errors.export) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
             };
         };
     };

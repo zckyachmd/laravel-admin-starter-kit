@@ -401,6 +401,61 @@ paths:
           description: Admin access denied or request from another origin
         '422':
           description: Invalid filter or page parameters
+  /api/v1/admin/users/export:
+    get:
+      operationId: exportAdminUsers
+      summary: Download the filtered directory as CSV for an enabled administrator
+      description: Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status, with a header row even when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, disabled]
+      responses:
+        '200':
+          description: Spreadsheet-safe directory CSV
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: no-store, private
+            Content-Disposition:
+              schema:
+                type: string
+              example: attachment; filename=users-20261215T000000Z.csv
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '422':
+          description: Invalid filters or more than 1000 matching accounts (errors.export)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, errors]
+                properties:
+                  message:
+                    type: string
+                  errors:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
   /api/v1/admin/users/status-history:
     get:
       operationId: listAdminUserStatusHistory

@@ -40,6 +40,10 @@
 
 **ID**: Di **Pengguna**, buka riwayat status akun yang dipilih untuk melihat kapan akun diaktifkan atau dinonaktifkan dan siapa yang mengubahnya. Riwayat ini hanya bisa dilihat. Jika akun orang yang membuat perubahan telah dihapus, namanya tidak tersedia.
 
+**EN**: The same-origin API at `GET /api/v1/admin/users/export` downloads a UTF-8 CSV for an enabled administrator. It accepts the same `q` and `status` filters as the directory and sorts by name, then account ID. The file contains only the English columns Name, Role and Status. An empty result contains just the headers. If more than 1,000 accounts match, narrow the filters and try again. The API returns a JSON error and no file in that case.
+
+**ID**: API dari origin yang sama di `GET /api/v1/admin/users/export` mengunduh CSV UTF-8 bagi admin aktif. API menerima filter `q` dan `status` yang sama dengan daftar pengguna, lalu mengurutkan hasil berdasarkan nama dan ID akun. Berkas hanya berisi kolom berbahasa Inggris Name, Role, dan Status. Jika hasil kosong, berkas hanya berisi judul kolom. Jika lebih dari 1.000 akun cocok, persempit filter dan coba lagi. Dalam kasus ini, API mengembalikan galat JSON tanpa berkas.
+
 **Access / Akses**: Activating a Member lets that account authenticate, but it does not grant access to the admin workspace. Mengaktifkan Anggota mengizinkan akun untuk masuk, tetapi tidak memberikan akses ke ruang kerja admin.
 
 ## Sign out / Keluar

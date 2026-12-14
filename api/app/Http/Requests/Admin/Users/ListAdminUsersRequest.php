@@ -2,21 +2,12 @@
 
 namespace App\Http\Requests\Admin\Users;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-
-class ListAdminUsersRequest extends FormRequest
+class ListAdminUsersRequest extends AdminUserDirectoryFiltersRequest
 {
-    public function validationData(): array
-    {
-        return $this->query();
-    }
-
     public function rules(): array
     {
         return [
-            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'status' => ['sometimes', 'required', Rule::in(['active', 'disabled'])],
+            ...parent::rules(),
             'page' => ['sometimes', 'required', 'integer', 'between:1,10000'],
             'per_page' => ['sometimes', 'required', 'integer', 'between:1,50'],
         ];

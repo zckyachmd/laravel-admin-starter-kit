@@ -12,6 +12,10 @@
 
 Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/SSO, large framework abstractions, live-data migration, or an SSR runtime in this baseline.
 
+## Directory export
+
+- The same-origin directory CSV endpoint is available to enabled administrators. It applies the directory filters, includes only name, role and status, and rejects exports above 1,000 matching accounts before sending a file. See the [admin guide](../guides/admin.md).
+
 ## Verified checkpoint
 
 - The install, sign-in, account and directory baseline is running on the same origin. Verified features include browser sign-in/sign-out, profile display name, password change, own-session review/revocation, saved language/theme, and activate/deactivate for non-admin accounts. See [verification evidence](../operations/baseline-evidence.md).
