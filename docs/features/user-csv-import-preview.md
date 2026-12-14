@@ -37,3 +37,5 @@ rows at apply time, with separately reviewed permissions and audit/history.
 ## Acceptance for the preview increment
 
 On the login/navigation baseline `ac926eb`, all 113 PHP tests and 119 web tests passed, as did TypeScript, OpenAPI drift and the production build. The live Mac browser used an isolated SQLite account and uploaded a synthetic CSV: the screen showed one valid row and one invalid email at the correct line, no Apply action, and an unchanged directory. Closing cleared the preview. Browser sign-out passed. This ships validation only, not account import.
+
+MySQL 8.4.13 Docker also passed the seven focused parser and preview tests (35 assertions). Temporary browser fixtures, preview and database were removed.
