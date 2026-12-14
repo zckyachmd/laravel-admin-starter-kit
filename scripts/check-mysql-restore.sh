@@ -1,0 +1,179 @@
+#!/usr/bin/env sh
+set -eu
+cd "$(dirname "$0")/../api"
+
+fail() {
+    printf '%s\n' "$1" >&2
+    exit 1
+}
+
+# Never use the checkout's environment or connect to an existing server.
+if [ -e .env ] || [ -L .env ] || [ -e .env.testing ] || [ -L .env.testing ]; then
+    fail 'Use a disposable worktree without api/.env or api/.env.testing.'
+fi
+[ "$(id -u)" != 0 ] || fail 'Run the rehearsal as an unprivileged user.'
+[ -f vendor/autoload.php ] || fail 'The Laravel dependencies must already be installed.'
+
+if [ -z "${MYSQL_BIN_DIR:-}" ]; then
+    mysqld=$(command -v mysqld) || fail 'MySQL 8.4 binaries are required.'
+    MYSQL_BIN_DIR=$(dirname "$mysqld")
+fi
+for binary in mysqld mysql mysqladmin mysqldump; do
+    [ -x "$MYSQL_BIN_DIR/$binary" ] || fail "Missing MySQL binary: $binary"
+done
+env -i PATH="$PATH" "$MYSQL_BIN_DIR/mysqld" --no-defaults --version | grep -q 'Ver 8\.4\.' ||
+    fail 'Expected MySQL 8.4. Set MYSQL_BIN_DIR to its bin directory.'
+php_bin=$(command -v php) || fail 'PHP is required.'
+"$php_bin" -r 'exit(extension_loaded("pdo_mysql") ? 0 : 1);' || fail 'PHP requires PDO MySQL.'
+
+umask 077
+scratch=$(mktemp -d /tmp/admin-kit-restore.XXXXXX)
+server=
+worker=
+cleanup() {
+    if [ -n "$worker" ]; then
+        kill -KILL "$worker" 2>/dev/null || :
+        wait "$worker" 2>/dev/null || :
+    fi
+    if [ -n "$server" ]; then
+        kill "$server" 2>/dev/null || :
+        remaining=5
+        while kill -0 "$server" 2>/dev/null && [ "$remaining" -gt 0 ]; do
+            sleep 1
+            remaining=$((remaining - 1))
+        done
+        kill -KILL "$server" 2>/dev/null || :
+        wait "$server" 2>/dev/null || :
+    fi
+    rm -rf "$scratch"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+mkdir -p "$scratch/data" "$scratch/storage/logs" "$scratch/storage/framework/cache/data"
+
+# Bound each stage without relying on GNU timeout. Keep command output private.
+run() {
+    stage=$1
+    shift
+    "$@" <&3 2>>"$scratch/diagnostics" &
+    worker=$!
+    remaining=120
+    while kill -0 "$worker" 2>/dev/null && [ "$remaining" -gt 0 ]; do
+        sleep 1
+        remaining=$((remaining - 1))
+    done
+    if kill -0 "$worker" 2>/dev/null; then
+        fail "$stage timed out."
+    fi
+    if wait "$worker"; then
+        worker=
+    else
+        worker=
+        fail "$stage failed."
+    fi
+} 3<&0
+
+mysql_root() {
+    run 'MySQL statement' env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
+        "$MYSQL_BIN_DIR/mysql" --no-defaults --no-login-paths --protocol=socket \
+        --host=localhost --socket="$scratch/mysql.sock" --user=root --skip-reconnect "$@"
+}
+dump() {
+    run 'Schema dump' env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
+        "$MYSQL_BIN_DIR/mysqldump" --no-defaults --no-login-paths --protocol=socket \
+        --host=localhost --socket="$scratch/mysql.sock" --user=root --single-transaction \
+        --no-tablespaces --set-gtid-purged=OFF --skip-comments --order-by-primary "$1"
+}
+laravel() {
+    schema=$1
+    shift
+    run 'Laravel rehearsal' env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
+        APP_ENV=testing APP_DEBUG=false APP_KEY='base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' \
+        APP_CONFIG_CACHE="$scratch/config.php" APP_ROUTES_CACHE="$scratch/routes.php" \
+        APP_EVENTS_CACHE="$scratch/events.php" APP_PACKAGES_CACHE="$scratch/packages.php" \
+        APP_SERVICES_CACHE="$scratch/services.php" LARAVEL_STORAGE_PATH="$scratch/storage" \
+        DB_CONNECTION=mysql DB_HOST=localhost DB_SOCKET="$scratch/mysql.sock" DB_DATABASE="$schema" \
+        DB_USERNAME=root SESSION_DRIVER=database CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array \
+        "$php_bin" "$@" >>"$scratch/diagnostics"
+}
+
+run 'MySQL initialization' env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
+    "$MYSQL_BIN_DIR/mysqld" --no-defaults --initialize-insecure --datadir="$scratch/data" \
+    --tmpdir="$scratch" --skip-networking --mysqlx=OFF --log-error="$scratch/mysql.log" >>"$scratch/diagnostics"
+env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
+    "$MYSQL_BIN_DIR/mysqld" --no-defaults --datadir="$scratch/data" --tmpdir="$scratch" --socket="$scratch/mysql.sock" \
+    --pid-file="$scratch/mysql.pid" --skip-networking --mysqlx=OFF --performance-schema=OFF \
+    --innodb-buffer-pool-size=64M --log-error="$scratch/mysql.log" >>"$scratch/diagnostics" 2>&1 &
+server=$!
+run 'MySQL readiness check' env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
+    "$MYSQL_BIN_DIR/mysqladmin" --no-defaults --no-login-paths --protocol=socket \
+    --host=localhost --socket="$scratch/mysql.sock" --user=root --wait=12 ping >>"$scratch/diagnostics"
+mysql_root -e 'CREATE DATABASE scratch_source CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;' \
+    >>"$scratch/diagnostics"
+
+cat > "$scratch/fixture.php" <<'PHP'
+<?php
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+$credentials = ['email' => 'restore-admin@example.test', 'password' => 'restore-rehearsal-fixture-only'];
+
+if ($argv[1] === 'seed') {
+    $admin = new App\Models\User(['name' => 'Restore Admin', ...$credentials]);
+    $admin->is_admin = true;
+    $admin->saveOrFail();
+    $target = App\Models\User::query()->create([
+        'name' => 'Restore Target',
+        'email' => 'restore-target@example.test',
+        'password' => $credentials['password'],
+    ]);
+    Illuminate\Support\Facades\DB::table('account_preferences')->insert([
+        'user_id' => $admin->id, 'locale' => 'id', 'theme' => 'dark',
+    ]);
+    $app->make(App\Actions\Admin\Users\ChangeUserStatus::class)->handle($admin->id, $target->id, true);
+    exit;
+}
+
+$db = Illuminate\Support\Facades\DB::class;
+$guard = Illuminate\Support\Facades\Auth::guard('web');
+$migrations = array_map(fn ($file) => basename($file, '.php'), glob('database/migrations/*.php'));
+if ($migrations === [] || $db::table('migrations')->orderBy('migration')->pluck('migration')->all() !== $migrations
+    || ! $guard->once($credentials) || ! $guard->user()->can('access-admin')) {
+    exit(1);
+}
+
+$admin = $guard->user();
+$target = App\Models\User::query()->where('email', 'restore-target@example.test')->firstOrFail();
+exit($admin->name === 'Restore Admin' && $target->is_disabled
+    && $db::table('account_preferences')->where('user_id', $admin->id)->where('locale', 'id')->where('theme', 'dark')->exists()
+    && $db::table('user_status_audits')->where('actor_id', $admin->id)->where('target_id', $target->id)
+        ->where('old_is_disabled', false)->where('new_is_disabled', true)->whereNotNull('created_at')->exists() ? 0 : 1);
+PHP
+
+laravel scratch_source artisan migrate --no-interaction
+laravel scratch_source "$scratch/fixture.php" seed
+dump scratch_source > "$scratch/source.sql"
+# A positional database dump should never select or create a database.
+if grep -Eiq '^[[:space:]]*(/\*![0-9]+[[:space:]]*)?(CREATE[[:space:]]+(DATABASE|SCHEMA)|USE)[[:space:]]' "$scratch/source.sql"; then
+    fail 'The dump contains a database-level directive.'
+else
+    [ "$?" -eq 1 ] || fail 'The dump could not be checked.'
+fi
+
+mysql_root >>"$scratch/diagnostics" <<'SQL'
+CREATE DATABASE scratch_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'restore_import'@'localhost';
+GRANT ALL PRIVILEGES ON `scratch\_restore`.* TO 'restore_import'@'localhost';
+SQL
+run 'Schema import' env -i HOME="$scratch" TMPDIR="$scratch" PATH="$PATH" \
+    "$MYSQL_BIN_DIR/mysql" --no-defaults --no-login-paths --protocol=socket \
+    --host=localhost --socket="$scratch/mysql.sock" --user=restore_import --skip-reconnect \
+    --binary-mode --local-infile=0 scratch_restore <"$scratch/source.sql" >>"$scratch/diagnostics"
+
+dump scratch_restore > "$scratch/restored.sql"
+cmp -s "$scratch/source.sql" "$scratch/restored.sql" || fail 'The restored schema or data differs from the dump.'
+laravel scratch_restore "$scratch/fixture.php" verify
+dump scratch_source > "$scratch/source-after.sql"
+cmp -s "$scratch/source.sql" "$scratch/source-after.sql" || fail 'The source changed during the rehearsal.'
+printf 'MySQL restore verified: migrations, accounts, preferences, status audit, admin authentication and unchanged source.\n'
