@@ -160,15 +160,26 @@ class AuthTest extends TestCase
             'password_confirmation' => $replacement,
         ];
         $credentials = ['email' => 'admin@example.test', 'password' => self::PASSWORD];
-        $signIn = function (array $credentials): array {
+        $signIn = function (array $credentials): TestResponse {
             $guest = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
 
-            return $this->cookiesFrom($this->requestAuth('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])
-                ->assertOk());
+            return $this->requestAuth('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])->assertOk();
         };
-        $initiator = $signIn($credentials);
-        $other = $signIn($credentials);
-        $this->requestAuth('GET', '/session', $other)->assertOk();
+        $initiatorLogin = $signIn($credentials);
+        $initiator = $this->cookiesFrom($initiatorLogin);
+        $otherLogin = $signIn($credentials);
+        $other = $this->cookiesFrom($otherLogin);
+        $sessionId = $otherLogin->getCookie(config('session.cookie'))->getValue();
+        $this->assertTrue($sessionId !== $initiatorLogin->getCookie(config('session.cookie'))->getValue(), 'The logins must issue distinct sessions.');
+        $user = User::query()->sole();
+        $session = DB::table('sessions')->where('id', $sessionId)->where('user_id', $user->id)->sole();
+        // Read persisted state before a protected request can initialize the fingerprint.
+        $attributes = json_decode(base64_decode($session->payload), true, flags: JSON_THROW_ON_ERROR);
+        $expected = Auth::guard('web')->hashPasswordForCookie($user->getAuthPassword());
+        $this->assertTrue($expected === ($attributes['password_hash_web'] ?? null), 'Login must persist the guard fingerprint.');
+        $established = $this->cookiesFrom($signIn($credentials));
+        $this->requestAuth('GET', '/session', $established)->assertOk();
+
         $this->requestBrowser('PUT', $url, $initiator, $payload)->assertStatus(419)
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->requestBrowser('PUT', $url, $initiator, $payload, $other['XSRF-TOKEN'])->assertStatus(419);
@@ -182,12 +193,14 @@ class AuthTest extends TestCase
         $guest = $this->cookiesFrom($changed);
         $this->requestAuth('GET', '/session', $initiator)->assertUnauthorized();
         $this->requestAuth('GET', '/session', $other)->assertUnauthorized();
+        $this->requestAuth('GET', '/session', $established)->assertUnauthorized();
         $this->requestAuth('GET', '/session', $guest)->assertUnauthorized();
         $this->requestBrowser('PUT', $url, $guest, $payload, $initiator['XSRF-TOKEN'])->assertStatus(419);
         $this->requestBrowser('PUT', $url, $guest, $payload, $guest['XSRF-TOKEN'])->assertUnauthorized()
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->requestAuth('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])->assertUnprocessable();
-        $signIn(array_replace($credentials, ['password' => $replacement]));
+        $fresh = $this->cookiesFrom($signIn(array_replace($credentials, ['password' => $replacement])));
+        $this->requestAuth('GET', '/session', $fresh)->assertOk();
     }
 
     public function test_disabled_and_invalid_login_share_errors_and_attempts_are_throttled(): void
