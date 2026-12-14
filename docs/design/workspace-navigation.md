@@ -9,3 +9,7 @@ Check the live dashboard and user directory at desktop and 320/390 px, including
 At `0f37aa4`, six focused workspace tests, TypeScript and the production asset build passed. The same-origin Laravel preview used SQLite and one throwaway administrator. Live browser review verified sign-in and sign-out; grouped dark-mode desktop navigation at 1280 px; and at 390 px with Indonesian selected, opening Menu, Escape returning focus to Menu, and opening the user directory closing Menu and focusing the main content. The preview and test data were removed after review.
 
 Full old/new comparison at the same viewports, light mode, and the narrow 320 px workspace check remain open.
+
+## Navigation increment on the CSV baseline
+
+Cherry-picked the navigation-only change onto `96d958e`. All 115 web tests, TypeScript, the production build, and diff checks passed. The existing live desktop/mobile keyboard and navigation acceptance applies to the same navigation code; the integrated branch also exercised the light portal. Release this isolated accessibility and navigation increment independently from login. This is not a sign-off on full legacy visual parity or unrelated authentication work.
