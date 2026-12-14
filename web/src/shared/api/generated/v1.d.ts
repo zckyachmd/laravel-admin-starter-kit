@@ -1946,7 +1946,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invitation expired, invalidated, or consumed, or a session is already active */
+            /** @description A session is already active */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1960,7 +1960,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid request or password does not meet the configured policy */
+            /** @description Invalid or expired invitation (token error), invalid request, or password does not meet the configured policy */
             422: {
                 headers: {
                     [name: string]: unknown;

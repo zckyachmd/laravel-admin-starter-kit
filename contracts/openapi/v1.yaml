@@ -1009,11 +1009,11 @@ paths:
         '404':
           description: Feature disabled
         '409':
-          description: Invitation expired, invalidated, or consumed, or a session is already active
+          description: A session is already active
         '419':
           description: CSRF validation failed
         '422':
-          description: Invalid request or password does not meet the configured policy
+          description: Invalid or expired invitation (token error), invalid request, or password does not meet the configured policy
         '429':
           description: Too many requests
         '503':

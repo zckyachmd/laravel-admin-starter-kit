@@ -8,6 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 use Throwable;
 
@@ -75,16 +76,20 @@ final class MemberInvitations
 
         try {
             $userId = $connection->table('member_invitations')->where('token_digest', $digest)->value('user_id');
-            abort_if($userId === null, 422, __('invitations.invalid'));
+            if ($userId === null) {
+                throw ValidationException::withMessages(['token' => __('invitations.invalid')]);
+            }
 
             $connection->transaction(function () use ($connection, $digest, $userId, $password): void {
                 $target = User::query()->lockForUpdate()->find($userId);
                 $invitation = $connection->table('member_invitations')
                     ->where('user_id', $userId)->where('token_digest', $digest)->lockForUpdate()->first();
 
-                abort_unless($target !== null && $this->isPendingSyntheticMember($target) && $invitation !== null
-                    && hash_equals($invitation->email_digest, $this->emailDigest($target))
-                    && Carbon::parse($invitation->expires_at, 'UTC')->isAfter(now('UTC')), 422, __('invitations.invalid'));
+                if ($target === null || ! $this->isPendingSyntheticMember($target) || $invitation === null
+                    || ! hash_equals($invitation->email_digest, $this->emailDigest($target))
+                    || ! Carbon::parse($invitation->expires_at, 'UTC')->isAfter(now('UTC'))) {
+                    throw ValidationException::withMessages(['token' => __('invitations.invalid')]);
+                }
 
                 $target->password = Hash::make($password);
                 $target->requires_setup = false;
