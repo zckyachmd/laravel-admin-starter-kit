@@ -26,9 +26,9 @@
 
 ## User directory / Daftar pengguna
 
-**EN**: Open **Users** from the workspace to find an account by name or email and filter active or disabled accounts. The list shows account access type and status; it does not allow changes. Only enabled administrators can open this directory.
+**EN**: Open **Users** from the workspace to find an account by name or email and filter active or disabled accounts. The list shows account access type and status. For a non-admin, use **Deactivate account** or **Activate account** and confirm. Deactivation ends the account’s existing sessions. Administrator accounts cannot be changed here. Only enabled administrators can open this directory.
 
-**ID**: Buka **Pengguna** dari ruang kerja untuk mencari akun berdasarkan nama atau email dan memfilter akun aktif atau nonaktif. Daftar menampilkan jenis akses dan status akun; data tidak dapat diubah dari halaman ini. Hanya admin aktif yang bisa membukanya.
+**ID**: Buka **Pengguna** dari ruang kerja untuk mencari akun berdasarkan nama atau email dan memfilter akun aktif atau nonaktif. Daftar menampilkan jenis akses dan status akun. Untuk pengguna non-admin, pilih **Nonaktifkan akun** atau **Aktifkan akun**, lalu konfirmasi. Menonaktifkan akun mengakhiri sesi yang ada. Akun administrator tidak bisa diubah dari halaman ini. Hanya admin aktif yang bisa membukanya.
 
 ## Sign out / Keluar
 
