@@ -9,3 +9,7 @@ Mac local PHP 8.6.0, Composer 2.11.3, Node 26.13.1/npm 11.20.0. Composer resolve
 - Composer audit: no advisories reported. npm audit: no vulnerabilities reported. This is scoped to resolved locks, not an application security assessment.
 - Bundle probe: initial JS about 102.06 kB gzip with React Router included, CSS 1.98 kB gzip. The previous project's 50 kB JS goal is not met by this baseline; determine the new project release budget with measurements and owner review rather than quietly raising a target.
 - Not run: actual PHP 8.4, MySQL 8.4 concurrency, production deployment, SSR, end-to-end auth, UI accessibility matrix. No background preview service is kept running.
+
+## Node security patch · 2026-12-14
+
+The initial run above used Node 26.13.1. The project now pins 26.15.0, which includes the December Node.js security fixes. Contract check, typecheck, web tests and build passed on the updated Mac runtime. See https://nodejs.org/en/blog/vulnerability/december-2026-security-releases.
