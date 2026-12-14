@@ -43,7 +43,10 @@ npm --prefix web run typecheck
 smoke_email=profile-smoke@example.test
 smoke_password=$(php -r 'echo bin2hex(random_bytes(24));')
 smoke_name='Updated Smoke Admin'
-if ! (cd api && SMOKE_EMAIL="$smoke_email" SMOKE_PASSWORD="$smoke_password" LOG_CHANNEL='"null"' php <<'PHP'
+disabled_email=disabled-smoke@example.test
+disabled_name='Disabled %_ Sample'
+if ! (cd api && SMOKE_EMAIL="$smoke_email" SMOKE_PASSWORD="$smoke_password" \
+    DISABLED_EMAIL="$disabled_email" DISABLED_NAME="$disabled_name" LOG_CHANNEL='"null"' php <<'PHP'
 <?php
 require 'vendor/autoload.php';
 (require 'bootstrap/app.php')->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -54,10 +57,16 @@ $admin = new App\Models\User([
     'password' => getenv('SMOKE_PASSWORD'),
 ]);
 $admin->is_admin = true;
-exit($admin->save() ? 0 : 1);
+$disabled = new App\Models\User([
+    'name' => getenv('DISABLED_NAME'),
+    'email' => getenv('DISABLED_EMAIL'),
+    'password' => bin2hex(random_bytes(24)),
+]);
+$disabled->is_disabled = true;
+exit($admin->save() && $disabled->save() ? 0 : 1);
 PHP
 ) >/dev/null 2>&1; then
-    printf 'Could not create the disposable profile smoke admin.\n' >&2
+    printf 'Could not create the disposable smoke accounts.\n' >&2
     exit 1
 fi
 
@@ -142,6 +151,17 @@ account_request 401 account/profile -X PATCH -H "$csrf" -H 'Content-Type: applic
     --data "{\"name\":\"$smoke_name\"}"
 printf 'Profile HTTP smoke passed for sign-in, profile update, session, logout and guest denial.\n'
 
+account_request 401 admin/users
+if ! status=$(get -H 'Accept: text/html' -D "$scratch/directory.headers" \
+    -o "$scratch/directory.html" -w '%{http_code}' "$base/admin/users" 2>/dev/null) ||
+    [ "$status" != 302 ] ||
+    [ "$(awk 'tolower($1) == "location:" { sub(/\r$/, ""); print $2 }' "$scratch/directory.headers")" != "$base/" ] ||
+    grep -Fq -e "$asset" -e "$smoke_email" -e "$smoke_name" -e "$disabled_email" -e "$disabled_name" \
+        "$scratch/directory.headers" "$scratch/directory.html" "$scratch/response.json"; then
+    printf 'Directory smoke failed for guest access.\n' >&2
+    exit 1
+fi
+
 first_jar=$jar
 second_jar="$scratch/other-cookies"
 touch "$second_jar"
@@ -217,3 +237,66 @@ account_request 401 auth/session
 jar=$first_jar
 account_request 200 auth/session
 printf 'Session HTTP smoke passed for listing, selective revocation and continued access from the current session.\n'
+
+if ! status=$(get -b "$jar" -H 'Accept: text/html' -o "$scratch/directory.html" \
+    -w '%{http_code}' "$base/admin/users" 2>/dev/null) ||
+    [ "$status" != 200 ] || ! cmp -s "$scratch/directory.html" "$scratch/shell.html"; then
+    printf 'Directory smoke did not receive the built HTML entry for an admin.\n' >&2
+    exit 1
+fi
+
+directory_request() {
+    query=$1
+    shift
+    account_request 200 "admin/users$query" -D "$scratch/directory.headers"
+    if ! php -r '
+        [, $body, $headers, $adminEmail, $adminName, $disabledEmail, $disabledName,
+            $page, $perPage, $total] = $argv;
+        preg_match("/^cache-control:[^\S\r\n]*([^\r\n]+)/mi", file_get_contents($headers), $cache);
+        $directives = array_map("trim", explode(",", strtolower($cache[1] ?? "")));
+        sort($directives);
+        if ($directives !== ["no-store", "private"]) {
+            exit(1);
+        }
+
+        $response = json_decode(file_get_contents($body), true, 512, JSON_THROW_ON_ERROR);
+        $data = $response["data"] ?? null;
+        $meta = $response["meta"] ?? null;
+        $expectedRows = array_slice($argv, 10);
+        if (!is_array($response) || count($response) !== 2 ||
+            !is_array($data) || !array_is_list($data) || count($data) !== count($expectedRows) ||
+            !is_array($meta)) {
+            exit(1);
+        }
+        ksort($meta);
+        if ($meta !== ["current_page" => (int) $page, "last_page" => max(1, (int) ceil($total / $perPage)),
+            "per_page" => (int) $perPage, "total" => (int) $total]) {
+            exit(1);
+        }
+        foreach ($data as $index => $row) {
+            $admin = $expectedRows[$index] === "admin";
+            if (!is_array($row) || !is_int($row["id"] ?? null)) {
+                exit(1);
+            }
+            ksort($row);
+            if ($row !== ["email" => $admin ? $adminEmail : $disabledEmail, "id" => $row["id"],
+                "is_admin" => $admin, "is_disabled" => !$admin, "name" => $admin ? $adminName : $disabledName]) {
+                exit(1);
+            }
+        }
+    ' "$scratch/response.json" "$scratch/directory.headers" "$smoke_email" "$smoke_name" \
+        "$disabled_email" "$disabled_name" "$@" 2>/dev/null; then
+        printf 'Directory smoke received unexpected cache headers, rows or pagination for %s.\n' \
+            "${query:-the unfiltered directory}" >&2
+        exit 1
+    fi
+}
+
+directory_request '' 1 25 2 disabled admin
+directory_request '?q=%25' 1 25 1 disabled
+directory_request '?q=_' 1 25 1 disabled
+directory_request '?q=PROFILE-SMOKE%40' 1 25 1 admin
+directory_request '?status=disabled' 1 25 1 disabled
+directory_request '?status=active' 1 25 1 admin
+directory_request '?page=2&per_page=1' 2 1 2 admin
+printf 'Directory HTTP smoke passed for guest denial, admin entry, safe fields, search, status, pagination and private no-store caching.\n'
