@@ -104,7 +104,7 @@ identity_request() {
     if ! status=$(get -b "$jar" -c "$jar" -H 'Accept: application/json' \
         -o "$scratch/response.json" -w '%{http_code}' "$@" "$base/api/v1/$path" 2>/dev/null) ||
         [ "$status" != "$expected" ]; then
-        printf 'Profile smoke failed for %s (expected HTTP %s, got %s).\n' \
+        printf 'Account smoke failed for %s (expected HTTP %s, got %s).\n' \
             "$path" "$expected" "${status:-no response}" >&2
         exit 1
     fi
@@ -114,7 +114,7 @@ csrf_header() {
     # Read the current token after each response that can rotate it.
     token=$(awk -F '\t' '$6 == "XSRF-TOKEN" { print $7 }' "$jar")
     if [ -z "$token" ]; then
-        printf 'Profile smoke did not receive a CSRF cookie.\n' >&2
+        printf 'Account smoke did not receive a CSRF cookie.\n' >&2
         exit 1
     fi
     php -r 'echo "X-XSRF-TOKEN: ".rawurldecode($argv[1]);' "$token"
@@ -141,3 +141,34 @@ csrf=$(csrf_header)
 identity_request 401 account/profile -X PATCH -H "$csrf" -H 'Content-Type: application/json' \
     --data "{\"name\":\"$smoke_name\"}"
 printf 'Profile HTTP smoke passed for sign-in, profile update, session, logout and guest denial.\n'
+
+first_jar=$jar
+second_jar="$scratch/other-cookies"
+touch "$second_jar"
+for jar in "$first_jar" "$second_jar"; do
+    identity_request 204 identity/csrf
+    csrf=$(csrf_header)
+    identity_request 200 identity/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+        --data "{\"email\":\"$smoke_email\",\"password\":\"$smoke_password\"}"
+    identity_request 200 identity/session
+done
+
+replacement_password=$(php -r 'echo bin2hex(random_bytes(24));')
+jar=$first_jar
+csrf=$(csrf_header)
+identity_request 204 account/password -X PUT -H "$csrf" -H 'Content-Type: application/json' \
+    --data "{\"current_password\":\"$smoke_password\",\"password\":\"$replacement_password\",\"password_confirmation\":\"$replacement_password\"}"
+for jar in "$first_jar" "$second_jar"; do
+    identity_request 401 identity/session
+done
+
+jar=$first_jar
+identity_request 204 identity/csrf
+csrf=$(csrf_header)
+identity_request 422 identity/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+    --data "{\"email\":\"$smoke_email\",\"password\":\"$smoke_password\"}"
+csrf=$(csrf_header)
+identity_request 200 identity/login -X POST -H "$csrf" -H 'Content-Type: application/json' \
+    --data "{\"email\":\"$smoke_email\",\"password\":\"$replacement_password\"}"
+identity_request 200 identity/session
+printf 'Password HTTP smoke passed for password change, denial of both previous sessions and old password, and replacement sign-in.\n'

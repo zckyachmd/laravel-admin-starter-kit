@@ -23,7 +23,9 @@ The HTTP smoke starts PHP on an OS-assigned loopback port. It compares the serve
 
 The smoke creates one fictional admin in the temporary SQLite database. It signs in using a cookie jar and the server-issued CSRF token, updates the display name through `PATCH /api/v1/account/profile`, and reads `GET /api/v1/identity/session` to verify the saved name and original email. It signs out and repeats the profile request with a valid CSRF token, expecting HTTP 401.
 
-The script reports check results without printing fixture values, cookies or profile response bodies. It exits nonzero on failure and cleans up the server, cookie jar and temporary database on exit. Installed dependencies and ignored build output remain in the worktree.
+The smoke signs the same admin in through two independent cookie jars and verifies that both sessions are active. It changes the password through `PUT /api/v1/account/password` using the first jar and expects HTTP 204. Separate session requests with each jar must return HTTP 401 and the old password must be rejected before the smoke signs in with the replacement password and verifies the new session.
+
+The script reports check results without printing fixture values, cookies or account response bodies. It exits nonzero on failure and cleans up the server, cookie jars and temporary database on exit. Installed dependencies and ignored build output remain in the worktree.
 
 Record the candidate commit, runtime versions and any failed or skipped checks. Record MySQL 8.4 migrations and concurrency, browser coverage, and dependency audits from separate runs.
 
