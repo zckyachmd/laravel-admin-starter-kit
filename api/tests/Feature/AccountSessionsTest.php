@@ -23,8 +23,9 @@ class AccountSessionsTest extends TestCase
     {
         parent::setUp();
 
+        $default = config('database.default');
         config([
-            'database.connections.session_fixture' => config('database.connections.sqlite'),
+            'database.connections.session_fixture' => config('database.connections.'.$default),
             'session.connection' => 'session_fixture',
             'session.table' => 'browser_sessions',
             'session.driver' => 'database',
@@ -32,7 +33,9 @@ class AccountSessionsTest extends TestCase
             'session.lottery' => [0, 100],
         ]);
 
-        Schema::connection('session_fixture')->create('browser_sessions', function (Blueprint $table): void {
+        $schema = Schema::connection('session_fixture');
+        $schema->dropIfExists('browser_sessions');
+        $schema->create('browser_sessions', function (Blueprint $table): void {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable();
             $table->string('ip_address')->nullable();
