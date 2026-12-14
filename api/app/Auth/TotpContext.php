@@ -5,7 +5,7 @@ namespace App\Auth;
 use App\Models\User;
 use Illuminate\Http\Request;
 
-final class LocalTotp
+final class TotpContext
 {
     public const LIFETIME = 180;
 

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Account;
 
-use App\Auth\LocalTotp;
+use App\Auth\TotpContext;
 use App\Models\User;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +32,7 @@ final class ManageTotpEnrollment
             $secret = app(TwoFactorAuthenticationProvider::class)->generateSecretKey();
             $session->put(self::SESSION_KEY, [
                 'expires_at' => now()->timestamp + self::LIFETIME,
-                'fingerprint' => LocalTotp::fingerprint($user),
+                'fingerprint' => TotpContext::fingerprint($user),
                 'secret' => Fortify::currentEncrypter()->encrypt($secret),
             ]);
 
@@ -51,7 +51,7 @@ final class ManageTotpEnrollment
             if (! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
                 || $pending['expires_at'] <= now()->timestamp || ! is_string($pending['fingerprint'] ?? null)
                 || ! is_string($pending['secret'] ?? null)
-                || ! hash_equals($pending['fingerprint'], LocalTotp::fingerprint($user))) {
+                || ! hash_equals($pending['fingerprint'], TotpContext::fingerprint($user))) {
                 $this->cancel($session);
                 abort(409, __('auth.failed'));
             }
@@ -86,7 +86,7 @@ final class ManageTotpEnrollment
 
     private function requireDatabaseSessions(): void
     {
-        abort_unless(LocalTotp::enabled(), 404);
+        abort_unless(TotpContext::enabled(), 404);
         abort_unless(config('session.driver') === 'database'
             && in_array(config('session.connection'), [null, config('database.default')], true), 503);
     }

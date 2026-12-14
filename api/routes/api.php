@@ -1,6 +1,6 @@
 <?php
 
-use App\Auth\LocalTotp;
+use App\Auth\TotpContext;
 use App\Http\Controllers\Account\ChangeAccountPassword;
 use App\Http\Controllers\Account\ListAccountSessions;
 use App\Http\Controllers\Account\ReadAccountPreferences;
@@ -38,7 +38,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         $login = Route::post('/login', [AuthenticatedSessionController::class, 'store'])
             ->middleware(PrepareLoginRequest::class)
             ->name('login');
-        if (LocalTotp::enabled()) {
+        if (TotpContext::enabled()) {
             $login->middleware(RememberPendingTotp::class)->block(10, 5);
             Route::post('/two-factor-challenge', CompleteTotp::class)
                 ->middleware([RequireXsrfToken::class, 'throttle:5,1,local-totp:'])
@@ -90,7 +90,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     Route::prefix('account')->name('account.')
         ->middleware(['auth:web', 'can:access-admin'])
         ->group(function (): void {
-            if (LocalTotp::enabled()) {
+            if (TotpContext::enabled()) {
                 Route::prefix('totp-enrollment')->name('totp.')
                     ->middleware([RequireXsrfToken::class, 'throttle:8,1,local-totp-enrollment:'])
                     ->group(function (): void {

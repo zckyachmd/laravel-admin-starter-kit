@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\EnabledUserProvider;
-use App\Auth\LocalTotp;
+use App\Auth\TotpContext;
 use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (LocalTotp::enabled()) {
+        if (TotpContext::enabled()) {
             config(['fortify.features' => array_unique([
                 ...config('fortify.features', []),
                 Features::twoFactorAuthentication(['confirm' => true]),

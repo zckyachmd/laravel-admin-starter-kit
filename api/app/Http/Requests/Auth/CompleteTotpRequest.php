@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Auth\LocalTotp;
+use App\Auth\TotpContext;
 use App\Models\User;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
 
@@ -18,7 +18,7 @@ final class CompleteTotpRequest extends TwoFactorLoginRequest
 
     public function authorize(): bool
     {
-        abort_unless(LocalTotp::enabled(), 404);
+        abort_unless(TotpContext::enabled(), 404);
         abort_if($this->user() !== null, 409, __('auth.session_active'));
 
         $pending = $this->session()->get('auth.totp');
@@ -28,8 +28,8 @@ final class CompleteTotpRequest extends TwoFactorLoginRequest
             || ! $user->hasEnabledTwoFactorAuthentication()
             || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
             || $pending['expires_at'] <= now()->timestamp || ! is_string($pending['fingerprint'] ?? null)
-            || ! hash_equals($pending['fingerprint'], LocalTotp::fingerprint($user))) {
-            LocalTotp::clear($this);
+            || ! hash_equals($pending['fingerprint'], TotpContext::fingerprint($user))) {
+            TotpContext::clear($this);
             abort(401, __('auth.failed'));
         }
 

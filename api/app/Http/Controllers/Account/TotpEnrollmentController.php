@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Account;
 
 use App\Actions\Account\ManageTotpEnrollment;
-use App\Auth\LocalTotp;
+use App\Auth\TotpContext;
 use App\Http\Requests\Account\ManageTotpEnrollmentRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +32,7 @@ final class TotpEnrollmentController
 
     public function destroy(Request $request, ManageTotpEnrollment $enrollment): Response
     {
-        abort_unless(LocalTotp::enabled(), 404);
+        abort_unless(TotpContext::enabled(), 404);
         $enrollment->cancel($request->session());
 
         return response()->noContent();
