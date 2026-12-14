@@ -18,6 +18,12 @@
 
 **ID**: Buka **Keamanan** di dasbor. Masukkan kata sandi lama, kata sandi baru yang berbeda, dan konfirmasinya. Gunakan minimal 16 karakter dan maksimal 72 byte UTF-8. Setelah menyimpan, masuk lagi dengan kata sandi baru di setiap perangkat. Ini bukan alur untuk lupa kata sandi.
 
+## Recent sessions / Sesi terbaru
+
+**EN**: In **Recent sessions**, find your current browser and other recent sign-ins. The time is the last recorded activity, not a live online indicator. To end another session, choose **End session** and confirm. To end the session you are using, choose **Sign out** instead. The section may be unavailable if the application does not use database-backed sessions.
+
+**ID**: Di **Sesi terbaru**, kamu bisa melihat sesi browser ini dan sesi masuk lainnya. Waktu yang ditampilkan adalah aktivitas terakhir yang tercatat, bukan penanda sedang online. Untuk mengakhiri sesi lain, pilih **Akhiri sesi** dan konfirmasi. Untuk sesi yang sedang dipakai, pilih **Keluar**. Bagian ini mungkin tidak tersedia jika aplikasi tidak menyimpan sesi di database.
+
 ## Sign out / Keluar
 
 **EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again. Public registration, password recovery, multi-factor authentication, role management, and operations are not included in this checkpoint.
