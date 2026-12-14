@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChangeAccountPassword;
 use App\Http\Controllers\UpdateAccountProfile;
 use App\Http\Middleware\IdentityResponse;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,10 @@ Route::prefix('api/v1')->name('api.v1.')->group(function (): void {
     Route::patch('/account/profile', UpdateAccountProfile::class)
         ->middleware([IdentityResponse::class, 'auth:web', 'can:access-admin', 'throttle:5,1,account-profile:'])
         ->name('account.profile.update');
+
+    Route::put('/account/password', ChangeAccountPassword::class)
+        ->middleware([IdentityResponse::class, 'auth:web', 'can:access-admin', 'throttle:5,1,account-password:'])
+        ->name('account.password.update');
 });
 
 require __DIR__.'/identity.php';

@@ -145,6 +145,50 @@ class IdentityTest extends TestCase
         $this->requestIdentity('POST', '/logout', $signedOut, token: $signedOut['XSRF-TOKEN'])->assertUnauthorized();
     }
 
+    public function test_password_change_requires_csrf_and_revokes_both_browser_sessions(): void
+    {
+        $this->provision(self::PASSWORD)->assertSuccessful();
+        $this->app->instance('env', 'local');
+        config(['session.driver' => 'database', 'session.secure' => true]);
+
+        $url = 'https://identity.example.test/api/v1/account/password';
+        $replacement = '  fictional new passphrase  ';
+        $payload = [
+            'current_password' => self::PASSWORD,
+            'password' => $replacement,
+            'password_confirmation' => $replacement,
+        ];
+        $credentials = ['email' => 'admin@example.test', 'password' => self::PASSWORD];
+        $signIn = function (array $credentials): array {
+            $guest = $this->cookiesFrom($this->requestIdentity('GET', '/csrf')->assertNoContent());
+
+            return $this->cookiesFrom($this->requestIdentity('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])
+                ->assertOk());
+        };
+        $initiator = $signIn($credentials);
+        $other = $signIn($credentials);
+        $this->requestIdentity('GET', '/session', $other)->assertOk();
+        $this->requestBrowser('PUT', $url, $initiator, $payload)->assertStatus(419)
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->requestBrowser('PUT', $url, $initiator, $payload, $other['XSRF-TOKEN'])->assertStatus(419);
+        foreach (['same-site', 'cross-site'] as $site) {
+            $this->requestBrowser('PUT', $url, $initiator, $payload, $initiator['XSRF-TOKEN'], $site)
+                ->assertForbidden()->assertHeader('Cache-Control', 'no-store, private');
+        }
+
+        $changed = $this->requestBrowser('PUT', $url, $initiator, $payload, $initiator['XSRF-TOKEN'])
+            ->assertNoContent()->assertHeader('Cache-Control', 'no-store, private');
+        $guest = $this->cookiesFrom($changed);
+        $this->requestIdentity('GET', '/session', $initiator)->assertUnauthorized();
+        $this->requestIdentity('GET', '/session', $other)->assertUnauthorized();
+        $this->requestIdentity('GET', '/session', $guest)->assertUnauthorized();
+        $this->requestBrowser('PUT', $url, $guest, $payload, $initiator['XSRF-TOKEN'])->assertStatus(419);
+        $this->requestBrowser('PUT', $url, $guest, $payload, $guest['XSRF-TOKEN'])->assertUnauthorized()
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->requestIdentity('POST', '/login', $guest, $credentials, $guest['XSRF-TOKEN'])->assertUnprocessable();
+        $signIn(array_replace($credentials, ['password' => $replacement]));
+    }
+
     public function test_disabled_and_invalid_login_share_errors_and_attempts_are_throttled(): void
     {
         $user = User::factory()->create(['is_disabled' => true, 'password' => self::PASSWORD]);
