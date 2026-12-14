@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\Account\ChangeAccountPassword;
+use App\Http\Controllers\Account\ListAccountSessions;
+use App\Http\Controllers\Account\RevokeAccountSession;
 use App\Http\Controllers\Account\UpdateAccountProfile;
 use App\Http\Controllers\System\HealthCheck;
+use App\Http\Middleware\Account\RequireRevocationCsrfToken;
 use App\Http\Middleware\BrowserApiResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +27,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::put('/password', ChangeAccountPassword::class)
                     ->middleware('throttle:5,1,account-password:')
                     ->name('password.update');
+
+                Route::get('/sessions', ListAccountSessions::class)->name('sessions.index');
+
+                Route::post('/sessions/revoke', RevokeAccountSession::class)
+                    ->middleware([RequireRevocationCsrfToken::class, 'throttle:5,1,account-session-revoke:'])
+                    ->name('sessions.revoke');
             });
     });
 });
