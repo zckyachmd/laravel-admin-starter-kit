@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Auth\Access;
+namespace App\Auth;
 
 use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -11,7 +11,7 @@ use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 use SensitiveParameter;
 
-final class RoleDefinitionProof
+final class SensitiveActionProof
 {
     public function requiresAuthenticator(User $actor): bool
     {

@@ -4,7 +4,7 @@ namespace App\Actions\Portal\Settings;
 
 use App\Auth\Access\PortalCapability;
 use App\Auth\Access\PortalPermissions;
-use App\Auth\Access\RoleDefinitionProof;
+use App\Auth\SensitiveActionProof;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
 use App\Settings\SettingsCatalog;
@@ -14,7 +14,7 @@ use SensitiveParameter;
 
 final readonly class ManagePortalSettings
 {
-    public function __construct(private PortalPermissions $permissions, private RoleDefinitionProof $proof) {}
+    public function __construct(private PortalPermissions $permissions, private SensitiveActionProof $proof) {}
 
     private function authorize(User $actor): void
     {

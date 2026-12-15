@@ -1038,7 +1038,7 @@ paths:
                       properties:
                         role:
                           type: string
-                          enum: [admin, member]
+                          enum: [admin]
                         sign_in:
                           type: boolean
                         portal_access:

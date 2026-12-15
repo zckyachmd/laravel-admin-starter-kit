@@ -8,13 +8,13 @@ type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content'
 
 const copy = {
   en: {
-    title: 'Role access', description: 'Built-in access rules for enabled accounts. Disabled accounts cannot sign in.',
-    role: 'Role', admin: 'Admin', member: 'Member', signIn: 'Sign in', adminAccess: 'Use the admin portal',
+    title: 'Role access', description: 'Admin is the only built-in Portal role. Custom roles do not grant Portal access.',
+    role: 'Role', admin: 'Admin', signIn: 'Sign in', adminAccess: 'Use the admin portal',
     yes: 'Allowed', no: 'Not allowed', loading: 'Checking access…', failed: 'Could not load role access.', retry: 'Try again',
   },
   id: {
-    title: 'Akses peran', description: 'Aturan akses bawaan untuk akun aktif. Akun nonaktif tidak dapat masuk.',
-    role: 'Peran', admin: 'Admin', member: 'Anggota', signIn: 'Masuk', adminAccess: 'Menggunakan portal admin',
+    title: 'Akses peran', description: 'Admin adalah satu-satunya peran bawaan Portal. Peran khusus tidak membuka akses Portal.',
+    role: 'Peran', admin: 'Admin', signIn: 'Masuk', adminAccess: 'Menggunakan portal admin',
     yes: 'Diizinkan', no: 'Tidak diizinkan', loading: 'Memeriksa akses…', failed: 'Akses peran tidak dapat dimuat.', retry: 'Coba lagi',
   },
 };

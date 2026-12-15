@@ -27,11 +27,18 @@ final class PortalSettingsTest extends TestCase
         return $app;
     }
 
+    public function test_guest_and_non_admin_cannot_read_or_modify_settings(): void
+    {
+        $this->install();
+        $this->getJson(self::PATH)->assertUnauthorized();
+        $this->actingAs(User::factory()->create())->getJson(self::PATH)->assertForbidden();
+        $this->patchJson(self::PATH, ['settings' => ['role_definitions' => false], 'password' => self::PASSWORD])
+            ->assertForbidden();
+    }
+
     public function test_only_verified_admin_can_save_and_pause_a_feature_within_the_ceiling(): void
     {
         $admin = $this->install();
-        $this->getJson(self::PATH)->assertUnauthorized();
-        $this->actingAs(User::factory()->create())->getJson(self::PATH)->assertForbidden();
         $this->actingAs($admin)->getJson(self::PATH)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('data.settings.role_definitions.enabled', true)
             ->assertJsonPath('data.settings.role_assignments.available', false)
@@ -84,6 +91,6 @@ final class PortalSettingsTest extends TestCase
         $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);
         $this->seed(PermissionCatalogSeeder::class);
 
-        return $admin;
+        return $admin->refresh();
     }
 }

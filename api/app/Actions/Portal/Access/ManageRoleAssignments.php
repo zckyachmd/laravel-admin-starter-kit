@@ -4,7 +4,7 @@ namespace App\Actions\Portal\Access;
 
 use App\Auth\Access\PermissionCatalog;
 use App\Auth\Access\PortalPermissions;
-use App\Auth\Access\RoleDefinitionProof;
+use App\Auth\SensitiveActionProof;
 use App\Models\User;
 use App\Settings\SettingsCatalog;
 use DomainException;
@@ -18,7 +18,7 @@ final class ManageRoleAssignments
 {
     private const ALLOWED = ['users.read', 'access.read', 'activity.read'];
 
-    public function __construct(private PortalPermissions $portal, private RoleDefinitionProof $proof) {}
+    public function __construct(private PortalPermissions $portal, private SensitiveActionProof $proof) {}
 
     public function availableFor(User $actor): bool
     {

@@ -19,5 +19,6 @@ it('uses the server-provided portal prefix for section links including sign-in a
     dashboard: '/console/dashboard',
     users: '/console/users',
     diagnostics: '/console/diagnostics',
+    settings: '/console/settings',
   });
 });

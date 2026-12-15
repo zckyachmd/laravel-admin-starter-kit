@@ -4,7 +4,7 @@ namespace App\Actions\Portal\Access;
 
 use App\Auth\Access\PermissionCatalog;
 use App\Auth\Access\PortalPermissions;
-use App\Auth\Access\RoleDefinitionProof;
+use App\Auth\SensitiveActionProof;
 use App\Models\User;
 use App\Settings\SettingsCatalog;
 use DomainException;
@@ -25,7 +25,7 @@ final class ManageRoleDefinitions
         'users.change-member-status', 'users.invite-member', 'access.read', 'activity.read',
     ];
 
-    public function __construct(private PortalPermissions $portal, private RoleDefinitionProof $proof) {}
+    public function __construct(private PortalPermissions $portal, private SensitiveActionProof $proof) {}
 
     /** @return array{roles: list<array{id:int,name:string,permissions:list<string>,is_system:bool}>,permissions:list<string>,requires_totp:bool} */
     public function catalog(User $actor): array

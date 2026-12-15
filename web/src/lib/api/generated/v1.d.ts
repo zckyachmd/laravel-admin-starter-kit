@@ -2860,7 +2860,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            role: "admin" | "member";
+                            role: "admin";
                             sign_in: boolean;
                             portal_access: boolean;
                         }[];
