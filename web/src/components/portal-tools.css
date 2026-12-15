@@ -66,9 +66,9 @@
 .portal-help-shortcuts kbd { display: inline-block; white-space: nowrap; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .75rem; }
 
 .portal-footer-version { max-inline-size: 14ch; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.portal-footer-actions .portal-service-status { display: inline-grid; place-items: center start; inline-size: 24px; margin-inline-start: -2px; padding-inline-start: 2px; }
+.portal-footer-actions .portal-service-status { display: inline-grid; place-items: center start; inline-size: 24px; margin-inline: -5px -7px; padding-inline-start: 2px; }
 @media (max-width: 767px) {
-  .portal-footer-actions .portal-service-status { inline-size: 44px; margin-inline-start: -3px; }
+  .portal-footer-actions .portal-service-status { inline-size: 28px; margin-inline: -4px 0; }
 }
 .portal-service-dot {
   position: relative; flex: none; inline-size: 8px; block-size: 8px;

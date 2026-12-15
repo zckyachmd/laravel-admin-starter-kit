@@ -1,0 +1,13 @@
+.portal-connectivity-banner .portal-alert-action button {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.portal-connectivity-banner .portal-alert-action button:hover { text-decoration: underline; }
+@media (min-width: 768px) {
+  .portal-connectivity-banner.portal-alert:has(> svg) { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .portal-connectivity-banner.portal-alert:has(> svg) > svg { grid-row: 1; margin: 0; }
+  .portal-connectivity-banner.portal-alert:has(> svg) > .portal-alert-action { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 767px) {
+  .portal-connectivity-banner .portal-alert-action button { min-block-size: 44px; padding-inline: 0.125rem; }
+}

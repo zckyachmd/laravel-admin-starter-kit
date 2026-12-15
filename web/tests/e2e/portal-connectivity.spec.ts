@@ -114,6 +114,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(page.getByText('Koneksi terputus.', { exact: false })).toBeVisible();
     await expect(status).toHaveAttribute('data-service-status', 'offline');
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+    await page.getByRole('button', { name: 'Periksa koneksi' }).click();
+    await expect(status).toHaveAttribute('data-service-status', 'offline');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
     const capture = process.env.PORTAL_OFFLINE_CAPTURE_DIR;
     if (capture) await page.screenshot({ path: `${capture}/portal-offline-${viewport.width}.png`, animations: 'disabled' });
