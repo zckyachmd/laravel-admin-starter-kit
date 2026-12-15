@@ -132,7 +132,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
               aria-describedby={unavailable ? statusId : undefined} onClick={() => { if (!pending.current) onBack(); }}>
               {copy.back}
             </AuthBackButton>
-            {complete && <span className="portal-recovery-confirm-icon" aria-hidden="true">
+            {complete && <span className="portal-recovery-confirm-icon" data-recovery-mode={mode} aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                 {isReset ? <path d="m5 12 4 4L19 6" /> : <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></>}
               </svg>
@@ -140,7 +140,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
             <h1 id={titleId} className="portal-title">{title}</h1>
             {showForm && <p className="portal-muted">{copy[isReset ? 'resetDescription' : 'requestDescription']}</p>}
             {errorMessage && <AuthNotice id={statusId} tone="destructive">{errorMessage}</AuthNotice>}
-            {statusMessage && <AuthNotice id={statusId} tone={preview ? 'default' : 'success'}>{statusMessage}</AuthNotice>}
+            {statusMessage && <AuthNotice id={statusId} tone={isReset ? 'success' : 'default'}>{statusMessage}</AuthNotice>}
             {showForm && (
               <form method="post" className="portal-form" onSubmit={handleSubmit} aria-busy={busy}
                 onChange={() => {

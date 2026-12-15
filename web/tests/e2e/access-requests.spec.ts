@@ -16,6 +16,8 @@ test('a confirmed denied account can submit once, refresh, and reapply after rev
     } else await route.fulfill({ json: { data: status } });
   });
   await page.goto('/portal/login');
+  await expect(page.getByRole('heading', { name: 'You don’t have access to the Portal yet' })).toBeVisible();
+  await expect(page.getByText('You’re signed in, but your account doesn’t have permission to open the Portal.')).toBeVisible();
   const panel = page.getByRole('region', { name: 'Request Portal access' });
   const reason = panel.getByRole('textbox', { name: 'Why do you need access?' });
   const send = panel.getByRole('button', { name: 'Send request' });
