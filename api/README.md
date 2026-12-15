@@ -6,10 +6,11 @@ Use the project [README](../README.md) and [architecture](../docs/architecture.m
 
 Configure `.env`, `APP_KEY`, and a fresh database first. From an interactive
 terminal in `api/`, run `php artisan app:install`. It applies pending migrations,
-calls `DatabaseSeeder`, provisions the first administrator with hidden password
-input, and reconciles the [access catalog](#access-catalog). Use a unique password of at least 16 characters
-and at most 72 UTF-8 bytes. It never promotes an existing user, and completing the
-first-admin step once prevents a rerun from creating another administrator.
+calls `DatabaseSeeder`, syncs settings defaults, provisions the first administrator,
+and reconciles the [access catalog](#access-catalog). Provide the admin name,
+email, an optional username, and a unique password of 16 characters or more
+(up to 72 UTF-8 bytes). Password prompts are hidden. A rerun preserves the first
+admin and never promotes an existing user.
 
 For an isolated demo database, run `php artisan app:install --demo`. That flag
 is allowed only in local or testing and adds a disabled sample account, never a
