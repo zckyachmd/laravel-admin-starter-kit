@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Portal\ListPortalActivity;
+use App\Http\Controllers\Api\V1\Portal\ListPortalAuditTrail;
 use App\Http\Controllers\Api\V1\Portal\PortalSettingsController;
 use App\Http\Controllers\Api\V1\Portal\ReadAccessCatalog;
 use App\Http\Controllers\Api\V1\Portal\ReadDiagnostics;
@@ -23,3 +24,7 @@ Route::get('/diagnostics', ReadDiagnostics::class)
 Route::get('/activity', ListPortalActivity::class)
     ->can(PermissionCatalog::READ_ACTIVITY)
     ->name('activity.index');
+
+Route::get('/audit-trail', ListPortalAuditTrail::class)
+    ->can(PermissionCatalog::READ_AUDIT_TRAIL)
+    ->name('audit-trail.index');

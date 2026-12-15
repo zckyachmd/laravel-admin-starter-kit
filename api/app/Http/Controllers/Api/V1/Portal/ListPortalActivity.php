@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Portal;
 
 use App\Models\User;
+use App\Platform\Activity\PortalHistory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
@@ -29,6 +30,16 @@ final class ListPortalActivity
         foreach ($profile as $entry) {
             $entries[] = $this->entry('profile', (int) $entry->id, (int) $entry->actor_id,
                 'display_name_changed', (string) $entry->created_at);
+        }
+
+        $exports = $connection->table('activity_log')
+            ->where('log_name', PortalHistory::ACTIVITY)->where('event', PortalHistory::DIRECTORY_EXPORTED)
+            ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
+            ->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'created_at']);
+
+        foreach ($exports as $entry) {
+            $entries[] = $this->entry('export', (int) $entry->id, (int) $entry->causer_id,
+                PortalHistory::DIRECTORY_EXPORTED, (string) $entry->created_at);
         }
 
         usort($entries, static fn (array $a, array $b): int => [$b['occurred_at'], $b['_source'], $b['_id']]

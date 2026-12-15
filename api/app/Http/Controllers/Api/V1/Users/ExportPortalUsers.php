@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Http\Requests\V1\Users\PortalUserDirectoryFiltersRequest;
+use App\Listeners\TraceApiRequest;
 use App\Models\User;
+use App\Platform\Activity\PortalHistory;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -12,7 +14,7 @@ class ExportPortalUsers
 {
     private const MAX_ROWS = 1000;
 
-    public function __invoke(PortalUserDirectoryFiltersRequest $request): StreamedResponse
+    public function __invoke(PortalUserDirectoryFiltersRequest $request, PortalHistory $history): StreamedResponse
     {
         $filters = $request->validated();
         $users = User::query()
@@ -25,6 +27,10 @@ class ExportPortalUsers
                 'export' => __('users.export_limit', ['limit' => self::MAX_ROWS]),
             ]);
         }
+
+        /** @var User $actor */
+        $actor = $request->user('web');
+        $history->directoryExported($actor, TraceApiRequest::requestId(request()));
 
         $filename = 'users-'.now('UTC')->format('Ymd\THis\Z').'.csv';
 

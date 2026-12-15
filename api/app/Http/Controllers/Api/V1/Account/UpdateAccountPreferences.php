@@ -5,23 +5,39 @@ namespace App\Http\Controllers\Api\V1\Account;
 use App\Actions\Account\GetAccountPreferences;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Account\UpdateAccountPreferencesRequest;
+use App\Listeners\TraceApiRequest;
 use App\Models\User;
+use App\Platform\Activity\PortalHistory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 class UpdateAccountPreferences extends Controller
 {
-    public function __invoke(UpdateAccountPreferencesRequest $request, GetAccountPreferences $readPreferences): JsonResponse
+    public function __invoke(UpdateAccountPreferencesRequest $request, GetAccountPreferences $readPreferences, PortalHistory $history): JsonResponse
     {
         /** @var User $user */
         $user = $request->user('web');
         $preferences = $request->safe()->only(['preferences'])['preferences'];
 
-        DB::table('account_preferences')->upsert(
-            ['user_id' => $user->id] + $preferences,
-            ['user_id'],
-            array_keys($preferences),
-        );
+        DB::transaction(function () use ($user, $preferences, $readPreferences, $history, $request): void {
+            $recordPushChange = array_key_exists('web_push_enabled', $preferences);
+            if ($recordPushChange) {
+                // Lock a row that always exists, even before a user has saved any preferences.
+                User::query()->lockForUpdate()->findOrFail($user->id);
+            }
+
+            $before = $recordPushChange ? $readPreferences($user)['web_push_enabled'] : null;
+
+            DB::table('account_preferences')->upsert(
+                ['user_id' => $user->id] + $preferences,
+                ['user_id'],
+                array_keys($preferences),
+            );
+
+            if ($before !== null) {
+                $history->webPushPreferenceChanged($user, $before, $preferences['web_push_enabled'], TraceApiRequest::requestId(request()));
+            }
+        });
 
         return response()->json(['data' => $readPreferences($user)]);
     }

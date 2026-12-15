@@ -1662,7 +1662,7 @@ paths:
     get:
       operationId: listPortalActivity
       summary: List the latest redacted administrative events
-      description: Bounded read-only overview of display-name changes and account status actions. No target identifiers, names, email addresses, credentials, or field values.
+      description: Bounded read-only overview of display-name changes, account status actions, and directory exports. No target identifiers, names, email addresses, credentials, or field values.
       responses:
         '200':
           description: Up to 50 newest events with Cache-Control private, no-store
@@ -1687,7 +1687,7 @@ paths:
                           type: integer
                         event:
                           type: string
-                          enum: [display_name_changed, user_activated, user_deactivated]
+                          enum: [display_name_changed, user_activated, user_deactivated, user_directory_exported]
                         occurred_at:
                           type: string
                           format: date-time
@@ -1695,6 +1695,52 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
+  /api/v1/audit-trail:
+    get:
+      operationId: listPortalAuditTrail
+      summary: List recent audited Web Push preference changes
+      description: Requires the audit.read permission. Only allowlisted boolean changes are returned. Existing domain-specific audit histories remain separate.
+      responses:
+        '200':
+          description: Up to 50 newest records with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, has_more]
+                additionalProperties: false
+                properties:
+                  has_more:
+                    type: boolean
+                  data:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [actor_id, subject_user_id, event, field, before, after, occurred_at]
+                      additionalProperties: false
+                      properties:
+                        actor_id:
+                          type: integer
+                        subject_user_id:
+                          type: integer
+                        event:
+                          type: string
+                          enum: [web_push_preference_changed]
+                        field:
+                          type: string
+                          enum: [web_push_enabled]
+                        before:
+                          type: boolean
+                        after:
+                          type: boolean
+                        occurred_at:
+                          type: string
+                          format: date-time
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Audit read permission denied or request from another origin
   /api/v1/users:
     get:
       operationId: listPortalUsers

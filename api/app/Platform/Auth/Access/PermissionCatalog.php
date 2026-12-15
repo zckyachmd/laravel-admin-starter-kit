@@ -24,6 +24,8 @@ class PermissionCatalog
 
     public const string READ_ACTIVITY = 'activity.read';
 
+    public const string READ_AUDIT_TRAIL = 'audit.read';
+
     public const string READ_DIAGNOSTICS = 'diagnostics.read';
 
     /** @return list<string> */
@@ -40,6 +42,7 @@ class PermissionCatalog
             self::READ_ACCESS_CATALOG,
             self::READ_ACTIVITY,
             self::READ_DIAGNOSTICS,
+            self::READ_AUDIT_TRAIL,
         ];
     }
 

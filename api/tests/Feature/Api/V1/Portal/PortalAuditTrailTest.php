@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature\Api\V1\Portal;
+
+use App\Platform\Activity\PortalHistory;
+use App\Platform\Auth\Access\PermissionCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use LogicException;
+use Spatie\Activitylog\Actions\LogActivityAction;
+use Spatie\Activitylog\Models\Activity;
+use Tests\TestCase;
+
+final class PortalAuditTrailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_export_and_changed_preferences_are_separate_and_redacted(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $this->travelTo(now('UTC')->setDate(2026, 12, 16)->setTime(0, 0));
+
+        $exportResponse = $this->actingAs($admin)->get('/api/v1/users/export?q=synthetic-secret', [
+            'X-Request-ID' => 'synthetic-untrusted-id',
+        ])->assertOk();
+        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => true, 'locale' => 'en', 'theme' => 'system'])->assertOk();
+        $this->assertDatabaseCount('activity_log', 1);
+
+        $preferences = ['web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark'];
+        $auditResponse = $this->putJson('/api/v1/account/preferences', $preferences)->assertOk();
+        $this->putJson('/api/v1/account/preferences', $preferences)->assertOk();
+        $this->assertDatabaseCount('activity_log', 2);
+        $export = Activity::query()->where('log_name', PortalHistory::ACTIVITY)->sole();
+        $this->assertSame(['request_id' => $exportResponse->headers->get('X-Request-ID')], $export->properties?->all());
+        $this->assertNotSame('synthetic-untrusted-id', $export->getProperty('request_id'));
+        $this->assertEmpty($export->attribute_changes);
+        $audit = Activity::query()->where('log_name', PortalHistory::AUDIT)->sole();
+        $this->assertSame(['request_id' => $auditResponse->headers->get('X-Request-ID')], $audit->properties?->all());
+        $this->assertSame(['old' => ['web_push_enabled' => true], 'attributes' => ['web_push_enabled' => false]], $audit->attribute_changes?->all());
+
+        // A future record with additional stored attributes must not widen the wire DTO.
+        $audit->update(['properties' => ['secret' => 'synthetic-secret']]);
+
+        $this->getJson('/api/v1/activity')->assertExactJson([
+            'data' => [['actor_id' => $admin->id, 'event' => 'user_directory_exported', 'occurred_at' => '2026-12-16T00:00:00Z']],
+            'has_more' => false,
+        ]);
+        $this->getJson('/api/v1/audit-trail')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertExactJson([
+            'data' => [[
+                'actor_id' => $admin->id, 'subject_user_id' => $admin->id,
+                'event' => 'web_push_preference_changed', 'field' => 'web_push_enabled',
+                'before' => true, 'after' => false, 'occurred_at' => '2026-12-16T00:00:00Z',
+            ]],
+            'has_more' => false,
+        ]);
+    }
+
+    public function test_audit_trail_permission_is_separate_from_activity(): void
+    {
+        $this->getJson('/api/v1/audit-trail')->assertUnauthorized();
+        $admin = $this->createPortalAdmin();
+        $permission = DB::table('permissions')->where('name', PermissionCatalog::READ_AUDIT_TRAIL)->value('id');
+        DB::table('role_has_permissions')->where('permission_id', $permission)->delete();
+
+        $this->actingAs($admin)->getJson('/api/v1/activity')->assertOk();
+        $this->getJson('/api/v1/audit-trail')->assertForbidden();
+    }
+
+    public function test_preference_mutation_rolls_back_if_package_does_not_persist_the_audit(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $this->mock(LogActivityAction::class)
+            ->shouldReceive('execute')
+            ->andReturn(new Activity);
+
+        $this->withoutExceptionHandling();
+        try {
+            $this->actingAs($admin)->putJson('/api/v1/account/preferences', [
+                'web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark',
+            ]);
+            $this->fail('The change should not succeed without its audit record.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Web push preference audit record was not written.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('account_preferences', ['user_id' => $admin->id, 'web_push_enabled' => false]);
+        $this->assertDatabaseCount('activity_log', 0);
+    }
+}
