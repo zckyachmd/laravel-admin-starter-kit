@@ -15,7 +15,17 @@ case "$CROSS_APP_PORT" in *[!0-9]*) exit 1 ;; esac
 
 scratch=$(mktemp -d)
 server_pid=
-trap 'if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || :; wait "$server_pid" 2>/dev/null || :; fi; rm -rf -- "$scratch"' EXIT
+worker_pid=
+cleanup() {
+    for pid in "$server_pid" "$worker_pid"; do
+        [ -z "$pid" ] || kill "$pid" 2>/dev/null || :
+    done
+    for pid in "$server_pid" "$worker_pid"; do
+        [ -z "$pid" ] || wait "$pid" 2>/dev/null || :
+    done
+    rm -rf -- "$scratch"
+}
+trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 mkdir -p "$scratch/storage/framework/views" "$scratch/storage/logs" "$scratch/public"
 sh scripts/publish-portal-assets.sh web/dist "$scratch/public/portal-assets"
@@ -30,6 +40,8 @@ case "$PORTAL_PREFIX" in
     api|up|portal-assets|[!a-z]*|*[!a-z0-9-]*) exit 1 ;;
 esac
 export APP_ENV=local APP_DEBUG=false APP_URL="http://127.0.0.1:$CROSS_APP_PORT"
+export DB_QUEUE_CONNECTION=sqlite DB_QUEUE_TABLE=jobs
+export WEB_PUSH_ENABLED=false PORTAL_REALTIME_ENABLED=false
 export DB_CONNECTION=sqlite DB_DATABASE="$scratch/database.sqlite" DB_URL=
 export SESSION_DRIVER=database SESSION_CONNECTION=sqlite SESSION_ENCRYPT=true SESSION_SECURE_COOKIE=false SESSION_EXPIRE_ON_CLOSE=false
 export CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array LOG_CHANNEL='"null"'
@@ -49,6 +61,8 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=
         $scratch = getenv("CROSS_APP_SCRATCH");
         if (!app()->environment("local") || config("database.default") !== "sqlite"
             || config("database.connections.sqlite.database") !== $scratch."/database.sqlite"
+            || config("queue.connections.database.connection") !== "sqlite"
+            || config("queue.connections.database.table") !== "jobs"
             || $app->getCachedConfigPath() !== $scratch."/config.php"
             || config("permission.teams") !== true) {
             exit(1);
@@ -94,4 +108,16 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=
 )
 php -d display_errors=0 -S "127.0.0.1:$CROSS_APP_PORT" -t "$scratch/public" "$root/scripts/local-http-router.php" &
 server_pid=$!
+(
+    cd api
+    exec php artisan queue:work database --queue=portal-inbox --sleep=1 --tries=3 --no-interaction
+) &
+worker_pid=$!
+while kill -0 "$server_pid" 2>/dev/null && kill -0 "$worker_pid" 2>/dev/null; do
+    sleep 1
+done
+if ! kill -0 "$worker_pid" 2>/dev/null; then
+    printf 'The disposable inbox worker exited unexpectedly.\n' >&2
+    exit 1
+fi
 wait "$server_pid"

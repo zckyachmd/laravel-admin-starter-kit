@@ -34,6 +34,14 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     expect((await member.request.get('/api/v1/auth/session')).status()).toBe(403);
 
     expect((await member.request.get('/api/v1/notifications')).status()).toBe(403);
+    // The fixture has no live Reverb; wait for the worker before opening the panel.
+    async function waitForDeliveredNotifications(total: number) {
+      await expect.poll(async () => {
+        const response = await page.request.get('/api/v1/notifications');
+        return response.ok() ? (await response.json()).data.length : -1;
+      }).toBe(total);
+    }
+    await waitForDeliveredNotifications(1);
     await bell.click();
     await expect(inbox.getByText('New Portal access request', { exact: true })).toBeVisible();
     await expect(bell).toHaveAccessibleDescription('1 unread');
@@ -61,6 +69,7 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await expect(request.getByText('Awaiting review', { exact: true })).toBeVisible();
     expect((await member.request.get('/api/v1/auth/session')).status()).toBe(403);
 
+    await waitForDeliveredNotifications(2);
     await page.setViewportSize({ width: 375, height: 812 });
     await bell.click();
     const mobile = page.getByRole('dialog', { name: 'Notifications', exact: true });
