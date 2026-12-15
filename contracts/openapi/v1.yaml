@@ -745,6 +745,14 @@ paths:
     get:
       operationId: readAuthSession
       summary: Read the signed-in admin's identity
+      parameters:
+        - name: Prefer
+          in: header
+          required: false
+          description: Include initial app preferences for the current user when authorized to manage their account.
+          schema:
+            type: string
+            const: include-account-preferences
       responses:
         '200':
           description: Current enabled admin identity with Cache-Control private, no-store
@@ -781,6 +789,12 @@ paths:
                         type: boolean
                         const: true
                         description: Passkey account management is available on the configured origin.
+                  meta:
+                    type: object
+                    required: [account_preferences]
+                    properties:
+                      account_preferences:
+                        $ref: '#/components/schemas/AccountPreferences'
         '401':
           description: No authenticated session or session expired
         '403':

@@ -2417,7 +2417,10 @@ export interface operations {
     readAuthSession: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Include initial app preferences for the current user when authorized to manage their account. */
+                Prefer?: "include-account-preferences";
+            };
             path?: never;
             cookie?: never;
         };
@@ -2450,6 +2453,9 @@ export interface operations {
                              * @constant
                              */
                             passkeys_available?: true;
+                        };
+                        meta?: {
+                            account_preferences: components["schemas"]["AccountPreferences"];
                         };
                     };
                 };

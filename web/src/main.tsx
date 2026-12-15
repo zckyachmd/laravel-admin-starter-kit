@@ -16,7 +16,7 @@ const copy = startupCopy[locale];
 async function start() {
   client.render(<PortalLoadingScreen locale={locale} />);
   try {
-    await loadAuthCapabilities();
+    const [, { createPortalRouter }] = await Promise.all([loadAuthCapabilities(), import('./app/router')]);
     const segment = authCapabilities().portal_prefix;
     let manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!manifest) {
@@ -25,9 +25,7 @@ async function start() {
       document.head.append(manifest);
     }
     manifest.href = `${segment ? '/' + segment : ''}/portal.webmanifest`;
-    // The router builds paths from deployment configuration; load it after the public API responds.
-    const { router } = await import('./app/router');
-    client.render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+    client.render(<StrictMode><RouterProvider router={createPortalRouter()} /></StrictMode>);
   } catch {
     client.render(<main className="p-6" lang={locale}>
       <p role="alert">{copy.unavailable}</p>

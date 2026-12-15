@@ -2,18 +2,23 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Actions\Account\GetAccountPreferences;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\TotpContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ReadSession extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, GetAccountPreferences $preferences): JsonResponse
     {
-        $user = $request->user();
+        /** @var User $user */
+        $user = $request->user('web');
         $data = $user->only(['id', 'name', 'email']);
         if (config('permission.teams') === true) {
             $teamName = DB::table('portal_teams')
@@ -44,6 +49,17 @@ class ReadSession extends Controller
             $data['passkeys_available'] = true;
         }
 
-        return response()->json(['data' => $data]);
+        $payload = ['data' => $data];
+        if ($request->header('Prefer') === 'include-account-preferences'
+            && $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT)) {
+            try {
+                $payload['meta'] = ['account_preferences' => $preferences($user)];
+            } catch (QueryException $error) {
+                // Do not turn a preference-read failure into a session failure.
+                report($error);
+            }
+        }
+
+        return response()->json($payload);
     }
 }

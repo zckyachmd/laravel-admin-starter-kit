@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ActivityIcon, CircleHelpIcon, HistoryIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
+import type { Preferences } from '@/features/account/api/preferences-api';
 import { usePreferences } from '../features/account';
 import type { Identity } from '../features/auth';
 import { DashboardPage } from '../features/dashboard';
@@ -32,8 +33,8 @@ import { useWorkspaceTitle } from './route-chrome';
 
 type Action = AccountAction | 'logout';
 
-export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
-  identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
+export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
+  identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
   expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help' | 'account';
 }) {
   const location = useLocation();
@@ -41,7 +42,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   const currentLocation = useRef(location);
   useLayoutEffect(() => { currentLocation.current = location; }, [location]);
   const override = parseLocale(new URLSearchParams(location.search).get('lang'));
-  const preferences = usePreferences(expireSession);
+  const preferences = usePreferences(expireSession, initialPreferences);
   const connectivity = usePortalConnectivity();
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
   const t = workspaceCopy[locale];

@@ -23,7 +23,7 @@ type AuthPageProps = {
 };
 
 export function AuthPage(props: AuthPageProps) {
-  const auth = useAuthSession(props.signedOutNotice);
+  const auth = useAuthSession(props.signedOutNotice, undefined, !!props.renderWorkspace);
   return <AuthScreen {...props} auth={auth} />;
 }
 

@@ -1,6 +1,7 @@
+import type { Preferences } from '@/features/account/api/preferences-api';
 import { useEffect, useRef, useState } from 'react';
 import { ApiHttpError } from '@/lib/api/errors';
-import { authError, completeAuthenticator, PortalAccessDenied, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
+import { authError, completeAuthenticator, PortalAccessDenied, readSessionDetails, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
 import { showPasskeySignIn, signInWithPasskey, type PasskeySignInPhase } from '../api/passkey-sign-in-api';
 
 export type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
@@ -11,9 +12,9 @@ type Session =
   | { status: 'access-denied'; notice: Notice }
   | { status: 'authenticator'; recoveryAvailable: boolean; notice?: Notice }
   | { status: 'signed-out'; notice?: Notice }
-  | { status: 'signed-in'; identity: Identity; notice?: Notice };
+  | { status: 'signed-in'; identity: Identity; initialPreferences?: Preferences; notice?: Notice };
 
-export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: string) {
+export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: string, includeInitialPreferences = false) {
   const [session, setSession] = useState<Session>({ status: 'checking' });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -28,11 +29,14 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       if (disposed || controller || pending.current || (resumed && document.visibilityState !== 'visible')) return;
       const request = new AbortController();
       controller = request;
-      readSession(request.signal).then((identity) => {
+      readSessionDetails(request.signal, includeInitialPreferences && !resumed).then((result) => {
         if (request.signal.aborted || pending.current) return;
+        const identity = result?.data;
         setSession((current) => {
           if (resumed && (current.status === 'authenticator' || (!identity && current.status === 'signed-out'))) return current;
-          return identity ? { status: 'signed-in', identity } : {
+          return identity ? {
+            status: 'signed-in', identity, initialPreferences: result.meta?.account_preferences,
+          } : {
             status: 'signed-out', notice: resumed && current.status === 'signed-in' ? 'expired' : signedOutNotice,
           };
         });
@@ -55,7 +59,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);
     };
-  }, [attempt, signedOutNotice, recheckPath]);
+  }, [attempt, signedOutNotice, recheckPath, includeInitialPreferences]);
 
   async function submitSignIn(identifier: string, password: string, remember = false) {
     if (pending.current) return;
@@ -150,6 +154,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
 
   const workspace = session.status === 'signed-in' ? {
     identity: session.identity,
+    initialPreferences: session.initialPreferences,
     signOut: () => submitSignOut(session.identity),
     updateIdentity: (identity: Identity) => setSession((current) => current.status === 'signed-in'
       ? { status: 'signed-in', identity: { ...current.identity, ...identity } }

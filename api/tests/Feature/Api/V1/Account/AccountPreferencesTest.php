@@ -3,7 +3,9 @@
 namespace Tests\Feature\Api\V1\Account;
 
 use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
 class AccountPreferencesTest extends TestCase
@@ -24,6 +26,37 @@ class AccountPreferencesTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => self::DEFAULTS]);
         $this->assertDatabaseEmpty('account_preferences');
+    }
+
+    public function test_session_includes_only_current_users_preferences_when_requested_and_authorized(): void
+    {
+        $session = '/api/v1/auth/session';
+        $include = ['Prefer' => 'include-account-preferences'];
+        $this->getJson($session, $include)->assertUnauthorized()->assertJsonMissingPath('meta');
+
+        $member = User::factory()->create();
+        $this->actingAs($member, 'web')->getJson($session, $include)->assertForbidden()->assertJsonMissingPath('meta');
+
+        $owner = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
+        $this->actingAs($other, 'web')->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])->assertOk();
+
+        $this->actingAs($owner, 'web')->getJson($session)->assertOk()->assertJsonMissingPath('meta');
+        $this->getJson($session.'?user_id='.$other->id, $include)->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('meta.account_preferences', self::DEFAULTS);
+        $this->assertDatabaseCount('account_preferences', 1);
+
+        $this->putJson(self::PATH, self::PREFERENCES)->assertOk();
+        $this->getJson($session, $include)->assertOk()
+            ->assertJsonPath('meta.account_preferences', self::PREFERENCES);
+
+        Gate::define(PermissionCatalog::MANAGE_OWN_ACCOUNT, fn (): bool => false);
+        $this->getJson(self::PATH)->assertForbidden();
+        $this->getJson($session, $include)->assertOk()->assertJsonMissingPath('meta');
+
+        $owner->forceFill(['is_disabled' => true])->save();
+        $this->getJson($session, $include)->assertForbidden()->assertJsonMissingPath('meta');
     }
 
     public function test_preferences_are_upserted_for_the_signed_in_account_and_deleted_with_it(): void

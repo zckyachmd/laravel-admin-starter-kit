@@ -39,7 +39,7 @@ for (const width of [1440, 390]) {
   });
 }
 
-test('one visible loading state spans both authenticated boot checks without duplicate requests', async ({ page }) => {
+test('one loading state spans authenticated boot when an older API omits preferences', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
   await page.goto('/login?lang=id');
@@ -57,7 +57,9 @@ test('one visible loading state spans both authenticated boot checks without dup
   await page.route('**/api/v1/auth/session', async (route) => {
     sessionReads++;
     await sessionHeld;
-    await route.continue();
+    const response = await route.fetch();
+    const { data } = await response.json();
+    await route.fulfill({ response, json: { data } });
   });
   await page.route('**/api/v1/account/preferences', async (route) => {
     preferenceReads++;
@@ -123,4 +125,68 @@ test('a warm authenticated refresh has no full-screen loading flash or initial r
   await expect(page.locator('html')).toHaveAttribute('data-portal-boot-flash', 'false');
   await expect(page.locator('.portal-route-progress')).toHaveAttribute('data-state', 'idle');
   await expect(page.locator('.portal-access-loading')).toHaveCount(0);
+});
+
+test('cold authenticated boot overlaps router download and saves a preferences round trip', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login?lang=id');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+  const heading = page.getByRole('heading', { name: 'Dasbor', exact: true });
+  await expect(heading).toBeVisible();
+
+  const delay = () => new Promise<void>((resolve) => { setTimeout(resolve, 250); });
+  let retainPreferences = true;
+  let sessionStart = 0;
+  let routerStart = 0;
+  let capabilitiesEnd = 0;
+  let preferenceReads = 0;
+  await page.route(/\/portal-assets\/assets\/router-[^/]+\.js$/, (route) => {
+    routerStart = Date.now();
+    return route.continue();
+  });
+  await page.route('**/api/v1/auth/capabilities', async (route) => {
+    await delay();
+    capabilitiesEnd = Date.now();
+    await route.continue();
+  });
+  await page.route('**/api/v1/auth/session', async (route) => {
+    sessionStart = Date.now();
+    expect(route.request().headers().prefer).toBe('include-account-preferences');
+    await delay();
+    if (retainPreferences) {
+      await route.continue();
+    } else {
+      const response = await route.fetch();
+      const { data } = await response.json();
+      await route.fulfill({ response, json: { data } });
+    }
+  });
+  await page.route('**/api/v1/account/preferences', async (route) => {
+    preferenceReads++;
+    await delay();
+    await route.continue();
+  });
+
+  const refreshTime = async () => {
+    const start = Date.now();
+    await page.reload({ waitUntil: 'commit' });
+    await heading.waitFor();
+    return Date.now() - start;
+  };
+
+  const bundledMs = await refreshTime();
+  expect(routerStart).toBeGreaterThan(0);
+  expect(routerStart).toBeLessThan(capabilitiesEnd);
+  expect(sessionStart).toBeGreaterThanOrEqual(capabilitiesEnd);
+  expect(preferenceReads).toBe(0);
+
+  retainPreferences = false;
+  const fallbackMs = await refreshTime();
+  expect(preferenceReads).toBe(1);
+  expect(fallbackMs - bundledMs).toBeGreaterThanOrEqual(150);
+  console.log(`Portal boot, simulated 250ms API RTT: bundled ${bundledMs}ms, sequential fallback ${fallbackMs}ms.`);
 });

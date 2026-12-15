@@ -4,15 +4,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { authError } from '../../auth';
 import { readPreferences, savePreferences, type Preferences } from '../api/preferences-api';
 
-export function usePreferences(expireSession: () => void) {
+export function usePreferences(expireSession: () => void, initialPreferences?: Preferences) {
   const onExpired = useRef(expireSession);
   useLayoutEffect(() => { onExpired.current = expireSession; }, [expireSession]);
   const [attempt, setAttempt] = useState(0);
-  const [preferences, setPreferences] = useState<Preferences>();
+  const [initial] = useState(initialPreferences);
+  const [preferences, setPreferences] = useState<Preferences | undefined>(initial);
   const [loadError, setLoadError] = useState<'checkFailed' | 'forbidden' | 'limited'>();
   const write = useRef<AbortController>(null);
 
   useEffect(() => {
+    if (attempt === 0 && initial) return;
     const controller = new AbortController();
     // Strict Mode's discarded initial setup never needs to reach the API.
     queueMicrotask(() => {
@@ -29,7 +31,7 @@ export function usePreferences(expireSession: () => void) {
       });
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, initial]);
 
   useLayoutEffect(() => () => write.current?.abort(), []);
 

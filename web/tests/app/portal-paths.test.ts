@@ -1,14 +1,8 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
+import { configurePortalPaths, workspacePaths } from '@/app/portal-paths';
 
-afterEach(() => {
-  vi.doUnmock('@/lib/api/auth-capabilities');
-  vi.resetModules();
-});
-
-it('uses the API-provided portal prefix for section links including sign-in and dashboard', async () => {
-  vi.doMock('@/lib/api/auth-capabilities', () => ({ authCapabilities: () => ({ portal_prefix: 'console' }) }));
-
-  const { workspacePaths } = await import('@/app/portal-paths');
+it('uses the API-provided portal prefix for section links including sign-in and dashboard', () => {
+  configurePortalPaths('console');
   expect(workspacePaths).toEqual({
     login: '/console/login',
     forgotPassword: '/console/forgot-password',
@@ -23,10 +17,8 @@ it('uses the API-provided portal prefix for section links including sign-in and 
   });
 });
 
-it('uses root URLs when the API returns the default empty prefix', async () => {
-  vi.doMock('@/lib/api/auth-capabilities', () => ({ authCapabilities: () => ({ portal_prefix: '' }) }));
-
-  const { workspacePaths } = await import('@/app/portal-paths');
+it('uses root URLs when the API returns the default empty prefix', () => {
+  configurePortalPaths('');
   expect(workspacePaths).toEqual({
     login: '/login',
     forgotPassword: '/forgot-password',

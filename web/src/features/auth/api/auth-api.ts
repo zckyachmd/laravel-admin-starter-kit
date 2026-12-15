@@ -27,12 +27,17 @@ export async function csrfHeaders(signal?: AbortSignal) {
 }
 
 export async function readSession(signal?: AbortSignal): Promise<Identity | null> {
-  const { response, data } = await api.GET('/api/v1/auth/session', { signal });
+  return (await readSessionDetails(signal))?.data ?? null;
+}
+
+export async function readSessionDetails(signal?: AbortSignal, includePreferences = false) {
+  const params = includePreferences ? { header: { Prefer: 'include-account-preferences' as const } } : undefined;
+  const { response, data } = await api.GET('/api/v1/auth/session', { signal, params });
   if (response.status === 401) return null;
   if (response.status === 403) throw new PortalAccessDenied();
   if (response.status === 200) {
     if (!data) throw new InvalidApiResponse();
-    return data.data;
+    return data;
   }
   throw new ApiHttpError(response.status);
 }

@@ -5,7 +5,7 @@ import { parseLocale, type Locale } from '@/locales';
 import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { startupCopy } from '@/locales/startup';
-import { workspacePaths } from './portal-paths';
+import { configurePortalPaths, workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
 import { RouteChrome } from './route-chrome';
 
@@ -53,8 +53,7 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
     renderWorkspace={(state) => <Workspace key={state.identity.id} {...state} locale={locale} page={page} />} />;
 }
 
-// Strip invitation material before React Router can retain the original location.
-let initialInvitationToken = consumeInvitationLocation(window.location, window.history);
+let initialInvitationToken: string | undefined;
 
 function InvitationEntry() {
   const [query, setQuery] = useSearchParams();
@@ -72,37 +71,42 @@ function UnavailablePage() {
   return <main className="p-6" lang={locale}><h1>{startupCopy[locale].pageUnavailable}</h1></main>;
 }
 
-const capabilities = authCapabilities();
-if (capabilities.password_recovery === 'off' && window.location.pathname === workspacePaths.resetPassword && window.location.hash) {
-  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-}
-
 function PortalEntry() {
   const [query] = useSearchParams();
   const language = parseLocale(query.get('lang'));
   return <Navigate to={workspacePaths.login + (language ? `?lang=${language}` : '')} replace />;
 }
 
-export const router = createBrowserRouter([
-  { element: <RouteChrome />, children: [
-    { path: '/', element: <PortalEntry /> },
-    { path: workspacePaths.invitation, element: capabilities.member_invitation ? <InvitationEntry /> : <UnavailablePage /> },
-    { element: <GuestSessionLayout />, children: [
-      { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
-      { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },
-      { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage /> },
+export function createPortalRouter() {
+  const capabilities = authCapabilities();
+  configurePortalPaths(capabilities.portal_prefix);
+  // Strip recovery and invitation material before the router retains its initial location.
+  initialInvitationToken = consumeInvitationLocation(window.location, window.history);
+  if (capabilities.password_recovery === 'off' && window.location.pathname === workspacePaths.resetPassword && window.location.hash) {
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  }
+
+  return createBrowserRouter([
+    { element: <RouteChrome />, children: [
+      { path: '/', element: <PortalEntry /> },
+      { path: workspacePaths.invitation, element: capabilities.member_invitation ? <InvitationEntry /> : <UnavailablePage /> },
+      { element: <GuestSessionLayout />, children: [
+        { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
+        { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },
+        { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage /> },
+      ] },
+      {
+        element: <SessionEntry key="workspace" showWorkspace />,
+        children: [
+          { path: workspacePaths.dashboard, element: null },
+          { path: workspacePaths.users, element: null },
+          { path: workspacePaths.diagnostics, element: null },
+          { path: workspacePaths.settings, element: null },
+          { path: workspacePaths.account, element: null },
+          { path: workspacePaths.help, element: null },
+        ],
+      },
+      { path: '*', element: <UnavailablePage /> },
     ] },
-    {
-      element: <SessionEntry key="workspace" showWorkspace />,
-      children: [
-        { path: workspacePaths.dashboard, element: null },
-        { path: workspacePaths.users, element: null },
-        { path: workspacePaths.diagnostics, element: null },
-        { path: workspacePaths.settings, element: null },
-        { path: workspacePaths.account, element: null },
-        { path: workspacePaths.help, element: null },
-      ],
-    },
-    { path: '*', element: <UnavailablePage /> },
-  ] },
-]);
+  ]);
+}
