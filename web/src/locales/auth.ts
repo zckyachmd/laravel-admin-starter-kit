@@ -1,5 +1,8 @@
 export const authCopy = {
   en: {
+    checkingTitle: 'Checking access',
+    checkFailedTitle: 'Could not check access',
+    accessDeniedTitle: 'Portal access denied',
     signIn: 'Sign in',
     signInTitle: 'Sign in to your account',
     skip: 'Skip to content',
@@ -63,6 +66,9 @@ export const authCopy = {
     signOutFailed: 'We couldn’t complete sign-out. Try again.',
   },
   id: {
+    checkingTitle: 'Memeriksa akses',
+    checkFailedTitle: 'Akses belum bisa diperiksa',
+    accessDeniedTitle: 'Akses Portal ditolak',
     signIn: 'Masuk',
     signInTitle: 'Masuk ke akun',
     skip: 'Lewati ke konten',

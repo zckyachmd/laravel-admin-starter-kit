@@ -42,9 +42,6 @@
 .portal-auth-intro-note { margin-top: auto; padding-top: 3rem; max-width: 35ch; color: var(--muted); font-size: .8125rem; }
 .portal-auth-body { align-self: center; }
 .portal-auth-body > h1 { font-size: clamp(1.75rem, 3.4vw, 2.4rem); line-height: 1.18; }
-.portal-password-field { position: relative; }
-.portal-password-field .portal-input { padding-inline-end: 3rem; }
-.portal-auth .portal-password-toggle { display: grid; position: absolute; inset: 0 0 0 auto; width: 44px; border-color: transparent; place-items: center; padding: 0; background: transparent; }
 .portal-auth .portal-input, .portal-auth .portal-button { min-height: 44px; }
 .portal-title { font-size: 26px; line-height: 1.25; font-weight: 670; letter-spacing: -.035em; }
 .portal-muted, .portal-panel p { margin-top: 6px; color: var(--muted); }

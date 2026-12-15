@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { PasswordInput } from '@/components/shared/password-input';
 import { alternativeLocale, localeNames, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
@@ -146,28 +147,28 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
                 }}>
                 {isReset ? (
                   <>
-                    <div className="portal-field">
-                      <label htmlFor={prefix + '-password'}>{copy.password}</label>
+                    <Field>
+                      <FieldLabel htmlFor={prefix + '-password'}>{copy.password}</FieldLabel>
                       <PasswordInput id={prefix + '-password'} name="password" autoComplete="new-password" required readOnly={busy}
                         showLabel={auth.showPassword} hideLabel={auth.hidePassword}
                         aria-invalid={passwordError || undefined} aria-describedby={passwordError ? fieldErrorId : undefined} />
-                      {passwordError && <p id={fieldErrorId} className="text-sm text-[var(--destructive)]" role="alert">{copy[error]}</p>}
-                    </div>
-                    <div className="portal-field">
-                      <label htmlFor={prefix + '-confirmation'}>{copy.confirmation}</label>
+                      {passwordError && <FieldError id={fieldErrorId}>{copy[error]}</FieldError>}
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={prefix + '-confirmation'}>{copy.confirmation}</FieldLabel>
                       <PasswordInput id={prefix + '-confirmation'} name="password_confirmation" autoComplete="new-password" required readOnly={busy}
                         showLabel={auth.showPassword} hideLabel={auth.hidePassword}
                         aria-invalid={confirmationError || undefined} aria-describedby={confirmationError ? fieldErrorId : undefined} />
-                      {confirmationError && <p id={fieldErrorId} className="text-sm text-[var(--destructive)]" role="alert">{copy[error]}</p>}
-                    </div>
+                      {confirmationError && <FieldError id={fieldErrorId}>{copy[error]}</FieldError>}
+                    </Field>
                   </>
                 ) : (
-                  <div className="portal-field">
-                    <label htmlFor={prefix + '-email'}>{copy.email}</label>
+                  <Field>
+                    <FieldLabel htmlFor={prefix + '-email'}>{copy.email}</FieldLabel>
                     <input id={prefix + '-email'} className="portal-input" name="email" type="email" autoComplete="email"
                       required readOnly={busy} aria-invalid={emailError || undefined} aria-describedby={emailError ? fieldErrorId : undefined} />
-                    {emailError && <p id={fieldErrorId} className="text-sm text-[var(--destructive)]" role="alert">{copy[error]}</p>}
-                  </div>
+                    {emailError && <FieldError id={fieldErrorId}>{copy[error]}</FieldError>}
+                  </Field>
                 )}
                 <Button className="w-full" type="submit" disabled={busy}>
                   {copy[isReset ? (busy ? 'saving' : 'save') : (busy ? 'sending' : 'send')]}
