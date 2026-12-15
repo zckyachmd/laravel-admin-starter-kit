@@ -13,7 +13,7 @@ type Session =
   | { status: 'signed-out'; notice?: Notice }
   | { status: 'signed-in'; identity: Identity; notice?: Notice };
 
-export function useAuthSession(signedOutNotice?: SignedOutNotice) {
+export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: string) {
   const [session, setSession] = useState<Session>({ status: 'checking' });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice) {
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);
     };
-  }, [attempt, signedOutNotice]);
+  }, [attempt, signedOutNotice, recheckPath]);
 
   async function submitSignIn(identifier: string, password: string, remember = false) {
     if (pending.current) return;

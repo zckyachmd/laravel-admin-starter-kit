@@ -3,18 +3,18 @@
   inset: 0 0 auto;
   z-index: 100;
   height: 2px;
-  background: var(--ring);
+  background: light-dark(#174fc7, #8aafff);
   transform-origin: left;
   pointer-events: none;
   opacity: 0;
 }
 
-.portal-route-progress[data-state="settled"] { animation: portal-route-settle 300ms ease-out; }
+.portal-route-progress[data-state="settled"] { animation: portal-route-settle 400ms ease-out; }
 .portal-route-progress[data-state="pending"] { animation: portal-route-pending 1s ease-out both; }
 
 @keyframes portal-route-settle {
   0% { opacity: 1; transform: scaleX(.12); }
-  65% { opacity: 1; transform: scaleX(1); }
+  72% { opacity: 1; transform: scaleX(1); }
   100% { opacity: 0; transform: scaleX(1); }
 }
 

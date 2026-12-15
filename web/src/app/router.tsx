@@ -1,5 +1,5 @@
-import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams } from 'react-router';
-import { AuthPage, PasswordRecoveryPage } from '../features/auth';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useMatch, useOutletContext, useSearchParams } from 'react-router';
+import { AuthPage, AuthScreen, PasswordRecoveryPage, useAuthSession, type AuthSession } from '../features/auth';
 import { InvitationPage, consumeInvitationLocation } from '../features/invitations';
 import { parseLocale, type Locale } from '@/locales';
 import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
@@ -8,6 +8,16 @@ import { startupCopy } from '@/locales/startup';
 import { workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
 import { RouteChrome } from './route-chrome';
+
+// Keep the guest session check alive across recovery routes. A path transition
+// still rechecks the server, but a verified guest does not flash the startup gate.
+function GuestSessionLayout() {
+  const { pathname, state } = useLocation();
+  const notice = pathname === workspacePaths.login ? state?.notice : undefined;
+  const signedOutNotice = notice === 'expired' || notice === 'passwordChanged' || notice === 'authenticatorEnabled' ? notice : undefined;
+  const auth = useAuthSession(signedOutNotice, pathname);
+  return <Outlet context={auth} />;
+}
 
 function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const isUsers = useMatch(workspacePaths.users);
@@ -20,8 +30,7 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const locale = useAuthLocale(language);
   const query = language ? `?lang=${language}` : '';
 
-  const notice = location.state?.notice;
-  const signedOutNotice = !showWorkspace && (notice === 'expired' || notice === 'passwordChanged' || notice === 'authenticatorEnabled') ? notice : undefined;
+  const guestAuth = useOutletContext<AuthSession | null>();
 
   const changeLocale = (next: Locale) => {
     rememberAuthLocale(next);
@@ -32,11 +41,14 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
     }, { replace: true, state: location.state });
   };
 
-  return <AuthPage locale={locale} onChangeLocale={changeLocale} signedOutNotice={signedOutNotice}
-    signedOutView={showWorkspace ? (notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace /> : undefined}
-    renderWorkspace={(state) => showWorkspace
-    ? <Workspace key={state.identity.id} {...state} locale={locale} page={page} />
-    : <Navigate to={workspacePaths.dashboard + query} replace />} />;
+  if (!showWorkspace && guestAuth) {
+    return <AuthScreen auth={guestAuth} locale={locale} onChangeLocale={changeLocale}
+      renderWorkspace={() => <Navigate to={workspacePaths.dashboard + query} replace />} />;
+  }
+
+  return <AuthPage locale={locale} onChangeLocale={changeLocale}
+    signedOutView={(notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace />}
+    renderWorkspace={(state) => <Workspace key={state.identity.id} {...state} locale={locale} page={page} />} />;
 }
 
 // Strip invitation material before React Router can retain the original location.
@@ -73,9 +85,11 @@ export const router = createBrowserRouter([
   { element: <RouteChrome />, children: [
     { path: '/', element: <PortalEntry /> },
     { path: workspacePaths.invitation, element: capabilities.member_invitation ? <InvitationEntry /> : <UnavailablePage /> },
-    { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
-    { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },
-    { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage /> },
+    { element: <GuestSessionLayout />, children: [
+      { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
+      { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },
+      { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage /> },
+    ] },
     {
       element: <SessionEntry key="workspace" showWorkspace />,
       children: [

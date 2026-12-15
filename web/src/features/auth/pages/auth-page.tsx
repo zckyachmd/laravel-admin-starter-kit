@@ -11,11 +11,23 @@ import { useAuthSession, type SignedOutNotice } from '../hooks/use-auth-session'
 
 type Workspace = NonNullable<ReturnType<typeof useAuthSession>['workspace']>;
 
-export function AuthPage({ locale = 'en', onChangeLocale, renderWorkspace, signedOutView, signedOutNotice }: {
-  locale?: Locale; onChangeLocale: (locale: Locale) => void; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (notice?: SignedOutNotice) => ReactNode; signedOutNotice?: SignedOutNotice;
-}) {
+export type AuthSession = ReturnType<typeof useAuthSession>;
+
+type AuthPageProps = {
+  locale?: Locale;
+  onChangeLocale: (locale: Locale) => void;
+  renderWorkspace?: (state: Workspace) => ReactNode;
+  signedOutView?: (notice?: SignedOutNotice) => ReactNode;
+  signedOutNotice?: SignedOutNotice;
+};
+
+export function AuthPage(props: AuthPageProps) {
+  const auth = useAuthSession(props.signedOutNotice);
+  return <AuthScreen {...props} auth={auth} />;
+}
+
+export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, signedOutView, auth }: AuthPageProps & { auth: AuthSession }) {
   const copy = authCopy[locale];
-  const auth = useAuthSession(signedOutNotice);
   const { session, workspace, busy, submitAuthenticator, submitSignOut,
     retry, clearAuthenticatorNotice, leaveAuthenticator } = auth;
 
