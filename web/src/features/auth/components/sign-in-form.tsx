@@ -91,7 +91,7 @@ export function SignInForm({ locale, auth, notice }: {
       <h1 ref={heading} tabIndex={-1} id="portal-auth-title" className="portal-title">
         {passkey ? copy.passkeySignIn : signInAgain ? copy.signInAgain : copy.signInTitle}
       </h1>
-      <p className="portal-muted">{passkey ? copy.passkeyDescription : copy.description}</p>
+      <p className="portal-muted portal-sign-in-description">{passkey ? copy.passkeyDescription : copy.description}</p>
       {!passkey && visibleNotice && (
         visibleNotice === 'passwordChanged' || visibleNotice === 'authenticatorEnabled' || visibleNotice === 'expired'
           ? <AuthNotice>{copy[visibleNotice]}</AuthNotice>
@@ -148,7 +148,7 @@ export function SignInForm({ locale, auth, notice }: {
             {error === 'password' && <FieldError id={passwordId + '-error'}>{copy.passwordRequired}</FieldError>}
           </Field>
           {(rememberAvailable || recoveryAvailable) && (
-            <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <div className="portal-sign-in-options">
               {rememberAvailable && (
                 <label htmlFor={rememberId} className="flex min-h-11 items-center gap-2 text-sm">
                   <Checkbox id={rememberId} name="remember" disabled={auth.busy} />

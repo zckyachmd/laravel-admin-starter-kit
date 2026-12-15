@@ -1,0 +1,72 @@
+import { expect, test, type Page } from '@playwright/test';
+
+type Box = NonNullable<Awaited<ReturnType<ReturnType<Page['locator']>['boundingBox']>>>;
+
+async function box(page: Page, selector: string): Promise<Box> {
+  const actual = await page.locator(selector).boundingBox();
+  if (!actual) throw new Error(`No visible box for ${selector}`);
+  return actual;
+}
+
+async function geometry(page: Page) {
+  return Promise.all(['.portal-auth-card', '.portal-auth-body', '[name=identifier]', 'button[type=submit]']
+    .map((selector) => box(page, selector)));
+}
+
+function sameBand(actual: Box, container: Box) {
+  expect(actual.x).toBeCloseTo(container.x, 0);
+  expect(actual.width).toBeCloseTo(container.width, 0);
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`Auth header/footer span the viewport and EN/ID login stays put at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
+      json: { data: { portal_prefix: 'portal', password_recovery: 'preview', remember_session: true, passkey_sign_in: true, member_invitation: false } },
+    }));
+    await page.goto('/portal/login?lang=en');
+    await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();
+    const font = (selector: string) => page.locator(selector).evaluate((node) => getComputedStyle(node).fontFamily);
+    const enFont = await font('h1');
+    expect(await font('[name=identifier]')).toBe(enFont);
+    const before = await geometry(page);
+
+    await page.getByRole('button', { name: 'Language: English' }).click();
+    await page.getByRole('button', { name: 'Bahasa Indonesia', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
+    const after = await geometry(page);
+    for (let i = 0; i < before.length; i++) {
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(after[i]?.[key]).toBeCloseTo(before[i]?.[key] ?? 0, 0);
+      }
+    }
+    expect(await font('h1')).toBe(enFont);
+    expect(await font('[name=identifier]')).toBe(enFont);
+    const auth = await box(page, '.portal-auth');
+    sameBand(await box(page, '.portal-auth-header'), auth);
+    sameBand(await box(page, '.portal-auth-footer'), auth);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+    await page.getByRole('link', { name: 'Lupa kata sandi?' }).click();
+    await expect(page.getByRole('heading', { name: 'Lupa kata sandi?' })).toBeVisible();
+    sameBand(await box(page, '.portal-auth-header'), auth);
+    sameBand(await box(page, '.portal-auth-footer'), auth);
+  });
+}
+
+test('the Portal header and footer span the content area without overlapping the sidebar', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Start with npm --prefix web run test:e2e.');
+  await page.goto('/portal/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/portal\/dashboard(?:\?.*)?$/);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const workspace = await box(page, '.portal-workspace-body');
+    sameBand(await box(page, '.portal-topbar'), workspace);
+    sameBand(await box(page, '.portal-footer'), workspace);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});

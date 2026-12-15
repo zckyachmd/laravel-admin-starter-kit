@@ -86,8 +86,8 @@ export function PortalLayout({
           </details>
           <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>
             {children}
-            <footer className="portal-footer">Laravel Portal Starter Kit</footer>
           </main>
+          <footer className="portal-footer">Laravel Portal Starter Kit</footer>
         </div>
       </div>
     </>
