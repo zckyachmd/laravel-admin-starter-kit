@@ -25,7 +25,7 @@ const defaultBrand = {
   tagline: { en: 'Internal workspace', id: 'Ruang kerja internal' },
 };
 
-function Icon({ children, className }: { children: ReactNode; className?: string }) {
+export function PortalNavIcon({ children, className }: { children: ReactNode; className?: string }) {
   return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
 }
 
