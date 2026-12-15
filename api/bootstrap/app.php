@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyPortalSessionCookiePolicy;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\CheckPasskeySignInSession;
 use App\Platform\PortalPaths;
@@ -9,6 +10,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -20,7 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->authenticateSessions();
-        $middleware->web(append: [CheckPasskeySignInSession::class]);
+        $middleware->web(prepend: [ApplyPortalSessionCookiePolicy::class], append: [CheckPasskeySignInSession::class]);
+        // Wrap the native session middleware to adjust the resulting cookie lifetime.
+        $middleware->prependToPriorityList(StartSession::class, ApplyPortalSessionCookiePolicy::class);
         // Laravel's session middleware resolves a guest location even when the response is JSON.
         $middleware->redirectGuestsTo(fn (): string => PortalPaths::path('login'));
         // Keep CSRF validation before API authentication when the api and web groups are combined.

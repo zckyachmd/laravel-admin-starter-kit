@@ -25,7 +25,7 @@ export APP_KEY
 APP_KEY=$(php -r 'echo "base64:".base64_encode(random_bytes(32));')
 export APP_ENV=local APP_DEBUG=false APP_URL=http://127.0.0.1:18936 PORTAL_PREFIX=portal
 export DB_CONNECTION=sqlite DB_DATABASE="$scratch/database.sqlite" DB_URL=
-export SESSION_DRIVER=database SESSION_CONNECTION=sqlite SESSION_ENCRYPT=true SESSION_SECURE_COOKIE=false
+export SESSION_DRIVER=database SESSION_CONNECTION=sqlite SESSION_ENCRYPT=true SESSION_SECURE_COOKIE=false SESSION_EXPIRE_ON_CLOSE=false
 export CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array LOG_CHANNEL='"null"'
 export LARAVEL_STORAGE_PATH="$scratch/storage" APP_CONFIG_CACHE="$scratch/config.php" APP_ROUTES_CACHE="$scratch/routes.php"
 export APP_PACKAGES_CACHE="$scratch/packages.php" APP_SERVICES_CACHE="$scratch/services.php" APP_EVENTS_CACHE="$scratch/events.php"

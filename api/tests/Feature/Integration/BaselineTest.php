@@ -72,6 +72,7 @@ class BaselineTest extends TestCase
                 'password_recovery' => 'off',
                 'passkey_sign_in' => false,
                 'member_invitation' => false,
+                'remember_session' => config('session.driver') === 'database' && config('session.expire_on_close') === false,
             ]]);
         $this->assertNotContains('web', app('router')->getRoutes()
             ->getByName('api.v1.auth.capabilities')->gatherMiddleware());

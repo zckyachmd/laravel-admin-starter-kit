@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Listeners\Auth\BindVerifiedTotpChallenge;
 use App\Models\User;
+use App\Platform\Auth\PortalSessionPersistence;
 use App\Platform\Auth\TotpContext;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,7 @@ final class RememberPendingTotp
         TotpContext::clear($request);
         $response = $next($request);
         $id = $request->session()->get('login.id');
+        $remember = $request->attributes->get(PortalSessionPersistence::SESSION_KEY) === true;
 
         if ($id !== null) {
             $user = User::query()->find($id);
@@ -33,11 +35,14 @@ final class RememberPendingTotp
             $request->session()->put('auth.totp', [
                 'expires_at' => now()->timestamp + TotpContext::LIFETIME,
                 'fingerprint' => $verified,
+                'remember_session' => $remember,
             ]);
 
             if ($response instanceof JsonResponse && TotpContext::canUseBackupCodes($request) && $user->recoveryCodes() !== []) {
                 $response->setData(['two_factor' => true, 'recovery_code_available' => true]);
             }
+        } elseif ($request->user() !== null) {
+            PortalSessionPersistence::commit($request, $remember);
         }
 
         return $response;

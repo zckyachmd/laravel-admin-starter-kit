@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { PasswordInput } from '@/components/shared/password-input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
@@ -32,6 +34,8 @@ export function SignInForm({ locale, auth, notice }: {
   const focusHeading = useRef(false);
   const identifierId = useId();
   const passwordId = useId();
+  const rememberId = useId();
+  const rememberAvailable = authCapabilities().remember_session === true;
   const [method, setMethod] = useState<'password' | 'passkey'>('password');
   const [identifier, setIdentifier] = useState('');
   const [error, setError] = useState<'identifier' | 'password'>();
@@ -73,7 +77,7 @@ export function SignInForm({ locale, auth, notice }: {
       return;
     }
 
-    void auth.submitSignIn(login, password);
+    void auth.submitSignIn(login, password, rememberAvailable && data.get('remember') === 'on');
   }
 
   const visibleNotice = passkey ? (passkeyNotice && !dismissPasskeyNotice ? notice : undefined) : (passkeyNotice ? undefined : notice);
@@ -143,6 +147,12 @@ export function SignInForm({ locale, auth, notice }: {
               onChange={() => { if (error === 'password') setError(undefined); }} />
             {error === 'password' && <FieldError id={passwordId + '-error'}>{copy.passwordRequired}</FieldError>}
           </Field>
+          {rememberAvailable && (
+            <label htmlFor={rememberId} className="flex min-h-11 items-center gap-2 text-sm">
+              <Checkbox id={rememberId} name="remember" disabled={auth.busy} />
+              {copy.rememberSession}
+            </label>
+          )}
           {recoveryAvailable && (
             <a className="inline-flex min-h-11 items-center justify-self-end text-sm font-semibold underline underline-offset-4"
               href={workspacePaths.forgotPassword + `?lang=${locale}`}>{copy.forgotPassword}</a>

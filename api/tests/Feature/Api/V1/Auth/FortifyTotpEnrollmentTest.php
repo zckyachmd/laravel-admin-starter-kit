@@ -147,17 +147,24 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->browserAuth('GET', '/session', $otherSession)->assertUnauthorized();
 
         $guest = $this->browserCookies($confirmed);
-        $login = $this->browserAuth('POST', '/login', $guest, $credentials)
+        config(['session.expire_on_close' => false]);
+        $login = $this->browserAuth('POST', '/login', $guest, $credentials + ['remember' => true])
             ->assertOk()->assertExactJson(['two_factor' => true]);
+        $this->assertSame(0, $login->getCookie(config('session.cookie'))->getExpiresTime());
         $pending = $this->browserCookies($login);
 
         $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();
+
+        $priorRememberToken = $admin->refresh()->getRememberToken();
 
         // Enrollment and login consume different standard TOTP time steps.
         $authenticator->step += 2;
         $challenge = $this->browserAuth('POST', '/two-factor-challenge', $pending, [
             'code' => $authenticator->getCurrentOtp($secret),
         ])->assertNoContent();
+        $this->assertGreaterThan(now()->timestamp, $challenge->getCookie(config('session.cookie'))->getExpiresTime());
+        $this->assertSame($priorRememberToken, $admin->refresh()->getRememberToken());
+        $this->assertCount(2, $this->browserCookies($challenge));
         $signedIn = $this->browserCookies($challenge);
         $this->assertTrue(
             $login->getCookie(config('session.cookie'))->getValue() !== $challenge->getCookie(config('session.cookie'))->getValue(),
@@ -294,12 +301,15 @@ class FortifyTotpEnrollmentTest extends TestCase
             $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
         }
 
-        $passwordStep = function (bool $codesAvailable = true) use ($admin, $password): array {
+        config(['session.expire_on_close' => false]);
+        $passwordStep = function (bool $codesAvailable = true, bool $remember = false) use ($admin, $password): array {
             $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+            $login = $this->browserAuth('POST', '/login', $guest, [
+                'email' => $admin->email, 'password' => $password, 'remember' => $remember,
+            ])->assertExactJson(['two_factor' => true] + ($codesAvailable ? ['recovery_code_available' => true] : []));
+            $this->assertSame(0, $login->getCookie(config('session.cookie'))->getExpiresTime());
 
-            return $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
-                'email' => $admin->email, 'password' => $password,
-            ])->assertExactJson(['two_factor' => true] + ($codesAvailable ? ['recovery_code_available' => true] : [])));
+            return $this->browserCookies($login);
         };
 
         $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $passwordStep(! $deployed), [
@@ -312,11 +322,13 @@ class FortifyTotpEnrollmentTest extends TestCase
         $code = $rotated->json('data.codes.0');
         $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();
 
-        $pending = $passwordStep();
+        $pending = $passwordStep(remember: true);
         $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();
         $redeemed = $this->browserAuth('POST', '/two-factor-recovery', $pending, ['recovery_code' => $code])
             ->assertNoContent();
+        $this->assertGreaterThan(now()->timestamp, $redeemed->getCookie(config('session.cookie'))->getExpiresTime());
         $authenticated = $this->browserCookies($redeemed);
+        $this->assertCount(2, $authenticated);
         $this->assertTrue($authenticated[config('session.cookie')] !== $pending[config('session.cookie')]);
         $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id)
             ->assertJsonPath('data.totp_backup_codes', true);

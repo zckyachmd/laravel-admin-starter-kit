@@ -93,6 +93,7 @@ paths:
                         enum: [off, preview, email]
                       passkey_sign_in: { type: boolean }
                       member_invitation: { type: boolean }
+                      remember_session: { type: boolean }
         '403':
           description: Browser request is from another origin
   /api/v1/auth/csrf:
@@ -110,7 +111,7 @@ paths:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: signIn
       summary: Sign in with an email or username and password
-      description: Send exactly one of email or username. Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login.
+      description: Send exactly one of email or username. Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login. Remembering sign-in persists only the existing revocable session cookie through its normal idle lifetime, not a separate login token.
       requestBody:
         required: true
         content:
@@ -130,6 +131,9 @@ paths:
                 password:
                   type: string
                   format: password
+                remember:
+                  type: boolean
+                  default: false
       responses:
         '200':
           description: Signed in, or awaiting an authenticator for a previously enrolled account. The session ID rotates in either case.

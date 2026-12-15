@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Platform\Auth\PortalSessionPersistence;
 use App\Rules\AccountUsername;
 use App\Rules\BcryptPasswordInput;
 use Closure;
@@ -17,6 +18,13 @@ class PrepareLoginRequest
     {
         abort_if($request->user() !== null, 409, __('auth.session_active'));
 
+        $remember = $request->input('remember', false);
+        if (! is_bool($remember)) {
+            throw ValidationException::withMessages(['remember' => __('validation.boolean', ['attribute' => 'remember'])]);
+        }
+
+        $request->attributes->set(PortalSessionPersistence::SESSION_KEY, $remember);
+        // A Fortify recaller can recreate a revoked session. Persist only our database session cookie.
         $request->merge(['remember' => false]);
 
         if (is_string($password = $request->input('password'))

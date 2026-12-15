@@ -2,8 +2,14 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
+use App\Http\Middleware\ApplyPortalSessionCookiePolicy;
 use App\Models\User;
+use Illuminate\Auth\Middleware\Authorize;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -77,13 +83,14 @@ class AuthTest extends TestCase
 
         // Exercise the production middleware and wire cookies through independent kernel requests.
         $this->app->instance('env', 'local');
-        config(['session.driver' => 'database', 'session.secure' => true]);
+        config(['session.driver' => 'database', 'session.secure' => true, 'session.expire_on_close' => false]);
 
         $credentials = ['email' => 'ADMIN@example.test', 'password' => self::PASSWORD, 'remember' => true];
         $this->requestAuth('GET', '/session')->assertUnauthorized();
         $bootstrap = $this->requestAuth('GET', '/csrf')->assertNoContent();
         $cookie = $bootstrap->getCookie(config('session.cookie'), false);
         $xsrf = $bootstrap->getCookie('XSRF-TOKEN', false);
+        $this->assertSame(0, $cookie->getExpiresTime());
         $this->assertTrue($cookie->isHttpOnly());
         $this->assertTrue($cookie->isSecure());
         $this->assertSame('lax', $cookie->getSameSite());
@@ -101,13 +108,17 @@ class AuthTest extends TestCase
             ->assertOk()->assertExactJson(['two_factor' => false]);
         $signedIn = $this->cookiesFrom($login);
         $this->assertCount(2, $signedIn);
+        $expires = $login->getCookie(config('session.cookie'))->getExpiresTime();
+        $this->assertGreaterThan(now()->timestamp, $expires);
+        $this->assertLessThanOrEqual(now()->addMinutes(config('session.lifetime'))->timestamp, $expires);
         $this->assertNotSame($bootstrap->getCookie(config('session.cookie'))->getValue(), $login->getCookie(config('session.cookie'))->getValue());
         $this->assertSame('', User::query()->sole()->getRememberToken());
 
         $this->requestAuth('GET', '/session', $anonymous)->assertUnauthorized();
-        $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
+        $reopened = $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
             'id' => User::query()->sole()->id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
         ]]);
+        $this->assertGreaterThan(now()->timestamp, $reopened->getCookie(config('session.cookie'))->getExpiresTime());
         $this->requestAuth('GET', '/session', $signedIn, site: 'cross-site')->assertForbidden();
         $this->requestAuth('POST', '/login', $signedIn, $credentials, $signedIn['XSRF-TOKEN'])->assertConflict();
         $this->requestAuth('POST', '/logout', $signedIn)->assertStatus(419);
@@ -141,9 +152,66 @@ class AuthTest extends TestCase
         $signedIn = $this->cookiesFrom($this->requestAuth('POST', '/login', $bootstrap, $credentials, $bootstrap['XSRF-TOKEN'])->assertOk());
         $logout = $this->requestAuth('POST', '/logout', $signedIn, token: $signedIn['XSRF-TOKEN'])->assertNoContent();
         $this->requestAuth('GET', '/session', $signedIn)->assertUnauthorized();
+        $this->assertSame(0, $logout->getCookie(config('session.cookie'))->getExpiresTime());
         $signedOut = $this->cookiesFrom($logout);
         $this->requestAuth('POST', '/logout', $signedOut, token: $signedIn['XSRF-TOKEN'])->assertStatus(419);
         $this->requestAuth('POST', '/logout', $signedOut, token: $signedOut['XSRF-TOKEN'])->assertUnauthorized();
+    }
+
+    public function test_cookie_policy_wraps_native_session_middleware_without_moving_protection(): void
+    {
+        $this->requestAuth('GET', '/csrf')->assertNoContent();
+        $router = app('router');
+        foreach (['api.v1.auth.login', 'api.v1.auth.session', 'api.v1.auth.totp.complete'] as $name) {
+            $stack = $router->gatherRouteMiddleware($router->getRoutes()->getByName($name));
+            $ordered = [
+                EncryptCookies::class,
+                ApplyPortalSessionCookiePolicy::class,
+                StartSession::class,
+                PreventRequestForgery::class,
+                AuthenticateSession::class,
+            ];
+            if ($name === 'api.v1.auth.session') {
+                $ordered[] = Authorize::class.':access-admin';
+            }
+            $previous = -1;
+            foreach ($ordered as $class) {
+                $index = array_search($class, $stack, true);
+                $this->assertIsInt($index, $name.' must use '.$class);
+                $this->assertGreaterThan($previous, $index, $name.' must preserve middleware order');
+                $previous = $index;
+            }
+        }
+    }
+
+    public function test_only_explicit_opt_in_makes_the_same_revocable_session_persistent(): void
+    {
+        $this->provision(self::PASSWORD)->assertSuccessful();
+        $this->app->instance('env', 'local');
+        config(['session.driver' => 'database', 'session.secure' => true, 'session.expire_on_close' => false]);
+        $credentials = ['email' => 'admin@example.test', 'password' => self::PASSWORD];
+        $cookieName = config('session.cookie');
+
+        $this->requestAuth('GET', '/capabilities')->assertJsonPath('data.remember_session', true);
+        foreach ([[], ['remember' => false], ['remember' => true]] as $option) {
+            $guest = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
+            $login = $this->requestAuth('POST', '/login', $guest, $credentials + $option, $guest['XSRF-TOKEN'])->assertOk();
+            $cookie = $login->getCookie($cookieName);
+            $this->assertSame($option === ['remember' => true], $cookie->getExpiresTime() > now()->timestamp);
+            $this->assertCount(2, $this->cookiesFrom($login));
+            $this->assertSame(1, DB::table('sessions')->where('id', $cookie->getValue())->delete());
+            $this->requestAuth('GET', '/session', $this->cookiesFrom($login))->assertUnauthorized();
+        }
+        $this->assertSame('', User::query()->sole()->getRememberToken());
+        $guest = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
+        $this->requestAuth('POST', '/login', $guest, $credentials + ['remember' => 'true'], $guest['XSRF-TOKEN'])
+            ->assertUnprocessable();
+        $this->requestAuth('GET', '/session', $guest)->assertUnauthorized();
+
+        config(['session.expire_on_close' => true]);
+        $this->requestAuth('GET', '/capabilities')->assertJsonPath('data.remember_session', false);
+        $forced = $this->requestAuth('POST', '/login', $guest, $credentials + ['remember' => true], $guest['XSRF-TOKEN'])->assertOk();
+        $this->assertSame(0, $forced->getCookie($cookieName)->getExpiresTime());
     }
 
     public function test_admin_login_rehashes_an_older_bcrypt_password_and_persists_the_guard_fingerprint(): void
@@ -205,7 +273,7 @@ class AuthTest extends TestCase
         };
         $initiatorLogin = $signIn($credentials);
         $initiator = $this->cookiesFrom($initiatorLogin);
-        $otherLogin = $signIn($credentials);
+        $otherLogin = $signIn($credentials + ['remember' => true]);
         $other = $this->cookiesFrom($otherLogin);
         $sessionId = $otherLogin->getCookie(config('session.cookie'))->getValue();
         $this->assertTrue($sessionId !== $initiatorLogin->getCookie(config('session.cookie'))->getValue(), 'The logins must issue distinct sessions.');

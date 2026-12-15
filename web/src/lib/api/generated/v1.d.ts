@@ -90,7 +90,7 @@ export interface paths {
         put?: never;
         /**
          * Sign in with an email or username and password
-         * @description Send exactly one of email or username. Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login.
+         * @description Send exactly one of email or username. Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login. Remembering sign-in persists only the existing revocable session cookie through its normal idle lifetime, not a separate login token.
          */
         post: operations["signIn"];
         delete?: never;
@@ -1102,6 +1102,7 @@ export interface operations {
                             password_recovery: "off" | "preview" | "email";
                             passkey_sign_in: boolean;
                             member_invitation: boolean;
+                            remember_session?: boolean;
                         };
                     };
                 };
@@ -1158,6 +1159,8 @@ export interface operations {
                     username?: components["schemas"]["AccountUsername"];
                     /** Format: password */
                     password: string;
+                    /** @default false */
+                    remember?: boolean;
                 } & (unknown | unknown);
             };
         };
