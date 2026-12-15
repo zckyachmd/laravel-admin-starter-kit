@@ -130,8 +130,9 @@ Generate a P-256 VAPID pair in a private operator terminal, for example
 `php -r 'require "vendor/autoload.php"; print_r(Minishlink\WebPush\VAPID::createVapidKeys());'`
 from the API directory. Set `WEB_PUSH_VAPID_PUBLIC_KEY`,
 `WEB_PUSH_VAPID_PRIVATE_KEY` and `WEB_PUSH_VAPID_SUBJECT` (a monitored
-`mailto:operator@example.org`) in the private production env, not in Git or
-the frontend. Set `WEB_PUSH_ENABLED=true` and run a supervised worker from
+`mailto:` address on the operator’s real domain) in the private production env,
+not in Git or the frontend. Apple can reject reserved development domains such
+as `.test`. Set `WEB_PUSH_ENABLED=true` and run a supervised worker from
 the **same API image and environment**:
 
 ```sh
