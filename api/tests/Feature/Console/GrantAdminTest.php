@@ -65,12 +65,12 @@ class GrantAdminTest extends TestCase
     public function test_console_grant_requires_maintenance_and_interactive_confirmation(): void
     {
         $this->maintenance(false);
-        $this->artisan('app:grant-admin')->assertFailed();
+        $this->artisan('user:grant-admin')->assertFailed();
         $this->maintenance();
-        $this->artisan('app:grant-admin', ['--no-interaction' => true])->assertFailed();
+        $this->artisan('user:grant-admin', ['--no-interaction' => true])->assertFailed();
 
         [$actor, $target] = $this->accounts();
-        $this->artisan('app:grant-admin')
+        $this->artisan('user:grant-admin')
             ->expectsQuestion('Existing enabled Admin email', $actor->email)
             ->expectsQuestion('Member email to promote', $target->email)
             ->expectsConfirmation($this->confirmation($target), 'no')
@@ -201,7 +201,7 @@ class GrantAdminTest extends TestCase
 
     private function grant(User $actor, User $target, string $password = self::PASSWORD): PendingCommand
     {
-        return $this->artisan('app:grant-admin')
+        return $this->artisan('user:grant-admin')
             ->expectsQuestion('Existing enabled Admin email', $actor->email)
             ->expectsQuestion('Member email to promote', $target->email)
             ->expectsConfirmation($this->confirmation($target), 'yes')

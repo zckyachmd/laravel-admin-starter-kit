@@ -3,21 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Auth\Access\PermissionCatalog;
-use App\Models\User;
-use App\Rules\BcryptPassword;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\PermissionCatalogSeeder;
 use DomainException;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 
 class InstallApplication extends Command implements Isolatable
 {
@@ -96,7 +89,7 @@ class InstallApplication extends Command implements Isolatable
             return $status;
         }
 
-        $status = $this->provisionFirstAdmin($teams);
+        $status = $this->call('user:create', [...$options, '--first-admin' => true]);
         if ($status === self::SUCCESS && $demo) {
             $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);
         }
@@ -130,79 +123,5 @@ class InstallApplication extends Command implements Isolatable
         $this->error('The installed permission.teams mode cannot be changed. Restore the original application configuration.');
 
         return false;
-    }
-
-    private function provisionFirstAdmin(bool $teams): int
-    {
-        $hasUsers = User::query()->exists();
-
-        if (DB::table('first_admin_claims')->exists()) {
-            $this->info('First admin was already provisioned.');
-
-            return self::SUCCESS;
-        }
-
-        if ($hasUsers) {
-            $this->error('First-admin setup requires an empty users table.');
-
-            return self::FAILURE;
-        }
-
-        if (! $this->input->isInteractive()) {
-            $this->error('First-admin setup requires an interactive terminal.');
-
-            return self::FAILURE;
-        }
-
-        $name = trim((string) $this->ask('Admin name'));
-        $email = Str::lower(trim((string) $this->ask('Admin email')));
-        $minimum = (int) config('account.password_min_length');
-        $password = $this->secret("Admin password (at least {$minimum} characters)", false);
-        $confirmation = $this->secret('Confirm admin password', false);
-
-        $validator = Validator::make(compact('name', 'email', 'password') + ['password_confirmation' => $confirmation], [
-            'name' => 'required|string|max:255',
-            'email' => config('account.email_rules'),
-            'password' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults(), 'confirmed'],
-        ]);
-
-        if ($validator->fails() || ! is_string($password)) {
-            $this->error("Invalid name, email, or password. Use a matching password of {$minimum} or more characters and at most 72 bytes.");
-
-            return self::FAILURE;
-        }
-
-        $created = DB::transaction(function () use ($name, $email, $password, $teams): ?bool {
-            try {
-                DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
-            } catch (UniqueConstraintViolationException) {
-                return false;
-            }
-
-            $user = new User(['name' => $name, 'email' => $email, 'password' => Hash::make($password)]);
-            $user->is_admin = true;
-
-            if (! $user->save()) {
-                DB::table('first_admin_claims')->where('id', 1)->delete();
-
-                return null;
-            }
-
-            return true;
-        });
-
-        if ($created === null) {
-            $this->error('First-admin creation was cancelled.');
-
-            return self::FAILURE;
-        }
-
-        if (! $this->checkPermissionMode($teams)) {
-            return self::FAILURE;
-        }
-
-        $this->info($created ? 'First admin provisioned.' : 'First admin was already provisioned.');
-
-        return self::SUCCESS;
     }
 }

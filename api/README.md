@@ -43,6 +43,10 @@ MySQL 8.4 verification the concurrent installer stopped before migrations and
 the first one created one admin and one claim. For the checked cases and
 same-host boundary, see [baseline evidence](../docs/operations/baseline-evidence.md).
 
+## User-management commands
+
+`app:install` invokes `user:create --first-admin` for the initial account. On an installed app, use the guarded deployment-console `user:create` path for Members or `user:grant-admin` for a reviewed elevation. See [account provisioning and Admin grants](../docs/operations/grant-admin.md).
+
 ## Account preferences
 
 An enabled administrator can read their preferences at

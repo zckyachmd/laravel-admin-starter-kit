@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\Users;
 
 use App\Actions\Auth\GrantAdminRole;
 use DomainException;
@@ -11,7 +11,7 @@ use Throwable;
 
 final class GrantAdmin extends Command
 {
-    protected $signature = 'app:grant-admin';
+    protected $signature = 'user:grant-admin';
 
     protected $description = 'Grant Admin to one fully set up Member from a drained deployment console';
 
