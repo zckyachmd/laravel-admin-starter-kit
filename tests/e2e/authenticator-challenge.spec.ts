@@ -20,6 +20,7 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
   const heading = page.getByRole('heading', { name: 'Verifikasi identitas' });
   await expect(heading).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(0);
   const otp = page.getByLabel('Kode enam digit');
   const verify = page.getByRole('button', { name: 'Verifikasi', exact: true });
   await expect(otp).toBeFocused();
@@ -39,8 +40,9 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await expect(otp).toBeFocused();
   const verifyY = (await verify.boundingBox())?.y;
 
-  await page.getByText('Kode cadangan', { exact: true }).click();
+  await page.getByRole('button', { name: 'Gunakan kode cadangan', exact: true }).click();
   const recovery = page.getByRole('textbox', { name: 'Kode cadangan', exact: true });
+  await expect(recovery).toBeFocused();
   await expect(recovery).toBeEmpty();
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await recovery.boundingBox()).toEqual(codeBox);
@@ -50,8 +52,9 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await verify.click();
   await expect(page.getByRole('alert')).toHaveText('Kode tidak cocok. Coba kode cadangan lain.');
   await expect(recovery).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByRole('radio', { name: 'Kode cadangan' })).toBeChecked();
-  await page.getByText('Kode 2FA', { exact: true }).click();
+  await expect(recovery).toBeFocused();
+  await page.getByRole('button', { name: 'Gunakan kode 2FA', exact: true }).click();
+  await expect(otp).toBeFocused();
   await expect(otp).toBeEmpty();
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: 'Kembali ke Masuk' }).click();

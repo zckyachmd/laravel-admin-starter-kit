@@ -9,7 +9,7 @@ test('uses one native OTP field and does not offer an unavailable recovery metho
   expect(html.match(/<input/g)).toHaveLength(1);
   expect(html).toContain('autoComplete="one-time-code"');
   expect(html).toContain('inputMode="numeric"');
-  expect(html).not.toContain('Recovery code');
+  expect(html).not.toContain('Use a recovery code');
 });
 
 test('announces an incorrect code beside the invalid input, without removing recovery', () => {
@@ -17,6 +17,7 @@ test('announces an incorrect code beside the invalid input, without removing rec
   expect(html).toContain('aria-invalid="true"');
   expect(html).toContain('role="alert"');
   expect(html).toContain('Kode tidak cocok. Masukkan kode terbaru.');
-  expect(html).toContain('type="radio"');
-  expect(html).toContain('Kode cadangan');
+  expect(html).not.toContain('type="radio"');
+  expect(html).toContain('Gunakan kode cadangan');
+  expect(html).not.toContain('Gunakan kode 2FA');
 });

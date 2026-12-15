@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
+import { authenticatorMethodCopy } from '@/locales/authenticator';
 import { cn } from '@/lib/utils';
+import { AuthBackButton } from './auth-back-button';
 
 type AuthenticatorFormProps = {
   locale: Locale;
@@ -18,13 +20,14 @@ export function AuthenticatorForm({
   locale, recoveryAvailable, busy, notice, onVerify, onChangeMethod, onBack,
 }: AuthenticatorFormProps) {
   const copy = authCopy[locale];
+  const methodCopy = authenticatorMethodCopy[locale];
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [method, setMethod] = useState<'totp' | 'recovery'>('totp');
   const [code, setCode] = useState('');
   const recovery = recoveryAvailable && method === 'recovery';
   const invalid = notice === 'authenticatorInvalid' || notice === 'recoveryCodeInvalid';
-  useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => { input.current?.focus(); }, [recovery]);
   useEffect(() => {
     if (invalid && !busy) input.current?.focus();
   }, [invalid, busy]);
@@ -41,8 +44,9 @@ export function AuthenticatorForm({
     'aria-describedby': id + '-feedback',
   };
 
-  function selectMethod(next: typeof method) {
-    setMethod(next);
+  function switchMethod() {
+    if (busy || !recoveryAvailable) return;
+    setMethod(recovery ? 'totp' : 'recovery');
     setCode('');
     onChangeMethod();
   }
@@ -58,23 +62,6 @@ export function AuthenticatorForm({
     <>
       <p className="portal-muted">{recovery ? copy.recoveryCodeDescription : copy.authenticatorDescription}</p>
       <form method="post" className="portal-form gap-3!" onSubmit={submit} aria-busy={busy}>
-        {recoveryAvailable && (
-          <fieldset className="mb-2 grid w-full min-w-0 grid-cols-2 gap-1 rounded-xl border border-[var(--line)] bg-[var(--canvas)] p-1" disabled={busy}>
-            <legend className="sr-only">{copy.verificationMethod}</legend>
-            {(['totp', 'recovery'] as const).map((option) => (
-              <label key={option} className="min-w-0 cursor-pointer">
-                <input className="peer sr-only" type="radio" name={id + '-method'} value={option}
-                  checked={method === option} onChange={() => selectMethod(option)} />
-                <span className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-transparent px-1.5 text-center text-xs font-semibold text-[var(--muted)] peer-checked:border-[var(--line)] peer-checked:bg-[var(--panel)] peer-checked:text-[var(--text)] peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring)]">
-                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="shrink-0">
-                    {option === 'totp' ? <path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Zm-3-10 2 2 4-4" /> : <path d="M15 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1.5 3.5L21 19v2h-3v-3h-3v-3" />}
-                  </svg>
-                  {option === 'totp' ? copy.authenticatorTab : copy.recoveryCodeLabel}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        )}
         <div className="portal-field">
           <label htmlFor={id}>{recovery ? copy.recoveryCodeLabel : copy.authenticatorCode}</label>
           {recovery ? (
@@ -105,9 +92,14 @@ export function AuthenticatorForm({
           </p>
         </div>
         <Button className="w-full" type="submit" disabled={busy}>{busy ? copy.authenticatorVerifying : copy.authenticatorVerify}</Button>
-        <Button className="w-full border-transparent! bg-transparent! hover:underline" variant="secondary" disabled={busy}
-          onClick={onBack}>{copy.authenticatorBack}</Button>
+        {recoveryAvailable && (
+          <Button variant="secondary" disabled={busy} onClick={switchMethod}
+            className="mx-auto min-h-11 border-transparent! bg-transparent! px-3 text-center hover:underline">
+            {recovery ? methodCopy.useTotp : methodCopy.useRecovery}
+          </Button>
+        )}
       </form>
+      <AuthBackButton onClick={onBack} disabled={busy}>{copy.authenticatorBack}</AuthBackButton>
     </>
   );
 }
