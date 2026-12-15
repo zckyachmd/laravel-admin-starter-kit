@@ -8,8 +8,8 @@ test('links to Help and Service status without a version or fullscreen control',
     <MemoryRouter><PortalFooterActions locale="id" helpHref="/portal/help?lang=id"
       statusHref="/portal/diagnostics?lang=id" /></MemoryRouter>,
   );
-  expect(markup).toContain('href="/portal/help?lang=id">Bantuan</a>');
-  expect(markup).toContain('href="/portal/diagnostics?lang=id">Status layanan</a>');
+  expect(markup).toMatch(/href="\/portal\/help\?lang=id"[^>]*>Bantuan<\/a>/);
+  expect(markup).toMatch(/href="\/portal\/diagnostics\?lang=id"[^>]*>Status layanan<\/a>/);
   expect(markup).toContain('aria-hidden="true">·</span>');
   expect(markup).not.toContain('Versi');
   expect(markup).not.toContain('<button');
