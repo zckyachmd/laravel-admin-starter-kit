@@ -48,6 +48,13 @@ function BrandLockup({ brand, short }: { brand: Brand; short?: boolean }) {
   );
 }
 
+const sidebarPreferenceKey = 'portal.sidebar.collapsed';
+
+function readSidebarPreference(): boolean {
+  try { return window.localStorage.getItem(sidebarPreferenceKey) === 'true'; }
+  catch { return false; }
+}
+
 export function PortalLayout({
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
   controlsDisabled, signingOut, signOut, children, alerts, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
@@ -66,7 +73,7 @@ export function PortalLayout({
 }) {
   const id = useId();
   const { pathname, hash } = useLocation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(readSidebarPreference);
   const [railMoving, setRailMoving] = useState(false);
   const [open, setOpen] = useState<string>();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
@@ -151,7 +158,10 @@ export function PortalLayout({
 
   function toggleSidebar() {
     setRailMoving(window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)').matches);
-    setCollapsed((wasCollapsed) => !wasCollapsed);
+    const next = !collapsed;
+    setCollapsed(next);
+    try { window.localStorage.setItem(sidebarPreferenceKey, String(next)); }
+    catch { /* The in-memory choice still works without storage. */ }
     setOpen(undefined);
   }
 

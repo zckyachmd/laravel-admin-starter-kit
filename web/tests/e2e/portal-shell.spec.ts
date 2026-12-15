@@ -236,3 +236,29 @@ test('pins the team footer while navigation scrolls in the desktop rail and mobi
   await drawerNav.evaluate((node) => { node.scrollTop = 0; });
   await page.screenshot({ path: testInfo.outputPath('mobile.png'), animations: 'disabled' });
 });
+
+test('keeps the desktop sidebar choice on reload without changing the mobile drawer', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Expand sidebar', exact: true })).toBeVisible();
+  await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const menu = page.getByRole('dialog', { name: 'Menu', exact: true });
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(menu.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Collapse sidebar', exact: true })).toBeVisible();
+});
