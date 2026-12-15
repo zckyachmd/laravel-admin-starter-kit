@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
+import { authAppearanceCopy } from '@/locales/auth-appearance';
 
 const storageKey = 'portal.auth.appearance';
 type Theme = 'light' | 'dark';
@@ -13,16 +14,11 @@ function initialTheme(): Theme | undefined {
   } catch { /* Browsers can forbid persistence. */ }
 }
 
-const labels = {
-  en: { light: 'Switch to light theme', dark: 'Switch to dark theme' },
-  id: { light: 'Gunakan tema terang', dark: 'Gunakan tema gelap' },
-};
-
 export function AuthThemeToggle({ locale }: { locale: Locale }) {
   const [theme, setTheme] = useState(initialTheme);
   const current = theme ?? (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const next = current === 'dark' ? 'light' : 'dark';
-  const label = labels[locale][next];
+  const label = authAppearanceCopy[locale][next];
 
   return <Button variant="secondary" className="portal-auth-theme" aria-label={label} title={label} data-auth-theme={theme}
     onClick={() => {
