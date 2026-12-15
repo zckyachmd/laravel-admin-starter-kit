@@ -52,7 +52,7 @@ already-rendered view and inbox results in memory while disconnected, but it
 must revalidate on reconnect and must not replay writes. Initially offline
 sessions wait for connectivity instead of making an access decision.
 
-Use a compiled build for Wi-Fi preview performance checks. The next candidates
-are immutable caching for content-hashed public assets only and splitting
-features not used by the initial route. Keep the manifest and service worker
-revalidatable.
+Use a compiled build for Wi-Fi preview performance checks. Production Nginx
+makes content-hashed static builds immutable for one year; it does not extend
+the lifetime of HTML, API responses, manifest, service worker or unhashed
+assets.
