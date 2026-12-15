@@ -1,28 +1,11 @@
-import createClient from 'openapi-fetch';
 import { csrfHeaders, IdentityError, readSession } from '@/features/auth';
+import { api } from '@/lib/api/client';
+import type { operations } from '@/lib/api/generated/v1';
 
-export type AssignableRole = { id: number; name: string; permissions: string[]; assigned: boolean; assignable: boolean };
-export type RoleAssignments = { roles: AssignableRole[]; requires_totp: boolean };
-type Proof = { password: string; totp_code?: string };
-type Result<T> = { content: { 'application/json': T } };
-type Failure = Result<{ message: string; errors?: Record<string, string[]> }>;
-type Write = {
-  parameters: { path: { user: number; role: number }; header: { 'X-XSRF-TOKEN': string } };
-  requestBody: Result<Proof>;
-  responses: { 200: Result<{ data: { role_id: number; assigned: boolean } }>; default: Failure };
-};
-
-// Replaced by the generated paths when the assignment API contract lands.
-type AssignmentPaths = {
-  '/api/v1/users/{user}/custom-roles': {
-    get: {
-      parameters: { path: { user: number } };
-      responses: { 200: Result<{ data: RoleAssignments }>; default: Failure };
-    };
-  };
-  '/api/v1/users/{user}/custom-roles/{role}': { put: Write; delete: Write };
-};
-const api = createClient<AssignmentPaths>({ credentials: 'same-origin', headers: { Accept: 'application/json' } });
+type Assignments = operations['listPortalUserRoleAssignments'];
+export type RoleAssignments = Assignments['responses'][200]['content']['application/json']['data'];
+export type AssignableRole = RoleAssignments['roles'][number];
+type Proof = operations['assignPortalUserCustomRole']['requestBody']['content']['application/json'];
 
 export class RoleAssignmentError extends IdentityError {
   constructor(status: number, readonly field?: 'password' | 'totp_code') {

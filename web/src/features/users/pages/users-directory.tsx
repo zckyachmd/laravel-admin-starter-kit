@@ -241,8 +241,7 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
     </>
   );
 
-  const canAssignRoles = (result?.meta as (UsersPage['meta'] & { custom_role_assignment_available?: boolean }) | undefined)
-    ?.custom_role_assignment_available === true;
+  const canAssignRoles = result?.meta.custom_role_assignment_available === true;
   const current = result?.meta.current_page ?? page;
   const last = Math.min(result?.meta.last_page ?? 1, maxPage);
   const number = new Intl.NumberFormat(locale);
