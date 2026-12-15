@@ -37,6 +37,9 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Search commands' });
   const input = dialog.getByRole('combobox');
+  await expect(dialog.locator('.portal-command-hints')).toContainText('Esc');
+  await expect(dialog.getByRole('option', { name: /Role access/ }).locator('.portal-command-result-icon svg')).toHaveClass(/lucide-shield-check/);
+
   await expect(input).toBeFocused();
   const close = await expectCenteredClose(dialog, 'Close', 36);
   const idleBackground = await close.evaluate((node) => getComputedStyle(node).backgroundColor);

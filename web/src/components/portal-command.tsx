@@ -80,7 +80,7 @@ export function PortalCommand({ locale, sections, languageQuery }: {
         <Command.List label={usingSuggestions ? t.suggestions : t.pages} className="portal-command-results">
           {entries.length > 0 && <Command.Group heading={usingSuggestions ? t.suggestions : t.pages}>
             {entries.map((entry) => <Command.Item key={entry.path} value={entry.path} onSelect={() => go(entry.path)}>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M7 3h8l4 4v14H5V3h2zm7 0v5h5M8 12h8m-8 4h6"/></svg>
+              <span className="portal-command-result-icon" aria-hidden="true">{entry.icon}</span>
               <div><strong>{entry.name}</strong><span className="portal-command-trail">
                 {entry.trail.map((part, index) => <span key={part}>{index > 0 && <i aria-hidden="true">›</i>}{part}</span>)}
               </span></div>
@@ -89,7 +89,11 @@ export function PortalCommand({ locale, sections, languageQuery }: {
         </Command.List>
       </Command>
       <footer className="portal-command-hints">
-        <span><kbd>↑ ↓</kbd> {t.move}</span><span><kbd>Enter</kbd> {t.open}</span><span><kbd>Esc</kbd> {t.close}</span>
+        <span className="portal-command-hint-group">
+          <span><kbd>↑ ↓</kbd>{t.move}</span>
+          <span><kbd>Enter</kbd>{t.open}</span>
+        </span>
+        <span><kbd>Esc</kbd>{t.close}</span>
       </footer>
     </DialogContent>
   </Dialog>;

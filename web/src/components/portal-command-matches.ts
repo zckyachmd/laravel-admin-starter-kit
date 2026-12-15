@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
+
 export type PortalCommandSection = {
   label: string;
-  items: { name: string; path: string; group?: string; keywords?: readonly string[] }[];
+  items: { name: string; path: string; group?: string; icon?: ReactNode; keywords?: readonly string[] }[];
 };
 
 function normalize(value: string) {

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { MonitorIcon, ShieldCheckIcon, UserRoundIcon } from 'lucide-react';
+import { ActivityIcon, CircleHelpIcon, HistoryIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import { usePreferences } from '../features/account';
 import type { Identity } from '../features/auth';
 import { DashboardPage } from '../features/dashboard';
@@ -8,7 +8,7 @@ import { AccountPage, type AccountAction } from '@/features/account/pages/accoun
 import { Diagnostics, diagnosticsTitle } from '../features/diagnostics';
 import { PortalSettingsPage } from '../features/settings';
 import { UsersDirectory, usersTitle } from '../features/users';
-import { PortalLayout, type PortalNavigationSection } from '../layouts/PortalLayout';
+import { PortalLayout, PortalNavIcon, type PortalNavigationSection } from '../layouts/PortalLayout';
 import { parseLocale, type Locale } from '@/locales';
 import { settingsTitle } from '@/locales/settings';
 import { authCopy } from '@/locales/auth';
@@ -21,6 +21,9 @@ import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
+import { startupCopy } from '@/locales/startup';
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { useWorkspaceTitle } from './route-chrome';
 
 type Action = AccountAction | 'logout';
@@ -101,10 +104,10 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
     { label: t.administration, items: [{
       name: tools.usersGroup,
       children: [
-        { name: usersTitle[locale], path: workspacePaths.users },
-        { name: tools.roles, path: workspacePaths.users + '#users-roles' },
-        { name: tools.history, path: workspacePaths.users + '#users-imports' },
-        { name: tools.activity, path: workspacePaths.users + '#users-activity' },
+        { name: usersTitle[locale], path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
+        { name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> },
+        { name: tools.history, path: workspacePaths.users + '#users-imports', icon: <HistoryIcon aria-hidden="true" size={17} /> },
+        { name: tools.activity, path: workspacePaths.users + '#users-activity', icon: <ActivityIcon aria-hidden="true" size={17} /> },
       ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
@@ -125,11 +128,11 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
     { name: tools.appearance, path: workspacePaths.account + '#account-appearance', icon: <MonitorIcon aria-hidden="true" /> },
   ];
   const commandSections = [
-    ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children }) => children
+    ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children, icon }) => children
       ? children.map((item) => ({ ...item, group: name }))
-      : [{ name, path, group: undefined }]) })),
+      : [{ name, path, icon: <PortalNavIcon>{icon}</PortalNavIcon> }]) })),
     { label: locale === 'id' ? 'Akun' : 'Account', items: accountItems },
-    { label: t.workspace, items: [{ name: tools.help, path: workspacePaths.help }] },
+    { label: t.workspace, items: [{ name: tools.help, path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> }] },
   ];
 
   return (
@@ -145,6 +148,10 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
         const isDark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled}>
+      {preferences.loadError && page !== 'account' && <Alert variant="warning" className="mb-4">
+        <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
+        <AlertAction><Button variant="ghost" onClick={preferences.retry}>{startupCopy[locale].retry}</Button></AlertAction>
+      </Alert>}
       {preferenceError && <p className="portal-error" role="alert">{t.preferenceError}</p>}
       {notice && <p className="portal-error" role="alert">{authCopy[locale][notice]}</p>}
       {page === 'help' ? <HelpPage locale={locale} links={[

@@ -13,8 +13,10 @@ import './portal-shell.css';
 
 export type PortalNavigationSection = {
   label: string;
-  items: { name: string; path: string; icon: ReactNode; children?: { name: string; path: string }[] }[];
+  items: { name: string; path: string; icon: ReactNode; children?: { name: string; path: string; icon?: ReactNode }[] }[];
 };
+
+const Icon = PortalNavIcon;
 
 type Brand = { name: string; shortName?: string; tagline?: string; logo?: string };
 const defaultBrand = {
@@ -105,7 +107,7 @@ export function PortalLayout({
           const links = (close?: () => void) => submenu.map((child) => (
             <Link key={child.path} aria-current={pathname + hash === child.path ? 'page' : undefined}
               to={portalHref(child.path, languageQuery)} className={close ? "portal-popover-option portal-rail-option" : "portal-nav-item"}
-              onClick={mobile ? activateDrawerLink : close}>{child.name}</Link>
+              onClick={mobile ? activateDrawerLink : close}>{child.icon}<span>{child.name}</span></Link>
           ));
           if (!mobile && collapsed) return (
             <PortalPopover key={path} label={name} icon={iconView} open={open === groupId} active={active}

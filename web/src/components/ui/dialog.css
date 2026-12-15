@@ -18,7 +18,7 @@
 .ui-dialog-content[data-placement="responsive"] {
   inset-block-start: clamp(12px, 12svh, 100px);
   transform: translateX(-50%);
-  width: min(36rem, calc(100vw - 24px));
+  width: min(40rem, calc(100vw - 24px));
   max-height: calc(100dvh - clamp(12px, 12svh, 100px) - 12px);
 }
 .ui-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px var(--dialog-gutter); }
