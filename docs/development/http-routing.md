@@ -111,3 +111,29 @@ real email, or reuse an already-running server. Stop any unrelated service
 on that port independently or use a separate clean environment. No
 Playwright-managed browser download is required. Keep Laravel tests in
 `api/tests` and React tests under `web/tests/` (feature, component, app, or frontend integration scope).
+
+### Request correlation
+
+For API calls and `/up`, copy the response’s `X-Request-ID` from the browser’s
+Network panel or `curl -i`. Nginx generates it for each request, sets the
+trusted FastCGI parameter, and replaces the upstream header so gateway errors
+also have exactly one ID. Direct Laravel calls generate their own ID. Caller
+`X-Request-ID` values are ignored; do not expose PHP-FPM or populate
+`PORTAL_REQUEST_ID` from public headers at a different gateway.
+
+Search the web and API logs for that exact ID:
+
+```sh
+docker compose logs web | grep -F '<request-id>'
+docker compose exec api grep -F '<request-id>' storage/logs/laravel.log
+```
+
+Use the actual Laravel log sink if the deployment does not use that file. Edge
+events (`portal.http.edge`) include status and duration in seconds; Laravel
+events (`portal.http.request`) include a stable route name or template, status and duration
+in milliseconds. An edge error may have no app event. Successful probes
+(`/up`, `/api/v1/health`) return the header but skip access records. Neither event
+includes raw URI, query, body, IP, cookie, token, or user identifiers. Treat
+these as request completion records, not distributed traces or exception
+dumps. Custom Nginx hosts that include `portal-routes.conf` also need the
+HTTP-level maps and `portal_api` log format from `docker/nginx/site.conf`.
