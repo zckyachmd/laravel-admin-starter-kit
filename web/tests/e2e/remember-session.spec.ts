@@ -26,6 +26,7 @@ test('Ingat saya persists only an explicitly remembered database session', async
     else expect(cookie.expires).toBe(-1);
     expect((await context.cookies(baseURL)).some(({ name }) => name.startsWith('remember_'))).toBe(false);
 
+    await page.getByRole('button', { name: 'Menu akun', exact: true }).click();
     await page.getByRole('button', { name: 'Keluar', exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     expect((await sessionCookie()).expires).toBe(-1);

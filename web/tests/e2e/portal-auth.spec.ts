@@ -18,6 +18,7 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
   await expect(username).toHaveValue('browser.admin');
 
+  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('Email address or username').fill('BROWSER.ADMIN');
@@ -39,6 +40,7 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(username).toHaveValue('');
 
+  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/dashboard');

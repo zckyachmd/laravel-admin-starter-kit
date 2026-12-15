@@ -40,3 +40,9 @@ In the signed-in local browser the grouped navigation, account and session panel
 ### Login increment acceptance
 
 On the navigation baseline `afa2431`, all 117 web tests, TypeScript, the production build and diff checks passed. A disposable Laravel instance rendered the actual login in light mode at 320 and 1440 CSS pixels, with no horizontal overflow. The local HTML theme setting was only used to choose the existing CSS palette and was not committed; no OS setting was changed. Live sign-in and sign-out worked. Combined with the earlier dark/reference/keyboard checks, this qualifies the login layout increment for main without claiming full cross-module or light-reference pixel parity.
+
+### R24 signed-in shell
+
+The signed-in layout uses a 208 px sidebar, a 56 px rail, and a focused modal navigation drawer below 768 px. Navigation items, account links and optional controls are supplied by workspace composition; a sublist only exists when its approved links exist. Layout visibility is not authorization. No team switch or notification bell is rendered without a working control supplied by its feature.
+
+Language uses the same saved account preference and URL override precedence as the account form; the direct theme control uses the current system/light/dark setting and shared reveal animation, respecting reduced motion. Signing out remains the same guarded action in the account dropdown. The footer is a continuous 36/44 px desktop/touch band; optional actions belong to the actual Help and release-version features, with no placeholders.

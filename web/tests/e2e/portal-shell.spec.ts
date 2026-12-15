@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+
+test('signed-in shell keeps one dropdown, persists preferences and returns focus from the mobile drawer', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Start with npm --prefix web run test:e2e.');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+
+  const expand = page.getByRole('button', { name: 'Collapse sidebar' });
+  await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '208px');
+  await expand.press('Enter');
+  await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.portal-footer')).toHaveCSS('min-height', '36px');
+
+  const language = page.getByRole('button', { name: 'Language: English' });
+  await language.focus();
+  await language.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'English', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(language).toBeFocused();
+  await expect(language).toHaveAttribute('aria-expanded', 'false');
+  await language.click();
+  const account = page.getByRole('button', { name: 'Account menu' });
+  await account.click();
+  await expect(language).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Page location' }).click();
+  await expect(account).toHaveAttribute('aria-expanded', 'false');
+
+  const toggleTheme = page.getByRole('button', { name: 'Switch appearance' });
+  const originalTheme = await page.locator('html').getAttribute('data-portal-theme');
+  await toggleTheme.click();
+  await expect(page.locator('html')).toHaveAttribute('data-portal-theme', originalTheme === 'dark' ? 'light' : 'dark');
+  await language.click();
+  await page.getByRole('button', { name: 'Bahasa Indonesia', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Bahasa: Bahasa Indonesia' })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await expect(page.locator('.portal-footer')).toHaveCSS('min-height', '44px');
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
+  await expect(page.getByRole('button', { name: 'Tutup menu' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.click();
+  const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+  await drawer.getByRole('link', { name: 'Daftar Pengguna' }).click();
+  await expect(page).toHaveURL(/\/users$/);
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole('main')).toBeFocused();
+});

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { LanguageFlag } from '@/components/language-flag';
 import { Button } from '@/components/ui/button';
 import { localeNames, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
@@ -6,23 +7,6 @@ import { AuthThemeToggle } from './auth-theme-toggle';
 import './auth-header.css';
 
 const languages: readonly Locale[] = ['en', 'id'];
-
-function Flag({ locale }: { locale: Locale }) {
-  const dimensions = { 'aria-hidden': true, width: 20, height: 14, viewBox: '0 0 20 14', className: 'portal-auth-flag' } as const;
-  if (locale === 'id') return (
-    <svg {...dimensions}><path fill="#fff" d="M0 0h20v14H0z" /><path fill="#d6202b" d="M0 0h20v7H0z" /></svg>
-  );
-
-  return (
-    <svg {...dimensions}>
-      <path fill="#18366c" d="M0 0h20v14H0z" />
-      <path stroke="#fff" strokeWidth="3.1" d="m0 0 20 14M20 0 0 14" />
-      <path stroke="#ce2841" strokeWidth="1.15" d="m0 0 20 14M20 0 0 14" />
-      <path stroke="#fff" strokeWidth="4.8" d="M10 0v14M0 7h20" />
-      <path stroke="#ce2841" strokeWidth="2.7" d="M10 0v14M0 7h20" />
-    </svg>
-  );
-}
 
 export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
   locale: Locale;
@@ -89,7 +73,7 @@ export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
           <Button ref={trigger} variant="secondary" className="portal-auth-language-trigger" disabled={disabled}
             aria-label={copy.language + ': ' + localeNames[locale]} aria-expanded={open} aria-controls={id}
             onClick={() => setOpen(!open)}>
-            <Flag locale={locale} />
+            <LanguageFlag locale={locale} />
           </Button>
           <div id={id} hidden={!open} className="portal-auth-language-options" role="group" aria-label={copy.language}>
             {languages.map((language) => (
@@ -103,7 +87,7 @@ export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
                   closeWithFocus();
                   onChangeLocale(language);
                 }}>
-                <Flag locale={language} /><span>{localeNames[language]}</span>
+                <LanguageFlag locale={language} /><span>{localeNames[language]}</span>
                 {language === locale && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 12 5 5 11-11" /></svg>}
               </button>
             ))}

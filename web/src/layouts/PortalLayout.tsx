@@ -1,93 +1,214 @@
-import { useRef, type ReactNode } from 'react';
-import { NavLink } from 'react-router';
-import type { Locale } from '@/locales';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router';
+import { LanguageFlag } from '@/components/language-flag';
+import { Button } from '@/components/ui/button';
+import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
+import { localeNames, type Locale } from '@/locales';
+import type { workspaceCopy } from '@/locales/workspace';
+import { PortalPopover } from './portal-popover';
+import './portal-shell.css';
 
-type NavigationSection = {
+export type PortalNavigationSection = {
   label: string;
-  items: { name: string; path: string; icon: ReactNode }[];
+  items: { name: string; path: string; icon: ReactNode; children?: { name: string; path: string }[] }[];
 };
+
+type Brand = { name: string; shortName?: string; tagline?: string; logo?: string };
+const defaultBrand: Brand = { name: 'Laravel Portal Starter Kit', shortName: 'Laravel Portal' };
+const languages = ['en', 'id'] as const;
+
+function Icon({ children }: { children: ReactNode }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
+}
+
+function BrandLockup({ brand, short }: { brand: Brand; short?: boolean }) {
+  const [failedLogo, setFailedLogo] = useState<string>();
+  return (
+    <div className="portal-shell-brand" data-short={short || undefined}>
+      <span className="portal-mark" aria-hidden="true">
+        {brand.logo && brand.logo !== failedLogo
+          ? <img src={brand.logo} alt="" onError={() => setFailedLogo(brand.logo)} />
+          : brand.name.match(/\p{L}|\p{N}/u)?.[0].toUpperCase() ?? 'P'}
+      </span>
+      <span className="portal-shell-brand-copy"><strong tabIndex={0} title={brand.name} aria-label={brand.name}>{short ? brand.shortName ?? brand.name : brand.name}</strong>
+        {brand.tagline && !short && <small title={brand.tagline}>{brand.tagline}</small>}
+      </span>
+      <span className="portal-shell-brand-label" aria-hidden="true">{brand.name}</span>
+    </div>
+  );
+}
 
 export function PortalLayout({
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
-  controlsDisabled, signingOut, signOut, children,
+  controlsDisabled, signingOut, signOut, children, brand = defaultBrand,
+  command, notifications, teamSwitcher, mobileTeamSwitcher, footerActions, accountItems = [],
+  changeLocale, changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
-  locale: Locale;
-  loading: boolean;
-  identity: { name: string; email: string };
-  labels: { loading: string; navigation: string; menu: string; skip: string; location: string; signOut: string; signingOut: string };
-  sections: NavigationSection[];
-  languageQuery: string;
-  sectionTitle: string;
-  currentTitle: string;
-  controlsDisabled: boolean;
-  signingOut: boolean;
-  signOut: () => void;
-  children: ReactNode;
+  locale: Locale; loading: boolean; identity: { name: string; email: string };
+  labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
+  languageQuery: string; sectionTitle: string; currentTitle: string;
+  controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode;
+  brand?: Brand; command?: ReactNode; notifications?: ReactNode; teamSwitcher?: ReactNode;
+  mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string }[];
+  changeLocale?: (locale: Locale) => void; changeTheme?: (origin: ThemeOrigin) => void;
+  theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
 }) {
-  const mobileMenu = useRef<HTMLDetailsElement>(null);
-  const menuToggle = useRef<HTMLElement>(null);
+  const id = useId();
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
+  const [open, setOpen] = useState<string>();
+  const [groups, setGroups] = useState<Record<string, boolean>>({});
+  const drawer = useRef<HTMLDialogElement>(null);
+  const drawerToggle = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLElement>(null);
 
-  function closeMobileMenu() {
-    if (!mobileMenu.current?.open) return;
-    mobileMenu.current.open = false;
-    content.current?.focus();
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 768px)');
+    function closeOnDesktop(event: MediaQueryListEvent) {
+      if (event.matches) drawer.current?.close();
+    }
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
+
+  function activateDrawerLink() {
+    drawer.current?.close('navigate');
   }
 
   function renderLinks(mobile = false) {
     return sections.map(({ label, items }) => (
       <section key={label} aria-label={label}>
         <p className="portal-nav-heading" aria-hidden="true">{label}</p>
-        {items.map(({ name, path, icon }) => (
-          <NavLink key={path} end to={path + languageQuery} className="portal-nav-item" onClick={mobile ? closeMobileMenu : undefined}>
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">{icon}</svg>
-            {name}
-          </NavLink>
-        ))}
+        {items.map(({ name, path, icon, children: nested }, index) => {
+          const submenu = nested ?? [];
+          const groupId = `${path}-${label}`;
+          const panelId = `${id}-${mobile ? 'mobile' : 'desktop'}-${label}-${index}`;
+          const active = pathname === path || submenu.some((child) => child.path === pathname);
+          const iconView = <Icon>{icon}</Icon>;
+          if (!submenu.length) return (
+            <NavLink key={path} end to={path + languageQuery} className="portal-nav-item" data-tooltip={!mobile && collapsed ? name : undefined}
+              onClick={mobile ? activateDrawerLink : undefined}>
+              {iconView}<span className="portal-nav-name">{name}</span>
+            </NavLink>
+          );
+          const links = (close?: () => void) => submenu.map((child) => (
+            <NavLink key={child.path} end to={child.path + languageQuery} className="portal-nav-item"
+              onClick={mobile ? activateDrawerLink : close}>{child.name}</NavLink>
+          ));
+          if (!mobile && collapsed) return (
+            <PortalPopover key={path} label={name} icon={iconView} open={open === groupId} active={active}
+              toggle={() => setOpen(open === groupId ? undefined : groupId)} close={() => setOpen((current) => current === groupId ? undefined : current)} side="right">
+              {(close) => <><p className="portal-popover-heading">{name}</p>{links(close)}</>}
+            </PortalPopover>
+          );
+          return (
+            <div key={path}>
+              <button type="button" className="portal-nav-item" data-active={active || undefined} aria-expanded={groups[groupId] ?? active}
+                aria-controls={panelId} onClick={() => setGroups({ ...groups, [groupId]: !(groups[groupId] ?? active) })}>
+                {iconView}<span className="portal-nav-name">{name}</span>
+                <Icon><path d="m6 9 6 6 6-6" /></Icon>
+              </button>
+              <div className="portal-nav-submenu" id={panelId} hidden={!(groups[groupId] ?? active)}>{links()}</div>
+            </div>
+          );
+        })}
       </section>
     ));
   }
 
+  const avatar = (identity.name.trim()[0] ?? identity.email[0] ?? 'P').toUpperCase();
+  const openMenu = (menu: string) => setOpen(open === menu ? undefined : menu);
+  const closeMenu = (menu: string) => setOpen((current) => current === menu ? undefined : current);
+
   return (
     <>
-      {loading && <p className="portal-content" role="status" lang={locale}>
-        {t.loading}
-      </p>}
-      <div className="portal-workspace" lang={locale} hidden={loading}>
+      {loading && <p className="portal-content" role="status" lang={locale}>{t.loading}</p>}
+      <div className="portal-workspace" data-collapsed={collapsed || undefined} lang={locale} hidden={loading}>
         <a className="portal-workspace-skip" href="#portal-workspace-content">{t.skip}</a>
-        <aside className="portal-sidebar">
-          <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span><span>Laravel Portal</span></div>
+        <aside className="portal-sidebar" id={id + '-sidebar'}>
+          <BrandLockup brand={brand} />
           <nav className="portal-nav-groups" aria-label={t.navigation}>{renderLinks()}</nav>
-          <div className="portal-sidebar-account"><span className="portal-avatar" aria-hidden="true">{identity.name.slice(0, 1).toUpperCase()}</span><div><strong>{identity.name}</strong><p>{identity.email}</p></div></div>
+          {teamSwitcher && <div className="portal-shell-team">{teamSwitcher}</div>}
         </aside>
         <div className="portal-workspace-body">
           <header className="portal-topbar">
+            <Button variant="ghost" className="portal-shell-icon portal-shell-desktop-toggle" aria-controls={id + '-sidebar'}
+              aria-expanded={!collapsed} aria-label={collapsed ? t.expandSidebar : t.collapseSidebar}
+              title={collapsed ? t.expandSidebar : t.collapseSidebar} onClick={() => { setCollapsed(!collapsed); setOpen(undefined); }}>
+              <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></Icon>
+            </Button>
+            <Button variant="ghost" className="portal-shell-icon portal-shell-mobile-toggle" ref={drawerToggle}
+              aria-haspopup="dialog" aria-controls={id + '-drawer'} aria-label={t.menu} onClick={() => {
+                setOpen(undefined);
+                drawer.current?.showModal();
+                closeButton.current?.focus();
+              }}>
+              <Icon><path d="M4 6h16M4 12h16M4 18h16" /></Icon>
+            </Button>
             <nav className="portal-breadcrumb" aria-label={t.location}>
               <span>{sectionTitle}</span>
               <span aria-hidden="true"> / </span>
               <span aria-current="page">{currentTitle}</span>
             </nav>
-            <button className="portal-secondary" type="button" disabled={controlsDisabled} onClick={signOut}>
-              {signingOut ? t.signingOut : t.signOut}
-            </button>
+            <div className="portal-shell-actions">
+              {command}
+              {changeLocale && (
+                <PortalPopover label={t.language + ': ' + localeNames[locale]} icon={<LanguageFlag locale={locale} />}
+                  open={open === 'language'} toggle={() => openMenu('language')} close={() => closeMenu('language')}>
+                  {(close) => <><p className="portal-popover-heading">{t.language}</p>
+                    {languages.map((language) => (
+                      <button type="button" className="portal-popover-option" key={language} lang={language}
+                        disabled={preferencesDisabled} aria-pressed={language === locale} onClick={() => { close(); changeLocale(language); }}>
+                        <LanguageFlag locale={language} /><span>{localeNames[language]}</span>
+                        {language === locale && <Icon><path d="m5 12 4 4L19 6" /></Icon>}
+                      </button>
+                    ))}
+                  </>}
+                </PortalPopover>
+              )}
+              {changeTheme && <Button variant="ghost" className="portal-shell-icon portal-shell-theme" data-theme={theme}
+                disabled={preferencesDisabled} aria-label={t.appearance} title={t.appearance}
+                onClick={(event) => { setOpen(undefined); changeTheme(themeOrigin(event.currentTarget, event)); }}>
+                <span className="portal-shell-sun"><Icon><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></Icon></span>
+                <span className="portal-shell-moon"><Icon><path d="M20.9 13.1A9 9 0 0 1 10.9 3.1 9 9 0 1 0 20.9 13.1Z" /></Icon></span>
+              </Button>}
+              {notifications}
+              <PortalPopover label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
+                open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
+                {(close) => <>
+                  <div className="portal-popover-account"><strong>{identity.name}</strong><span>{identity.email}</span></div>
+                  {accountItems.map((item) => <NavLink key={item.path} to={item.path + languageQuery} className="portal-popover-option" onClick={close}>{item.name}</NavLink>)}
+                  <button type="button" className="portal-popover-option" disabled={controlsDisabled} onClick={signOut}>
+                    <Icon><path d="M10 4H5v16h5m3-12 4 4-4 4m-5-4h9" /></Icon>{signingOut ? t.signingOut : t.signOut}
+                  </button>
+                </>}
+              </PortalPopover>
+            </div>
           </header>
-          <details className="portal-mobile-menu" ref={mobileMenu} onKeyDown={(event) => {
-            if (event.key !== 'Escape' || !event.currentTarget.open) return;
-            event.preventDefault();
-            event.currentTarget.open = false;
-            menuToggle.current?.focus();
-          }}>
-            <summary className="portal-secondary portal-mobile-menu-toggle" ref={menuToggle}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-              {t.menu}
-              <svg className="portal-mobile-menu-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </summary>
-            <nav className="portal-nav-groups" aria-label={t.navigation}>{renderLinks(true)}</nav>
-          </details>
-          <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>
-            {children}
-          </main>
-          <footer className="portal-footer">Laravel Portal Starter Kit</footer>
+          <dialog className="portal-drawer" id={id + '-drawer'} aria-label={t.menu} ref={drawer}
+            onClose={(event) => {
+              if (event.currentTarget.returnValue === 'navigate') content.current?.focus();
+              else drawerToggle.current?.focus();
+              event.currentTarget.returnValue = '';
+            }}
+            onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+            <div className="portal-drawer-panel">
+              <div className="portal-drawer-header">
+                <BrandLockup brand={brand} short />
+                <Button variant="ghost" className="portal-shell-icon" aria-label={t.closeMenu} ref={closeButton} onClick={() => drawer.current?.close()}>
+                  <Icon><path d="m6 6 12 12M18 6 6 18" /></Icon>
+                </Button>
+              </div>
+              <nav className="portal-nav-groups" aria-label={t.navigation}>{renderLinks(true)}</nav>
+              {mobileTeamSwitcher && <div className="portal-shell-team">{mobileTeamSwitcher}</div>}
+            </div>
+          </dialog>
+          <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>{children}</main>
+          <footer className="portal-footer">
+            <span>© {new Date().getFullYear()} {brand.name}</span>
+            {footerActions && <div className="portal-footer-actions">{footerActions}</div>}
+          </footer>
         </div>
       </div>
     </>
