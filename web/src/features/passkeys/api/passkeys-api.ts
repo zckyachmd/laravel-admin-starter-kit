@@ -22,7 +22,7 @@ export async function listPasskeys(signal: AbortSignal): Promise<AccountPasskey[
 
 export async function enrollPasskey(name: string, password: string, signal: AbortSignal) {
   const options = await api.POST('/api/v1/account/passkeys/enrollment-options', {
-    body: { password }, signal, headers: await csrfHeaders(signal),
+    body: { password }, signal, params: { header: await csrfHeaders(signal) },
   });
   if (options.response.status !== 200) throw new ApiHttpError(options.response.status);
   if (!options.data) throw new InvalidApiResponse();
@@ -31,14 +31,14 @@ export async function enrollPasskey(name: string, password: string, signal: Abor
   if (!(credential instanceof PublicKeyCredential)) throw new DOMException('Passkey creation ended', 'NotAllowedError');
 
   const { response } = await api.POST('/api/v1/account/passkeys', {
-    body: { name, credential: credential.toJSON() }, signal, headers: await csrfHeaders(signal),
+    body: { name, credential: credential.toJSON() }, signal, params: { header: await csrfHeaders(signal) },
   });
   if (response.status !== 204) throw new ApiHttpError(response.status);
 }
 
 export async function verifyPasskey(signal: AbortSignal) {
   const options = await api.POST('/api/v1/account/passkeys/verification-options', {
-    signal, headers: await csrfHeaders(signal),
+    signal, params: { header: await csrfHeaders(signal) },
   });
   if (options.response.status !== 200) throw new ApiHttpError(options.response.status);
   if (!options.data) throw new InvalidApiResponse();
@@ -47,14 +47,14 @@ export async function verifyPasskey(signal: AbortSignal) {
   if (!(credential instanceof PublicKeyCredential)) throw new DOMException('Passkey confirmation ended', 'NotAllowedError');
 
   const { response } = await api.POST('/api/v1/account/passkeys/verify', {
-    body: { credential: credential.toJSON() }, signal, headers: await csrfHeaders(signal),
+    body: { credential: credential.toJSON() }, signal, params: { header: await csrfHeaders(signal) },
   });
   if (response.status !== 204) throw new ApiHttpError(response.status);
 }
 
 export async function removePasskey(key: number, password: string, signal: AbortSignal) {
   const { response } = await api.DELETE('/api/v1/account/passkeys/{key}', {
-    params: { path: { key } }, body: { password }, signal, headers: await csrfHeaders(signal),
+    params: { path: { key }, header: await csrfHeaders(signal) }, body: { password }, signal,
   });
   if (response.status !== 204) throw new ApiHttpError(response.status);
 }

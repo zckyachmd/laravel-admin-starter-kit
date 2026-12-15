@@ -154,3 +154,12 @@ push is still gated on the remaining scope; do not report production readiness.
   remained usable with the same application key, the custom-prefix shell
   returned the matched asset bytes, and health/unknown route checks passed.
   This closes the local artifact/process gate, not a production cutover drill.
+
+### Follow-up: session CSRF contract
+
+The OpenAPI contract uses one session XSRF header definition and typed client
+adapters send that header as an operation parameter. The route inventory
+verified every explicitly protected operation in both profiles (7 of 24
+default, 27 of 47 configured). A negative check removed the requirement from
+a throwaway contract and verified that the inventory failed. This is source
+and local QA evidence; it does not validate a production proxy or mail provider.

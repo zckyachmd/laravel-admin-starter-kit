@@ -11,7 +11,7 @@ export function showPasskeySignIn() {
 }
 
 export async function signInWithPasskey() {
-  const options = await api.POST('/api/v1/auth/passkey-sign-in-options', { headers: await csrfHeaders() });
+  const options = await api.POST('/api/v1/auth/passkey-sign-in-options', { params: { header: await csrfHeaders() } });
   if (options.response.status !== 200) throw new ApiHttpError(options.response.status);
   if (!options.data) throw new InvalidApiResponse();
   const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options.data.options as unknown as PublicKeyCredentialRequestOptionsJSON);
@@ -19,7 +19,7 @@ export async function signInWithPasskey() {
   if (!(credential instanceof PublicKeyCredential)) throw new DOMException('Passkey request ended', 'NotAllowedError');
   const { response } = await api.POST('/api/v1/auth/passkey-sign-in', {
     body: { credential: credential.toJSON() },
-    headers: await csrfHeaders(),
+    params: { header: await csrfHeaders() },
   });
   if (response.status !== 204) throw new ApiHttpError(response.status);
   return readSession();

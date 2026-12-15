@@ -919,7 +919,7 @@ export interface components {
     parameters: {
         PortalRoleAssignmentUser: number;
         /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
-        PortalRoleDefinitionCsrf: string;
+        SessionXsrfToken: string;
     };
     requestBodies: {
         WritePortalRoleAssignment: {
@@ -973,7 +973,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
-                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path?: never;
             cookie?: never;
@@ -1078,7 +1078,10 @@ export interface operations {
     signIn: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1146,7 +1149,10 @@ export interface operations {
     completeLocalTotp: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1212,7 +1218,10 @@ export interface operations {
     redeemLocalTotpRecoveryCode: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1278,7 +1287,10 @@ export interface operations {
     rotateLocalTotpRecoveryCodes: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1352,7 +1364,10 @@ export interface operations {
     startPortalPasskeySignIn: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1390,7 +1405,10 @@ export interface operations {
     completePortalPasskeySignIn: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1438,7 +1456,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "X-XSRF-TOKEN": string;
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path?: never;
             cookie?: never;
@@ -1518,7 +1537,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "X-XSRF-TOKEN": string;
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path?: never;
             cookie?: never;
@@ -1596,7 +1616,10 @@ export interface operations {
     signOut: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1688,7 +1711,10 @@ export interface operations {
     startLocalTotpEnrollment: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1776,7 +1802,10 @@ export interface operations {
     cancelLocalTotpEnrollment: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1829,7 +1858,10 @@ export interface operations {
     confirmLocalTotpEnrollment: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -1980,7 +2012,10 @@ export interface operations {
     enrollAccountPasskey: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2049,7 +2084,10 @@ export interface operations {
     startAccountPasskeyEnrollment: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2122,7 +2160,10 @@ export interface operations {
     startAccountPasskeyVerification: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2188,7 +2229,10 @@ export interface operations {
     verifyAccountPasskey: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2256,7 +2300,10 @@ export interface operations {
     removeAccountPasskey: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path: {
                 key: number;
             };
@@ -2325,7 +2372,9 @@ export interface operations {
     updateAccountProfile: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
                 /** @description Set by the Portal to the displayed account ID. Never selects or authorizes the write target. */
                 "X-Expected-Account"?: string;
             };
@@ -2429,7 +2478,10 @@ export interface operations {
     updateAccountPreferences: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2480,7 +2532,10 @@ export interface operations {
     changeAccountPassword: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2595,7 +2650,10 @@ export interface operations {
     revokeAccountSession: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2727,7 +2785,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
-                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path?: never;
             cookie?: never;
@@ -2785,7 +2843,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
-                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path: {
                 role: number;
@@ -2920,7 +2978,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
-                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path: {
                 user: components["parameters"]["PortalRoleAssignmentUser"];
@@ -2988,7 +3046,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
-                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path: {
                 user: components["parameters"]["PortalRoleAssignmentUser"];
@@ -3306,7 +3364,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "X-XSRF-TOKEN": string;
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path?: never;
             cookie?: never;
@@ -3379,7 +3438,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                "X-XSRF-TOKEN": string;
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
             };
             path?: never;
             cookie?: never;
@@ -3516,7 +3576,10 @@ export interface operations {
     issueMemberInvitation: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path: {
                 user: number;
             };
@@ -3613,7 +3676,10 @@ export interface operations {
     acceptMemberInvitation: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3754,7 +3820,10 @@ export interface operations {
     updatePortalUserStatus: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
             path: {
                 user: number;
             };

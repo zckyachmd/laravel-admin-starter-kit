@@ -30,7 +30,7 @@ test('uses the typed PUT and decoded CSRF token once on success', async () => {
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
   expect(put).toHaveBeenCalledExactlyOnceWith('/api/v1/account/password', {
     body,
-    headers: { 'X-XSRF-TOKEN': 'token+value=' },
+    params: { header: { 'X-XSRF-TOKEN': 'token+value=' } },
   });
 });
 

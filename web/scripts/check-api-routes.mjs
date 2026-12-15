@@ -10,16 +10,29 @@ import ts from 'typescript';
 const methods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
 const generated = new URL('../src/lib/api/generated/v1.d.ts', import.meta.url);
 const source = ts.createSourceFile('v1.d.ts', readFileSync(generated, 'utf8'), ts.ScriptTarget.Latest, false);
-const paths = source.statements.find((node) => ts.isInterfaceDeclaration(node) && node.name.text === 'paths');
-if (!paths) throw new Error('Generated OpenAPI paths interface was not found. Run npm run api:generate.');
+const findInterface = (name) => source.statements.find((node) => ts.isInterfaceDeclaration(node) && node.name.text === name);
+const paths = findInterface('paths');
+const operations = findInterface('operations');
+if (!paths || !operations) throw new Error('Generated OpenAPI interfaces were not found. Run npm run api:generate.');
 
+const property = (type, name) => type && ts.isTypeLiteralNode(type)
+  ? type.members.find((member) => member.name?.text === name)
+  : undefined;
 const contract = new Set();
+const requiredXsrf = new Set();
 for (const path of paths.members) {
   if (!path.name || !ts.isStringLiteral(path.name) || !path.type || !ts.isTypeLiteralNode(path.type)) continue;
   for (const operation of path.type.members) {
     if (!operation.name || !ts.isIdentifier(operation.name) || !operation.type
       || operation.type.kind === ts.SyntaxKind.NeverKeyword || !methods.has(operation.name.text)) continue;
-    contract.add(`${operation.name.text.toUpperCase()} ${path.name.text}`);
+    const entry = `${operation.name.text.toUpperCase()} ${path.name.text}`;
+    contract.add(entry);
+    const index = ts.isIndexedAccessTypeNode(operation.type) ? operation.type.indexType : undefined;
+    const operationName = index && ts.isLiteralTypeNode(index) && ts.isStringLiteral(index.literal) ? index.literal.text : undefined;
+    const type = operations.members.find((member) => member.name?.text === operationName)?.type;
+    const header = property(property(type, 'parameters')?.type, 'header');
+    const token = property(header?.type, 'X-XSRF-TOKEN');
+    if (header && !header.questionToken && token && !token.questionToken) requiredXsrf.add(entry);
   }
 }
 
@@ -72,21 +85,27 @@ function difference(left, right) {
 }
 
 function inventory(env, cwd) {
-  const entries = JSON.parse(execFileSync('php', ['artisan', 'route:list', '--path=api/v1', '--json'], {
+  const entries = JSON.parse(execFileSync('php', ['artisan', 'route:list', '--path=api/v1', '--json', '-v'], {
     cwd, env, encoding: 'utf8',
   }));
   const routes = new Set();
-  for (const { method, uri } of entries) {
+  let strictCount = 0;
+  for (const { method, uri, middleware } of entries) {
     if (!uri.startsWith('api/v1/')) continue;
     const verbs = method.split('|');
     for (const verb of verbs) {
       if (verb === 'HEAD' && verbs.includes('GET')) continue;
       const entry = `${verb} /${uri}`;
       if (routes.has(entry)) throw new Error(`Duplicate mounted operation: ${entry}`);
+      const strict = middleware.some((name) => name === 'App\\Http\\Middleware\\RequireXsrfToken');
+      if (strict) {
+        if (!requiredXsrf.has(entry)) throw new Error(`Required X-XSRF-TOKEN is not declared in OpenAPI: ${entry}`);
+        strictCount += 1;
+      }
       routes.add(entry);
     }
   }
-  return routes;
+  return { routes, strictCount };
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'starter-contract-'));
@@ -117,13 +136,13 @@ try {
   if (['.env', '.env.testing'].some((name) => existsSync(join(cwd, name)))) {
     throw new Error('Run route inventory from a disposable checkout without API environment files.');
   }
-  const check = (name, expected, actual) => {
+  const check = (name, expected, { routes: actual, strictCount }) => {
     const missing = difference(expected, actual);
     const extra = difference(actual, expected);
     if (missing.length || extra.length) {
       throw new Error(`${name}: expected but not mounted: ${missing.join(', ') || 'none'}; mounted but not expected: ${extra.join(', ') || 'none'}`);
     }
-    console.log(`${name}: ${actual.size} Laravel operations match OpenAPI`);
+    console.log(`${name}: ${actual.size} Laravel operations match OpenAPI; ${strictCount} strict CSRF declarations checked`);
   };
 
   const staleOptIns = difference(configuredOnly, contract);

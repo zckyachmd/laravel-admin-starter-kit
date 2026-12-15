@@ -42,7 +42,7 @@ test.each([204, 401, 403, 404, 409, 422, 429, 503])('sends one revoke POST for H
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
   expect(post).toHaveBeenCalledExactlyOnceWith('/api/v1/account/sessions/revoke', {
     body,
-    headers: { 'X-XSRF-TOKEN': 'example+value' },
+    params: { header: { 'X-XSRF-TOKEN': 'example+value' } },
   });
 });
 

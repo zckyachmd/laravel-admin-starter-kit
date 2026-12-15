@@ -82,9 +82,8 @@ test.each([true, false])('submits is_disabled=%s once with the browser CSRF head
 
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
   expect(patch).toHaveBeenCalledExactlyOnceWith('/api/v1/users/{user}/status', {
-    params: { path: { user: member.id } },
+    params: { path: { user: member.id }, header: { 'X-XSRF-TOKEN': 'example+token' } },
     body: { is_disabled: isDisabled },
-    headers: { 'X-XSRF-TOKEN': 'example+token' },
   });
 });
 

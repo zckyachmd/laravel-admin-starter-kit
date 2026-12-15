@@ -17,7 +17,7 @@ export async function revokeAccountSession(body: RevokeSession) {
   try {
     const { response } = await api.POST('/api/v1/account/sessions/revoke', {
       body,
-      headers: await csrfHeaders(),
+      params: { header: await csrfHeaders() },
     });
     if (response.status !== 204) throw new ApiHttpError(response.status);
   } catch (error) {

@@ -18,7 +18,7 @@ export async function changePassword(body: PasswordChange) {
   try {
     const { response } = await api.PUT('/api/v1/account/password', {
       body,
-      headers: await csrfHeaders(),
+      params: { header: await csrfHeaders() },
     });
     if (response.status !== 204) throw new ApiHttpError(response.status);
   } catch (error) {

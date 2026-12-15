@@ -40,7 +40,7 @@ export async function readSession(signal?: AbortSignal): Promise<Identity | null
 export async function signIn(body: Credentials) {
   const { data, response } = await api.POST('/api/v1/auth/login', {
     body,
-    headers: await csrfHeaders(),
+    params: { header: await csrfHeaders() },
   });
   if (response.status !== 200 && response.status !== 409) {
     throw new ApiHttpError(response.status);
@@ -53,7 +53,7 @@ export async function signIn(body: Credentials) {
 export async function completeAuthenticator(code: string) {
   const { response } = await api.POST('/api/v1/auth/two-factor-challenge', {
     body: { code },
-    headers: await csrfHeaders(),
+    params: { header: await csrfHeaders() },
   });
   if (response.status !== 204) throw new ApiHttpError(response.status);
   return readSession();
@@ -61,7 +61,7 @@ export async function completeAuthenticator(code: string) {
 
 export async function redeemRecoveryCode(recoveryCode: string) {
   const { response } = await api.POST('/api/v1/auth/two-factor-recovery', {
-    body: { recovery_code: recoveryCode }, headers: await csrfHeaders(),
+    body: { recovery_code: recoveryCode }, params: { header: await csrfHeaders() },
   });
   if (response.status !== 204) throw new ApiHttpError(response.status);
   return readSession();
@@ -75,7 +75,7 @@ export async function signOut() {
     if (error instanceof ApiHttpError && error.status === 401) return;
     throw error;
   }
-  const { response } = await api.POST('/api/v1/auth/logout', { headers });
+  const { response } = await api.POST('/api/v1/auth/logout', { params: { header: headers } });
   if (response.status !== 204 && response.status !== 401) {
     throw new ApiHttpError(response.status);
   }

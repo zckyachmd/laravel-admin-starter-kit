@@ -24,8 +24,7 @@ test('sends only the name and decoded CSRF token, then returns the saved identit
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
   expect(patch).toHaveBeenCalledExactlyOnceWith('/api/v1/account/profile', {
     body: { name: 'Requested Name' },
-    params: { header: { 'X-Expected-Account': '7' } },
-    headers: { 'X-XSRF-TOKEN': 'token+value=' },
+    params: { header: { 'X-Expected-Account': '7', 'X-XSRF-TOKEN': 'token+value=' } },
   });
 });
 

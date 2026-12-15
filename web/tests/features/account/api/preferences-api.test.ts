@@ -34,7 +34,7 @@ test('writes both preferences with CSRF and uses the returned values', async () 
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({ response: new Response(), data: { data: stored } });
   await expect(savePreferences(preferences, signal)).resolves.toEqual(stored);
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf', { signal });
-  expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, { signal, headers: { 'X-XSRF-TOKEN': 'synthetic+token' }, body: preferences });
+  expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, { signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token' } }, body: preferences });
 });
 
 test.each([401, 403, 422, 500])('surfaces HTTP %i without replaying the write', async (status) => {

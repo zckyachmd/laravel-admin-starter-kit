@@ -6,8 +6,7 @@ export async function updateProfile(name: string, expectedAccount: number) {
   try {
     const { response, data } = await api.PATCH('/api/v1/account/profile', {
       body: { name },
-      params: { header: { 'X-Expected-Account': String(expectedAccount) } },
-      headers: await csrfHeaders(),
+      params: { header: { ...await csrfHeaders(), 'X-Expected-Account': String(expectedAccount) } },
     });
     if (response.status === 200) {
       if (!data) throw new InvalidApiResponse();

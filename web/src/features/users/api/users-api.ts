@@ -50,9 +50,8 @@ export async function listStatusHistory(userId: number, page: number, signal: Ab
 export async function updateUserStatus(id: number, isDisabled: boolean) {
   try {
     const { response, data } = await api.PATCH('/api/v1/users/{user}/status', {
-      params: { path: { user: id } },
+      params: { path: { user: id }, header: await csrfHeaders() },
       body: { is_disabled: isDisabled },
-      headers: await csrfHeaders(),
     });
     if (response.status !== 200) throw new ApiHttpError(response.status);
     if (!data) throw new InvalidApiResponse();

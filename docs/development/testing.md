@@ -11,7 +11,9 @@
   run `npm --prefix web run api:routes`. This first verifies the generated types
   against OpenAPI, then compares the HTTP method and path of every mounted v1
   route with the types. It checks the default profile and a separate synthetic
-  HTTPS profile with opt-ins configured. Nothing is served, and no email or
+  HTTPS profile with opt-ins configured. It also checks that routes guarded by
+  the explicit XSRF middleware declare a required header in OpenAPI. Nothing
+  is served, and no email or
   database operation is performed by the inventory.
 - If adding an optional v1 operation, update `configuredOnly` in
   `web/scripts/check-api-routes.mjs`. Keep a default-on operation out of that

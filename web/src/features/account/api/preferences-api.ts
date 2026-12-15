@@ -20,7 +20,7 @@ export async function savePreferences(preferences: Preferences, signal: AbortSig
   try {
     const headers = await csrfHeaders(signal);
     signal.throwIfAborted();
-    const { response, data } = await api.PUT(endpoint, { signal, headers, body: preferences });
+    const { response, data } = await api.PUT(endpoint, { signal, params: { header: headers }, body: preferences });
     if (response.status === 200) {
       if (!data) throw new InvalidApiResponse();
       return data.data;

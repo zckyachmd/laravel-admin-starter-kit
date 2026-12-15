@@ -39,7 +39,7 @@ test.each([200, 409])('login status %i resolves through the authoritative sessio
   await expect(signIn(credentials)).resolves.toEqual(identity);
   expect(get).toHaveBeenNthCalledWith(1, '/api/v1/auth/csrf');
   expect(post).toHaveBeenCalledWith('/api/v1/auth/login', {
-    body: credentials, headers: { 'X-XSRF-TOKEN': 'token+value=' },
+    body: credentials, params: { header: { 'X-XSRF-TOKEN': 'token+value=' } },
   });
   expect(get).toHaveBeenNthCalledWith(2, '/api/v1/auth/session', { signal: undefined });
 });
@@ -71,7 +71,7 @@ test.each([204, 401])('logout status %i leaves the user signed out', async (stat
   const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status }) });
   await expect(signOut()).resolves.toBeUndefined();
   expect(post).toHaveBeenCalledWith('/api/v1/auth/logout', {
-    headers: { 'X-XSRF-TOKEN': 'rotated=' },
+    params: { header: { 'X-XSRF-TOKEN': 'rotated=' } },
   });
 });
 
@@ -85,7 +85,7 @@ test('logout only retries 419 after another explicit attempt, with fresh CSRF', 
   vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=fresh' });
   await expect(signOut()).resolves.toBeUndefined();
   expect(get).toHaveBeenCalledTimes(2);
-  expect(post).toHaveBeenLastCalledWith('/api/v1/auth/logout', { headers: { 'X-XSRF-TOKEN': 'fresh' } });
+  expect(post).toHaveBeenLastCalledWith('/api/v1/auth/logout', { params: { header: { 'X-XSRF-TOKEN': 'fresh' } } });
 });
 
 test('a native challenge response waits for the authenticator and does not read an authenticated session', async () => {
@@ -105,7 +105,7 @@ test('authenticator verification sends fresh CSRF and reads the authoritative ad
   const code = '012345'; // Mock form input, not an actual credential.
   await expect(completeAuthenticator(code)).resolves.toEqual(identity);
   expect(post).toHaveBeenCalledWith('/api/v1/auth/two-factor-challenge', {
-    body: { code }, headers: { 'X-XSRF-TOKEN': 'token+value=' },
+    body: { code }, params: { header: { 'X-XSRF-TOKEN': 'token+value=' } },
   });
   expect(get).toHaveBeenNthCalledWith(2, '/api/v1/auth/session', { signal: undefined });
 });
@@ -132,6 +132,6 @@ test('only an opted-in password challenge advertises recovery; redemption reads 
   const code = 'abcdefghij-klmnopqrst';
   await expect(redeemRecoveryCode(code)).resolves.toEqual(identity);
   expect(post).toHaveBeenLastCalledWith('/api/v1/auth/two-factor-recovery', {
-    body: { recovery_code: code }, headers: { 'X-XSRF-TOKEN': 'token+value=' },
+    body: { recovery_code: code }, params: { header: { 'X-XSRF-TOKEN': 'token+value=' } },
   });
 });
