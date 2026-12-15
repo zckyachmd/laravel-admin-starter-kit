@@ -1,17 +1,14 @@
 .portal-auth-language-menu { position: relative; }
 .portal-auth .portal-auth-language-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: .375rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
   min-height: 44px;
-  padding-inline: .625rem;
-  font-size: .8125rem;
-  font-weight: 650;
+  padding: 0;
 }
-.portal-auth-language-trigger .portal-auth-flag { width: 18px; height: auto; }
+.portal-auth-language-trigger .portal-auth-flag { width: 21px; height: auto; }
 .portal-auth-flag { flex: none; border-radius: 2px; outline: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
-.portal-auth-language-chevron { flex: none; color: var(--muted); transition: rotate .15s ease; }
-.portal-auth-language-trigger[aria-expanded="true"] .portal-auth-language-chevron { rotate: 180deg; }
+.portal-auth-language-trigger[aria-expanded="true"] { background: var(--canvas); border-color: var(--control); }
 .portal-auth-language-options {
   position: absolute;
   z-index: 2;
@@ -46,7 +43,6 @@
 .portal-auth-language-option:focus-visible { outline-offset: -2px; }
 @keyframes portal-auth-language-open { from { opacity: 0; translate: 0 -3px; } }
 @media (prefers-reduced-motion: reduce) {
-  .portal-auth-language-chevron { transition: none; }
   .portal-auth-language-options { animation: none; }
 }
 

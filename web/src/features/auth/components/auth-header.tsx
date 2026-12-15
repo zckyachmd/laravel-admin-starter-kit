@@ -89,10 +89,7 @@ export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
           <Button ref={trigger} variant="secondary" className="portal-auth-language-trigger" disabled={disabled}
             aria-label={copy.language + ': ' + localeNames[locale]} aria-expanded={open} aria-controls={id}
             onClick={() => setOpen(!open)}>
-            <Flag locale={locale} /><span aria-hidden="true">{locale.toUpperCase()}</span>
-            <svg aria-hidden="true" className="portal-auth-language-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
+            <Flag locale={locale} />
           </Button>
           <div id={id} hidden={!open} className="portal-auth-language-options" role="group" aria-label={copy.language}>
             {languages.map((language) => (
