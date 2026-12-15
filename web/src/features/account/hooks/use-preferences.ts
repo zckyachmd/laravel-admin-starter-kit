@@ -1,4 +1,5 @@
 import { ApiHttpError } from '@/lib/api/errors';
+import { revealTheme, type ThemeOrigin } from '@/lib/theme-transition';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { authError } from '../../auth';
 import { readPreferences, savePreferences, type Preferences } from '../api/preferences-api';
@@ -40,13 +41,18 @@ export function usePreferences(expireSession: () => void) {
     };
   }, [theme]);
 
-  async function save(value: Preferences) {
+  async function save(value: Preferences, origin?: ThemeOrigin) {
     const controller = new AbortController();
     write.current = controller;
     try {
       const saved = await savePreferences(value, controller.signal);
       if (controller.signal.aborted) return;
-      setPreferences(saved);
+      const system = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      const resolved = (theme: Preferences['theme'] | undefined) => theme === 'system' ? system : theme;
+      if (origin && resolved(preferences?.theme) !== resolved(saved.theme)) {
+        await revealTheme(() => { if (!controller.signal.aborted) setPreferences(saved); }, origin);
+        if (controller.signal.aborted) return;
+      } else setPreferences(saved);
       return saved;
     } catch (error) {
       if (controller.signal.aborted) return;
