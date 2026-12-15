@@ -166,6 +166,34 @@ final class PortalWebPushTest extends TestCase
         $this->assertSame([$start->timestamp, $start->timestamp + 20, $start->timestamp + 40], $delivered);
     }
 
+    public function test_worker_checks_the_current_account_opt_out_without_removing_the_subscription(): void
+    {
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $job = new SendPortalWebPush($admin->id, now()->timestamp);
+
+        $preferences = ['locale' => 'en', 'theme' => 'system'];
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false])
+            ->assertOk();
+        $transport = $this->mock(WebPushTransport::class);
+        $calls = 0;
+        $transport->shouldReceive('send')->andReturnUsing(function () use (&$calls): int {
+            $calls++;
+
+            return 201;
+        });
+        $job->handle($transport);
+        $this->assertSame(0, $calls);
+        $this->assertDatabaseCount('web_push_subscriptions', 1);
+        $this->getJson('/api/v1/notifications')->assertOk();
+
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true])
+            ->assertOk();
+        (new SendPortalWebPush($admin->id, now()->timestamp))->handle($transport);
+        $this->assertSame(1, $calls);
+    }
+
     public function test_worker_redacts_payload_and_removes_expired_provider_subscriptions(): void
     {
         $this->enablePush();

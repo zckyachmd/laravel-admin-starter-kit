@@ -37,6 +37,19 @@ test('writes both preferences with CSRF and uses the returned values', async () 
   expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, { signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token' } }, body: preferences });
 });
 
+test('an appearance change never overwrites the push preference from a stale tab', async () => {
+  const signal = new AbortController().signal;
+  mockCsrf();
+  const current = { ...preferences, web_push_enabled: false };
+  const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({ response: new Response(), data: { data: current } });
+
+  const stale = { ...preferences, web_push_enabled: true };
+  await expect(savePreferences(stale, signal)).resolves.toEqual(current);
+  expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, {
+    signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token' } }, body: preferences,
+  });
+});
+
 test.each([401, 403, 422, 500])('surfaces HTTP %i without replaying the write', async (status) => {
   const get = mockCsrf();
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({ error: undefined, response: new Response(null, { status }) });

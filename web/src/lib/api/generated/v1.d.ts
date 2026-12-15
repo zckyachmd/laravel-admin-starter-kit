@@ -1043,6 +1043,8 @@ export interface components {
             locale: "en" | "id";
             /** @enum {string} */
             theme: "system" | "light" | "dark";
+            /** @description Account-level preference for Web Push, returned with preferences. Defaults to true for an unset account. Omitting this field when updating preferences preserves the current value; device opt-in and deployment readiness are still required. Does not disable the in-app inbox. */
+            web_push_enabled?: boolean;
         };
     };
     responses: {

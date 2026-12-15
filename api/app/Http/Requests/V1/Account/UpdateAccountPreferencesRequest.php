@@ -14,9 +14,10 @@ class UpdateAccountPreferencesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'preferences' => ['array:locale,theme'],
+            'preferences' => ['array:locale,theme,web_push_enabled'],
             'preferences.locale' => ['required', 'string', 'in:en,id'],
             'preferences.theme' => ['required', 'string', 'in:system,light,dark'],
+            'preferences.web_push_enabled' => ['sometimes', 'boolean:strict'],
         ];
     }
 }

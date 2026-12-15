@@ -2433,6 +2433,9 @@ components:
         theme:
           type: string
           enum: [system, light, dark]
+        web_push_enabled:
+          type: boolean
+          description: Account-level preference for Web Push, returned with preferences. Defaults to true for an unset account. Omitting this field when updating preferences preserves the current value; device opt-in and deployment readiness are still required. Does not disable the in-app inbox.
   responses:
     PortalSettings:
       description: Saved controls and their deployment availability

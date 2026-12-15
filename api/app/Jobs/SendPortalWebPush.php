@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Actions\Account\GetAccountPreferences;
 use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Notifications\PortalAccessRequestSubmitted;
@@ -41,6 +42,10 @@ final class SendPortalWebPush implements ShouldQueue
 
         $recipient = User::query()->find($this->recipientId);
         if ($recipient === null || Gate::forUser($recipient)->denies($type->permission())) {
+            return;
+        }
+
+        if (! app(GetAccountPreferences::class)($recipient)['web_push_enabled']) {
             return;
         }
 

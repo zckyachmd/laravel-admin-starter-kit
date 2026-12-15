@@ -16,11 +16,11 @@ export async function readPreferences(signal: AbortSignal) {
   throw new ApiHttpError(response.status);
 }
 
-export async function savePreferences(preferences: Preferences, signal: AbortSignal) {
+export async function savePreferences({ locale, theme }: Pick<Preferences, 'locale' | 'theme'>, signal: AbortSignal) {
   try {
     const headers = await csrfHeaders(signal);
     signal.throwIfAborted();
-    const { response, data } = await api.PUT(endpoint, { signal, params: { header: headers }, body: preferences });
+    const { response, data } = await api.PUT(endpoint, { signal, params: { header: headers }, body: { locale, theme } });
     if (response.status === 200) {
       if (!data) throw new InvalidApiResponse();
       return data.data;

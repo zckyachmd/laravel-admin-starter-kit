@@ -14,7 +14,9 @@ class AccountPreferencesTest extends TestCase
 
     private const PATH = '/api/v1/account/preferences';
 
-    private const DEFAULTS = ['locale' => 'en', 'theme' => 'system'];
+    private const DEFAULTS = ['locale' => 'en', 'theme' => 'system', 'web_push_enabled' => true];
+
+    private const OPTED_OUT = ['locale' => 'id', 'theme' => 'dark', 'web_push_enabled' => false];
 
     private const PREFERENCES = ['locale' => 'id', 'theme' => 'dark'];
 
@@ -49,7 +51,7 @@ class AccountPreferencesTest extends TestCase
 
         $this->putJson(self::PATH, self::PREFERENCES)->assertOk();
         $this->getJson($session, $include)->assertOk()
-            ->assertJsonPath('meta.account_preferences', self::PREFERENCES);
+            ->assertJsonPath('meta.account_preferences', self::PREFERENCES + ['web_push_enabled' => true]);
 
         Gate::define(PermissionCatalog::MANAGE_OWN_ACCOUNT, fn (): bool => false);
         $this->getJson(self::PATH)->assertForbidden();
@@ -69,16 +71,34 @@ class AccountPreferencesTest extends TestCase
         $this->actingAs($owner, 'web')->putJson(self::PATH, self::DEFAULTS)->assertOk();
         $this->putJson(self::PATH.'?user_id='.$other->id, self::PREFERENCES)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
-            ->assertExactJson(['data' => self::PREFERENCES]);
+            ->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
 
-        $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES]);
+        $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
         $this->actingAs($other, 'web')->getJson(self::PATH)->assertOk()
-            ->assertExactJson(['data' => ['locale' => 'en', 'theme' => 'light']]);
+            ->assertExactJson(['data' => ['locale' => 'en', 'theme' => 'light', 'web_push_enabled' => true]]);
         $this->assertDatabaseCount('account_preferences', 2);
 
         $owner->delete();
         $this->assertDatabaseMissing('account_preferences', ['user_id' => $owner->id]);
         $this->assertDatabaseCount('account_preferences', 1);
+    }
+
+    public function test_web_push_opt_out_is_account_scoped_and_survives_legacy_preference_updates(): void
+    {
+        $owner = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
+        $this->actingAs($owner, 'web')->putJson(self::PATH, self::OPTED_OUT)
+            ->assertOk()->assertExactJson(['data' => self::OPTED_OUT]);
+        $this->putJson(self::PATH, self::PREFERENCES)->assertOk()
+            ->assertExactJson(['data' => self::OPTED_OUT]);
+        $this->getJson(self::PATH)->assertJsonPath('data.web_push_enabled', false);
+        $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
+            ->assertOk()->assertJsonPath('meta.account_preferences.web_push_enabled', false);
+
+        $this->actingAs($other, 'web')->getJson(self::PATH)
+            ->assertOk()->assertJsonPath('data.web_push_enabled', true);
+        $this->actingAs($owner, 'web')->putJson(self::PATH, self::DEFAULTS)
+            ->assertOk()->assertJsonPath('data.web_push_enabled', true);
     }
 
     public function test_both_routes_require_an_enabled_administrator(): void
@@ -95,7 +115,7 @@ class AccountPreferencesTest extends TestCase
         $this->assertDatabaseEmpty('account_preferences');
     }
 
-    public function test_only_the_two_json_fields_are_accepted(): void
+    public function test_only_supported_json_fields_are_accepted(): void
     {
         $this->actingAs($this->createPortalAdmin(), 'web');
 
@@ -113,6 +133,18 @@ class AccountPreferencesTest extends TestCase
         $this->assertDatabaseEmpty('account_preferences');
     }
 
+    public function test_web_push_preference_accepts_only_json_booleans(): void
+    {
+        $this->actingAs($this->createPortalAdmin(), 'web');
+
+        foreach ([0, '0', null] as $value) {
+            $this->putJson(self::PATH, self::PREFERENCES + ['web_push_enabled' => $value])
+                ->assertUnprocessable()->assertJsonValidationErrors('preferences.web_push_enabled');
+        }
+
+        $this->assertDatabaseEmpty('account_preferences');
+    }
+
     public function test_put_requires_a_valid_csrf_header_even_for_same_origin(): void
     {
         $this->actingAs($this->createPortalAdmin(), 'web');
@@ -125,7 +157,7 @@ class AccountPreferencesTest extends TestCase
         $this->assertDatabaseEmpty('account_preferences');
 
         $this->putJson(self::PATH, self::PREFERENCES, $headers + ['X-XSRF-TOKEN' => $xsrf])
-            ->assertOk()->assertExactJson(['data' => self::PREFERENCES]);
+            ->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
     }
 
     public function test_writes_are_throttled(): void
@@ -137,6 +169,6 @@ class AccountPreferencesTest extends TestCase
         }
 
         $this->putJson(self::PATH, self::DEFAULTS)->assertTooManyRequests();
-        $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES]);
+        $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
     }
 }
