@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+
+test('admin reviews settings, respects the deployment ceiling, and verifies saved state after reload', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Start with npm run test:e2e.');
+
+  await page.goto('/portal/login');
+  await page.getByLabel('Email address').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/portal\/dashboard$/);
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Portal settings' }).click();
+  await expect(page).toHaveURL(/\/portal\/settings$/);
+  await expect(page.getByRole('heading', { name: 'Portal settings', exact: true })).toBeVisible();
+
+  const invitations = page.getByRole('switch', { name: 'Member invitations', exact: true });
+  const roles = page.getByRole('switch', { name: 'Custom role definitions', exact: true });
+  const assignments = page.getByRole('switch', { name: 'Custom role assignments', exact: true });
+  await expect(invitations).toBeDisabled();
+  await expect(roles).toBeChecked();
+  await expect(assignments).toBeChecked();
+
+  async function save() {
+    await page.getByRole('button', { name: 'Review changes' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Confirm settings changes' });
+    await expect(dialog.getByLabel('Confirm your current password')).toBeEmpty();
+    await dialog.getByLabel('Confirm your current password').fill(password!);
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('Portal settings saved.')).toBeVisible();
+  }
+
+  await assignments.uncheck();
+  await save();
+  await page.reload();
+  await expect(assignments).not.toBeChecked();
+  await expect(roles).toBeChecked();
+  await assignments.check();
+  await save();
+  await page.reload();
+  await expect(assignments).toBeChecked();
+});

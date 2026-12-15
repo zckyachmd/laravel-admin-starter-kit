@@ -4,6 +4,7 @@ import { usePreferences } from '../features/account';
 import type { Identity } from '../features/auth';
 import { DashboardPage, type DashboardAction } from '../features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '../features/diagnostics';
+import { PortalSettingsPage, settingsTitle } from '../features/settings';
 import { UsersDirectory, usersTitle } from '../features/users';
 import { PortalLayout } from '../layouts/PortalLayout';
 import { workspacePaths } from './portal-paths';
@@ -17,7 +18,7 @@ type Action = DashboardAction | 'logout';
 
 export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users' | 'diagnostics';
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings';
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -54,7 +55,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   }
 
   const languageQuery = override ? `?lang=${override}` : '';
-  const currentTitle = page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
+  const currentTitle = page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
 
   const sections = [
     { label: t.workspace, items: [{
@@ -70,6 +71,10 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       name: diagnosticsTitle[locale],
       path: workspacePaths.diagnostics,
       icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
+    }, {
+      name: settingsTitle[locale],
+      path: workspacePaths.settings,
+      icon: <><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="var(--panel)"/><circle cx="15" cy="17" r="2" fill="var(--panel)"/></>,
     }] },
   ];
 
@@ -78,7 +83,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       languageQuery={languageQuery} sectionTitle={page === 'dashboard' ? t.workspace : t.administration}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)}>
-      {page === 'diagnostics' ? (
+      {page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
         <>
           <Diagnostics locale={locale} expireSession={expireSession} />
           {notice && <p className="portal-error" role="alert">{notice}</p>}

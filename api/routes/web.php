@@ -36,6 +36,7 @@ Route::prefix($portalPrefix)->name('portal.')->group(function (): void {
     Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
         Route::get('/dashboard', ServeClientApp::class)->name('dashboard');
         Route::get('/diagnostics', ServeClientApp::class)->name('diagnostics');
+        Route::get('/settings', ServeClientApp::class)->name('settings');
         Route::get('/users', ServeClientApp::class)->name('users');
     });
 });

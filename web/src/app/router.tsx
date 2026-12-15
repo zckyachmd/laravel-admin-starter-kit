@@ -7,7 +7,8 @@ import { Workspace } from './portal-workspace';
 function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const isUsers = useMatch(workspacePaths.users);
   const isDiagnostics = useMatch(workspacePaths.diagnostics);
-  const page = isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
+  const isSettings = useMatch(workspacePaths.settings);
+  const page = isSettings ? 'settings' : isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
   const [search] = useSearchParams();
   const location = useLocation();
   const language = search.get('lang');
@@ -45,6 +46,7 @@ export const router = createBrowserRouter([
       { path: workspacePaths.dashboard, element: null },
       { path: workspacePaths.users, element: null },
       { path: workspacePaths.diagnostics, element: null },
+      { path: workspacePaths.settings, element: null },
     ],
   },
 ]);

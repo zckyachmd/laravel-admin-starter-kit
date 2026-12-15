@@ -9,5 +9,6 @@ export const workspacePaths = {
   invitation: `/${prefix}/accept-invitation`,
   dashboard: `/${prefix}/dashboard`,
   users: `/${prefix}/users`,
+  settings: `/${prefix}/settings`,
   diagnostics: `/${prefix}/diagnostics`,
 } as const;

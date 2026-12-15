@@ -1,0 +1,46 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { expect, test, vi } from 'vitest';
+import { Workspace } from '@/app/portal-workspace';
+import { changedSettings, SettingsProofDialog, SettingsSwitches } from './portal-settings';
+
+const settings = {
+  member_invitations: { enabled: false, available: true },
+  role_definitions: { enabled: true, available: true },
+  role_assignments: { enabled: false, available: false },
+};
+
+test('only sends changed settings permitted by the deployment', () => {
+  expect(changedSettings(settings, { role_definitions: true, member_invitations: true, role_assignments: true }))
+    .toEqual({ member_invitations: true });
+});
+
+test('renders all three localized switches and makes deployment restriction read only', () => {
+  const html = renderToStaticMarkup(<SettingsSwitches locale="id" settings={settings} draft={{ role_assignments: true }} change={vi.fn()} />);
+  expect(html.match(/role="switch"/g)).toHaveLength(3);
+  expect(html).toContain('Undangan anggota');
+  expect(html).toContain('undangan penyiapan akun baru');
+  expect(html).toContain('Definisi peran khusus');
+  expect(html).toContain('Tidak tersedia pada deployment ini.');
+  expect(html).toMatch(/<input id="[^"]*role_assignments"[^>]*disabled=""/);
+});
+
+test('proof dialog summarizes updates and asks for enrolled authenticator when required', () => {
+  const html = renderToStaticMarkup(<SettingsProofDialog locale="id" changes={{ member_invitations: true, role_definitions: false }}
+    requiresTotp close={vi.fn()} reload={vi.fn()} expireSession={vi.fn()} onSaved={vi.fn()} />);
+  expect(html).toContain('Undangan anggota:');
+  expect(html).toContain('Definisi peran khusus:');
+  expect(html).not.toContain('Penetapan peran khusus:');
+  expect(html).toContain('name="password"');
+  expect(html).toContain('name="totp_code"');
+});
+
+test('mounts settings on its authenticated workspace entry and preserves the locale', () => {
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/portal/settings?lang=id']}>
+    <Workspace identity={{ id: 1, name: 'Fixture', email: 'fixture@example.test' }} locale="id" page="settings" busy={false}
+      signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
+  </MemoryRouter>);
+  expect(html).toContain('>Pengaturan portal</h1>');
+  expect(html).toMatch(/<a aria-current="page"[^>]+href="\/portal\/settings\?lang=id"/);
+  expect(html).toContain('Memuat pengaturan portal');
+});
