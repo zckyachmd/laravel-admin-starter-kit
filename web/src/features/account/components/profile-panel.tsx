@@ -19,6 +19,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
   const usernameHelpId = useId();
   const [name, setName] = useState(identity.name);
   const [username, setUsername] = useState(identity.username ?? '');
+  const [usernameEdited, setUsernameEdited] = useState(false);
   const [feedback, setFeedback] = useState<'saved' | 'invalid' | 'csrf' | 'forbidden' | 'limited' | 'saveFailed'>();
   const error = feedback === 'invalid' || feedback === 'saveFailed' ? profile[feedback]
     : feedback && feedback !== 'saved' ? authCopy[locale][feedback] : undefined;
@@ -34,10 +35,11 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
     void runSave(async () => {
       setFeedback(undefined);
       try {
-        const saved = await updateProfile(name.trim(), identity.id, username.trim() || null);
+        const saved = await updateProfile(name.trim(), identity.id, usernameEdited ? username.trim() || null : undefined);
         updateIdentity({ ...saved, username: saved.username });
         setName(saved.name);
         setUsername(saved.username ?? '');
+        setUsernameEdited(false);
         setFeedback('saved');
       } catch (error) {
         if (error instanceof ApiHttpError && (error.status === 401 || error.status === 409)) expireSession();
@@ -70,6 +72,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
             spellCheck={false} maxLength={32} value={username} disabled={controlsDisabled}
             aria-describedby={usernameHelpId} onChange={(event) => {
               setUsername(event.target.value);
+              setUsernameEdited(true);
               setFeedback(undefined);
             }} />
           <small id={usernameHelpId}>{profile.usernameHint}</small>

@@ -26,6 +26,12 @@ test('a guest signs in through the React portal and signing out restores access 
   await expect(page).toHaveURL(/\/portal\/dashboard$/);
   await expect(username).toHaveValue('browser.admin');
 
+  const unchanged = page.waitForRequest((request) =>
+    request.method() === 'PATCH' && new URL(request.url()).pathname === '/api/v1/account/profile');
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  expect((await unchanged).postDataJSON()).not.toHaveProperty('username');
+  await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
+
   await username.clear();
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
   await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
