@@ -1,6 +1,5 @@
 import type { Locale } from '@/locales';
 import { startupCopy } from '@/locales/startup';
-import './portal-loading-screen.css';
 
 export function PortalLoadingScreen({ locale }: { locale: Locale }) {
   const copy = startupCopy[locale];

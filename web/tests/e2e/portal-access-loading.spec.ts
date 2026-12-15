@@ -190,3 +190,32 @@ test('cold authenticated boot overlaps router download and saves a preferences r
   expect(fallbackMs - bundledMs).toBeGreaterThanOrEqual(150);
   console.log(`Portal boot, simulated 250ms API RTT: bundled ${bundledMs}ms, sequential fallback ${fallbackMs}ms.`);
 });
+
+test('dark mobile boot paints a single safe surface before the app bundle arrives', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/assets/index-*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await page.goto('/dashboard?lang=id', { waitUntil: 'commit' });
+    const initial = page.getByRole('main', { name: 'Portal', exact: true });
+    await expect(initial).toBeVisible();
+    await expect(initial).toHaveCSS('background-color', 'rgb(20, 21, 24)');
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByName('first-paint').length)).toBe(1);
+    await expect.poll(() => loadingBar(page)).toEqual({
+      opacity: '1', height: '2px', animation: 'portal-boot-indicator-static',
+    });
+    await expect(page.locator('#portal-typeface')).toHaveAttribute('media', 'print');
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    release();
+    await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
+    await expect(initial).toHaveCount(0);
+    await expect.poll(async () => (await loadingBar(page)).animation).toBe('none');
+  } finally {
+    release();
+  }
+});

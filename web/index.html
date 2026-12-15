@@ -6,11 +6,48 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex,nofollow" />
     <link rel="apple-touch-icon" href="%BASE_URL%pwa/portal-icon-192.png" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap" />
+    <link rel="stylesheet" media="print" id="portal-typeface" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap" />
+    <style>
+      /* The same public boot surface stays in place when React takes over. */
+      html { color-scheme: light dark; background: light-dark(#f6f7f9, #141518); }
+      .portal-access-loading {
+        min-block-size: var(--portal-safe-height, 100svh);
+        background: var(--canvas, light-dark(#f6f7f9, #141518));
+      }
+
+      /* Keep the bar on the stable root so boot-stage handoffs do not restart its delay. */
+      #root:has(.portal-access-loading)::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 101;
+        block-size: 2px;
+        pointer-events: none;
+        opacity: 0;
+        background: light-dark(#174fc7, #8aafff);
+        transform-origin: left;
+        animation: portal-boot-indicator 1.4s ease-out 200ms infinite;
+      }
+
+      @keyframes portal-boot-indicator {
+        from { opacity: 1; transform: scaleX(.14); }
+        to { opacity: 1; transform: scaleX(1); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #root:has(.portal-access-loading)::before {
+          transform: scaleX(.35);
+          animation: portal-boot-indicator-static 1ms step-end 200ms forwards;
+        }
+
+        @keyframes portal-boot-indicator-static { to { opacity: 1; } }
+      }
+    </style>
+    <noscript><style>.portal-access-loading { display: none; }</style></noscript>
     <title>Laravel Portal Starter Kit</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><main class="portal-access-loading" aria-label="Portal"></main></div>
     <noscript>This internal baseline uses JavaScript to display API status.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -16,6 +16,11 @@ Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the fron
 | `contracts/openapi`, `web/src/lib/api` | OpenAPI is the contract source. The common API client consumes TypeScript generated into `web/src/lib/api/generated`; no PHP imports or business behavior. |
 | docs | Developer/operator guides, ADRs, release evidence and feature scope. |
 
+The document renders a public, system-themed startup surface before the app
+bundle executes. React keeps the same progress indicator through route/session
+checks, with no cached account information. The optional external typeface
+does not block the first paint.
+
 Organize Actions by responsibility, not by the entry point. `Actions/Users`
 owns managed account changes for both HTTP and Artisan; `Actions/Access`
 owns role mutations and `Actions/Settings` owns settings changes.
