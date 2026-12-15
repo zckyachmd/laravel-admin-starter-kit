@@ -45,6 +45,12 @@ Run migrations before traffic. Monitor backlog and oldest pending job age
 separately from external push latency. Drain and restart workers when changing
 job payload classes.
 
+In the disposable SQLite fixture with delivery events faked, fan-out for 1,
+10, and 50 recipients each used two SQL statements in the request (checkpoint
+and queue insert) and 15 in the worker including dequeue. Before the change,
+the 50-recipient write path used 303 SQL statements in the request. These
+counts exclude provider work and are not production latency measurements.
+
 Run `php artisan test --filter 'PortalNotificationDeliveryTest|PortalAccessRequestsTest|PortalWebPushTest|PortalRealtimeInboxTest|AccountPreferencesTest'`
 from `api/`. The tests use fixtures and do not send Web Push or Reverb traffic
 to a live service.
