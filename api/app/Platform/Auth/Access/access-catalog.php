@@ -1,22 +1,18 @@
 <?php
 
-// Add new portal permission names here. Admin gets the whole list.
-$permissions = [
-    'portal.access',
-    'account.manage-own',
-    'users.read',
-    'users.export',
-    'users.import',
-    'users.change-member-status',
-    'users.invite-member',
-    'access.read',
-    'activity.read',
-    'diagnostics.read',
-];
-
+// Permission keys are <resource>.<capability>. These keys persist in Spatie.
 return [
-    'permissions' => $permissions,
+    'permissions' => [
+        'portal' => ['access'],
+        'account' => ['manage-own'],
+        'users' => ['read', 'export', 'import', 'change-member-status', 'invite-member'],
+        'access' => ['read'],
+        'activity' => ['read'],
+        'diagnostics' => ['read'],
+    ],
+
+    // Only the reserved Admin may use "complete". It resolves to concrete grants.
     'roles' => [
-        'admin' => $permissions,
+        'admin' => 'complete',
     ],
 ];

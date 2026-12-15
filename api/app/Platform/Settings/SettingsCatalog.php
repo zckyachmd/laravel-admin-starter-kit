@@ -2,7 +2,6 @@
 
 namespace App\Platform\Settings;
 
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use UnexpectedValueException;
@@ -10,11 +9,20 @@ use UnexpectedValueException;
 final class SettingsCatalog
 {
     /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */
-    private static function defaults(): array
+    public static function defaults(): array
     {
-        /** @var array{member_invitations: bool, role_definitions: bool, role_assignments: bool} $defaults */
-        $defaults = require __DIR__.'/settings-catalog.php';
+        $groups = require __DIR__.'/settings-catalog.php';
+        $defaults = [];
+        foreach ($groups as $group) {
+            foreach ($group as $key => $value) {
+                if (array_key_exists($key, $defaults) || ! is_bool($value)) {
+                    throw new UnexpectedValueException('Each catalog setting must have one boolean default.');
+                }
+                $defaults[$key] = $value;
+            }
+        }
 
+        /** @var array{member_invitations: bool, role_definitions: bool, role_assignments: bool} $defaults */
         return $defaults;
     }
 
@@ -33,30 +41,6 @@ final class SettingsCatalog
         }
 
         return $settings;
-    }
-
-    public static function sync(): int
-    {
-        return DB::transaction(function (): int {
-            $defaults = self::defaults();
-            $added = 0;
-            $stored = DB::table('portal_settings')->whereIn('key', array_keys($defaults))->pluck('key');
-
-            foreach ($defaults as $key => $enabled) {
-                if ($stored->containsStrict($key)) {
-                    continue;
-                }
-
-                try {
-                    DB::table('portal_settings')->insert(['key' => $key, 'value' => $enabled]);
-                    $added++;
-                } catch (UniqueConstraintViolationException) {
-                    // A concurrent sync or writer added this key. Keep its value.
-                }
-            }
-
-            return $added;
-        }, attempts: 3);
     }
 
     public static function set(string $key, bool $enabled): void

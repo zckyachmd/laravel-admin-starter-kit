@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Platform\Auth\Access\PermissionCatalog;
+use App\Actions\Access\SyncAccessCatalog;
 use DomainException;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
@@ -18,7 +18,7 @@ final class SyncAccess extends Command implements Isolatable
 
     protected $isolatedExitCode = self::FAILURE;
 
-    public function handle(PermissionCatalog $catalog): int
+    public function handle(SyncAccessCatalog $sync): int
     {
         if (app()->isProduction() && ! $this->option('force')) {
             $this->error('Production catalog sync requires --force.');
@@ -27,7 +27,7 @@ final class SyncAccess extends Command implements Isolatable
         }
 
         try {
-            $changes = $catalog->sync();
+            $changes = $sync();
         } catch (DomainException $exception) {
             $this->error($exception->getMessage());
 

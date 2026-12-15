@@ -1,8 +1,12 @@
 <?php
 
-// Defaults for missing keys only. They never override deployment restrictions or saved values.
+// Groups organize definitions only. Existing database keys remain unprefixed.
 return [
-    'member_invitations' => true,
-    'role_definitions' => true,
-    'role_assignments' => true,
+    'onboarding' => [
+        'member_invitations' => true,
+    ],
+    'access' => [
+        'role_definitions' => true,
+        'role_assignments' => true,
+    ],
 ];

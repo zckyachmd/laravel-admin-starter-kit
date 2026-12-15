@@ -3,11 +3,6 @@
 namespace App\Platform\Auth\Access;
 
 use DomainException;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\PermissionRegistrar;
 
 class PermissionCatalog
 {
@@ -47,125 +42,34 @@ class PermissionCatalog
     /** @return array{permissions: list<string>, roles: array<string, list<string>>} */
     protected function definitions(): array
     {
-        /** @var array{permissions: list<string>, roles: array<string, list<string>>} $catalog */
         $catalog = require __DIR__.'/access-catalog.php';
+        $permissions = [];
+        foreach ($catalog['permissions'] as $resource => $capabilities) {
+            if (! self::isName($resource) || str_contains($resource, '.') || ! self::isNameList($capabilities)
+                || $capabilities === []) {
+                throw new DomainException('Each catalog resource must declare a non-empty list of distinct capabilities.');
+            }
 
-        return $catalog;
-    }
-
-    /** @return array{permissions_added: int, admin_grants_added: int, templates_added: int} */
-    public function sync(): array
-    {
-        $catalog = self::validate($this->definitions());
-        $teams = config('permission.teams');
-        $teamKey = config('permission.column_names.team_foreign_key');
-        $roleTable = config('permission.table_names.roles');
-        $rolePivot = config('permission.table_names.model_has_roles');
-
-        if (! is_bool($teams) || ! is_string($teamKey) || ! is_string($roleTable) || ! is_string($rolePivot)
-            || ! Schema::hasTable('first_admin_claims') || ! Schema::hasColumn('first_admin_claims', 'permission_catalog_ready_at')
-            || ! Schema::hasTable($roleTable) || ! Schema::hasTable($rolePivot)
-            || Schema::hasColumn($rolePivot, $teamKey) !== $teams
-            || Schema::hasColumn($roleTable, $teamKey) !== ($teams || config('permission.testing') === true)) {
-            throw new DomainException('Restore the original installed teams configuration and migrate before syncing definitions.');
+            foreach ($capabilities as $capability) {
+                if (str_contains($capability, '.')) {
+                    throw new DomainException('Declare unqualified capabilities inside their catalog resource.');
+                }
+                $permissions[] = $resource.'.'.$capability;
+            }
         }
 
-        $result = DB::transaction(function () use ($catalog, $teams, $teamKey): array {
-            $claim = DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()
-                ->first(['permission_teams', 'permission_catalog_ready_at']);
-
-            if ($claim?->permission_catalog_ready_at === null
-                || ! in_array($claim->permission_teams, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {
-                throw new DomainException('Reconcile the installed permission catalog and keep its original teams mode before syncing.');
+        $roles = [];
+        foreach ($catalog['roles'] as $name => $grants) {
+            if ($name === 'admin' && $grants === 'complete') {
+                $grants = $permissions;
             }
-
-            $scope = [];
-            if ($teams) {
-                $teamId = DB::table('portal_teams')->where('slug', 'default')->value('id');
-                if (! is_numeric($teamId)) {
-                    throw new DomainException('The installed default portal team is unavailable; no team was created.');
-                }
-                $scope[$teamKey] = (int) $teamId;
+            if (! self::isNameList($grants)) {
+                throw new DomainException('Declare explicit permission keys for every non-Admin template.');
             }
-
-            $roles = Role::query()->where($scope)->where('guard_name', 'web')
-                ->whereIn('name', array_keys($catalog['roles']))->lockForUpdate()->with('permissions')->get()->keyBy('name');
-            $admin = $roles->get('admin');
-
-            if ($admin === null) {
-                throw new DomainException('Reserved roles do not match the installed policy; no permissions were changed.');
-            }
-
-            $adminGrants = $this->grants($admin);
-            $storedPermissions = Permission::query()->where('guard_name', 'web')->whereIn('name', $catalog['permissions'])
-                ->get()->toBase()->keyBy('name');
-            $newPermissions = array_diff($catalog['permissions'], $storedPermissions->keys()->all());
-            $adminAdditions = array_diff($catalog['roles']['admin'], $adminGrants);
-
-            if (! in_array('portal.access', $adminGrants, true) || array_diff($adminGrants, $catalog['roles']['admin']) !== []
-                || array_diff($adminAdditions, $newPermissions) !== []) {
-                throw new DomainException('Reserved Admin grants differ from the catalog beyond additive new permissions; no grants were changed.');
-            }
-
-            // Existing named templates could already be assigned or pre-date their catalog declaration.
-            // A name match alone is therefore never ownership or permission to overwrite.
-            foreach ($roles as $name => $role) {
-                if ($name === 'admin') {
-                    continue;
-                }
-                $roleKey = config('permission.column_names.role_pivot_key') ?? 'role_id';
-                if (DB::table(config('permission.table_names.model_has_roles'))->where($roleKey, $role->getKey())->exists()) {
-                    throw new DomainException('An assigned role cannot be adopted as a catalog template.');
-                }
-
-                $expected = $catalog['roles'][$name];
-                sort($expected);
-                if ($this->grants($role) !== $expected) {
-                    throw new DomainException('An existing role does not match its named template; no existing role was overwritten.');
-                }
-            }
-
-            foreach ($newPermissions as $name) {
-                $storedPermissions->put($name, Permission::query()->create(['name' => $name, 'guard_name' => 'web']));
-            }
-            if ($adminAdditions !== []) {
-                $admin->permissions()->syncWithoutDetaching($storedPermissions->only($adminAdditions)->pluck('id')->all());
-            }
-
-            $templatesAdded = 0;
-            foreach ($catalog['roles'] as $name => $grants) {
-                if ($roles->has($name)) {
-                    continue;
-                }
-
-                $role = new Role($scope + ['name' => $name, 'guard_name' => 'web']);
-                if (! $role->save()) {
-                    throw new DomainException('A catalog role template could not be added.');
-                }
-                $role->permissions()->syncWithoutDetaching($storedPermissions->only($grants)->pluck('id')->all());
-                $templatesAdded++;
-            }
-
-            return ['permissions_added' => count($newPermissions), 'admin_grants_added' => count($adminAdditions),
-                'templates_added' => $templatesAdded];
-        });
-
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-        return $result;
-    }
-
-    /** @return list<string> */
-    private function grants(Role $role): array
-    {
-        if ($role->permissions->contains(fn (Permission $permission): bool => $permission->guard_name !== 'web')) {
-            throw new DomainException('An existing portal role has permissions from another guard; no grants were changed.');
+            $roles[$name] = $grants;
         }
 
-        $names = $role->permissions->pluck('name')->all();
-        sort($names);
-
-        return $names;
+        return ['permissions' => $permissions, 'roles' => $roles];
     }
 
     /** @phpstan-assert-if-true list<string> $values */

@@ -59,14 +59,20 @@ under `data`, and the session identifies the account.
 
 ## Catalog conventions
 
-Keep each catalog next to its owning feature. Use a kebab-case `<name>-catalog.php` file that returns only data: no environment flags, database calls, or side effects. Its neighboring class owns validation, storage, and synchronization. Use the catalog's Artisan command after adding entries; neither command removes existing data.
+Keep each catalog next to its owning feature. Use a kebab-case `<name>-catalog.php` file that returns only data: no environment flags, database calls, or side effects. Its neighboring reader validates or resolves definitions; a separate application Action owns synchronization. Use the catalog's Artisan command after adding entries; neither command removes existing data.
 
 | Catalog | Definition file | Code that owns synchronization | Command from `api/` |
 | --- | --- | --- | --- |
-| Roles and permissions | [`access-catalog.php`](app/Platform/Auth/Access/access-catalog.php) | `PermissionCatalog.php` | `php artisan sync:access` |
-| Portal setting defaults | [`settings-catalog.php`](app/Platform/Settings/settings-catalog.php) | `SettingsCatalog.php` | `php artisan sync:settings` |
+| Roles and permissions | [`access-catalog.php`](app/Platform/Auth/Access/access-catalog.php) | `Actions/Access/SyncAccessCatalog.php` | `php artisan sync:access` |
+| Portal setting defaults | [`settings-catalog.php`](app/Platform/Settings/settings-catalog.php) | `Actions/Settings/SyncSettingsCatalog.php` | `php artisan sync:settings` |
 
 ## Access catalog
+
+The access file groups short capabilities by resource: `users` + `export`
+resolves to the stable key `users.export`. Only the reserved Admin role
+uses `complete`, expanded to explicit grants before Spatie stores them.
+Derived role templates must list their full permission keys. Never rename a
+persisted permission by editing the catalog alone; use a reviewed migration.
 
 Maintain default roles and permissions in [`app/Platform/Auth/Access/access-catalog.php`](app/Platform/Auth/Access/access-catalog.php). On a database already reconciled by `app:install`, run `php artisan sync:access` to add new permission names, their reserved Admin grants, and missing role templates. It leaves user assignments and existing custom roles unchanged. In production, the deployment operator must pass `--force` after validating the update on a disposable database. See the [access catalog runbook](../docs/adr/0002-spatie-rbac-proposal.md#standalone-additive-catalog-synchronization).
 
@@ -74,6 +80,6 @@ Maintain default roles and permissions in [`app/Platform/Auth/Access/access-cata
 
 Open **Portal → Settings** as an active administrator. The switches pause new invitations, role definition edits, or supplemental role assignments. They do not revoke already-issued invitations, rewrite existing role grants, or give non-admin accounts Portal access.
 
-Defaults live in [`app/Platform/Settings/settings-catalog.php`](app/Platform/Settings/settings-catalog.php). After migrating, run `php artisan sync:settings` from `api/` to insert missing keys without resetting saved values. `app:install` also uses this catalog. In production the deployment operator must pass `--force`.
+Defaults live in [`app/Platform/Settings/settings-catalog.php`](app/Platform/Settings/settings-catalog.php). Groups organize the file; they do not add a prefix or change database keys. After migrating, run `php artisan sync:settings` from `api/` to insert missing keys without resetting saved values. `app:install` also uses this catalog. In production the deployment operator must pass `--force`.
 
 The page URL prefix stays in [`config/portal.php`](config/portal.php). Deployment flags, invitation mailer selection, and local preview settings live in [`config/auth.php`](config/auth.php), not the settings table. Role features require operator flags, off by default. Invitations become available with configured SMTP and the canonical HTTPS origin, or a supported explicit invitation mailer in auth configuration. The saved Portal switch can pause issuance without changing the deployment settings. Refresh normal config/route caches after changing operator flags. Changes made from the Portal take effect without rebuilding caches and record the actor and before/after values, never credentials.

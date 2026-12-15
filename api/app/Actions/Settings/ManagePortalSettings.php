@@ -14,7 +14,11 @@ use SensitiveParameter;
 
 final readonly class ManagePortalSettings
 {
-    public function __construct(private PortalPermissions $permissions, private SensitiveActionProof $proof) {}
+    public function __construct(
+        private PortalPermissions $permissions,
+        private SensitiveActionProof $proof,
+        private SyncSettingsCatalog $sync,
+    ) {}
 
     private function authorize(User $actor): void
     {
@@ -67,7 +71,7 @@ final readonly class ManagePortalSettings
             $this->proof->verify($actor, $password, $code);
 
             // Serialize edits to the stored keys and take the audited prior values from those reads.
-            SettingsCatalog::sync();
+            ($this->sync)();
             $before = DB::table('portal_settings')->whereIn('key', array_keys($changes))->orderBy('key')
                 ->lockForUpdate()->pluck('value', 'key');
 

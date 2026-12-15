@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Platform\Settings\SettingsCatalog;
+use App\Actions\Settings\SyncSettingsCatalog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 
@@ -12,7 +12,7 @@ final class SyncSettings extends Command
 
     protected $description = 'Add missing portal settings without changing existing values';
 
-    public function handle(): int
+    public function handle(SyncSettingsCatalog $sync): int
     {
         if (app()->isProduction() && ! $this->option('force')) {
             $this->error('Syncing portal settings in production requires --force.');
@@ -26,7 +26,7 @@ final class SyncSettings extends Command
             return self::FAILURE;
         }
 
-        $added = SettingsCatalog::sync();
+        $added = $sync();
         $this->info("Added {$added} missing portal setting(s). Existing values were preserved.");
 
         return self::SUCCESS;
