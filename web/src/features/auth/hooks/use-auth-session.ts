@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiHttpError } from '@/lib/api/errors';
 import { authError, completeAuthenticator, PortalAccessDenied, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
-import { showPasskeySignIn, signInWithPasskey } from '../api/passkey-sign-in-api';
+import { showPasskeySignIn, signInWithPasskey, type PasskeySignInPhase } from '../api/passkey-sign-in-api';
 
 export type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
-type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed';
+type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed' | 'passkeyUnavailable' | 'passkeyConnection';
 type Session =
   | { status: 'checking' }
   | { status: 'unavailable'; notice: Notice }
@@ -17,6 +17,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice) {
   const [session, setSession] = useState<Session>({ status: 'checking' });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [passkeyPhase, setPasskeyPhase] = useState<PasskeySignInPhase>();
   const pending = useRef(false);
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice) {
       readSession(request.signal).then((identity) => {
         if (request.signal.aborted || pending.current) return;
         setSession((current) => {
-          if (resumed && current.status === 'authenticator') return current;
+          if (resumed && (current.status === 'authenticator' || (!identity && current.status === 'signed-out'))) return current;
           return identity ? { status: 'signed-in', identity } : {
             status: 'signed-out', notice: resumed && current.status === 'signed-in' ? 'expired' : signedOutNotice,
           };
@@ -80,13 +81,19 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice) {
     setBusy(true);
     setSession({ status: 'signed-out' });
     try {
-      const identity = await signInWithPasskey();
+      const identity = await signInWithPasskey(setPasskeyPhase);
       setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'passkeySignInFailed' });
     } catch (error) {
-      setSession(error instanceof PortalAccessDenied
-        ? { status: 'access-denied', notice: 'forbidden' }
-        : { status: 'signed-out', notice: 'passkeySignInFailed' });
+      if (error instanceof PortalAccessDenied) {
+        setSession({ status: 'access-denied', notice: 'forbidden' });
+      } else {
+        const unsupported = error instanceof DOMException && (error.name === 'NotSupportedError' || error.name === 'SecurityError');
+        const unavailable = unsupported || (error instanceof ApiHttpError && error.status === 404);
+        setSession({ status: 'signed-out', notice: unavailable ? 'passkeyUnavailable'
+          : error instanceof TypeError ? 'passkeyConnection' : 'passkeySignInFailed' });
+      }
     } finally {
+      setPasskeyPhase(undefined);
       pending.current = false;
       setBusy(false);
     }
@@ -151,7 +158,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice) {
   } as const : undefined;
 
   return {
-    session, workspace, busy,
+    session, workspace, busy, passkeyPhase,
     isPending: () => pending.current,
     submitSignIn, submitPasskey, submitAuthenticator, submitSignOut,
     retry: () => {

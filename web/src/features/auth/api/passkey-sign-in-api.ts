@@ -11,13 +11,18 @@ export function showPasskeySignIn() {
     && typeof PublicKeyCredential.prototype.toJSON === 'function';
 }
 
-export async function signInWithPasskey() {
+export type PasskeySignInPhase = 'preparing' | 'device' | 'verifying';
+
+export async function signInWithPasskey(onPhase?: (phase: PasskeySignInPhase) => void) {
+  onPhase?.('preparing');
   const options = await api.POST('/api/v1/auth/passkey-sign-in-options', { params: { header: await csrfHeaders() } });
   if (options.response.status !== 200) throw new ApiHttpError(options.response.status);
   if (!options.data) throw new InvalidApiResponse();
   const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options.data.options as unknown as PublicKeyCredentialRequestOptionsJSON);
+  onPhase?.('device');
   const credential = await navigator.credentials.get({ publicKey });
   if (!(credential instanceof PublicKeyCredential)) throw new DOMException('Passkey request ended', 'NotAllowedError');
+  onPhase?.('verifying');
   const { response } = await api.POST('/api/v1/auth/passkey-sign-in', {
     body: { credential: credential.toJSON() },
     params: { header: await csrfHeaders() },
