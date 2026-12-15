@@ -2436,6 +2436,8 @@ export interface operations {
                             /** Format: email */
                             email: string;
                             username?: components["schemas"]["AccountUsername"];
+                            /** @description Display name of the active Portal team, present only in team-scoped installations. */
+                            active_team_name?: string;
                             /**
                              * @description Present only when new enrollment is enabled and request prerequisites are met.
                              * @enum {string}

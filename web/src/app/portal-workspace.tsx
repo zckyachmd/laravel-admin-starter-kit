@@ -141,10 +141,17 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
     { label: t.workspace, items: [{ name: tools.help, path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> }] },
   ];
 
+  const team = identity.active_team_name && <div className="portal-active-team" role="group"
+    aria-label={`${t.activeTeam}: ${identity.active_team_name}`} title={`${t.activeTeam}: ${identity.active_team_name}`}>
+    <UsersIcon aria-hidden="true" size={18} />
+    <span className="portal-nav-name">{identity.active_team_name}</span>
+  </div>;
+
   return (
     <PortalLayout locale={locale} loading={loading} identity={identity} labels={t} sections={sections}
       languageQuery={languageQuery} sectionTitle={page === 'dashboard' || page === 'help' || page === 'account' ? t.workspace : t.administration}
       accountItems={accountItems}
+      teamSwitcher={team} mobileTeamSwitcher={team}
       command={<PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} />}
       notifications={(close) => <PortalNotifications locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
       footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} statusHref={workspacePaths.diagnostics + languageQuery} status={connectivity.status} />}

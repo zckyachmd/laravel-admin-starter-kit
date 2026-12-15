@@ -767,6 +767,9 @@ paths:
                         format: email
                       username:
                         $ref: '#/components/schemas/AccountUsername'
+                      active_team_name:
+                        type: string
+                        description: Display name of the active Portal team, present only in team-scoped installations.
                       totp_enrollment:
                         type: string
                         enum: [available, enrolled, unavailable]

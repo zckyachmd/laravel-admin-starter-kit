@@ -25,7 +25,14 @@ final class PortalPermissionCutoverTest extends TestCase
         $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertForbidden();
 
         $this->seed(PermissionCatalogSeeder::class);
-        $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk();
+        $session = $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk();
+        if ($teams) {
+            $session->assertJsonPath('data.active_team_name', 'Default team');
+            DB::table('portal_teams')->where('slug', 'default')->update(['name' => 'Operations']);
+            $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_name', 'Operations');
+        } else {
+            $session->assertJsonMissingPath('data.active_team_name');
+        }
         $this->getJson('/api/v1/access-catalog')->assertOk()->assertJsonPath('data.0.portal_access', true);
         foreach ([$member, $disabled, $pending] as $ineligible) {
             $this->actingAs($ineligible)->getJson('/api/v1/auth/session')->assertForbidden();

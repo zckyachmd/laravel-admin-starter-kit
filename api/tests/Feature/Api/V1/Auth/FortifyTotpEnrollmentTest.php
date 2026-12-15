@@ -174,6 +174,7 @@ class FortifyTotpEnrollmentTest extends TestCase
             'id' => $admin->id,
             'name' => $admin->name,
             'email' => $admin->email,
+            'active_team_name' => 'Default team',
             'totp_enrollment' => 'enrolled',
         ]]);
         $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();

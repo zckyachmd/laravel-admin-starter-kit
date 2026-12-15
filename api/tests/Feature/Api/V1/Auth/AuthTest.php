@@ -117,6 +117,7 @@ class AuthTest extends TestCase
         $this->requestAuth('GET', '/session', $anonymous)->assertUnauthorized();
         $reopened = $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
             'id' => User::query()->sole()->id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
+            'active_team_name' => 'Default team',
         ]]);
         $this->assertGreaterThan(now()->timestamp, $reopened->getCookie(config('session.cookie'))->getExpiresTime());
         $this->requestAuth('GET', '/session', $signedIn, site: 'cross-site')->assertForbidden();
@@ -141,6 +142,7 @@ class AuthTest extends TestCase
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
             'id' => User::query()->sole()->id, 'name' => 'Updated Admin', 'email' => 'admin@example.test',
+            'active_team_name' => 'Default team',
         ]]);
 
         $sessionId = $login->getCookie(config('session.cookie'))->getValue();

@@ -45,3 +45,11 @@ The mode isn't saved across reloads, does not lock the device, and does not chan
 ## Portal notifications
 
 V1 inbox records one generic event per eligible reviewer only when a Portal access request is newly accepted. The notification contains no request reason, identifier of the requester, or grant. Its receiver must currently have the existing access-review permission within the active Portal authorization scope to read it. Entries are account-owned; list returns the latest 25 and total unread, and marking read does not change the original read time on retry. A pending duplicate or rolled-back request does not generate more entries. Notification creation commits with the request and audit; optional transports consume the after-commit event and must separately verify delivery eligibility.
+
+
+### Portal team in the sidebar
+
+A team-scoped installation shows the active team name from the authenticated Portal
+session in the desktop rail and mobile menu, without an extra request. The slot is
+absent in installations without teams. The current access policy scopes the Portal
+to the default team; the label is read-only and does not offer a team switch.

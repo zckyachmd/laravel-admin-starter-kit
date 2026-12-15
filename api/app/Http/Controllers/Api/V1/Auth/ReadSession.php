@@ -7,6 +7,7 @@ use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ReadSession extends Controller
 {
@@ -14,6 +15,18 @@ class ReadSession extends Controller
     {
         $user = $request->user();
         $data = $user->only(['id', 'name', 'email']);
+        if (config('permission.teams') === true) {
+            $teamName = DB::table('portal_teams')
+                ->join('portal_team_memberships', 'portal_team_memberships.portal_team_id', '=', 'portal_teams.id')
+                ->where('portal_teams.slug', 'default')
+                ->where('portal_team_memberships.user_id', $user->getKey())
+                ->value('portal_teams.name');
+
+            if (is_string($teamName) && $teamName !== '') {
+                $data['active_team_name'] = $teamName;
+            }
+        }
+
         if ($user->username !== null) {
             $data['username'] = $user->username;
         }
