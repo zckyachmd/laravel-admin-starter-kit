@@ -7,7 +7,9 @@ use App\Actions\Users\CreateConsoleUser;
 use App\Actions\Users\ResetUserTwoFactor;
 use App\Models\User;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Rules\AccountEmail;
 use App\Rules\BcryptPassword;
+use App\Rules\NewAccountPassword;
 use DomainException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -86,12 +88,12 @@ final class CreateUser extends Command
         $label = $firstAdmin ? 'Admin' : 'Member';
         $name = trim((string) $this->ask("{$label} name"));
         $email = Str::lower(trim((string) $this->ask("{$label} email")));
-        $minimum = (int) config('auth.account.password_min_length');
+        $minimum = NewAccountPassword::MIN_LENGTH;
         $password = $this->secret("{$label} password (at least {$minimum} characters)", false);
         $confirmation = $this->secret('Confirm '.Str::lower($label).' password', false);
         $validator = Validator::make(compact('name', 'email', 'password') + ['password_confirmation' => $confirmation], [
             'name' => 'required|string|max:255',
-            'email' => config('auth.account.email_rules'),
+            'email' => AccountEmail::rules(),
             'password' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults(), 'confirmed'],
         ]);
         if ($validator->fails() || ! is_string($password)) {
@@ -169,8 +171,8 @@ final class CreateUser extends Command
         $actor = Str::lower(trim((string) $this->ask('Existing enabled Admin email')));
         $target = Str::lower(trim((string) $this->ask('Member email to promote')));
         $validator = Validator::make(compact('actor', 'target'), [
-            'actor' => config('auth.account.email_rules'),
-            'target' => [...config('auth.account.email_rules'), 'different:actor'],
+            'actor' => AccountEmail::rules(),
+            'target' => [...AccountEmail::rules(), 'different:actor'],
         ]);
         if ($validator->fails()) {
             $this->error('Enter two different valid email addresses.');
@@ -230,8 +232,8 @@ final class CreateUser extends Command
         $actor = Str::lower(trim((string) $this->ask('Existing enabled Admin email')));
         $target = Str::lower(trim((string) $this->ask('Account email to reset')));
         if (Validator::make(compact('actor', 'target'), [
-            'actor' => config('auth.account.email_rules'),
-            'target' => [...config('auth.account.email_rules'), 'different:actor'],
+            'actor' => AccountEmail::rules(),
+            'target' => [...AccountEmail::rules(), 'different:actor'],
         ])->fails()) {
             $this->error('Enter two different valid email addresses.');
 

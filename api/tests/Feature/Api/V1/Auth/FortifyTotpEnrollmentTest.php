@@ -50,7 +50,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function test_native_enrollment_confirms_a_synthetic_authenticator_and_hides_credentials(): void
     {
-        $this->assertFalse(config('auth.local_totp'));
+        $this->assertFalse(config('auth.totp.local_enrollment'));
         $this->assertTrue(Features::enabled(Features::twoFactorAuthentication()));
 
         $user = $this->createPortalAdmin(['email' => 'totp-proof@example.test']);
@@ -87,7 +87,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function test_confirmed_synthetic_admin_completes_native_browser_challenge(): void
     {
-        $this->assertTrue(config('auth.local_totp'));
+        $this->assertTrue(config('auth.totp.local_enrollment'));
         $this->assertTrue(Features::enabled(Features::twoFactorAuthentication()));
         $this->assertTrue(Route::has('api.v1.auth.totp.complete'));
 
@@ -173,7 +173,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function test_confirmed_factor_remains_required_when_enrollment_is_off(): void
     {
-        $this->assertFalse(config('auth.local_totp'));
+        $this->assertFalse(config('auth.totp.local_enrollment'));
         $this->assertTrue(Route::has('api.v1.auth.totp.complete'));
         $this->assertFalse(Route::has('api.v1.account.totp.start'));
 
@@ -201,15 +201,15 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function test_local_backup_code_rotation_and_password_then_recovery_sign_in(): void
     {
-        $this->assertTrue(config('auth.local_totp_recovery_codes'));
-        $this->assertFalse(config('auth.local_totp'));
+        $this->assertTrue(config('auth.totp.local_recovery_codes'));
+        $this->assertFalse(config('auth.totp.local_enrollment'));
         $this->exerciseBackupCodes(false);
     }
 
     public function test_deployment_can_enroll_rotate_and_recover_with_explicit_opt_ins(): void
     {
-        $this->assertTrue(config('auth.totp_enrollment'));
-        $this->assertTrue(config('auth.totp_backup_codes'));
+        $this->assertTrue(config('auth.totp.enrollment'));
+        $this->assertTrue(config('auth.totp.backup_codes'));
         $this->assertTrue(Route::has('api.v1.account.totp.start'));
         $this->assertTrue(Route::has('api.v1.auth.totp.redeem'));
         $this->exerciseBackupCodes(true);
@@ -238,11 +238,11 @@ class FortifyTotpEnrollmentTest extends TestCase
             $initial = $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
                 'email' => $admin->email, 'password' => $password,
             ])->assertOk());
-            config(['auth.totp_backup_codes' => false]);
+            config(['auth.totp.backup_codes' => false]);
             $this->browserAuth('GET', '/session', $initial)->assertJsonMissingPath('data.totp_enrollment');
             $this->browserAuth('POST', '/account/totp-enrollment', $initial, ['password' => $password])->assertNotFound();
 
-            config(['auth.totp_backup_codes' => true, 'session.secure' => false]);
+            config(['auth.totp.backup_codes' => true, 'session.secure' => false]);
             $this->browserAuth('POST', '/account/totp-enrollment', $initial, ['password' => $password])->assertNotFound();
             config(['session.secure' => true]);
             $enrollment = $this->browserAuth('POST', '/account/totp-enrollment', $initial, ['password' => $password])->assertOk();
@@ -305,7 +305,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
         $apiPath = str_starts_with($path, '/account/') ? $path : '/auth'.$path;
 
-        $origin = config('auth.local_totp_recovery_codes') ? config('app.url') : 'https://totp.example.test';
+        $origin = config('auth.totp.local_recovery_codes') ? config('app.url') : 'https://totp.example.test';
 
         return $this->call($method, $origin.'/api/v1'.$apiPath, [],
             $cookies, [], $headers, json_encode($body, JSON_THROW_ON_ERROR))

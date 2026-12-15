@@ -3,6 +3,7 @@
 namespace App\Http\Requests\V1\Auth;
 
 use App\Http\Middleware\RequireRecoveryContext;
+use App\Rules\AccountEmail;
 use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
@@ -21,7 +22,7 @@ class PasswordRecoveryRequest extends FormRequest
 
     public function rules(): array
     {
-        $rules = ['email' => ['bail', 'required', 'string', 'max:254', 'email:rfc']];
+        $rules = ['email' => ['bail', 'required', 'string', 'max:'.AccountEmail::MAX_LENGTH, AccountEmail::RFC]];
         if (RequireRecoveryContext::preview()) {
             $rules['email'][] = 'ends_with:@example.test';
         }

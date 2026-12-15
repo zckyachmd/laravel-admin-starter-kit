@@ -9,9 +9,10 @@ final class UserCsvPreviewTest extends TestCase
 {
     public function test_preview_uses_the_global_account_email_policy(): void
     {
-        config()->set('auth.account.email_rules', ['required', 'string', 'email:rfc', 'max:16']);
-
-        $result = (new UserCsvPreview)->parse("name,email\nExample,example@example.test\n");
+        $oversizedDomain = str_repeat('a.', 97).'example.test';
+        $email = str_repeat('b', 48).'@'.$oversizedDomain;
+        self::assertGreaterThan(254, strlen($email));
+        $result = (new UserCsvPreview)->parse("name,email\nExample,{$email}\n");
 
         self::assertSame(['invalid_email'], $result['rows'][0]['errors']);
         self::assertNull($result['rows'][0]['data']);

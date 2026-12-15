@@ -1,7 +1,9 @@
 # Account identifier and password policy
 
-Edit the `account` section of `api/config/auth.php` to change the rules for newly accepted account email addresses and new passwords. The identifier stays an email address, not a separate username. The default is an RFC-valid email with at most 254 characters and a new password of at least 16 characters.
+The sign-in identifier is an email address. Fortify's `username` setting names the existing email field; it does not add a separate username.
 
-The initial admin installer and account password changes use Laravel's global password default. Existing sign-in and current-password verification do not apply the new minimum; tightening it must not prevent existing users from signing in. Separate bcrypt safeguards always reject inputs over 72 UTF-8 bytes or containing a NUL. Do not raise the configured minimum above 72. Keep the required string, RFC email and database-length protections when editing the email rules. CSV keeps its additional single-line format and byte limits.
+- `api/app/Rules/AccountEmail.php` defines the standard email rules: a required RFC-valid string, up to 254 characters. CSV preview also enforces its byte and single-line checks. Recovery keeps its existing validation order and shares the same email limits.
+- `api/app/Rules/NewAccountPassword.php` registers Laravel's default password rule for new credentials: at least 16 characters. First-admin/account creation, password changes, invitation acceptance and recovery use it.
+- `api/app/Rules/BcryptPassword.php` rejects passwords over 72 UTF-8 bytes or containing a NUL. The new password minimum does not apply to existing sign-in or current-password proof.
 
-Refresh Laravel's configuration cache in deployed environments after changing the policy. Verify first-admin setup, CSV preview, password change, existing login, and both UI locales. Extend these same rules for future account creation or password-reset flows instead of copying limits.
+When changing the rules, verify first-admin setup, CSV preview, existing sign-in, password change, recovery and invitation acceptance. Keep the configured minimum within bcrypt's byte limit and avoid weakening the email length and format checks.

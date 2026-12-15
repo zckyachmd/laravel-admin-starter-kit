@@ -68,13 +68,15 @@ class AccountPasswordTest extends TestCase
         ];
     }
 
-    public function test_configured_minimum_applies_to_the_replacement_but_not_current_password(): void
+    public function test_minimum_applies_to_the_replacement_but_not_current_password(): void
     {
-        config(['auth.account.password_min_length' => 32]);
-        $admin = $this->admin();
-        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload())
+        $current = 'old-secret';
+        $admin = $this->admin(['password' => $current]);
+        $payload = ['current_password' => $current];
+
+        $this->actingAs($admin, 'web')->putJson(self::PATH, $payload + self::payload(str_repeat('r', 15)))
             ->assertUnprocessable()->assertJsonValidationErrors(['password', 'password_confirmation']);
-        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload(str_repeat('r', 32)))
+        $this->actingAs($admin, 'web')->putJson(self::PATH, $payload + self::payload(str_repeat('r', 16)))
             ->assertNoContent();
     }
 

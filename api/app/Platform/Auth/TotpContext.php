@@ -12,24 +12,24 @@ final class TotpContext
     public static function enrollmentRoutesConfigured(): bool
     {
         return self::enrollmentEnabled()
-            || (config('auth.totp_enrollment') === true && config('auth.totp_backup_codes') === true);
+            || (config('auth.totp.enrollment') === true && config('auth.totp.backup_codes') === true);
     }
 
     public static function backupCodeRoutesConfigured(): bool
     {
-        return self::backupCodesEnabled() || config('auth.totp_backup_codes') === true;
+        return self::backupCodesEnabled() || config('auth.totp.backup_codes') === true;
     }
 
     public static function enrollmentEnabled(): bool
     {
-        return (app()->environment('local', 'testing') && config('auth.local_totp') === true)
-            || (self::deployment() && config('auth.totp_enrollment') === true && config('auth.totp_backup_codes') === true);
+        return (app()->environment('local', 'testing') && config('auth.totp.local_enrollment') === true)
+            || (self::deployment() && config('auth.totp.enrollment') === true && config('auth.totp.backup_codes') === true);
     }
 
     public static function backupCodesEnabled(): bool
     {
-        return (app()->environment('local', 'testing') && config('auth.local_totp_recovery_codes') === true)
-            || (self::deployment() && config('auth.totp_backup_codes') === true);
+        return (app()->environment('local', 'testing') && config('auth.totp.local_recovery_codes') === true)
+            || (self::deployment() && config('auth.totp.backup_codes') === true);
     }
 
     public static function canEnroll(Request $request): bool

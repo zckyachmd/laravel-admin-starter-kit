@@ -2,6 +2,7 @@
 
 namespace App\Support\Imports;
 
+use App\Rules\AccountEmail;
 use Illuminate\Support\Facades\Validator;
 
 final class UserCsvPreview
@@ -68,8 +69,8 @@ final class UserCsvPreview
                 $entry['errors'][] = 'invalid_name';
             }
 
-            if (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-                || Validator::make(['email' => $email], ['email' => config('auth.account.email_rules')])->fails()) {
+            if (strlen($email) > AccountEmail::MAX_LENGTH || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+                || Validator::make(['email' => $email], ['email' => AccountEmail::rules()])->fails()) {
                 $entry['errors'][] = 'invalid_email';
             } else {
                 $emailRows[$email][] = count($rows);

@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Platform\Auth\Access\PortalCapability;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\EnabledUserProvider;
+use App\Rules\AccountEmail;
+use App\Rules\NewAccountPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
@@ -49,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
             $app['hash'], $config['model'],
         ));
 
-        Password::defaults(fn (): Password => Password::min((int) config('auth.account.password_min_length')));
+        Password::defaults(NewAccountPassword::rule(...));
 
         Gate::define('access-admin', fn (User $user): bool => app(PortalPermissions::class)->allows($user));
 
@@ -61,7 +63,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('local-recovery', function (Request $request): array {
             $email = $request->json('email');
-            $email = is_string($email) && strlen($email) <= 254 ? strtolower(trim($email)) : '';
+            $email = is_string($email) && strlen($email) <= AccountEmail::MAX_LENGTH ? strtolower(trim($email)) : '';
             $scope = $request->route()->getName();
 
             return [

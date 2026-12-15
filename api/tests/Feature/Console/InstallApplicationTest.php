@@ -133,24 +133,19 @@ class InstallApplicationTest extends TestCase
         $this->assertDatabaseCount('portal_settings', 3);
     }
 
-    public function test_install_uses_the_configured_password_and_email_policy(): void
+    public function test_install_enforces_email_and_new_password_policy(): void
     {
-        config(['auth.account.password_min_length' => 24]);
+        $attempt = fn (string $email, string $password): PendingCommand => $this->artisan('app:install')
+            ->expectsQuestion('Admin name', 'Fixture Admin')
+            ->expectsQuestion('Admin email', $email)
+            ->expectsQuestion('Admin password (at least 16 characters)', $password)
+            ->expectsQuestion('Confirm admin password', $password);
 
-        $attempt = function (): PendingCommand {
-            return $this->artisan('app:install')
-                ->expectsQuestion('Admin name', 'Fixture Admin')
-                ->expectsQuestion('Admin email', 'fixture-admin@example.test')
-                ->expectsQuestion('Admin password (at least 24 characters)', str_repeat('r', 24))
-                ->expectsQuestion('Confirm admin password', str_repeat('r', 24));
-        };
-
-        config(['auth.account.email_rules' => ['required', 'string', 'email:rfc', 'max:20']]);
-        $attempt()->assertFailed();
+        $attempt('not-a-valid-email', str_repeat('p', 16))->assertFailed();
+        $attempt('fixture-admin@example.test', str_repeat('p', 15))->assertFailed();
         $this->assertDatabaseCount('users', 0);
 
-        config(['auth.account.email_rules' => ['required', 'string', 'email:rfc', 'max:254']]);
-        $attempt()->assertSuccessful();
+        $attempt('fixture-admin@example.test', str_repeat('p', 16))->assertSuccessful();
         $this->assertDatabaseCount('users', 1);
     }
 

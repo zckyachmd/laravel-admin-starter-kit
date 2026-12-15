@@ -33,7 +33,7 @@ class PasswordRecoveryTest extends TestCase
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
             $app['config']->set(['auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'local_log']);
             $app['config']->set('portal.prefix', 'qa-portal');
-            $app['config']->set('auth.local_totp', false);
+            $app['config']->set('auth.totp.local_enrollment', false);
         });
         $app->make(Kernel::class)->bootstrap();
 
@@ -80,7 +80,7 @@ class PasswordRecoveryTest extends TestCase
             $factorBefore = $admin->refresh()->only(['two_factor_secret', 'two_factor_recovery_codes']);
             $confirmedBefore = $admin->two_factor_confirmed_at;
             $this->assertTrue($admin->hasEnabledTwoFactorAuthentication());
-            $this->assertFalse(config('auth.local_totp'));
+            $this->assertFalse(config('auth.totp.local_enrollment'));
 
             file_put_contents($directory.'/app/client/index.html', '<main>Recovery preview test shell</main>');
 
@@ -111,14 +111,13 @@ class PasswordRecoveryTest extends TestCase
             $this->guestRequest('GET', '/qa-portal/reset-password')
                 ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
 
-            config(['auth.account.password_min_length' => 40]);
-            $ordinaryPassword = 'Fictional local recovery test password';
+            $ordinaryPassword = str_repeat('r', 15);
             $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, $link + [
                 'password' => $ordinaryPassword,
                 'password_confirmation' => $ordinaryPassword,
             ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
 
-            $password = 'Fictional local recovery test password above forty characters';
+            $password = str_repeat('r', 16);
             $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, $link + [
                 'password' => $password,
                 'password_confirmation' => $password,
