@@ -4,7 +4,9 @@
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
 $public = $_SERVER['DOCUMENT_ROOT'];
-$prefix = '/'.(getenv('PORTAL_PREFIX') ?: 'portal');
+$segment = (string) getenv('PORTAL_PREFIX');
+$prefix = $segment === '' ? '' : '/'.$segment;
+$documents = 'login|forgot-password|reset-password|accept-invitation|dashboard|users|settings|diagnostics';
 
 if ($path === '/api' || (is_string($path) && str_starts_with($path, '/api/')) || $path === '/up') {
     $api = dirname(__DIR__).'/api';
@@ -39,7 +41,7 @@ if (is_string($path) && preg_match('~\A/portal-assets/assets/[a-zA-Z0-9._-]+\.(?
     return false;
 }
 
-if (!is_string($path) || !preg_match('~\A'.preg_quote($prefix, '~').'(?:/[a-zA-Z0-9_-]+)*/?\z~D', $path)) {
+if (!is_string($path) || !preg_match('~\A'.preg_quote($prefix, '~').'/(?:'.$documents.')/?\z~D', $path)) {
     http_response_code(404);
 
     return true;

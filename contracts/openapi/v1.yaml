@@ -87,7 +87,7 @@ paths:
                     properties:
                       portal_prefix:
                         type: string
-                        pattern: '^[a-z][a-z0-9-]*$'
+                        pattern: '^([a-z][a-z0-9-]*)?$'
                       password_recovery:
                         type: string
                         enum: [off, preview, email]

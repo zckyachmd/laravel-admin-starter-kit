@@ -51,9 +51,10 @@ still require an authenticated, enabled admin; the internal route name group
 `api.v1.portal.*` is not a URL prefix. Old `/api/v1/admin/*` URLs are not aliases.
 Update OpenAPI and rebuild the frontend together when changing the API.
 
-Portal pages live at `/portal/login`, `/portal/dashboard`, `/portal/users`
-and `/portal/diagnostics` by default. The root URL temporarily redirects to
-the portal sign-in. Future public pages can be added without a URL prefix.
+Portal pages live at `/login`, `/dashboard`, `/users`
+and `/diagnostics` by default. The root URL temporarily redirects to
+sign-in. Unknown document routes do not fall back to the Portal. Future public
+pages can use other root URLs; set a prefix if they need the same paths.
 
 ### Static and API boundary
 
@@ -75,10 +76,12 @@ The document contains no identities, secrets or application data; API
 authorization, origin checks, CSRF, and feature guards are unchanged.
 
 For a custom prefix, set the same value in Laravel's `PORTAL_PREFIX` and
-the web server's scoped route and redirect. For local launch, export
+the web server's scoped route and redirect (for example, prepend
+`/console` to the login redirect and document-route regex). For local launch, export
 `PORTAL_PREFIX=console` when invoking `scripts/serve-local.sh`; it configures
-both the gateway and Laravel for that process. This must be a single
-lowercase path segment other than `api`, `up` or `portal-assets`. Refresh
+both the gateway and Laravel for that process. Leave it empty for the root
+layout. A nonempty value must be a single lowercase path segment other than
+`api`, `up` or `portal-assets`. Refresh
 Laravel's config cache when changing it. React reads the prefix at start
 from the public API, so no rebuild is necessary. Recovery/invitation links
 still use the canonical configured origin plus this prefix. The optional

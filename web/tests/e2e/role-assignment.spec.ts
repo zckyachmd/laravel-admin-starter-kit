@@ -4,12 +4,12 @@ test('assigning a custom role persists without opening the portal for a member',
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password || !baseURL) throw new Error('Start with npm run test:e2e.');
 
-  await page.goto('/portal/login');
+  await page.goto('/login');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/dashboard$/);
-  await page.goto('/portal/users');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/users');
   await page.getByRole('button', { name: 'Role access', exact: true }).click();
 
   const roles = page.getByRole('region', { name: 'Role definitions' });
@@ -33,19 +33,19 @@ test('assigning a custom role persists without opening the portal for a member',
   const memberContext = await browser.newContext({ baseURL });
   try {
     const member = await memberContext.newPage();
-    await member.goto('/portal/login');
+    await member.goto('/login');
     await member.getByLabel('Email address or username').fill('browser-member@example.test');
     await member.getByLabel('Password', { exact: true }).fill(password);
     const denied = member.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/auth/session');
     await member.getByRole('button', { name: 'Sign in', exact: true }).click();
     expect((await denied).status()).toBe(403);
-    await expect(member).toHaveURL(/\/portal\/login$/);
+    await expect(member).toHaveURL(/\/login$/);
     await member.reload();
     await member.getByRole('button', { name: 'Sign out', exact: true }).click();
     await member.getByLabel('Email address or username').fill('browser-fixture@example.test');
     await member.getByLabel('Password', { exact: true }).fill(password);
     await member.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(member).toHaveURL(/\/portal\/dashboard$/);
+    await expect(member).toHaveURL(/\/dashboard$/);
   } finally {
     await memberContext.close();
   }
@@ -67,15 +67,15 @@ test('a resumed tab reads the new session after switching accounts', async ({ pa
     await tab.getByLabel('Email address or username').fill(email);
     await tab.getByLabel('Password', { exact: true }).fill(password);
     await tab.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(tab).toHaveURL(/\/portal\/dashboard$/);
+    await expect(tab).toHaveURL(/\/dashboard$/);
   };
 
-  await page.goto('/portal/login');
+  await page.goto('/login');
   await signIn(page, 'browser-fixture@example.test');
 
   const otherTab = await context.newPage();
-  await otherTab.goto('/portal/login');
-  await expect(otherTab).toHaveURL(/\/portal\/dashboard$/);
+  await otherTab.goto('/login');
+  await expect(otherTab).toHaveURL(/\/dashboard$/);
   const before = await otherTab.request.get('/api/v1/auth/session');
   const original = (await before.json()).data;
   const csrf = await otherTab.request.get('/api/v1/auth/csrf');
@@ -84,7 +84,7 @@ test('a resumed tab reads the new session after switching accounts', async ({ pa
   if (!cookie) throw new Error('Missing fixture CSRF cookie.');
   const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.value) };
   expect((await otherTab.request.post('/api/v1/auth/logout', { headers })).status()).toBe(204);
-  await otherTab.goto('/portal/login');
+  await otherTab.goto('/login');
   await signIn(otherTab, 'second-browser-fixture@example.test');
 
   const current = (await (await otherTab.request.get('/api/v1/auth/session')).json()).data;

@@ -25,7 +25,7 @@ server_pid=
 trap 'if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || :; wait "$server_pid" 2>/dev/null || :; fi; rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
 
-export PORTAL_PREFIX=portal
+export PORTAL_PREFIX=
 export APP_ENV=testing APP_DEBUG=false APP_CONFIG_CACHE="$scratch/config.php"
 export APP_ROUTES_CACHE="$scratch/routes.php"
 export CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
@@ -84,7 +84,8 @@ fi
 unset PHP_CLI_SERVER_WORKERS
 # Use persistent sessions and Laravel's normal HTTP CSRF validation.
 # Keep quotes in LOG_CHANNEL so Laravel resolves the named channel.
-portal_prefix=${SMOKE_PORTAL_PREFIX:-portal}
+portal_prefix=${SMOKE_PORTAL_PREFIX:-}
+portal_mount=${portal_prefix:+/$portal_prefix}
 APP_ENV=local PORTAL_PREFIX="$portal_prefix" SESSION_DRIVER=database SESSION_CONNECTION=sqlite LOG_CHANNEL='"null"' \
     php -d display_errors=0 -d log_errors=0 -S 127.0.0.1:0 -t api/public scripts/local-http-router.php >"$scratch/server.log" 2>&1 &
 server_pid=$!
@@ -102,13 +103,13 @@ get() {
     curl -q --noproxy '*' --silent --show-error --max-time 5 "$@"
 }
 base="http://127.0.0.1:$port"
-sign_in="$base/$portal_prefix/login"
+sign_in="$base$portal_mount/login"
 test "$(get -o /dev/null -w '%{http_code}' "$base/")" = 302
 test "$(get -L -o /dev/null -w '%{url_effective}' "$base/")" = "$sign_in"
 get --fail "$sign_in" -o "$scratch/shell.html"
 grep -Fq 'id="root"' "$scratch/shell.html"
-test "$(get --fail "$base/api/v1/auth/capabilities")" = "{\"data\":{\"portal_prefix\":\"$portal_prefix\",\"password_recovery\":\"off\",\"passkey_sign_in\":false,\"member_invitation\":false}}"
-test "$(get -o /dev/null -w '%{http_code}' "$base/$portal_prefix/missing.js")" = 404
+test "$(get --fail "$base/api/v1/auth/capabilities")" = "{\"data\":{\"portal_prefix\":\"$portal_prefix\",\"password_recovery\":\"off\",\"passkey_sign_in\":false,\"member_invitation\":false,\"remember_session\":true}}"
+test "$(get -o /dev/null -w '%{http_code}' "$base$portal_mount/missing.js")" = 404
 test "$(get -o /dev/null -w '%{http_code}' "$base/portal-assets/assets/missing.js")" = 404
 asset=$(php -r '
     $manifest = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
@@ -202,7 +203,7 @@ account_request 404 admin/users
 account_request 404 portal/users
 account_request 401 users
 if ! status=$(get -H 'Accept: text/html' -D "$scratch/directory.headers" \
-    -o "$scratch/directory.html" -w '%{http_code}' "$base/$portal_prefix/users" 2>/dev/null) ||
+    -o "$scratch/directory.html" -w '%{http_code}' "$base$portal_mount/users" 2>/dev/null) ||
     [ "$status" != 200 ] || ! cmp -s "$scratch/directory.html" "$scratch/shell.html" ||
     grep -Fq -e "$smoke_email" -e "$smoke_name" -e "$disabled_email" -e "$disabled_name" \
         "$scratch/directory.headers" "$scratch/directory.html" "$scratch/response.json"; then
@@ -305,7 +306,7 @@ account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/
 preferences_request 200
 
 if ! status=$(get -b "$jar" -H 'Accept: text/html' -o "$scratch/directory.html" \
-    -w '%{http_code}' "$base/$portal_prefix/users" 2>/dev/null) ||
+    -w '%{http_code}' "$base$portal_mount/users" 2>/dev/null) ||
     [ "$status" != 200 ] || ! cmp -s "$scratch/directory.html" "$scratch/shell.html"; then
     printf 'Directory smoke did not receive the built HTML entry for an admin.\n' >&2
     exit 1

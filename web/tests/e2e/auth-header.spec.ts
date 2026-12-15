@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('the compact language disclosure works by keyboard without remounting sign-in', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/portal/login');
+  await page.goto('/login');
   await page.getByLabel('Email address or username').fill('fixture-user');
   const trigger = page.getByRole('button', { name: 'Language: English' });
   await expect(trigger).toHaveText('');
@@ -22,7 +22,7 @@ test('the compact language disclosure works by keyboard without remounting sign-
   const indonesian = page.getByRole('button', { name: 'Bahasa Indonesia', exact: true });
   await expect(indonesian).toBeFocused();
   await indonesian.press('Enter');
-  await expect(page).toHaveURL(/\/portal\/login\?lang=id$/);
+  await expect(page).toHaveURL(/\/login\?lang=id$/);
   await expect(page.getByRole('button', { name: 'Bahasa: Bahasa Indonesia' })).toBeFocused();
   await expect(page.getByLabel('Alamat email atau nama pengguna')).toHaveValue('fixture-user');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -35,18 +35,18 @@ test('the compact language disclosure works by keyboard without remounting sign-
 
 test('reset language changes keep hidden recovery context in memory, not navigation URLs', async ({ page }) => {
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-    json: { data: { portal_prefix: 'portal', password_recovery: 'email', passkey_sign_in: false, member_invitation: false } },
+    json: { data: { portal_prefix: '', password_recovery: 'email', passkey_sign_in: false, member_invitation: false } },
   }));
   await page.route('**/api/v1/auth/reset-password', (route) => route.fulfill({ status: 204 }));
 
   const email = 'fixture@example.test';
   const token = 'synthetic-recovery-fixture';
-  await page.goto(`/portal/reset-password#email=${encodeURIComponent(email)}&token=${token}`);
-  await expect(page).toHaveURL(/\/portal\/reset-password$/);
+  await page.goto(`/reset-password#email=${encodeURIComponent(email)}&token=${token}`);
+  await expect(page).toHaveURL(/\/reset-password$/);
   await page.getByLabel('New password', { exact: true }).fill('synthetic-test-password');
   await page.getByRole('button', { name: 'Language: English' }).click();
   await page.getByRole('button', { name: 'Bahasa Indonesia', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/reset-password\?lang=id$/);
+  await expect(page).toHaveURL(/\/reset-password\?lang=id$/);
   await expect(page.getByLabel('Kata sandi baru', { exact: true })).toHaveValue('synthetic-test-password');
   await page.getByLabel('Konfirmasi kata sandi baru', { exact: true }).fill('synthetic-test-password');
   const submission = page.waitForRequest('**/api/v1/auth/reset-password');

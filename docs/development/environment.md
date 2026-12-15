@@ -51,7 +51,7 @@ npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open `http://127.0.0.1:5173/portal/login` for the frontend or check
+Open `http://127.0.0.1:5173/login` for the frontend or check
 `http://127.0.0.1:19014/api/v1/health` for the API directly. The browser calls
 `/api` on the Vite origin: no cross-origin API URL is compiled into React.
 From inside `web/`, set `VITE_API_PROXY_TARGET` if PHP uses another port;

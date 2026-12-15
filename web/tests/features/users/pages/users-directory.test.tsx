@@ -5,15 +5,15 @@ import { Workspace } from '@/app/portal-workspace';
 
 test('renders the localized directory from URL filters inside the workspace', () => {
   const markup = renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/portal/users?lang=id&q=Example&status=disabled&page=3']}>
+    <MemoryRouter initialEntries={['/users?lang=id&q=Example&status=disabled&page=3']}>
       <Workspace identity={{ id: 1, name: 'Example Admin', email: 'admin@example.test' }} locale="id"
         page="users" busy={false} signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
     </MemoryRouter>,
   );
 
-  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/portal\/users\?lang=id"/);
-  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/portal\/dashboard/);
-  expect(markup).toContain('href="/portal/dashboard?lang=id"');
+  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/users\?lang=id"/);
+  expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/dashboard/);
+  expect(markup).toContain('href="/dashboard?lang=id"');
   expect(markup).toContain('>Daftar Pengguna</h1>');
   expect(markup).toContain('>Akses peran</button>');
   expect(markup).toContain('>Aktivitas admin terbaru</button>');

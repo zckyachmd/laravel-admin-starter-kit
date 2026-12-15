@@ -15,7 +15,7 @@ test('a confirmed denied account can submit once, refresh, and reapply after rev
       await route.fulfill({ status: 201, json: { data: status } });
     } else await route.fulfill({ json: { data: status } });
   });
-  await page.goto('/portal/login');
+  await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'You don’t have access to the Portal yet' })).toBeVisible();
   await expect(page.getByText('You’re signed in, but your account doesn’t have permission to open the Portal.')).toBeVisible();
   const panel = page.getByRole('region', { name: 'Request Portal access' });
@@ -47,7 +47,7 @@ test('guest, unavailable session, and ineligible account cannot see the form', a
     capabilityReads++;
     return route.fulfill({ status: 403, json: { message: 'Forbidden' } });
   });
-  await page.goto('/portal/login');
+  await page.goto('/login');
   await expect(page.locator('[name="identifier"]')).toBeVisible();
   expect(capabilityReads).toBe(0);
   status = 503;
@@ -76,12 +76,12 @@ test('an admin can close a request without granting any access', async ({ page }
     closed = true;
     return route.fulfill({ json: { data: { ...resolved, user } } });
   });
-  await page.goto('/portal/login');
+  await page.goto('/login');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/dashboard$/);
-  await page.goto('/portal/users');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/users');
   const panel = page.getByRole('region', { name: 'Portal access requests' });
   await expect(panel.getByText(user.email)).toBeVisible();
   await panel.getByRole('button', { name: 'Mark reviewed' }).click();

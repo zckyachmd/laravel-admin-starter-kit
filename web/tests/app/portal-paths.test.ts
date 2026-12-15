@@ -20,3 +20,19 @@ it('uses the API-provided portal prefix for section links including sign-in and 
     settings: '/console/settings',
   });
 });
+
+it('uses root URLs when the API returns the default empty prefix', async () => {
+  vi.doMock('@/lib/api/auth-capabilities', () => ({ authCapabilities: () => ({ portal_prefix: '' }) }));
+
+  const { workspacePaths } = await import('@/app/portal-paths');
+  expect(workspacePaths).toEqual({
+    login: '/login',
+    forgotPassword: '/forgot-password',
+    resetPassword: '/reset-password',
+    invitation: '/accept-invitation',
+    dashboard: '/dashboard',
+    users: '/users',
+    diagnostics: '/diagnostics',
+    settings: '/settings',
+  });
+});

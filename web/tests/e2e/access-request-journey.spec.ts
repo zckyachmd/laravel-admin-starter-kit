@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function login(page: Page, identifier: string, password: string) {
-  await page.goto('/portal/login?lang=en');
+  await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username', { exact: true }).fill(identifier);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -24,8 +24,8 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     expect((await member.request.get('/api/v1/auth/session')).status()).toBe(403);
 
     await login(page, 'browser-fixture@example.test', password);
-    await expect(page).toHaveURL(/\/portal\/dashboard/);
-    await page.goto('/portal/users?lang=en');
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.goto('/users?lang=en');
     const monitor = page.getByRole('region', { name: 'Portal access requests' });
     await expect(monitor.getByText(reason, { exact: true })).toBeVisible();
     await monitor.getByRole('button', { name: 'Mark reviewed', exact: true }).click();

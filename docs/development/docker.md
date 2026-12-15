@@ -35,7 +35,7 @@ wait for Composer and npm installs, then check that Vite can reach Laravel.
 If startup fails, inspect `logs api web` with the same Compose options.
 
 Run the installer (then open
-[http://localhost:19014/portal/login](http://localhost:19014/portal/login)):
+[http://localhost:19014/login](http://localhost:19014/login)):
 
 ```sh
 docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml exec api php artisan app:install
@@ -102,8 +102,11 @@ Put an HTTPS reverse proxy on the same host in front of the loopback HTTP port.
 Preserve the original Host and **overwrite** `X-Forwarded-Proto` with the
 connection scheme. Do not publish PHP-FPM or MySQL, or expose the loopback
 backend to untrusted clients. Production enables secure cookies and keeps
-`APP_DEBUG` off. This Compose recipe uses the default `/portal` path; if you
-change it, change both the Nginx routes and Laravel config together.
+`APP_DEBUG` off. The default Portal starts at `/login`. With a custom
+`PORTAL_PREFIX` in the Compose env file, mount a matching `portal-routes.conf` in the web
+container at `/etc/nginx/portal-routes.conf` (read-only). Keep the container
+PHP-FPM upstream as `api:9000` and retain the `HTTPS $portal_https` FastCGI
+parameter used by the built image.
 
 Email recovery is not enabled by default. For an operator-managed mail
 deployment, add only the required Laravel mail/recovery variables to the API

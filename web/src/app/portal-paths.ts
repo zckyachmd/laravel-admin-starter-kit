@@ -1,14 +1,15 @@
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 
-const prefix = authCapabilities().portal_prefix;
+const segment = authCapabilities().portal_prefix;
+const prefix = segment ? `/${segment}` : '';
 
 export const workspacePaths = {
-  login: `/${prefix}/login`,
-  forgotPassword: `/${prefix}/forgot-password`,
-  resetPassword: `/${prefix}/reset-password`,
-  invitation: `/${prefix}/accept-invitation`,
-  dashboard: `/${prefix}/dashboard`,
-  users: `/${prefix}/users`,
-  settings: `/${prefix}/settings`,
-  diagnostics: `/${prefix}/diagnostics`,
+  login: `${prefix}/login`,
+  forgotPassword: `${prefix}/forgot-password`,
+  resetPassword: `${prefix}/reset-password`,
+  invitation: `${prefix}/accept-invitation`,
+  dashboard: `${prefix}/dashboard`,
+  users: `${prefix}/users`,
+  settings: `${prefix}/settings`,
+  diagnostics: `${prefix}/diagnostics`,
 } as const;

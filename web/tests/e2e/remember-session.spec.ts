@@ -4,7 +4,7 @@ test('Ingat saya persists only an explicitly remembered database session', async
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password || !baseURL) throw new Error('Start with npm run test:e2e.');
 
-  await page.goto('/portal/login?lang=id');
+  await page.goto('/login?lang=id');
   const remember = page.getByRole('checkbox', { name: 'Ingat saya di perangkat ini' });
   const sessionCookie = async () => {
     const session = (await context.cookies(baseURL)).find((cookie) => cookie.httpOnly);
@@ -19,7 +19,7 @@ test('Ingat saya persists only an explicitly remembered database session', async
     await page.getByLabel('Alamat email atau nama pengguna', { exact: true }).fill('browser-fixture@example.test');
     await page.getByLabel('Kata sandi', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Masuk', exact: true }).click();
-    await expect(page).toHaveURL(/\/portal\/dashboard/);
+    await expect(page).toHaveURL(/\/dashboard/);
 
     const cookie = await sessionCookie();
     if (rememberThisSession) expect(cookie.expires).toBeGreaterThan(Date.now() / 1000);
@@ -27,7 +27,7 @@ test('Ingat saya persists only an explicitly remembered database session', async
     expect((await context.cookies(baseURL)).some(({ name }) => name.startsWith('remember_'))).toBe(false);
 
     await page.getByRole('button', { name: 'Keluar', exact: true }).click();
-    await expect(page).toHaveURL(/\/portal\/login/);
+    await expect(page).toHaveURL(/\/login/);
     expect((await sessionCookie()).expires).toBe(-1);
   }
 });

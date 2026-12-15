@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('mobile login toggles password and theme without losing the form or submitting', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/portal/login?lang=id');
+  await page.goto('/login?lang=id');
   const password = page.getByLabel('Kata sandi', { exact: true });
   await expect(password).toHaveAttribute('type', 'password');
   await password.fill('fixture-password-only');
@@ -16,7 +16,7 @@ test('mobile login toggles password and theme without losing the form or submitt
   await theme.click();
   await expect(theme).toHaveAttribute('data-auth-theme', /light|dark/);
   await expect(password).toHaveValue('fixture-password-only');
-  await expect(page).toHaveURL(/\/portal\/login\?lang=id$/);
+  await expect(page).toHaveURL(/\/login\?lang=id$/);
   const remember = page.getByRole('checkbox', { name: /Ingat saya/ });
   await expect(remember).toBeVisible();
   await expect(remember).not.toBeChecked();

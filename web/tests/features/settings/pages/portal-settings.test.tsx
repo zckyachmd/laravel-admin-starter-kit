@@ -41,11 +41,11 @@ test('proof dialog summarizes updates and asks for enrolled authenticator when r
 });
 
 test('mounts settings on its authenticated workspace entry and preserves the locale', () => {
-  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/portal/settings?lang=id']}>
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/settings?lang=id']}>
     <Workspace identity={{ id: 1, name: 'Fixture', email: 'fixture@example.test' }} locale="id" page="settings" busy={false}
       signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
   </MemoryRouter>);
   expect(html).toContain('>Pengaturan portal</h1>');
-  expect(html).toMatch(/<a aria-current="page"[^>]+href="\/portal\/settings\?lang=id"/);
+  expect(html).toMatch(/<a aria-current="page"[^>]+href="\/settings\?lang=id"/);
   expect(html).toContain('Memuat pengaturan portal');
 });

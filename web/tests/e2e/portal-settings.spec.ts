@@ -4,13 +4,13 @@ test('admin reviews settings, respects the deployment ceiling, and verifies save
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm run test:e2e.');
 
-  await page.goto('/portal/login');
+  await page.goto('/login');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Portal settings' }).click();
-  await expect(page).toHaveURL(/\/portal\/settings$/);
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole('heading', { name: 'Portal settings', exact: true })).toBeVisible();
 
   const invitations = page.getByRole('switch', { name: 'Member invitations', exact: true });

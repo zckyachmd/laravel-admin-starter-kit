@@ -53,6 +53,7 @@ class BaselineTest extends TestCase
         $this->get('/portal/users')->assertNotFound();
         $this->get('/admin/users')->assertNotFound();
         $this->get('/dashboard')->assertNotFound();
+        $this->get('/login')->assertNotFound();
         $this->postJson('/register', [])->assertNotFound();
         $this->postJson('/login', [])->assertNotFound();
         $this->get('/api/v1/unknown')->assertNotFound()
@@ -61,6 +62,9 @@ class BaselineTest extends TestCase
 
     public function test_public_auth_capabilities_do_not_create_a_session_or_grant_access(): void
     {
+        config(['portal.prefix' => '']);
+        $this->getJson('/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.portal_prefix', '');
+
         config(['portal.prefix' => 'workspace']);
 
         $this->getJson('/api/v1/auth/capabilities')

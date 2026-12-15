@@ -4,13 +4,13 @@ test('a guest signs in through the React portal and signing out restores access 
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm run test:e2e.');
 
-  await page.goto('/portal/dashboard');
-  await expect(page).toHaveURL(/\/portal\/login$/);
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your account' })).toBeVisible();
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('heading', { level: 1, name: /Browser Fixture Admin/ })).toBeVisible();
 
   const username = page.getByLabel('Username (optional)', { exact: true });
@@ -19,11 +19,11 @@ test('a guest signs in through the React portal and signing out restores access 
   await expect(username).toHaveValue('browser.admin');
 
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/login$/);
+  await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('Email address or username').fill('BROWSER.ADMIN');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(username).toHaveValue('browser.admin');
 
   const unchanged = page.waitForRequest((request) =>
@@ -40,7 +40,7 @@ test('a guest signs in through the React portal and signing out restores access 
   await expect(username).toHaveValue('');
 
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/login$/);
-  await page.goto('/portal/dashboard');
-  await expect(page).toHaveURL(/\/portal\/login$/);
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/login$/);
 });

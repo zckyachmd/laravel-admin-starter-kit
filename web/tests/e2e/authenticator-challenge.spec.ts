@@ -14,7 +14,7 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
     await request.fulfill({ status: 422, json: { message: 'Invalid recovery code' } });
   });
 
-  await page.goto('/portal/login?lang=id');
+  await page.goto('/login?lang=id');
   await page.locator('[name="identifier"]').fill('synthetic@example.test');
   await page.locator('[name="password"]').fill('synthetic-password');
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
@@ -59,5 +59,5 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: 'Kembali ke Masuk' }).click();
   await expect(page.locator('[name="identifier"]')).toBeVisible();
-  await expect(page).toHaveURL(/\/portal\/login\?lang=id$/);
+  await expect(page).toHaveURL(/\/login\?lang=id$/);
 });

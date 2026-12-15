@@ -4,7 +4,7 @@ import { api } from '@/lib/api/client';
 vi.mock('@/lib/api/client', () => ({ api: { GET: vi.fn() } }));
 
 const mockGet = vi.mocked(api.GET);
-const closed = { portal_prefix: 'portal', password_recovery: 'off', passkey_sign_in: false, member_invitation: false };
+const closed = { portal_prefix: '', password_recovery: 'off', passkey_sign_in: false, member_invitation: false };
 
 beforeEach(() => {
   mockGet.mockReset();
