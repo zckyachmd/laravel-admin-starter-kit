@@ -32,6 +32,7 @@ Open `http://127.0.0.1:19014/portal/login` to sign in as the newly provisioned a
 - [Developer playbook](docs/development/feature-playbook.md)
 - [Feature phases and status](docs/features/scope.md)
 - [Admin user guide](docs/guides/portal.md)
+- [Test layout and commands](docs/development/testing.md)
 - [Verification and release](docs/operations/release.md)
 - [AI working rules](AGENTS.md) and [OpenAPI](contracts/openapi/v1.yaml)
 

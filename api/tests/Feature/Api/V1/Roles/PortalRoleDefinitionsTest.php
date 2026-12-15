@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\V1\Roles;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
@@ -22,7 +23,7 @@ final class PortalRoleDefinitionsTest extends TestCase
 
     public function createApplication()
     {
-        $app = require dirname(__DIR__, 5).'/bootstrap/app.php';
+        $app = require Application::inferBasePath().'/bootstrap/app.php';
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
             $app['config']->set('portal-role-definitions.enabled', true);
         });
