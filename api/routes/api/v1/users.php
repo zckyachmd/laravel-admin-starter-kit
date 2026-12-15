@@ -54,7 +54,7 @@ Route::patch('/{user}/status', UpdatePortalUserStatus::class)
     ->can(PortalCapability::ChangeMemberStatus->value)
     ->name('status.update');
 
-if (config('portal.role_assignments_allowed') === true) {
+if (config('auth.access.role_assignments_allowed') === true) {
     Route::get('/{user}/custom-roles', [RoleAssignmentsController::class, 'index'])
         ->where('user', '[1-9][0-9]*')->can(PortalCapability::ReadUsers->value)->name('custom-roles.index');
     Route::match(['put', 'delete'], '/{user}/custom-roles/{role}', [RoleAssignmentsController::class, 'update'])

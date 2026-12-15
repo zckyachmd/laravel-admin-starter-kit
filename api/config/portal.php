@@ -12,8 +12,4 @@ return [
     */
 
     'prefix' => env('PORTAL_PREFIX', 'portal'),
-
-    // Deployment ceilings. A Portal setting can pause an allowed feature, never enable a blocked one.
-    'role_definitions_allowed' => env('PORTAL_ROLE_DEFINITIONS_ENABLED', false),
-    'role_assignments_allowed' => env('PORTAL_ROLE_ASSIGNMENTS_ENABLED', false),
 ];

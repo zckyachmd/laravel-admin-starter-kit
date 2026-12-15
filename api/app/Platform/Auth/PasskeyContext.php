@@ -11,11 +11,11 @@ final class PasskeyContext
 
     public static function enabled(): bool
     {
-        $origin = config('passkey.origin');
-        $rp = config('passkey.rp_id');
-        $secret = config('passkey.user_handle_secret');
+        $origin = config('auth.passkeys.origin');
+        $rp = config('auth.passkeys.rp_id');
+        $secret = config('auth.passkeys.user_handle_secret');
 
-        if (config('passkey.enabled') !== true || ! is_string($origin) || ! is_string($rp)
+        if (config('auth.passkeys.enabled') !== true || ! is_string($origin) || ! is_string($rp)
             || $origin !== config('app.url')
             || ! is_string($secret) || strlen($secret) < 32 || $secret === config('app.key')) {
             return false;
@@ -43,7 +43,7 @@ final class PasskeyContext
     public static function available(Request $request): bool
     {
         if (! self::enabled() || config('app.debug') !== false || config('session.driver') !== 'database'
-            || $request->getSchemeAndHttpHost() !== config('passkey.origin')
+            || $request->getSchemeAndHttpHost() !== config('auth.passkeys.origin')
             || (str_starts_with($request->getSchemeAndHttpHost(), 'https://') && config('session.secure') !== true)) {
             return false;
         }
@@ -60,13 +60,13 @@ final class PasskeyContext
         abort_unless(self::available($request), 404);
 
         if ($request->header('Origin') !== null) {
-            abort_unless($request->header('Origin') === config('passkey.origin'), 403);
+            abort_unless($request->header('Origin') === config('auth.passkeys.origin'), 403);
         }
 
         config([
-            'passkeys.relying_party_id' => config('passkey.rp_id'),
-            'passkeys.allowed_origins' => [config('passkey.origin')],
-            'passkeys.user_handle_secret' => config('passkey.user_handle_secret'),
+            'passkeys.relying_party_id' => config('auth.passkeys.rp_id'),
+            'passkeys.allowed_origins' => [config('auth.passkeys.origin')],
+            'passkeys.user_handle_secret' => config('auth.passkeys.user_handle_secret'),
             'passkeys.timeout' => self::SECONDS * 1000,
         ]);
     }

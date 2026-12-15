@@ -29,8 +29,8 @@ final readonly class ManagePortalSettings
 
         return [
             'member_invitations' => RequireInvitationContext::availableFor($request),
-            'role_definitions' => $reconciled && config('portal.role_definitions_allowed') === true,
-            'role_assignments' => $reconciled && config('portal.role_assignments_allowed') === true,
+            'role_definitions' => $reconciled && config('auth.access.role_definitions_allowed') === true,
+            'role_assignments' => $reconciled && config('auth.access.role_assignments_allowed') === true,
         ];
     }
 

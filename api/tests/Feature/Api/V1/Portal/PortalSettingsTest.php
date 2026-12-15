@@ -20,7 +20,7 @@ final class PortalSettingsTest extends TestCase
     {
         $app = require Application::inferBasePath().'/bootstrap/app.php';
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
-            $app['config']->set('portal.role_definitions_allowed', true);
+            $app['config']->set('auth.access.role_definitions_allowed', true);
         });
         $app->make(Kernel::class)->bootstrap();
 

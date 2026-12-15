@@ -50,8 +50,8 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=
             exit(1);
         }
         $settings = config()->all();
-        $settings["portal"]["role_definitions_allowed"] = true;
-        $settings["portal"]["role_assignments_allowed"] = true;
+        $settings["auth"]["access"]["role_definitions_allowed"] = true;
+        $settings["auth"]["access"]["role_assignments_allowed"] = true;
         exit(file_put_contents($app->getCachedConfigPath(), "<?php return ".var_export($settings, true).";") === false ? 1 : 0);
     '
     chmod 400 "$APP_CONFIG_CACHE"

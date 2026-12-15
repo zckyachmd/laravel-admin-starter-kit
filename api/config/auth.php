@@ -25,6 +25,21 @@ return [
         'backup_codes' => env('AUTH_TOTP_BACKUP_CODES', false),
     ],
 
+    // Application passkey controls; vendor package configuration is separate.
+    'passkeys' => [
+        'enabled' => env('AUTH_PASSKEY_ENABLED', false),
+        'sign_in' => env('AUTH_PASSKEY_SIGN_IN_ENABLED', false),
+        'origin' => env('AUTH_PASSKEY_ORIGIN'),
+        'rp_id' => env('AUTH_PASSKEY_RP_ID'),
+        'user_handle_secret' => env('AUTH_PASSKEY_USER_HANDLE_SECRET'),
+    ],
+
+    // Deployment ceilings; Portal settings can pause a feature, not override a denied ceiling.
+    'access' => [
+        'role_definitions_allowed' => env('PORTAL_ROLE_DEFINITIONS_ENABLED', false),
+        'role_assignments_allowed' => env('PORTAL_ROLE_ASSIGNMENTS_ENABLED', false),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

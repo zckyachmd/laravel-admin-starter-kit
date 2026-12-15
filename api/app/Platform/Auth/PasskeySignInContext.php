@@ -12,7 +12,7 @@ final class PasskeySignInContext
 
     public static function enabled(): bool
     {
-        return config('passkey.sign_in') === true && PasskeyContext::enabled();
+        return config('auth.passkeys.sign_in') === true && PasskeyContext::enabled();
     }
 
     public static function available(Request $request): bool

@@ -25,7 +25,7 @@ final class PortalRoleDefinitionsTest extends TestCase
     {
         $app = require Application::inferBasePath().'/bootstrap/app.php';
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
-            $app['config']->set('portal.role_definitions_allowed', true);
+            $app['config']->set('auth.access.role_definitions_allowed', true);
         });
         $app->make(Kernel::class)->bootstrap();
 
@@ -124,9 +124,9 @@ final class PortalRoleDefinitionsTest extends TestCase
     {
         $admin = $this->install(false);
         $this->actingAs($admin)->getJson(self::PATH)->assertOk();
-        config(['portal.role_definitions_allowed' => false]);
+        config(['auth.access.role_definitions_allowed' => false]);
         $this->getJson(self::PATH)->assertNotFound();
-        config(['portal.role_definitions_allowed' => true]);
+        config(['auth.access.role_definitions_allowed' => true]);
 
         $adminRole = DB::table('roles')->where('name', 'admin')->value('id');
         $activity = DB::table('permissions')->where('name', 'activity.read')->value('id');

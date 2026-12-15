@@ -58,17 +58,17 @@ class AccountPasskeysTest extends TestCase
         $this->app->instance('env', 'production');
         config([
             'app.url' => 'https://portal.example.test',
-            'passkey.enabled' => true,
-            'passkey.origin' => 'https://portal.example.test',
-            'passkey.rp_id' => 'portal.example.test',
-            'passkey.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
+            'auth.passkeys.enabled' => true,
+            'auth.passkeys.origin' => 'https://portal.example.test',
+            'auth.passkeys.rp_id' => 'portal.example.test',
+            'auth.passkeys.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
         ]);
         $this->assertTrue(PasskeyContext::enabled());
 
-        config(['passkey.rp_id' => 'example.test']);
+        config(['auth.passkeys.rp_id' => 'example.test']);
         $this->assertFalse(PasskeyContext::enabled());
 
-        config(['passkey.rp_id' => 'portal.example.test', 'passkey.origin' => 'http://portal.example.test']);
+        config(['auth.passkeys.rp_id' => 'portal.example.test', 'auth.passkeys.origin' => 'http://portal.example.test']);
         $this->assertFalse(PasskeyContext::enabled());
     }
 

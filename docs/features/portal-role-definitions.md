@@ -2,7 +2,7 @@
 
 This feature is separate from access assignment and Admin grants. It does not change effective account permissions, give Members portal access, create assignment/deletion endpoints, or expose the operator-only Admin grant command.
 
-To expose these routes, allow the feature in `config/portal.php` and enable it in Portal settings after `app:install` has reconciled the required Spatie roles and permissions. No authorization fallback is available. With teams enabled, only definitions for the default portal team are available; with teams disabled, only the `web` guard is in scope. There is no browser team switching.
+To expose these routes, allow the feature in `config/auth.php` under `access` and enable it in Portal settings after `app:install` has reconciled the required Spatie roles and permissions. No authorization fallback is available. With teams enabled, only definitions for the default portal team are available; with teams disabled, only the `web` guard is in scope. There is no browser team switching.
 
 - `GET /api/v1/access/roles` returns system and custom role definitions, the permitted custom permission names, and whether the signed-in Admin needs a fresh authenticator code.
 - `POST /api/v1/access/roles` creates an unassigned definition and `PATCH /api/v1/access/roles/{role}` edits an unassigned definition. Both require the current Admin password, then a fresh native TOTP code if any authenticator state is present, plus normal session/CSRF protection.

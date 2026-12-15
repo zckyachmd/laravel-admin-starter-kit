@@ -21,7 +21,7 @@ final class PortalRoleAssignmentsTest extends TestCase
     {
         $app = require Application::inferBasePath().'/bootstrap/app.php';
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
-            $app['config']->set('portal.role_assignments_allowed', true);
+            $app['config']->set('auth.access.role_assignments_allowed', true);
         });
         $app->make(Kernel::class)->bootstrap();
 
@@ -77,7 +77,7 @@ final class PortalRoleAssignmentsTest extends TestCase
         $this->putJson($url.'/'.$reserved->getKey(), $proof)->assertConflict();
         $this->putJson($url.'/'.$role->getKey(), ['password' => 'incorrect fixture'])
             ->assertUnprocessable()->assertJsonValidationErrors('password');
-        config(['portal.role_assignments_allowed' => false]);
+        config(['auth.access.role_assignments_allowed' => false]);
         $this->getJson($url)->assertNotFound();
         $this->getJson('/api/v1/users')->assertOk()->assertJsonMissingPath('meta.custom_role_assignment_available');
         $this->assertDatabaseCount('portal_role_assignment_audits', 0);

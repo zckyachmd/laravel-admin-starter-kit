@@ -100,7 +100,7 @@ final class ManageRoleAssignments
     /** @return array{array<string,int>,list<string>,list<string>} */
     private function authorize(User $actor): array
     {
-        abort_unless(config('portal.role_assignments_allowed') === true && SettingsCatalog::values()['role_assignments'], 404);
+        abort_unless(config('auth.access.role_assignments_allowed') === true && SettingsCatalog::values()['role_assignments'], 404);
         $scope = $this->portal->roleDefinitionScope();
         abort_unless($scope !== null, 404);
         abort_unless($actor->requires_setup === false && $this->portal->allows($actor), 403);

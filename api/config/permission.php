@@ -1,9 +1,9 @@
 <?php
 
 return [
-    // A derived app may override this before its first successful installation.
+    // Spatie teams mode. Choose before installation; the installed database records its original mode.
     'teams' => true,
 
-    // App-owned policies always check account eligibility before checking permissions.
+    // Keep Spatie’s automatic Gate registration off; application policies own eligibility and scoped permission checks.
     'register_permission_check_method' => false,
 ];

@@ -12,7 +12,7 @@ class PasskeySignInPolicyTest extends TestCase
 
     public function test_passwordless_is_off_until_separately_configured(): void
     {
-        config(['passkey.enabled' => true]);
+        config(['auth.passkeys.enabled' => true]);
         $this->assertFalse(PasskeySignInContext::enabled());
         $this->postJson('/api/v1/auth/passkey-sign-in-options')->assertNotFound();
         $this->postJson('/api/v1/auth/passkey-sign-in')->assertNotFound();
@@ -56,11 +56,11 @@ class PasskeySignInPolicyTest extends TestCase
             'app.debug' => false,
             'session.driver' => 'database',
             'cache.default' => 'database',
-            'passkey.enabled' => true,
-            'passkey.sign_in' => true,
-            'passkey.origin' => 'http://localhost',
-            'passkey.rp_id' => 'localhost',
-            'passkey.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
+            'auth.passkeys.enabled' => true,
+            'auth.passkeys.sign_in' => true,
+            'auth.passkeys.origin' => 'http://localhost',
+            'auth.passkeys.rp_id' => 'localhost',
+            'auth.passkeys.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
         ]);
         $key = $actor->passkeys()->create(['name' => 'Synthetic', 'credential_id' => 'YQ', 'credential' => []]);
 

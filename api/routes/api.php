@@ -21,7 +21,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             ->can(PortalCapability::ReadAccessCatalog->value)
             ->name('access-catalog');
 
-        if (config('portal.role_definitions_allowed') === true) {
+        if (config('auth.access.role_definitions_allowed') === true) {
             Route::prefix('access')->name('access.')->group(__DIR__.'/api/v1/access.php');
         }
 
