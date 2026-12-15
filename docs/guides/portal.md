@@ -12,6 +12,12 @@
 
 **ID**: Masuk dengan email atau nama pengguna dan kata sandi. Jika **Masuk dengan passkey** tersedia, pilih untuk mengganti isi form, lalu tekan **Lanjutkan dengan passkey** agar browser atau perangkat memulai verifikasi. Jika verifikasi dua langkah diperlukan, masukkan kode terbaru dari aplikasi autentikator atau pilih kode cadangan yang belum digunakan. Pakai **Lupa kata sandi?** jika tersedia; minta tautan baru jika tautan sebelumnya kedaluwarsa. Di perangkat pribadi, centang **Ingat saya di perangkat ini** untuk mempertahankan sesi saat browser dibuka kembali, selama sesi belum kedaluwarsa. Tombol tema mengubah tampilan tanpa menghapus isian.
 
+## Portal access requests / Pengajuan akses Portal
+
+**EN**: If you are signed in and Portal confirms your account does not have access, explain the access you need without adding passwords or verification codes. Only one request can be awaiting review. Use **Refresh status** to see the result. An authorized administrator can open **User Directory → Portal access requests** and mark the request reviewed. This action does not grant any role. If you still lack access after review, you can submit a new request.
+
+**ID**: Jika sudah masuk tetapi Portal memastikan akun belum punya akses, jelaskan kebutuhan akses tanpa menyertakan kata sandi atau kode verifikasi. Hanya satu pengajuan boleh menunggu tinjauan. Gunakan **Perbarui status** untuk mengecek hasil. Admin yang berizin bisa membuka **Data Pengguna → Pengajuan akses Portal** lalu menandai pengajuan sebagai sudah ditinjau. Tindakan itu tidak memberi peran. Jika akses masih belum tersedia setelah ditinjau, Anda boleh mengajukan lagi.
+
 ## Profil / Profile
 
 **EN**: In the dashboard’s **Account** panel, edit and save your display name. Your sign-in email stays the same. If your session expires, sign in again before saving any changes.
