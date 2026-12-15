@@ -36,18 +36,23 @@ if ($path === '/') {
     return true;
 }
 
-if ($path === $prefix.'/portal.webmanifest') {
-    $manifest = $public.'/portal-assets/portal.webmanifest';
-    if (!is_file($manifest) || !is_readable($manifest)) {
+$portalMetadata = [
+    $prefix.'/portal.webmanifest' => ['portal.webmanifest', 'application/manifest+json'],
+    $prefix.'/portal-push-sw.js' => ['portal-push-sw.js', 'application/javascript'],
+];
+if (is_string($path) && isset($portalMetadata[$path])) {
+    [$filename, $contentType] = $portalMetadata[$path];
+    $asset = $public.'/portal-assets/'.$filename;
+    if (!is_file($asset) || !is_readable($asset)) {
         http_response_code(404);
 
         return true;
     }
 
-    header('Content-Type: application/manifest+json');
+    header('Content-Type: '.$contentType);
     header('Cache-Control: no-cache');
     if ($method === 'GET') {
-        readfile($manifest);
+        readfile($asset);
     }
 
     return true;

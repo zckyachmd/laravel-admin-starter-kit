@@ -16,6 +16,10 @@ function portalInstallAssets() {
         if (/^\/(?:[a-z][a-z0-9-]*\/)?portal\.webmanifest$/.test(path)) {
           request.url = '/portal.webmanifest';
           response.setHeader('Content-Type', 'application/manifest+json');
+        } else if (/^\/(?:[a-z][a-z0-9-]*\/)?portal-push-sw\.js$/.test(path)) {
+          request.url = '/portal-push-sw.js';
+          response.setHeader('Content-Type', 'application/javascript');
+          response.setHeader('Cache-Control', 'no-cache');
         } else if (/^\/portal-assets\/pwa\/portal-icon-(?:192|512)\.png$/.test(path)) {
           request.url = path.slice('/portal-assets'.length);
         }

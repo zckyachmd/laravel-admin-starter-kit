@@ -14,7 +14,7 @@ cp -R "$source/assets" "$stage/assets"
 cp "$source/manifest.json" "$stage/manifest.json"
 cp "$source/index.html" "$stage/index.html"
 mkdir "$stage/pwa"
-for asset in portal.webmanifest pwa/portal-icon-192.png pwa/portal-icon-512.png; do
+for asset in portal.webmanifest portal-push-sw.js pwa/portal-icon-192.png pwa/portal-icon-512.png; do
     test -s "$source/$asset"
     test ! -L "$source/$asset"
     cp "$source/$asset" "$stage/$asset"
@@ -64,4 +64,5 @@ done
 mv -f "$stage/manifest.json" "$destination/manifest.json"
 mv -f "$stage/pwa/"*.png "$destination/pwa/"
 mv -f "$stage/portal.webmanifest" "$destination/portal.webmanifest"
+mv -f "$stage/portal-push-sw.js" "$destination/portal-push-sw.js"
 mv -f "$stage/index.html" "$destination/index.html"

@@ -4,8 +4,8 @@ The objective is to let frequent operators launch Portal from their Dock,
 Start menu, or browser app list without first finding a browser tab. The
 installed app is a standalone window for the same HTTPS service. Kiosk mode
 is optional and separate from installation. Portal still requires a live
-connection; it adds no service worker, offline data store, or cache for
-protected pages and API responses.
+connection; installation adds no offline data store or cache for protected
+pages and API responses.
 
 ## Install, launch, and session
 
@@ -40,8 +40,12 @@ protected pages and API responses.
   browser, opening the app from the Dock/Start menu, closing and relaunching,
   and verifying guest and logout behavior. The Chromium protocol
   installability check is **not** proof of OS shortcut creation.
-- Confirm there is no Portal service worker registration and no promise of
-  offline content. To regenerate icon artwork, export `web/public/pwa/portal-icon.svg`
+- Confirm install alone does not register a service worker and no offline
+  content is promised. When Web Push is explicitly enabled, its notification-only
+  worker is served at `/portal-push-sw.js` (root) or
+  `/<PORTAL_PREFIX>/portal-push-sw.js` and uses that path's directory as scope.
+  Move its HTTPS location in tandem with the manifest. It does not intercept
+  page or API requests. To regenerate icon artwork, export `web/public/pwa/portal-icon.svg`
   at 192×192 and 512×512 as PNGs; keep the mark within the safe area for masks.
 
 References: [Chrome installation criteria](https://developer.chrome.com/blog/update-install-criteria),
