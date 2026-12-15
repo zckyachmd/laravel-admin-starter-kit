@@ -143,7 +143,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       languageQuery={languageQuery} sectionTitle={page === 'dashboard' || page === 'help' || page === 'account' ? t.workspace : t.administration}
       accountItems={accountItems}
       command={<PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} />}
-      footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} kiosk={kiosk.entry} />}
+      footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} statusHref={workspacePaths.diagnostics + languageQuery} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}
       changeTheme={preferences.preferences ? (origin) => {
@@ -151,7 +151,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
         const isDark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled}>
-      {kiosk.exit}
+      {kiosk}
       <PortalConnectivity locale={locale} />
       {preferences.loadError && page !== 'account' && <Alert variant="warning" className="mb-4">
         <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>

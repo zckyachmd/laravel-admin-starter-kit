@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { MaximizeIcon, MinimizeIcon } from 'lucide-react';
+import { MinimizeIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
 import { kioskCopy } from '@/locales/kiosk';
 import { Button } from './ui/button';
@@ -16,7 +16,6 @@ function overlayOpen() {
 
 export function usePortalKiosk(locale: Locale, disabled: boolean) {
   const [mode, setMode] = useState<Mode>();
-  const entryButton = useRef<HTMLButtonElement>(null);
   const exitButton = useRef<HTMLButtonElement>(null);
   const fullscreenMarker = useRef<HTMLSpanElement>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
@@ -114,23 +113,17 @@ export function usePortalKiosk(locale: Locale, disabled: boolean) {
       if (previous !== document.body && previous.isConnected && previous.getClientRects().length) {
         previous.focus({ preventScroll: true });
       } else {
-        entryButton.current?.focus({ preventScroll: true });
+        document.getElementById('portal-workspace-content')?.focus({ preventScroll: true });
       }
     }
   }, [mode]);
 
   const shortcut = <Kbd className="portal-kiosk-kbd" apple="⌥⇧K">Alt+Shift+K</Kbd>;
-  const label = browserSupportsFullscreen ? copy.enter : copy.fallbackEnter;
-  const entry = <Button ref={entryButton} variant="ghost" className="portal-kiosk-trigger" aria-keyshortcuts="Alt+Shift+K"
-    disabled={disabled} onClick={() => void toggle()}><MaximizeIcon aria-hidden="true" /><span>{label}</span>{shortcut}</Button>;
-
-  const exit = mode === 'fullscreen' ? <span hidden ref={fullscreenMarker} data-portal-kiosk="fullscreen" />
+  return mode === 'fullscreen' ? <span hidden ref={fullscreenMarker} data-portal-kiosk="fullscreen" />
     : mode === 'focus' ? <div data-portal-kiosk="focus" className="portal-kiosk-tools">
     <Button ref={exitButton} variant="secondary" className="portal-kiosk-trigger" aria-keyshortcuts="Alt+Shift+K Escape"
       onClick={() => void toggle()}><MinimizeIcon aria-hidden="true" />
       <span>{copy.fallbackExit}</span>{shortcut}
     </Button>
   </div> : null;
-
-  return { entry, exit };
 }

@@ -65,7 +65,7 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await expect(page.locator('#users-roles')).toBeFocused();
 });
 
-test('mobile command fits, help reloads, and version is plain text', async ({ page }) => {
+test('mobile command fits, help reloads, and the footer links to service status', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await signIn(page);
   await page.getByRole('button', { name: 'Search commands' }).click();
@@ -92,6 +92,9 @@ test('mobile command fits, help reloads, and version is plain text', async ({ pa
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
   const footer = page.getByRole('contentinfo');
-  await expect(footer.getByText(/^Version (unavailable|[\w.+-]+)$/)).toBeVisible();
-  await expect(footer.getByRole('button', { name: /version/i })).toHaveCount(0);
+  await expect(footer.getByRole('link')).toHaveCount(2);
+  await expect(footer.getByRole('button')).toHaveCount(0);
+  await expect(footer.getByText(/version/i)).toHaveCount(0);
+  await footer.getByRole('link', { name: 'Service status' }).click();
+  await expect(page).toHaveURL(/\/diagnostics\?lang=en$/);
 });

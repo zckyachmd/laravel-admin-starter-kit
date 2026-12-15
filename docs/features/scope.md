@@ -33,8 +33,8 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 ### Portal focus and fullscreen
 
-Inside a signed-in Portal, use the footer's Full screen control or the global
-shortcut Alt+Shift+K (⌥⇧K on Apple keyboards). The browser enters fullscreen and
+Inside a signed-in Portal, use Alt+Shift+K (⌥⇧K on Apple keyboards) to toggle fullscreen.
+The shortcut is listed in Help alongside other global shortcuts. The browser enters fullscreen and
 the Portal hides its navigation chrome; the current page and its data stay in place.
 The same shortcut or the browser's Escape restores navigation and focus.
 There is no exit button or reminder in native fullscreen. When browser policy prevents
