@@ -17,7 +17,7 @@ final class QueuePortalWebPush
                 SendPortalWebPush::dispatch($event->recipientId, now()->timestamp);
             } catch (Throwable) {
                 // The inbox row already committed. Do not fail the public request or expose queue internals.
-                Log::warning('The Portal push job could not be queued.');
+                Log::warning('portal.web_push.queue_unavailable');
             }
         }
     }

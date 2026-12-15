@@ -46,7 +46,14 @@ final class SendPortalWebPush implements ShouldQueue
             'url' => PortalPaths::path('users'),
         ], JSON_THROW_ON_ERROR);
 
-        $failed = 0;
+        $started = hrtime(true);
+        $counts = [
+            'accepted' => 0,
+            'expired' => 0,
+            'provider_rejected' => 0,
+            'provider_transient' => 0,
+            'transport_unavailable' => 0,
+        ];
         foreach (WebPushSubscription::query()
             ->where('user_id', $this->recipientId)
             ->where('vapid_fingerprint', hash('sha256', $vapid['publicKey']))
@@ -57,17 +64,31 @@ final class SendPortalWebPush implements ShouldQueue
                 if ($status === 404 || $status === 410) {
                     WebPushSubscription::query()->whereKey($subscription->getKey())
                         ->where('p256dh', $subscription->getRawOriginal('p256dh'))->delete();
-                } elseif ($status === null || $status < 200 || $status >= 300) {
-                    $failed++;
+                    $counts['expired']++;
+                } elseif ($status === null) {
+                    $counts['transport_unavailable']++;
+                } elseif ($status >= 200 && $status < 300) {
+                    $counts['accepted']++;
+                } elseif ($status === 429 || ($status >= 500 && $status < 600)) {
+                    $counts['provider_transient']++;
+                } else {
+                    $counts['provider_rejected']++;
                 }
             } catch (Throwable) {
                 // Provider errors may contain endpoint, auth material or response bodies.
-                $failed++;
+                $counts['transport_unavailable']++;
             }
         }
 
-        if ($failed > 0) {
-            Log::warning('One or more Portal push deliveries failed.', ['count' => $failed]);
+        if (array_sum($counts) === 0) {
+            return;
+        }
+
+        $context = $counts + ['duration_ms' => (int) ((hrtime(true) - $started) / 1_000_000)];
+        if ($counts['provider_rejected'] + $counts['provider_transient'] + $counts['transport_unavailable'] > 0) {
+            Log::warning('portal.web_push.delivery', $context);
+        } else {
+            Log::info('portal.web_push.delivery', $context);
         }
     }
 }

@@ -13,6 +13,7 @@ use App\Platform\Push\WebPushTransport;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Minishlink\WebPush\VAPID;
 use Mockery;
@@ -152,6 +153,35 @@ final class PortalWebPushTest extends TestCase
 
         $this->assertDatabaseMissing('web_push_subscriptions', ['user_id' => $admin->id]);
         $this->assertDatabaseHas('web_push_subscriptions', ['user_id' => $other->id]);
+    }
+
+    public function test_worker_logs_only_bounded_outcome_counts_and_duration(): void
+    {
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        foreach (range(1, 6) as $index) {
+            $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription(self::ENDPOINT.'-'.$index))->assertNoContent();
+        }
+
+        $transport = Mockery::mock(WebPushTransport::class);
+        $transport->shouldReceive('send')->times(5)->andReturn(201, 410, 403, 429, null);
+        $transport->shouldReceive('send')->once()->andThrow(new \RuntimeException('secret-endpoint-and-token'));
+
+        Log::shouldReceive('warning')->once()->with('portal.web_push.delivery', Mockery::on(function (array $context): bool {
+            $this->assertIsInt($context['duration_ms']);
+            $this->assertGreaterThanOrEqual(0, $context['duration_ms']);
+            unset($context['duration_ms']);
+            $this->assertSame([
+                'accepted' => 1,
+                'expired' => 1,
+                'provider_rejected' => 1,
+                'provider_transient' => 1,
+                'transport_unavailable' => 2,
+            ], $context);
+
+            return true;
+        }));
+        (new SendPortalWebPush($admin->id, now()->timestamp))->handle($transport);
     }
 
     public function test_worker_skips_outdated_rotated_disabled_and_unauthorized_devices(): void

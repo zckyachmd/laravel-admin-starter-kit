@@ -151,3 +151,16 @@ The worker discards queued notifications older than five minutes, removes
 provider-expired subscriptions (404/410), and sends generic lock-screen text
 only. There are no fallback emails. On shared devices, disable device
 notifications before switching accounts.
+
+For delivery diagnostics, inspect structured queue-worker logs for
+`portal.web_push.delivery` (one record per job with matching subscriptions)
+and `portal.web_push.queue_unavailable` (enqueue failure). The delivery record
+contains outcome counts and processing `duration_ms`, without account or device
+identifiers. `accepted` means the provider acknowledged it, not that a device
+displayed it. `expired` means a 404/410 registration was removed;
+`provider_transient` is 429/5xx, `provider_rejected` is another non-success
+provider response, and `transport_unavailable` covers failures without a
+provider response. Use warning counts and the queue backlog to investigate
+failures; normal outcomes are info-level. No matching subscriptions means
+no delivery record. App liveness (`/up` or `/api/v1/health`) does not prove
+the queue worker, credentials, or downstream devices are ready.
