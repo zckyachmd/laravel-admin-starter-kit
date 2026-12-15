@@ -22,9 +22,9 @@ for (const width of [1440, 390, 320]) {
   test(`Auth header/footer span the viewport and EN/ID login stays put at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-      json: { data: { portal_prefix: 'portal', password_recovery: 'preview', remember_session: true, passkey_sign_in: true, member_invitation: false } },
+      json: { data: { portal_prefix: '', password_recovery: 'preview', remember_session: true, passkey_sign_in: true, member_invitation: false } },
     }));
-    await page.goto('/portal/login?lang=en');
+    await page.goto('/login?lang=en');
     await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();
     const font = (selector: string) => page.locator(selector).evaluate((node) => getComputedStyle(node).fontFamily);
     const enFont = await font('h1');
@@ -57,11 +57,11 @@ for (const width of [1440, 390, 320]) {
 test('the Portal header and footer span the content area without overlapping the sidebar', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm --prefix web run test:e2e.');
-  await page.goto('/portal/login?lang=en');
+  await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/portal\/dashboard(?:\?.*)?$/);
+  await expect(page).toHaveURL(/\/dashboard(?:\?.*)?$/);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const workspace = await box(page, '.portal-workspace-body');
