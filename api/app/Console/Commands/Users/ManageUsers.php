@@ -21,7 +21,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
-final class CreateUser extends Command
+final class ManageUsers extends Command
 {
     protected $signature = 'user:manage
         {operation=create : create, assign-role, or reset-2fa}

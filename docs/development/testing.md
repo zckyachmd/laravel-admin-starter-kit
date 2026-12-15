@@ -2,7 +2,7 @@
 
 - **Laravel endpoint behavior:** `api/tests/Feature/Api/V1/` mirrors the transport version. Auth includes real session, invitation, recovery, TOTP and passkey entry points; Account covers the authenticated account surface; Users covers directory and import/export; Roles covers permission checks and role definitions. Portal covers operational API endpoints. For a future V2 contract, add a V2 group while keeping unchanged domain tests shared.
 - **Laravel workflow and domain behavior:** use `Feature/Console` for Artisan commands, `Feature/Integration` for application composition and persistence, `Feature/Security` for security behavior independent of a transport version, and `Unit/Support` for small helpers. Add other folders only when tests need them.
-- **React:** small tests stay next to their feature module or shared component. Use `web/tests/integration` when a test composes multiple features. Keep generated OpenAPI types checked against `contracts/openapi/v1.yaml`.
+- **React:** small tests live under `web/tests/`, mirroring their feature module or shared component. Use `web/tests/integration` when a test composes multiple features. Keep generated OpenAPI types checked against `contracts/openapi/v1.yaml`.
 - **Cross-app smoke:** run `./scripts/check-local.sh` from a disposable checkout without an environment file. It uses only fictional test data and a local database. See [release checks](../operations/release.md) for MySQL and operator QA; never run tests against existing production data.
 
 ## Cross-app contract and browser tests
@@ -13,4 +13,11 @@ From a disposable checkout with backend and web dependencies installed, run `npm
 - `npm run test:e2e` opens the built React portal with a fresh Chrome profile and a fictional administrator.
 - `npm run test:integration` runs both. Use a host with Chrome available; the runner does not download a browser or touch an existing Chrome profile.
 
-The runner starts and stops its own loopback server and database. It refuses app environment files and does not send email. No extra fixture, mock server, or module directory is required for the tests currently shipped.
+Run these from a clean environment when an interactive shell stores other app connection settings:
+
+```sh
+env -i PATH="$PATH" HOME="$HOME" TMPDIR=/tmp sh scripts/check-local.sh
+env -i PATH="$PATH" HOME="$HOME" TMPDIR=/tmp npm run test:integration
+```
+
+The local check includes lint, typecheck, generated-contract drift, unit/feature tests, build and an HTTP smoke. The browser suite is a separate release check. The runner starts and stops its own loopback server and database. It refuses app environment files and does not send email. No extra fixture, mock server, or module directory is required for the tests currently shipped.

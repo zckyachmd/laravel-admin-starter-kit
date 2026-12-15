@@ -10,7 +10,7 @@ use Illuminate\Testing\PendingCommand;
 use Mockery;
 use Tests\TestCase;
 
-final class CreateUserTest extends TestCase
+final class ManageUsersTest extends TestCase
 {
     private const PASSWORD = 'disposable-cli-admin-password';
 
