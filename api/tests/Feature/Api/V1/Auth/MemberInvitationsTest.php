@@ -255,11 +255,11 @@ final class MemberInvitationsTest extends TestCase
         }
         config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '']);
         $this->get($landing)->assertNotFound();
-        config(['mail.mailers.smtp.url' => 'smtp://smtp.example.test:587']);
+        config(['mail.mailers.smtp.url' => 'smtp://smtp.example.test:587?timeout=5']);
         $this->actingAs($this->createPortalAdmin(), 'web');
         $this->getJson($origin.'/api/v1/users')->assertOk()
             ->assertJsonPath('meta.invitation_email_available', true);
-        config(['mail.mailers.smtp.url' => 'smtp://smtp.example.test:587?transport=log']);
+        config(['mail.mailers.smtp.url' => 'smtp://smtp.example.test:587?driver=log']);
         $this->get($landing)->assertNotFound();
     }
 

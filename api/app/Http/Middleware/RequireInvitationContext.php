@@ -5,6 +5,8 @@ namespace App\Http\Middleware;
 use App\Settings\SettingsCatalog;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\ConfigurationUrlParser;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 class RequireInvitationContext
@@ -52,31 +54,27 @@ class RequireInvitationContext
         }
 
         $transport = $mailer['transport'] ?? null;
+        if (isset($mailer['url'])) {
+            if (! is_string($mailer['url'])) {
+                return null;
+            }
+            try {
+                // Apply the same URL precedence and driver resolution as Laravel's MailManager.
+                $mailer = (new ConfigurationUrlParser)->parseConfiguration($mailer);
+            } catch (InvalidArgumentException) {
+                return null;
+            }
+            $transport = $mailer['driver'] ?? null;
+        }
+
         if ($transport !== 'smtp') {
-            return $override !== null
-                && empty($mailer['url'])
-                && in_array($transport, ['ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
-                    ? $name : null;
+            return $override !== null && in_array($transport, ['ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
+                ? $name : null;
         }
 
         $host = $mailer['host'] ?? null;
         $port = $mailer['port'] ?? null;
         $scheme = $mailer['scheme'] ?? null;
-        if (isset($mailer['url'])) {
-            // A Laravel SMTP URL supplies the effective host and port instead of the individual fields.
-            $url = $mailer['url'];
-            $parts = is_string($url) ? parse_url($url) : false;
-            if (! is_array($parts) || ($parts['scheme'] ?? null) !== 'smtp') {
-                return null;
-            }
-            // Avoid query overrides reselecting the transport; use the standard mail config fields.
-            if (isset($parts['query']) || isset($parts['fragment'])) {
-                return null;
-            }
-            $host = $parts['host'] ?? null;
-            $port = $parts['port'] ?? $port;
-        }
-
         if (! is_string($host) || $host === '' || preg_match('/\s/u', $host) !== 0
             || filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]) === false
             || ! in_array($scheme, [null, '', 'smtp', 'smtps'], true)) {
