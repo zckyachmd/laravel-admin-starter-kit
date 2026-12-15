@@ -9,8 +9,14 @@ final class PermissionCatalog
     /** @return array{permissions: list<string>, roles: array<string, list<string>>} */
     public static function configured(): array
     {
-        $permissions = config('portal-permissions.permissions');
-        $roles = config('portal-permissions.roles');
+        $provider = config('portal-permissions.source');
+        if (! is_string($provider) || ! is_subclass_of($provider, PermissionCatalogSource::class)) {
+            throw new DomainException('The configured portal catalog source must implement PermissionCatalogSource.');
+        }
+
+        $definition = app($provider)->definitions();
+        $permissions = $definition['permissions'] ?? null;
+        $roles = $definition['roles'] ?? null;
 
         if (! self::isNameList($permissions) || ! in_array('portal.access', $permissions, true)
             || ! is_array($roles) || ! isset($roles['admin'], $roles['member'])

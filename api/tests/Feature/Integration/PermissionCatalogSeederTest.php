@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\PermissionCatalogFixture;
 use Tests\TestCase;
 
 class PermissionCatalogSeederTest extends TestCase
@@ -63,7 +64,10 @@ class PermissionCatalogSeederTest extends TestCase
         $this->artisan('migrate')->assertSuccessful();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true]);
         $admin = User::factory()->create(['is_admin' => true]);
-        config(['portal-permissions.roles.operator' => ['diagnostics.read']]);
+        $source = new PermissionCatalogFixture;
+        $source->catalog['roles']['operator'] = ['diagnostics.read'];
+        $this->app->instance(PermissionCatalogFixture::class, $source);
+        config(['portal-permissions.source' => PermissionCatalogFixture::class]);
 
         $this->seed(PermissionCatalogSeeder::class);
 
@@ -72,7 +76,7 @@ class PermissionCatalogSeederTest extends TestCase
         $this->assertNotNull($initialGrant);
         $this->assertDatabaseMissing('model_has_roles', ['model_id' => $admin->id, 'role_id' => $roleId]);
 
-        config(['portal-permissions.roles.operator' => ['activity.read']]);
+        $source->catalog['roles']['operator'] = ['activity.read'];
         $this->seed(PermissionCatalogSeeder::class);
         $this->assertSame($initialGrant, DB::table('role_has_permissions')->where('role_id', $roleId)->value('permission_id'));
     }

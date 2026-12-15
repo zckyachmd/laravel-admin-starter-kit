@@ -1,17 +1,8 @@
 <?php
 
-$permissions = [
-    'portal.access', 'account.manage-own', 'users.read', 'users.export',
-    'users.import', 'users.change-member-status', 'users.invite-member',
-    'access.read', 'activity.read', 'diagnostics.read',
-];
+use App\Auth\Access\DefaultPermissionCatalog;
 
 return [
-    'permissions' => $permissions,
-
-    // Derived apps can add named templates without adding any new grant path.
-    'roles' => [
-        'admin' => $permissions,
-        'member' => [],
-    ],
+    // Replace with an application class implementing PermissionCatalogSource in a derived portal.
+    'source' => DefaultPermissionCatalog::class,
 ];

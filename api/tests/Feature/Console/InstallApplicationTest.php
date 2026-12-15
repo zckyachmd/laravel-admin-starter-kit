@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
 use RuntimeException;
+use Tests\Support\PermissionCatalogFixture;
 use Tests\TestCase;
 
 class InstallApplicationTest extends TestCase
@@ -104,11 +105,19 @@ class InstallApplicationTest extends TestCase
 
     public function test_invalid_catalog_is_rejected_before_first_install_writes(): void
     {
-        config(['portal-permissions.roles.unknown' => ['not.a.declared.permission']]);
+        config(['portal-permissions.source' => \stdClass::class]);
+        $this->artisan('app:install')->expectsOutputToContain('must implement PermissionCatalogSource')->assertFailed();
+        $this->assertFalse(Schema::hasTable('users'));
+
+        $source = new PermissionCatalogFixture;
+        $source->catalog['roles']['unknown'] = ['not.a.declared.permission'];
+        $this->app->instance(PermissionCatalogFixture::class, $source);
+        config(['portal-permissions.source' => PermissionCatalogFixture::class]);
         $this->artisan('app:install')->expectsOutputToContain('unknown permission')->assertFailed();
         $this->assertFalse(Schema::hasTable('users'));
 
-        config(['portal-permissions.roles.unknown' => [], 'portal-permissions.roles.admin' => ['portal.access']]);
+        $source->catalog['roles']['unknown'] = [];
+        $source->catalog['roles']['admin'] = ['portal.access'];
         $this->artisan('app:install')->expectsOutputToContain('complete portal permission catalog')->assertFailed();
         $this->assertFalse(Schema::hasTable('roles'));
     }
