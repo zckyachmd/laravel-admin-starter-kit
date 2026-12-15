@@ -262,3 +262,27 @@ test('slow first access holds below full, then completes once after the sign-in 
     release();
   }
 });
+
+test('offline startup makes no capability request until connectivity returns', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }));
+  let capabilityReads = 0;
+  await page.route('**/api/v1/auth/capabilities', async (route) => {
+    capabilityReads++;
+    await route.continue();
+  });
+  await page.goto('/dashboard?lang=id');
+  await expect(page.getByRole('alert')).toContainText('Koneksi terputus.');
+  expect(capabilityReads).toBe(0);
+  await page.getByRole('button', { name: 'Periksa koneksi' }).click();
+  await expect(page.getByRole('alert')).toContainText('Koneksi terputus.');
+  await expect(page.locator('#root')).toHaveAttribute('data-portal-boot', 'ready');
+  expect(capabilityReads).toBe(0);
+
+  await page.evaluate(() => {
+    Reflect.deleteProperty(navigator, 'onLine');
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
+  expect(capabilityReads).toBe(1);
+});

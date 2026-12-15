@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router';
 import { authCapabilities, loadAuthCapabilities } from '@/lib/api/auth-capabilities';
 import { readAuthLocale } from '@/locales/auth-language';
 import { startupCopy } from '@/locales/startup';
+import { connectivityCopy } from '@/locales/connectivity';
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import './styles/app.css';
 import { observeDialogViewport } from '@/components/ui/dialog-viewport';
@@ -39,7 +40,28 @@ function trackFirstView(container: HTMLElement) {
   observer.observe(container, { childList: true, subtree: true });
 }
 
+function resumeStartup() {
+  if (root) void start(root);
+}
+
+function showStartupFailure(container: HTMLElement) {
+  const offline = navigator.onLine === false;
+  if (offline) window.addEventListener('online', resumeStartup, { once: true });
+  client.render(<main className="p-6" lang={locale}>
+    <p role="alert">{offline ? connectivityCopy[locale].offline : copy.unavailable}</p>
+    <button className="mt-3 underline" type="button" onClick={() => void start(container)}>
+      {offline ? connectivityCopy[locale].retry : copy.retry}
+    </button>
+  </main>);
+}
+
 async function start(container: HTMLElement) {
+  window.removeEventListener('online', resumeStartup);
+  if (navigator.onLine === false) {
+    container.dataset.portalBoot = 'ready';
+    showStartupFailure(container);
+    return;
+  }
   trackFirstView(container);
   client.render(<PortalLoadingScreen locale={locale} />);
   try {
@@ -54,10 +76,7 @@ async function start(container: HTMLElement) {
     manifest.href = `${segment ? '/' + segment : ''}/portal.webmanifest`;
     client.render(<StrictMode><RouterProvider router={createPortalRouter()} /></StrictMode>);
   } catch {
-    client.render(<main className="p-6" lang={locale}>
-      <p role="alert">{copy.unavailable}</p>
-      <button className="mt-3 underline" type="button" onClick={() => void start(container)}>{copy.retry}</button>
-    </main>);
+    showStartupFailure(container);
   }
 }
 
