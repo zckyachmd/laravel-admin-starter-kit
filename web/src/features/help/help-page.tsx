@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
+import { Kbd } from '@/components/ui/kbd';
 
 export function HelpPage({ locale, links }: { locale: Locale; links: readonly string[] }) {
   const t = portalToolsCopy[locale];
@@ -20,6 +21,13 @@ export function HelpPage({ locale, links }: { locale: Locale; links: readonly st
     {topics.length ? <div className="portal-help-topics">{topics.map(({ title, body, href }) => <article key={title} className="portal-panel">
       <h2><Link to={href!}>{title}</Link></h2><p>{body}</p>
     </article>)}</div> : <p className="portal-muted" role="status">{search ? t.noMatches(query.trim()) : t.noPages}</p>}
+    <section className="portal-panel portal-help-shortcuts" aria-label={t.shortcutsHeading}>
+      <h2>{t.shortcutsHeading}</h2>
+      <dl>
+        <div><dt>{t.command}</dt><dd><Kbd apple="⌘ K">Ctrl+K</Kbd></dd></div>
+        <div><dt>{t.kioskShortcut}</dt><dd><Kbd apple="⌥⇧K">Alt+Shift+K</Kbd></dd></div>
+      </dl>
+    </section>
     <aside className="portal-panel"><h2>{t.contact}</h2><p>{t.contactDescription}</p>{email && <p><a href={`mailto:${email}`}>{email}</a></p>}</aside>
   </section>;
 }

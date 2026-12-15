@@ -8,6 +8,7 @@ export const portalToolsCopy = {
     notifications: 'Notifikasi', notificationsUnavailable: 'Notifikasi belum aktif',
     notificationsHint: 'Kotak masuk belum terhubung di instalasi ini.',
     help: 'Bantuan', version: 'Versi', noVersion: 'Versi tidak tersedia',
+    shortcutsHeading: 'Pintasan keyboard global', kioskShortcut: 'Masuk atau keluar mode kiosk',
     helpDescription: 'Panduan penggunaan Portal dan cara mendapatkan bantuan.',
     topicsLabel: 'Panduan penggunaan', contact: 'Hubungi admin', contactDescription: 'Untuk kendala akses, hubungi administrator Portal di organisasi Anda. Jangan sertakan kata sandi atau kode verifikasi.',
     guide: [
@@ -26,6 +27,7 @@ export const portalToolsCopy = {
     notifications: 'Notifications', notificationsUnavailable: 'Notifications are not active',
     notificationsHint: 'The inbox is not connected in this installation.',
     help: 'Help', version: 'Version', noVersion: 'Version unavailable',
+    shortcutsHeading: 'Global keyboard shortcuts', kioskShortcut: 'Enter or exit kiosk mode',
     helpDescription: 'Learn how to use the Portal and get help.',
     topicsLabel: 'User guides', contact: 'Contact an administrator', contactDescription: 'For access issues, contact your organization’s Portal administrator. Do not share passwords or verification codes.',
     guide: [

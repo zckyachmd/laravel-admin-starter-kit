@@ -61,3 +61,7 @@
   .portal-command-trigger { min-inline-size: 220px; padding-inline: 11px; }
   .portal-command-trigger kbd { margin-inline-start: auto; }
 }
+
+.portal-help-shortcuts dl { display: grid; gap: 8px; margin-block-start: 10px; }
+.portal-help-shortcuts dl > div { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: .875rem; }
+.portal-help-shortcuts kbd { display: inline-block; white-space: nowrap; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .75rem; }
