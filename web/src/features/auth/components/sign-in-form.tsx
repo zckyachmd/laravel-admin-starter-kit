@@ -8,6 +8,7 @@ import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspacePaths } from '@/app/portal-paths';
 import { AuthBackButton } from './auth-back-button';
+import { AuthNotice } from './auth-notice';
 import { showPasskeySignIn } from '../api/passkey-sign-in-api';
 import type { useAuthSession } from '../hooks/use-auth-session';
 import { readRecoveryMode } from '../password-recovery';
@@ -85,14 +86,16 @@ export function SignInForm({ locale, auth, notice }: {
 
   return (
     <>
+      {passkey && <AuthBackButton className="portal-auth-back--top" disabled={auth.busy}
+        onClick={() => selectMethod('password')}>{copy.passkeyBack}</AuthBackButton>}
       <h1 ref={heading} tabIndex={-1} id="portal-auth-title" className="portal-title">
         {passkey ? copy.passkeySignIn : signInAgain ? copy.signInAgain : copy.signInTitle}
       </h1>
       <p className="portal-muted">{passkey ? copy.passkeyDescription : copy.description}</p>
       {!passkey && visibleNotice && (
         visibleNotice === 'passwordChanged' || visibleNotice === 'authenticatorEnabled' || visibleNotice === 'expired'
-          ? <p role="status" className="mt-3">{copy[visibleNotice]}</p>
-          : <p className="portal-error" role="alert">{copy[visibleNotice]}</p>
+          ? <AuthNotice>{copy[visibleNotice]}</AuthNotice>
+          : <AuthNotice tone="destructive">{copy[visibleNotice]}</AuthNotice>
       )}
 
       {passkey ? (
@@ -104,7 +107,7 @@ export function SignInForm({ locale, auth, notice }: {
               <p className="portal-muted text-sm">{copy.passkeyDeviceHint}</p>
             </div>
           </div>
-          {visibleNotice && <p className="portal-error portal-passkey-message" role="alert">{copy[visibleNotice]}</p>}
+          {visibleNotice && <AuthNotice tone="destructive">{copy[visibleNotice]}</AuthNotice>}
           {documentStatus && (
             <p role="status" className="flex items-center gap-2 text-sm text-[var(--muted)]">
               <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-e-transparent motion-reduce:animate-none" />
@@ -121,9 +124,6 @@ export function SignInForm({ locale, auth, notice }: {
               {documentStatus ?? (visibleNotice ? copy.passkeyRetry : copy.passkeyContinue)}
             </Button>
           )}
-          <AuthBackButton disabled={auth.busy} onClick={() => selectMethod('password')}>
-            {copy.passkeyBack}
-          </AuthBackButton>
         </div>
       ) : (
         <form method="post" noValidate className="portal-form" onSubmit={submitPassword} aria-busy={auth.busy}>

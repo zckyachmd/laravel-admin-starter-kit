@@ -60,6 +60,8 @@ export function AuthenticatorForm({
 
   return (
     <>
+      <AuthBackButton className="portal-auth-back--top" onClick={onBack} disabled={busy}>{copy.authenticatorBack}</AuthBackButton>
+      <h1 className="portal-title" id="portal-auth-title">{copy.authenticator}</h1>
       <p className="portal-muted">{recovery ? copy.recoveryCodeDescription : copy.authenticatorDescription}</p>
       <form method="post" className="portal-form gap-3!" onSubmit={submit} aria-busy={busy}>
         <div className="portal-field">
@@ -99,7 +101,6 @@ export function AuthenticatorForm({
           </Button>
         )}
       </form>
-      <AuthBackButton onClick={onBack} disabled={busy}>{copy.authenticatorBack}</AuthBackButton>
     </>
   );
 }

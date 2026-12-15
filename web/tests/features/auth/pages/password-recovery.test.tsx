@@ -26,7 +26,9 @@ test.each(['en', 'id'] as const)('renders the localized recovery shell without e
   const copy = recoveryCopy[locale];
   const missing = renderToStaticMarkup(<ResetPasswordForm {...navigation} link={null} reset={reset} onRequestNewLink={onRequestNewLink} />);
   expect(missing).toContain(copy.invalidLinkTitle);
-  expect(missing).toContain(`role="alert">${copy.invalidLink}</p>`);
+  expect(missing).toContain('data-slot="alert" role="alert"');
+  expect(missing).toContain(`class="portal-alert-description">${copy.invalidLink}</div>`);
+  expect(missing.indexOf(copy.back)).toBeLessThan(missing.indexOf(copy.invalidLinkTitle));
   expect(missing).toContain(copy.requestNewLink);
   expect(missing).toContain(copy.back);
   expect(missing).not.toContain('<form');

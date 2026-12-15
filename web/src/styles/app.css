@@ -157,3 +157,36 @@ select.portal-input { background: var(--panel); }
   .portal-checkbox { appearance: auto; }
   .portal-checkbox:checked::after { content: none; }
 }
+
+/* Shared shadcn/ui Alert slots and overridable semantic tones. */
+.portal-alert {
+  --alert-border: var(--line);
+  --alert-background: var(--panel);
+  --alert-foreground: var(--text);
+  --alert-icon: var(--muted);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: .25rem .625rem;
+  border: 1px solid var(--alert-border);
+  border-radius: 12px;
+  padding: .75rem .875rem;
+  background: var(--alert-background);
+  color: var(--alert-foreground);
+  text-align: start;
+}
+.portal-alert:has(> svg) { grid-template-columns: auto minmax(0, 1fr); }
+.portal-alert > svg { grid-column: 1; grid-row: 1 / span 2; margin-top: .1rem; color: var(--alert-icon); }
+.portal-alert:has(> svg) > :is(.portal-alert-title, .portal-alert-description, .portal-alert-action) { grid-column: 2; }
+.portal-alert-title { font-size: .875rem; font-weight: 700; }
+.portal-alert-description { min-width: 0; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.45; }
+.portal-alert-description a { text-decoration: underline; text-underline-offset: .15em; }
+.portal-alert-action { justify-self: start; }
+.portal-alert--destructive { --alert-border: light-dark(#e8bcc0,#694852); --alert-background: light-dark(#fff3f4,#302329); --alert-foreground: light-dark(#842638,#ffd9e0); --alert-icon: var(--alert-foreground); }
+.portal-alert--success { --alert-border: light-dark(#bbd8cc,#38594b); --alert-background: light-dark(#eef8f2,#1c3027); --alert-foreground: light-dark(#23513e,#c4efdc); --alert-icon: var(--alert-foreground); }
+.portal-alert--warning { --alert-border: light-dark(#e5cc9d,#655334); --alert-background: light-dark(#fff8e9,#352d1e); --alert-foreground: light-dark(#6f4612,#ffe0a8); --alert-icon: var(--alert-foreground); }
+.portal-auth-body > .portal-alert { margin-block-start: .75rem; }
+.portal-auth-back--top { margin: -.3rem 0 .45rem -.35rem; padding-inline: .35rem; }
+.portal-recovery-next { display: grid; gap: .625rem; margin-top: .875rem; }
+.portal-recovery-next .portal-muted { margin-top: 0; font-size: .875rem; }
+.portal-recovery-confirm-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-bottom: .65rem; border-radius: 10px; color: light-dark(#2d684d,#b4e7cc); background: light-dark(#eaf7f0,#223b30); }

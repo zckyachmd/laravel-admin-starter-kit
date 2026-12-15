@@ -17,7 +17,7 @@ test('a guest requests a reset and gets neutral preview confirmation', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: 'Periksa kotak masuk pratinjau' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Tidak ada email yang dikirim.');
   await expect(page.getByLabel('Alamat email', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Kembali ke halaman masuk' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Buka halaman masuk' })).toBeFocused();
 });
 
 test('reset hides link material, offers field-level feedback and lets expired links request a replacement', async ({ page }) => {

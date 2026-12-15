@@ -1,4 +1,5 @@
 import { AuthHeader } from '../components/auth-header';
+import { AuthNotice } from '../components/auth-notice';
 import { Button } from '@/components/ui/button';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/locales';
@@ -25,8 +26,7 @@ export function AuthPage({ locale = 'en', onChangeLocale, renderWorkspace, signe
 
   const gate = session.status === 'checking' || session.status === 'unavailable' || session.status === 'access-denied';
 
-  const title = session.status === 'authenticator' ? copy.authenticator
-    : session.status === 'checking' ? copy.checkingTitle
+  const title = session.status === 'checking' ? copy.checkingTitle
       : session.status === 'unavailable' ? copy.checkFailedTitle
         : session.status === 'access-denied' ? copy.accessDeniedTitle : copy.session;
 
@@ -51,10 +51,10 @@ export function AuthPage({ locale = 'en', onChangeLocale, renderWorkspace, signe
                 <path d="m9 12 2 2 4-4" />
               </svg>
             </span>}
-            {session.status === 'signed-out' ? <SignInForm locale={locale} auth={auth} notice={session.notice} /> : (
+            {session.status === 'signed-out' ? <SignInForm locale={locale} auth={auth} notice={session.notice} /> : session.status !== 'authenticator' && (
               <>
                 <h1 id="portal-auth-title" className="portal-title">{title}</h1>
-                {session.status !== 'authenticator' && 'notice' in session && session.notice && <p className="portal-error" role="alert">{copy[session.notice]}</p>}
+                {'notice' in session && session.notice && <AuthNotice tone={session.status === 'unavailable' ? 'warning' : 'destructive'}>{copy[session.notice]}</AuthNotice>}
               </>
             )}
             {session.status === 'checking' && <>
