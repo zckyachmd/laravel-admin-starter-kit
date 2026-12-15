@@ -4,7 +4,7 @@ namespace Tests\Feature\Api\V1\Auth;
 
 use App\Actions\Auth\SendMemberInvitation;
 use App\Models\User;
-use App\Platform\Settings\SettingsCatalog;
+use App\Platform\Settings\PortalSettings;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Foundation\Application;
@@ -67,7 +67,7 @@ final class MemberInvitationsTest extends TestCase
         $this->assertTrue(is_string($digest) && hash_equals(hash('sha256', $token), $digest));
         $this->assertTrue($member->refresh()->is_disabled);
 
-        SettingsCatalog::set('member_invitations', false);
+        PortalSettings::set('member_invitations', false);
         $this->getJson(self::ORIGIN.'/api/v1/users')->assertOk()->assertJsonMissingPath('meta.invitation_available');
         $this->issue($member, 'link')->assertNotFound();
 

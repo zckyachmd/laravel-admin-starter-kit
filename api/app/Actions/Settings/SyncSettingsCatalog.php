@@ -2,7 +2,7 @@
 
 namespace App\Actions\Settings;
 
-use App\Platform\Settings\SettingsCatalog;
+use App\Platform\Settings\PortalSettings;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -11,7 +11,7 @@ final class SyncSettingsCatalog
     public function __invoke(): int
     {
         return DB::transaction(function (): int {
-            $defaults = SettingsCatalog::defaults();
+            $defaults = PortalSettings::defaults();
             $added = 0;
             $stored = DB::table('portal_settings')->whereIn('key', array_keys($defaults))->pluck('key');
 

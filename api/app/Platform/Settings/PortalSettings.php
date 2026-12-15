@@ -6,12 +6,12 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
-final class SettingsCatalog
+final class PortalSettings
 {
     /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */
     public static function defaults(): array
     {
-        $groups = require __DIR__.'/settings-catalog.php';
+        $groups = require __DIR__.'/settings-defaults.php';
         $defaults = [];
         foreach ($groups as $group) {
             foreach ($group as $key => $value) {

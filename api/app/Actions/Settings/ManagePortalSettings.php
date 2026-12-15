@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Platform\Auth\Access\PortalCapability;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
-use App\Platform\Settings\SettingsCatalog;
+use App\Platform\Settings\PortalSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
@@ -44,7 +44,7 @@ final readonly class ManagePortalSettings
         $this->authorize($actor);
         $settings = [];
         $available = $this->availability($request);
-        foreach (SettingsCatalog::values() as $key => $enabled) {
+        foreach (PortalSettings::values() as $key => $enabled) {
             $settings[$key] = ['enabled' => $available[$key] && $enabled, 'available' => $available[$key]];
         }
 
@@ -79,7 +79,7 @@ final readonly class ManagePortalSettings
                 if ((bool) $before[$key] === $enabled) {
                     continue;
                 }
-                SettingsCatalog::set($key, $enabled);
+                PortalSettings::set($key, $enabled);
                 DB::table('portal_settings_audits')->insert([
                     'actor_id' => $actorId,
                     'setting' => $key,

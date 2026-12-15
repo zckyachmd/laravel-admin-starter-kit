@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Platform\Settings\SettingsCatalog;
+use App\Platform\Settings\PortalSettings;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\ConfigurationUrlParser;
@@ -37,7 +37,7 @@ class RequireInvitationContext
 
     public static function issuingEnabled(): bool
     {
-        return self::enabled() && SettingsCatalog::values()['member_invitations'];
+        return self::enabled() && PortalSettings::values()['member_invitations'];
     }
 
     public static function deliveryMailer(): ?string

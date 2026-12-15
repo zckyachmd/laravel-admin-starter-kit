@@ -43,20 +43,10 @@ class PermissionCatalog
     protected function definitions(): array
     {
         $catalog = require __DIR__.'/access-catalog.php';
-        $permissions = [];
-        foreach ($catalog['permissions'] as $resource => $capabilities) {
-            if (! self::isName($resource) || str_contains($resource, '.') || ! self::isNameList($capabilities)
-                || $capabilities === []) {
-                throw new DomainException('Each catalog resource must declare a non-empty list of distinct capabilities.');
-            }
-
-            foreach ($capabilities as $capability) {
-                if (str_contains($capability, '.')) {
-                    throw new DomainException('Declare unqualified capabilities inside their catalog resource.');
-                }
-                $permissions[] = $resource.'.'.$capability;
-            }
-        }
+        $permissions = array_map(
+            static fn (PortalCapability $permission): string => $permission->value,
+            $catalog['permissions'],
+        );
 
         $roles = [];
         foreach ($catalog['roles'] as $name => $grants) {

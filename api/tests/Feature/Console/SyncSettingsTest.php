@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Console;
 
-use App\Platform\Settings\SettingsCatalog;
+use App\Platform\Settings\PortalSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,15 +21,15 @@ final class SyncSettingsTest extends TestCase
         $this->assertDatabaseCount('portal_settings', 0);
         $this->assertSame([
             'member_invitations' => true, 'role_definitions' => true, 'role_assignments' => true,
-        ], SettingsCatalog::values());
+        ], PortalSettings::values());
 
-        SettingsCatalog::set('member_invitations', false);
+        PortalSettings::set('member_invitations', false);
         DB::table('portal_settings')->insert(['key' => 'other-app-key', 'value' => false]);
         $this->artisan('sync:settings')->expectsOutputToContain('Added 2 missing portal setting(s)')->assertSuccessful();
         $this->artisan('sync:settings')->expectsOutputToContain('Added 0 missing portal setting(s)')->assertSuccessful();
         $this->assertSame([
             'member_invitations' => false, 'role_definitions' => true, 'role_assignments' => true,
-        ], SettingsCatalog::values());
+        ], PortalSettings::values());
         $this->assertDatabaseHas('portal_settings', ['key' => 'other-app-key', 'value' => false]);
     }
 
@@ -48,18 +48,18 @@ final class SyncSettingsTest extends TestCase
     public function test_allowlisted_write_is_atomic_and_joins_outer_transaction(): void
     {
         $this->artisan('migrate')->assertSuccessful();
-        SettingsCatalog::set('role_assignments', false);
+        PortalSettings::set('role_assignments', false);
 
         DB::beginTransaction();
-        SettingsCatalog::set('role_assignments', true);
-        $this->assertTrue(SettingsCatalog::values()['role_assignments']);
+        PortalSettings::set('role_assignments', true);
+        $this->assertTrue(PortalSettings::values()['role_assignments']);
         DB::rollBack();
 
-        $this->assertFalse(SettingsCatalog::values()['role_assignments']);
+        $this->assertFalse(PortalSettings::values()['role_assignments']);
         $this->assertDatabaseCount('portal_settings', 1);
 
         try {
-            SettingsCatalog::set('unregistered', true);
+            PortalSettings::set('unregistered', true);
             $this->fail('Only catalog keys are writable.');
         } catch (InvalidArgumentException) {
             $this->assertDatabaseCount('portal_settings', 1);
@@ -71,6 +71,6 @@ final class SyncSettingsTest extends TestCase
         $this->assertFalse(Schema::hasTable('portal_settings'));
 
         $this->expectException(QueryException::class);
-        SettingsCatalog::values();
+        PortalSettings::values();
     }
 }
