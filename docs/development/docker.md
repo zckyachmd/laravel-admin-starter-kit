@@ -22,11 +22,14 @@ Put the generated value in `APP_KEY` in `.env.compose.dev`, set
 port, change both `PORTAL_PORT` and `APP_URL`.
 
 ```sh
-docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml up -d --build
-docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml logs -f api web
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml up --build --wait --wait-timeout 360
 ```
 
-Once Composer and Vite have started, run the installer (then open
+Wait for `up` to succeed before starting the installer. The dev health checks
+wait for Composer and npm installs, then check that Vite can reach Laravel.
+If startup fails, inspect `logs api web` with the same Compose options.
+
+Run the installer (then open
 [http://localhost:19014/portal/login](http://localhost:19014/portal/login)):
 
 ```sh
