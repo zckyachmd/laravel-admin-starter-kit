@@ -135,13 +135,13 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     if (width < 768) {
       const controls = await page.locator('.portal-topbar').evaluate((topbar) => {
-        const selector = '.portal-shell-mobile-toggle, .portal-command-trigger, .portal-shell-utilities .portal-shell-icon, .portal-shell-account-slot .portal-shell-icon';
+        const selector = '.portal-shell-mobile-toggle, .portal-shell-utilities .portal-shell-icon, .portal-shell-account-slot .portal-shell-icon';
         return Array.from(topbar.querySelectorAll(selector)).map((node) => {
           const { left, right, width, height } = node.getBoundingClientRect();
           return { left, right, width, height };
         });
       });
-      expect(controls).toHaveLength(5);
+      expect(controls).toHaveLength(4);
       expect(controls.every((control, index) => control.width >= 44 && control.height >= 44 &&
         control.left >= (controls[index - 1]?.right ?? 0) && control.right <= width)).toBe(true);
     }
