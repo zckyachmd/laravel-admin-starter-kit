@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BellIcon, CheckIcon } from 'lucide-react';
+import { BellOffIcon, CheckIcon, KeyRoundIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
@@ -84,9 +84,13 @@ export function PortalNotifications({ locale, reviewHref, onNavigate }: {
     </div>}
     {feed && <>
       <p className="portal-notifications-count" role="status">{copy.unread(feed.meta.unread_count)}</p>
-      {feed.data.length === 0 ? <p>{copy.empty}</p> : <ul>
+      {feed.data.length === 0 ? <div className="portal-notification-empty">
+        <span className="portal-notification-icon"><BellOffIcon aria-hidden="true" size={18} /></span>
+        <strong>{copy.empty}</strong>
+        <p>{copy.emptyHint}</p>
+      </div> : <ul>
         {feed.data.map((item) => <li key={item.id} data-unread={item.read_at ? undefined : true}>
-          <BellIcon aria-hidden="true" size={16} />
+          <span className="portal-notification-icon"><KeyRoundIcon aria-hidden="true" size={16} /></span>
           <div>
             <Link to={reviewHref} onClick={onNavigate}>{copy.accessRequest}</Link>
             <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>

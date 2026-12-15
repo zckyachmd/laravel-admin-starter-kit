@@ -14,6 +14,16 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
   const member = await second.newPage();
   const reason = 'Cross-app fixture: permission to view the internal workspace.';
   try {
+    await login(page, 'browser-fixture@example.test', password);
+    await expect(page).toHaveURL(/\/dashboard/);
+    const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+    await bell.click();
+    const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
+    await expect(inbox.getByText('No notifications yet.', { exact: true })).toBeVisible();
+    await expect(inbox.getByText('New access requests will appear here.', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(inbox).toBeHidden();
+
     await login(member, 'browser-member@example.test', password);
     const request = member.getByRole('region', { name: 'Request Portal access' });
     await expect(request.getByLabel('Why do you need access?')).toBeVisible();
@@ -23,11 +33,8 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await expect(request.getByRole('button', { name: 'Send request' })).toHaveCount(0);
     expect((await member.request.get('/api/v1/auth/session')).status()).toBe(403);
 
-    await login(page, 'browser-fixture@example.test', password);
-    await expect(page).toHaveURL(/\/dashboard/);
     expect((await member.request.get('/api/v1/notifications')).status()).toBe(403);
-    await page.getByRole('button', { name: 'Notifications', exact: true }).click();
-    const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
+    await bell.click();
     await expect(inbox.getByText('New Portal access request', { exact: true })).toBeVisible();
     await expect(inbox.getByText('1 unread', { exact: true })).toBeVisible();
     await expect(inbox.getByText(reason, { exact: true })).toHaveCount(0);
@@ -48,6 +55,15 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await request.getByRole('button', { name: 'Send request' }).click();
     await expect(request.getByText('Awaiting review', { exact: true })).toBeVisible();
     expect((await member.request.get('/api/v1/auth/session')).status()).toBe(403);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await bell.click();
+    const mobile = page.getByRole('dialog', { name: 'Notifications', exact: true });
+    await expect(mobile.getByRole('link', { name: 'New Portal access request' })).toHaveCount(2);
+    await expect(mobile.getByText('1 unread', { exact: true })).toBeVisible();
+    await expect(mobile.getByRole('button', { name: 'Mark as read' })).toHaveCount(1);
+    await expect(mobile.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Mark as read' }) })).toHaveAttribute('data-unread', 'true');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   } finally {
     await second.close();
   }

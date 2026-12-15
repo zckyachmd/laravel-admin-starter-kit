@@ -52,3 +52,28 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
 });
+
+test('device push offers opt-in only when not active', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  let registered = false;
+  await page.route('**/api/v1/push/config*', async (route) => {
+    await route.fulfill({ json: { data: { enabled: true, public_key: 'synthetic-browser-fixture', registered } } });
+  });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+  await bell.click();
+  const controls = page.getByRole('region', { name: 'Push on this device' });
+  await expect(controls.getByRole('button', { name: 'Enable push' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(controls).toBeHidden();
+
+  registered = true;
+  await bell.click();
+  await expect(controls.getByText('Push is active on this device.', { exact: true })).toBeVisible();
+  await expect(controls.getByText('Manage notification permission in your browser settings.', { exact: true })).toBeVisible();
+  await expect(controls.getByRole('button')).toHaveCount(0);
+});

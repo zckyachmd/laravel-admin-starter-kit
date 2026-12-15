@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BellRingIcon, BellIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/features/auth';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
@@ -78,29 +79,14 @@ export function PortalPushControls({ locale }: { locale: Locale }) {
     return () => { controller.abort(); update.current?.abort(); };
   }, [supported, retry]);
 
-  async function toggle() {
-    if (!configuration || update.current) return;
+  async function enable() {
+    if (!configuration || configuration.registered || update.current) return;
     const controller = new AbortController();
     update.current = controller;
     setBusy(true);
     setFailed(false);
     let createdSubscription: PushSubscription | undefined;
     try {
-      if (configuration.registered) {
-        const registration = await registeredWorker();
-        const subscription = await registration?.pushManager.getSubscription();
-        if (subscription) {
-          const header = await csrfHeaders(controller.signal);
-          const { response } = await api.DELETE('/api/v1/push/subscriptions', {
-            body: { endpoint: subscription.endpoint }, params: { header }, signal: controller.signal,
-          });
-          if (response.status !== 204) throw new ApiHttpError(response.status);
-          await subscription.unsubscribe().catch(() => false);
-        }
-        if (!controller.signal.aborted) setConfiguration({ ...configuration, registered: false });
-        return;
-      }
-
       if (!configuration.enabled || !configuration.public_key) return;
       // Call directly in the click handler before any network await; Safari requires a user gesture.
       const permission = await Notification.requestPermission();
@@ -155,12 +141,17 @@ export function PortalPushControls({ locale }: { locale: Locale }) {
     : configuration?.registered ? copy.pushOn : denied ? copy.pushDenied
     : !configuration ? copy.loading : configuration.enabled ? copy.pushOff : copy.pushUnavailable;
 
+  const PushIcon = configuration?.registered ? BellRingIcon : BellIcon;
   return <section className="portal-push-controls" aria-label={copy.push}>
-    <strong>{copy.push}</strong>
-    <p role="status">{status}</p>
-    {supported && configuration && (configuration.registered || (configuration.enabled && !denied)) &&
-      <Button disabled={busy} onClick={() => void toggle()}>{configuration.registered ? copy.disable : copy.enable}</Button>}
-    {supported && failed && !configuration &&
-      <Button variant="ghost" onClick={() => { setFailed(false); setRetry((value) => value + 1); }}>{copy.retry}</Button>}
+    <PushIcon size={16} aria-hidden="true" />
+    <div>
+      <strong>{copy.push}</strong>
+      <p role="status">{status}</p>
+      {configuration?.registered && <p>{copy.pushBrowserSettings}</p>}
+      {supported && configuration?.enabled && !configuration.registered && !denied &&
+        <Button variant="secondary" disabled={busy} onClick={() => void enable()}>{copy.enable}</Button>}
+      {supported && failed && !configuration &&
+        <Button variant="ghost" onClick={() => { setFailed(false); setRetry((value) => value + 1); }}>{copy.retry}</Button>}
+    </div>
   </section>;
 }
