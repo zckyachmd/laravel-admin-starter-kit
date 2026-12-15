@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { PasswordInput } from '@/components/shared/password-input';
+import { PasswordInput } from '@/components/password-input';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { recoveryCopy } from '@/locales/password-recovery';
@@ -151,14 +151,14 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
                     <Field>
                       <FieldLabel htmlFor={prefix + '-password'}>{copy.password}</FieldLabel>
                       <PasswordInput id={prefix + '-password'} name="password" autoComplete="new-password" required readOnly={busy}
-                        showLabel={auth.showPassword} hideLabel={auth.hidePassword}
+                        locale={locale}
                         aria-invalid={passwordError || undefined} aria-describedby={passwordError ? fieldErrorId : undefined} />
                       {passwordError && <FieldError id={fieldErrorId}>{copy[error]}</FieldError>}
                     </Field>
                     <Field>
                       <FieldLabel htmlFor={prefix + '-confirmation'}>{copy.confirmation}</FieldLabel>
                       <PasswordInput id={prefix + '-confirmation'} name="password_confirmation" autoComplete="new-password" required readOnly={busy}
-                        showLabel={auth.showPassword} hideLabel={auth.hidePassword}
+                        locale={locale}
                         aria-invalid={confirmationError || undefined} aria-describedby={confirmationError ? fieldErrorId : undefined} />
                       {confirmationError && <FieldError id={fieldErrorId}>{copy[error]}</FieldError>}
                     </Field>

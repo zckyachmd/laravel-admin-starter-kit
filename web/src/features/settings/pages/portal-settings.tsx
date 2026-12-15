@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/components/password-input';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -154,8 +155,10 @@ export function SettingsProofDialog({ locale, settings, changes, requiresTotp, c
       {settings[key].labels[locale].name}: <span className="font-semibold">{changes[key] ? t.on : t.off}</span>
     </li>)}</ul>
     <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
-      <label className="grid gap-1"><span>{t.password}</span>
-        <input className="portal-input" name="password" type="password" autoComplete="current-password" required disabled={saving || blocked} /></label>
+      <div className="grid gap-1">
+        <label htmlFor="settings-proof-password">{t.password}</label>
+        <PasswordInput id="settings-proof-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving || blocked} />
+      </div>
       {needsTotp && <label className="grid gap-1"><span>{t.totp}</span>
         <input className="portal-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving || blocked} /></label>}
       {error && <p className="portal-error" role="alert">{t[error]}</p>}

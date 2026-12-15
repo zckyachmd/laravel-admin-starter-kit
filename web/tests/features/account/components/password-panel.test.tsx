@@ -13,7 +13,14 @@ test.each([
 
   expect(markup).toMatch(new RegExp(`<section class="portal-panel" aria-labelledby="[^"]+"><h2 id="[^"]+">${heading}</h2>`));
   expect(markup).toContain(warning);
-  expect(markup).toMatch(new RegExp(`<span>${current}</span><input[^>]+type="password"[^>]+autoComplete="current-password"[^>]+name="current_password"`));
-  expect(markup).toMatch(new RegExp(`<span>${replacement}</span><input[^>]+type="password"[^>]+autoComplete="new-password"[^>]+name="password"`));
-  expect(markup).toMatch(new RegExp(`<span>${confirmation}</span><input[^>]+type="password"[^>]+autoComplete="new-password"[^>]+name="password_confirmation"`));
+
+  for (const [label, id, name, autocomplete] of [
+    [current, 'account-current-password', 'current_password', 'current-password'],
+    [replacement, 'account-new-password', 'password', 'new-password'],
+    [confirmation, 'account-password-confirmation', 'password_confirmation', 'new-password'],
+  ]) {
+    expect(markup).toContain(`<label for="${id}">${label}</label>`);
+    expect(markup).toMatch(new RegExp(`<input[^>]+autoComplete="${autocomplete}"[^>]+required=""[^>]+id="${id}"[^>]+type="password"[^>]+name="${name}"`));
+    expect(markup).toContain(`aria-controls="${id}" aria-label="${locale === 'en' ? 'Show password' : 'Tampilkan kata sandi'}"`);
+  }
 });

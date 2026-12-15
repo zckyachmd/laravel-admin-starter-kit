@@ -1,8 +1,9 @@
+import { PasswordInput } from '@/components/password-input';
 import { passkeysCopy as copy } from '@/locales/passkeys';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { InlineConfirmation } from '@/components/ui/inline-confirmation';
+import { InlineConfirmation } from '@/components/inline-confirmation';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { browserSupportsPasskeys, enrollPasskey, listPasskeys, removePasskey, verifyPasskey, type AccountPasskey } from '../api/passkeys-api';
@@ -90,9 +91,9 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
 
     {selected ? <InlineConfirmation prompt={t.confirm(selected.name)}>
       <form key={selected.id} method="post" className="portal-form" onSubmit={submit}>
-        <label className="portal-field"><span>{t.password}</span>
-          <input className="portal-input" name="password" type="password" autoComplete="current-password" required disabled={disabled} />
-        </label>
+        <div className="portal-field"><label htmlFor="remove-passkey-password">{t.password}</label>
+          <PasswordInput id="remove-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" disabled={disabled} onClick={() => setSelected(undefined)}>{t.cancel}</Button>
           <Button type="submit" disabled={disabled}>{t.remove}</Button>
@@ -103,9 +104,9 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
         <label className="portal-field"><span>{t.name}</span>
           <input className="portal-input" name="name" type="text" maxLength={64} required disabled={disabled} />
         </label>
-        <label className="portal-field"><span>{t.password}</span>
-          <input className="portal-input" name="password" type="password" autoComplete="current-password" required disabled={disabled} />
-        </label>
+        <div className="portal-field"><label htmlFor="enroll-passkey-password">{t.password}</label>
+          <PasswordInput id="enroll-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
+        </div>
         <Button type="submit" disabled={disabled}>{t.enroll}</Button>
       </form>
     )}

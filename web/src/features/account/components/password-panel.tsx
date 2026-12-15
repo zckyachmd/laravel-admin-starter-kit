@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/components/password-input';
 import { accountPasswordCopy as securityCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useId, useState, type FormEvent } from 'react';
@@ -55,21 +56,21 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
       <p id={securityHintId}>{security.warning} {security.policy}</p>
       <form className="portal-form" method="post" onSubmit={submitPassword}
         onChange={() => setRotationError(undefined)} aria-describedby={securityHintId} aria-busy={changing} noValidate>
-        <label className="portal-field">
-          <span>{security.current}</span>
-          <input className="portal-input" type="password" name="current_password" autoComplete="current-password"
+        <div className="portal-field">
+          <label htmlFor="account-current-password">{security.current}</label>
+          <PasswordInput id="account-current-password" locale={locale} name="current_password" autoComplete="current-password"
             disabled={controlsDisabled} required />
-        </label>
-        <label className="portal-field">
-          <span>{security.replacement}</span>
-          <input className="portal-input" type="password" name="password" autoComplete="new-password"
+        </div>
+        <div className="portal-field">
+          <label htmlFor="account-new-password">{security.replacement}</label>
+          <PasswordInput id="account-new-password" locale={locale} name="password" autoComplete="new-password"
             disabled={controlsDisabled} required />
-        </label>
-        <label className="portal-field">
-          <span>{security.confirmation}</span>
-          <input className="portal-input" type="password" name="password_confirmation" autoComplete="new-password"
+        </div>
+        <div className="portal-field">
+          <label htmlFor="account-password-confirmation">{security.confirmation}</label>
+          <PasswordInput id="account-password-confirmation" locale={locale} name="password_confirmation" autoComplete="new-password"
             disabled={controlsDisabled} required />
-        </label>
+        </div>
         <button className="portal-button" type="submit" disabled={controlsDisabled}>
           {changing ? security.submitting : security.submit}
         </button>

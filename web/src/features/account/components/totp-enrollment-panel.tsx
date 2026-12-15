@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/components/password-input';
 import { totpEnrollmentCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useId, useState, type FormEvent } from 'react';
@@ -89,11 +90,11 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
             <button className="portal-button" type="submit" disabled={controlsDisabled}>{t.confirm}</button>
             <button className="portal-secondary" type="button" disabled={controlsDisabled} onClick={cancel}>{t.cancel}</button>
           </> : <>
-            <label className="portal-field">
-              <span>{t.password}</span>
-              <input className="portal-input" name="password" type="password" autoComplete="current-password"
+            <div className="portal-field">
+              <label htmlFor="totp-enrollment-password">{t.password}</label>
+              <PasswordInput id="totp-enrollment-password" locale={locale} name="password" autoComplete="current-password"
                 disabled={controlsDisabled} required />
-            </label>
+            </div>
             <button className="portal-button" type="submit" disabled={controlsDisabled}>{t.start}</button>
           </>}
         </form>

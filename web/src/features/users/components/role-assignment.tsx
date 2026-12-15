@@ -1,9 +1,10 @@
+import { PasswordInput } from '@/components/password-input';
 import { roleAssignmentCopy as text } from '@/locales/users';
 export { roleAssignmentLabel } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { InlineConfirmation } from '@/components/ui/inline-confirmation';
+import { InlineConfirmation } from '@/components/inline-confirmation';
 import type { Locale } from '@/locales';
 import { readRoleAssignments, RoleAssignmentError, writeRoleAssignment, type AssignableRole, type RoleAssignments } from '../api/role-assignment-api';
 
@@ -127,8 +128,10 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession }: {
     })}</ul>}
     {pending && <InlineConfirmation prompt={pending.assigned ? t.removePrompt(pending.name) : t.assignPrompt(pending.name)}>
       <form className="mt-3 grid gap-3" onSubmit={(event) => void submit(event)}>
-        <label className="grid gap-1"><span>{t.password}</span>
-          <input className="portal-input" name="password" type="password" autoComplete="current-password" required disabled={saving} /></label>
+        <div className="grid gap-1">
+          <label htmlFor="role-assignment-password">{t.password}</label>
+          <PasswordInput id="role-assignment-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
+        </div>
         {(data?.requires_totp || needsCode) && <label className="grid gap-1"><span>{t.totp}</span>
           <input className="portal-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
         <div className="flex flex-wrap justify-end gap-2">

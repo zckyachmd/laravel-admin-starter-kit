@@ -1,17 +1,20 @@
 import { useId, useState, type ComponentProps } from 'react';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 
+import type { Locale } from '@/locales';
+import { passwordVisibilityCopy } from '@/locales/components';
+
 type PasswordInputProps = Omit<ComponentProps<'input'>, 'type'> & {
-  showLabel?: string;
-  hideLabel?: string;
+  locale: Locale;
 };
 
-export function PasswordInput({ id, disabled, readOnly, showLabel = 'Show password', hideLabel = 'Hide password', ...props }: PasswordInputProps) {
+export function PasswordInput({ id, disabled, readOnly, locale, ...props }: PasswordInputProps) {
   const fallbackId = useId();
   const inputId = id ?? fallbackId;
   const [visible, setVisible] = useState(false);
   const shown = visible && !disabled && !readOnly;
-  const toggleLabel = shown ? hideLabel : showLabel;
+  const copy = passwordVisibilityCopy[locale];
+  const toggleLabel = shown ? copy.hide : copy.show;
 
   return (
     <InputGroup data-invalid={props['aria-invalid'] === true || props['aria-invalid'] === 'true' || undefined}>

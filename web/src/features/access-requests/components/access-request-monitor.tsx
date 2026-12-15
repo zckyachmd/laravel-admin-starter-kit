@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { InlineConfirmation } from '@/components/ui/inline-confirmation';
+import { InlineConfirmation } from '@/components/inline-confirmation';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { accessRequestCopy, accessRequestDate } from '@/locales/access-requests';

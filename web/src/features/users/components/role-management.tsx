@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/components/password-input';
 import { roleManagementCopy as text } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
@@ -136,7 +137,10 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
           }} /><span className="break-all">{permission}</span>
         </label>)}
       </fieldset>
-      <label className="grid gap-1"><span>{t.password}</span><input className="portal-input" name="password" type="password" autoComplete="current-password" required disabled={saving} /></label>
+      <div className="grid gap-1">
+        <label htmlFor="role-definition-password">{t.password}</label>
+        <PasswordInput id="role-definition-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
+      </div>
       {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="portal-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
       {error && <p className="portal-error" role="alert">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={close} disabled={saving}>{t.cancel}</Button>

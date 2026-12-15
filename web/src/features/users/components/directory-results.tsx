@@ -2,7 +2,7 @@ import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { usersDirectoryCopy as copy } from '@/locales/users';
-import { InlineConfirmation } from '@/components/ui/inline-confirmation';
+import { InlineConfirmation } from '@/components/inline-confirmation';
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { UserInvitationActions } from '../../invitations';
 import { StatusHistory, statusHistoryLabel } from './status-history';

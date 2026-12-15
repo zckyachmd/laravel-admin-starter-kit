@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/components/password-input';
 import { totpRecoveryCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
@@ -86,9 +87,9 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
         <>
           <p>{t.description}</p>
           <form method="post" className="portal-form" onSubmit={submit} aria-busy={running}>
-            <label className="portal-field"><span>{t.password}</span>
-              <input className="portal-input" name="password" type="password" autoComplete="current-password" required disabled={disabled} />
-            </label>
+            <div className="portal-field"><label htmlFor="totp-recovery-password">{t.password}</label>
+              <PasswordInput id="totp-recovery-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
+            </div>
             <label className="portal-field"><span>{t.code}</span>
               <input className="portal-input" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
                 autoComplete="one-time-code" required disabled={disabled} />

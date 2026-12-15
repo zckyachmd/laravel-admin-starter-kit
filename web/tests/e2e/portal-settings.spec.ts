@@ -23,8 +23,14 @@ test('admin reviews settings, respects the deployment ceiling, and verifies save
   async function save() {
     await page.getByRole('button', { name: 'Review changes' }).click();
     const dialog = page.getByRole('dialog', { name: 'Confirm settings changes' });
-    await expect(dialog.getByLabel('Confirm your current password')).toBeEmpty();
-    await dialog.getByLabel('Confirm your current password').fill(password!);
+    const passwordInput = dialog.getByLabel('Confirm your current password');
+    await expect(passwordInput).toBeEmpty();
+    await passwordInput.fill(password!);
+    await dialog.getByRole('button', { name: 'Show password' }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'text');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Hide password' }).click();
+    await expect(passwordInput).toHaveAttribute('type', 'password');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Portal settings saved.')).toBeVisible();

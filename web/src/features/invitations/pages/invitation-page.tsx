@@ -1,3 +1,4 @@
+import { PasswordInput } from '@/components/password-input';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
@@ -78,17 +79,17 @@ export function InvitationPage({ locale, token, clearToken, onChangeLocale }: {
             ? <p className="portal-error" role="alert">{t.missing}</p> : !unavailable && <>
               <p>{t.description}</p>
               <form method="post" className="portal-form" onSubmit={submit} aria-busy={busy}>
-                <label className="portal-field">
-                  <span>{t.password}</span>
-                  <input className="portal-input" name="password" type="password" autoComplete="new-password"
+                <div className="portal-field">
+                  <label htmlFor="invitation-password">{t.password}</label>
+                  <PasswordInput id="invitation-password" locale={locale} name="password" autoComplete="new-password"
                     aria-describedby="portal-invitation-password-help" required disabled={busy} />
-                </label>
+                </div>
                 <p id="portal-invitation-password-help" className="portal-muted">{t.passwordHelp}</p>
-                <label className="portal-field">
-                  <span>{t.confirmation}</span>
-                  <input className="portal-input" name="password_confirmation" type="password" autoComplete="new-password"
+                <div className="portal-field">
+                  <label htmlFor="invitation-password-confirmation">{t.confirmation}</label>
+                  <PasswordInput id="invitation-password-confirmation" locale={locale} name="password_confirmation" autoComplete="new-password"
                     required disabled={busy} />
-                </label>
+                </div>
                 <button className="portal-button" type="submit" disabled={busy}>{busy ? t.submitting : t.submit}</button>
               </form>
             </>}

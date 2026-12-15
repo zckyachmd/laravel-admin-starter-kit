@@ -1,7 +1,7 @@
 import { accountSessionsCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import { InlineConfirmation } from '../../../components/ui/inline-confirmation';
+import { InlineConfirmation } from '@/components/inline-confirmation';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { listAccountSessions, revokeAccountSession, type AccountSession } from '../api/sessions-api';

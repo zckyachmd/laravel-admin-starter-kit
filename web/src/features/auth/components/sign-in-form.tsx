@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { PasswordInput } from '@/components/shared/password-input';
+import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
@@ -142,7 +142,7 @@ export function SignInForm({ locale, auth, notice }: {
           </Field>
           <Field>
             <FieldLabel htmlFor={passwordId}>{copy.password}</FieldLabel>
-            <PasswordInput id={passwordId} name="password" showLabel={copy.showPassword} hideLabel={copy.hidePassword}
+            <PasswordInput id={passwordId} name="password" locale={locale}
               autoComplete="current-password" required disabled={auth.busy} aria-invalid={error === 'password' || undefined}
               aria-describedby={error === 'password' ? passwordId + '-error' : undefined}
               onChange={() => { if (error === 'password') setError(undefined); }} />
