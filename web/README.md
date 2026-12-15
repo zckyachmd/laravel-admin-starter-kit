@@ -1,6 +1,6 @@
 # Portal web client
 
-The frontend is a React/TypeScript application served by Laravel, not a separate runtime service.
+The frontend is a static React/TypeScript application deployed on the same origin as the Laravel API.
 
 | Path | Purpose |
 |---|---|
@@ -11,9 +11,9 @@ The frontend is a React/TypeScript application served by Laravel, not a separate
 | `src/components/ui/`, `src/styles/` | Common UI primitives and global styles. Put reused feature-independent composites in `components/shared/` only when one exists. |
 | `src/lib/api/` | The common fetch client and types generated from `../contracts/openapi/v1.yaml`. Feature-specific calls stay in their features. |
 
-Keep Vitest tests in `web/tests/`, mirroring the corresponding feature or shared UI path. Root `tests/` holds cross-app contract and browser checks. Import a feature's public interface through its `index.ts` where available; do not import business logic into global UI primitives, the layout, or the API transport. Do not add empty layers for hooks, types, or services. The Laravel routes remain authoritative; React handles navigation inside the client.
+Keep Vitest tests in `web/tests/`, mirroring the corresponding feature or shared UI path. `web/tests/contract/` and `web/tests/e2e/` hold cross-app Playwright checks, with a separate runner from Vitest. Import a feature's public interface through its `index.ts` where available; do not import business logic into global UI primitives, the layout, or the API transport. Do not add empty layers for hooks, types, or services. The Laravel routes remain authoritative; React handles navigation inside the client.
 
-From `web/`: `npm run api:generate` refreshes `src/lib/api/generated`. Check drift with `npm run api:check`, types with `npm run typecheck`, tests with `npm test`, and production assets with `npm run build`.
+From `web/`: `npm run api:generate` refreshes `src/lib/api/generated`. Check drift with `npm run api:check`, types with `npm run typecheck`, tests with `npm test`, and production assets with `npm run build`. In a disposable checkout, run `npm run test:integration` for Playwright contract and Chrome checks; `npm run test:contract` and `npm run test:e2e` run the suites separately. See the [test guide](../docs/development/testing.md#cross-app-contract-and-browser-tests).
 
 ## Lint and shared UI
 

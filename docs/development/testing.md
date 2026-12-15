@@ -44,17 +44,19 @@
 
 ## Cross-app contract and browser tests
 
-From a disposable checkout with backend and web dependencies installed, run `npm ci` at the repository root to install the locked test runner. Then:
+The web app owns `web/tests/contract/`, `web/tests/e2e/` and `web/tests/playwright.config.ts`. The locked runner is installed by the normal `npm ci --prefix web`; no root npm package is required. From the repository root of a disposable checkout with Composer dependencies installed:
 
-- `npm run test:contract` verifies real Laravel HTTP responses against the contract.
-- `npm run test:e2e` opens the built React portal with a fresh Chrome profile and a fictional administrator.
-- `npm run test:integration` runs both. Use a host with Chrome available; the runner does not download a browser or touch an existing Chrome profile.
+- `npm --prefix web run test:contract` verifies real Laravel HTTP responses against the contract.
+- `npm --prefix web run test:e2e` opens the built React portal with a fresh Chrome profile and a fictional administrator.
+- `npm --prefix web run test:integration` runs both. Use a host with Chrome available; the runner does not download a browser or touch an existing Chrome profile.
 
 Run these from a clean environment when an interactive shell stores other app connection settings:
 
 ```sh
 env -i PATH="$PATH" HOME="$HOME" TMPDIR=/tmp sh scripts/check-local.sh
-env -i PATH="$PATH" HOME="$HOME" TMPDIR=/tmp npm run test:integration
+env -i PATH="$PATH" HOME="$HOME" TMPDIR=/tmp npm --prefix web run test:integration
 ```
 
 The local check includes lint, typecheck, generated-contract drift, unit/feature tests, build and an HTTP smoke. The browser suite is a separate release check. The runner starts and stops its own loopback server and database. It refuses app environment files and does not send email. No extra fixture, mock server, or module directory is required for the tests currently shipped.
+
+On Windows run these npm commands in Git Bash or WSL with PHP (PDO SQLite) and Google Chrome available to that environment. The fixture listens only on loopback port 18936; set `CROSS_APP_PORT=18937` before the command if 18936 is in use.

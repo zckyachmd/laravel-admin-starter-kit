@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 umask 077
-root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
 cd "$root"
 for env_file in api/.env api/.env.testing; do
     if [ -e "$env_file" ] || [ -L "$env_file" ]; then
@@ -9,7 +9,9 @@ for env_file in api/.env api/.env.testing; do
         exit 1
     fi
 done
-: "${CROSS_APP_FIXTURE_PASSWORD:?Run via npm run test:contract or npm run test:e2e.}"
+: "${CROSS_APP_FIXTURE_PASSWORD:?Run via npm --prefix web run test:contract or test:e2e.}"
+: "${CROSS_APP_PORT:?Start via the web Playwright configuration.}"
+case "$CROSS_APP_PORT" in *[!0-9]*) exit 1 ;; esac
 
 scratch=$(mktemp -d)
 server_pid=
@@ -23,7 +25,7 @@ unset PHP_CLI_SERVER_WORKERS
 export CROSS_APP_ROOT="$root" CROSS_APP_SCRATCH="$scratch"
 export APP_KEY
 APP_KEY=$(php -r 'echo "base64:".base64_encode(random_bytes(32));')
-export APP_ENV=local APP_DEBUG=false APP_URL=http://127.0.0.1:18936 PORTAL_PREFIX=portal
+export APP_ENV=local APP_DEBUG=false APP_URL="http://127.0.0.1:$CROSS_APP_PORT" PORTAL_PREFIX=portal
 export DB_CONNECTION=sqlite DB_DATABASE="$scratch/database.sqlite" DB_URL=
 export SESSION_DRIVER=database SESSION_CONNECTION=sqlite SESSION_ENCRYPT=true SESSION_SECURE_COOKIE=false SESSION_EXPIRE_ON_CLOSE=false
 export CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array LOG_CHANNEL='"null"'
@@ -86,6 +88,6 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=
         app(Database\Seeders\PermissionCatalogSeeder::class)->run();
     '
 )
-php -d display_errors=0 -S 127.0.0.1:18936 -t "$scratch/public" "$root/scripts/local-http-router.php" &
+php -d display_errors=0 -S "127.0.0.1:$CROSS_APP_PORT" -t "$scratch/public" "$root/scripts/local-http-router.php" &
 server_pid=$!
 wait "$server_pid"

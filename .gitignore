@@ -11,6 +11,9 @@ api/public/portal-assets/
 # Ignore the legacy generated shell during upgrades; Laravel no longer serves it.
 api/storage/app/client/index.html
 api/storage/app/client/index.html.tmp
+/web/playwright-report/
+/web/test-results/
+# Legacy runner output from before the move into web/.
 /playwright-report/
 /test-results/
 

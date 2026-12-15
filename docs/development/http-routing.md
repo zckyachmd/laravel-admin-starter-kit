@@ -92,12 +92,12 @@ References: [Laravel 13 controllers](https://laravel.com/php/docs/13.x/controlle
 ## Cross-app checks
 
 From a disposable checkout with the API and web dependencies already
-installed, run root `npm ci`, then:
+installed using `npm ci --prefix web`, run from the repository root:
 
-- `npm run test:integration` runs both suites with one build.
-- `npm run test:contract` exercises live public health and the guest
+- `npm --prefix web run test:integration` runs both suites with one build.
+- `npm --prefix web run test:contract` exercises live public health and the guest
   session error against the existing `contracts/openapi/v1.yaml` contract.
-- `npm run test:e2e` exercises the React sign-in, dashboard, sign-out and
+- `npm --prefix web run test:e2e` exercises the React sign-in, dashboard, sign-out and
   redirect in installed Google Chrome without opening a personal profile.
 
 The tests build the frontend, start Laravel on IPv4 loopback port 18936,

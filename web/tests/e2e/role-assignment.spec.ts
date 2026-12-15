@@ -63,12 +63,12 @@ test('a resumed tab reads the new session after switching accounts', async ({ pa
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm run test:e2e.');
 
-  async function signIn(tab: typeof page, email: string) {
+  const signIn = async (tab: typeof page, email: string) => {
     await tab.getByLabel('Email address or username').fill(email);
     await tab.getByLabel('Password', { exact: true }).fill(password);
     await tab.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(tab).toHaveURL(/\/portal\/dashboard$/);
-  }
+  };
 
   await page.goto('/portal/login');
   await signIn(page, 'browser-fixture@example.test');

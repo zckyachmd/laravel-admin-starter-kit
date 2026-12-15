@@ -71,7 +71,7 @@ server remains authoritative for authorization and side effects.
   check effective Admin access before declaring upgrades complete.
 - Verify web typecheck/lint, focused tests mirrored under `web/tests/`, and
   affected browser workflows. Use `api/tests/Feature/Api/V1/` for endpoint
-  behavior and root `tests/` for HTTP contract and browser journeys.
+  behavior and `web/tests/{contract,e2e}/` for HTTP contract and browser journeys.
 - Separate the semantic/DX refactor from functional fixes and the release gate.
   No new abstraction without a real second consumer or a clearly different
   responsibility. A reviewer should be able to follow one request from entry

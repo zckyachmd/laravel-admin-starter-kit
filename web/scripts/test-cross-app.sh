@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 for env_file in api/.env api/.env.testing web/.env web/.env.local web/.env.production web/.env.production.local; do
     if [ -e "$env_file" ] || [ -L "$env_file" ]; then
         printf 'Run from a disposable checkout without %s.\n' "$env_file" >&2
@@ -12,7 +12,8 @@ if [ ! -f api/vendor/autoload.php ]; then
     exit 1
 fi
 
-npm --prefix web run build
+cd web
+npm run build
 export CROSS_APP_FIXTURE_PASSWORD
 CROSS_APP_FIXTURE_PASSWORD=$(php -r 'echo bin2hex(random_bytes(24));')
 exec ./node_modules/.bin/playwright test --config=tests/playwright.config.ts "$@"

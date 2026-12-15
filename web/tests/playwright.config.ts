@@ -1,7 +1,11 @@
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:18936';
+const port = process.env.CROSS_APP_PORT ?? '18936';
+if (!/^\d{4,5}$/.test(port) || Number(port) < 1024 || Number(port) > 65535) {
+  throw new Error('CROSS_APP_PORT must be a loopback port from 1024 through 65535.');
+}
+const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: '.',
@@ -14,7 +18,8 @@ export default defineConfig({
   ],
   webServer: {
     command: 'sh scripts/serve-cross-app-fixture.sh',
-    cwd: resolve(__dirname, '..'),
+    cwd: fileURLToPath(new URL('../', import.meta.url)),
+    env: { CROSS_APP_PORT: port },
     url: baseURL + '/up',
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
