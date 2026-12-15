@@ -31,6 +31,7 @@ Open `http://127.0.0.1:19014/portal/login` to sign in as the newly provisioned a
 - [Architecture and source ownership](docs/architecture.md)
 - [Decisions and tradeoffs](docs/adr/0001-greenfield-portal-first.md)
 - [Developer playbook](docs/development/feature-playbook.md)
+- [Environment files and separate API/web development](docs/development/environment.md)
 - [Feature phases and status](docs/features/scope.md)
 - [Admin user guide](docs/guides/portal.md)
 - [Test layout and commands](docs/development/testing.md)

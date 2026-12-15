@@ -16,7 +16,7 @@ watching than a Windows-mounted path. Use a distinct Compose project name from
 production so the volumes and database never overlap.
 
 ```sh
-cp .env.compose.example .env.compose.dev
+cp .env.example .env.compose.dev
 docker run --rm php:8.4-cli-bookworm php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'
 ```
 
@@ -61,8 +61,8 @@ intend to delete it.
 
 ## Production build
 
-Create a different private env file using the same template and independent
-credentials. Set `APP_URL` to the canonical HTTPS origin and keep a durable copy
+Copy the [root template](../../.env.example) to `.env.compose.prod` and set
+independent credentials. Set `APP_URL` to the canonical HTTPS origin and keep a durable copy
 of `APP_KEY`. Use the base file only:
 
 ```sh
