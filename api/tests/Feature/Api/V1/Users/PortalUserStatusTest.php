@@ -238,7 +238,7 @@ class PortalUserStatusTest extends TestCase
 
     private function signIn(): User
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $this->actingAs($admin, 'web');
 
         return $admin;

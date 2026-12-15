@@ -3,12 +3,15 @@
 namespace Tests\Feature\Integration;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class BaselineTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_baseline_health_returns_only_public_safe_status(): void
     {
         $this->getJson('/api/v1/health')
@@ -87,7 +90,7 @@ class BaselineTest extends TestCase
         $this->withIsolatedStorage(function (): void {
             File::put(storage_path('app/client/index.html'), '<!doctype html><title>Baseline</title>');
 
-            $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => false]))
+            $this->actingAs($this->createPortalAdmin())
                 ->get('/portal/dashboard')->assertOk()
                 ->assertHeader('Cache-Control', 'no-store, private');
         });
@@ -104,7 +107,7 @@ class BaselineTest extends TestCase
         $this->withIsolatedStorage(function (): void {
             File::put(storage_path('app/client/index.html'), '<!doctype html><title>Baseline</title>');
 
-            $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => false]))
+            $this->actingAs($this->createPortalAdmin())
                 ->get('/portal/users')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         });
     }

@@ -23,13 +23,13 @@ class PortalUserStatusHistoryTest extends TestCase
         $this->actingAs($target, 'web')->getJson($path)->assertForbidden();
         $this->actingAs(User::factory()->create(['is_admin' => true, 'is_disabled' => true]), 'web')
             ->getJson($path)->assertForbidden();
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web')
+        $this->actingAs($this->createPortalAdmin(), 'web')
             ->getJson($path, ['Sec-Fetch-Site' => 'cross-site'])->assertForbidden();
     }
 
     public function test_history_defaults_to_an_empty_first_page_for_an_existing_user(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $target = User::factory()->create(['is_disabled' => true]);
         $this->audit($admin, $admin);
 
@@ -45,9 +45,9 @@ class PortalUserStatusHistoryTest extends TestCase
 
     public function test_history_returns_exact_redacted_fields_and_handles_deleted_actors(): void
     {
-        $admin = User::factory()->create(['name' => 'Ada', 'email' => 'ada@example.test', 'is_admin' => true]);
+        $admin = $this->createPortalAdmin(['name' => 'Ada', 'email' => 'ada@example.test']);
         $target = User::factory()->create();
-        $deletedActor = User::factory()->create(['name' => 'Sam', 'is_admin' => true]);
+        $deletedActor = $this->createPortalAdmin(['name' => 'Sam']);
         $older = $this->audit($deletedActor, $target);
         $newer = $this->audit($admin, $target, false);
         $this->audit($admin, $deletedActor);
@@ -71,7 +71,7 @@ class PortalUserStatusHistoryTest extends TestCase
 
     public function test_history_paginates_without_duplicates_or_rows_for_other_targets(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $target = User::factory()->create();
         $ids = [];
         for ($i = 0; $i < 27; $i++) {
@@ -91,7 +91,7 @@ class PortalUserStatusHistoryTest extends TestCase
 
     public function test_invalid_query_parameters_have_named_validation_errors(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $this->actingAs($admin, 'web');
 
         foreach (['', 'user_id=', 'user_id=0', 'user_id=-1', 'user_id=1.5', 'user_id=1e2', 'user_id=999999999999999999999', 'user_id%5B%5D=1'] as $query) {

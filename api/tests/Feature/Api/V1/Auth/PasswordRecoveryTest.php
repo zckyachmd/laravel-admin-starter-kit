@@ -3,7 +3,6 @@
 namespace Tests\Feature\Api\V1\Auth;
 
 use App\Jobs\Auth\DeliverPasswordRecovery;
-use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
@@ -64,7 +63,7 @@ class PasswordRecoveryTest extends TestCase
             ]);
             $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
 
-            $admin = User::factory()->create(['is_admin' => true, 'email' => 'preview-admin@example.test']);
+            $admin = $this->createPortalAdmin(['email' => 'preview-admin@example.test']);
             $authenticator = new class extends Google2FA
             {
                 public int $step = 60_000_000;
@@ -191,7 +190,7 @@ class PasswordRecoveryTest extends TestCase
                 'session.secure' => true,
             ]);
             $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
-            $fixture = User::factory()->create(['email' => 'owner@example.invalid', 'is_admin' => true]);
+            $fixture = $this->createPortalAdmin(['email' => 'owner@example.invalid']);
             $transport = new ArrayTransport;
             $fake = new Mailer('trusted-recovery', app('view'), $transport);
             $fake->alwaysFrom('no-reply@example.invalid', 'Synthetic recovery QA');

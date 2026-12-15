@@ -16,7 +16,7 @@ final class PortalUserImportPreviewTest extends TestCase
 
     public function test_enabled_admin_previews_rows_without_creating_or_changing_accounts(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $existing = User::factory()->create(['name' => 'Bima Before', 'email' => 'bima@example.test']);
 
         $this->actingAs($admin, 'web');
@@ -43,14 +43,14 @@ final class PortalUserImportPreviewTest extends TestCase
         $this->upload($csv)->assertForbidden();
         $this->actingAs(User::factory()->create(['is_admin' => true, 'is_disabled' => true]), 'web');
         $this->upload($csv)->assertForbidden();
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $this->upload($csv, ['Origin' => 'https://other.example.test'])->assertForbidden();
         $this->upload($csv, ['Sec-Fetch-Site' => 'same-site'])->assertForbidden();
     }
 
     public function test_requires_csrf_for_a_real_browser_session(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $csrf = $this->getJson('/api/v1/users')->assertOk()->getCookie('XSRF-TOKEN', false)->getValue();
         $this->app->instance('env', 'local');
         $csv = "name,email\nAyu,ayu@example.test\n";
@@ -61,7 +61,7 @@ final class PortalUserImportPreviewTest extends TestCase
 
     public function test_invalid_files_report_only_the_file_field_and_never_echo_rows(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
 
         $this->postJson(self::PATH, ['file' => 'not an upload'])->assertUnprocessable()->assertJsonValidationErrors('file');
         $this->upload("Name,Role,Status\nSynthetic Name,Member,Active\n")

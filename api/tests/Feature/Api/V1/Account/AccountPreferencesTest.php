@@ -18,7 +18,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_defaults_are_read_without_creating_a_row(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
 
         $this->getJson(self::PATH)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
@@ -28,8 +28,8 @@ class AccountPreferencesTest extends TestCase
 
     public function test_preferences_are_upserted_for_the_signed_in_account_and_deleted_with_it(): void
     {
-        $owner = User::factory()->create(['is_admin' => true]);
-        $other = User::factory()->create(['is_admin' => true]);
+        $owner = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
 
         $this->actingAs($other, 'web')->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])->assertOk();
 
@@ -64,7 +64,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_only_the_two_json_fields_are_accepted(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
 
         $this->putJson(self::PATH.'?theme=dark', ['locale' => 'id'])
             ->assertUnprocessable()->assertJsonValidationErrors('preferences.theme');
@@ -82,7 +82,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_put_requires_a_valid_csrf_header_even_for_same_origin(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $xsrf = $this->get('/api/v1/auth/csrf')->assertNoContent()->getCookie('XSRF-TOKEN', false)->getValue();
         $this->app->instance('env', 'local');
 
@@ -97,7 +97,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_writes_are_throttled(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->putJson(self::PATH, self::PREFERENCES)->assertOk();

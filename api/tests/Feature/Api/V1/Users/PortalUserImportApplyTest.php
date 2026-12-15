@@ -23,7 +23,7 @@ final class PortalUserImportApplyTest extends TestCase
     public function test_apply_creates_only_new_inactive_members_and_records_private_batch_history(): void
     {
         Notification::fake();
-        $actor = User::factory()->create(['is_admin' => true]);
+        $actor = $this->createPortalAdmin();
         $existing = User::factory()->create(['email' => 'Registered@Example.test']);
         $original = $existing->refresh()->getRawOriginal();
         $this->actingAs($actor, 'web');
@@ -86,7 +86,7 @@ final class PortalUserImportApplyTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true, 'is_disabled' => true]), 'web');
         $this->upload()->assertForbidden();
         $this->getJson(self::HISTORY)->assertForbidden();
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $this->upload(headers: ['Origin' => 'https://other.example.test'])->assertForbidden();
         $this->upload(headers: ['Sec-Fetch-Site' => 'same-site'])->assertForbidden();
 
@@ -102,7 +102,7 @@ final class PortalUserImportApplyTest extends TestCase
 
     public function test_apply_revalidates_file_and_candidate_limits_before_writing(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $this->upload("name,email,role\nSynthetic Name,new@example.test,admin\n")
             ->assertUnprocessable()->assertJsonValidationErrors('file')->assertDontSee('Synthetic Name');
         $this->upload(str_repeat(' ', 256 * 1024 + 1))->assertUnprocessable()->assertJsonValidationErrors('file');
@@ -115,7 +115,7 @@ final class PortalUserImportApplyTest extends TestCase
 
     public function test_database_unique_collision_skips_the_winning_account(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         User::creating(static function (User $candidate): void {
             // Simulate another writer committing after the lookup and before the insert.
             $candidate->getConnection()->table('users')->insert([
@@ -135,7 +135,7 @@ final class PortalUserImportApplyTest extends TestCase
 
     public function test_apply_is_rate_limited(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->upload()->assertOk();
         }
@@ -147,7 +147,7 @@ final class PortalUserImportApplyTest extends TestCase
 
     public function test_unexpected_write_failure_rolls_back_accounts_and_audit(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         User::creating(static function (User $user): bool {
             return $user->email !== 'blocked@example.test';
         });

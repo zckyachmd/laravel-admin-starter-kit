@@ -15,8 +15,8 @@ class AccountProfileTest extends TestCase
 
     public function test_admin_updates_only_their_display_name(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
-        $other = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
         $name = str_repeat('é', 255);
 
         $this->actingAs($admin, 'web')->patchJson(self::PATH, ['name' => "  $name  "])
@@ -34,7 +34,7 @@ class AccountProfileTest extends TestCase
     #[DataProvider('invalidPayloads')]
     public function test_invalid_payload_leaves_profile_unchanged(array $payload, string $field): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $originalName = $admin->name;
 
         $this->actingAs($admin, 'web')->patchJson(self::PATH, $payload)
@@ -74,8 +74,8 @@ class AccountProfileTest extends TestCase
 
     public function test_write_limit_is_scoped_to_each_admin(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
-        $other = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
 
         $this->actingAs($admin, 'web');
         for ($attempt = 0; $attempt < 5; $attempt++) {

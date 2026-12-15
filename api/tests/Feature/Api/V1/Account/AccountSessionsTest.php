@@ -92,7 +92,7 @@ class AccountSessionsTest extends TestCase
         $owner = $this->signIn();
         $target = $this->sessionRow($owner, str_repeat('a', 40));
         $token = $this->getJson(self::PATH)->assertOk()->json('data.0.session_token');
-        $other = User::factory()->create(['is_admin' => true]);
+        $other = $this->createPortalAdmin();
         $this->actingAs($other, 'web')->postJson(self::PATH.'/revoke', ['session_token' => $token])->assertNotFound();
         $this->sessions()->where('id', $target)->update(['user_id' => $other->id]);
         $this->actingAs($owner, 'web')->postJson(self::PATH.'/revoke', ['session_token' => $token])->assertNotFound();
@@ -181,7 +181,7 @@ class AccountSessionsTest extends TestCase
 
     private function signIn(): User
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $this->actingAs($admin, 'web')->withCredentials()->withCookie(config('session.cookie'), self::CURRENT);
 
         return $admin;

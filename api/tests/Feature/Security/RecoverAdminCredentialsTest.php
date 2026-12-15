@@ -33,8 +33,8 @@ class RecoverAdminCredentialsTest extends TestCase
 
     public function test_issued_token_resets_only_the_named_admin_and_is_consumed(): void
     {
-        $admin = User::factory()->create(['email' => 'admin@example.test', 'is_admin' => true]);
-        $other = User::factory()->create(['email' => 'other@example.test', 'is_admin' => true]);
+        $admin = $this->createPortalAdmin(['email' => 'admin@example.test']);
+        $other = $this->createPortalAdmin(['email' => 'other@example.test']);
         $this->persistSession('admin-first', $admin);
         $this->persistSession('admin-second', $admin);
         $this->persistSession('other', $other);
@@ -89,10 +89,8 @@ class RecoverAdminCredentialsTest extends TestCase
             'XSRF-TOKEN' => $response->getCookie('XSRF-TOKEN', false)->getValue(),
         ];
         $oldPassword = 'Former synthetic password';
-        $admin = User::factory()->create([
+        $admin = $this->createPortalAdmin([
             'email' => 'recovered-admin@example.test',
-            'is_admin' => true,
-            'is_disabled' => false,
             'password' => $oldPassword,
         ]);
         $newPassword = 'New synthetic password';
@@ -128,12 +126,11 @@ class RecoverAdminCredentialsTest extends TestCase
 
     public function test_signed_in_password_change_cleans_up_its_pending_recovery_record(): void
     {
-        $admin = User::factory()->create([
+        $admin = $this->createPortalAdmin([
             'email' => 'change-password@example.test',
-            'is_admin' => true,
             'password' => 'Former synthetic password',
         ]);
-        $other = User::factory()->create(['is_admin' => true]);
+        $other = $this->createPortalAdmin();
         $recovery = new RecoverAdminCredentials;
         $this->assertNotNull($recovery->issue($admin->email));
         $this->assertNotNull($recovery->issue($other->email));
@@ -147,7 +144,7 @@ class RecoverAdminCredentialsTest extends TestCase
 
     public function test_failed_token_consumption_rolls_back_password_and_session_changes(): void
     {
-        $admin = User::factory()->create(['email' => 'admin@example.test', 'is_admin' => true]);
+        $admin = $this->createPortalAdmin(['email' => 'admin@example.test']);
         $this->persistSession('admin', $admin);
         $recovery = new RecoverAdminCredentials;
         $token = $recovery->issue($admin->email);

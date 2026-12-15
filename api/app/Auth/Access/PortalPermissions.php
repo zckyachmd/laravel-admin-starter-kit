@@ -12,17 +12,12 @@ final class PortalPermissions
 {
     public function allows(User $user, PortalCapability $capability = PortalCapability::Access): bool
     {
-        if (! $user->is_admin || $user->is_disabled) {
+        if (! $user->is_admin || $user->is_disabled || $user->requires_setup || ! $user->exists) {
             return false;
         }
 
-        if (! $this->enforced()) {
-            return true;
-        }
-
         $scope = $this->readyScope();
-        if ($user->requires_setup || ! $user->exists || $scope === null
-            || ! $this->hasDefaultMembership($scope, $user)) {
+        if ($scope === null || ! $this->hasDefaultMembership($scope, $user)) {
             return false;
         }
 
@@ -38,10 +33,6 @@ final class PortalPermissions
 
     public function adminRoleHasPortalAccess(): bool
     {
-        if (! $this->enforced()) {
-            return true;
-        }
-
         $scope = $this->readyScope();
 
         return $scope !== null && $this->adminRoleWithAccess($scope) !== null;
@@ -50,15 +41,11 @@ final class PortalPermissions
     /** @return array<string, int>|null */
     public function roleDefinitionScope(): ?array
     {
-        return $this->enforced() ? $this->readyScope() : null;
+        return $this->readyScope();
     }
 
     public function verifyGrantTarget(User $user): void
     {
-        if ($this->claim()?->permission_catalog_ready_at === null && ! $this->enforced()) {
-            return;
-        }
-
         $scope = $this->readyScope();
         if ($scope === null || ! $this->hasDefaultMembership($scope, $user)) {
             throw new DomainException('The target must be in the default portal team.');
@@ -72,11 +59,6 @@ final class PortalPermissions
     /** Synchronize only the pre-existing installer/import/console grant flows. */
     public function syncFromLegacy(User $user): void
     {
-        $claim = $this->claim();
-        if ($claim?->permission_catalog_ready_at === null && ! $this->enforced()) {
-            return;
-        }
-
         $scope = $this->readyScope();
         $connection = $user->getConnection();
         if ($scope === null || $connection->transactionLevel() === 0) {
@@ -100,11 +82,6 @@ final class PortalPermissions
                 'portal_team_id' => current($scope), 'user_id' => $user->getKey(),
             ]);
         }
-    }
-
-    private function enforced(): bool
-    {
-        return config('permission.enforce_portal_access') === true;
     }
 
     private function readyScope(): ?array

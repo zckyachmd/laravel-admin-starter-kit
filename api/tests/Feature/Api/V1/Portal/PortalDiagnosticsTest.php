@@ -14,7 +14,7 @@ final class PortalDiagnosticsTest extends TestCase
 
     public function test_enabled_admin_can_read_only_the_allowlisted_status(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web')
+        $this->actingAs($this->createPortalAdmin(), 'web')
             ->getJson(self::API, ['Origin' => 'http://localhost', 'Sec-Fetch-Site' => 'same-origin'])
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
@@ -37,7 +37,7 @@ final class PortalDiagnosticsTest extends TestCase
 
     public function test_cross_origin_diagnostics_denied_and_liveness_unchanged(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $this->getJson(self::API, ['Sec-Fetch-Site' => 'cross-site'])->assertForbidden();
         $this->getJson(self::API, ['Origin' => 'https://other.example.test'])->assertForbidden();
         $this->getJson('/api/v1/health')->assertOk()->assertExactJson(['data' => ['status' => 'ok']]);

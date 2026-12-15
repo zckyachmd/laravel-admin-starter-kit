@@ -3,7 +3,6 @@
 namespace Tests\Feature\Api\V1\Auth;
 
 use App\Auth\PasskeySignInContext;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,7 +20,7 @@ class PasskeySignInPolicyTest extends TestCase
 
     public function test_only_complete_enabled_admin_accounts_without_any_totp_are_eligible(): void
     {
-        $actor = User::factory()->create(['is_admin' => true])->refresh();
+        $actor = $this->createPortalAdmin()->refresh();
         $this->assertTrue(PasskeySignInContext::eligible($actor));
 
         foreach ([
@@ -40,7 +39,7 @@ class PasskeySignInPolicyTest extends TestCase
 
     public function test_disabled_passwordless_sign_in_invalidates_its_old_sessions_without_affecting_password_sign_in(): void
     {
-        $actor = User::factory()->create(['is_admin' => true])->refresh();
+        $actor = $this->createPortalAdmin()->refresh();
         $this->actingAs($actor)->getJson('/api/v1/auth/session')->assertOk();
         $this->withSession([PasskeySignInContext::SESSION => [
             'credential_id' => '1',
@@ -51,7 +50,7 @@ class PasskeySignInPolicyTest extends TestCase
 
     public function test_only_the_session_bound_to_a_removed_passkey_loses_access(): void
     {
-        $actor = User::factory()->create(['is_admin' => true])->refresh();
+        $actor = $this->createPortalAdmin()->refresh();
         config([
             'app.url' => 'http://localhost',
             'app.debug' => false,

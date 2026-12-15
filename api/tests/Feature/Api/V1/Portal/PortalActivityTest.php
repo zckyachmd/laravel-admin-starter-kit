@@ -15,7 +15,7 @@ final class PortalActivityTest extends TestCase
 
     public function test_activity_exposes_redacted_profile_and_existing_status_events(): void
     {
-        $admin = User::factory()->create(['is_admin' => true, 'name' => 'Before']);
+        $admin = $this->createPortalAdmin(['name' => 'Before']);
         $member = User::factory()->create();
 
         $this->travelTo(now('UTC')->setDate(2026, 12, 15)->setTime(0, 0, 0));
@@ -50,7 +50,7 @@ final class PortalActivityTest extends TestCase
 
     public function test_activity_is_bounded_and_newest_events_come_first(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $start = now('UTC')->setDate(2026, 12, 15)->setTime(0, 0);
         foreach (range(1, 52) as $offset) {
             DB::table('account_profile_audits')->insert([
@@ -72,7 +72,7 @@ final class PortalActivityTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson(self::ACTIVITY)->assertForbidden();
         $this->actingAs(User::factory()->create(['is_admin' => true, 'is_disabled' => true]))
             ->getJson(self::ACTIVITY)->assertForbidden();
-        $this->actingAs(User::factory()->create(['is_admin' => true]))
+        $this->actingAs($this->createPortalAdmin())
             ->getJson(self::ACTIVITY, ['Sec-Fetch-Site' => 'cross-site'])->assertForbidden();
     }
 }

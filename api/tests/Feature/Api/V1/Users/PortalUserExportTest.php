@@ -19,7 +19,7 @@ class PortalUserExportTest extends TestCase
 
         $member = User::factory()->create();
         $disabledAdmin = User::factory()->create(['is_admin' => true, 'is_disabled' => true]);
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
 
         $this->actingAs($member, 'web')->get(self::PATH)->assertForbidden();
         $this->actingAs($disabledAdmin, 'web')->get(self::PATH)->assertForbidden();
@@ -40,7 +40,7 @@ class PortalUserExportTest extends TestCase
 
     public function test_csv_has_only_safe_display_fields_and_shares_directory_filters_and_order(): void
     {
-        $admin = User::factory()->create(['name' => 'Zoe', 'is_admin' => true]);
+        $admin = $this->createPortalAdmin(['name' => 'Zoe']);
         User::factory()->create(['name' => "Zz Éva, \"Example\"\nRow", 'email' => 'match%_!@example.test', 'is_disabled' => true]);
         User::factory()->create(['name' => 'Alex', 'email' => 'first@example.test', 'is_disabled' => true]);
         User::factory()->create(['name' => 'Alex', 'email' => 'second@example.test']);
@@ -61,7 +61,7 @@ class PortalUserExportTest extends TestCase
 
     public function test_invalid_filters_return_json_without_an_attachment(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
 
         $this->actingAs($admin, 'web');
         foreach ([['q' => ['name'], 'field' => 'q'], ['q' => str_repeat('é', 101), 'field' => 'q'], ['status' => 'pending', 'field' => 'status']] as $case) {
@@ -77,7 +77,7 @@ class PortalUserExportTest extends TestCase
 
     public function test_limit_allows_1000_matches_and_rejects_1001_before_streaming(): void
     {
-        $admin = User::factory()->create(['name' => 'Zoe', 'is_admin' => true]);
+        $admin = $this->createPortalAdmin(['name' => 'Zoe']);
 
         foreach (array_chunk(range(1, 999), 100) as $batch) {
             DB::table('users')->insert(array_map(static fn (int $i): array => [

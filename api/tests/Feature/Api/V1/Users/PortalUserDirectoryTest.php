@@ -19,7 +19,7 @@ class PortalUserDirectoryTest extends TestCase
 
         $member = User::factory()->create();
         $disabledAdmin = User::factory()->create(['is_admin' => true, 'is_disabled' => true]);
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
 
         $this->actingAs($member, 'web')->get(self::PATH)->assertForbidden();
         $this->actingAs($disabledAdmin, 'web')->get(self::PATH)->assertForbidden();
@@ -37,7 +37,7 @@ class PortalUserDirectoryTest extends TestCase
 
     public function test_results_have_exact_fields_and_are_ordered_by_name_then_id(): void
     {
-        $admin = User::factory()->create(['name' => 'Zoe', 'email' => 'zoe@example.test', 'is_admin' => true]);
+        $admin = $this->createPortalAdmin(['name' => 'Zoe', 'email' => 'zoe@example.test']);
         $first = User::factory()->create(['name' => 'Alex', 'email' => 'first@example.test', 'is_disabled' => true]);
         $second = User::factory()->create(['name' => 'Alex', 'email' => 'second@example.test']);
 
@@ -65,7 +65,7 @@ class PortalUserDirectoryTest extends TestCase
 
     public function test_search_matches_literal_substrings_and_groups_name_and_email_under_status(): void
     {
-        $admin = User::factory()->create(['name' => 'Admin', 'email' => 'admin@example.test', 'is_admin' => true]);
+        $admin = $this->createPortalAdmin(['name' => 'Admin', 'email' => 'admin@example.test']);
         $name = User::factory()->create(['name' => 'A% B', 'email' => 'name@example.test']);
         $email = User::factory()->create(['name' => 'Email', 'email' => 'mixed_!@example.test', 'is_disabled' => true]);
         $other = User::factory()->create(['name' => 'Ax B', 'email' => 'mixedxy@example.test']);
@@ -93,7 +93,7 @@ class PortalUserDirectoryTest extends TestCase
     #[DataProvider('invalidQueryParameters')]
     public function test_invalid_parameters_return_json_validation_errors(array $query, string $field): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
 
         $this->actingAs($admin, 'web')->get(self::PATH.'?'.http_build_query($query), ['Accept' => 'text/html'])
             ->assertUnprocessable()

@@ -4,7 +4,6 @@ namespace Tests\Feature\Api\V1\Account;
 
 use App\Actions\Account\ManageTotpRecoveryCodes;
 use App\Auth\TotpContext;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +31,7 @@ class ManageTotpRecoveryCodesTest extends TestCase
         $this->app->instance(Google2FA::class, $authenticator);
 
         $password = 'synthetic-recovery-code-passphrase';
-        $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);
+        $admin = $this->createPortalAdmin(['password' => $password]);
         app(EnableTwoFactorAuthentication::class)($admin);
         $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
         $secret = Fortify::currentEncrypter()->decrypt($admin->two_factor_secret);

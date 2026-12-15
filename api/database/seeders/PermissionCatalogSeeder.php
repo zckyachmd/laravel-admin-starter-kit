@@ -34,12 +34,15 @@ final class PermissionCatalogSeeder extends Seeder
         $registrar->forgetCachedPermissions();
 
         try {
-            $reconciled = DB::transaction(function () use ($teams, $catalog): bool {
+            DB::transaction(function () use ($teams, $catalog): void {
+                $claim = DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()->first(['permission_catalog_ready_at']);
+                if ($claim?->permission_catalog_ready_at !== null) {
+                    return; // Reinstall must not regrant removed roles or permissions.
+                }
+
                 if (! User::query()->where('is_admin', true)->where('is_disabled', false)->where('requires_setup', false)
                     ->whereNotNull('password')->lockForUpdate()->first(['id'])) {
-                    DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
-
-                    return false;
+                    throw new LogicException('Reconciliation requires an enabled, setup-complete Admin.');
                 }
 
                 $scope = [];
@@ -91,12 +94,7 @@ final class PermissionCatalogSeeder extends Seeder
                     }
                 }
                 DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => now('UTC')]);
-
-                return true;
             });
-            if (! $reconciled && config('permission.enforce_portal_access') === true) {
-                throw new LogicException('Reconciliation requires an enabled, setup-complete Admin.');
-            }
         } finally {
             $registrar->forgetCachedPermissions();
         }

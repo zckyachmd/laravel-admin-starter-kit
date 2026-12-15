@@ -50,7 +50,6 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_INVITATIONS_ENABLED=false 
             exit(1);
         }
         $settings = config()->all();
-        $settings["permission"]["enforce_portal_access"] = true;
         $settings["portal"]["role_definitions_allowed"] = true;
         $settings["portal"]["role_assignments_allowed"] = true;
         exit(file_put_contents($app->getCachedConfigPath(), "<?php return ".var_export($settings, true).";") === false ? 1 : 0);

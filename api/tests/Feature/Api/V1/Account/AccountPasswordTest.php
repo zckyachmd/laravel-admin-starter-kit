@@ -104,7 +104,7 @@ class AccountPasswordTest extends TestCase
         $this->putJson(self::PATH, self::payload())->assertUnauthorized();
         $this->actingAs(User::factory()->create(), 'web')->putJson(self::PATH, self::payload())->assertForbidden();
         $this->flushSession();
-        $this->actingAs($this->admin(['is_disabled' => true]), 'web')
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'is_disabled' => true]), 'web')
             ->putJson(self::PATH, self::payload())->assertForbidden();
 
         $this->flushSession();
@@ -146,8 +146,8 @@ class AccountPasswordTest extends TestCase
 
     private function admin(array $attributes = []): User
     {
-        return User::factory()->create($attributes + [
-            'is_admin' => true, 'password' => self::CURRENT, 'remember_token' => 'fictional-remember-token',
+        return $this->createPortalAdmin($attributes + [
+            'password' => self::CURRENT, 'remember_token' => 'fictional-remember-token',
         ]);
     }
 

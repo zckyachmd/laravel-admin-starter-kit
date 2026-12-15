@@ -91,7 +91,7 @@ final class PortalRoleAssignmentsTest extends TestCase
 
     private function install(bool $teams): array
     {
-        config(['permission.teams' => $teams, 'permission.enforce_portal_access' => true]);
+        config(['permission.teams' => $teams]);
         $this->artisan('migrate')->assertSuccessful();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
         $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);

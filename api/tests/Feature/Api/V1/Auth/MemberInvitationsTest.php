@@ -48,7 +48,7 @@ final class MemberInvitationsTest extends TestCase
 
     public function test_copy_invitation_completes_pending_member_once_without_granting_admin_access(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $member = $this->pending();
         $this->actingAs($admin, 'web');
 
@@ -97,7 +97,7 @@ final class MemberInvitationsTest extends TestCase
         $this->app->useStoragePath($storage);
 
         try {
-            $admin = User::factory()->create(['is_admin' => true]);
+            $admin = $this->createPortalAdmin();
             $this->actingAs($admin, 'web');
             $member = $this->pending();
 
@@ -125,7 +125,7 @@ final class MemberInvitationsTest extends TestCase
                 throw new RuntimeException($url);
             }
         });
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
         $member = $this->pending();
         $this->actingAs($admin, 'web');
 
@@ -140,7 +140,7 @@ final class MemberInvitationsTest extends TestCase
 
     public function test_admins_active_members_legacy_disabled_members_and_non_fixture_addresses_cannot_be_invited(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
 
         foreach ([
             User::factory()->create(['is_admin' => true, 'is_disabled' => true, 'requires_setup' => true]),
@@ -155,7 +155,7 @@ final class MemberInvitationsTest extends TestCase
 
     public function test_expiry_and_email_changes_leave_member_pending_and_unmodified(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $expired = $this->pending();
         $moved = $this->pending('second@example.test');
         $expiredToken = $this->token($this->issue($expired, 'link')->assertCreated()->json('data.url'));
@@ -183,7 +183,7 @@ final class MemberInvitationsTest extends TestCase
     public function test_configured_https_link_setup_works_without_an_email_transport(): void
     {
         $origin = $this->configuredOrigin();
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $member = $this->pending('link-member@example.invalid');
 
         $this->getJson($origin.'/api/v1/users')->assertOk()
@@ -219,7 +219,7 @@ final class MemberInvitationsTest extends TestCase
             ->with(Mockery::on(fn (string $body): bool => str_contains($body, $origin.'/qa-portal/accept-invitation#token=')), Mockery::type('Closure'))
             ->andReturn(Mockery::mock(SentMessage::class));
         Mail::shouldReceive('mailer')->once()->with('account-invitations')->andReturn($mailer);
-        $this->actingAs(User::factory()->create(['is_admin' => true]), 'web');
+        $this->actingAs($this->createPortalAdmin(), 'web');
         $member = $this->pending('email-member@example.invalid');
 
         $this->getJson($origin.'/api/v1/users')->assertOk()->assertJsonPath('meta.invitation_email_available', true);

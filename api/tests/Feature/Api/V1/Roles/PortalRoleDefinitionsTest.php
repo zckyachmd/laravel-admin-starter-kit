@@ -126,10 +126,8 @@ final class PortalRoleDefinitionsTest extends TestCase
         $this->actingAs($admin)->getJson(self::PATH)->assertOk();
         config(['portal.role_definitions_allowed' => false]);
         $this->getJson(self::PATH)->assertNotFound();
-        config(['portal.role_definitions_allowed' => true, 'permission.enforce_portal_access' => false]);
-        $this->getJson(self::PATH)->assertNotFound();
+        config(['portal.role_definitions_allowed' => true]);
 
-        config(['permission.enforce_portal_access' => true]);
         $adminRole = DB::table('roles')->where('name', 'admin')->value('id');
         $activity = DB::table('permissions')->where('name', 'activity.read')->value('id');
         DB::table('role_has_permissions')->where('role_id', $adminRole)->where('permission_id', $activity)->delete();
@@ -157,7 +155,7 @@ final class PortalRoleDefinitionsTest extends TestCase
 
     private function install(bool $teams): User
     {
-        config(['permission.teams' => $teams, 'permission.enforce_portal_access' => true]);
+        config(['permission.teams' => $teams]);
         $this->artisan('migrate')->assertSuccessful();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
         $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);

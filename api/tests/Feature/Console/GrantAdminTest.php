@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Console;
 
+use App\Auth\Access\PortalPermissions;
 use App\Models\User;
-use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -48,9 +48,6 @@ class GrantAdminTest extends TestCase
     {
         $this->maintenance();
         [$actor, $target] = $this->accounts();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true]);
-        $this->seed(PermissionCatalogSeeder::class);
-        config(['permission.enforce_portal_access' => true]);
         $this->assertFalse($target->can('access-admin'));
 
         $this->grant($actor, $target)->assertSuccessful();
@@ -188,10 +185,11 @@ class GrantAdminTest extends TestCase
     /** @return array{User, User} */
     private function accounts(): array
     {
-        return [
-            User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]),
-            User::factory()->create(),
-        ];
+        $actor = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $target = User::factory()->create();
+        DB::transaction(fn () => app(PortalPermissions::class)->syncFromLegacy($target));
+
+        return [$actor, $target];
     }
 
     private function confirmation(User $target): string

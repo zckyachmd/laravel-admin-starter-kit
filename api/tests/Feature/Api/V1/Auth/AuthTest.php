@@ -157,11 +157,9 @@ class AuthTest extends TestCase
         ]);
 
         $olderHash = password_hash(self::PASSWORD, PASSWORD_BCRYPT, ['cost' => 4]);
-        $admin = User::factory()->create([
+        $admin = $this->createPortalAdmin([
             'email' => 'rehash-admin@example.test',
-            'is_admin' => true,
-            'password' => $olderHash,
-        ]);
+            'password' => $olderHash]);
         $this->assertTrue($admin->refresh()->getAuthPassword() === $olderHash, 'The fixture must retain its older bcrypt hash.');
 
         $guest = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
@@ -267,7 +265,9 @@ class AuthTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->getJson('/api/v1/auth/session')->assertForbidden();
         $user->forceFill(['is_admin' => true])->save();
-        $this->getJson('/api/v1/auth/session')->assertOk();
+        $this->getJson('/api/v1/auth/session')->assertForbidden();
+        $user = $this->createPortalAdmin();
+        $this->actingAs($user)->getJson('/api/v1/auth/session')->assertOk();
         $user->forceFill(['is_disabled' => true])->save();
         $this->getJson('/api/v1/auth/session')->assertForbidden();
     }

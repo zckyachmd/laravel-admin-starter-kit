@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
-use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Env;
@@ -54,7 +53,7 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->assertFalse(config('auth.local_totp'));
         $this->assertTrue(Features::enabled(Features::twoFactorAuthentication()));
 
-        $user = User::factory()->create(['email' => 'totp-proof@example.test', 'is_admin' => true]);
+        $user = $this->createPortalAdmin(['email' => 'totp-proof@example.test']);
 
         app(EnableTwoFactorAuthentication::class)($user);
         $user->refresh();
@@ -111,11 +110,9 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->app->instance(Google2FA::class, $authenticator);
 
         $password = 'disposable-totp-test-passphrase';
-        $admin = User::factory()->create([
+        $admin = $this->createPortalAdmin([
             'email' => 'totp-login@example.test',
-            'password' => $password,
-            'is_admin' => true,
-        ]);
+            'password' => $password]);
         // Match the existing auth test harness so unit-test CSRF skipping is not active.
         $this->app->instance('env', 'local');
         $credentials = ['email' => $admin->email, 'password' => $password];
@@ -182,7 +179,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
         config(['app.debug' => false, 'session.driver' => 'database', 'session.secure' => true]);
         $password = 'synthetic-existing-admin-passphrase';
-        $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);
+        $admin = $this->createPortalAdmin(['password' => $password]);
         app(EnableTwoFactorAuthentication::class)($admin);
         $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
         $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
@@ -234,7 +231,7 @@ class FortifyTotpEnrollmentTest extends TestCase
         };
         $this->app->instance(Google2FA::class, $authenticator);
         $password = 'synthetic-backup-code-http-passphrase';
-        $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);
+        $admin = $this->createPortalAdmin(['password' => $password]);
         $this->app->instance('env', $deployed ? 'production' : 'local');
         if ($deployed) {
             $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());

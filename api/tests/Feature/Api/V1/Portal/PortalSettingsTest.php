@@ -85,7 +85,7 @@ final class PortalSettingsTest extends TestCase
 
     private function install(): User
     {
-        config(['permission.teams' => false, 'permission.enforce_portal_access' => true]);
+        config(['permission.teams' => false]);
         $this->artisan('migrate')->assertSuccessful();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => false]);
         $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);

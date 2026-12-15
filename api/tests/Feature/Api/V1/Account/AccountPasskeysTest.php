@@ -3,7 +3,6 @@
 namespace Tests\Feature\Api\V1\Account;
 
 use App\Auth\PasskeyContext;
-use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Env;
@@ -78,8 +77,8 @@ class AccountPasskeysTest extends TestCase
         $this->assertTrue(PasskeyContext::enabled());
         $this->assertTrue(Route::has('api.v1.account.passkeys.index'));
         $password = 'only-a-disposable-passkey-test';
-        $user = User::factory()->create(['password' => $password, 'is_admin' => true]);
-        $another = User::factory()->create(['is_admin' => true]);
+        $user = $this->createPortalAdmin(['password' => $password]);
+        $another = $this->createPortalAdmin();
         $this->app->instance('env', 'local');
         config(['app.debug' => false, 'session.driver' => 'database', 'cache.default' => 'database']);
 

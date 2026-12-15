@@ -14,7 +14,7 @@ final class PortalAccessCatalogTest extends TestCase
 
     public function test_an_enabled_admin_can_read_only_the_existing_role_overview(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = $this->createPortalAdmin();
 
         $this->actingAs($admin)->getJson(self::CATALOG)
             ->assertOk()
