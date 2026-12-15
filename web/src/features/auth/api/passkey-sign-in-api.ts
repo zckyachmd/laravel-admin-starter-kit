@@ -1,10 +1,11 @@
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { api } from '@/lib/api/client';
 import { csrfHeaders, readSession } from './auth-api';
 
 export function showPasskeySignIn() {
   return typeof document !== 'undefined' && window.isSecureContext && 'credentials' in navigator
-    && document.querySelector('meta[name="passkey-sign-in"]')?.getAttribute('content') === 'enabled'
+    && authCapabilities().passkey_sign_in
     && typeof PublicKeyCredential !== 'undefined'
     && typeof PublicKeyCredential.parseRequestOptionsFromJSON === 'function'
     && typeof PublicKeyCredential.prototype.toJSON === 'function';

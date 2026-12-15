@@ -2,8 +2,9 @@
 set -eu
 
 source=${1:?Provide a built Vite dist directory.}
-destination=${2:?Provide the Laravel portal asset directory.}
+destination=${2:?Provide the static Portal artifact directory.}
 test -s "$source/manifest.json"
+test -s "$source/index.html"
 mkdir -p "$destination/assets"
 stage=$(mktemp -d "$destination/.publish.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -11,6 +12,7 @@ trap 'exit 1' HUP INT TERM
 
 cp -R "$source/assets" "$stage/assets"
 cp "$source/manifest.json" "$stage/manifest.json"
+cp "$source/index.html" "$stage/index.html"
 # Validate the whole staged Vite graph before changing the live manifest.
 php -r '
     $stage = $argv[1];
@@ -20,6 +22,12 @@ php -r '
         exit(1);
     };
     if (!is_array($manifest) || $manifest === []) $fail();
+    $html = file_get_contents($stage."/index.html");
+    $entry = $manifest["index.html"] ?? [];
+    if (!is_array($entry) || !is_string($entry["file"] ?? null) || !is_string($html)) $fail();
+    foreach ([$entry["file"], ...($entry["css"] ?? [])] as $asset) {
+        if (!is_string($asset) || !str_contains($html, "\"/portal-assets/".$asset."\"")) $fail();
+    }
 
     foreach ($manifest as $entry) {
         if (!is_array($entry) || !isset($entry["file"])) $fail();
@@ -41,10 +49,11 @@ php -r '
         }
     }
 ' "$stage"
-# Publish each complete fingerprinted file before switching the manifest.
+# Publish hashed files first; replace the static entry last.
 # Keep earlier hashed files for clients already using them.
 for asset in "$stage"/assets/*; do
     test -f "$asset"
     mv -f "$asset" "$destination/assets/"
 done
 mv -f "$stage/manifest.json" "$destination/manifest.json"
+mv -f "$stage/index.html" "$destination/index.html"

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Account;
 
+use App\Platform\PortalPaths;
 use SensitiveParameter;
 
 final class SendAccountRecoveryLink
@@ -18,7 +19,7 @@ final class SendAccountRecoveryLink
             return;
         }
 
-        $link = config('app.url').route('portal.recovery.reset', absolute: false).'#'.http_build_query([
+        $link = config('app.url').PortalPaths::path('reset-password').'#'.http_build_query([
             'email' => $issued['email'],
             'token' => $issued['token'],
         ], encoding_type: PHP_QUERY_RFC3986);

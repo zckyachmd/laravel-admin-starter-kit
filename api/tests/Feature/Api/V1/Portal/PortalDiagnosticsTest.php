@@ -23,15 +23,13 @@ final class PortalDiagnosticsTest extends TestCase
         $this->assertDatabaseCount('user_status_audits', 0);
     }
 
-    public function test_portal_access_is_required_on_both_routes(): void
+    public function test_portal_access_is_required_on_diagnostics_api(): void
     {
         $this->getJson(self::API)->assertUnauthorized()->assertHeader('Cache-Control', 'no-store, private');
-        $this->get('/portal/diagnostics')->assertRedirect('/portal/login');
 
         foreach ([[], ['is_admin' => true, 'is_disabled' => true]] as $attributes) {
             $this->actingAs(User::factory()->create($attributes), 'web');
             $this->getJson(self::API)->assertForbidden()->assertHeader('Cache-Control', 'no-store, private');
-            $this->get('/portal/diagnostics')->assertForbidden();
         }
     }
 

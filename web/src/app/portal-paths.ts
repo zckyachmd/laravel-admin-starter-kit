@@ -1,6 +1,6 @@
-const prefix = typeof document === 'undefined'
-  ? 'portal'
-  : document.querySelector<HTMLMetaElement>('meta[name="portal-prefix"]')?.content || 'portal';
+import { authCapabilities } from '@/lib/api/auth-capabilities';
+
+const prefix = authCapabilities().portal_prefix;
 
 export const workspacePaths = {
   login: `/${prefix}/login`,

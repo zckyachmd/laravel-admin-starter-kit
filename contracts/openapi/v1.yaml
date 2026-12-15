@@ -65,6 +65,36 @@ paths:
                       status:
                         type: string
                         enum: [ok]
+  /api/v1/auth/capabilities:
+    get:
+      operationId: readAuthCapabilities
+      summary: Read public Portal presentation capabilities for this origin
+      description: No session is started. These flags are not permission grants.
+      responses:
+        '200':
+          description: Private, uncached deployment and authentication presentation data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    required: [portal_prefix, password_recovery, passkey_sign_in, member_invitation]
+                    additionalProperties: false
+                    properties:
+                      portal_prefix:
+                        type: string
+                        pattern: '^[a-z][a-z0-9-]*$'
+                      password_recovery:
+                        type: string
+                        enum: [off, preview, email]
+                      passkey_sign_in: { type: boolean }
+                      member_invitation: { type: boolean }
+        '403':
+          description: Browser request is from another origin
   /api/v1/auth/csrf:
     get:
       operationId: initializeAuthSession

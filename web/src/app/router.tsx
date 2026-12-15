@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams }
 import { AuthPage, PasswordRecoveryPage } from '../features/auth';
 import { InvitationPage, consumeInvitationLocation } from '../features/invitations';
 import { defaultLocale, parseLocale } from '@/locales';
+import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { startupCopy } from '@/locales/startup';
 import { workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
 
@@ -35,12 +37,23 @@ function InvitationEntry() {
     clearToken={() => { initialInvitationToken = undefined; }} onChangeLocale={(lang) => setQuery({ lang }, { replace: true })} />;
 }
 
+function UnavailablePage() {
+  const [query] = useSearchParams();
+  const locale = parseLocale(query.get('lang')) ?? defaultLocale;
+  return <main className="p-6"><h1>{startupCopy[locale].pageUnavailable}</h1></main>;
+}
+
+const capabilities = authCapabilities();
+if (capabilities.password_recovery === 'off' && window.location.pathname === workspacePaths.resetPassword && window.location.hash) {
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+}
+
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to={workspacePaths.login} replace /> },
-  { path: workspacePaths.invitation, element: <InvitationEntry /> },
+  { path: workspacePaths.invitation, element: capabilities.member_invitation ? <InvitationEntry /> : <UnavailablePage /> },
   { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
-  { path: workspacePaths.forgotPassword, element: <PasswordRecoveryPage key="request" mode="request" /> },
-  { path: workspacePaths.resetPassword, element: <PasswordRecoveryPage key="reset" mode="reset" /> },
+  { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },
+  { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage /> },
   {
     element: <SessionEntry key="workspace" showWorkspace />,
     children: [
@@ -50,4 +63,5 @@ export const router = createBrowserRouter([
       { path: workspacePaths.settings, element: null },
     ],
   },
+  { path: '*', element: <UnavailablePage /> },
 ]);

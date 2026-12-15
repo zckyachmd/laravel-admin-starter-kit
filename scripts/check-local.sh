@@ -86,7 +86,7 @@ unset PHP_CLI_SERVER_WORKERS
 # Keep quotes in LOG_CHANNEL so Laravel resolves the named channel.
 portal_prefix=${SMOKE_PORTAL_PREFIX:-portal}
 APP_ENV=local PORTAL_PREFIX="$portal_prefix" SESSION_DRIVER=database SESSION_CONNECTION=sqlite LOG_CHANNEL='"null"' \
-    php -d display_errors=0 -d log_errors=0 -S 127.0.0.1:0 -t api/public >"$scratch/server.log" 2>&1 &
+    php -d display_errors=0 -d log_errors=0 -S 127.0.0.1:0 -t api/public scripts/local-http-router.php >"$scratch/server.log" 2>&1 &
 server_pid=$!
 for attempt in 1 2 3 4 5; do
     port=$(sed -n 's/.*(http:\/\/127\.0\.0\.1:\([0-9][0-9]*\)) started.*/\1/p' "$scratch/server.log")
@@ -106,8 +106,10 @@ sign_in="$base/$portal_prefix/login"
 test "$(get -o /dev/null -w '%{http_code}' "$base/")" = 302
 test "$(get -L -o /dev/null -w '%{url_effective}' "$base/")" = "$sign_in"
 get --fail "$sign_in" -o "$scratch/shell.html"
-grep -Fq "name=\"portal-prefix\" content=\"$portal_prefix\"" "$scratch/shell.html"
 grep -Fq 'id="root"' "$scratch/shell.html"
+test "$(get --fail "$base/api/v1/auth/capabilities")" = "{\"data\":{\"portal_prefix\":\"$portal_prefix\",\"password_recovery\":\"off\",\"passkey_sign_in\":false,\"member_invitation\":false}}"
+test "$(get -o /dev/null -w '%{http_code}' "$base/$portal_prefix/missing.js")" = 404
+test "$(get -o /dev/null -w '%{http_code}' "$base/portal-assets/assets/missing.js")" = 404
 asset=$(php -r '
     $manifest = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
     echo "/portal-assets/".$manifest["index.html"]["file"];
@@ -201,11 +203,10 @@ account_request 404 portal/users
 account_request 401 users
 if ! status=$(get -H 'Accept: text/html' -D "$scratch/directory.headers" \
     -o "$scratch/directory.html" -w '%{http_code}' "$base/$portal_prefix/users" 2>/dev/null) ||
-    [ "$status" != 302 ] ||
-    [ "$(awk 'tolower($1) == "location:" { sub(/\r$/, ""); sub(/\/$/, "", $2); print $2 }' "$scratch/directory.headers")" != "$sign_in" ] ||
-    grep -Fq -e "$asset" -e "$smoke_email" -e "$smoke_name" -e "$disabled_email" -e "$disabled_name" \
+    [ "$status" != 200 ] || ! cmp -s "$scratch/directory.html" "$scratch/shell.html" ||
+    grep -Fq -e "$smoke_email" -e "$smoke_name" -e "$disabled_email" -e "$disabled_name" \
         "$scratch/directory.headers" "$scratch/directory.html" "$scratch/response.json"; then
-    printf 'Directory smoke failed for guest access.\n' >&2
+    printf 'Directory smoke failed for the public entry and guest API denial.\n' >&2
     exit 1
 fi
 

@@ -174,10 +174,10 @@ final class MemberInvitationsTest extends TestCase
     public function test_routes_fail_closed_at_runtime_when_preview_disabled_or_in_production(): void
     {
         config(['auth.invitations.local_preview' => false]);
-        $this->get(self::ORIGIN.'/qa-portal/accept-invitation')->assertNotFound();
+        $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.member_invitation', false);
         config(['auth.invitations.local_preview' => true]);
         $this->app->instance('env', 'production');
-        $this->get(self::ORIGIN.'/qa-portal/accept-invitation')->assertNotFound();
+        $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.member_invitation', false);
     }
 
     public function test_configured_smtp_enables_the_manual_link_without_sending_email(): void
@@ -248,29 +248,29 @@ final class MemberInvitationsTest extends TestCase
     public function test_non_smtp_and_invalid_smtp_configs_do_not_activate_invitations(): void
     {
         $origin = $this->configuredOrigin();
-        $landing = $origin.'/qa-portal/accept-invitation';
+        $capabilities = $origin.'/api/v1/auth/capabilities';
         foreach (['log', 'array', 'failover', 'missing'] as $default) {
             config(['mail.default' => $default]);
-            $this->get($landing)->assertNotFound();
+            $this->getJson($capabilities)->assertOk()->assertJsonPath('data.member_invitation', false);
         }
         config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '']);
-        $this->get($landing)->assertNotFound();
+        $this->getJson($capabilities)->assertOk()->assertJsonPath('data.member_invitation', false);
         config(['mail.mailers.smtp.url' => 'smtp://smtp.example.test:587?timeout=5']);
         $this->actingAs($this->createPortalAdmin(), 'web');
         $this->getJson($origin.'/api/v1/users')->assertOk()
             ->assertJsonPath('meta.invitation_email_available', true);
         config(['mail.mailers.smtp.url' => 'smtp://smtp.example.test:587?driver=log']);
-        $this->get($landing)->assertNotFound();
+        $this->getJson($capabilities)->assertOk()->assertJsonPath('data.member_invitation', false);
     }
 
     public function test_configured_mode_requires_the_canonical_https_origin(): void
     {
         $this->configuredOrigin();
-        $this->get('http://portal.example.test/qa-portal/accept-invitation')->assertNotFound();
+        $this->getJson('http://portal.example.test/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.member_invitation', false);
         config(['app.url' => 'https://portal.example.test/path']);
-        $this->get('https://portal.example.test/qa-portal/accept-invitation')->assertNotFound();
+        $this->getJson('https://portal.example.test/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.member_invitation', false);
         config(['app.url' => 'https://127.0.0.1']);
-        $this->get('https://127.0.0.1/qa-portal/accept-invitation')->assertNotFound();
+        $this->getJson('https://127.0.0.1/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.member_invitation', false);
     }
 
     private function configuredHeaders(string $origin): array

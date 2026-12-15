@@ -42,6 +42,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read public Portal presentation capabilities for this origin
+         * @description No session is started. These flags are not permission grants.
+         */
+        get: operations["readAuthCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
@@ -1047,6 +1067,41 @@ export interface operations {
                         };
                     };
                 };
+            };
+        };
+    };
+    readAuthCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private, uncached deployment and authentication presentation data */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            portal_prefix: string;
+                            /** @enum {string} */
+                            password_recovery: "off" | "preview" | "email";
+                            passkey_sign_in: boolean;
+                            member_invitation: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Browser request is from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

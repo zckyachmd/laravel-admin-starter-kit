@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\CheckPasskeySignInSession;
+use App\Platform\PortalPaths;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,24 +21,22 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->authenticateSessions();
         $middleware->web(append: [CheckPasskeySignInSession::class]);
-        $middleware->redirectGuestsTo(fn (Request $request): string => route(
-            'portal.login',
-            $request->query('lang') === 'id' ? ['lang' => 'id'] : [],
-        ));
+        // Laravel's session middleware resolves a guest location even when the response is JSON.
+        $middleware->redirectGuestsTo(fn (): string => PortalPaths::path('login'));
         // Keep CSRF validation before API authentication when the api and web groups are combined.
         $middleware->prependToPriorityList(AuthenticatesRequests::class, PreventRequestForgery::class);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ApplySessionApiPolicy::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
         );
         $exceptions->respond(function (Response $response): Response {
             if (request()->routeIs('api.v1.auth.*', 'api.v1.account.*', 'api.v1.portal.*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
             }
 
-            if (request()->routeIs('portal.accept-invitation', 'api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*', 'portal.recovery.*', 'api.v1.auth.recovery.*')) {
+            if (request()->routeIs('api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*', 'api.v1.auth.recovery.*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
                 $response->headers->set('Referrer-Policy', 'no-referrer');
             }

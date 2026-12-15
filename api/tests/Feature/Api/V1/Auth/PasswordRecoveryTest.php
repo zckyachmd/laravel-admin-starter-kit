@@ -23,13 +23,10 @@ use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
-use Tests\Support\BuildsPortalAssets;
 use Tests\TestCase;
 
 class PasswordRecoveryTest extends TestCase
 {
-    use BuildsPortalAssets;
-
     public function createApplication()
     {
         $app = require Application::inferBasePath().'/bootstrap/app.php';
@@ -55,8 +52,6 @@ class PasswordRecoveryTest extends TestCase
         try {
             $this->app->instance('env', 'local');
             $this->app->useStoragePath($directory);
-            $this->app->usePublicPath($directory.'/public');
-            $this->buildPortalFixture(public_path());
             config([
                 'app.url' => 'http://127.0.0.1',
                 'app.debug' => false,
@@ -87,9 +82,9 @@ class PasswordRecoveryTest extends TestCase
             $this->assertFalse(config('auth.totp.local_enrollment'));
 
             $this->guestRequest('GET', '/forgot-password')->assertNotFound();
-            $this->guestRequest('GET', '/qa-portal/forgot-password')
-                ->assertOk()->assertSee('name="account-password-recovery" content="preview"', false)
-                ->assertHeader('Referrer-Policy', 'no-referrer');
+            $this->guestRequest('GET', '/api/v1/auth/capabilities')
+                ->assertOk()->assertJsonPath('data.password_recovery', 'preview')
+                ->assertJsonPath('data.portal_prefix', 'qa-portal');
 
             $bootstrap = $this->guestRequest('GET', '/api/v1/auth/csrf')->assertNoContent();
             $cookies = [
@@ -109,9 +104,6 @@ class PasswordRecoveryTest extends TestCase
             $this->assertTrue(($link['email'] ?? null) === $admin->email);
             $this->assertTrue(isset($link['token']));
             $this->assertTrue(! str_contains($issued->getContent(), $link['token']));
-
-            $this->guestRequest('GET', '/qa-portal/reset-password')
-                ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
 
             $ordinaryPassword = str_repeat('r', 15);
             $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, $link + [
@@ -156,14 +148,14 @@ class PasswordRecoveryTest extends TestCase
     public function test_runtime_preview_routes_fail_closed_even_if_they_were_registered(): void
     {
         config(['auth.recovery.enabled' => false]);
-        $this->guestRequest('GET', '/qa-portal/forgot-password')->assertNotFound();
+        $this->guestRequest('GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
 
         config(['auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'smtp']);
-        $this->guestRequest('GET', '/qa-portal/reset-password')->assertNotFound();
+        $this->guestRequest('GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
 
         config(['auth.recovery.delivery' => 'local_log']);
         $this->app->instance('env', 'production');
-        $this->guestRequest('GET', '/qa-portal/reset-password')->assertNotFound();
+        $this->guestRequest('GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
     }
 
     public function test_configured_recovery_checks_the_effective_transport_before_enabling_mail(): void
@@ -196,8 +188,6 @@ class PasswordRecoveryTest extends TestCase
         try {
             $this->app->instance('env', 'production');
             $this->app->useStoragePath($directory);
-            $this->app->usePublicPath($directory.'/public');
-            $this->buildPortalFixture(public_path());
             config([
                 'app.url' => $origin,
                 'app.debug' => false,
@@ -217,13 +207,12 @@ class PasswordRecoveryTest extends TestCase
             $fake->alwaysFrom('no-reply@example.invalid', 'Synthetic recovery QA');
             Mail::shouldReceive('mailer')->once()->with('trusted-recovery')->andReturn($fake);
 
-            $this->requestAt($origin, 'GET', '/qa-portal/login')->assertOk()
-                ->assertSee('name="account-password-recovery" content="email"', false);
-            $this->requestAt('http://recovery.example.test', 'GET', '/qa-portal/login')->assertOk()
-                ->assertSee('name="account-password-recovery" content="off"', false);
-            $this->requestAt('http://recovery.example.test', 'GET', '/qa-portal/forgot-password')->assertNotFound();
-            $this->requestAt('https://another.example.test', 'GET', '/qa-portal/forgot-password')->assertNotFound();
-            $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+            $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()
+                ->assertJsonPath('data.password_recovery', 'email');
+            foreach (['http://recovery.example.test', 'https://another.example.test'] as $unavailableOrigin) {
+                $this->requestAt($unavailableOrigin, 'GET', '/api/v1/auth/capabilities')->assertOk()
+                    ->assertJsonPath('data.password_recovery', 'off');
+            }
 
             $bootstrap = $this->requestAt($origin, 'GET', '/api/v1/auth/csrf')->assertNoContent();
             $csrf = $bootstrap->getCookie('XSRF-TOKEN', false);
@@ -265,8 +254,6 @@ class PasswordRecoveryTest extends TestCase
             $this->assertTrue(($link['email'] ?? null) === $fixture->email && isset($link['token']));
             $this->assertTrue(! str_contains($issued->getContent(), $link['token']));
 
-            $this->requestAt($origin, 'GET', '/qa-portal/reset-password')
-                ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
             $password = 'Synthetic configured recovery password';
             $this->requestAt($origin, 'POST', '/api/v1/auth/reset-password', $cookies, $link + [
                 'password' => $password,
@@ -307,15 +294,15 @@ class PasswordRecoveryTest extends TestCase
             'auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'configured_mail',
             'session.secure' => true, 'mail.default' => 'smtp',
         ]);
-        $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
+        $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
         config(['auth.recovery.mailer' => 'log']);
-        $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
+        $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
         config(['auth.recovery.mailer' => 'smtp', 'session.secure' => false]);
-        $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
+        $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
         config(['session.secure' => true, 'auth.recovery.queue_connection' => 'sync']);
-        $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
+        $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
         config(['auth.recovery.queue_connection' => 'database', 'app.url' => $origin.'/not-an-origin']);
-        $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
+        $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
     }
 
     private function workOneRecoveryJob(): void

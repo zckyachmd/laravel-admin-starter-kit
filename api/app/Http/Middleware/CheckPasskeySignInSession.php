@@ -31,9 +31,7 @@ final class CheckPasskeySignInSession
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        $response = $request->is('api/*') || $request->expectsJson()
-            ? response()->json(['message' => __('Unauthenticated.')], 401)
-            : redirect()->route('portal.login', $request->query('lang') === 'id' ? ['lang' => 'id'] : []);
+        $response = response()->json(['message' => __('Unauthenticated.')], 401);
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;

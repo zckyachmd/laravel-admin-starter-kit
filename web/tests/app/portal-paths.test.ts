@@ -1,16 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.doUnmock('@/lib/api/auth-capabilities');
   vi.resetModules();
 });
 
-it('uses the server-provided portal prefix for section links including sign-in and dashboard', async () => {
-  const querySelector = vi.fn().mockReturnValue({ content: 'console' });
-  vi.stubGlobal('document', { querySelector });
+it('uses the API-provided portal prefix for section links including sign-in and dashboard', async () => {
+  vi.doMock('@/lib/api/auth-capabilities', () => ({ authCapabilities: () => ({ portal_prefix: 'console' }) }));
 
   const { workspacePaths } = await import('@/app/portal-paths');
-  expect(querySelector).toHaveBeenCalledWith('meta[name="portal-prefix"]');
   expect(workspacePaths).toEqual({
     login: '/console/login',
     forgotPassword: '/console/forgot-password',

@@ -1,8 +1,9 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
+
 export type RecoveryMode = 'email' | 'preview';
 
 export function readRecoveryMode(): RecoveryMode | undefined {
-  const mode = typeof document === 'undefined' ? undefined
-    : document.querySelector<HTMLMetaElement>('meta[name="account-password-recovery"]')?.content;
+  const mode = authCapabilities().password_recovery;
   return mode === 'email' || mode === 'preview' ? mode : undefined;
 }
 

@@ -1,0 +1,66 @@
+<?php
+
+// PHP's loopback dev server only; production uses a scoped static fallback at the web server.
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$method = $_SERVER['REQUEST_METHOD'];
+$public = $_SERVER['DOCUMENT_ROOT'];
+$prefix = '/'.(getenv('PORTAL_PREFIX') ?: 'portal');
+
+if ($path === '/api' || (is_string($path) && str_starts_with($path, '/api/')) || $path === '/up') {
+    $api = dirname(__DIR__).'/api';
+    // Keep fixture environment overrides available in the CLI HTTP SAPI.
+    foreach (getenv() as $key => $value) {
+        if (preg_match('/^(APP_|AUTH_|DB_|SESSION_|CACHE_|QUEUE_|MAIL_|LOG_|LARAVEL_|PORTAL_|ACCOUNT_|MEMBER_)/', $key) === 1) {
+            $_ENV[$key] = $value;
+        }
+    }
+
+    require $api.'/public/index.php';
+
+    return true;
+}
+
+if ($method !== 'GET' && $method !== 'HEAD') {
+    http_response_code(404);
+
+    return true;
+}
+
+if ($path === '/') {
+    $query = ($_GET['lang'] ?? null) === 'id' ? '?lang=id' : '';
+    header('Location: '.$prefix.'/login'.$query, true, 302);
+
+    return true;
+}
+
+if (is_string($path) && preg_match('~\A/portal-assets/assets/[a-zA-Z0-9._-]+\.(?:js|mjs|css|json|svg|png|jpe?g|webp|avif|gif|woff2?|ttf)\z~D', $path) === 1
+    && is_file($public.$path)) {
+    return false;
+}
+
+if (!is_string($path) || !preg_match('~\A'.preg_quote($prefix, '~').'(?:/[a-zA-Z0-9_-]+)*/?\z~D', $path)) {
+    http_response_code(404);
+
+    return true;
+}
+
+$entry = $public.'/portal-assets/index.html';
+header('Cache-Control: private, no-store');
+header('Referrer-Policy: no-referrer');
+header('X-Robots-Tag: noindex, nofollow');
+if (!is_file($entry) || !is_readable($entry)) {
+    http_response_code(503);
+
+    return true;
+}
+
+if (getenv('CROSS_APP_FIXTURE_PASSWORD') !== false) {
+    // Browser QA never loads external fonts; standalone development mirrors normal hosting.
+    header("Content-Security-Policy: style-src 'self' 'unsafe-inline'; font-src 'self'");
+}
+header('Content-Type: text/html; charset=UTF-8');
+if ($method === 'GET') {
+    readfile($entry);
+}
+
+return true;

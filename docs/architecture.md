@@ -4,11 +4,11 @@ Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the fron
 
 | Location | Responsibility |
 |---|---|
-| `api/routes/api.php`, `api/routes/web.php` | Laravel registers the `/api` prefix for API routes. Put HTML routes in `web.php`; keep `api.php` as the API entry point; split established v1 resource groups into `routes/api/v1/` with at most three nested groups. Mount each group once from the entry point. Write deeper path segments directly on the route. Browser JSON explicitly opts into `web` for cookies, sessions and CSRF; health stays stateless. |
+| `api/routes/api.php`, `api/routes/web.php` | Laravel registers the `/api` prefix for API routes. Keep Portal HTML off Laravel routes; `api.php` is the API entry point; split established v1 resource groups into `routes/api/v1/` with at most three nested groups. Mount each group once from the entry point. Write deeper path segments directly on the route. Browser JSON explicitly opts into `web` for cookies, sessions and CSRF; health stays stateless. |
 | `api/app/Http`, `api/app/Actions` | Routes map URLs to invokable controllers (or framework controllers) and compose middleware. Keep validation in Form Requests. Use standard Laravel directories first and cohesive subfolders within them as a feature grows, e.g. `Controllers/Account` and `Requests/Account`. An Action is useful for real orchestration, not for every model call. |
 | `api/app/Platform/Auth`, `api/app/Platform/Settings` | Shared authentication, access policy/catalog, and settings definitions. Keep HTTP and console adapters, application actions, models, and providers in their Laravel directories. |
 | `api/app/Models`, `api/database`, `api/tests` | Eloquent state, migrations/factories/seeders and server tests. Keep `Models/User.php` in the conventional place; group related models only when there is an actual cohesive set. Do not create empty Service, Support or repository layers. |
-| `web/src/main.tsx`, `web/src/app` | Entry renders the app. `app` owns React Router, portal paths and workspace composition across features. |
+| `web/src/main.tsx`, `web/src/app` | Entry loads the public API capabilities before selecting React routes. `app` owns React Router, portal paths and workspace composition across features. |
 | `web/src/features` | Each feature owns its pages, API calls and state; user-facing bilingual copy is grouped by feature under `locales/`. Add `api/`, `components/`, `hooks/`, or `pages/` only where they group real files. Import public feature exports from `index.ts` where available. |
 | `web/src/locales` | Supported languages, URL locale validation, and shared dictionaries grouped by feature. Keep EN/ID copy out of components, even when used by one screen; locale selection and display formatting can stay at the UI boundary. The portal resolves explicit URL language, saved preference, then its existing fallback; dictionaries do not own session or error logic. |
 | `web/tests` | All frontend Vitest specs. Mirror source feature boundaries and keep multi-feature integration checks under `integration/`. The root `tests/` directory is for cross-app contract and browser checks. |
@@ -19,7 +19,7 @@ Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the fron
 Organize Actions by responsibility, not by the entry point. `Actions/Users`
 owns managed account changes for both HTTP and Artisan; `Actions/Access`
 owns role mutations and `Actions/Settings` owns settings changes.
-`Controllers/Portal` serves pages under the configured web prefix.
+The web server serves the static React entry and hashed assets. Laravel never renders Portal pages.
 `Controllers/Api/V1/Portal` is limited to workspace operations without
 their own resource group; it does not introduce an API URL prefix. Keep
 role and assignment HTTP adapters and their requests under `Access`.

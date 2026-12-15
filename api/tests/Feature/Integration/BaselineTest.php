@@ -4,14 +4,10 @@ namespace Tests\Feature\Integration;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
-use Tests\Support\BuildsPortalAssets;
 use Tests\TestCase;
 
 class BaselineTest extends TestCase
 {
-    use BuildsPortalAssets;
     use RefreshDatabase;
 
     public function test_baseline_health_returns_only_public_safe_status(): void
@@ -51,8 +47,10 @@ class BaselineTest extends TestCase
 
     public function test_no_auth_mutations_or_workspace_fallback_are_available(): void
     {
-        $this->get('/')->assertRedirect('/portal/login');
-        $this->get('/?lang=id')->assertRedirect('/portal/login?lang=id');
+        $this->get('/')->assertNotFound();
+        $this->get('/portal/login')->assertNotFound();
+        $this->get('/portal/dashboard')->assertNotFound();
+        $this->get('/portal/users')->assertNotFound();
         $this->get('/admin/users')->assertNotFound();
         $this->get('/dashboard')->assertNotFound();
         $this->postJson('/register', [])->assertNotFound();
@@ -61,97 +59,30 @@ class BaselineTest extends TestCase
             ->assertHeader('Content-Type', 'application/json');
     }
 
-    public function test_shell_recovers_with_503_when_assets_are_not_built(): void
+    public function test_public_auth_capabilities_do_not_create_a_session_or_grant_access(): void
     {
-        $this->withIsolatedPublicPath(fn () => $this->get('/portal/login')->assertServiceUnavailable());
-    }
+        config(['portal.prefix' => 'workspace']);
 
-    public function test_shell_requires_the_vite_entry_and_its_assets(): void
-    {
-        $this->withIsolatedPublicPath(function (): void {
-            $this->buildPortalFixture(public_path());
-            File::delete(public_path('portal-assets/assets/index-fixture.js'));
-            $this->get('/portal/login')->assertServiceUnavailable();
-            File::put(public_path('portal-assets/manifest.json'), '{"unrelated-entry": {}}');
-            $this->get('/portal/login')->assertServiceUnavailable();
-        });
-    }
+        $this->getJson('/api/v1/auth/capabilities')
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeaderMissing('Set-Cookie')
+            ->assertExactJson(['data' => [
+                'portal_prefix' => 'workspace',
+                'password_recovery' => 'off',
+                'passkey_sign_in' => false,
+                'member_invitation' => false,
+            ]]);
+        $this->assertNotContains('web', app('router')->getRoutes()
+            ->getByName('api.v1.auth.capabilities')->gatherMiddleware());
+        $this->getJson('/api/v1/auth/capabilities', ['Sec-Fetch-Site' => 'cross-site'])->assertForbidden();
 
-    public function test_shell_does_not_use_a_vite_hot_file(): void
-    {
-        $this->withIsolatedPublicPath(function (): void {
-            $this->buildPortalFixture(public_path());
-            File::put(public_path('hot'), 'http://vite.example.test:5173');
-            $this->get('/portal/login')->assertServiceUnavailable()
-                ->assertDontSee('vite.example.test');
-        });
-    }
-
-    public function test_built_shell_is_html_and_not_cacheable_or_indexable(): void
-    {
-        $this->withIsolatedPublicPath(function (): void {
-            $this->buildPortalFixture(public_path());
-
-            $this->get('/portal/login')->assertOk()
-                ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
-                ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
-                ->assertHeader('Cache-Control', 'no-store, private')
-                ->assertSee('name="portal-prefix" content="portal"', false)
-                ->assertSee('name="account-password-recovery" content="off"', false)
-                ->assertSee('name="passkey-sign-in" content="disabled"', false)
-                ->assertSee('src="/portal-assets/assets/index-fixture.js"', false)
-                ->assertSee('/portal-assets/assets/index-fixture.css');
-        });
-    }
-
-    public function test_dashboard_document_requires_an_enabled_admin(): void
-    {
-        $this->get('/portal/dashboard')->assertRedirect('/portal/login');
-        $this->get('/portal/dashboard?lang=id')->assertRedirect('/portal/login?lang=id');
-        $this->get('/portal/dashboard?lang=en&next=/dashboard')->assertRedirect('/portal/login');
-        $this->getJson('/portal/dashboard?lang=id')->assertUnauthorized();
+        $this->getJson('/api/v1/auth/session')->assertUnauthorized();
+        $this->getJson('/api/v1/users')->assertUnauthorized();
         $this->actingAs(User::factory()->make(['is_admin' => false, 'is_disabled' => false]))
-            ->get('/portal/dashboard')->assertForbidden();
+            ->getJson('/api/v1/users')->assertForbidden();
         $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => true]))
-            ->get('/portal/dashboard')->assertForbidden();
-
-        $this->withIsolatedPublicPath(function (): void {
-            $this->buildPortalFixture(public_path());
-
-            $this->actingAs($this->createPortalAdmin())
-                ->get('/portal/dashboard')->assertOk()
-                ->assertHeader('Cache-Control', 'no-store, private');
-        });
-    }
-
-    public function test_user_directory_document_requires_an_enabled_admin(): void
-    {
-        $this->get('/portal/users?lang=id')->assertRedirect('/portal/login?lang=id');
-        $this->actingAs(User::factory()->make(['is_admin' => false, 'is_disabled' => false]))
-            ->get('/portal/users')->assertForbidden();
-        $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => true]))
-            ->get('/portal/users')->assertForbidden();
-
-        $this->withIsolatedPublicPath(function (): void {
-            $this->buildPortalFixture(public_path());
-
-            $this->actingAs($this->createPortalAdmin())
-                ->get('/portal/users')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        });
-    }
-
-    private function withIsolatedPublicPath(callable $check): void
-    {
-        $original = public_path();
-        $directory = sys_get_temp_dir().'/admin-kit-test-'.Str::uuid();
-
-        try {
-            File::ensureDirectoryExists($directory);
-            $this->app->usePublicPath($directory);
-            $check();
-        } finally {
-            $this->app->usePublicPath($original);
-            File::deleteDirectory($directory);
-        }
+            ->getJson('/api/v1/users')->assertForbidden();
+        $this->actingAs($this->createPortalAdmin())->getJson('/api/v1/users')->assertOk();
     }
 }

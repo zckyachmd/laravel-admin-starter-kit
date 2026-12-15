@@ -86,6 +86,6 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=
         app(Database\Seeders\PermissionCatalogSeeder::class)->run();
     '
 )
-php -d display_errors=0 -S 127.0.0.1:18936 -t "$scratch/public" "$root/tests/support/portal-router.php" &
+php -d display_errors=0 -S 127.0.0.1:18936 -t "$scratch/public" "$root/scripts/local-http-router.php" &
 server_pid=$!
 wait "$server_pid"

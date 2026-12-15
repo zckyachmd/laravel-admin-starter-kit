@@ -5,6 +5,7 @@ namespace App\Actions\Auth;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
 use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\PortalPaths;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -48,7 +49,7 @@ final class MemberInvitations
             abort(503, __('invitations.unavailable'));
         }
 
-        $url = config('app.url').route('portal.accept-invitation', absolute: false).'#token='.$token;
+        $url = config('app.url').PortalPaths::path('accept-invitation').'#token='.$token;
         $result = ['expires_at' => $expires->toISOString()];
         if ($channel === 'link') {
             return $result + ['url' => $url];

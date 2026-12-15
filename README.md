@@ -18,12 +18,13 @@ test -f .env || { cp .env.example .env && php artisan key:generate; }
 test -f database/database.sqlite || touch database/database.sqlite
 DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan app:install
 php artisan test
-DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan serve --host=127.0.0.1 --port=19014
+cd ..
+DB_CONNECTION=sqlite DB_DATABASE="$PWD/api/database/database.sqlite" sh scripts/serve-local.sh
 ```
 
 Install runs migrations, calls the default seeder, provisions the first administrator, and reconciles the [access catalog](api/README.md#access-catalog). Use `app:install --demo` only in an isolated local or testing database to also create a disabled sample Member; see [backend setup](api/README.md).
 
-Open `http://127.0.0.1:19014/portal/login` to sign in as the newly provisioned admin. The dashboard and profile updates require an active admin session. `/up` and `/api/v1/health` report liveness without exposing account data. For frontend iteration, the loopback Vite server proxies `/api` to Laravel on port 19014. Verify sessions and protected page loads on the built, same-origin Laravel URL before review. Do not run Vite’s development server in production. See [portal URL configuration](docs/development/http-routing.md#urls) to change the protected page prefix without changing API URLs.
+Open `http://127.0.0.1:19014/portal/login` to sign in as the newly provisioned admin. The dashboard and profile updates require an active admin session. `/up` and `/api/v1/health` report liveness without exposing account data. For frontend iteration, the loopback Vite server proxies `/api` to Laravel on port 19014. Verify sessions and protected page loads via the built, same-origin local web gateway before review. Plain `php artisan serve` is API-only; use `sh scripts/serve-local.sh` for the full app. Do not run Vite’s development server in production. See [portal URL configuration](docs/development/http-routing.md#urls) to change the protected page prefix without changing API URLs.
 
 ## Work from here
 
