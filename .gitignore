@@ -13,3 +13,5 @@ api/storage/app/client/index.html
 api/storage/app/client/index.html.tmp
 /playwright-report/
 /test-results/
+
+!.env.compose.example

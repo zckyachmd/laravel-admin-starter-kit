@@ -1,0 +1,32 @@
+services:
+  api:
+    build:
+      target: php
+    restart: "no"
+    working_dir: /var/www/starter/api
+    command: [sh, -ec, "composer install --no-interaction && php artisan serve --host=0.0.0.0 --port=8000"]
+    environment:
+      APP_ENV: local
+      SESSION_SECURE_COOKIE: "false"
+    volumes:
+      - ./api:/var/www/starter/api
+      - vendor:/var/www/starter/api/vendor
+
+  web:
+    build:
+      target: node
+    restart: "no"
+    command: [sh, -ec, "npm ci && npm run dev -- --host 0.0.0.0 --port 8080 --strictPort"]
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8000
+      VITE_DEV_POLLING: ${VITE_DEV_POLLING:-false}
+    volumes:
+      - ./web:/workspace/web
+      - node_modules:/workspace/web/node_modules
+
+  database:
+    restart: "no"
+
+volumes:
+  vendor:
+  node_modules:

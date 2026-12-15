@@ -1,0 +1,62 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+      target: api
+    init: true
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Set APP_KEY in your Compose env file}
+      APP_URL: ${APP_URL:?Set APP_URL in your Compose env file}
+      PORTAL_PREFIX: portal
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: "true"
+      SESSION_SECURE_COOKIE: "true"
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_DATABASE: ${DB_DATABASE:-starter}
+      DB_USERNAME: ${DB_USERNAME:-starter}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your Compose env file}
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - storage:/var/www/starter/api/storage
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+      target: web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${PORTAL_PORT:-19014}:8080"
+
+  database:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-starter}
+      MYSQL_USER: ${DB_USERNAME:-starter}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your Compose env file}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in your Compose env file}
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --user=\"$$MYSQL_USER\" --password=\"$$MYSQL_PASSWORD\" --database=\"$$MYSQL_DATABASE\" --execute='SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 15s
+    volumes:
+      - database:/var/lib/mysql
+
+volumes:
+  database:
+  storage:

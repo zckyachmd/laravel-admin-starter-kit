@@ -40,3 +40,8 @@ Open `http://127.0.0.1:19014/portal/login` to sign in as the newly provisioned a
 MIT for original starter-kit code. Third-party dependencies retain their own licenses. See [notices for adapted code](docs/licenses/README.md). No publication or remote is required for local development.
 
 UI and interaction decisions: [Visual parity](docs/design/visual-parity.md).
+
+## Docker
+
+The default Compose file serves the production build. Local development uses an
+explicit override with Vite hot reload. See [Docker setup](docs/development/docker.md).

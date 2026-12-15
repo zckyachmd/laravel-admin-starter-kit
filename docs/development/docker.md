@@ -1,0 +1,70 @@
+# Docker Compose
+
+`compose.yaml` runs the production build: Nginx serves the compiled React Portal,
+and Laravel serves only the API and health checks via PHP-FPM. Both share one
+origin. MySQL is not published. Only Nginx's HTTP port is bound to loopback.
+
+## Development (explicit override)
+
+Use Docker Desktop with Linux containers. On Windows, run these commands in
+Git Bash or WSL 2. A checkout inside the WSL filesystem usually gives better file
+watching than a Windows-mounted path. Use a distinct Compose project name from
+production so the volumes and database never overlap.
+
+```sh
+cp .env.compose.example .env.compose.dev
+docker run --rm php:8.4-cli-bookworm php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'
+```
+
+Put the generated value in `APP_KEY` in `.env.compose.dev`, set
+`APP_URL=http://localhost:19014`, and choose distinct random values for
+`DB_PASSWORD` and `DB_ROOT_PASSWORD`. Keep that file private. If using another
+port, change both `PORTAL_PORT` and `APP_URL`.
+
+```sh
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml up -d --build
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml logs -f api web
+```
+
+Once Composer and Vite have started, run the installer (then open
+[http://localhost:19014/portal/login](http://localhost:19014/portal/login)):
+
+```sh
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml exec api php artisan app:install
+```
+
+Laravel reads the mounted source files on each request; Vite hot-reloads React
+and forwards `/api` to Laravel without changing the browser origin. The override
+uses named container volumes for dependencies and keeps MySQL data across
+restarts. If Vite does not see saved files, set `VITE_DEV_POLLING=true` in the
+Compose env file and recreate the web service. Stop with the same options and
+`down`; do not add `-v` unless you intend to delete the development database.
+
+## Production build
+
+Create a different private env file using the same template and independent
+credentials. Set `APP_URL` to the canonical HTTPS origin and keep a durable copy
+of `APP_KEY`. Use the base file only:
+
+```sh
+docker compose --env-file .env.compose.prod -p starter-prod up -d --build
+docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:install --force
+```
+
+For established installations, follow the [release runbook](../operations/release.md)
+for backed-up migrations and catalog synchronization. Never reset the database
+or delete its volume to upgrade. Back up both named data volumes and the deployment
+key. Do not run separate dev/prod projects on the same host port.
+
+Put an HTTPS reverse proxy on the same host in front of the loopback HTTP port.
+Preserve the original Host and **overwrite** `X-Forwarded-Proto` with the
+connection scheme. Do not publish PHP-FPM or MySQL, or expose the loopback
+backend to untrusted clients. Production enables secure cookies and keeps
+`APP_DEBUG` off. This Compose recipe uses the default `/portal` path; if you
+change it, change both the Nginx routes and Laravel config together.
+
+Email recovery is not enabled by default. For an operator-managed mail
+deployment, add only the required Laravel mail/recovery variables to the API
+via a deployment-specific override (do not pass MySQL root credentials).
+Run a supervised `php artisan queue:work database` process from the same API
+image and environment, following the recovery and release runbooks.

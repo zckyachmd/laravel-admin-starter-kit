@@ -12,6 +12,7 @@ export default defineConfig(({ command }) => ({
   build: { manifest: 'manifest.json' },
   server: {
     host: '127.0.0.1',
-    proxy: { '/api': 'http://127.0.0.1:19014' },
+    watch: { usePolling: process.env.VITE_DEV_POLLING === 'true' },
+    proxy: { '/api': process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:19014' },
   },
 }));
