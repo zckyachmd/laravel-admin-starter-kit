@@ -128,6 +128,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       const close = inbox.getByRole('button', { name: 'Close menu' });
       const skeleton = inbox.locator('.portal-notification-skeleton');
       await expect(skeleton).toHaveCSS('opacity', '1');
+      await expect(skeleton.locator('.portal-notifications-count')).toHaveCount(0);
+      await expect(skeleton.locator('li').first()).toBeInViewport();
       const loadingRow = skeleton.locator('.portal-notification-row').first();
       const loadingGeometry = await Promise.all([
         loadingRow.boundingBox(),
@@ -155,7 +157,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       ]);
       for (const [index, placeholder] of loadingGeometry.entries()) {
         const live = liveGeometry[index]!;
-        for (const edge of ['x', 'y', 'width', 'height'] as const) {
+        // Only live feeds with unread items get a count above the rows.
+        expect(Math.abs((placeholder!.y - loadingGeometry[0]!.y) - (live.y - liveGeometry[0]!.y))).toBeLessThanOrEqual(1);
+        for (const edge of ['x', 'width', 'height'] as const) {
           expect(Math.abs(placeholder![edge] - live[edge]), `row geometry ${index} ${edge}`).toBeLessThanOrEqual(1);
         }
       }

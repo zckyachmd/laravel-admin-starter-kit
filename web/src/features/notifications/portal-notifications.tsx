@@ -119,7 +119,6 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
     {!feed && !error && <div className="portal-notifications-placeholder" role="status">
       <span className="sr-only">{copy.loading}</span>
       <div aria-hidden="true" className="portal-notification-skeleton">
-        <p className="portal-notifications-count"><span className="portal-notification-skeleton-count" /></p>
         <ul>
           {[0, 1].map((row) => <li key={row} className="portal-notification-row" data-unread={row === 0 || undefined}>
             <span className="portal-notification-icon"><span className="portal-notification-skeleton-glyph" /></span>

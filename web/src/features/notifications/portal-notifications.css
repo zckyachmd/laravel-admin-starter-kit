@@ -28,15 +28,12 @@
 .portal-push-controls .portal-button { margin-top: 8px; }
 .portal-notification-skeleton {
   --inbox-placeholder-tone: color-mix(in oklab, var(--panel), var(--text) 11%);
-  display: grid; gap: 10px;
   opacity: 0; animation: portal-inbox-placeholder 1ms step-end 160ms forwards;
 }
-.portal-notification-skeleton-count, .portal-notification-skeleton-glyph,
+.portal-notification-skeleton-glyph,
 .portal-notification-skeleton-lines > span, .portal-notification-skeleton-action > span {
   display: block; background: var(--inbox-placeholder-tone); border-radius: 4px;
 }
-.portal-notification-skeleton .portal-notifications-count { display: flex; align-items: center; min-block-size: 1.5em; }
-.portal-notification-skeleton-count { inline-size: 48px; block-size: 7px; }
 .portal-notification-skeleton-glyph { inline-size: 14px; block-size: 14px; }
 .portal-notification-skeleton-lines {
   display: grid; grid-template-rows: 1.5em 1.125rem; align-items: center; min-inline-size: 0;
