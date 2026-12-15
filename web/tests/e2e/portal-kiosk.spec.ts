@@ -53,6 +53,8 @@ test('fallback stays usable on mobile and respects editing and an open dialog', 
   await page.keyboard.press('Alt+Shift+KeyK');
   await expect(exit).toHaveCount(0);
   await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(search).toBeFocused();
   await page.keyboard.press('Alt+Shift+KeyK');
   await expect(exit).toBeFocused();
   const box = await exit.boundingBox();
