@@ -93,7 +93,7 @@ final class SendPortalNotification
     {
         $queueDatabase = config('queue.connections.database.connection') ?? DB::getDefaultConnection();
         if (config('queue.connections.database.driver') !== 'database' || $queueDatabase !== DB::getDefaultConnection()) {
-            throw new RuntimeException('The portal-inbox queue must use the application database connection.');
+            throw new RuntimeException('The notifications queue must use the application database connection.');
         }
     }
 

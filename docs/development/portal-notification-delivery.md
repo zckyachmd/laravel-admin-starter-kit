@@ -4,7 +4,7 @@ Use the server-only `SendPortalNotification` service from a trusted action.
 Choose one audience with `NotificationAudience::global()`, `team($id)`,
 `role($roleId, $teamId)`, or `user($id)`. The request only creates a dispatch
 checkpoint and enqueues a job in the same application database transaction.
-The `portal-inbox` worker evaluates up to 100 candidates at a time, checks
+The `notifications` worker evaluates up to 100 candidates at a time, checks
 access in bulk, and writes the eligible inbox rows in a transaction with the
 next cursor and continuation job. Realtime and push events run only after a
 batch commits. There is no public broadcast endpoint or shared socket channel;
@@ -40,10 +40,12 @@ is durable; realtime and Web Push are delivery hints, not guaranteed receipt.
 The worker intentionally uses the application database queue, not a remote
 queue connection: the initial job and each continuation must commit with their
 checkpoint. Compose runs `worker` separately from the API; on other deployments
-supervise `php artisan queue:work database --queue=portal-inbox --timeout=30`.
+supervise `php artisan queue:work database --queue=notifications --timeout=30`.
 Run migrations before traffic. Monitor backlog and oldest pending job age
 separately from external push latency. Drain and restart workers when changing
-job payload classes.
+job payload classes or queue names. When upgrading from the old `portal-inbox`
+queue, drain it before switching to `notifications`. The notification job
+does not store chat messages; a future chat module owns its own message delivery.
 
 In the disposable SQLite fixture with delivery events faked, fan-out for 1,
 10, and 50 recipients each used two SQL statements in the request (checkpoint

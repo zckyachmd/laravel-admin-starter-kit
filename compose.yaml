@@ -47,7 +47,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 55s
     working_dir: /var/www/starter/api
-    command: [php, artisan, "queue:work", database, "--queue=portal-realtime,portal-inbox,default,web-push", "--sleep=1", "--timeout=45"]
+    command: [php, artisan, "queue:work", database, "--queue=portal-realtime,notifications,default,web-push", "--sleep=1", "--timeout=45"]
     environment: *api-environment
     depends_on:
       database:

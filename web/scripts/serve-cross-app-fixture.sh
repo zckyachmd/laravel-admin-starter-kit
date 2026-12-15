@@ -110,7 +110,7 @@ php -d display_errors=0 -S "127.0.0.1:$CROSS_APP_PORT" -t "$scratch/public" "$ro
 server_pid=$!
 (
     cd api
-    exec php artisan queue:work database --queue=portal-inbox --sleep=1 --tries=3 --no-interaction
+    exec php artisan queue:work database --queue=notifications --sleep=1 --tries=3 --no-interaction
 ) &
 worker_pid=$!
 while kill -0 "$server_pid" 2>/dev/null && kill -0 "$worker_pid" 2>/dev/null; do

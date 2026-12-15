@@ -12,7 +12,7 @@ final class WritePortalNotificationInbox implements ShouldQueue
 {
     use Queueable;
 
-    public const string QUEUE = 'portal-inbox';
+    public const string QUEUE = 'notifications';
 
     public int $timeout = 30;
 
