@@ -39,7 +39,7 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await expect(inbox.getByText('1 unread', { exact: true })).toBeVisible();
     await expect(inbox.getByText(reason, { exact: true })).toHaveCount(0);
     await inbox.getByRole('button', { name: 'Mark as read', exact: true }).click();
-    await expect(inbox.getByText('0 unread', { exact: true })).toBeVisible();
+    await expect(inbox.getByText('0 unread', { exact: true })).toHaveClass('sr-only');
     await page.keyboard.press('Escape');
     await page.goto('/users?lang=en');
     const monitor = page.getByRole('region', { name: 'Portal access requests' });

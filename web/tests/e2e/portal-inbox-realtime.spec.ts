@@ -43,7 +43,7 @@ for (const enabled of [false, true]) {
     expect(sockets).toHaveLength(0);
     await bell.click();
     await expect.poll(() => reads).toBe(1);
-    await expect(page.getByText('0 unread', { exact: true })).toBeVisible();
+    await expect(page.getByText('0 unread', { exact: true })).toHaveClass('sr-only');
     if (!enabled) {
       expect(sockets).toHaveLength(0);
       return;

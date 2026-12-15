@@ -134,7 +134,9 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
       {error === 'failed' && <Button variant="ghost" onClick={refresh}>{copy.retry}</Button>}
     </div>}
     {feed && <>
-      <p className="portal-notifications-count" role="status">{copy.unread(feed.meta.unread_count)}</p>
+      <p className={feed.meta.unread_count > 0 ? 'portal-notifications-count' : 'sr-only'} role="status">
+        {copy.unread(feed.meta.unread_count)}
+      </p>
       {feed.data.length === 0 ? <div className="portal-notification-empty">
         <span className="portal-notification-icon"><BellOffIcon aria-hidden="true" size={18} /></span>
         <strong>{copy.empty}</strong>
