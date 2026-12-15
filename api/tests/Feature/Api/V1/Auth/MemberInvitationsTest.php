@@ -34,7 +34,7 @@ final class MemberInvitationsTest extends TestCase
         $app = require Application::inferBasePath().'/bootstrap/app.php';
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
             $app['config']->set([
-                'member-invitations.local_preview' => true,
+                'portal.invitation_local_preview' => true,
                 'app.debug' => false,
                 'app.url' => self::ORIGIN,
                 'portal.prefix' => 'qa-portal',
@@ -168,9 +168,9 @@ final class MemberInvitationsTest extends TestCase
 
     public function test_routes_fail_closed_at_runtime_when_preview_disabled_or_in_production(): void
     {
-        config(['member-invitations.local_preview' => false]);
+        config(['portal.invitation_local_preview' => false]);
         $this->get(self::ORIGIN.'/qa-portal/accept-invitation')->assertNotFound();
-        config(['member-invitations.local_preview' => true]);
+        config(['portal.invitation_local_preview' => true]);
         $this->app->instance('env', 'production');
         $this->get(self::ORIGIN.'/qa-portal/accept-invitation')->assertNotFound();
     }
@@ -206,7 +206,7 @@ final class MemberInvitationsTest extends TestCase
     {
         $origin = $this->configuredOrigin();
         config([
-            'member-invitations.mailer' => 'account-invitations',
+            'portal.invitation_mailer' => 'account-invitations',
             'mail.mailers.account-invitations.transport' => 'smtp',
         ]);
         $mailer = Mockery::mock(Mailer::class);
@@ -246,8 +246,8 @@ final class MemberInvitationsTest extends TestCase
         $this->app->instance('env', 'production');
         config([
             'app.url' => 'https://portal.example.test',
-            'member-invitations.enabled' => true,
-            'member-invitations.local_preview' => false,
+            'portal.member_invitations_allowed' => true,
+            'portal.invitation_local_preview' => false,
         ]);
 
         return 'https://portal.example.test';

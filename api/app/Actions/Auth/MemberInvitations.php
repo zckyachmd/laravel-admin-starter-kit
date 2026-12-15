@@ -20,7 +20,7 @@ final class MemberInvitations
     /** @return array{expires_at: string, url?: string, delivery?: string} */
     public function issue(int $actorId, int $userId, string $channel, SendMemberInvitation $send): array
     {
-        abort_unless(RequireInvitationContext::enabled(), 404);
+        abort_unless(RequireInvitationContext::issuingEnabled(), 404);
         abort_if($channel === 'email' && ! RequireInvitationContext::preview()
             && RequireInvitationContext::deliveryMailer() === null, 503, __('invitations.unavailable'));
         $connection = (new User)->getConnection();

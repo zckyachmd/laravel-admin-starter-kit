@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Actions\Portal\Settings;
+
+use App\Auth\Access\PortalCapability;
+use App\Auth\Access\PortalPermissions;
+use App\Auth\Access\RoleDefinitionProof;
+use App\Http\Middleware\RequireInvitationContext;
+use App\Models\User;
+use App\Settings\SettingsCatalog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use SensitiveParameter;
+
+final readonly class ManagePortalSettings
+{
+    public function __construct(private PortalPermissions $permissions, private RoleDefinitionProof $proof) {}
+
+    private function authorize(User $actor): void
+    {
+        abort_unless(! $actor->requires_setup
+            && $this->permissions->allows($actor, PortalCapability::ReadAccessCatalog), 403);
+    }
+
+    /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */
+    private function availability(Request $request): array
+    {
+        $reconciled = $this->permissions->roleDefinitionScope() !== null;
+
+        return [
+            'member_invitations' => RequireInvitationContext::availableFor($request),
+            'role_definitions' => $reconciled && config('portal.role_definitions_allowed') === true,
+            'role_assignments' => $reconciled && config('portal.role_assignments_allowed') === true,
+        ];
+    }
+
+    /** @return array{settings: array<string,array{enabled:bool,available:bool}>, requires_totp:bool} */
+    public function read(User $actor, Request $request): array
+    {
+        $this->authorize($actor);
+        $settings = [];
+        $available = $this->availability($request);
+        foreach (SettingsCatalog::values() as $key => $enabled) {
+            $settings[$key] = ['enabled' => $available[$key] && $enabled, 'available' => $available[$key]];
+        }
+
+        return ['settings' => $settings, 'requires_totp' => $this->proof->requiresAuthenticator($actor)];
+    }
+
+    /** @param array<string, bool> $changes */
+    public function write(
+        int $actorId,
+        Request $request,
+        array $changes,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $code,
+    ): void {
+        DB::transaction(function () use ($actorId, $request, $changes, $password, $code): void {
+            $actor = User::query()->lockForUpdate()->find($actorId);
+            abort_if($actor === null, 403);
+            $this->authorize($actor);
+            $available = $this->availability($request);
+            foreach (array_keys($changes) as $key) {
+                abort_unless($available[$key] ?? false, 403);
+            }
+
+            $this->proof->verify($actor, $password, $code);
+
+            // Serialize edits to the stored keys and take the audited prior values from those reads.
+            SettingsCatalog::sync();
+            $before = DB::table('portal_settings')->whereIn('key', array_keys($changes))->orderBy('key')
+                ->lockForUpdate()->pluck('value', 'key');
+
+            foreach ($changes as $key => $enabled) {
+                if ((bool) $before[$key] === $enabled) {
+                    continue;
+                }
+                SettingsCatalog::set($key, $enabled);
+                DB::table('portal_settings_audits')->insert([
+                    'actor_id' => $actorId,
+                    'setting' => $key,
+                    'previous' => $before[$key],
+                    'current' => $enabled,
+                    'created_at' => now('UTC'),
+                ]);
+            }
+        });
+    }
+}

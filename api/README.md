@@ -56,3 +56,11 @@ under `data`, and the session identifies the account.
 ## Access catalog
 
 Maintain default roles and permissions in [`app/Auth/Access/PermissionCatalog.php`](app/Auth/Access/PermissionCatalog.php). On a database already reconciled by `app:install`, run `php artisan sync:access` to add new permission names, their reserved Admin grants, and missing role templates. It leaves user assignments and existing custom roles unchanged. In production, the deployment operator must pass `--force` after validating the update on a disposable database. See the [access catalog runbook](../docs/adr/0002-spatie-rbac-proposal.md#standalone-additive-catalog-synchronization).
+
+## Portal settings
+
+Open **Portal → Settings** as an active administrator. The switches pause new invitations, role definition edits, or supplemental role assignments. They do not revoke already-issued invitations, rewrite existing role grants, or give non-admin accounts Portal access.
+
+Defaults live in [`app/Settings/SettingsCatalog.php`](app/Settings/SettingsCatalog.php). After migrating, run `php artisan sync:settings` from `api/` to insert missing keys without resetting saved values. `app:install` also uses this catalog. In production the deployment operator must pass `--force`.
+
+Deployment boundaries remain in [`config/portal.php`](config/portal.php), not the settings table. The URL prefix, mail transport, preview mode, and deployment flags are not editable in the Portal. An operator flag must already permit a feature before an administrator can toggle it. The stored default stays on inside that boundary so existing opt-in deployments do not change during upgrade; the deployment flags are still off by default. Refresh normal config/route caches after changing operator flags. Changes made from the Portal take effect without rebuilding caches and record the actor and before/after values, never credentials.

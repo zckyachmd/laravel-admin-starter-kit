@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Settings\SettingsCatalog;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,13 +11,13 @@ class RequireInvitationContext
 {
     public static function preview(): bool
     {
-        return config('member-invitations.local_preview') === true && app()->environment('local', 'testing');
+        return config('portal.invitation_local_preview') === true && app()->environment('local', 'testing');
     }
 
     public static function enabled(): bool
     {
         return self::preview()
-            || (config('member-invitations.enabled') === true && self::canonicalHttpsOrigin());
+            || (config('portal.member_invitations_allowed') === true && self::canonicalHttpsOrigin());
     }
 
     public static function availableFor(Request $request): bool
@@ -32,9 +33,14 @@ class RequireInvitationContext
         );
     }
 
+    public static function issuingEnabled(): bool
+    {
+        return self::enabled() && SettingsCatalog::values()['member_invitations'];
+    }
+
     public static function deliveryMailer(): ?string
     {
-        $name = config('member-invitations.mailer');
+        $name = config('portal.invitation_mailer');
         if (! is_string($name) || $name === '' || str_contains($name, '.')) {
             return null;
         }

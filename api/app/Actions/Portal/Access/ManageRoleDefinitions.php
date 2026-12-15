@@ -6,6 +6,7 @@ use App\Auth\Access\PermissionCatalog;
 use App\Auth\Access\PortalPermissions;
 use App\Auth\Access\RoleDefinitionProof;
 use App\Models\User;
+use App\Settings\SettingsCatalog;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -118,7 +119,7 @@ final class ManageRoleDefinitions
     /** @return array{array<string,int>,array{permissions:list<string>,roles:array<string,list<string>>},list<string>} */
     private function authorize(User $actor): array
     {
-        abort_unless(config('portal-role-definitions.enabled') === true && config('permission.enforce_portal_access') === true, 404);
+        abort_unless(config('portal.role_definitions_allowed') === true && SettingsCatalog::values()['role_definitions'] && config('permission.enforce_portal_access') === true, 404);
         $scope = $this->portal->roleDefinitionScope();
         abort_unless($scope !== null, 404);
         abort_unless($actor->requires_setup === false && $this->portal->allows($actor), 403);

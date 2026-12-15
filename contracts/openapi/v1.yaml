@@ -3,6 +3,46 @@ info:
   title: Laravel Portal Starter Kit
   version: 1.0.0
 paths:
+  /api/v1/settings:
+    get:
+      operationId: readPortalSettings
+      summary: Read operational settings and their deployment availability
+      responses:
+        '200': { $ref: '#/components/responses/PortalSettings' }
+        '401': { description: Authentication required }
+        '403': { description: Completed administrator account required }
+    patch:
+      operationId: updatePortalSettings
+      parameters:
+        - $ref: '#/components/parameters/PortalRoleDefinitionCsrf'
+      summary: Save changed Portal settings as a verified administrator
+      description: Pausing invitations stops new issuance, not redemption of earlier invitations.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [settings, password]
+              properties:
+                settings:
+                  type: object
+                  additionalProperties: false
+                  minProperties: 1
+                  properties:
+                    member_invitations: { type: boolean }
+                    role_definitions: { type: boolean }
+                    role_assignments: { type: boolean }
+                password: { type: string, format: password }
+                totp_code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200': { $ref: '#/components/responses/PortalSettings' }
+        '401': { description: Authentication required }
+        '403': { description: Administrator authorization, origin, or deployment availability check failed }
+        '419': { description: Invalid or expired CSRF token }
+        '422': { $ref: '#/components/responses/PortalRoleDefinitionValidation' }
+        '429': { description: Too many attempts }
   /api/v1/health:
     get:
       operationId: readHealth
@@ -1710,6 +1750,13 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    PortalSetting:
+      type: object
+      additionalProperties: false
+      required: [enabled, available]
+      properties:
+        enabled: { type: boolean }
+        available: { type: boolean }
     PortalRoleDefinition:
       type: object
       required: [id, name, permissions, is_system]
@@ -1786,6 +1833,29 @@ components:
           type: string
           enum: [system, light, dark]
   responses:
+    PortalSettings:
+      description: Saved controls and their deployment availability
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+              data:
+                type: object
+                additionalProperties: false
+                required: [settings, requires_totp]
+                properties:
+                  settings:
+                    type: object
+                    additionalProperties: false
+                    required: [member_invitations, role_definitions, role_assignments]
+                    properties:
+                      member_invitations: { $ref: '#/components/schemas/PortalSetting' }
+                      role_definitions: { $ref: '#/components/schemas/PortalSetting' }
+                      role_assignments: { $ref: '#/components/schemas/PortalSetting' }
+                  requires_totp: { type: boolean }
     PortalRoleAssignment:
       description: Idempotent relationship state; no account or Portal access changes
       content:

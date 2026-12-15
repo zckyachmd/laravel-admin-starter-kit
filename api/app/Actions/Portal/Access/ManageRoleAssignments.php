@@ -6,6 +6,7 @@ use App\Auth\Access\PermissionCatalog;
 use App\Auth\Access\PortalPermissions;
 use App\Auth\Access\RoleDefinitionProof;
 use App\Models\User;
+use App\Settings\SettingsCatalog;
 use DomainException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +100,7 @@ final class ManageRoleAssignments
     /** @return array{array<string,int>,list<string>,list<string>} */
     private function authorize(User $actor): array
     {
-        abort_unless(config('portal-role-assignments.enabled') === true, 404);
+        abort_unless(config('portal.role_assignments_allowed') === true && SettingsCatalog::values()['role_assignments'], 404);
         $scope = $this->portal->roleDefinitionScope();
         abort_unless($scope !== null, 404);
         abort_unless($actor->requires_setup === false && $this->portal->allows($actor), 403);

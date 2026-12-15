@@ -34,7 +34,7 @@ class ListPortalUsers
                 'per_page' => $users->perPage(),
                 'total' => $users->total(),
                 ...($roleAssignments->availableFor($request->user()) ? ['custom_role_assignment_available' => true] : []),
-                ...(RequireInvitationContext::availableFor($request) ? [
+                ...(RequireInvitationContext::availableFor($request) && RequireInvitationContext::issuingEnabled() ? [
                     'invitation_available' => true,
                     'invitation_email_available' => RequireInvitationContext::preview() || RequireInvitationContext::deliveryMailer() !== null,
                 ] : []),

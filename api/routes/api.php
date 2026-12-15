@@ -2,10 +2,12 @@
 
 use App\Auth\Access\PortalCapability;
 use App\Http\Controllers\Api\V1\Portal\ListPortalActivity;
+use App\Http\Controllers\Api\V1\Portal\PortalSettingsController;
 use App\Http\Controllers\Api\V1\Portal\ReadAccessCatalog;
 use App\Http\Controllers\Api\V1\Portal\ReadDiagnostics;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
+use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');
@@ -19,9 +21,13 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             ->can(PortalCapability::ReadAccessCatalog->value)
             ->name('access-catalog');
 
-        if (config('portal-role-definitions.enabled') === true) {
+        if (config('portal.role_definitions_allowed') === true) {
             Route::prefix('access')->name('access.')->group(__DIR__.'/api/v1/access.php');
         }
+
+        Route::get('/settings', [PortalSettingsController::class, 'show'])->name('settings.show');
+        Route::patch('/settings', [PortalSettingsController::class, 'update'])
+            ->middleware([RequireXsrfToken::class, 'throttle:6,1,portal-settings:'])->name('settings.update');
 
         Route::get('/diagnostics', ReadDiagnostics::class)
             ->can(PortalCapability::ReadDiagnostics->value)
