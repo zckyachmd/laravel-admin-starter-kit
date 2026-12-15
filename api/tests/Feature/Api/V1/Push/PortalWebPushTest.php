@@ -1,0 +1,207 @@
+<?php
+
+namespace Tests\Feature\Api\V1\Push;
+
+use App\Events\PortalNotificationCreated;
+use App\Jobs\SendPortalWebPush;
+use App\Models\User;
+use App\Models\WebPushSubscription;
+use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Push\WebPushConfiguration;
+use App\Platform\Push\WebPushEndpoint;
+use App\Platform\Push\WebPushTransport;
+use Illuminate\Cookie\CookieValuePrefix;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Minishlink\WebPush\VAPID;
+use Mockery;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+final class PortalWebPushTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const CONFIG = '/api/v1/push/config';
+
+    private const SUBSCRIPTIONS = '/api/v1/push/subscriptions';
+
+    private const ENDPOINT = 'https://fcm.googleapis.com/wp/sample-browser-opaque-token';
+
+    public function test_defaults_are_off_and_only_portal_accounts_can_read_config(): void
+    {
+        $this->getJson(self::CONFIG)->assertUnauthorized();
+        $this->actingAs(User::factory()->create())->getJson(self::CONFIG)->assertForbidden();
+        $this->actingAs($this->createPortalAdmin())->getJson(self::CONFIG)
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson(['data' => ['enabled' => false, 'public_key' => null, 'registered' => false]]);
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertServiceUnavailable();
+        $this->assertDatabaseEmpty('web_push_subscriptions');
+    }
+
+    public function test_only_the_owner_can_read_registration_or_remove_their_device(): void
+    {
+        $keys = $this->enablePush();
+        $owner = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
+        $body = $this->subscription();
+        $query = self::CONFIG.'?endpoint_hash='.hash('sha256', self::ENDPOINT);
+
+        $this->actingAs($owner)->getJson(self::CONFIG)
+            ->assertExactJson(['data' => ['enabled' => true, 'public_key' => $keys['publicKey'], 'registered' => false]]);
+        $this->postJson(self::SUBSCRIPTIONS, $body + ['user_id' => $other->id])->assertNoContent();
+        $this->postJson(self::SUBSCRIPTIONS, $body)->assertNoContent();
+        $this->assertDatabaseCount('web_push_subscriptions', 1);
+        $this->getJson($query)->assertJsonPath('data.registered', true);
+        $this->getJson(self::CONFIG.'?endpoint_hash[]=value')->assertJsonPath('data.registered', false);
+
+        $stored = DB::table('web_push_subscriptions')->sole();
+        $this->assertSame($owner->id, (int) $stored->user_id);
+        $this->assertNotSame(self::ENDPOINT, $stored->endpoint);
+        $this->assertNotSame($body['keys']['p256dh'], $stored->p256dh);
+        $this->assertNotSame($body['keys']['auth'], $stored->auth);
+
+        $this->actingAs($other)->getJson($query)->assertJsonPath('data.registered', false);
+        $this->postJson(self::SUBSCRIPTIONS, $body)->assertConflict();
+        $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT])->assertNoContent();
+        $this->assertDatabaseCount('web_push_subscriptions', 1);
+
+        config(['web-push.enabled' => false]);
+        $this->actingAs($owner)->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT])->assertNoContent();
+        $this->assertDatabaseEmpty('web_push_subscriptions');
+    }
+
+    public function test_opt_in_and_opt_out_require_valid_csrf_even_for_same_origin(): void
+    {
+        $this->enablePush();
+        $this->actingAs($this->createPortalAdmin());
+        // Laravel skips CSRF in the testing environment; restore its real check here.
+        $this->app->instance('env', 'local');
+        $token = str_repeat('x', 40);
+        $this->withSession(['_token' => $token]);
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription(), ['Sec-Fetch-Site' => 'same-origin'])->assertStatus(419);
+        $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT])->assertStatus(419);
+        $header = app('encrypter')->encrypt(CookieValuePrefix::create('XSRF-TOKEN', app('encrypter')->getKey()).$token, false);
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription(), ['X-XSRF-TOKEN' => $header])->assertNoContent();
+        $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT], ['X-XSRF-TOKEN' => $header])->assertNoContent();
+    }
+
+    public function test_only_canonical_browser_push_endpoints_and_valid_keys_are_accepted(): void
+    {
+        $this->enablePush();
+        $this->actingAs($this->createPortalAdmin());
+        foreach ([
+            'http://fcm.googleapis.com/wp/token',
+            'https://fcm.googleapis.com:443/wp/token',
+            'https://fcm.googleapis.com.attacker.invalid/wp/token',
+            'https://fcm.googleapis.com@localhost/wp/token',
+            'https://127.0.0.1/wp/token',
+            'https://[::1]/wp/token',
+            'https://fcm.googleapis.com/wp/token?redirect=1',
+            'https://updates.push.services.mozilla.com/wpush/v2/../target',
+            'https://web.push.apple.com/percent%2ftoken',
+        ] as $endpoint) {
+            $this->postJson(self::SUBSCRIPTIONS, $this->subscription($endpoint))->assertUnprocessable();
+        }
+        $this->assertTrue(WebPushEndpoint::allowed('https://fcm.googleapis.com/fcm/send/valid-token'));
+        $this->assertTrue(WebPushEndpoint::allowed('https://updates.push.services.mozilla.com/wpush/v2/valid-token'));
+        $this->assertTrue(WebPushEndpoint::allowed('https://web.push.apple.com/valid-token'));
+        $this->postJson(self::SUBSCRIPTIONS, array_replace($this->subscription(), ['keys' => ['p256dh' => 'invalid', 'auth' => 'invalid']]))
+            ->assertUnprocessable();
+        $this->assertDatabaseEmpty('web_push_subscriptions');
+    }
+
+    public function test_matching_inbox_event_enqueues_only_with_async_configuration(): void
+    {
+        Queue::fake();
+        $recipient = $this->createPortalAdmin();
+        PortalNotificationCreated::dispatch('fixture-notification-id', $recipient->id, 'portal_access_request_submitted');
+        Queue::assertNothingPushed();
+
+        $this->enablePush();
+        PortalNotificationCreated::dispatch('fixture-other-id', $recipient->id, 'unhandled_type');
+        Queue::assertNothingPushed();
+        PortalNotificationCreated::dispatch('fixture-notification-id', $recipient->id, 'portal_access_request_submitted');
+        Queue::assertPushedOn('web-push', SendPortalWebPush::class,
+            fn (SendPortalWebPush $job): bool => $job->recipientId === $recipient->id);
+    }
+
+    public function test_worker_redacts_payload_and_removes_expired_provider_subscriptions(): void
+    {
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $other = $this->createPortalAdmin();
+        $this->actingAs($other)->postJson(self::SUBSCRIPTIONS, $this->subscription('https://fcm.googleapis.com/wp/other-token'))->assertNoContent();
+        config(['portal.prefix' => 'workspace']);
+
+        $transport = Mockery::mock(WebPushTransport::class);
+        $transport->shouldReceive('send')->once()->withArgs(function (WebPushSubscription $subscription, string $payload) use ($admin): bool {
+            $this->assertSame((int) $admin->id, $subscription->user_id);
+            $this->assertSame(self::ENDPOINT, $subscription->endpoint);
+            $this->assertSame([
+                'title' => 'New access request',
+                'body' => 'Open the Portal to review.',
+                'url' => '/workspace/users',
+            ], json_decode($payload, true, flags: JSON_THROW_ON_ERROR));
+
+            return true;
+        })->andReturn(410);
+        (new SendPortalWebPush($admin->id, now()->timestamp))->handle($transport);
+
+        $this->assertDatabaseMissing('web_push_subscriptions', ['user_id' => $admin->id]);
+        $this->assertDatabaseHas('web_push_subscriptions', ['user_id' => $other->id]);
+    }
+
+    public function test_worker_skips_outdated_rotated_disabled_and_unauthorized_devices(): void
+    {
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+
+        $transport = Mockery::mock(WebPushTransport::class);
+        $transport->shouldNotReceive('send');
+        (new SendPortalWebPush($admin->id, now()->subMinutes(6)->timestamp))->handle($transport);
+
+        $original = config('web-push');
+        $this->enablePush(); // A new VAPID pair must not use old registrations.
+        $this->getJson(self::CONFIG.'?endpoint_hash='.hash('sha256', self::ENDPOINT))->assertJsonPath('data.registered', false);
+        (new SendPortalWebPush($admin->id, now()->timestamp))->handle($transport);
+        config(['web-push' => $original, 'queue.default' => 'sync']);
+        $this->assertNull(WebPushConfiguration::vapid());
+        (new SendPortalWebPush($admin->id, now()->timestamp))->handle($transport);
+
+        config(['queue.default' => 'database']);
+        Role::query()->where('name', 'admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
+        (new SendPortalWebPush($admin->id, now()->timestamp))->handle($transport);
+        $this->assertDatabaseCount('web_push_subscriptions', 1);
+    }
+
+    /** @return array{publicKey: string, privateKey: string} */
+    private function enablePush(): array
+    {
+        $keys = VAPID::createVapidKeys();
+        config([
+            'queue.default' => 'database',
+            'web-push.enabled' => true,
+            'web-push.subject' => 'mailto:push-fixture@example.test',
+            'web-push.public_key' => $keys['publicKey'],
+            'web-push.private_key' => $keys['privateKey'],
+        ]);
+
+        return $keys;
+    }
+
+    private function subscription(string $endpoint = self::ENDPOINT): array
+    {
+        return [
+            'endpoint' => $endpoint,
+            'expirationTime' => null,
+            'keys' => [
+                'p256dh' => VAPID::createVapidKeys()['publicKey'],
+                'auth' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '='),
+            ],
+        ];
+    }
+}

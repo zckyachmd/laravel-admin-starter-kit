@@ -13,6 +13,7 @@
         "laravel/fortify": "^1.45",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "minishlink/web-push": "^11",
         "spatie/laravel-permission": "^8.6",
         "spatie/laravel-settings": "^3.10"
     },

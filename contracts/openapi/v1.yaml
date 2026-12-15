@@ -3,6 +3,91 @@ info:
   title: Laravel Portal Starter Kit
   version: 1.0.0
 paths:
+  /api/v1/push/config:
+    get:
+      operationId: readPortalPushConfig
+      summary: Read opt-in device notification availability and ownership status
+      parameters:
+        - name: endpoint_hash
+          in: query
+          required: false
+          description: Lowercase SHA-256 of this browser endpoint, never the raw endpoint URL.
+          schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+      responses:
+        '200':
+          description: Private, uncached configuration. No private key or endpoint is returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [enabled, public_key, registered]
+                    properties:
+                      enabled: { type: boolean }
+                      public_key: { type: [string, 'null'] }
+                      registered: { type: boolean }
+        '401': { description: Authentication required }
+        '403': { description: Completed administrator account required }
+  /api/v1/push/subscriptions:
+    post:
+      operationId: subscribePortalPush
+      summary: Register the current administrator's opt-in browser device
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [endpoint, keys]
+              properties:
+                endpoint: { type: string, format: uri, maxLength: 2048, writeOnly: true }
+                expirationTime: { type: [integer, 'null'], description: Browser expiry in Unix milliseconds. }
+                keys:
+                  type: object
+                  additionalProperties: false
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh: { type: string, minLength: 87, maxLength: 87, writeOnly: true }
+                    auth: { type: string, minLength: 22, maxLength: 22, writeOnly: true }
+      responses:
+        '204': { description: Browser device registered without returning subscription material }
+        '401': { description: Authentication required }
+        '403': { description: Administrator authorization or origin check failed }
+        '409': { description: Device subscription cannot be used or device limit reached }
+        '419': { description: Invalid or expired CSRF token }
+        '422': { description: Invalid subscription data or unsupported browser endpoint }
+        '429': { description: Too many attempts }
+        '503': { description: Device notifications not configured }
+    delete:
+      operationId: unsubscribePortalPush
+      summary: Remove only the current administrator's matching browser device
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [endpoint]
+              properties:
+                endpoint: { type: string, maxLength: 2048, writeOnly: true }
+      responses:
+        '204': { description: Subscription removed or was not registered to this account }
+        '401': { description: Authentication required }
+        '403': { description: Administrator authorization or origin check failed }
+        '419': { description: Invalid or expired CSRF token }
+        '422': { description: Invalid endpoint field }
+        '429': { description: Too many attempts }
   /api/v1/settings:
     get:
       operationId: readPortalSettings

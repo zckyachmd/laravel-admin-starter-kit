@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Platform\Push;
+
+final class WebPushConfiguration
+{
+    /** @return array{subject: string, publicKey: string, privateKey: string}|null */
+    public static function vapid(): ?array
+    {
+        $subject = config('web-push.subject');
+        $public = config('web-push.public_key');
+        $private = config('web-push.private_key');
+
+        // A synchronous or fall-back driver must not send during an HTTP request.
+        $driver = config('queue.connections.'.config('queue.default').'.driver');
+        if (config('web-push.enabled') !== true || ! in_array($driver, ['database', 'redis', 'sqs', 'beanstalkd'], true)
+            || ! is_string($subject) || ! str_starts_with($subject, 'mailto:')
+            || filter_var(substr($subject, 7), FILTER_VALIDATE_EMAIL) === false
+            || ! is_string($public) || ! self::validKey($public, 65, point: true)
+            || ! is_string($private) || ! self::validKey($private, 32)) {
+            return null;
+        }
+
+        return ['subject' => $subject, 'publicKey' => $public, 'privateKey' => $private];
+    }
+
+    public static function validKey(string $value, int $length, bool $point = false): bool
+    {
+        if (! preg_match('/\A[A-Za-z0-9_-]+\z/', $value)) {
+            return false;
+        }
+        $decoded = base64_decode(strtr($value, '-_', '+/'), true);
+        if ($decoded === false || strlen($decoded) !== $length
+            || rtrim(strtr(base64_encode($decoded), '+/', '-_'), '=') !== $value) {
+            return false;
+        }
+
+        return ! $point || str_starts_with($decoded, "\x04");
+    }
+}

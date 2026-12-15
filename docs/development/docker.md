@@ -113,3 +113,40 @@ deployment, add only the required Laravel mail/recovery variables to the API
 via a deployment-specific override (do not pass MySQL root credentials).
 Run a supervised `php artisan queue:work database` process from the same API
 image and environment, following the recovery and release runbooks.
+
+## Optional Portal device notifications
+
+Web Push is off unless the operator explicitly enables it, supplies VAPID
+credentials and uses an asynchronous queue. Browser consent is per device; the
+Portal inbox remains available without push. Use HTTPS for the Portal. iOS/iPadOS
+require a supported Home Screen web app. Supported endpoint origins are
+`fcm.googleapis.com`, `updates.push.services.mozilla.com`, and
+`web.push.apple.com` on HTTPS. Other providers fail closed until explicitly
+supported. The PHP worker must have outbound HTTPS to those origins only; it
+does not follow redirects or use an HTTP proxy. Never forward endpoint URLs,
+request keys or worker response bodies to monitoring or analytics.
+
+Generate a P-256 VAPID pair in a private operator terminal, for example
+`php -r 'require "vendor/autoload.php"; print_r(Minishlink\WebPush\VAPID::createVapidKeys());'`
+from the API directory. Set `WEB_PUSH_VAPID_PUBLIC_KEY`,
+`WEB_PUSH_VAPID_PRIVATE_KEY` and `WEB_PUSH_VAPID_SUBJECT` (a monitored
+`mailto:operator@example.org`) in the private production env, not in Git or
+the frontend. Set `WEB_PUSH_ENABLED=true` and run a supervised worker from
+the **same API image and environment**:
+
+```sh
+docker compose --env-file .env.compose.prod -p starter-prod run --no-deps --rm api \
+  php artisan queue:work --queue=web-push --timeout=45 --tries=1
+```
+
+The command is foreground; production must let its process manager restart it.
+Keep the database queue retry interval longer than the worker timeout, and
+restart the worker and API after configuration changes. Compose dev disables
+outbound Web Push explicitly. Disable the feature to stop queueing and delivery;
+device disconnect is still possible. To rotate the VAPID pair, disable the
+feature and replace both keys for API and worker before re-enabling. Existing
+subscriptions do not deliver under the new pair; users have to subscribe anew.
+The worker discards queued notifications older than five minutes, removes
+provider-expired subscriptions (404/410), and sends generic lock-screen text
+only. There are no fallback emails. On shared devices, disable device
+notifications before switching accounts.

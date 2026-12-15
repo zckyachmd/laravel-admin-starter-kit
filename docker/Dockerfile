@@ -10,7 +10,7 @@ RUN npm run build
 FROM php:8.4-fpm-bookworm AS php
 COPY --from=busybox:1.37.0-musl /bin/busybox /usr/local/bin/busybox
 RUN ln -s /usr/local/bin/busybox /usr/local/bin/unzip \
-    && docker-php-ext-install -j2 pdo_mysql
+    && docker-php-ext-install -j2 pdo_mysql pcntl
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/starter/api
 
