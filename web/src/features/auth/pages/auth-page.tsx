@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { showPasskeySignIn, signInWithPasskey } from '../api/passkey-sign-in-api';
 import { workspacePaths } from '../../../app/portal-paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { completeAuthenticator, IdentityError, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
+import { completeAuthenticator, IdentityError, PortalAccessDenied, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
 import { authError } from '../api/auth-api';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
@@ -13,6 +13,7 @@ type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'sign
 type Session =
   | { status: 'checking' }
   | { status: 'unavailable'; notice: Notice }
+  | { status: 'access-denied'; notice: Notice }
   | { status: 'authenticator'; recoveryAvailable: boolean; notice?: Notice }
   | { status: 'signed-out'; notice?: Notice }
   | { status: 'signed-in'; identity: Identity; notice?: Notice };
@@ -28,7 +29,7 @@ type Workspace = {
   passwordChanged: () => void;
   authenticatorEnabled: () => void;
   busy: boolean;
-  notice?: string;
+  notice?: Notice;
 };
 
 export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signedOutNotice }: {
@@ -46,16 +47,37 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   const pending = useRef(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    readSession(controller.signal).then((identity) => {
-      if (controller.signal.aborted) return;
-      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: signedOutNotice });
-    }).catch((error: unknown) => {
-      if (!controller.signal.aborted) {
-        setSession({ status: 'unavailable', notice: authError(error, 'checkFailed') });
-      }
-    });
-    return () => controller.abort();
+    let controller: AbortController | undefined;
+
+    function checkSession(resumed = false) {
+      if (pending.current || (resumed && document.visibilityState !== 'visible')) return;
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      readSession(request.signal).then((identity) => {
+        if (request.signal.aborted || pending.current) return;
+        setSession((current) => {
+          if (resumed && current.status === 'authenticator') return current;
+          return identity ? { status: 'signed-in', identity } : {
+            status: 'signed-out', notice: resumed && current.status === 'signed-in' ? 'expired' : signedOutNotice,
+          };
+        });
+      }).catch((error: unknown) => {
+        if (request.signal.aborted || pending.current) return;
+        const notice = authError(error, 'checkFailed');
+        setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'unavailable', notice });
+      });
+    }
+
+    const resume = () => checkSession(true);
+    checkSession();
+    window.addEventListener('focus', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      controller?.abort();
+      window.removeEventListener('focus', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [attempt, signedOutNotice]);
 
   async function submitSignIn(event: FormEvent<HTMLFormElement>) {
@@ -75,7 +97,8 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
         ? { status: 'authenticator', recoveryAvailable: identity === 'recovery-available' }
         : identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
-      setSession({ status: 'signed-out', notice: authError(error, 'signInFailed') });
+      const notice = authError(error, 'signInFailed');
+      setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'signed-out', notice });
     } finally {
       pending.current = false;
       setBusy(false);
@@ -90,8 +113,10 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
     try {
       const identity = await signInWithPasskey();
       setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'passkeySignInFailed' });
-    } catch {
-      setSession({ status: 'signed-out', notice: 'passkeySignInFailed' });
+    } catch (error) {
+      setSession(error instanceof PortalAccessDenied
+        ? { status: 'access-denied', notice: 'forbidden' }
+        : { status: 'signed-out', notice: 'passkeySignInFailed' });
     } finally {
       pending.current = false;
       setBusy(false);
@@ -113,7 +138,9 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
       setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'authenticatorEnded' });
     } catch (error) {
       const status = error instanceof IdentityError ? error.status : undefined;
-      if (status === 401 || status === 404) {
+      if (error instanceof PortalAccessDenied) {
+        setSession({ status: 'access-denied', notice: 'forbidden' });
+      } else if (status === 401 || status === 404) {
         setSession({ status: 'signed-out', notice: 'authenticatorEnded' });
       } else {
         setSession({
@@ -128,16 +155,17 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
     }
   }
 
-  async function submitSignOut(identity: Identity) {
+  async function submitSignOut(identity?: Identity) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
-    setSession({ status: 'signed-in', identity });
+    if (identity) setSession({ status: 'signed-in', identity });
     try {
       await signOut();
       setSession({ status: 'signed-out' });
     } catch (error) {
-      setSession({ status: 'signed-in', identity, notice: authError(error, 'signOutFailed') });
+      const notice = authError(error, 'signOutFailed');
+      setSession(identity ? { status: 'signed-in', identity, notice } : { status: 'access-denied', notice });
     } finally {
       pending.current = false;
       setBusy(false);
@@ -159,7 +187,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
       passwordChanged: () => setSession({ status: 'signed-out', notice: 'passwordChanged' }),
       authenticatorEnabled: () => setSession({ status: 'signed-out', notice: 'authenticatorEnabled' }),
       busy,
-      notice: session.notice ? copy[session.notice] : undefined,
+      notice: session.notice,
     });
   }
 
@@ -189,6 +217,9 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
               ? <p role="status">{copy[session.notice]}</p>
               : <p className="portal-error" role="alert">{copy[session.notice]}</p>)}
             {session.status === 'checking' && <p role="status">{copy.checking}</p>}
+            {session.status === 'access-denied' && (
+              <Button type="button" disabled={busy} onClick={() => void submitSignOut()}>{copy.signOut}</Button>
+            )}
             {session.status === 'unavailable' && (
               <button className={buttonClass} type="button" onClick={() => {
                 setSession({ status: 'checking' });

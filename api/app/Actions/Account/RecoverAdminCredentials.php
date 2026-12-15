@@ -19,9 +19,16 @@ use SensitiveParameter;
 
 class RecoverAdminCredentials
 {
-    public function issue(#[SensitiveParameter] string $email): ?string
+    /** @return array{email: string, token: string}|null */
+    public function issue(#[SensitiveParameter] string $email): ?array
     {
-        return $this->forAccount($email, fn (PasswordBroker $broker, User $user) => $broker->getRepository()->recentlyCreatedToken($user) ? null : $broker->createToken($user));
+        return $this->forAccount($email, static function (PasswordBroker $broker, User $user): ?array {
+            if ($broker->getRepository()->recentlyCreatedToken($user)) {
+                return null;
+            }
+
+            return ['email' => $user->getEmailForPasswordReset(), 'token' => $broker->createToken($user)];
+        });
     }
 
     public function reset(
@@ -52,7 +59,12 @@ class RecoverAdminCredentials
         }) ?? PasswordBroker::INVALID_USER;
     }
 
-    private function forAccount(#[SensitiveParameter] string $email, Closure $operation): ?string
+    /**
+     * @template TResult
+     * @param Closure(PasswordBroker, User, Connection): (TResult|null) $operation
+     * @return TResult|null
+     */
+    private function forAccount(#[SensitiveParameter] string $email, Closure $operation): mixed
     {
         if (! app()->environment('local', 'testing') && ! RequireRecoveryContext::configured()) {
             throw new LogicException('Credential recovery is unavailable.');
@@ -110,7 +122,7 @@ class RecoverAdminCredentials
         $email = Str::lower(trim($email));
 
         try {
-            return $connection->transaction(function () use ($broker, $connection, $email, $operation): ?string {
+            return $connection->transaction(function () use ($broker, $connection, $email, $operation): mixed {
                 $user = User::query()->where('email', $email)->lockForUpdate()->first();
 
                 if ($user === null || $user->requires_setup || Gate::forUser($user)->denies('access-admin')) {

@@ -165,6 +165,24 @@ class PasswordRecoveryTest extends TestCase
         $this->guestRequest('GET', '/qa-portal/reset-password')->assertNotFound();
     }
 
+    public function test_configured_recovery_checks_the_effective_transport_before_enabling_mail(): void
+    {
+        $name = 'trusted-recovery';
+        $resolve = fn () => \App\Http\Middleware\RequireRecoveryContext::deliveryMailer();
+
+        config([
+            'auth.recovery.mailer' => $name,
+            'mail.mailers.'.$name => ['transport' => 'smtp'],
+        ]);
+        $this->assertSame($name, $resolve());
+
+        config(['mail.mailers.'.$name.'.url' => 'log://localhost']);
+        $this->assertNull($resolve());
+
+        config(['mail.mailers.'.$name.'.url' => 'smtp://mail.example.test:587']);
+        $this->assertSame($name, $resolve());
+    }
+
     public function test_configured_https_login_entry_requests_and_redeems_using_named_fake_mailer(): void
     {
         $directory = sys_get_temp_dir().'/configured-recovery-'.Str::random(16);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -40,6 +41,8 @@ return new class extends Migration
             $assignments = DB::table($tables['model_has_roles'])->whereIn($roleKey, $ids);
             if ($ids->count() !== 1 || DB::table($tables['role_has_permissions'])->whereIn($roleKey, $ids)->exists()
                 || DB::table('portal_role_assignment_audits')->whereIn('role_id', $ids)->exists()
+                || DB::table('portal_role_definition_audits')->whereIn('role_id', $ids)->exists()
+                || (clone $assignments)->where('model_type', '!=', (new User)->getMorphClass())->exists()
                 || ($defaultTeam !== null && (clone $assignments)->where($teamKey, '!=', $defaultTeam)->exists())) {
                 throw new RuntimeException('The retired Member role differs from the old empty default. Review its data before migrating.');
             }

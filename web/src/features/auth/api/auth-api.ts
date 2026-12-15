@@ -10,6 +10,10 @@ export class IdentityError extends Error {
   }
 }
 
+export class PortalAccessDenied extends IdentityError {
+  constructor() { super(403); }
+}
+
 export async function csrfHeaders(signal?: AbortSignal) {
   const { response } = await (signal
     ? api.GET('/api/v1/auth/csrf', { signal })
@@ -30,6 +34,7 @@ export async function csrfHeaders(signal?: AbortSignal) {
 export async function readSession(signal?: AbortSignal): Promise<Identity | null> {
   const { response, data } = await api.GET('/api/v1/auth/session', { signal });
   if (response.status === 401) return null;
+  if (response.status === 403) throw new PortalAccessDenied();
   if (response.status === 200 && data) return data.data;
   throw new IdentityError(response.status);
 }
@@ -65,9 +70,14 @@ export async function redeemRecoveryCode(recoveryCode: string) {
 }
 
 export async function signOut() {
-  const { response } = await api.POST('/api/v1/auth/logout', {
-    headers: await csrfHeaders(),
-  });
+  let headers: Awaited<ReturnType<typeof csrfHeaders>>;
+  try {
+    headers = await csrfHeaders();
+  } catch (error) {
+    if (error instanceof IdentityError && error.status === 401) return;
+    throw error;
+  }
+  const { response } = await api.POST('/api/v1/auth/logout', { headers });
   if (response.status !== 204 && response.status !== 401) {
     throw new IdentityError(response.status);
   }

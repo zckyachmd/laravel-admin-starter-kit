@@ -31,6 +31,20 @@ class AccountProfileTest extends TestCase
         $this->assertDatabaseCount('users', 2);
     }
 
+    public function test_display_name_write_rejects_an_account_switch_without_touching_either_profile(): void
+    {
+        $first = $this->createPortalAdmin();
+        $current = $this->createPortalAdmin();
+
+        $this->actingAs($current, 'web')->patchJson(self::PATH, ['name' => 'Unintended change'], [
+            'X-Expected-Account' => (string) $first->getKey(),
+        ])->assertConflict();
+
+        $this->assertSame($first->name, $first->fresh()->name);
+        $this->assertSame($current->name, $current->fresh()->name);
+        $this->assertDatabaseCount('account_profile_audits', 0);
+    }
+
     #[DataProvider('invalidPayloads')]
     public function test_invalid_payload_leaves_profile_unchanged(array $payload, string $field): void
     {

@@ -41,8 +41,9 @@ class RecoverAdminCredentialsTest extends TestCase
         $this->persistSession('guest');
 
         $recovery = new RecoverAdminCredentials;
-        $token = $recovery->issue(' ADMIN@Example.Test ');
-        $this->assertNotNull($token);
+        $issued = $recovery->issue(' ADMIN@Example.Test ');
+        $this->assertSame($admin->email, $issued['email']);
+        $token = $issued['token'];
         $this->assertTrue(Password::broker('users')->tokenExists($admin, $token));
         $this->assertNotEmpty($admin->getRememberToken());
 
@@ -63,6 +64,20 @@ class RecoverAdminCredentialsTest extends TestCase
             $admin->email, $token, 'Another synthetic password',
         ));
         $this->assertSame($admin->getAuthPassword(), $admin->fresh()->getAuthPassword());
+    }
+
+    public function test_mysql_case_insensitive_lookup_preserves_the_persisted_recovery_address(): void
+    {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            $this->markTestSkipped('Requires the disposable MySQL collation.');
+        }
+
+        $admin = $this->createPortalAdmin(['email' => 'OriginalCase@example.test']);
+        $issued = (new RecoverAdminCredentials)->issue('originalcase@example.test');
+
+        $this->assertNotNull($issued);
+        $this->assertSame($admin->email, $issued['email']);
+        $this->assertTrue(Password::broker('users')->tokenExists($admin, $issued['token']));
     }
 
     public function test_active_admin_can_reset_using_local_mail_log_and_sign_in(): void
@@ -109,8 +124,9 @@ class RecoverAdminCredentialsTest extends TestCase
         $session = $request('GET', '/session', $signedIn)->assertOk()->assertExactJson($identity);
 
         $recovery = new RecoverAdminCredentials;
-        $token = $recovery->issue($admin->email);
-        $this->assertNotNull($token);
+        $issued = $recovery->issue($admin->email);
+        $this->assertNotNull($issued);
+        $token = $issued['token'];
         $url = $this->readLoggedResetUrl($admin, $token);
 
         $this->assertSame('127.0.0.1', parse_url($url, PHP_URL_HOST));
@@ -147,8 +163,9 @@ class RecoverAdminCredentialsTest extends TestCase
         $admin = $this->createPortalAdmin(['email' => 'admin@example.test']);
         $this->persistSession('admin', $admin);
         $recovery = new RecoverAdminCredentials;
-        $token = $recovery->issue($admin->email);
-        $this->assertNotNull($token);
+        $issued = $recovery->issue($admin->email);
+        $this->assertNotNull($issued);
+        $token = $issued['token'];
 
         $interrupt = true;
         DB::listen(static function (QueryExecuted $query) use (&$interrupt): void {

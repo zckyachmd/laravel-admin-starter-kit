@@ -1,10 +1,11 @@
 import { csrfHeaders, IdentityError, readSession } from '../../auth';
 import { api } from '../../../lib/api/client';
 
-export async function updateProfile(name: string) {
+export async function updateProfile(name: string, expectedAccount: number) {
   try {
     const { response, data } = await api.PATCH('/api/v1/account/profile', {
       body: { name },
+      params: { header: { 'X-Expected-Account': String(expectedAccount) } },
       headers: await csrfHeaders(),
     });
     if (response.status === 200 && data) return data.data;

@@ -39,6 +39,7 @@ composer --working-dir=api check-platform-reqs
 npm --prefix web run api:check
 npm --prefix web run test
 npm --prefix web run typecheck
+npm --prefix web run lint
 ./scripts/build-local.sh
 
 smoke_email=profile-smoke@example.test

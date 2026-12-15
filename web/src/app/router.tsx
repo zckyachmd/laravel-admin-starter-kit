@@ -22,7 +22,7 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   return <AuthPage locale={locale} signedOutNotice={signedOutNotice}
     signedOutView={showWorkspace ? (notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace /> : undefined}
     renderWorkspace={(state) => showWorkspace
-    ? <Workspace {...state} locale={locale} page={page} />
+    ? <Workspace key={state.identity.id} {...state} locale={locale} page={page} />
     : <Navigate to={workspacePaths.dashboard + query} replace />} />;
 }
 

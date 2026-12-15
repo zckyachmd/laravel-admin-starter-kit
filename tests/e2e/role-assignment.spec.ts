@@ -40,6 +40,12 @@ test('assigning a custom role persists without opening the portal for a member',
     await member.getByRole('button', { name: 'Sign in', exact: true }).click();
     expect((await denied).status()).toBe(403);
     await expect(member).toHaveURL(/\/portal\/login$/);
+    await member.reload();
+    await member.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await member.getByLabel('Email address').fill('browser-fixture@example.test');
+    await member.getByLabel('Password', { exact: true }).fill(password);
+    await member.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(member).toHaveURL(/\/portal\/dashboard$/);
   } finally {
     await memberContext.close();
   }
@@ -51,4 +57,48 @@ test('assigning a custom role persists without opening the portal for a member',
   await dialog.getByLabel('Confirm your current password').fill(password);
   await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Assign: assignment-reviewer', exact: true })).toBeVisible();
+});
+
+test('a resumed tab reads the new session after switching accounts', async ({ page, context }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Start with npm run test:e2e.');
+
+  async function signIn(tab: typeof page, email: string) {
+    await tab.getByLabel('Email address').fill(email);
+    await tab.getByLabel('Password', { exact: true }).fill(password);
+    await tab.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(tab).toHaveURL(/\/portal\/dashboard$/);
+  }
+
+  await page.goto('/portal/login');
+  await signIn(page, 'browser-fixture@example.test');
+
+  const otherTab = await context.newPage();
+  await otherTab.goto('/portal/login');
+  await expect(otherTab).toHaveURL(/\/portal\/dashboard$/);
+  const before = await otherTab.request.get('/api/v1/auth/session');
+  const original = (await before.json()).data;
+  const csrf = await otherTab.request.get('/api/v1/auth/csrf');
+  expect(csrf.status()).toBe(204);
+  const cookie = (await context.cookies()).find(({ name }) => name === 'XSRF-TOKEN');
+  if (!cookie) throw new Error('Missing fixture CSRF cookie.');
+  const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.value) };
+  expect((await otherTab.request.post('/api/v1/auth/logout', { headers })).status()).toBe(204);
+  await otherTab.goto('/portal/login');
+  await signIn(otherTab, 'second-browser-fixture@example.test');
+
+  const current = (await (await otherTab.request.get('/api/v1/auth/session')).json()).data;
+  expect(current.id).not.toBe(original.id);
+  const freshCookie = (await context.cookies()).find(({ name }) => name === 'XSRF-TOKEN');
+  if (!freshCookie) throw new Error('Missing fixture CSRF cookie after sign-in.');
+  const stale = await otherTab.request.patch('/api/v1/account/profile', {
+    headers: { ...headers, 'X-XSRF-TOKEN': decodeURIComponent(freshCookie.value), 'X-Expected-Account': String(original.id) },
+    data: { name: 'Should not be stored' },
+  });
+  expect(stale.status()).toBe(409);
+  await page.bringToFront();
+  // A synthetic focus event also makes this deterministic in headless Chrome.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText('Second Browser Admin', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('Should not be stored', { exact: false })).toHaveCount(0);
 });

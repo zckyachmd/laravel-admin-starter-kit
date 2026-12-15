@@ -6,13 +6,12 @@ import { PasskeyPanel } from '../../passkeys';
 export type DashboardAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp' | 'totp-backup' | 'passkeys';
 
 export function DashboardPage({
-  identity, locale, copy: t, notice, preferences, override, clearOverride, action, controlsDisabled,
+  identity, locale, copy: t, preferences, override, clearOverride, action, controlsDisabled,
   runAction, updateIdentity, expireSession, passwordChanged, authenticatorEnabled,
 }: {
   identity: Identity;
   locale: Locale;
   copy: { welcome: string; description: string; workspace: string };
-  notice?: string;
   preferences: ReturnType<typeof usePreferences>;
   override?: Locale;
   clearOverride: () => void;
@@ -28,7 +27,6 @@ export function DashboardPage({
     <>
       <h1 className="portal-title">{t.welcome}, {identity.name}</h1>
       <p className="portal-muted">{t.description}</p>
-      {notice && <p className="portal-error" role="alert">{notice}</p>}
       <section className="portal-panels" aria-label={t.workspace}>
         <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
           controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />

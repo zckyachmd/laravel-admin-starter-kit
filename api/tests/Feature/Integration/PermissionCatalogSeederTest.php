@@ -10,16 +10,44 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\FreshPermissionSchema;
 use Tests\Support\PermissionCatalogFixture;
 use Tests\TestCase;
 
 class PermissionCatalogSeederTest extends TestCase
 {
+    use FreshPermissionSchema;
+
+    #[DataProvider('modes')]
+    public function test_reconciliation_rolls_back_if_the_only_admin_has_a_conflicting_assignment(bool $teams): void
+    {
+        config(['permission.teams' => $teams]);
+        $this->migratePermissionSchema();
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $scope = $teams ? ['team_id' => DB::table('portal_teams')->insertGetId(['slug' => 'default', 'name' => 'Default'])] : [];
+        $oldRole = DB::table('roles')->insertGetId($scope + ['name' => 'reviewer', 'guard_name' => 'web']);
+        $assignment = $scope + ['role_id' => $oldRole, 'model_id' => $admin->id, 'model_type' => $admin->getMorphClass()];
+        DB::table('model_has_roles')->insert($assignment);
+
+        try {
+            $this->seed(PermissionCatalogSeeder::class);
+            $this->fail('Expected reconciliation to stop without an effective Admin.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Reconciliation did not leave an Admin with effective Portal access.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_catalog_ready_at' => null]);
+        $this->assertDatabaseMissing('roles', ['name' => 'admin']);
+        $this->assertDatabaseHas('model_has_roles', $assignment);
+        $this->assertDatabaseCount('model_has_roles', 1);
+    }
+
     #[DataProvider('modes')]
     public function test_snapshot_preserves_legacy_roles_and_statuses_in_both_schema_variants(bool $teams): void
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
 
         $admin = User::factory()->create(['is_admin' => true]);
@@ -63,7 +91,7 @@ class PermissionCatalogSeederTest extends TestCase
     public function test_upgrade_only_removes_the_old_default_member_role(bool $teams): void
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
         User::factory()->create(['is_admin' => true]);
         $user = User::factory()->create(['is_disabled' => true, 'requires_setup' => true]);
@@ -99,9 +127,43 @@ class PermissionCatalogSeederTest extends TestCase
         }
     }
 
+    public function test_member_retirement_preserves_a_role_with_unexpected_associations_or_audit_history(): void
+    {
+        config(['permission.teams' => false]);
+        $this->migratePermissionSchema();
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => false]);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->seed(PermissionCatalogSeeder::class);
+        $role = DB::table('roles')->insertGetId(['name' => 'member', 'guard_name' => 'web']);
+        $unexpected = ['role_id' => $role, 'model_id' => $admin->id, 'model_type' => 'unknown-fixture-type'];
+        $migration = require database_path('migrations/2026_12_15_000013_remove_reserved_member_role.php');
+        DB::table('model_has_roles')->insert($unexpected);
+
+        $reject = function () use ($migration, $role): void {
+            try {
+                $migration->up();
+                $this->fail('Expected ambiguous Member data to be preserved.');
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString('Review its data before migrating', $exception->getMessage());
+            }
+            $this->assertDatabaseHas('roles', ['id' => $role]);
+        };
+
+        $reject();
+        $this->assertDatabaseHas('model_has_roles', $unexpected);
+        DB::table('model_has_roles')->where($unexpected)->delete();
+        DB::table('portal_role_definition_audits')->insert([
+            'actor_id' => $admin->id, 'role_id' => $role, 'action' => 'create',
+            'new_permission_count' => 0, 'name_changed' => false,
+            'permissions_changed' => false, 'created_at' => now(),
+        ]);
+        $reject();
+        $this->assertDatabaseHas('portal_role_definition_audits', ['role_id' => $role]);
+    }
+
     public function test_derived_templates_are_seeded_without_being_assigned_or_overwritten(): void
     {
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true]);
         $admin = User::factory()->create(['is_admin' => true]);
         $source = new PermissionCatalogFixture;
@@ -122,7 +184,7 @@ class PermissionCatalogSeederTest extends TestCase
 
     public function test_reconciliation_without_an_enabled_complete_admin_writes_no_catalog(): void
     {
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true]);
         User::factory()->create(['is_admin' => true, 'is_disabled' => true]);
         User::factory()->create(['is_admin' => true, 'requires_setup' => true]);

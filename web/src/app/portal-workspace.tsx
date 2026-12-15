@@ -9,6 +9,7 @@ import { UsersDirectory, usersTitle } from '../features/users';
 import { PortalLayout } from '../layouts/PortalLayout';
 import { parseLocale, type Locale } from '@/locales';
 import { settingsTitle } from '@/locales/settings';
+import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
 import { workspacePaths } from './portal-paths';
 
@@ -16,7 +17,7 @@ type Action = DashboardAction | 'logout';
 
 export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: string; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings';
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings';
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -80,18 +81,13 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       languageQuery={languageQuery} sectionTitle={page === 'dashboard' ? t.workspace : t.administration}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)}>
+      {notice && <p className="portal-error" role="alert">{authCopy[locale][notice]}</p>}
       {page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
-        <>
-          <Diagnostics locale={locale} expireSession={expireSession} />
-          {notice && <p className="portal-error" role="alert">{notice}</p>}
-        </>
+        <Diagnostics locale={locale} expireSession={expireSession} />
       ) : page === 'users' ? (
-        <>
-          <UsersDirectory locale={locale} expireSession={expireSession} />
-          {notice && <p className="portal-error" role="alert">{notice}</p>}
-        </>
+        <UsersDirectory locale={locale} expireSession={expireSession} />
       ) : (
-        <DashboardPage identity={identity} locale={locale} copy={t} notice={notice}
+        <DashboardPage identity={identity} locale={locale} copy={t}
           preferences={preferences} override={override} clearOverride={clearOverride} action={action}
           controlsDisabled={controlsDisabled} runAction={runAction} updateIdentity={updateIdentity}
           expireSession={expireSession} passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />

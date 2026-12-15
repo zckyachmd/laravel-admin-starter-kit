@@ -52,12 +52,12 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
     void runSave(async () => {
       setFeedback(undefined);
       try {
-        const saved = await updateProfile(name.trim());
+        const saved = await updateProfile(name.trim(), identity.id);
         updateIdentity(saved);
         setName(saved.name);
         setFeedback('saved');
       } catch (error) {
-        if (error instanceof IdentityError && error.status === 401) expireSession();
+        if (error instanceof IdentityError && (error.status === 401 || error.status === 409)) expireSession();
         else setFeedback(authError(error, 'saveFailed'));
       }
     });

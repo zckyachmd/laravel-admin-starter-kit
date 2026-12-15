@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -40,8 +41,9 @@ final class PermissionCatalogSeeder extends Seeder
                     return; // Reinstall must not regrant removed roles or permissions.
                 }
 
-                if (! User::query()->where('is_admin', true)->where('is_disabled', false)->where('requires_setup', false)
-                    ->whereNotNull('password')->lockForUpdate()->first(['id'])) {
+                $eligibleAdmins = User::query()->where('is_admin', true)->where('is_disabled', false)->where('requires_setup', false)
+                    ->whereNotNull('password');
+                if (! (clone $eligibleAdmins)->lockForUpdate()->first(['id'])) {
                     throw new LogicException('Reconciliation requires an enabled, setup-complete Admin.');
                 }
 
@@ -94,6 +96,16 @@ final class PermissionCatalogSeeder extends Seeder
                     }
                 }
                 DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => now('UTC')]);
+
+                // Readiness and effective admission must commit together.
+                $access = app(PortalPermissions::class);
+                foreach ($eligibleAdmins->lazyById() as $candidate) {
+                    if ($access->allows($candidate)) {
+                        return;
+                    }
+                }
+
+                throw new LogicException('Reconciliation did not leave an Admin with effective Portal access.');
             });
         } finally {
             $registrar->forgetCachedPermissions();

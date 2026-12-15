@@ -6,6 +6,8 @@ use App\Jobs\Auth\DeliverPasswordRecovery;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\ConfigurationUrlParser;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 class RequireRecoveryContext
@@ -67,7 +69,26 @@ class RequireRecoveryContext
             return null;
         }
 
-        return in_array(config('mail.mailers.'.$name.'.transport'), ['smtp', 'ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
+        // Match MailManager's choice of configuration, including URL precedence.
+        $mailer = config('mail.driver') ? config('mail') : config('mail.mailers.'.$name);
+        if (! is_array($mailer)) {
+            return null;
+        }
+
+        $transport = $mailer['transport'] ?? null;
+        if (isset($mailer['url'])) {
+            if (! is_string($mailer['url'])) {
+                return null;
+            }
+
+            try {
+                $transport = (new ConfigurationUrlParser)->parseConfiguration($mailer)['driver'] ?? null;
+            } catch (InvalidArgumentException) {
+                return null;
+            }
+        }
+
+        return in_array($transport, ['smtp', 'ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
             ? $name
             : null;
     }

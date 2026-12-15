@@ -7,11 +7,14 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\FreshPermissionSchema;
 use Tests\Support\PermissionCatalogFixture;
 use Tests\TestCase;
 
 final class SyncAccessTest extends TestCase
 {
+    use FreshPermissionSchema;
+
     #[DataProvider('modes')]
     public function test_adds_only_new_catalog_entries_and_templates_without_touching_assignments(bool $teams): void
     {
@@ -79,6 +82,21 @@ final class SyncAccessTest extends TestCase
         $this->assertEquals($before, DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all());
     }
 
+    public function test_sync_does_not_adopt_an_assigned_custom_role_even_when_grants_match(): void
+    {
+        $source = $this->installedCatalog(false);
+        $user = User::factory()->create();
+        $role = DB::table('roles')->insertGetId(['name' => 'reviewer', 'guard_name' => 'web']);
+        $assignment = ['role_id' => $role, 'model_id' => $user->getKey(), 'model_type' => $user->getMorphClass()];
+        DB::table('model_has_roles')->insert($assignment);
+        $source->catalog['roles']['reviewer'] = [];
+        $source->addPermission('reports.read');
+
+        $this->artisan('sync:access')->expectsOutputToContain('An assigned role cannot be adopted')->assertFailed();
+        $this->assertDatabaseHas('model_has_roles', $assignment);
+        $this->assertDatabaseMissing('permissions', ['name' => 'reports.read']);
+    }
+
     public function test_rejects_unsafe_mode_or_missing_readiness_and_requires_production_force(): void
     {
         $source = $this->installedCatalog(true);
@@ -97,7 +115,7 @@ final class SyncAccessTest extends TestCase
     private function installedCatalog(bool $teams): PermissionCatalogFixture
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
         User::factory()->create(['is_admin' => true]);
         $this->seed(PermissionCatalogSeeder::class);

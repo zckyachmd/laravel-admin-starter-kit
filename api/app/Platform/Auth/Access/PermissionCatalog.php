@@ -113,6 +113,11 @@ class PermissionCatalog
                 if ($name === 'admin') {
                     continue;
                 }
+                $roleKey = config('permission.column_names.role_pivot_key') ?? 'role_id';
+                if (DB::table(config('permission.table_names.model_has_roles'))->where($roleKey, $role->getKey())->exists()) {
+                    throw new DomainException('An assigned role cannot be adopted as a catalog template.');
+                }
+
                 $expected = $catalog['roles'][$name];
                 sort($expected);
                 if ($this->grants($role) !== $expected) {

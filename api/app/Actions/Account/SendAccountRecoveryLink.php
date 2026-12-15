@@ -13,16 +13,16 @@ final class SendAccountRecoveryLink
 
     public function handle(#[SensitiveParameter] string $email): void
     {
-        $token = $this->credentials->issue($email);
-        if ($token === null) {
+        $issued = $this->credentials->issue($email);
+        if ($issued === null) {
             return;
         }
 
         $link = config('app.url').route('portal.recovery.reset', absolute: false).'#'.http_build_query([
-            'email' => $email,
-            'token' => $token,
+            'email' => $issued['email'],
+            'token' => $issued['token'],
         ], encoding_type: PHP_QUERY_RFC3986);
 
-        ($this->notify)($email, $link);
+        ($this->notify)($issued['email'], $link);
     }
 }
