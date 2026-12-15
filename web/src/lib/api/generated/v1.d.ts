@@ -89,8 +89,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sign in with email and password
-         * @description Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login.
+         * Sign in with an email or username and password
+         * @description Send exactly one of email or username. Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login.
          */
         post: operations["signIn"];
         delete?: never;
@@ -405,8 +405,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Update the signed-in admin's display name
-         * @description The authenticated account is the only target. Email is read-only in this phase. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
+         * Update the signed-in admin's display name and optional login username
+         * @description The authenticated account is the only target. Email is read-only. Omit username to leave it unchanged, or pass null to clear it. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
          */
         patch: operations["updateAccountProfile"];
         trace?: never;
@@ -826,6 +826,8 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Case-insensitive account alias returned in lowercase when set. */
+        AccountUsername: string;
         PortalSetting: {
             enabled: boolean;
             available: boolean;
@@ -1144,10 +1146,11 @@ export interface operations {
             content: {
                 "application/json": {
                     /** Format: email */
-                    email: string;
+                    email?: string;
+                    username?: components["schemas"]["AccountUsername"];
                     /** Format: password */
                     password: string;
-                };
+                } & (unknown | unknown);
             };
         };
         responses: {
@@ -1731,6 +1734,7 @@ export interface operations {
                             name: string;
                             /** Format: email */
                             email: string;
+                            username?: components["schemas"]["AccountUsername"];
                             /**
                              * @description Present only when new enrollment is enabled and request prerequisites are met.
                              * @enum {string}
@@ -2440,6 +2444,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
+                    username?: components["schemas"]["AccountUsername"] | null;
                 };
             };
         };
@@ -2456,6 +2461,7 @@ export interface operations {
                             name: string;
                             /** Format: email */
                             email: string;
+                            username?: components["schemas"]["AccountUsername"];
                         };
                     };
                 };

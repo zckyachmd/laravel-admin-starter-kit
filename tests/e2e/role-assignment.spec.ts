@@ -5,7 +5,7 @@ test('assigning a custom role persists without opening the portal for a member',
   if (!password || !baseURL) throw new Error('Start with npm run test:e2e.');
 
   await page.goto('/portal/login');
-  await page.getByLabel('Email address').fill('browser-fixture@example.test');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/portal\/dashboard$/);
@@ -34,7 +34,7 @@ test('assigning a custom role persists without opening the portal for a member',
   try {
     const member = await memberContext.newPage();
     await member.goto('/portal/login');
-    await member.getByLabel('Email address').fill('browser-member@example.test');
+    await member.getByLabel('Email address or username').fill('browser-member@example.test');
     await member.getByLabel('Password', { exact: true }).fill(password);
     const denied = member.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/auth/session');
     await member.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -42,7 +42,7 @@ test('assigning a custom role persists without opening the portal for a member',
     await expect(member).toHaveURL(/\/portal\/login$/);
     await member.reload();
     await member.getByRole('button', { name: 'Sign out', exact: true }).click();
-    await member.getByLabel('Email address').fill('browser-fixture@example.test');
+    await member.getByLabel('Email address or username').fill('browser-fixture@example.test');
     await member.getByLabel('Password', { exact: true }).fill(password);
     await member.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(member).toHaveURL(/\/portal\/dashboard$/);
@@ -64,7 +64,7 @@ test('a resumed tab reads the new session after switching accounts', async ({ pa
   if (!password) throw new Error('Start with npm run test:e2e.');
 
   async function signIn(tab: typeof page, email: string) {
-    await tab.getByLabel('Email address').fill(email);
+    await tab.getByLabel('Email address or username').fill(email);
     await tab.getByLabel('Password', { exact: true }).fill(password);
     await tab.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(tab).toHaveURL(/\/portal\/dashboard$/);

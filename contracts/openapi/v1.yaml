@@ -109,19 +109,24 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: signIn
-      summary: Sign in with email and password
-      description: Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login.
+      summary: Sign in with an email or username and password
+      description: Send exactly one of email or username. Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [password]
+              oneOf:
+                - required: [email]
+                - required: [username]
               properties:
                 email:
                   type: string
                   format: email
+                username:
+                  $ref: '#/components/schemas/AccountUsername'
                 password:
                   type: string
                   format: password
@@ -469,6 +474,8 @@ paths:
                       email:
                         type: string
                         format: email
+                      username:
+                        $ref: '#/components/schemas/AccountUsername'
                       totp_enrollment:
                         type: string
                         enum: [available, enrolled, unavailable]
@@ -807,8 +814,8 @@ paths:
   /api/v1/account/profile:
     patch:
       operationId: updateAccountProfile
-      summary: Update the signed-in admin's display name
-      description: The authenticated account is the only target. Email is read-only in this phase. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
+      summary: Update the signed-in admin's display name and optional login username
+      description: The authenticated account is the only target. Email is read-only. Omit username to leave it unchanged, or pass null to clear it. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
         - name: X-Expected-Account
@@ -830,6 +837,10 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 255
+                username:
+                  oneOf:
+                    - $ref: '#/components/schemas/AccountUsername'
+                    - type: 'null'
       responses:
         '200':
           description: Saved identity with Cache-Control private, no-store
@@ -852,6 +863,8 @@ paths:
                       email:
                         type: string
                         format: email
+                      username:
+                        $ref: '#/components/schemas/AccountUsername'
         '401':
           description: No authenticated admin session
         '403':
@@ -1930,6 +1943,12 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    AccountUsername:
+      type: string
+      minLength: 3
+      maxLength: 32
+      pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$'
+      description: Case-insensitive account alias returned in lowercase when set.
     PortalSetting:
       type: object
       additionalProperties: false

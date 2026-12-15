@@ -260,6 +260,49 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_case_insensitive_username_login_reports_the_username_in_the_session(): void
+    {
+        $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $admin->forceFill(['username' => 'portal.admin'])->save();
+
+        $this->postJson('/api/v1/auth/login', [
+            'username' => 'Portal.Admin', 'password' => self::PASSWORD,
+        ])->assertOk()->assertExactJson(['two_factor' => false]);
+
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.username', 'portal.admin');
+    }
+
+    public function test_username_and_email_share_the_login_limit_and_reject_ambiguity(): void
+    {
+        $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $admin->forceFill(['username' => 'portal-admin'])->save();
+        $login = '/api/v1/auth/login';
+
+        $this->postJson($login, ['username' => 'portal-admin', 'email' => $admin->email, 'password' => self::PASSWORD])
+            ->assertUnprocessable();
+        $this->postJson($login, ['username' => 'bad@example.test', 'password' => self::PASSWORD])
+            ->assertUnprocessable()->assertJsonValidationErrors('username');
+        $this->postJson($login, ['username' => 'unknown-admin', 'password' => self::PASSWORD])
+            ->assertUnprocessable();
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson($login, ['username' => 'Portal-Admin', 'password' => 'incorrect'])->assertUnprocessable();
+        }
+        $this->postJson($login, ['email' => $admin->email, 'password' => self::PASSWORD])->assertTooManyRequests();
+        $this->assertGuest();
+    }
+
+    public function test_username_does_not_allow_a_disabled_or_unset_account_to_login(): void
+    {
+        $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $admin->forceFill(['username' => 'disabled-admin', 'is_disabled' => true])->save();
+        $invalid = $this->postJson('/api/v1/auth/login', ['username' => 'unset-account', 'password' => self::PASSWORD])
+            ->assertUnprocessable()->json();
+
+        $this->postJson('/api/v1/auth/login', ['username' => 'Disabled-Admin', 'password' => self::PASSWORD])
+            ->assertUnprocessable()->assertExactJson($invalid);
+        $this->assertGuest();
+    }
+
     public function test_server_gate_checks_admin_and_disabled_state(): void
     {
         $user = User::factory()->create();

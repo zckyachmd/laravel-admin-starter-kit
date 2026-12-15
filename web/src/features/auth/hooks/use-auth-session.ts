@@ -53,13 +53,15 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice) {
     };
   }, [attempt, signedOutNotice]);
 
-  async function submitSignIn(email: string, password: string) {
+  async function submitSignIn(identifier: string, password: string) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setSession({ status: 'signed-out' });
     try {
-      const identity = await signIn({ email, password });
+      const identity = await signIn(identifier.includes('@')
+        ? { email: identifier.trim(), password }
+        : { username: identifier.trim(), password });
       setSession(identity === 'authenticator-required' || identity === 'recovery-available'
         ? { status: 'authenticator', recoveryAvailable: identity === 'recovery-available' }
         : identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'expired' });

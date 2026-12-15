@@ -3,8 +3,8 @@ import { expect, test, vi } from 'vitest';
 import { ProfilePanel } from '@/features/account/components/profile-panel';
 
 test.each([
-  ['en', 'Display name', 'Email address', 'Save display name'],
-  ['id', 'Nama tampilan', 'Alamat email', 'Simpan nama tampilan'],
+  ['en', 'Display name', 'Email address', 'Save profile'],
+  ['id', 'Nama tampilan', 'Alamat email', 'Simpan profil'],
 ] as const)('renders the labeled profile controls in %s', (locale, name, email, save) => {
   const identity = { id: 1, name: 'Example Admin', email: 'admin@example.test' };
   const markup = renderToStaticMarkup(

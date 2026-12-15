@@ -17,7 +17,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
 }) {
   const nextLocale = alternativeLocale(locale);
   const copy = authCopy[locale];
-  const emailId = useId();
+  const identifierId = useId();
   const authenticatorId = useId();
   const passwordId = useId();
   const [usingRecovery, setUsingRecovery] = useState(false);
@@ -31,7 +31,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
     const fields = new FormData(event.currentTarget);
     setPasswordVisible(false);
     setUsingRecovery(false);
-    void submitSignIn(String(fields.get('email') ?? ''), String(fields.get('password') ?? ''));
+    void submitSignIn(String(fields.get('identifier') ?? ''), String(fields.get('password') ?? ''));
   }
 
   function handleAuthenticator(event: FormEvent<HTMLFormElement>) {
@@ -83,9 +83,9 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
             )}
             {session.status === 'signed-out' && (
               <form method="post" className="portal-form" onSubmit={handleSignIn} aria-busy={busy}>
-                <label className="portal-field" htmlFor={emailId}>
-                  <span>{copy.email}</span>
-                  <input className={inputClass} id={emailId} name="email" type="email" autoComplete="username" required disabled={busy} />
+                <label className="portal-field" htmlFor={identifierId}>
+                  <span>{copy.identifier}</span>
+                  <input className={inputClass} id={identifierId} name="identifier" type="text" autoCapitalize="none" spellCheck={false} maxLength={254} autoComplete="username" required disabled={busy} />
                 </label>
                 <div className="portal-field">
                   <label htmlFor={passwordId}>{copy.password}</label>

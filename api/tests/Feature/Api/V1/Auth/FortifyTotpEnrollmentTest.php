@@ -183,13 +183,13 @@ class FortifyTotpEnrollmentTest extends TestCase
         $admin = $this->createPortalAdmin(['password' => $password]);
         app(EnableTwoFactorAuthentication::class)($admin);
         $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
-        $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $admin->forceFill(['two_factor_confirmed_at' => now(), 'username' => 'existing-admin'])->save();
 
         // Use the real same-origin cookie/CSRF flow with no new enrollment.
         $this->app->instance('env', 'local');
         $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
         $pending = $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
-            'email' => $admin->email,
+            'username' => 'Existing-Admin',
             'password' => $password,
         ])->assertExactJson(['two_factor' => true]));
         $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();

@@ -5,7 +5,7 @@ test('admin reviews settings, respects the deployment ceiling, and verifies save
   if (!password) throw new Error('Start with npm run test:e2e.');
 
   await page.goto('/portal/login');
-  await page.getByLabel('Email address').fill('browser-fixture@example.test');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/portal\/dashboard$/);

@@ -7,11 +7,28 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.goto('/portal/dashboard');
   await expect(page).toHaveURL(/\/portal\/login$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your account' })).toBeVisible();
-  await page.getByLabel('Email address').fill('browser-fixture@example.test');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/portal\/dashboard$/);
   await expect(page.getByRole('heading', { level: 1, name: /Browser Fixture Admin/ })).toBeVisible();
+
+  const username = page.getByLabel('Username (optional)', { exact: true });
+  await username.fill('Browser.Admin');
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await expect(username).toHaveValue('browser.admin');
+
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/\/portal\/login$/);
+  await page.getByLabel('Email address or username').fill('BROWSER.ADMIN');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/portal\/dashboard$/);
+  await expect(username).toHaveValue('browser.admin');
+
+  await username.clear();
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/portal\/login$/);

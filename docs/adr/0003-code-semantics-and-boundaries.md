@@ -86,7 +86,7 @@ once transaction rules, auditing or UI workflows become independent.
 
 ## First corrective slice
 
-The profile write now delegates to `UpdateDisplayName`. Portal profile requests
+The profile write now delegates to `SaveAccountProfile`. Portal profile requests
 send the displayed account as a consistency check, not as a write target.
 Existing clients can omit it; the server still derives the target from its own
 authenticated session. Other account mutations are not covered by that check.

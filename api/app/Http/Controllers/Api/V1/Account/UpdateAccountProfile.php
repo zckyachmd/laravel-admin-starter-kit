@@ -2,23 +2,34 @@
 
 namespace App\Http\Controllers\Api\V1\Account;
 
-use App\Actions\Account\UpdateDisplayName;
+use App\Actions\Account\SaveAccountProfile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Account\UpdateAccountProfileRequest;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 class UpdateAccountProfile extends Controller
 {
-    public function __invoke(UpdateAccountProfileRequest $request, UpdateDisplayName $update): JsonResponse
+    public function __invoke(UpdateAccountProfileRequest $request, SaveAccountProfile $update): JsonResponse
     {
         /** @var User $user */
         $user = $request->user('web');
         $expectedAccount = $request->header('X-Expected-Account');
         abort_if($expectedAccount !== null && $expectedAccount !== (string) $user->getKey(), 409);
 
-        $updated = $update($user, $request->validated('profile.name'));
+        try {
+            $updated = $update($user, $request->validated('profile'));
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['profile.username' => [__('validation.unique', ['attribute' => 'username'])]]);
+        }
 
-        return response()->json(['data' => $updated->only(['id', 'name', 'email'])]);
+        $data = $updated->only(['id', 'name', 'email']);
+        if ($updated->username !== null) {
+            $data['username'] = $updated->username;
+        }
+
+        return response()->json(['data' => $data]);
     }
 }

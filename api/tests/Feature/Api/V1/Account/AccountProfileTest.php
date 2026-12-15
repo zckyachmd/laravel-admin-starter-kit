@@ -31,6 +31,24 @@ class AccountProfileTest extends TestCase
         $this->assertDatabaseCount('users', 2);
     }
 
+    public function test_optional_username_is_normalized_unique_preserved_and_clearable(): void
+    {
+        $first = $this->createPortalAdmin();
+        $second = $this->createPortalAdmin();
+        $this->actingAs($first, 'web')->patchJson(self::PATH, ['name' => 'First', 'username' => 'Portal.User'])
+            ->assertOk()->assertJsonPath('data.username', 'portal.user');
+        $this->patchJson(self::PATH, ['name' => 'First Edited'])->assertOk()->assertJsonPath('data.username', 'portal.user');
+
+        $this->actingAs($second, 'web')->patchJson(self::PATH, ['name' => 'Collision', 'username' => 'PORTAL.USER'])
+            ->assertUnprocessable()->assertJsonValidationErrors('profile.username');
+        $this->assertSame($second->name, $second->fresh()->name);
+
+        $this->actingAs($first, 'web')->patchJson(self::PATH, ['name' => 'First', 'username' => null])
+            ->assertOk()->assertJsonMissingPath('data.username');
+        $this->assertNull($first->fresh()->username);
+        $this->assertDatabaseCount('account_profile_audits', 3);
+    }
+
     public function test_display_name_write_rejects_an_account_switch_without_touching_either_profile(): void
     {
         $first = $this->createPortalAdmin();
@@ -68,6 +86,9 @@ class AccountProfileTest extends TestCase
             'too long' => [['name' => str_repeat('é', 256)], 'profile.name'],
             'email' => [['name' => 'A', 'email' => 'other@example.test'], 'profile'],
             'null extra' => [['name' => 'A', 'id' => null], 'profile'],
+            'username email' => [['name' => 'A', 'username' => 'admin@example.test'], 'profile.username'],
+            'username non-ASCII' => [['name' => 'A', 'username' => 'jéuser'], 'profile.username'],
+            'username short' => [['name' => 'A', 'username' => 'ab'], 'profile.username'],
             'role' => [['name' => 'A', 'is_admin' => false], 'profile'],
             'token key' => [['name' => 'A', '_token' => null], 'profile'],
         ];

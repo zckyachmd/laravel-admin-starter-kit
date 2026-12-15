@@ -15,7 +15,9 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
 }) {
   const profile = profileCopy[locale];
   const nameErrorId = useId();
+  const usernameHelpId = useId();
   const [name, setName] = useState(identity.name);
+  const [username, setUsername] = useState(identity.username ?? '');
   const [feedback, setFeedback] = useState<'saved' | 'invalid' | 'csrf' | 'forbidden' | 'limited' | 'saveFailed'>();
   const error = feedback === 'invalid' || feedback === 'saveFailed' ? profile[feedback]
     : feedback && feedback !== 'saved' ? authCopy[locale][feedback] : undefined;
@@ -31,9 +33,10 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
     void runSave(async () => {
       setFeedback(undefined);
       try {
-        const saved = await updateProfile(name.trim(), identity.id);
+        const saved = await updateProfile(name.trim(), identity.id, username.trim() || null);
         updateIdentity(saved);
         setName(saved.name);
+        setUsername(saved.username ?? '');
         setFeedback('saved');
       } catch (error) {
         if (error instanceof ApiHttpError && (error.status === 401 || error.status === 409)) expireSession();
@@ -59,6 +62,16 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
         <label className="portal-field">
           <span>{profile.email}</span>
           <input className="portal-input" type="email" value={identity.email} readOnly />
+        </label>
+        <label className="portal-field">
+          <span>{profile.username}</span>
+          <input className="portal-input" name="username" autoComplete="username" autoCapitalize="none"
+            spellCheck={false} maxLength={32} value={username} disabled={controlsDisabled}
+            aria-describedby={usernameHelpId} onChange={(event) => {
+              setUsername(event.target.value);
+              setFeedback(undefined);
+            }} />
+          <small id={usernameHelpId}>{profile.usernameHint}</small>
         </label>
         <button className="portal-button" type="submit" disabled={controlsDisabled}>
           {saving ? profile.saving : profile.save}

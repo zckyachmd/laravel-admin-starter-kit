@@ -4,19 +4,24 @@ namespace App\Actions\Account;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Rules\AccountUsername;
 
-final class UpdateDisplayName
+final class SaveAccountProfile
 {
-    public function __invoke(User $user, string $name): User
+    /** @param array{name: string, username?: string|null} $profile */
+    public function __invoke(User $user, array $profile): User
     {
         $connection = $user->getConnection();
 
-        return $connection->transaction(function () use ($connection, $user, $name): User {
+        return $connection->transaction(function () use ($connection, $user, $profile): User {
             $account = User::query()->lockForUpdate()->find($user->id);
             abort_unless($account?->can(PermissionCatalog::MANAGE_OWN_ACCOUNT), 403);
 
-            if ($account->name !== $name) {
-                $account->name = $name;
+            $account->name = $profile['name'];
+            if (array_key_exists('username', $profile)) {
+                $account->username = $profile['username'] === null ? null : AccountUsername::normalize($profile['username']);
+            }
+            if ($account->isDirty()) {
                 abort_unless($account->save(), 500);
                 $connection->table('account_profile_audits')->insert([
                     'actor_id' => $account->id,

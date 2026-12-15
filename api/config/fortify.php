@@ -23,8 +23,8 @@ return [
     | Login Identifier
     |--------------------------------------------------------------------------
     |
-    | The identity is the email field. Lowercasing keeps authentication in
-    | step with how user email addresses are stored.
+    | Fortify uses the canonical email and its existing attempt limit. The
+    | API can first resolve a username to that same email. Reset stays email-only.
     |
     */
 

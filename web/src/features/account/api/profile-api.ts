@@ -2,10 +2,10 @@ import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { csrfHeaders, readSession } from '../../auth';
 import { api } from '../../../lib/api/client';
 
-export async function updateProfile(name: string, expectedAccount: number) {
+export async function updateProfile(name: string, expectedAccount: number, username?: string | null) {
   try {
     const { response, data } = await api.PATCH('/api/v1/account/profile', {
-      body: { name },
+      body: { name, ...(username === undefined ? {} : { username }) },
       params: { header: { ...await csrfHeaders(), 'X-Expected-Account': String(expectedAccount) } },
     });
     if (response.status === 200) {

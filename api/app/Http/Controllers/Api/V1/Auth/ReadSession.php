@@ -14,6 +14,9 @@ class ReadSession extends Controller
     {
         $user = $request->user();
         $data = $user->only(['id', 'name', 'email']);
+        if ($user->username !== null) {
+            $data['username'] = $user->username;
+        }
         if (TotpContext::canEnroll($request)) {
             $data['totp_enrollment'] = $user->hasEnabledTwoFactorAuthentication() ? 'enrolled' : (
                 $user->two_factor_secret === null ? 'available' : 'unavailable'

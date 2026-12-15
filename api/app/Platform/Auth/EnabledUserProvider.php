@@ -10,6 +10,11 @@ class EnabledUserProvider extends EloquentUserProvider
 {
     public function retrieveByCredentials(#[\SensitiveParameter] array $credentials)
     {
+        // A missing username alias is sent through Fortify as an identifier without an @.
+        if (is_string($email = $credentials['email'] ?? null) && ! str_contains($email, '@')) {
+            return null;
+        }
+
         return parent::retrieveByCredentials([...$credentials, 'is_disabled' => false, 'requires_setup' => false]);
     }
 

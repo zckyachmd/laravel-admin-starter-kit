@@ -47,6 +47,20 @@ same-host boundary, see [baseline evidence](../docs/operations/baseline-evidence
 
 `app:install` invokes `user:manage create --first-admin` for the initial account. On an installed app, use the guarded deployment-console `user:manage create` path for Members or `user:manage assign-role` for a reviewed elevation. See [account provisioning and Admin grants](../docs/operations/grant-admin.md).
 
+## Account username
+
+Existing users can continue signing in with email. After running the pending
+database migration, an authorized user can choose a username in **Account**.
+Use 3–32 ASCII letters, digits, dots, underscores, or hyphens, starting with a
+letter or digit. Usernames are stored in lowercase and are unique. Leave the
+field blank to remove the alias; email remains the recovery address.
+
+For JSON sign-in, send either `email` or `username`, never both, with
+`password`. Both identifiers use the same session, rate limit, and required
+authenticator. The profile PATCH leaves username unchanged when omitted.
+The migration adds a nullable column and a unique index; it needs no backfill
+or database reset.
+
 ## Account preferences
 
 An enabled administrator can read their preferences at
