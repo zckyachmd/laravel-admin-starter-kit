@@ -1,5 +1,7 @@
 <?php
 
+// Adapted from Spatie Laravel Permission; see docs/licenses/spatie-laravel-permission-MIT.txt.
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

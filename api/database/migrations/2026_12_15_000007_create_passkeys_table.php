@@ -1,5 +1,7 @@
 <?php
 
+// Adapted from Laravel Passkeys; see docs/licenses/laravel-passkeys-MIT.txt.
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

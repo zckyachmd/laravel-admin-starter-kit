@@ -35,6 +35,6 @@ Open `http://127.0.0.1:19014/portal/login` to sign in as the newly provisioned a
 - [Verification and release](docs/operations/release.md)
 - [AI working rules](AGENTS.md) and [OpenAPI](contracts/openapi/v1.yaml)
 
-MIT for original starter-kit code. Third-party dependencies retain their own licenses. No publication or remote is required for local development.
+MIT for original starter-kit code. Third-party dependencies retain their own licenses. See [notices for adapted code](docs/licenses/README.md). No publication or remote is required for local development.
 
 UI and interaction decisions: [Visual parity](docs/design/visual-parity.md).
