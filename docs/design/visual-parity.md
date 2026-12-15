@@ -78,3 +78,7 @@ Match the legacy workspace's desktop scroll model: the topbar and footer stay in
 ### Desktop scale and frame calibration
 
 The legacy Chrome capture sets the reference: a warm neutral surround, a single soft frame edge, and a clear heading-to-card hierarchy. Keep the outer edge in the shadow rather than stacking a physical border and a second edge. Share the desktop heading scale across Dashboard and inner Portal pages. Reduce the hero height and card spacing slightly without shrinking touch targets or changing mobile styling.
+
+### Collapsed rail and notification entry point
+
+The collapsed navigation track must stay within 56 px even when the current page has submenus. Center the icon inside the rail, open the menu just outside it, and use compact selection styling in the flyout. The topbar bell is visible to match the accepted shell. It opens a themed panel or mobile sheet with explicit unavailable copy when no inbox is connected; do not show unread counts or sample events.

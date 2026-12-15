@@ -1,11 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { LogOutIcon } from 'lucide-react';
+import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
 import { LanguageFlag } from '@/components/language-flag';
 import { Button } from '@/components/ui/button';
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
 import { localeNames, type Locale } from '@/locales';
 import type { workspaceCopy } from '@/locales/workspace';
+import { portalToolsCopy } from '@/locales/portal-tools';
 import { portalHref } from './portal-navigation';
 import { PortalPopover } from './portal-popover';
 import './portal-shell.css';
@@ -103,7 +104,7 @@ export function PortalLayout({
           );
           const links = (close?: () => void) => submenu.map((child) => (
             <Link key={child.path} aria-current={pathname + hash === child.path ? 'page' : undefined}
-              to={portalHref(child.path, languageQuery)} className="portal-nav-item"
+              to={portalHref(child.path, languageQuery)} className={close ? "portal-popover-option portal-rail-option" : "portal-nav-item"}
               onClick={mobile ? activateDrawerLink : close}>{child.name}</Link>
           ));
           if (!mobile && collapsed) return (
@@ -127,6 +128,7 @@ export function PortalLayout({
     ));
   }
 
+  const notificationCopy = portalToolsCopy[locale];
   const avatar = (identity.name.trim()[0] ?? identity.email[0] ?? 'P').toUpperCase();
   const openMenu = (menu: string) => setOpen(open === menu ? undefined : menu);
   const closeMenu = (menu: string) => setOpen((current) => current === menu ? undefined : current);
@@ -183,7 +185,15 @@ export function PortalLayout({
                 <span className="portal-shell-sun"><Icon><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></Icon></span>
                 <span className="portal-shell-moon"><Icon><path d="M20.9 13.1A9 9 0 0 1 10.9 3.1 9 9 0 1 0 20.9 13.1Z" /></Icon></span>
               </Button>}
-              {notifications}
+              <PortalPopover mobileSheet closeLabel={t.closeMenu} label={notificationCopy.notifications}
+                icon={<BellIcon size={18} aria-hidden="true" />}
+                open={open === 'notifications'} toggle={() => openMenu('notifications')} close={() => closeMenu('notifications')}
+                panelClassName="portal-notifications-panel">
+                {() => notifications ?? <div className="portal-notifications-empty">
+                  <span className="portal-notifications-icon"><BellOffIcon size={18} aria-hidden="true" /></span>
+                  <div><strong>{notificationCopy.notificationsUnavailable}</strong><p>{notificationCopy.notificationsHint}</p></div>
+                </div>}
+              </PortalPopover>
               <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
                 open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
                 {(close) => <>

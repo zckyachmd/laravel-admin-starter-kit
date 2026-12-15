@@ -3,10 +3,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger }
 import { usePortalMobile } from './use-portal-mobile';
 import { Button } from '@/components/ui/button';
 
-export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, children }: {
+export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, panelClassName, children }: {
   label: string; icon: ReactNode; open: boolean;
   toggle: () => void; close: () => void;
-  side?: 'below' | 'right'; active?: boolean; mobileSheet?: boolean; closeLabel?: string;
+  side?: 'below' | 'right'; active?: boolean; mobileSheet?: boolean; closeLabel?: string; panelClassName?: string;
   children: (afterAction: () => void) => ReactNode;
 }) {
   const id = useId();
@@ -48,6 +48,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
           restoreFocus();
         }
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        if (open && options().length === 0) return;
         event.preventDefault();
         const key = event.key;
         const focus = () => {
@@ -65,7 +66,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
         aria-expanded={open} aria-controls={id} data-active={active || undefined} onClick={toggle}>
         {icon}
       </Button>
-      <div id={id} ref={panel} hidden={!open} className="portal-popover-content" role="group" aria-label={label}>
+      <div id={id} ref={panel} hidden={!open} className={panelClassName ? `portal-popover-content ${panelClassName}` : "portal-popover-content"} role="group" aria-label={label}>
         {children(restoreFocus)}
       </div>
     </div>

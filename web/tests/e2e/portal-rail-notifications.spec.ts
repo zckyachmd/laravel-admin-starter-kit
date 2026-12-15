@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+
+test('collapsed rail stays inside its column and opens a clickable flyout on Users', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Users', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'User Directory', exact: true }).click();
+  await expect(page).toHaveURL(/\/users\?lang=en$/);
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+
+  const rail = page.locator('.portal-sidebar');
+  const users = rail.getByRole('button', { name: 'Users', exact: true });
+  const railBounds = (await rail.boundingBox())!;
+  const icons = rail.locator('.portal-nav-item > svg');
+  expect(await icons.count()).toBe(4);
+  for (const icon of await icons.all()) {
+    const bounds = (await icon.boundingBox())!;
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(railBounds.x + railBounds.width / 2, 0);
+  }
+  const trigger = (await users.boundingBox())!;
+  expect(trigger.x + trigger.width).toBeLessThanOrEqual(railBounds.x + railBounds.width);
+  await users.click();
+  const flyout = page.getByRole('group', { name: 'Users', exact: true });
+  expect((await flyout.boundingBox())!.x).toBeGreaterThanOrEqual(railBounds.x + railBounds.width);
+  await flyout.getByRole('link', { name: 'Role access', exact: true }).click();
+  await expect(page).toHaveURL(/\/users\?lang=en#users-roles$/);
+  await expect(flyout).toBeHidden();
+  await expect(page.locator('#users-roles')).toBeFocused();
+
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+    await bell.click();
+    const panel = page.getByRole(width === 1440 ? 'group' : 'dialog', { name: 'Notifications', exact: true });
+    await expect(panel.getByText('Notifications are not active')).toBeVisible();
+    await expect(panel.getByText('The inbox is not connected in this installation.')).toBeVisible();
+    const bounds = (await panel.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 0.5);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(bell).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
