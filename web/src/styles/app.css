@@ -126,8 +126,8 @@ select.portal-input { background: var(--panel); }
   .portal-auth--design .portal-auth-content { padding-block-start: 1.5rem; }
   .portal-input-group-action { width: 44px; height: 44px; }
 }
-.portal-auth--design:has(.portal-auth-theme[data-auth-theme="light"]) { color-scheme: light; }
-.portal-auth--design:has(.portal-auth-theme[data-auth-theme="dark"]) { color-scheme: dark; }
+:root:has(.portal-auth--design .portal-auth-theme[data-auth-theme="light"]) { color-scheme: light; }
+:root:has(.portal-auth--design .portal-auth-theme[data-auth-theme="dark"]) { color-scheme: dark; }
 .portal-auth--design { background: var(--canvas); color: var(--text); }
 .portal-auth--gate .portal-auth-card { display: block; width: min(100%,27rem); text-align: center; }
 .portal-auth--gate .portal-auth-intro { display: none; }

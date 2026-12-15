@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
 import { authAppearanceCopy } from '@/locales/auth-appearance';
 
 const storageKey = 'portal.auth.appearance';
 type Theme = 'light' | 'dark';
+const systemDark = '(prefers-color-scheme: dark)';
 
 function initialTheme(): Theme | undefined {
   if (typeof window === 'undefined') return;
@@ -14,9 +15,20 @@ function initialTheme(): Theme | undefined {
   } catch { /* Browsers can forbid persistence. */ }
 }
 
+function systemTheme(): Theme {
+  return typeof window !== 'undefined' && window.matchMedia?.(systemDark).matches ? 'dark' : 'light';
+}
+
+function subscribeSystemTheme(listener: () => void): () => void {
+  const media = window.matchMedia?.(systemDark);
+  media?.addEventListener('change', listener);
+  return () => media?.removeEventListener('change', listener);
+}
+
 export function AuthThemeToggle({ locale }: { locale: Locale }) {
   const [theme, setTheme] = useState(initialTheme);
-  const current = theme ?? (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const preferred = useSyncExternalStore(subscribeSystemTheme, systemTheme, () => 'light');
+  const current = theme ?? preferred;
   const next = current === 'dark' ? 'light' : 'dark';
   const label = authAppearanceCopy[locale][next];
 

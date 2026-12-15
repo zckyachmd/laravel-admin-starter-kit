@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { defaultLocale, parseLocale, type Locale } from '@/locales';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { parseLocale, type Locale } from '@/locales';
+import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
 import { workspacePaths } from '../../../app/portal-paths';
 import { requestPasswordReset, submitReset } from '../api/password-recovery-api';
 import { RequestPasswordResetForm, ResetPasswordForm } from '../components/password-recovery-forms';
@@ -9,8 +10,9 @@ import { parseRecoveryFragment } from '../password-recovery';
 export function PasswordRecoveryPage({ mode }: { mode: 'request' | 'reset' }) {
   const [search, setSearch] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const language = parseLocale(search.get('lang'));
-  const locale = language ?? defaultLocale;
+  const locale = useAuthLocale(language);
   const [link] = useState(() => mode === 'reset' ? parseRecoveryFragment(window.location.hash) : null);
 
   useLayoutEffect(() => {
@@ -19,16 +21,17 @@ export function PasswordRecoveryPage({ mode }: { mode: 'request' | 'reset' }) {
     }
   }, [mode]);
 
-  const goTo = (path: string) => navigate(path + (language === 'id' ? '?lang=id' : ''), { replace: true });
+  const goTo = (path: string) => navigate(path + (language ? `?lang=${language}` : ''), { replace: true });
   const navigation = {
     locale,
     onBack: () => { void goTo(workspacePaths.login); },
     onChangeLocale: (next: Locale) => {
+      rememberAuthLocale(next);
       setSearch((current) => {
         const params = new URLSearchParams(current);
         params.set('lang', next);
         return params;
-      }, { replace: true });
+      }, { replace: true, state: location.state });
     },
   };
 

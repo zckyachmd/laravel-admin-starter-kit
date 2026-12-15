@@ -27,7 +27,8 @@ if ($method !== 'GET' && $method !== 'HEAD') {
 }
 
 if ($path === '/') {
-    $query = ($_GET['lang'] ?? null) === 'id' ? '?lang=id' : '';
+    $lang = $_GET['lang'] ?? null;
+    $query = in_array($lang, ['en', 'id'], true) ? '?lang='.$lang : '';
     header('Location: '.$prefix.'/login'.$query, true, 302);
 
     return true;

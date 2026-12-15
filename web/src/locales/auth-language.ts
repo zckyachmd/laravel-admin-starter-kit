@@ -1,0 +1,47 @@
+import { useSyncExternalStore } from 'react';
+import { defaultLocale, parseLocale, type Locale } from './index';
+
+const storageKey = 'portal.auth.language';
+
+export function localeFromBrowser(languages: readonly string[]): Locale {
+  for (const language of languages) {
+    const locale = parseLocale(language.toLowerCase().split(/[-_]/, 1)[0]);
+    if (locale) return locale;
+  }
+
+  return defaultLocale;
+}
+
+function initialLocale(): Locale {
+  if (typeof window === 'undefined') return defaultLocale;
+  try {
+    const saved = parseLocale(window.localStorage.getItem(storageKey));
+    if (saved) return saved;
+  } catch { /* Browser settings still apply if storage is blocked. */ }
+
+  const { languages, language } = window.navigator;
+  return localeFromBrowser(languages?.length ? languages : [language]);
+}
+
+function subscribeLocale(listener: () => void): () => void {
+  window.addEventListener('languagechange', listener);
+  window.addEventListener('storage', listener);
+
+  return () => {
+    window.removeEventListener('languagechange', listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
+export function readAuthLocale(explicit: unknown): Locale {
+  return parseLocale(explicit) ?? initialLocale();
+}
+
+export function useAuthLocale(explicit: unknown): Locale {
+  const preferred = useSyncExternalStore(subscribeLocale, initialLocale, () => defaultLocale);
+  return parseLocale(explicit) ?? preferred;
+}
+
+export function rememberAuthLocale(locale: Locale): void {
+  try { window.localStorage.setItem(storageKey, locale); } catch { /* The URL preserves the current choice. */ }
+}

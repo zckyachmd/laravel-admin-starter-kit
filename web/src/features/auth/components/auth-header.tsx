@@ -101,7 +101,7 @@ export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
                 }}
                 onClick={() => {
                   closeWithFocus();
-                  if (language !== locale) onChangeLocale(language);
+                  onChangeLocale(language);
                 }}>
                 <Flag locale={language} /><span>{localeNames[language]}</span>
                 {language === locale && <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 12 5 5 11-11" /></svg>}
