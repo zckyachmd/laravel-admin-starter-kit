@@ -33,6 +33,10 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   const trigger = page.getByRole('button', { name: 'Search commands' });
+  await expect(trigger).toBeVisible();
+  if (process.env.PORTAL_COMMAND_CAPTURE_DIR) {
+    await page.screenshot({ path: `${process.env.PORTAL_COMMAND_CAPTURE_DIR}/portal-search-desktop.png`, animations: 'disabled' });
+  }
   await trigger.focus();
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Search commands' });
@@ -72,6 +76,10 @@ for (const width of [320, 390]) test(`mobile command opens from the drawer, fits
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   await menu.click();
   const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+  await expect(drawer.getByRole('button', { name: 'Search commands', exact: true })).toBeVisible();
+  if (width === 390 && process.env.PORTAL_COMMAND_CAPTURE_DIR) {
+    await page.screenshot({ path: `${process.env.PORTAL_COMMAND_CAPTURE_DIR}/portal-search-mobile.png`, animations: 'disabled' });
+  }
   await drawer.getByRole('button', { name: 'Search commands', exact: true }).click();
   await expect(drawer).toBeHidden();
   const search = page.getByRole('dialog', { name: 'Search commands' });

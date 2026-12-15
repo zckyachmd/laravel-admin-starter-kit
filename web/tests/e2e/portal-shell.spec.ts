@@ -143,7 +143,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
       });
       expect(controls).toHaveLength(4);
       expect(controls.every((control, index) => control.width >= 44 && control.height >= 44 &&
-        control.left >= (controls[index - 1]?.right ?? 0) && control.right <= width)).toBe(true);
+        control.left >= (controls[index - 1]?.right ?? 0) && control.right <= width), JSON.stringify({ width, controls })).toBe(true);
     }
   }
   await expect(page.locator('.portal-footer')).toHaveCSS('min-height', '44px');

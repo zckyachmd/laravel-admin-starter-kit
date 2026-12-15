@@ -13,7 +13,7 @@ export function PortalConnectivity({ locale, status, retry }: { locale: Locale; 
       <WifiOffIcon size={18} aria-hidden="true" />
       <AlertDescription>{copy[status]}</AlertDescription>
       <AlertAction>
-        <Button variant="ghost" size="sm" disabled={status === 'reconnecting'} onClick={retry}>{copy.retry}</Button>
+        <Button variant="ghost" disabled={status === 'reconnecting'} onClick={retry}>{copy.retry}</Button>
       </AlertAction>
     </Alert>}
   </div>;
