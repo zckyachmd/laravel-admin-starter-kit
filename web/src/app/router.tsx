@@ -23,7 +23,8 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const isUsers = useMatch(workspacePaths.users);
   const isDiagnostics = useMatch(workspacePaths.diagnostics);
   const isSettings = useMatch(workspacePaths.settings);
-  const page = isSettings ? 'settings' : isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
+  const isHelp = useMatch(workspacePaths.help);
+  const page = isHelp ? 'help' : isSettings ? 'settings' : isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const language = parseLocale(search.get('lang'));
@@ -97,6 +98,7 @@ export const router = createBrowserRouter([
         { path: workspacePaths.users, element: null },
         { path: workspacePaths.diagnostics, element: null },
         { path: workspacePaths.settings, element: null },
+        { path: workspacePaths.help, element: null },
       ],
     },
     { path: '*', element: <UnavailablePage /> },

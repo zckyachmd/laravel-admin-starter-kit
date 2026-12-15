@@ -11,13 +11,15 @@ import { parseLocale, type Locale } from '@/locales';
 import { settingsTitle } from '@/locales/settings';
 import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
+import { HelpPage } from '@/features/help/help-page';
+import { portalToolsCopy } from '@/locales/portal-tools';
 import { workspacePaths } from './portal-paths';
 
 type Action = DashboardAction | 'logout';
 
 export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings';
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help';
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -53,7 +55,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   }
 
   const languageQuery = override ? `?lang=${override}` : '';
-  const currentTitle = page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
+  const currentTitle = page === 'help' ? portalToolsCopy[locale].help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
 
   const sections = [
     { label: t.workspace, items: [{
@@ -82,7 +84,12 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)}>
       {notice && <p className="portal-error" role="alert">{authCopy[locale][notice]}</p>}
-      {page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
+      {page === 'help' ? <HelpPage locale={locale} links={[
+        workspacePaths.dashboard, workspacePaths.dashboard + '#account-security', workspacePaths.users, workspacePaths.settings,
+      ].map((link) => {
+        const [path, hash] = link.split('#');
+        return path + languageQuery + (hash ? `#${hash}` : '');
+      })} /> : page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
         <Diagnostics locale={locale} expireSession={expireSession} />
       ) : page === 'users' ? (
         <UsersDirectory locale={locale} expireSession={expireSession} />

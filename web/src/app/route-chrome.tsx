@@ -9,6 +9,8 @@ import { startupCopy } from '@/locales/startup';
 import { workspaceCopy } from '@/locales/workspace';
 import { usersTitle } from '../features/users';
 import { workspacePaths } from './portal-paths';
+import { portalToolsCopy } from '@/locales/portal-tools';
+import { Toaster } from '@/components/ui/sonner';
 import './route-chrome.css';
 
 const appName = 'Laravel Portal Starter Kit';
@@ -26,6 +28,7 @@ export function RouteChrome() {
     [workspacePaths.invitation]: invitationCopy[locale].title,
     [workspacePaths.dashboard]: workspaceCopy[locale].dashboard,
     [workspacePaths.users]: usersTitle[locale],
+    [workspacePaths.help]: portalToolsCopy[locale].help,
     [workspacePaths.settings]: settingsTitle[locale],
     [workspacePaths.diagnostics]: diagnosticsTitle[locale],
   };
@@ -38,5 +41,6 @@ export function RouteChrome() {
     <div aria-hidden="true" key={pathname}
       className="portal-route-progress" data-state={pending ? 'pending' : 'settled'} />
     <Outlet />
+    <Toaster />
   </>;
 }

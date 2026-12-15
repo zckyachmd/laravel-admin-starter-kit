@@ -1,0 +1,25 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import type { Locale } from '@/locales';
+import { portalToolsCopy } from '@/locales/portal-tools';
+
+export function HelpPage({ locale, links }: { locale: Locale; links: readonly string[] }) {
+  const t = portalToolsCopy[locale];
+  const [query, setQuery] = useState('');
+  const search = query.toLocaleLowerCase(locale).trim();
+  // The operator may publish an organizational address; dev does not ship a fake contact.
+  const configured = import.meta.env.VITE_SUPPORT_EMAIL;
+  const email = typeof configured === 'string' && /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$/.test(configured) ? configured : undefined;
+  const topics = t.guide.map((guide, index) => ({ ...guide, href: links[index] }))
+    .filter(({ href, title, body }) => Boolean(href) && (title + ' ' + body).toLocaleLowerCase(locale).includes(search));
+  return <section className="portal-help">
+    <header><h1 className="portal-title">{t.help}</h1><p className="portal-muted">{t.helpDescription}</p></header>
+    <label className="portal-field"><span>{t.topicsLabel}</span>
+      <input type="search" className="portal-input" value={query} placeholder={t.placeholder} maxLength={96} onChange={(event) => setQuery(event.currentTarget.value)}/>
+    </label>
+    {topics.length ? <div className="portal-help-topics">{topics.map(({ title, body, href }) => <article key={title} className="portal-panel">
+      <h2><Link to={href!}>{title}</Link></h2><p>{body}</p>
+    </article>)}</div> : <p className="portal-muted" role="status">{search ? t.noMatches(query.trim()) : t.noPages}</p>}
+    <aside className="portal-panel"><h2>{t.contact}</h2><p>{t.contactDescription}</p>{email && <p><a href={`mailto:${email}`}>{email}</a></p>}</aside>
+  </section>;
+}
