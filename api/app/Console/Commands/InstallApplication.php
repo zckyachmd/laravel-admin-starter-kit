@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Rules\BcryptPassword;
 use Database\Seeders\DemoSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
@@ -57,7 +58,8 @@ class InstallApplication extends Command implements Isolatable
 
             return self::FAILURE;
         }
-        if (Schema::hasColumn('first_admin_claims', 'permission_teams') && ! $this->checkPermissionMode($teams)) {
+        if (! $this->checkPermissionSchema($teams)
+            || (Schema::hasColumn('first_admin_claims', 'permission_teams') && ! $this->checkPermissionMode($teams))) {
             return self::FAILURE;
         }
 
@@ -81,10 +83,26 @@ class InstallApplication extends Command implements Isolatable
 
         $status = $this->provisionFirstAdmin($teams);
         if ($status === self::SUCCESS && $demo) {
-            return $this->call('db:seed', ['--class' => DemoSeeder::class]);
+            $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);
+        }
+
+        if ($status === self::SUCCESS) {
+            return $this->call('db:seed', [...$options, '--class' => PermissionCatalogSeeder::class]);
         }
 
         return $status;
+    }
+
+    private function checkPermissionSchema(bool $teams): bool
+    {
+        $table = config('permission.table_names.model_has_roles');
+        if (! Schema::hasTable($table) || Schema::hasColumn($table, config('permission.column_names.team_foreign_key')) === $teams) {
+            return true;
+        }
+
+        $this->error('The migrated permission schema does not match permission.teams. Restore the original application configuration.');
+
+        return false;
     }
 
     private function checkPermissionMode(bool $teams): bool

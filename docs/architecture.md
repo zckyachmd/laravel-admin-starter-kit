@@ -1,6 +1,6 @@
 # Architecture
 
-Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the frontend; Laravel 13, PHP 8.4-compatible source (tested only on the installed Mac runtime unless a matrix says otherwise), Fortify and MySQL 8.4 LTS on the backend. The active `access-admin` gate requires an enabled `is_admin` account. Spatie Permission is installed as a dependency only: no permission catalog, tables, or runtime role grants are wired yet. Resolve patches and JS toolchain versions from the repository locks. Node is a build tool, not a production service.
+Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the frontend; Laravel 13, PHP 8.4-compatible source (tested only on the installed Mac runtime unless a matrix says otherwise), Fortify and MySQL 8.4 LTS on the backend. The active `access-admin` gate requires an enabled `is_admin` account. Spatie Permission has an installer-seeded parity catalog and optional default-team scaffolding; live authorization still reads the existing account gates, not the Spatie roles. Resolve patches and JS toolchain versions from the repository locks. Node is a build tool, not a production service.
 
 | Location | Responsibility |
 |---|---|

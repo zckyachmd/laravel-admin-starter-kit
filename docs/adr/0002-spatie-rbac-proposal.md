@@ -52,3 +52,9 @@ Decide explicitly whether a separately managed operator identity is needed (none
 - Verify public landing/health, native MFA, configured reset and passkey behavior stay unchanged. Explicitly check policy/capability missing cases deny rather than fall back to a hidden grant.
 
 References: repository Composer lock; [Spatie single-guard guidance](https://spatie.be/docs/laravel-permission/v8/basic-usage/multiple-guards); [permission cache and seeding](https://spatie.be/docs/laravel-permission/v8/advanced-usage/cache); [Spatie teams installation and context switching](https://spatie.be/docs/laravel-permission/v8/basic-usage/teams-permissions).
+
+### Additive catalog checkpoint
+
+The installer can now create the pinned Spatie schema and reconcile only the initial Admin/Member catalog. In teams mode, seed one default team and record only a default-team membership for the legacy accounts. In non-team mode, no team table or team pivot column is created. The installer rejects a schema/config mismatch before claiming mode or seeding, even if someone ran plain migrations and no first administrator exists yet. A catalog seed validates the migratory shape and stored mode again.
+
+Legacy authorization remains the only live source; Spatie permission checks are not wired into the User model or Gates. This snapshot is not a live synchronization contract: current user imports and operator promotions remain unchanged, and the catalog needs a parity reconciliation under maintenance before later authorization cutover. There is no team switcher, cross-team role, permission edit, or tenant access in this release.

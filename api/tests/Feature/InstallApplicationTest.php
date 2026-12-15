@@ -64,10 +64,24 @@ class InstallApplicationTest extends TestCase
 
         config(['permission.teams' => false]);
         $this->artisan('app:install', ['--no-interaction' => true])
-            ->expectsOutputToContain('The installed permission.teams mode cannot be changed.')
+            ->expectsOutputToContain('The migrated permission schema does not match permission.teams.')
             ->assertFailed();
         $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => true]);
         $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_plain_migration_before_first_install_fixes_the_schema_variant(): void
+    {
+        $this->artisan('migrate')->assertSuccessful();
+        $this->assertDatabaseCount('first_admin_claims', 0);
+
+        config(['permission.teams' => false]);
+        $this->artisan('app:install', ['--no-interaction' => true])
+            ->expectsOutputToContain('The migrated permission schema does not match permission.teams.')
+            ->assertFailed();
+
+        config(['permission.teams' => true]);
+        $this->install()->assertSuccessful();
     }
 
     public function test_a_derived_app_can_override_static_mode_before_first_install(): void
