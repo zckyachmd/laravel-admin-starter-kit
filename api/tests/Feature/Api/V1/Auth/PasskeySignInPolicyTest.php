@@ -14,6 +14,7 @@ class PasskeySignInPolicyTest extends TestCase
     {
         config(['auth.passkeys.enabled' => true]);
         $this->assertFalse(PasskeySignInContext::enabled());
+        $this->getJson('/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.passkey_sign_in', false);
         $this->postJson('/api/v1/auth/passkey-sign-in-options')->assertNotFound();
         $this->postJson('/api/v1/auth/passkey-sign-in')->assertNotFound();
     }
@@ -51,17 +52,7 @@ class PasskeySignInPolicyTest extends TestCase
     public function test_only_the_session_bound_to_a_removed_passkey_loses_access(): void
     {
         $actor = $this->createPortalAdmin()->refresh();
-        config([
-            'app.url' => 'http://localhost',
-            'app.debug' => false,
-            'session.driver' => 'database',
-            'cache.default' => 'database',
-            'auth.passkeys.enabled' => true,
-            'auth.passkeys.sign_in' => true,
-            'auth.passkeys.origin' => 'http://localhost',
-            'auth.passkeys.rp_id' => 'localhost',
-            'auth.passkeys.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
-        ]);
+        $this->configurePasskeys();
         $key = $actor->passkeys()->create(['name' => 'Synthetic', 'credential_id' => 'YQ', 'credential' => []]);
 
         $this->actingAs($actor)->getJson('/api/v1/auth/session')->assertOk();
@@ -73,5 +64,29 @@ class PasskeySignInPolicyTest extends TestCase
         $key->delete();
         $this->getJson('/api/v1/auth/session')->assertUnauthorized();
         $this->actingAs($actor)->getJson('/api/v1/auth/session')->assertOk();
+    }
+
+    public function test_public_capability_reflects_origin_without_creating_a_session(): void
+    {
+        $this->configurePasskeys();
+        $this->getJson('http://localhost/api/v1/auth/capabilities')->assertOk()
+            ->assertJsonPath('data.passkey_sign_in', true)->assertHeaderMissing('Set-Cookie');
+        $this->getJson('http://127.0.0.1/api/v1/auth/capabilities')->assertOk()
+            ->assertJsonPath('data.passkey_sign_in', false);
+    }
+
+    private function configurePasskeys(): void
+    {
+        config([
+            'app.url' => 'http://localhost',
+            'app.debug' => false,
+            'session.driver' => 'database',
+            'cache.default' => 'database',
+            'auth.passkeys.enabled' => true,
+            'auth.passkeys.sign_in' => true,
+            'auth.passkeys.origin' => 'http://localhost',
+            'auth.passkeys.rp_id' => 'localhost',
+            'auth.passkeys.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
+        ]);
     }
 }
