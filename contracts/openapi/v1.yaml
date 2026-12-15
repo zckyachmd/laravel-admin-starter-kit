@@ -179,6 +179,13 @@ paths:
                       passkey_sign_in: { type: boolean }
                       member_invitation: { type: boolean }
                       remember_session: { type: boolean }
+                      inbox_realtime:
+                        type: [object, 'null']
+                        required: [key, path]
+                        additionalProperties: false
+                        properties:
+                          key: { type: string, pattern: '^[A-Za-z0-9_-]{16,64}$' }
+                          path: { type: string, enum: [/realtime] }
         '403':
           description: Browser request is from another origin
   /api/v1/auth/csrf:
@@ -506,6 +513,39 @@ paths:
           description: No authenticated session
         '403':
           description: Account cannot review Portal access requests
+  /api/v1/notifications/broadcast-auth:
+    post:
+      operationId: authorizeInboxBroadcast
+      summary: Sign the current reviewer's private realtime inbox channel
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id, channel_name]
+              properties:
+                socket_id: { type: string, pattern: '^[0-9]{1,20}[.][0-9]{1,20}$' }
+                channel_name: { type: string, pattern: '^private-portal[.]inbox[.][1-9][0-9]{0,19}$' }
+      responses:
+        '200':
+          description: Pusher-compatible signature for the requested socket and channel only
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth]
+                additionalProperties: false
+                properties:
+                  auth: { type: string }
+        '401': { description: No authenticated session }
+        '403': { description: Not eligible or channel does not belong to this account }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Invalid socket or channel identifier }
+        '429': { description: Too many attempts }
+        '503': { description: Realtime is not configured for this origin }
   /api/v1/notifications/{notification}/read:
     patch:
       operationId: markNotificationRead

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Access\PortalAccessRequestsController;
 use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
+use App\Http\Controllers\Api\V1\Notifications\AuthorizeInboxBroadcast;
 use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
@@ -24,6 +25,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         Route::prefix('push')->name('push.')->group(__DIR__.'/api/v1/push.php');
 
         Route::middleware('can:'.PermissionCatalog::CHANGE_MEMBER_STATUS)->group(function (): void {
+            Route::post('/notifications/broadcast-auth', AuthorizeInboxBroadcast::class)
+                ->middleware([RequireXsrfToken::class, 'throttle:30,1,portal-inbox-broadcast-auth:'])
+                ->name('notifications.broadcast-auth');
             Route::get('/notifications', [NotificationsController::class, 'index'])->name('notifications.index');
             Route::patch('/notifications/{notification}/read', [NotificationsController::class, 'read'])
                 ->whereUuid('notification')->middleware([RequireXsrfToken::class, 'throttle:60,1,portal-notifications:'])
