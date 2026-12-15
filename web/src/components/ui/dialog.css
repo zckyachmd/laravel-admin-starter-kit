@@ -65,3 +65,25 @@
   @keyframes ui-dialog-fade { from { opacity: 0; } }
   @keyframes ui-dialog-enter { from { opacity: 0; translate: 0 6px; } }
 }
+
+/* The keyboard can cover the layout viewport even though its CSS viewport units are unchanged. */
+html[data-dialog-viewport] .ui-dialog-content,
+html[data-dialog-viewport] dialog[open]:not(.portal-drawer) {
+  inset-block: calc(var(--dialog-viewport-top) + var(--dialog-viewport-height) / 2) auto;
+  max-block-size: max(0px, calc(var(--dialog-viewport-height) - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html[data-dialog-viewport] dialog[open]:not(.portal-drawer) {
+  position: fixed;
+
+  margin-block: 0;
+  translate: 0 -50%;
+}
+html[data-dialog-viewport] .ui-dialog-content[data-placement="sheet"],
+html[data-dialog-viewport] .ui-dialog-content[data-placement="responsive"] {
+  inset-block: calc(var(--dialog-viewport-top) + 8px) auto;
+}
+@media (min-width: 768px) {
+  html[data-dialog-viewport] .ui-dialog-content[data-placement="responsive"] { transform: translateX(-50%); }
+}

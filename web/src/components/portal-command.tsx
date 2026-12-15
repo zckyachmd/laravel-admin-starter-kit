@@ -67,14 +67,14 @@ export function PortalCommand({ locale, sections, languageQuery, mobile }: {
         <SearchIcon/><span>{t.command}</span>
       </button>, mobile.container,
     )}
-    <DialogContent placement="responsive" lang={locale} onCloseAutoFocus={(event) => {
+    <DialogContent className="portal-command-dialog" placement="responsive" lang={locale} onCloseAutoFocus={(event) => {
       if (window.matchMedia('(max-width: 767px)').matches) {
         event.preventDefault();
         mobile.restoreFocus();
       }
     }} onOpenAutoFocus={(event) => {
       event.preventDefault();
-      input.current?.focus();
+      input.current?.focus({ preventScroll: true });
     }}>
       <DialogHeader title={t.command} closeLabel={t.close} />
       <DialogDescription className="sr-only">{t.commandHint}</DialogDescription>
@@ -83,7 +83,7 @@ export function PortalCommand({ locale, sections, languageQuery, mobile }: {
           <Command.Input ref={input} aria-label={t.query} placeholder={t.placeholder} value={query} onValueChange={setQuery} maxLength={96} autoComplete="off" />
           {!!query && <button type="button" className="ui-dialog-icon" aria-label={t.clear} onClick={() => {
             setQuery('');
-            input.current?.focus();
+            input.current?.focus({ preventScroll: true });
           }}><XIcon aria-hidden="true" /></button>}
         </div>
         {!matches.length && <div className="portal-command-empty" role="status">

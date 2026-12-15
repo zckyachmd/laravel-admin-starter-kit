@@ -96,3 +96,13 @@ The revised access-loading view is centered and unboxed, with a single indetermi
 The initial Portal canvas contains no private content. It displays a thin progress bar only if startup is still pending after 200 ms, with no minimum display time. One indicator spans startup, and access-denied, unavailable, and sign-in remain distinct outcomes.
 
 The public capability probe and router bundle download concurrently; the router still waits for validated deployment paths before registering routes. An authenticated Portal entry asks the session endpoint for initial account preferences using `Prefer: include-account-preferences`. The server includes preferences only after the existing session/access checks and the same account permission used by the standalone endpoint. Older responses without preferences use the standalone read. Authenticated responses are not cached, and preference updates or session revalidation continue to use their existing paths. The initial React effect defers to a microtask so discarded Strict Mode setups start no network request.
+
+### Mobile dialogs with the keyboard open
+
+When the keyboard substantially reduces the visual viewport, keep shared overlays
+and native confirmation forms inside that visible area. Command Search keeps its
+input and close action visible while only results scroll. Form dialogs scroll the
+focused field into view inside the dialog, not by deliberately moving the page.
+Standard dialog placement returns when the keyboard closes, and pinch zoom is
+left alone. The regression suite simulates a resized and panned viewport; physical
+iPhone PWA behavior requires a device check.

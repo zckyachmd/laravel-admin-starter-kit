@@ -90,3 +90,10 @@
 
 .portal-drawer-command { padding: 0 8px 8px; }
 .portal-command-trigger-drawer { justify-content: flex-start; width: 100%; min-height: 44px; padding-inline: 11px; }
+
+/* Keep the search field and close control fixed; only results scroll over the keyboard. */
+html[data-dialog-viewport] .portal-command-dialog { display: flex; flex-direction: column; overflow: clip; }
+html[data-dialog-viewport] .portal-command-dialog > :is(.ui-dialog-header, .portal-command-hints) { flex: none; }
+html[data-dialog-viewport] .portal-command-dialog [cmdk-root] { display: flex; min-height: 0; flex-direction: column; }
+html[data-dialog-viewport] .portal-command-dialog :is(.portal-command-query, .portal-command-empty) { flex: none; }
+html[data-dialog-viewport] .portal-command-results { min-height: 0; max-height: 336px; overscroll-behavior: contain; }

@@ -6,6 +6,8 @@ import { readAuthLocale } from '@/locales/auth-language';
 import { startupCopy } from '@/locales/startup';
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import './styles/app.css';
+import { observeDialogViewport } from '@/components/ui/dialog-viewport';
+import '@/components/ui/dialog.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing application root');
@@ -34,4 +36,5 @@ async function start() {
   }
 }
 
+observeDialogViewport();
 void start();
