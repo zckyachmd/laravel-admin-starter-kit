@@ -13,12 +13,19 @@ test('the real active team stays in the desktop, collapsed and mobile sidebar fo
   const desktopTeam = page.locator('.portal-sidebar').getByRole('group', { name: 'Active team: Default team' });
   await expect(desktopTeam.getByText('Default team')).toBeVisible();
   await expect(desktopTeam.getByRole('button')).toHaveCount(0);
+  const teamRow = page.locator('.portal-sidebar .portal-shell-team');
+  const footer = page.getByRole('contentinfo');
+  const left = (await teamRow.boundingBox())!;
+  const right = (await footer.boundingBox())!;
+  expect(left.y).toBeCloseTo(right.y, 0);
+  expect(left.y + left.height).toBeCloseTo(right.y + right.height, 0);
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(desktopTeam.locator('svg')).toBeVisible();
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
   const rail = (await page.locator('.portal-sidebar').boundingBox())!;
   const icon = (await desktopTeam.locator('svg').boundingBox())!;
   expect(icon.x + icon.width / 2).toBeCloseTo(rail.x + rail.width / 2, 0);
+  expect(icon.y + icon.height / 2).toBeCloseTo(right.y + (right.height + 1) / 2, 0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
