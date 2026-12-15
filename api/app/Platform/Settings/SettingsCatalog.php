@@ -9,16 +9,19 @@ use UnexpectedValueException;
 
 final class SettingsCatalog
 {
-    private const DEFAULTS = [
-        'member_invitations' => true,
-        'role_definitions' => true,
-        'role_assignments' => true,
-    ];
+    /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */
+    private static function defaults(): array
+    {
+        /** @var array{member_invitations: bool, role_definitions: bool, role_assignments: bool} $defaults */
+        $defaults = require __DIR__.'/settings-catalog.php';
+
+        return $defaults;
+    }
 
     /** @return array{member_invitations:bool,role_definitions:bool,role_assignments:bool} */
     public static function values(): array
     {
-        $settings = self::DEFAULTS;
+        $settings = self::defaults();
         $stored = DB::table('portal_settings')->whereIn('key', array_keys($settings))->pluck('value', 'key');
 
         foreach ($stored as $key => $value) {
@@ -35,10 +38,11 @@ final class SettingsCatalog
     public static function sync(): int
     {
         return DB::transaction(function (): int {
+            $defaults = self::defaults();
             $added = 0;
-            $stored = DB::table('portal_settings')->whereIn('key', array_keys(self::DEFAULTS))->pluck('key');
+            $stored = DB::table('portal_settings')->whereIn('key', array_keys($defaults))->pluck('key');
 
-            foreach (self::DEFAULTS as $key => $enabled) {
+            foreach ($defaults as $key => $enabled) {
                 if ($stored->containsStrict($key)) {
                     continue;
                 }
@@ -57,7 +61,7 @@ final class SettingsCatalog
 
     public static function set(string $key, bool $enabled): void
     {
-        if (! array_key_exists($key, self::DEFAULTS)) {
+        if (! array_key_exists($key, self::defaults())) {
             throw new InvalidArgumentException('Unknown portal setting.');
         }
 

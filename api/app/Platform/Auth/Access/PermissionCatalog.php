@@ -47,10 +47,10 @@ class PermissionCatalog
     /** @return array{permissions: list<string>, roles: array<string, list<string>>} */
     protected function definitions(): array
     {
-        /** @var array{permissions: list<string>, roles: array<string, list<string>>} $manifest */
-        $manifest = require __DIR__.'/access-manifest.php';
+        /** @var array{permissions: list<string>, roles: array<string, list<string>>} $catalog */
+        $catalog = require __DIR__.'/access-catalog.php';
 
-        return $manifest;
+        return $catalog;
     }
 
     /** @return array{permissions_added: int, admin_grants_added: int, templates_added: int} */
