@@ -1,6 +1,6 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
-import { IdentityError } from '../auth';
 import { readDiagnostics } from './diagnostics-api';
 
 export const diagnosticsTitle = { en: 'Diagnostics', id: 'Diagnostik' };
@@ -50,11 +50,11 @@ export function Diagnostics({ locale, expireSession }: { locale: keyof typeof co
       if (request.current === controller) setState('ok');
     } catch (error) {
       if (request.current !== controller) return;
-      if (error instanceof IdentityError && error.status === 401) {
+      if (error instanceof ApiHttpError && error.status === 401) {
         expireSession();
         setState('idle');
       } else {
-        setState(error instanceof IdentityError && error.status === 403 ? 'denied' : 'failed');
+        setState(error instanceof ApiHttpError && error.status === 403 ? 'denied' : 'failed');
       }
     } finally {
       clearTimeout(timer);

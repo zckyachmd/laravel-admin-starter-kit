@@ -1,5 +1,5 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { IdentityError } from '../../auth';
 import type { Locale } from '@/locales';
 import { applyUserImport, previewUserImport, UserImportFileError, type ImportOutcome, type PreviewRow } from '../api/user-import-preview-api';
 
@@ -107,9 +107,9 @@ function ImportPreviewForm({ locale, expireSession, inputRef, applying, setApply
       if (!controller.signal.aborted) setPreview({ file, rows: result });
     } catch (cause) {
       if (controller.signal.aborted) return;
-      if (cause instanceof IdentityError && cause.status === 401) expireSession();
+      if (cause instanceof ApiHttpError && cause.status === 401) expireSession();
       else setError(cause instanceof UserImportFileError ? cause.message :
-        cause instanceof IdentityError && cause.status === 419 ? t.csrf : t.failed);
+        cause instanceof ApiHttpError && cause.status === 419 ? t.csrf : t.failed);
     } finally {
       request.current = undefined;
       if (!controller.signal.aborted) setPending(false);
@@ -139,7 +139,7 @@ function ImportPreviewForm({ locale, expireSession, inputRef, applying, setApply
       onApplied();
     } catch (cause) {
       if (controller.signal.aborted) return;
-      const status = cause instanceof IdentityError ? cause.status : undefined;
+      const status = cause instanceof ApiHttpError ? cause.status : undefined;
       if (status === 401) expireSession();
       else setError(cause instanceof UserImportFileError ? cause.message :
         status === 419 ? t.csrf : status === 429 ? t.throttled : t.applyFailed);

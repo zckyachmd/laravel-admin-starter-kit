@@ -1,7 +1,7 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { IdentityError } from '@/features/auth';
 import type { Locale } from '@/locales';
 import { readPortalSettings, SettingsWriteError, updatePortalSettings, type PortalSettings } from '../api/settings-api';
 import { settingsCopy } from '@/locales/settings';
@@ -36,7 +36,7 @@ export function PortalSettingsPage({ locale, expireSession }: { locale: Locale; 
       if (!controller.signal.aborted) setData(result);
     }).catch((reason: unknown) => {
       if (controller.signal.aborted) return;
-      const status = reason instanceof IdentityError ? reason.status : undefined;
+      const status = reason instanceof ApiHttpError ? reason.status : undefined;
       if (status === 401) expire();
       else setError(status === 403 ? 'forbidden' : status === 404 ? 'unavailablePage' : 'failed');
     });
@@ -136,7 +136,7 @@ export function SettingsProofDialog({ locale, changes, requiresTotp, close, relo
       if (!request.signal.aborted) onSaved(saved);
     } catch (reason) {
       if (request.signal.aborted) return;
-      const status = reason instanceof IdentityError ? reason.status : undefined;
+      const status = reason instanceof ApiHttpError ? reason.status : undefined;
       if (status === 401) { expireSession(); return; }
       if (reason instanceof SettingsWriteError && reason.field === 'totp_code') { setNeedsTotp(true); setError('badTotp'); }
       else if (reason instanceof SettingsWriteError && reason.field === 'password') setError('badPassword');

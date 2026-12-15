@@ -1,5 +1,5 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { IdentityError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { listStatusHistory, type StatusHistoryPage } from '../api/users-api';
@@ -46,7 +46,7 @@ export function StatusHistory({ id, user, locale, expireSession, close }: {
       if (!controller.signal.aborted) setResult(data);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      const status = error instanceof IdentityError ? error.status : undefined;
+      const status = error instanceof ApiHttpError ? error.status : undefined;
       if (status === 401) expire();
       else setResult(status === 403 ? 'forbidden' : status === 404 ? 'missing' : 'failed');
     });

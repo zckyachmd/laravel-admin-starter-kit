@@ -1,5 +1,5 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { IdentityError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspacePaths } from '../../../app/portal-paths';
@@ -44,7 +44,7 @@ export function InvitationPage({ locale, token, clearToken, onChangeLocale }: {
       setComplete(true);
     } catch (error) {
       if (controller.signal.aborted) return;
-      const status = error instanceof IdentityError ? error.status : undefined;
+      const status = error instanceof ApiHttpError ? error.status : undefined;
       const field = error instanceof InvitationAcceptanceError ? error.field : undefined;
       if (status === 401 || status === 404 || status === 409 || status === 410 || field === 'token') {
         clearToken();

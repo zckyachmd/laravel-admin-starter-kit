@@ -1,5 +1,6 @@
+import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { api } from '@/lib/api/client';
-import { csrfHeaders, IdentityError, readSession } from './auth-api';
+import { csrfHeaders, readSession } from './auth-api';
 
 export function showPasskeySignIn() {
   return typeof document !== 'undefined' && window.isSecureContext && 'credentials' in navigator
@@ -11,7 +12,8 @@ export function showPasskeySignIn() {
 
 export async function signInWithPasskey() {
   const options = await api.POST('/api/v1/auth/passkey-sign-in-options', { headers: await csrfHeaders() });
-  if (options.response.status !== 200 || !options.data) throw new IdentityError(options.response.status);
+  if (options.response.status !== 200) throw new ApiHttpError(options.response.status);
+  if (!options.data) throw new InvalidApiResponse();
   const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options.data.options as unknown as PublicKeyCredentialRequestOptionsJSON);
   const credential = await navigator.credentials.get({ publicKey });
   if (!(credential instanceof PublicKeyCredential)) throw new DOMException('Passkey request ended', 'NotAllowedError');
@@ -19,6 +21,6 @@ export async function signInWithPasskey() {
     body: { credential: credential.toJSON() },
     headers: await csrfHeaders(),
   });
-  if (response.status !== 204) throw new IdentityError(response.status);
+  if (response.status !== 204) throw new ApiHttpError(response.status);
   return readSession();
 }

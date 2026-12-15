@@ -1,5 +1,6 @@
+import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import type { operations, paths } from '../../../lib/api/generated/v1';
-import { csrfHeaders, IdentityError, readSession } from '../../auth';
+import { csrfHeaders, readSession } from '../../auth';
 
 const previewEndpoint = '/api/v1/users/import/preview' satisfies keyof paths;
 type Preview = operations['previewPortalUserImport']['responses'][200]['content']['application/json'];
@@ -12,7 +13,7 @@ export class UserImportFileError extends Error {}
 
 export async function previewUserImport(file: File, signal: AbortSignal): Promise<PreviewRow[]> {
   const preview = await upload<Preview>(previewEndpoint, file, signal);
-  if (!Array.isArray(preview.data)) throw new IdentityError(200);
+  if (!Array.isArray(preview?.data)) throw new InvalidApiResponse();
   return preview.data;
 }
 
@@ -37,8 +38,8 @@ async function upload<T>(endpoint: typeof previewEndpoint | typeof applyEndpoint
     const message = error.errors?.file?.[0] ?? error.errors?.confirmation?.[0];
     if (typeof message === 'string') throw new UserImportFileError(message);
   }
-  if (response.status === 419 && await readSession(signal) === null) throw new IdentityError(401);
-  if (response.status !== 200) throw new IdentityError(response.status);
+  if (response.status === 419 && await readSession(signal) === null) throw new ApiHttpError(401);
+  if (response.status !== 200) throw new ApiHttpError(response.status);
 
   return await response.json() as T;
 }

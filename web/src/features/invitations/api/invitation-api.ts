@@ -1,6 +1,7 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { parseLocale } from '@/locales';
 import type { paths } from '../../../lib/api/generated/v1';
-import { csrfHeaders, IdentityError } from '../../auth';
+import { csrfHeaders } from '../../auth';
 import { workspacePaths } from '../../../app/portal-paths';
 
 type IssueBody = paths['/api/v1/users/{user}/invitation']['post']['requestBody']['content']['application/json'];
@@ -52,14 +53,14 @@ async function postInvitation(path: string, body: object, signal?: AbortSignal) 
 }
 
 export async function issueInvitation(userId: number, channel: InvitationChannel, signal?: AbortSignal) {
-  if (!Number.isSafeInteger(userId) || userId < 1) throw new IdentityError(400);
+  if (!Number.isSafeInteger(userId) || userId < 1) throw new ApiHttpError(400);
   const response = await postInvitation(`/api/v1/users/${userId}/invitation`, { channel }, signal);
-  if (response.status !== 201) throw new IdentityError(response.status);
+  if (response.status !== 201) throw new ApiHttpError(response.status);
   const payload: unknown = await response.json();
   if (!payload || typeof payload !== 'object' || !('data' in payload) || !payload.data || typeof payload.data !== 'object'
-    || !('expires_at' in payload.data) || typeof payload.data.expires_at !== 'string') throw new IdentityError(502);
+    || !('expires_at' in payload.data) || typeof payload.data.expires_at !== 'string') throw new ApiHttpError(502);
   const expiresAt = Date.parse(payload.data.expires_at);
-  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) throw new IdentityError(502);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) throw new ApiHttpError(502);
 
   // The email channel must never reveal a link to the operator.
   if (channel === 'email') {
@@ -67,11 +68,11 @@ export async function issueInvitation(userId: number, channel: InvitationChannel
     return { expiresAt, delivery: delivery === 'preview_log' || delivery === 'email' ? delivery : undefined } as const;
   }
   const url = safeInvitationUrl('url' in payload.data ? payload.data.url : undefined, window.location.origin);
-  if (!url) throw new IdentityError(502);
+  if (!url) throw new ApiHttpError(502);
   return { expiresAt, url } as const;
 }
 
-export class InvitationAcceptanceError extends IdentityError {
+export class InvitationAcceptanceError extends ApiHttpError {
   constructor(status: number, readonly field?: 'token' | 'password') {
     super(status);
   }

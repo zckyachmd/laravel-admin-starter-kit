@@ -1,7 +1,7 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/ui/inline-confirmation';
-import { IdentityError } from '@/features/auth';
 import type { Locale } from '@/locales';
 import { readRoleAssignments, RoleAssignmentError, writeRoleAssignment, type AssignableRole, type RoleAssignments } from '../api/role-assignment-api';
 
@@ -42,7 +42,7 @@ type Problem = 'forbidden' | 'unavailable' | 'stale' | 'conflict' | 'invalidPass
 function problem(error: unknown): Problem {
   if (error instanceof RoleAssignmentError && error.field === 'totp_code') return 'invalidTotp';
   if (error instanceof RoleAssignmentError && error.field === 'password') return 'invalidPassword';
-  const status = error instanceof IdentityError ? error.status : undefined;
+  const status = error instanceof ApiHttpError ? error.status : undefined;
   if (status === 403) return 'forbidden';
   if (status === 404) return 'unavailable';
   if (status === 419) return 'stale';
@@ -83,7 +83,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession }: {
       if (!controller.signal.aborted) setData(result);
     }).catch((reason: unknown) => {
       if (controller.signal.aborted) return;
-      if (reason instanceof IdentityError && reason.status === 401) expire();
+      if (reason instanceof ApiHttpError && reason.status === 401) expire();
       else setError(problem(reason));
     });
     return () => controller.abort();
@@ -123,7 +123,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession }: {
       }
     } catch (reason) {
       if (controller.signal.aborted) return;
-      if (reason instanceof IdentityError && reason.status === 401) { expireSession(); return; }
+      if (reason instanceof ApiHttpError && reason.status === 401) { expireSession(); return; }
       const issue = problem(reason);
       if (issue === 'invalidTotp') setNeedsCode(true);
       if (['forbidden', 'unavailable', 'conflict', 'failed'].includes(issue)) { setData(undefined); setPending(undefined); }

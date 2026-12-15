@@ -1,4 +1,5 @@
-import { csrfHeaders, IdentityError, readSession } from '../../auth';
+import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
+import { csrfHeaders, readSession } from '../../auth';
 import { api } from '../../../lib/api/client';
 
 export async function updateProfile(name: string, expectedAccount: number) {
@@ -8,12 +9,15 @@ export async function updateProfile(name: string, expectedAccount: number) {
       params: { header: { 'X-Expected-Account': String(expectedAccount) } },
       headers: await csrfHeaders(),
     });
-    if (response.status === 200 && data) return data.data;
-    throw new IdentityError(response.status);
+    if (response.status === 200) {
+      if (!data) throw new InvalidApiResponse();
+      return data.data;
+    }
+    throw new ApiHttpError(response.status);
   } catch (error) {
     // CSRF can reject an expired session before the authentication middleware runs.
-    if (error instanceof IdentityError && error.status === 419 && await readSession() === null) {
-      throw new IdentityError(401);
+    if (error instanceof ApiHttpError && error.status === 419 && await readSession() === null) {
+      throw new ApiHttpError(401);
     }
     throw error;
   }

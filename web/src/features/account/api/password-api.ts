@@ -1,6 +1,7 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
-import { csrfHeaders, IdentityError, readSession } from '../../auth';
+import { csrfHeaders, readSession } from '../../auth';
 
 type PasswordChange = operations['changeAccountPassword']['requestBody']['content']['application/json'];
 
@@ -19,10 +20,10 @@ export async function changePassword(body: PasswordChange) {
       body,
       headers: await csrfHeaders(),
     });
-    if (response.status !== 204) throw new IdentityError(response.status);
+    if (response.status !== 204) throw new ApiHttpError(response.status);
   } catch (error) {
-    if (error instanceof IdentityError && error.status === 419 && await readSession() === null) {
-      throw new IdentityError(401);
+    if (error instanceof ApiHttpError && error.status === 419 && await readSession() === null) {
+      throw new ApiHttpError(401);
     }
     throw error;
   }

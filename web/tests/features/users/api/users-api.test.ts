@@ -1,3 +1,4 @@
+import { InvalidApiResponse } from '@/lib/api/errors';
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '@/lib/api/client';
 import { downloadUsersExport, usersExportUrl, listStatusHistory, listUsers, updateUserStatus, usersQuery } from '@/features/users/api/users-api';
@@ -141,5 +142,5 @@ test('does not treat a success status with the wrong content type as CSV', async
     headers: { 'Content-Type': 'text/html' },
   })));
 
-  await expect(downloadUsersExport({}, new AbortController().signal)).rejects.toMatchObject({ status: 200 });
+  await expect(downloadUsersExport({}, new AbortController().signal)).rejects.toBeInstanceOf(InvalidApiResponse);
 });

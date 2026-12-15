@@ -1,3 +1,4 @@
+import { InvalidApiResponse } from '@/lib/api/errors';
 import { afterEach, expect, test, vi } from 'vitest';
 import { readSession } from '@/features/auth';
 import { readRoleAssignments, writeRoleAssignment } from '@/features/users/api/role-assignment-api';
@@ -49,7 +50,7 @@ test.each([true, false])('confirms authoritative assignment result and forwards 
 
 test('does not accept an inconsistent server result', async () => {
   response(Response.json({ data: { role_id: 3, assigned: true } }));
-  await expect(writeRoleAssignment(4, 2, true, { password: 'fixture-password' }, signal)).rejects.toMatchObject({ status: 200 });
+  await expect(writeRoleAssignment(4, 2, true, { password: 'fixture-password' }, signal)).rejects.toBeInstanceOf(InvalidApiResponse);
 });
 
 test.each([419, 401])('distinguishes stale CSRF from expired session (%i)', async (status) => {

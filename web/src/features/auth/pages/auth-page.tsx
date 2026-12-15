@@ -1,8 +1,9 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { Button } from '@/components/ui/button';
 import { showPasskeySignIn, signInWithPasskey } from '../api/passkey-sign-in-api';
 import { workspacePaths } from '../../../app/portal-paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { completeAuthenticator, IdentityError, PortalAccessDenied, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
+import { completeAuthenticator, PortalAccessDenied, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
 import { authError } from '../api/auth-api';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
@@ -137,7 +138,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
       const identity = await (usingRecovery ? redeemRecoveryCode(code) : completeAuthenticator(code));
       setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'authenticatorEnded' });
     } catch (error) {
-      const status = error instanceof IdentityError ? error.status : undefined;
+      const status = error instanceof ApiHttpError ? error.status : undefined;
       if (error instanceof PortalAccessDenied) {
         setSession({ status: 'access-denied', notice: 'forbidden' });
       } else if (status === 401 || status === 404) {

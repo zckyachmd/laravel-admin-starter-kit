@@ -1,5 +1,5 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { IdentityError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { issueInvitation, type InvitationChannel } from '../api/invitation-api';
@@ -72,7 +72,7 @@ export function UserInvitationActions({ locale, user, available, emailAvailable 
       }
     } catch (error) {
       if (controller.signal.aborted) return;
-      const status = error instanceof IdentityError ? error.status : undefined;
+      const status = error instanceof ApiHttpError ? error.status : undefined;
       if (status === 401) expireSession();
       else setNotice(status === 404 || status === 409 || status === 422 ? 'closed'
         : status === 429 ? 'limited' : status === 419 ? 'csrf' : status === 403 ? 'forbidden' : 'failed');

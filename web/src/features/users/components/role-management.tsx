@@ -1,6 +1,6 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { IdentityError } from '@/features/auth';
 import type { Locale } from '@/locales';
 import { readRoles, RoleWriteError, saveRole, type PortalRole, type RoleCatalog } from '../api/roles-api';
 
@@ -47,7 +47,7 @@ export function RoleManagement({ locale, expireSession }: { locale: Locale; expi
       if (!request.signal.aborted) setCatalog(result);
     }).catch((error: unknown) => {
       if (request.signal.aborted) return;
-      if (error instanceof IdentityError && error.status === 401) expire();
+      if (error instanceof ApiHttpError && error.status === 401) expire();
       else setCatalog('failed');
     });
     return () => request.abort();
@@ -131,13 +131,13 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
       if (!request.signal.aborted) onSaved(result);
     } catch (reason) {
       if (request.signal.aborted) return;
-      if (reason instanceof IdentityError && reason.status === 401) { expireSession(); return; }
+      if (reason instanceof ApiHttpError && reason.status === 401) { expireSession(); return; }
       if (reason instanceof RoleWriteError && reason.field === 'totp_code') { setTotp(true); setError(t.invalidTotp); }
       else if (reason instanceof RoleWriteError && reason.field === 'password') setError(t.invalidPassword);
-      else if (reason instanceof IdentityError && reason.status === 422) setError(t.invalid);
-      else if (reason instanceof IdentityError && reason.status === 419) setError(t.staleForm);
-      else if (reason instanceof IdentityError && reason.status === 409) setError(t.immutable);
-      else if (reason instanceof IdentityError && [403, 404].includes(reason.status)) setError(t.denied);
+      else if (reason instanceof ApiHttpError && reason.status === 422) setError(t.invalid);
+      else if (reason instanceof ApiHttpError && reason.status === 419) setError(t.staleForm);
+      else if (reason instanceof ApiHttpError && reason.status === 409) setError(t.immutable);
+      else if (reason instanceof ApiHttpError && [403, 404].includes(reason.status)) setError(t.denied);
       else setError(t.unavailable);
     } finally {
       if (passwordInput instanceof HTMLInputElement) passwordInput.value = '';

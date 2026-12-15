@@ -1,5 +1,6 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useId, useState, type FormEvent } from 'react';
-import { authError, IdentityError } from '../../auth';
+import { authError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { changePassword, passwordError } from '../api/password-api';
@@ -74,7 +75,7 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
         await changePassword(body);
         passwordChanged();
       } catch (error) {
-        if (error instanceof IdentityError && error.status === 401) expireSession();
+        if (error instanceof ApiHttpError && error.status === 401) expireSession();
         else setRotationError(authError(error, 'saveFailed'));
       }
     });

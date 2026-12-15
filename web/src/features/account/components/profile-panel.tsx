@@ -1,5 +1,6 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useId, useState, type FormEvent } from 'react';
-import { authError, IdentityError, type Identity } from '../../auth';
+import { authError, type Identity } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { updateProfile } from '../api/profile-api';
@@ -57,7 +58,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
         setName(saved.name);
         setFeedback('saved');
       } catch (error) {
-        if (error instanceof IdentityError && (error.status === 401 || error.status === 409)) expireSession();
+        if (error instanceof ApiHttpError && (error.status === 401 || error.status === 409)) expireSession();
         else setFeedback(authError(error, 'saveFailed'));
       }
     });

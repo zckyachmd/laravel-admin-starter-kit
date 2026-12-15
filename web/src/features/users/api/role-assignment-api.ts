@@ -1,4 +1,5 @@
-import { csrfHeaders, IdentityError, readSession } from '@/features/auth';
+import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
+import { csrfHeaders, readSession } from '@/features/auth';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
 
@@ -7,7 +8,7 @@ export type RoleAssignments = Assignments['responses'][200]['content']['applicat
 export type AssignableRole = RoleAssignments['roles'][number];
 type Proof = operations['assignPortalUserCustomRole']['requestBody']['content']['application/json'];
 
-export class RoleAssignmentError extends IdentityError {
+export class RoleAssignmentError extends ApiHttpError {
   constructor(status: number, readonly field?: 'password' | 'totp_code') {
     super(status);
   }
@@ -25,7 +26,10 @@ export async function writeRoleAssignment(user: number, role: number, assigned: 
   const { response, data, error } = assigned
     ? await api.PUT('/api/v1/users/{user}/custom-roles/{role}', options)
     : await api.DELETE('/api/v1/users/{user}/custom-roles/{role}', options);
-  if (response.status === 200 && data?.data.role_id === role && data.data.assigned === assigned) return data.data;
+  if (response.status === 200) {
+    if (data?.data?.role_id !== role || data.data.assigned !== assigned) throw new InvalidApiResponse();
+    return data.data;
+  }
   if (response.status === 419 && !signal.aborted && await readSession(signal) === null) throw new RoleAssignmentError(401);
   const field = response.status === 422
     ? (['totp_code', 'password'] as const).find((key) => error?.errors?.[key])

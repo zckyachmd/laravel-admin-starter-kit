@@ -1,5 +1,5 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { IdentityError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { cancelTotpEnrollment, confirmTotpEnrollment, startTotpEnrollment } from '../api/totp-enrollment-api';
@@ -51,7 +51,7 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
   }, [setup, t.expired]);
 
   function handleFailure(failure: unknown, invalid: string) {
-    const status = failure instanceof IdentityError ? failure.status : undefined;
+    const status = failure instanceof ApiHttpError ? failure.status : undefined;
     if (status === 401 || status === 403 || status === 404) setSetup(undefined);
     if (status === 401) expireSession();
     else if (status === 409) {

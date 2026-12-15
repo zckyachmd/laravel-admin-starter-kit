@@ -1,7 +1,7 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/ui/inline-confirmation';
-import { IdentityError } from '@/features/auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { browserSupportsPasskeys, enrollPasskey, listPasskeys, removePasskey, verifyPasskey, type AccountPasskey } from '../api/passkeys-api';
@@ -51,7 +51,7 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
       if (!controller.signal.aborted) setKeys(data);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      if (error instanceof IdentityError && error.status === 401) expire();
+      if (error instanceof ApiHttpError && error.status === 401) expire();
       else unavailable();
     });
     return () => controller.abort();
@@ -70,11 +70,11 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
         if (refresh) { setSelected(undefined); setRevision((value) => value + 1); }
       } catch (error) {
         if (controller.signal.aborted) return;
-        if (error instanceof IdentityError && error.status === 401) {
+        if (error instanceof ApiHttpError && error.status === 401) {
           expireSession();
           return;
         }
-        const status = error instanceof IdentityError ? error.status : undefined;
+        const status = error instanceof ApiHttpError ? error.status : undefined;
         const detail = error instanceof DOMException && error.name === 'NotAllowedError' ? t.canceled
           : status === 409 ? t.limit : status === 419 ? authCopy[locale].csrf
             : status === 429 ? authCopy[locale].limited : t.failure;

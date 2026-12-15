@@ -1,6 +1,6 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { InlineConfirmation } from '../../../components/ui/inline-confirmation';
-import { IdentityError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { listAccountSessions, revokeAccountSession, type AccountSession } from '../api/sessions-api';
@@ -53,7 +53,7 @@ const copy = {
 type Failure = 'loadFailed' | 'revokeFailed' | 'unavailable' | 'stale' | 'forbidden' | 'csrf' | 'limited';
 
 function sessionError(error: unknown, fallback: 'loadFailed' | 'revokeFailed'): Failure {
-  switch (error instanceof IdentityError ? error.status : undefined) {
+  switch (error instanceof ApiHttpError ? error.status : undefined) {
     case 403: return 'forbidden';
     case 404:
     case 409: return fallback === 'revokeFailed' ? 'stale' : fallback;
@@ -92,7 +92,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
       if (!controller.signal.aborted) setSessions(data);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      if (error instanceof IdentityError && error.status === 401) expireFromList();
+      if (error instanceof ApiHttpError && error.status === 401) expireFromList();
       else setLoadError(sessionError(error, 'loadFailed'));
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
@@ -121,7 +121,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
         setFeedback('ended');
         if (document.activeElement === button) title.current?.focus();
       } catch (error) {
-        if (error instanceof IdentityError && error.status === 401) expireSession();
+        if (error instanceof ApiHttpError && error.status === 401) expireSession();
         else setFeedback(sessionError(error, 'revokeFailed'));
       }
     });

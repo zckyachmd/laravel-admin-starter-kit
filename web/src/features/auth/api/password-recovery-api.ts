@@ -1,5 +1,6 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { api } from '@/lib/api/client';
-import { csrfHeaders, IdentityError } from './auth-api';
+import { csrfHeaders } from './auth-api';
 import type { RequestPasswordReset, ResetPassword } from '../password-recovery';
 
 const recoveryRequest = {
@@ -9,7 +10,7 @@ const recoveryRequest = {
 } as const;
 
 function responseStatus(error: unknown) {
-  if (error instanceof IdentityError && (error.status === 404 || error.status === 419 || error.status === 429)) {
+  if (error instanceof ApiHttpError && (error.status === 404 || error.status === 419 || error.status === 429)) {
     return error.status;
   }
 

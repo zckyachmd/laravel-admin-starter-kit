@@ -1,5 +1,6 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { authError, IdentityError } from '../../auth';
+import { authError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { rotateTotpRecoveryCodes } from '../api/totp-recovery-api';
@@ -73,8 +74,8 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
         if (!controller.signal.aborted) setCodes(next);
       } catch (failure) {
         if (controller.signal.aborted) return;
-        if (failure instanceof IdentityError && failure.status === 401) expireSession();
-        else if (failure instanceof IdentityError && failure.status === 422) setError(t.invalid);
+        if (failure instanceof ApiHttpError && failure.status === 401) expireSession();
+        else if (failure instanceof ApiHttpError && failure.status === 422) setError(t.invalid);
         else {
           const reason = authError(failure, 'checkFailed');
           setError(reason === 'checkFailed' ? t.failed : authCopy[locale][reason]);

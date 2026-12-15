@@ -1,6 +1,7 @@
+import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
-import { csrfHeaders, IdentityError, readSession } from '../../auth';
+import { csrfHeaders, readSession } from '../../auth';
 
 type ListUsers = operations['listPortalUsers'];
 type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
@@ -31,7 +32,8 @@ export function usersQuery(search: URLSearchParams) {
 
 export async function listUsers(query: UsersQuery, signal: AbortSignal): Promise<UsersPage> {
   const { response, data } = await api.GET('/api/v1/users', { params: { query }, signal });
-  if (response.status !== 200 || !data) throw new IdentityError(response.status);
+  if (response.status !== 200) throw new ApiHttpError(response.status);
+  if (!data) throw new InvalidApiResponse();
   return data;
 }
 
@@ -40,7 +42,8 @@ export async function listStatusHistory(userId: number, page: number, signal: Ab
     params: { query: { user_id: userId, page } },
     signal,
   });
-  if (response.status !== 200 || !data) throw new IdentityError(response.status);
+  if (response.status !== 200) throw new ApiHttpError(response.status);
+  if (!data) throw new InvalidApiResponse();
   return data;
 }
 
@@ -51,10 +54,11 @@ export async function updateUserStatus(id: number, isDisabled: boolean) {
       body: { is_disabled: isDisabled },
       headers: await csrfHeaders(),
     });
-    if (response.status !== 200 || !data) throw new IdentityError(response.status);
+    if (response.status !== 200) throw new ApiHttpError(response.status);
+    if (!data) throw new InvalidApiResponse();
   } catch (error) {
-    if (error instanceof IdentityError && error.status === 419 && await readSession() === null) {
-      throw new IdentityError(401);
+    if (error instanceof ApiHttpError && error.status === 419 && await readSession() === null) {
+      throw new ApiHttpError(401);
     }
     throw error;
   }
@@ -73,9 +77,8 @@ export async function downloadUsersExport(query: Pick<UsersQuery, 'q' | 'status'
     credentials: 'same-origin',
     headers: { Accept: 'text/csv, application/json' },
   });
-  if (!response.ok || !response.headers.get('Content-Type')?.toLowerCase().startsWith('text/csv')) {
-    throw new IdentityError(response.status);
-  }
+  if (!response.ok) throw new ApiHttpError(response.status);
+  if (!response.headers.get('Content-Type')?.toLowerCase().startsWith('text/csv')) throw new InvalidApiResponse();
 
   const file = await response.blob();
   if (signal.aborted) return;

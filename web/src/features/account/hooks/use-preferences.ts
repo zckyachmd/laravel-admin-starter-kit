@@ -1,5 +1,6 @@
+import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { IdentityError, authError } from '../../auth';
+import { authError } from '../../auth';
 import { readPreferences, savePreferences, type Preferences } from '../api/preferences-api';
 
 export function usePreferences(expireSession: () => void) {
@@ -16,7 +17,7 @@ export function usePreferences(expireSession: () => void) {
       if (!controller.signal.aborted) setPreferences(saved);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      if (error instanceof IdentityError && error.status === 401) onExpired.current();
+      if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
       else {
         const reason = authError(error, 'checkFailed');
         setLoadError(reason === 'forbidden' || reason === 'limited' ? reason : 'checkFailed');
@@ -49,7 +50,7 @@ export function usePreferences(expireSession: () => void) {
       return saved;
     } catch (error) {
       if (controller.signal.aborted) return;
-      if (error instanceof IdentityError && error.status === 401) onExpired.current();
+      if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
       else throw error;
     } finally {
       write.current = null;
