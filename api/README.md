@@ -59,23 +59,18 @@ under `data`, and the session identifies the account.
 
 ## Catalog conventions
 
-Keep each catalog next to its owning feature. Use a kebab-case definition filename distinct from its PHP class (for example, `settings-defaults.php` and `PortalSettings`). Definition files return data only: no environment flags, database calls, or side effects. Its neighboring reader validates or resolves definitions; a separate application Action owns synchronization. Use the catalog's Artisan command after adding entries; neither command removes existing data.
+Keep each catalog next to its owning feature. Catalog definitions have no environment flags, database calls, or side effects; a separate application Action owns synchronization. Use the catalog's Artisan command after adding entries; neither command removes existing data.
 
 | Catalog | Definition file | Code that owns synchronization | Command from `api/` |
 | --- | --- | --- | --- |
-| Roles and permissions | [`access-catalog.php`](app/Platform/Auth/Access/access-catalog.php) | `Actions/Access/SyncAccessCatalog.php` | `php artisan sync:access` |
+| Roles and permissions | [`PermissionCatalog.php`](app/Platform/Auth/Access/PermissionCatalog.php) | `Actions/Access/SyncAccessCatalog.php` | `php artisan sync:access` |
 | Portal setting defaults | [`settings-defaults.php`](app/Platform/Settings/settings-defaults.php) | `Actions/Settings/SyncSettingsCatalog.php` | `php artisan sync:settings` |
 
 ## Access catalog
 
-`PortalCapability` is the single source of built-in permission keys such as
-`users.export`. The access catalog imports those enum cases and defines the
-default role grants. Only Admin may use `complete`, which resolves to explicit
-grants before Spatie stores them.
-Derived role templates must list their full permission keys. Never rename a
-persisted permission by editing the catalog alone; use a reviewed migration.
+`PermissionCatalog` owns the built-in permission constants and default role templates. Add a built-in key once as a constant, then include it in `builtInPermissions()`. The Admin template receives every key as an explicit grant. To supply additional role templates, extend the catalog's `definitions()` and list explicit permission keys. Never rename a persisted permission solely by editing the catalog; use a reviewed migration.
 
-Maintain default role templates in [`app/Platform/Auth/Access/access-catalog.php`](app/Platform/Auth/Access/access-catalog.php). On a database already reconciled by `app:install`, run `php artisan sync:access` to add new permission names, their reserved Admin grants, and missing role templates. It leaves user assignments and existing custom roles unchanged. In production, the deployment operator must pass `--force` after validating the update on a disposable database. See the [access catalog runbook](../docs/adr/0002-spatie-rbac-proposal.md#standalone-additive-catalog-synchronization).
+On a database already reconciled by `app:install`, run `php artisan sync:access` to add new permission names, their reserved Admin grants, and missing role templates. It leaves user assignments and existing custom roles unchanged. In production, the deployment operator must pass `--force` after validating the update on a disposable database. See the [access catalog runbook](../docs/adr/0002-spatie-rbac-proposal.md#standalone-additive-catalog-synchronization).
 
 ## Portal settings
 

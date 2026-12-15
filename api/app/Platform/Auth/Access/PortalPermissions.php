@@ -10,7 +10,7 @@ use Spatie\Permission\Models\Role;
 
 final class PortalPermissions
 {
-    public function allows(User $user, PortalCapability $capability = PortalCapability::Access): bool
+    public function allows(User $user, string $capability = PermissionCatalog::ACCESS): bool
     {
         if (! $user->is_admin || $user->is_disabled || $user->requires_setup || ! $user->exists) {
             return false;
@@ -107,15 +107,15 @@ final class PortalPermissions
         return DB::table('first_admin_claims')->where('id', 1)->first(['permission_teams', 'permission_catalog_ready_at']);
     }
 
-    private function adminRoleWithAccess(array $scope, PortalCapability $capability = PortalCapability::Access): ?Role
+    private function adminRoleWithAccess(array $scope, string $capability = PermissionCatalog::ACCESS): ?Role
     {
         $query = Role::query()->where($scope)->where('name', 'admin')->where('guard_name', 'web')
             ->whereHas('permissions', fn ($permissions) => $permissions
-                ->where('name', PortalCapability::Access->value)->where('guard_name', 'web'));
+                ->where('name', PermissionCatalog::ACCESS)->where('guard_name', 'web'));
 
-        if ($capability !== PortalCapability::Access) {
+        if ($capability !== PermissionCatalog::ACCESS) {
             $query->whereHas('permissions', fn ($permissions) => $permissions
-                ->where('name', $capability->value)->where('guard_name', 'web'));
+                ->where('name', $capability)->where('guard_name', 'web'));
         }
 
         return $query->first();

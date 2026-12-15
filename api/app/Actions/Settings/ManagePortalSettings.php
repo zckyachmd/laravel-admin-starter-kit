@@ -4,7 +4,7 @@ namespace App\Actions\Settings;
 
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Settings\PortalSettings;
@@ -23,7 +23,7 @@ final readonly class ManagePortalSettings
     private function authorize(User $actor): void
     {
         abort_unless(! $actor->requires_setup
-            && $this->permissions->allows($actor, PortalCapability::ReadAccessCatalog), 403);
+            && $this->permissions->allows($actor, PermissionCatalog::READ_ACCESS_CATALOG), 403);
     }
 
     /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */

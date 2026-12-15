@@ -3,7 +3,7 @@
 use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');
@@ -27,6 +27,6 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     });
 
     Route::prefix('account')->name('account.')
-        ->middleware(['auth:web', 'can:access-admin', 'can:'.PortalCapability::ManageOwnAccount->value])
+        ->middleware(['auth:web', 'can:access-admin', 'can:'.PermissionCatalog::MANAGE_OWN_ACCOUNT])
         ->group(__DIR__.'/api/v1/account.php');
 });

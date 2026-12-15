@@ -3,7 +3,7 @@
 namespace App\Actions\Account;
 
 use App\Models\User;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\PasskeyContext;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\DB;
@@ -96,7 +96,7 @@ final class ManagePasskeys
     {
         $query = User::query();
         $user = ($lock ? $query->lockForUpdate() : $query)->findOrFail($admin->getKey());
-        Gate::forUser($user)->authorize(PortalCapability::ManageOwnAccount->value);
+        Gate::forUser($user)->authorize(PermissionCatalog::MANAGE_OWN_ACCOUNT);
 
         return $user;
     }

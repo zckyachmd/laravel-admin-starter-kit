@@ -3,7 +3,7 @@
 namespace App\Actions\Account;
 
 use App\Models\User;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -16,7 +16,7 @@ class ChangePassword
         DB::transaction(function () use ($userId, $currentPassword, $password): void {
             $user = User::query()->lockForUpdate()->find($userId);
             abort_if($user === null, 401);
-            Gate::forUser($user)->authorize(PortalCapability::ManageOwnAccount->value);
+            Gate::forUser($user)->authorize(PermissionCatalog::MANAGE_OWN_ACCOUNT);
 
             $hash = $user->getAuthPassword();
             if (! Hash::check($currentPassword, $hash)) {

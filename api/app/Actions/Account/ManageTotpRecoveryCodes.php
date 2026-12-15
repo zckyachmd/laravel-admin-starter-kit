@@ -3,7 +3,7 @@
 namespace App\Actions\Account;
 
 use App\Models\User;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Gate;
@@ -24,7 +24,7 @@ final class ManageTotpRecoveryCodes
 
         return $admin->getConnection()->transaction(function () use ($admin, $password, $authenticatorCode): array {
             $account = User::query()->lockForUpdate()->findOrFail($admin->getAuthIdentifier());
-            Gate::forUser($account)->authorize(PortalCapability::ManageOwnAccount->value);
+            Gate::forUser($account)->authorize(PermissionCatalog::MANAGE_OWN_ACCOUNT);
             $secret = $account->two_factor_secret;
 
             if (! $account->hasEnabledTwoFactorAuthentication() || ! is_string($secret)

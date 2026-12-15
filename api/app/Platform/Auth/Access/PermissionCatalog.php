@@ -6,6 +6,43 @@ use DomainException;
 
 class PermissionCatalog
 {
+    public const string ACCESS = 'portal.access';
+
+    public const string MANAGE_OWN_ACCOUNT = 'account.manage-own';
+
+    public const string READ_USERS = 'users.read';
+
+    public const string EXPORT_USERS = 'users.export';
+
+    public const string IMPORT_USERS = 'users.import';
+
+    public const string CHANGE_MEMBER_STATUS = 'users.change-member-status';
+
+    public const string INVITE_MEMBER = 'users.invite-member';
+
+    public const string READ_ACCESS_CATALOG = 'access.read';
+
+    public const string READ_ACTIVITY = 'activity.read';
+
+    public const string READ_DIAGNOSTICS = 'diagnostics.read';
+
+    /** @return list<string> */
+    public static function builtInPermissions(): array
+    {
+        return [
+            self::ACCESS,
+            self::MANAGE_OWN_ACCOUNT,
+            self::READ_USERS,
+            self::EXPORT_USERS,
+            self::IMPORT_USERS,
+            self::CHANGE_MEMBER_STATUS,
+            self::INVITE_MEMBER,
+            self::READ_ACCESS_CATALOG,
+            self::READ_ACTIVITY,
+            self::READ_DIAGNOSTICS,
+        ];
+    }
+
     /** @return array{permissions: list<string>, roles: array<string, list<string>>} */
     public static function configured(): array
     {
@@ -21,7 +58,7 @@ class PermissionCatalog
         $permissions = $definition['permissions'] ?? null;
         $roles = $definition['roles'] ?? null;
 
-        if (! self::isNameList($permissions) || ! in_array('portal.access', $permissions, true)
+        if (! self::isNameList($permissions) || ! in_array(self::ACCESS, $permissions, true)
             || ! is_array($roles) || ! isset($roles['admin']) || array_key_exists('member', $roles)) {
             throw new DomainException('The portal catalog requires named permissions and the reserved Admin template, with no Member role.');
         }
@@ -42,24 +79,9 @@ class PermissionCatalog
     /** @return array{permissions: list<string>, roles: array<string, list<string>>} */
     protected function definitions(): array
     {
-        $catalog = require __DIR__.'/access-catalog.php';
-        $permissions = array_map(
-            static fn (PortalCapability $permission): string => $permission->value,
-            $catalog['permissions'],
-        );
+        $permissions = self::builtInPermissions();
 
-        $roles = [];
-        foreach ($catalog['roles'] as $name => $grants) {
-            if ($name === 'admin' && $grants === 'complete') {
-                $grants = $permissions;
-            }
-            if (! self::isNameList($grants)) {
-                throw new DomainException('Declare explicit permission keys for every non-Admin template.');
-            }
-            $roles[$name] = $grants;
-        }
-
-        return ['permissions' => $permissions, 'roles' => $roles];
+        return ['permissions' => $permissions, 'roles' => ['admin' => $permissions]];
     }
 
     /** @phpstan-assert-if-true list<string> $values */

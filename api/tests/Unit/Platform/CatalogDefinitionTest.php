@@ -3,7 +3,6 @@
 namespace Tests\Unit\Platform;
 
 use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\Auth\Access\PortalCapability;
 use App\Platform\Settings\PortalSettings;
 use Tests\TestCase;
 
@@ -16,7 +15,7 @@ final class CatalogDefinitionTest extends TestCase
             'users.change-member-status', 'users.invite-member', 'access.read', 'activity.read', 'diagnostics.read',
         ];
 
-        $this->assertSame($keys, array_map(static fn (PortalCapability $capability): string => $capability->value, PortalCapability::cases()));
+        $this->assertSame($keys, PermissionCatalog::builtInPermissions());
 
         $this->assertSame([
             'permissions' => $keys,

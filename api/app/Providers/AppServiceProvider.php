@@ -11,7 +11,7 @@ use App\Actions\Auth\SendMemberInvitation;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireRecoveryContext;
 use App\Models\User;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\EnabledUserProvider;
 use App\Rules\AccountEmail;
@@ -55,9 +55,9 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('access-admin', fn (User $user): bool => app(PortalPermissions::class)->allows($user));
 
-        foreach (PortalCapability::cases() as $capability) {
-            if ($capability !== PortalCapability::Access) {
-                Gate::define($capability->value, fn (User $user): bool => app(PortalPermissions::class)->allows($user, $capability));
+        foreach (PermissionCatalog::builtInPermissions() as $capability) {
+            if ($capability !== PermissionCatalog::ACCESS) {
+                Gate::define($capability, fn (User $user): bool => app(PortalPermissions::class)->allows($user, $capability));
             }
         }
 

@@ -4,7 +4,7 @@ namespace App\Actions\Auth;
 
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\PortalPaths;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
@@ -32,7 +32,7 @@ final class MemberInvitations
         try {
             $email = $connection->transaction(function () use ($connection, $actorId, $userId, $channel, $digest, $expires): string {
                 $actor = User::query()->lockForUpdate()->find($actorId);
-                abort_unless($actor?->can(PortalCapability::InviteMember->value), 403);
+                abort_unless($actor?->can(PermissionCatalog::INVITE_MEMBER), 403);
                 $target = User::query()->lockForUpdate()->findOrFail($userId);
                 abort_unless($this->isPendingMember($target), 409, __('invitations.not_pending'));
 

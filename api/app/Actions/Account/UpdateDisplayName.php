@@ -3,7 +3,7 @@
 namespace App\Actions\Account;
 
 use App\Models\User;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 
 final class UpdateDisplayName
 {
@@ -13,7 +13,7 @@ final class UpdateDisplayName
 
         return $connection->transaction(function () use ($connection, $user, $name): User {
             $account = User::query()->lockForUpdate()->find($user->id);
-            abort_unless($account?->can(PortalCapability::ManageOwnAccount->value), 403);
+            abort_unless($account?->can(PermissionCatalog::MANAGE_OWN_ACCOUNT), 403);
 
             if ($account->name !== $name) {
                 $account->name = $name;

@@ -3,7 +3,7 @@
 namespace App\Actions\Users;
 
 use App\Models\User;
-use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -28,7 +28,7 @@ final class ApplyUserImport
         try {
             return $connection->transaction(function () use ($actorId, $rows, $connection): array {
                 $actor = User::query()->lockForUpdate()->find($actorId);
-                abort_unless($actor?->can(PortalCapability::ImportUsers->value), 403);
+                abort_unless($actor?->can(PermissionCatalog::IMPORT_USERS), 403);
 
                 $counts = ['created' => 0, 'skipped' => 0, 'rejected' => 0];
                 $outcomes = [];
