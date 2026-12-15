@@ -90,7 +90,7 @@ The profile write now delegates to `UpdateDisplayName`. Portal profile requests
 send the displayed account as a consistency check, not as a write target.
 Existing clients can omit it; the server still derives the target from its own
 authenticated session. Other account mutations are not covered by that check.
-The management command class is now `ManageUsers`; Artisan still exposes
+The management command class is now `Console/Commands/ManageUsers.php`; Artisan still exposes
 `user:manage`. A separate DX slice moves common HTTP and invalid-payload errors into
 `lib/api/errors.ts`, keeps access denial in Auth, and separates directory copy,
 results and export from the page. This does not change the public API.

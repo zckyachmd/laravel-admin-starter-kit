@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Client;
+namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireRecoveryContext;
@@ -10,7 +10,7 @@ use Illuminate\Foundation\ViteException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-class ServeClientApp extends Controller
+class ShowPortal extends Controller
 {
     private const BUILD = 'portal-assets';
 

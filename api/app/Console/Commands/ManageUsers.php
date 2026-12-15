@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands\Users;
+namespace App\Console\Commands;
 
 use App\Actions\Auth\GrantAdminRole;
 use App\Actions\Users\CreateConsoleUser;

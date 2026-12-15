@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Client\ServeClientApp;
+use App\Http\Controllers\Portal\ShowPortal;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireRecoveryContext;
 use Illuminate\Http\Request;
@@ -18,25 +18,25 @@ Route::get('/', fn (Request $request) => redirect()->route('portal.login',
 ))->name('home');
 
 Route::prefix($portalPrefix)->name('portal.')->group(function (): void {
-    Route::get('/login', ServeClientApp::class)->name('login');
+    Route::get('/login', ShowPortal::class)->name('login');
 
     if (RequireRecoveryContext::enabled()) {
         Route::middleware(RequireRecoveryContext::class)->name('recovery.')->group(function (): void {
-            Route::get('/forgot-password', ServeClientApp::class)->name('request');
-            Route::get('/reset-password', ServeClientApp::class)->name('reset');
+            Route::get('/forgot-password', ShowPortal::class)->name('request');
+            Route::get('/reset-password', ShowPortal::class)->name('reset');
         });
     }
 
     if (RequireInvitationContext::enabled()) {
-        Route::get('/accept-invitation', ServeClientApp::class)
+        Route::get('/accept-invitation', ShowPortal::class)
             ->middleware(RequireInvitationContext::class)
             ->name('accept-invitation');
     }
 
     Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
-        Route::get('/dashboard', ServeClientApp::class)->name('dashboard');
-        Route::get('/diagnostics', ServeClientApp::class)->name('diagnostics');
-        Route::get('/settings', ServeClientApp::class)->name('settings');
-        Route::get('/users', ServeClientApp::class)->name('users');
+        Route::get('/dashboard', ShowPortal::class)->name('dashboard');
+        Route::get('/diagnostics', ShowPortal::class)->name('diagnostics');
+        Route::get('/settings', ShowPortal::class)->name('settings');
+        Route::get('/users', ShowPortal::class)->name('users');
     });
 });
