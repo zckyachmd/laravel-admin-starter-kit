@@ -91,6 +91,11 @@ class InstallApplication extends Command implements Isolatable
             return $status;
         }
 
+        $status = $this->call('sync:settings', $options);
+        if ($status !== self::SUCCESS) {
+            return $status;
+        }
+
         $status = $this->provisionFirstAdmin($teams);
         if ($status === self::SUCCESS && $demo) {
             $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);

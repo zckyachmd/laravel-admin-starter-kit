@@ -4,6 +4,7 @@ namespace Tests\Feature\Console;
 
 use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
+use App\Settings\SettingsCatalog;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Support\Facades\Artisan;
@@ -116,6 +117,20 @@ class InstallApplicationTest extends TestCase
         $source->catalog['roles']['admin'] = ['portal.access'];
         $this->artisan('app:install')->expectsOutputToContain('complete portal permission catalog')->assertFailed();
         $this->assertFalse(Schema::hasTable('roles'));
+    }
+
+    public function test_install_syncs_catalog_defaults_and_reinstall_preserves_operator_choices(): void
+    {
+        $this->install()->assertSuccessful();
+        $this->assertDatabaseCount('portal_settings', 3);
+        SettingsCatalog::set('role_definitions', false);
+        DB::table('portal_settings')->where('key', 'role_assignments')->delete();
+
+        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
+        $this->assertSame([
+            'member_invitations' => true, 'role_definitions' => false, 'role_assignments' => true,
+        ], SettingsCatalog::values());
+        $this->assertDatabaseCount('portal_settings', 3);
     }
 
     public function test_install_uses_the_configured_password_and_email_policy(): void
