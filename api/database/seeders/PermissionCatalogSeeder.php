@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -15,14 +16,9 @@ final class PermissionCatalogSeeder extends Seeder
 {
     private const GUARD = 'web';
 
-    private const ADMIN_PERMISSIONS = [
-        'portal.access', 'account.manage-own', 'users.read', 'users.export',
-        'users.import', 'users.change-member-status', 'users.invite-member',
-        'access.read', 'activity.read', 'diagnostics.read',
-    ];
-
     public function run(): void
     {
+        $catalog = PermissionCatalog::configured();
         $teams = config('permission.teams');
         $installed = DB::table('first_admin_claims')->where('id', 1)->value('permission_teams');
         if (! is_bool($teams) || ! in_array($installed, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {
@@ -38,7 +34,12 @@ final class PermissionCatalogSeeder extends Seeder
         $registrar->forgetCachedPermissions();
 
         try {
-            DB::transaction(function () use ($teams): void {
+            DB::transaction(function () use ($teams, $catalog): void {
+                if (! User::query()->where('is_admin', true)->where('is_disabled', false)->where('requires_setup', false)
+                    ->whereNotNull('password')->lockForUpdate()->first(['id'])) {
+                    throw new LogicException('Reconciliation requires an enabled, setup-complete Admin.');
+                }
+
                 $scope = [];
                 if ($teams) {
                     DB::table('portal_teams')->insertOrIgnore([
@@ -53,9 +54,21 @@ final class PermissionCatalogSeeder extends Seeder
 
                 $admin = Role::query()->firstOrCreate($scope + ['name' => 'admin', 'guard_name' => self::GUARD]);
                 $member = Role::query()->firstOrCreate($scope + ['name' => 'member', 'guard_name' => self::GUARD]);
-                $permissions = array_map(fn (string $name): Permission => Permission::findOrCreate($name, self::GUARD), self::ADMIN_PERMISSIONS);
-                $admin->syncPermissions($permissions);
+                $permissions = collect($catalog['permissions'])
+                    ->mapWithKeys(fn (string $name): array => [$name => Permission::findOrCreate($name, self::GUARD)]);
+                $admin->syncPermissions($permissions->only($catalog['roles']['admin'])->values());
                 $member->syncPermissions([]);
+
+                foreach ($catalog['roles'] as $name => $names) {
+                    if ($name === 'admin' || $name === 'member') {
+                        continue;
+                    }
+
+                    $role = Role::query()->firstOrCreate($scope + ['name' => $name, 'guard_name' => self::GUARD]);
+                    if ($role->wasRecentlyCreated) {
+                        $role->syncPermissions($permissions->only($names)->values());
+                    }
+                }
 
                 $roles = DB::table(config('permission.table_names.model_has_roles'));
                 $roleKey = config('permission.column_names.role_pivot_key') ?? 'role_id';

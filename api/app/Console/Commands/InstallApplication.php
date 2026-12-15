@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
 use App\Rules\BcryptPassword;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\PermissionCatalogSeeder;
+use DomainException;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
@@ -48,6 +50,14 @@ class InstallApplication extends Command implements Isolatable
 
         if (app()->isProduction() && ! $force) {
             $this->error('Production installation requires --force.');
+
+            return self::FAILURE;
+        }
+
+        try {
+            PermissionCatalog::configured();
+        } catch (DomainException $error) {
+            $this->error($error->getMessage());
 
             return self::FAILURE;
         }

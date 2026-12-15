@@ -7,6 +7,7 @@ use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -55,6 +56,44 @@ class PermissionCatalogSeederTest extends TestCase
             $this->assertFalse(Schema::hasTable('portal_teams'));
             $this->assertFalse(Schema::hasColumn('model_has_roles', 'team_id'));
         }
+    }
+
+    public function test_derived_templates_are_seeded_without_being_assigned_or_overwritten(): void
+    {
+        $this->artisan('migrate')->assertSuccessful();
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true]);
+        $admin = User::factory()->create(['is_admin' => true]);
+        config(['portal-permissions.roles.operator' => ['diagnostics.read']]);
+
+        $this->seed(PermissionCatalogSeeder::class);
+
+        $roleId = DB::table('roles')->where('name', 'operator')->value('id');
+        $initialGrant = DB::table('role_has_permissions')->where('role_id', $roleId)->value('permission_id');
+        $this->assertNotNull($initialGrant);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $admin->id, 'role_id' => $roleId]);
+
+        config(['portal-permissions.roles.operator' => ['activity.read']]);
+        $this->seed(PermissionCatalogSeeder::class);
+        $this->assertSame($initialGrant, DB::table('role_has_permissions')->where('role_id', $roleId)->value('permission_id'));
+    }
+
+    public function test_reconciliation_without_an_enabled_complete_admin_writes_no_catalog(): void
+    {
+        $this->artisan('migrate')->assertSuccessful();
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true]);
+        User::factory()->create(['is_admin' => true, 'is_disabled' => true]);
+        User::factory()->create(['is_admin' => true, 'requires_setup' => true]);
+
+        try {
+            $this->seed(PermissionCatalogSeeder::class);
+            $this->fail('Reconciliation required a complete Admin.');
+        } catch (LogicException $exception) {
+            $this->assertStringContainsString('enabled, setup-complete Admin', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('roles', 0);
+        $this->assertDatabaseCount('portal_teams', 0);
+        $this->assertNull(DB::table('first_admin_claims')->where('id', 1)->value('permission_catalog_ready_at'));
     }
 
     /** @return array<string, array{bool}> */

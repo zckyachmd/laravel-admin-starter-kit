@@ -102,6 +102,17 @@ class InstallApplicationTest extends TestCase
         $this->assertSame($admin, User::query()->sole()->getAttributes());
     }
 
+    public function test_invalid_catalog_is_rejected_before_first_install_writes(): void
+    {
+        config(['portal-permissions.roles.unknown' => ['not.a.declared.permission']]);
+        $this->artisan('app:install')->expectsOutputToContain('unknown permission')->assertFailed();
+        $this->assertFalse(Schema::hasTable('users'));
+
+        config(['portal-permissions.roles.unknown' => [], 'portal-permissions.roles.admin' => ['portal.access']]);
+        $this->artisan('app:install')->expectsOutputToContain('complete portal permission catalog')->assertFailed();
+        $this->assertFalse(Schema::hasTable('roles'));
+    }
+
     public function test_install_uses_the_configured_password_and_email_policy(): void
     {
         config(['account.password_min_length' => 24]);
