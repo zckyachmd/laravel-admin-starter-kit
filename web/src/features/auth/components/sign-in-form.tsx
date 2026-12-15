@@ -122,10 +122,6 @@ export function SignInForm({ locale, auth, notice }: {
           </AuthBackButton>
         </div>
       ) : (
-            <Button variant="ghost" className="w-full" onClick={() => selectMethod('password')}>{copy.passkeyBack}</Button>
-          ))}
-        </div>
-      ) : (
         <form method="post" noValidate className="portal-form" onSubmit={submitPassword} aria-busy={auth.busy}>
           <Field>
             <FieldLabel htmlFor={identifierId}>{copy.identifier}</FieldLabel>
