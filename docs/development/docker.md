@@ -44,12 +44,20 @@ The first install prompts for the initial admin in an interactive terminal;
 do not pass `-T`. If Git Bash reports that its input is not a TTY, use WSL 2
 for this command.
 
-Laravel reads the mounted source files on each request; Vite hot-reloads React
-and forwards `/api` to Laravel without changing the browser origin. The override
-uses named container volumes for dependencies and keeps MySQL data across
-restarts. If Vite does not see saved files, set `VITE_DEV_POLLING=true` in the
-Compose env file and recreate the web service. Stop with the same options and
-`down`; do not add `-v` unless you intend to delete the development database.
+Edit files in `api/` and `web/` on your host while the containers are running.
+Laravel sees PHP changes on the next request. Vite applies React Fast Refresh
+for compatible component edits and reloads the page when necessary. The
+browser keeps using the same origin for `/api`. No Docker rebuild or container
+restart is needed for source edits.
+
+Vite polls mounted files by default because Windows/Docker Desktop may not
+forward file-change notifications. To reduce file watching on hosts that
+reliably forward notifications, set `VITE_DEV_POLLING=false` in the Compose
+env file and recreate only the web service. For changes to `composer.lock`
+or `package-lock.json`, restart the corresponding service to reinstall
+dependencies into its named volume. Rebuild only after image/extension
+changes. Database data survives restarts; do not use `down -v` unless you
+intend to delete it.
 
 ## Production build
 
