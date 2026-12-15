@@ -16,7 +16,7 @@ use SensitiveParameter;
 
 final class CreateConsoleUser
 {
-    public function firstAdmin(string $name, string $email, #[SensitiveParameter] string $password): bool
+    public function firstAdmin(string $name, string $email, #[SensitiveParameter] string $password, ?string $username = null): bool
     {
         $this->requireConsole();
         $teams = config('permission.teams');
@@ -29,7 +29,7 @@ final class CreateConsoleUser
             throw new DomainException('The migrated permission schema does not match permission.teams. Restore the original application configuration.');
         }
 
-        return DB::transaction(function () use ($name, $email, $password, $teams): bool {
+        return DB::transaction(function () use ($name, $email, $password, $username, $teams): bool {
             try {
                 DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
             } catch (UniqueConstraintViolationException) {
@@ -45,7 +45,7 @@ final class CreateConsoleUser
                 throw new DomainException('First-admin setup requires an empty users table.');
             }
 
-            $user = $this->create($name, $email, $password, firstAdmin: true);
+            $user = $this->create($name, $email, $password, firstAdmin: true, username: $username);
             $this->audit($user, null);
 
             return true;
@@ -59,6 +59,7 @@ final class CreateConsoleUser
         string $actorEmail,
         #[SensitiveParameter] string $actorPassword,
         #[SensitiveParameter] ?string $code,
+        ?string $username = null,
     ): void {
         $this->requireConsole();
         if (! app()->isDownForMaintenance()) {
@@ -66,7 +67,7 @@ final class CreateConsoleUser
         }
 
         try {
-            DB::transaction(function () use ($name, $email, $password, $actorEmail, $actorPassword, $code): void {
+            DB::transaction(function () use ($name, $email, $password, $actorEmail, $actorPassword, $code, $username): void {
                 $actor = User::query()->where('email', $actorEmail)->lockForUpdate()->first();
                 if ($actor === null || $actor->requires_setup !== false || ! $actor->can('access-admin')
                     || Validator::make(['password' => $actorPassword], ['password' => BcryptPasswordInput::rules()])->fails()
@@ -79,18 +80,26 @@ final class CreateConsoleUser
 
                 app(SensitiveActionProof::class)->verify($actor, $actorPassword, $code);
 
-                $user = $this->create($name, $email, $password, firstAdmin: false);
+                $user = $this->create($name, $email, $password, firstAdmin: false, username: $username);
                 app(PortalPermissions::class)->syncAccountAccess($user);
                 $this->audit($user, $actor);
             });
         } catch (UniqueConstraintViolationException) {
-            throw new DomainException('Could not create a new Member. Check for an existing account or audit record before retrying.');
+            if (User::query()->where('email', $email)->exists()) {
+                throw new DomainException('An account already uses that email address.');
+            }
+            if ($username !== null && User::query()->where('username', $username)->exists()) {
+                throw new DomainException('That username is already in use. Choose another.');
+            }
+
+            throw new DomainException('Could not create a new Member. Review the audit before retrying.');
         }
     }
 
-    private function create(string $name, string $email, #[SensitiveParameter] string $password, bool $firstAdmin): User
+    private function create(string $name, string $email, #[SensitiveParameter] string $password, bool $firstAdmin, ?string $username): User
     {
         $user = new User(['name' => $name, 'email' => $email, 'password' => Hash::make($password)]);
+        $user->username = $username;
         $user->is_admin = $firstAdmin;
         if (! $user->save()) {
             throw new DomainException($firstAdmin ? 'First-admin creation was cancelled.' : 'Member creation was cancelled.');

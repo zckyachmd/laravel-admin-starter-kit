@@ -329,6 +329,7 @@ class AuthTest extends TestCase
         return $this->artisan('app:install')
             ->expectsQuestion('Admin name', 'Test Admin')
             ->expectsQuestion('Admin email', 'Admin@Example.Test')
+            ->expectsQuestion('Admin username (optional)', '')
             ->expectsQuestion('Admin password (at least 16 characters)', $password)
             ->expectsQuestion('Confirm admin password', $confirmation ?? $password);
     }

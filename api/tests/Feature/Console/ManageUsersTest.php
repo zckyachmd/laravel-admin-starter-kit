@@ -54,6 +54,7 @@ final class ManageUsersTest extends TestCase
         $this->member(self::PASSWORD)->assertSuccessful();
         $member = User::query()->where('email', 'member@example.test')->sole();
         $this->assertTrue(Hash::check(self::MEMBER_PASSWORD, $member->password));
+        $this->assertSame('fixture.member', $member->username);
         $this->assertFalse($member->is_admin);
         $this->assertFalse($member->can('access-admin'));
         $this->assertDatabaseMissing('model_has_roles', ['model_id' => $member->id, 'model_type' => $member->getMorphClass()]);
@@ -61,7 +62,10 @@ final class ManageUsersTest extends TestCase
             'actor_id' => $admin->id, 'user_id' => $member->id, 'first_admin' => false,
         ]);
 
-        $this->member(self::PASSWORD)->assertFailed();
+        $this->member(self::PASSWORD, 'member@example.test', 'different.member')
+            ->expectsOutputToContain('An account already uses that email address.')->assertFailed();
+        $this->member(self::PASSWORD, 'different@example.test', 'FIXTURE.MEMBER')
+            ->expectsOutputToContain('That username is already in use.')->assertFailed();
         $this->assertDatabaseCount('users', 2);
         $this->assertDatabaseCount('console_user_creation_audits', 2);
     }
@@ -80,18 +84,20 @@ final class ManageUsersTest extends TestCase
         return $this->artisan('user:manage', ['--first-admin' => true])
             ->expectsQuestion('Admin name', 'Fixture Admin')
             ->expectsQuestion('Admin email', 'admin@example.test')
+            ->expectsQuestion('Admin username (optional)', '')
             ->expectsQuestion('Admin password (at least 16 characters)', self::PASSWORD)
             ->expectsQuestion('Confirm admin password', self::PASSWORD);
     }
 
-    private function member(string $actorPassword): PendingCommand
+    private function member(string $actorPassword, string $email = 'member@example.test', string $username = 'Fixture.Member'): PendingCommand
     {
         return $this->artisan('user:manage')
             ->expectsQuestion('Member name', 'Fixture Member')
-            ->expectsQuestion('Member email', 'member@example.test')
+            ->expectsQuestion('Member email', $email)
+            ->expectsQuestion('Member username (optional)', $username)
             ->expectsQuestion('Member password (at least 16 characters)', self::MEMBER_PASSWORD)
             ->expectsQuestion('Confirm member password', self::MEMBER_PASSWORD)
-            ->expectsConfirmation('Confirm that portal requests are drained and create Member member@example.test?', 'yes')
+            ->expectsConfirmation("Confirm that portal requests are drained and create Member {$email}?", 'yes')
             ->expectsQuestion('Existing enabled Admin email', 'admin@example.test')
             ->expectsQuestion('Existing Admin password', $actorPassword);
     }

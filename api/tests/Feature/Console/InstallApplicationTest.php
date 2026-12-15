@@ -53,10 +53,39 @@ class InstallApplicationTest extends TestCase
         $admin = User::query()->sole();
         $this->assertTrue($admin->is_admin);
         $this->assertFalse($admin->is_disabled);
+        $this->assertNull($admin->username);
 
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame($admin->getAttributes(), User::query()->sole()->getAttributes());
         $this->assertDatabaseCount('first_admin_claims', 1);
+    }
+
+    public function test_install_can_set_first_admin_username_used_at_sign_in(): void
+    {
+        $this->install(username: '  Setup.Admin  ')->assertSuccessful();
+        $admin = User::query()->sole();
+        $this->assertSame('setup.admin', $admin->username);
+
+        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
+        $this->assertSame('setup.admin', $admin->fresh()->username);
+        $this->postJson('/api/v1/auth/login', [
+            'username' => 'SETUP.ADMIN', 'password' => 'disposable-test-passphrase',
+        ])->assertOk()->assertExactJson(['two_factor' => false]);
+        $this->getJson('/api/v1/auth/session')
+            ->assertOk()->assertJsonPath('data.id', $admin->id)->assertJsonPath('data.username', 'setup.admin');
+    }
+
+    public function test_install_rejects_an_invalid_username_before_provisioning(): void
+    {
+        $this->artisan('app:install')
+            ->expectsQuestion('Admin name', 'Fixture Admin')
+            ->expectsQuestion('Admin email', 'admin@example.test')
+            ->expectsQuestion('Admin username (optional)', 'bad@example.test')
+            ->expectsOutputToContain('Invalid username.')
+            ->assertFailed();
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertDatabaseCount('console_user_creation_audits', 0);
     }
 
     public function test_default_install_persists_teams_mode_and_refuses_a_different_reinstall(): void
@@ -138,6 +167,7 @@ class InstallApplicationTest extends TestCase
         $attempt = fn (string $email, string $password): PendingCommand => $this->artisan('app:install')
             ->expectsQuestion('Admin name', 'Fixture Admin')
             ->expectsQuestion('Admin email', $email)
+            ->expectsQuestion('Admin username (optional)', '')
             ->expectsQuestion('Admin password (at least 16 characters)', $password)
             ->expectsQuestion('Confirm admin password', $password);
 
@@ -212,11 +242,12 @@ class InstallApplicationTest extends TestCase
         $this->seed(DemoSeeder::class);
     }
 
-    private function install(array $options = []): PendingCommand
+    private function install(array $options = [], string $username = ''): PendingCommand
     {
         return $this->artisan('app:install', $options)
             ->expectsQuestion('Admin name', 'Test Admin')
             ->expectsQuestion('Admin email', 'admin@example.test')
+            ->expectsQuestion('Admin username (optional)', $username)
             ->expectsQuestion('Admin password (at least 16 characters)', 'disposable-test-passphrase')
             ->expectsQuestion('Confirm admin password', 'disposable-test-passphrase');
     }

@@ -8,6 +8,7 @@ use App\Actions\Users\ResetUserTwoFactor;
 use App\Models\User;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Rules\AccountEmail;
+use App\Rules\AccountUsername;
 use App\Rules\BcryptPasswordInput;
 use App\Rules\NewAccountPassword;
 use DomainException;
@@ -57,7 +58,7 @@ final class ManageUsers extends Command
 
             return self::FAILURE;
         }
-        if (! Schema::hasTable('console_user_creation_audits')) {
+        if (! Schema::hasTable('console_user_creation_audits') || ! Schema::hasColumn('users', 'username')) {
             $this->error('Migrate the application database before creating an account.');
 
             return self::FAILURE;
@@ -87,6 +88,13 @@ final class ManageUsers extends Command
         $label = $firstAdmin ? 'Admin' : 'Member';
         $name = trim((string) $this->ask("{$label} name"));
         $email = Str::lower(trim((string) $this->ask("{$label} email")));
+        $username = AccountUsername::normalize((string) $this->ask("{$label} username (optional)"));
+        if ($username !== '' && Validator::make(['username' => $username], ['username' => AccountUsername::rules()])->fails()) {
+            $this->error('Invalid username. Use 3–32 ASCII letters, numbers, dots, underscores, or hyphens, starting with a letter or number.');
+
+            return self::FAILURE;
+        }
+        $username = $username === '' ? null : $username;
         $minimum = NewAccountPassword::MIN_LENGTH;
         $password = $this->secret("{$label} password (at least {$minimum} characters)", false);
         $confirmation = $this->secret('Confirm '.Str::lower($label).' password', false);
@@ -103,13 +111,13 @@ final class ManageUsers extends Command
 
         try {
             if ($firstAdmin) {
-                $created = $creator->firstAdmin($name, $email, $password);
+                $created = $creator->firstAdmin($name, $email, $password, $username);
                 $this->info($created ? 'First admin provisioned.' : 'First admin was already provisioned.');
 
                 return self::SUCCESS;
             }
 
-            return $this->createMember($creator, $proof, $name, $email, $password);
+            return $this->createMember($creator, $proof, $name, $email, $password, $username);
         } catch (DomainException $failure) {
             $this->error($failure->getMessage());
         } catch (ValidationException) {
@@ -121,7 +129,7 @@ final class ManageUsers extends Command
         return self::FAILURE;
     }
 
-    private function createMember(CreateConsoleUser $creator, SensitiveActionProof $proof, string $name, string $email, #[\SensitiveParameter] string $password): int
+    private function createMember(CreateConsoleUser $creator, SensitiveActionProof $proof, string $name, string $email, #[\SensitiveParameter] string $password, ?string $username): int
     {
         if (! $this->confirm("Confirm that portal requests are drained and create Member {$email}?")) {
             return self::FAILURE;
@@ -148,7 +156,7 @@ final class ManageUsers extends Command
             }
             $code = $input;
         }
-        $creator->member($name, $email, $password, $actorEmail, $actorPassword, $code);
+        $creator->member($name, $email, $password, $actorEmail, $actorPassword, $code, $username);
         $this->info('Member created and recorded without granting Portal access.');
 
         return self::SUCCESS;
