@@ -53,12 +53,19 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
   }
 });
 
-test('device push offers opt-in only when not active', async ({ page }) => {
+test('device push keeps its last verified status while reopening', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
-  let registered = false;
+  let reads = 0;
+  const release = new Map<number, () => void>();
   await page.route('**/api/v1/push/config*', async (route) => {
-    await route.fulfill({ json: { data: { enabled: true, public_key: 'synthetic-browser-fixture', registered } } });
+    const read = ++reads;
+    if (read !== 1) await new Promise<void>((resolve) => { release.set(read, resolve); });
+    if (read === 3) {
+      await route.fulfill({ status: 403, json: { message: 'Forbidden' } });
+    } else {
+      await route.fulfill({ json: { data: { enabled: true, public_key: 'synthetic-browser-fixture', registered: read === 2 } } });
+    }
   });
   await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
@@ -71,9 +78,18 @@ test('device push offers opt-in only when not active', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(controls).toBeHidden();
 
-  registered = true;
-  const configurationRead = page.waitForResponse((response) => response.url().includes('/api/v1/push/config'));
   await bell.click();
-  await configurationRead;
+  await expect.poll(() => release.has(2)).toBe(true);
+  await expect(controls.getByRole('button', { name: 'Enable push' })).toBeVisible();
+  release.get(2)!();
   await expect(controls).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await bell.click();
+  await expect.poll(() => release.has(3)).toBe(true);
+  await expect(controls).toHaveCount(0);
+  release.get(3)!();
+  await expect(controls.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(controls.getByRole('button', { name: 'Enable push' })).toHaveCount(0);
 });

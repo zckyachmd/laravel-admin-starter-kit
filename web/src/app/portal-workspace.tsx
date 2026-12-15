@@ -26,6 +26,7 @@ import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
 import type { NotificationPage } from '@/features/notifications/notifications-api';
+import type { PushConfiguration } from '@/features/notifications/portal-push-controls';
 import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
@@ -45,6 +46,10 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       const feed = update(current?.scope === inboxScope ? current.feed : undefined);
       return feed ? { scope: inboxScope, feed } : undefined;
     });
+  }, [inboxScope]);
+  const [devicePush, setDevicePush] = useState<{ scope: string; configuration: PushConfiguration }>();
+  const setPushConfiguration = useCallback((configuration: PushConfiguration | undefined) => {
+    setDevicePush(configuration ? { scope: inboxScope, configuration } : undefined);
   }, [inboxScope]);
   const location = useLocation();
   const navigate = useNavigate();
@@ -168,7 +173,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       notifications={(close) => <PortalNotifications key={inboxScope} feed={inbox?.scope === inboxScope ? inbox.feed : undefined}
-        updateFeed={updateInbox} locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
+        updateFeed={updateInbox} pushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
+        setPushConfiguration={setPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
       footerActions={<PortalFooterActions locale={locale} status={connectivity.status} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}

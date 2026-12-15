@@ -56,33 +56,47 @@ async function waitForActiveWorker(registration: ServiceWorkerRegistration) {
   }
 }
 
-export function PortalPushControls({ locale }: { locale: Locale }) {
+export type PushConfiguration = Awaited<ReturnType<typeof readConfiguration>>;
+
+export function PortalPushControls({ locale, configuration, setConfiguration }: {
+  locale: Locale;
+  configuration?: PushConfiguration;
+  setConfiguration: (value: PushConfiguration | undefined) => void;
+}) {
   const copy = notificationsCopy[locale];
   const supported = typeof window !== 'undefined' && window.isSecureContext && 'serviceWorker' in navigator
     && 'PushManager' in window && 'Notification' in window && Boolean(window.crypto?.subtle);
-  const [configuration, setConfiguration] = useState<Awaited<ReturnType<typeof readConfiguration>>>();
   const [failed, setFailed] = useState(false);
   const [denied, setDenied] = useState(supported && Notification.permission === 'denied');
   const [busy, setBusy] = useState(false);
   const update = useRef<AbortController>(null);
+  const read = useRef<AbortController>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!supported) return;
     const controller = new AbortController();
+    read.current = controller;
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
       void readConfiguration(controller.signal).then((config) => {
         if (!controller.signal.aborted) setConfiguration(config);
-      }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+      }).catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        if (reason instanceof ApiHttpError && [401, 403].includes(reason.status)) setConfiguration(undefined);
+        setFailed(true);
+      });
     });
-    return () => { controller.abort(); update.current?.abort(); };
-  }, [supported, retry]);
+    return () => controller.abort();
+  }, [supported, retry, setConfiguration]);
+
+  useEffect(() => () => update.current?.abort(), []);
 
   async function enable() {
     if (!configuration || configuration.registered || update.current) return;
     const controller = new AbortController();
     update.current = controller;
+    read.current?.abort();
     setBusy(true);
     setFailed(false);
     let createdSubscription: PushSubscription | undefined;
@@ -127,10 +141,13 @@ export function PortalPushControls({ locale }: { locale: Locale }) {
       if (response.status !== 204) throw new ApiHttpError(response.status);
       createdSubscription = undefined;
       if (!controller.signal.aborted) setConfiguration({ ...configuration, registered: true });
-    } catch {
+    } catch (reason: unknown) {
       // Do not unsubscribe an existing browser endpoint: it may belong to a different signed-in account.
       if (createdSubscription) await createdSubscription.unsubscribe().catch(() => false);
-      if (!controller.signal.aborted) setFailed(true);
+      if (!controller.signal.aborted) {
+        if (reason instanceof ApiHttpError && [401, 403].includes(reason.status)) setConfiguration(undefined);
+        setFailed(true);
+      }
     } finally {
       if (update.current === controller) update.current = null;
       if (!controller.signal.aborted) setBusy(false);

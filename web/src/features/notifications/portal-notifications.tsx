@@ -7,14 +7,16 @@ import { ApiHttpError } from '@/lib/api/errors';
 import { notificationsCopy } from '@/locales/notifications';
 import type { Locale } from '@/locales';
 import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
-import { PortalPushControls } from './portal-push-controls';
+import { PortalPushControls, type PushConfiguration } from './portal-push-controls';
 import './portal-notifications.css';
 
-export function PortalNotifications({ locale, reviewHref, onNavigate, feed, updateFeed }: {
+export function PortalNotifications({ locale, reviewHref, onNavigate, feed, updateFeed, pushConfiguration, setPushConfiguration }: {
   locale: Locale;
   reviewHref: string;
   onNavigate: () => void;
   feed?: NotificationPage;
+  pushConfiguration?: PushConfiguration;
+  setPushConfiguration: (value: PushConfiguration | undefined) => void;
   updateFeed: (update: (current: NotificationPage | undefined) => NotificationPage | undefined) => void;
 }) {
   const copy = notificationsCopy[locale];
@@ -44,12 +46,13 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
           write.current?.abort();
           setPending(undefined);
           updateFeed(() => undefined);
+          setPushConfiguration(undefined);
         }
         setError(forbidden ? 'forbidden' : 'failed');
       });
     });
     return () => controller.abort();
-  }, [attempt, updateFeed]);
+  }, [attempt, updateFeed, setPushConfiguration]);
 
   useEffect(() => {
     window.addEventListener(portalConnectionRestoredEvent, refresh);
@@ -112,7 +115,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
         </li>)}
       </ul>}
       {markFailed && <p role="alert">{copy.markFailed}</p>}
-      <PortalPushControls locale={locale} />
+      <PortalPushControls locale={locale} configuration={pushConfiguration} setConfiguration={setPushConfiguration} />
     </>}
   </div>;
 }
