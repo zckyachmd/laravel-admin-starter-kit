@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+
+const json = { Accept: 'application/json' };
+
+test('the static portal supports direct navigation and refresh without granting API access', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Start with npm run test:e2e.');
+
+  // The host serves a generic document for a cold deep link; React owns its redirect.
+  const document = await page.goto('/portal/users');
+  expect(document?.status()).toBe(200);
+  expect(document?.headers()['content-type']).toContain('text/html');
+  await expect(page).toHaveURL(/\/portal\/login$/);
+  const guest = await page.request.get('/api/v1/users', { headers: json });
+  expect(guest.status()).toBe(401);
+  expect(guest.headers()['content-type']).toContain('application/json');
+
+  await page.getByLabel('Email address').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/portal\/dashboard$/);
+  await page.goto('/portal/users');
+  await expect(page.getByRole('button', { name: 'Role access', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/\/portal\/users$/);
+  await expect(page.getByRole('button', { name: 'Role access', exact: true })).toBeVisible();
+
+  const missingApi = await page.request.get('/api/v1/nonexistent-route', { headers: json });
+  expect(missingApi.status()).toBe(404);
+  expect(missingApi.headers()['content-type']).toContain('application/json');
+  const missingAsset = await page.request.get('/portal-assets/assets/nonexistent.js');
+  expect(missingAsset.status()).toBe(404);
+});
