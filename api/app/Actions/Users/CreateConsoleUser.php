@@ -3,7 +3,7 @@
 namespace App\Actions\Users;
 
 use App\Auth\Access\PortalPermissions;
-use App\Auth\Access\RoleDefinitionProof;
+use App\Auth\SensitiveActionProof;
 use App\Models\User;
 use App\Rules\BcryptPassword;
 use DomainException;
@@ -77,7 +77,7 @@ final class CreateConsoleUser
                     throw new DomainException('Complete the first-admin installation before creating a Member.');
                 }
 
-                app(RoleDefinitionProof::class)->verify($actor, $actorPassword, $code);
+                app(SensitiveActionProof::class)->verify($actor, $actorPassword, $code);
 
                 $user = $this->create($name, $email, $password, firstAdmin: false);
                 app(PortalPermissions::class)->syncFromLegacy($user);

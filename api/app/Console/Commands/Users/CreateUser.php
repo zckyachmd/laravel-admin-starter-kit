@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Users;
 
 use App\Actions\Users\CreateConsoleUser;
-use App\Auth\Access\RoleDefinitionProof;
+use App\Auth\SensitiveActionProof;
 use App\Models\User;
 use App\Rules\BcryptPassword;
 use DomainException;
@@ -25,7 +25,7 @@ final class CreateUser extends Command
 
     protected $description = 'Create an audited Member or initialize the first Admin from the deployment console';
 
-    public function handle(CreateConsoleUser $creator, RoleDefinitionProof $proof): int
+    public function handle(CreateConsoleUser $creator, SensitiveActionProof $proof): int
     {
         $firstAdmin = $this->option('first-admin') === true;
         if (app()->isProduction() && ! $this->option('force')) {
@@ -97,7 +97,7 @@ final class CreateUser extends Command
         return self::FAILURE;
     }
 
-    private function createMember(CreateConsoleUser $creator, RoleDefinitionProof $proof, string $name, string $email, #[\SensitiveParameter] string $password): int
+    private function createMember(CreateConsoleUser $creator, SensitiveActionProof $proof, string $name, string $email, #[\SensitiveParameter] string $password): int
     {
         if (! $this->confirm("Confirm that portal requests are drained and create Member {$email}?")) {
             return self::FAILURE;

@@ -5,7 +5,6 @@ namespace Tests\Feature\Console;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\PendingCommand;
 use Mockery;
@@ -57,8 +56,7 @@ final class CreateUserTest extends TestCase
         $this->assertTrue(Hash::check(self::MEMBER_PASSWORD, $member->password));
         $this->assertFalse($member->is_admin);
         $this->assertFalse($member->can('access-admin'));
-        $role = DB::table('roles')->where('name', 'member')->value('id');
-        $this->assertDatabaseHas('model_has_roles', ['role_id' => $role, 'model_id' => $member->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $member->id, 'model_type' => $member->getMorphClass()]);
         $this->assertDatabaseHas('console_user_creation_audits', [
             'actor_id' => $admin->id, 'user_id' => $member->id, 'first_admin' => false,
         ]);
