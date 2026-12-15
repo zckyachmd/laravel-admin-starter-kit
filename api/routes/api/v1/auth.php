@@ -1,0 +1,58 @@
+<?php
+
+use App\Auth\PasskeySignInContext;
+use App\Auth\TotpContext;
+use App\Http\Controllers\Api\V1\Auth\AcceptMemberInvitation;
+use App\Http\Controllers\Api\V1\Auth\CompleteTotp;
+use App\Http\Controllers\Api\V1\Auth\IssueCsrfCookie;
+use App\Http\Controllers\Api\V1\Auth\PasskeySignInController;
+use App\Http\Controllers\Api\V1\Auth\ReadSession;
+use App\Http\Controllers\Api\V1\Auth\RedeemTotpRecoveryCode;
+use App\Http\Controllers\Api\V1\Auth\RequestPasswordReset;
+use App\Http\Controllers\Api\V1\Auth\ResetPassword;
+use App\Http\Middleware\PrepareLoginRequest;
+use App\Http\Middleware\RememberPendingTotp;
+use App\Http\Middleware\RequireInvitationContext;
+use App\Http\Middleware\RequireRecoveryContext;
+use App\Http\Middleware\RequireXsrfToken;
+use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
+
+Route::get('/csrf', IssueCsrfCookie::class)->name('csrf');
+if (PasskeySignInContext::enabled()) {
+    Route::post('/passkey-sign-in-options', [PasskeySignInController::class, 'options'])
+        ->middleware([RequireXsrfToken::class, 'throttle:8,1,passkey-sign-in:'])->block(10, 5)->name('passkeys.options');
+    Route::post('/passkey-sign-in', [PasskeySignInController::class, 'store'])
+        ->middleware([RequireXsrfToken::class, 'throttle:8,1,passkey-sign-in:'])->block(10, 5)->name('passkeys.sign-in');
+}
+Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+    ->middleware([PrepareLoginRequest::class, RememberPendingTotp::class])
+    ->block(10, 5)
+    ->name('login');
+Route::post('/two-factor-challenge', CompleteTotp::class)
+    ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp:'])
+    ->block(10, 5)
+    ->name('totp.complete');
+if (TotpContext::backupCodeRoutesConfigured()) {
+    Route::post('/two-factor-recovery', RedeemTotpRecoveryCode::class)
+        ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery:'])
+        ->block(10, 5)
+        ->name('totp.redeem');
+}
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
+Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
+
+if (RequireRecoveryContext::enabled()) {
+    Route::middleware([RequireRecoveryContext::class, RequireXsrfToken::class, 'throttle:local-recovery'])
+        ->name('recovery.')
+        ->group(function (): void {
+            Route::post('/forgot-password', RequestPasswordReset::class)->name('request');
+            Route::post('/reset-password', ResetPassword::class)->name('reset');
+        });
+}
+
+if (RequireInvitationContext::enabled()) {
+    Route::post('/accept-invitation', AcceptMemberInvitation::class)
+        ->middleware([RequireInvitationContext::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-accept:'])
+        ->name('invitations.accept');
+}

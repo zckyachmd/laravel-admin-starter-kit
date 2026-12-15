@@ -1,0 +1,65 @@
+<?php
+
+use App\Auth\PasskeyContext;
+use App\Auth\TotpContext;
+use App\Http\Controllers\Api\V1\Account\ChangeAccountPassword;
+use App\Http\Controllers\Api\V1\Account\ListAccountSessions;
+use App\Http\Controllers\Api\V1\Account\PasskeysController;
+use App\Http\Controllers\Api\V1\Account\ReadAccountPreferences;
+use App\Http\Controllers\Api\V1\Account\RevokeAccountSession;
+use App\Http\Controllers\Api\V1\Account\RotateTotpRecoveryCodes;
+use App\Http\Controllers\Api\V1\Account\TotpEnrollmentController;
+use App\Http\Controllers\Api\V1\Account\UpdateAccountPreferences;
+use App\Http\Controllers\Api\V1\Account\UpdateAccountProfile;
+use App\Http\Middleware\RequireXsrfToken;
+use Illuminate\Support\Facades\Route;
+
+if (TotpContext::enrollmentRoutesConfigured()) {
+    Route::prefix('totp-enrollment')->name('totp.')
+        ->middleware([RequireXsrfToken::class, 'throttle:8,1,totp-enrollment:'])
+        ->group(function (): void {
+            Route::post('/', [TotpEnrollmentController::class, 'store'])->block(10, 5)->name('start');
+            Route::post('/confirm', [TotpEnrollmentController::class, 'confirm'])->block(10, 5)->name('confirm');
+            Route::delete('/', [TotpEnrollmentController::class, 'destroy'])->block(10, 5)->name('cancel');
+        });
+}
+
+if (TotpContext::backupCodeRoutesConfigured()) {
+    Route::post('/totp-recovery-codes', RotateTotpRecoveryCodes::class)
+        ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery-rotate:'])
+        ->block(10, 5)
+        ->name('totp.rotate');
+}
+
+if (PasskeyContext::enabled()) {
+    Route::get('/passkeys', [PasskeysController::class, 'index'])->name('passkeys.index');
+    Route::prefix('passkeys')->name('passkeys.')
+        ->middleware([RequireXsrfToken::class, 'throttle:12,1,passkey-account:'])
+        ->group(function (): void {
+            Route::post('/enrollment-options', [PasskeysController::class, 'enrollmentOptions'])->block(10, 5)->name('enroll.options');
+            Route::post('/', [PasskeysController::class, 'enroll'])->block(10, 5)->name('enroll');
+            Route::post('/verification-options', [PasskeysController::class, 'verificationOptions'])->block(10, 5)->name('verify.options');
+            Route::post('/verify', [PasskeysController::class, 'verify'])->block(10, 5)->name('verify');
+            Route::delete('/{key}', [PasskeysController::class, 'destroy'])->where('key', '[1-9][0-9]*')->block(10, 5)->name('remove');
+        });
+}
+
+Route::patch('/profile', UpdateAccountProfile::class)
+    ->middleware('throttle:5,1,account-profile:')
+    ->name('profile.update');
+
+Route::get('/preferences', ReadAccountPreferences::class)->name('preferences.show');
+
+Route::put('/preferences', UpdateAccountPreferences::class)
+    ->middleware([RequireXsrfToken::class, 'throttle:5,1,account-preferences:'])
+    ->name('preferences.update');
+
+Route::put('/password', ChangeAccountPassword::class)
+    ->middleware('throttle:5,1,account-password:')
+    ->name('password.update');
+
+Route::get('/sessions', ListAccountSessions::class)->name('sessions.index');
+
+Route::post('/sessions/revoke', RevokeAccountSession::class)
+    ->middleware([RequireXsrfToken::class, 'throttle:5,1,account-session-revoke:'])
+    ->name('sessions.revoke');

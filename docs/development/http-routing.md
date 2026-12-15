@@ -8,7 +8,7 @@ version before changing middleware internals.
 
 | Location | Responsibility |
 | --- | --- |
-| `api/config/fortify.php` | Documented guard, broker, email identifier, headless views and feature toggles; unused keys inherit Fortify defaults. React owns the login view; optional features stay off until wired and reviewed, and Fortify normalizes the configured email identifier. `AppServiceProvider` calls `Fortify::ignoreRoutes()`; the app exposes only the auth routes it owns in the `auth` group of `routes/api.php`. |
+| `api/config/fortify.php` | Documented guard, broker, email identifier, headless views and feature toggles; unused keys inherit Fortify defaults. React owns the login view; optional features stay off until wired and reviewed, and Fortify normalizes the configured email identifier. `AppServiceProvider` calls `Fortify::ignoreRoutes()`; the app exposes only the auth routes it owns in `routes/api/v1/auth.php`, mounted by the standard `routes/api.php` entry point. |
 | `ServeClientApp` | Invokable web controller for the built client entry. `scripts/build-local.sh` writes `api/storage/app/client/index.html` and the assets. The server returns 503 if the entry cannot be read; it returns HTML with private/no-store and noindex headers otherwise. Laravel route middleware protects admin URLs; the HTML entry does not authenticate or render account data. |
 | `ApplySessionApiPolicy` | App-specific policy for the cookie-authenticated browser API, not the public health route. It requests JSON for error rendering, blocks cross-site and same-site subdomain fetch metadata, and adds private/no-store. It does not replace authorization, and it does not force successful CSV attachments to become JSON. |
 | `PrepareLoginRequest` | Middleware on the login route only. It rejects replacing an active session, disables remember-me and guards the bcrypt input length. Fortify still owns rate limiting, credential verification and session preparation. |
@@ -19,6 +19,23 @@ validation and authentication before creating a project-specific adapter.
 Keep Laravel's default CSRF middleware for the overall browser session group.
 Only opt into the stricter header requirement on routes that explicitly require
 it; replacing it with the default alone would change the policy.
+
+## API version boundary
+
+Laravel loads `api/routes/api.php` and adds the `/api` prefix. That file owns
+the version prefix, route names, and common middleware. The established
+`auth`, `account`, and `users` groups each have one file in
+`api/routes/api/v1/`. Keep the stateless versioned health route and the
+three small portal endpoints in the entry file. Web pages and Artisan
+commands keep their own standard entry files.
+
+Place versioned HTTP controllers under `App\Http\Controllers\Api\V1`
+and their FormRequests under `App\Http\Requests\V1`, grouped by
+capability. Add a versioned Resource only when one is needed; this move
+does not change existing serializers or the OpenAPI contract. Actions,
+models and policy middleware stay version-neutral. Rebuild route cache
+after changing flags that add or remove routes; verify both default and
+opted-in route lists and middleware before integration.
 
 ## URLs
 

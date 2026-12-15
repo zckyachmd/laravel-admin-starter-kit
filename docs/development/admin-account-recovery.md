@@ -6,7 +6,7 @@ The proof trims and lowercases the supplied account email, checks administrator 
 
 From `api/`, run `vendor/bin/phpunit tests/Feature/RecoverAdminCredentialsTest.php` and `vendor/bin/pint --test app/Actions/Account/RecoverAdminCredentials.php tests/Feature/RecoverAdminCredentialsTest.php`. PHPUnit uses disposable in-memory SQLite. MySQL lock ordering, late session saves, missing password fingerprints, and automatic password rehash concurrency remain unverified.
 
-Keep recovery off by default. When approved and enabled, register only the recovery endpoints in the auth group in `api/routes/api.php`, keeping Fortify’s automatic routes suppressed. Use Fortify’s reset feature and Laravel’s existing database password broker, `User` model, and enabled-users provider. Apply the existing `access-admin` eligibility rule at issuance and redemption. Email identifies the existing account and supplies the destination already on file. Recovery never changes email, verifies it, or registers an account.
+Keep recovery off by default. When approved and enabled, register only the recovery endpoints in `api/routes/api/v1/auth.php`, keeping Fortify’s automatic routes suppressed. Use Fortify’s reset feature and Laravel’s existing database password broker, `User` model, and enabled-users provider. Apply the existing `access-admin` eligibility rule at issuance and redemption. Email identifies the existing account and supplies the destination already on file. Recovery never changes email, verifies it, or registers an account.
 
 ## Guest JSON contract
 

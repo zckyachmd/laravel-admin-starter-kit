@@ -4,7 +4,7 @@ Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the fron
 
 | Location | Responsibility |
 |---|---|
-| `api/routes/api.php`, `api/routes/web.php` | Laravel registers the `/api` prefix for API routes. Put HTML routes in `web.php`; keep API routes in `api.php`, grouped by resource and middleware, with at most three nested groups. Write deeper path segments directly on the route. Browser JSON explicitly opts into `web` for cookies, sessions and CSRF; health stays stateless. |
+| `api/routes/api.php`, `api/routes/web.php` | Laravel registers the `/api` prefix for API routes. Put HTML routes in `web.php`; keep `api.php` as the API entry point; split established v1 resource groups into `routes/api/v1/` with at most three nested groups. Mount each group once from the entry point. Write deeper path segments directly on the route. Browser JSON explicitly opts into `web` for cookies, sessions and CSRF; health stays stateless. |
 | `api/app/Http`, `api/app/Actions` | Routes map URLs to invokable controllers (or framework controllers) and compose middleware. Keep validation in Form Requests. Use standard Laravel directories first and cohesive subfolders within them as a feature grows, e.g. `Controllers/Account` and `Requests/Account`. An Action is useful for real orchestration, not for every model call. |
 | `api/app/Models`, `api/database`, `api/tests` | Eloquent state, migrations/factories/seeders and server tests. Keep `Models/User.php` in the conventional place; group related models only when there is an actual cohesive set. Do not create empty Service, Support or repository layers. |
 | `web/src/main.tsx`, `web/src/app` | Entry renders the app. `app` owns React Router, portal paths and workspace composition across features. |
