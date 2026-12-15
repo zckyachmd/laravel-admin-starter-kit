@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
+use App\Actions\Account\ChangePassword;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Env;
@@ -197,6 +198,41 @@ class FortifyTotpEnrollmentTest extends TestCase
         ])->assertNoContent());
         $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id);
         $this->browserAuth('POST', '/logout', $authenticated)->assertNoContent();
+    }
+
+    public function test_pending_challenge_respects_native_rehash_and_requires_a_fresh_password_after_rotation(): void
+    {
+        config([
+            'app.debug' => false, 'session.driver' => 'database', 'session.secure' => true,
+            'hashing.driver' => 'bcrypt', 'hashing.bcrypt.rounds' => 5,
+        ]);
+        $oldPassword = 'Synthetic existing admin passphrase';
+        $newPassword = 'Synthetic updated admin passphrase';
+        $admin = $this->createPortalAdmin(['password' => password_hash($oldPassword, PASSWORD_BCRYPT, ['cost' => 4])]);
+        app(EnableTwoFactorAuthentication::class)($admin);
+        $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
+        $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $this->app->instance('env', 'local');
+
+        $passwordStep = function (string $password) use ($admin): array {
+            $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+
+            return $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
+                'email' => $admin->email, 'password' => $password,
+            ])->assertExactJson(['two_factor' => true]));
+        };
+
+        $pending = $passwordStep($oldPassword);
+        $this->assertSame(5, password_get_info($admin->refresh()->getAuthPassword())['options']['cost']);
+        app(ChangePassword::class)($admin->id, $oldPassword, $newPassword);
+
+        $otp = (new Google2FA)->getCurrentOtp($secret);
+        $this->browserAuth('POST', '/two-factor-challenge', $pending, ['code' => $otp])->assertUnauthorized();
+        $fresh = $passwordStep($newPassword);
+        $signedIn = $this->browserCookies(
+            $this->browserAuth('POST', '/two-factor-challenge', $fresh, ['code' => $otp])->assertNoContent(),
+        );
+        $this->browserAuth('GET', '/session', $signedIn)->assertOk()->assertJsonPath('data.id', $admin->id);
     }
 
     public function test_local_backup_code_rotation_and_password_then_recovery_sign_in(): void

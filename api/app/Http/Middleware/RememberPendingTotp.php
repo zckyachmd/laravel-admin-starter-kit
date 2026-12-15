@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Listeners\Auth\BindVerifiedTotpChallenge;
 use App\Models\User;
 use App\Platform\Auth\TotpContext;
 use Closure;
@@ -19,7 +20,11 @@ final class RememberPendingTotp
 
         if ($id !== null) {
             $user = User::query()->find($id);
-            if ($user === null || ! $user->can('access-admin') || ! $user->hasEnabledTwoFactorAuthentication()) {
+            $verified = $request->attributes->get(BindVerifiedTotpChallenge::FINGERPRINT_ATTRIBUTE);
+
+            if (! is_string($verified) || $user === null
+                || ! $user->can('access-admin') || ! $user->hasEnabledTwoFactorAuthentication()
+                || ! hash_equals($verified, TotpContext::fingerprint($user))) {
                 TotpContext::clear($request);
                 abort(403, __('auth.failed'));
             }
@@ -27,7 +32,7 @@ final class RememberPendingTotp
             $request->session()->regenerate(true);
             $request->session()->put('auth.totp', [
                 'expires_at' => now()->timestamp + TotpContext::LIFETIME,
-                'fingerprint' => TotpContext::fingerprint($user),
+                'fingerprint' => $verified,
             ]);
 
             if ($response instanceof JsonResponse && TotpContext::canUseBackupCodes($request) && $user->recoveryCodes() !== []) {

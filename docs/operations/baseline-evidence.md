@@ -135,3 +135,22 @@ The evidence does **not** establish the behavior of a pending authenticator
 challenge during credential rotation, races with authentication/rehash, or
 full rollback with production caches and worker/traffic cutover. The public
 push is still gated on the remaining scope; do not report production readiness.
+
+### Follow-up: pending TOTP and cached process rollback
+
+- The Fortify challenge event supplies the verified user instance after native
+  rehash. The Portal keeps only its fingerprint on the current request, and
+  accepts it for the pending session only if it still matches the current
+  account. A missing or stale binding is denied without replacing it.
+- The ordinary HTTP regression begins an authenticator challenge with an old
+  bcrypt work factor, confirms native rehash, changes the password normally,
+  confirms the old challenge is invalid, then completes a new challenge.
+  Auth suites passed on SQLite and Docker MySQL 8.4.13 (15 tests and 522
+  assertions on each); full Laravel suite passed with 238 tests and 2 skips.
+- A separate A → B → A rehearsal switched complete local Laravel and Vite
+  artifacts using per-artifact config, route, event and view caches, one shared
+  disposable database, and separate serving and queue processes per stage.
+  The worker processed a synthetic marker on each release, the existing session
+  remained usable with the same application key, the custom-prefix shell
+  returned the matched asset bytes, and health/unknown route checks passed.
+  This closes the local artifact/process gate, not a production cutover drill.
