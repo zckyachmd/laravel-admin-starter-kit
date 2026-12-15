@@ -7,6 +7,15 @@ services:
     command: [sh, -ec, "composer install --no-interaction && php artisan serve --host=0.0.0.0 --port=8000"]
     environment:
       APP_ENV: local
+      # Ignore saved host caches and do not send external mail from development.
+      APP_CONFIG_CACHE: /tmp/starter-config.php
+      APP_ROUTES_CACHE: /tmp/starter-routes.php
+      APP_EVENTS_CACHE: /tmp/starter-events.php
+      APP_PACKAGES_CACHE: /tmp/starter-packages.php
+      APP_SERVICES_CACHE: /tmp/starter-services.php
+      MAIL_MAILER: log
+      ACCOUNT_PASSWORD_RECOVERY_ENABLED: "false"
+      MEMBER_INVITATIONS_LOCAL_PREVIEW: "false"
       SESSION_SECURE_COOKIE: "false"
     volumes:
       - ./api:/var/www/starter/api

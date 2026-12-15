@@ -13,11 +13,15 @@ services:
       APP_URL: ${APP_URL:?Set APP_URL in your Compose env file}
       PORTAL_PREFIX: portal
       SESSION_DRIVER: database
+      SESSION_CONNECTION: mysql
       SESSION_ENCRYPT: "true"
       SESSION_SECURE_COOKIE: "true"
       CACHE_STORE: database
       QUEUE_CONNECTION: database
       DB_CONNECTION: mysql
+      DB_URL: ""
+      DB_SOCKET: ""
+      DB_PORT: "3306"
       DB_HOST: database
       DB_DATABASE: ${DB_DATABASE:-starter}
       DB_USERNAME: ${DB_USERNAME:-starter}
