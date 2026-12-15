@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\Access\PortalCapability;
 use App\Http\Controllers\Api\V1\Users\ApplyPortalUserImport;
 use App\Http\Controllers\Api\V1\Users\ExportPortalUsers;
 use App\Http\Controllers\Api\V1\Users\IssueMemberInvitation;
@@ -13,33 +14,41 @@ use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', ListPortalUsers::class)
+    ->can(PortalCapability::ReadUsers->value)
     ->name('index');
 
 Route::get('/export', ExportPortalUsers::class)
+    ->can(PortalCapability::ExportUsers->value)
     ->name('export');
 
 Route::post('/import/preview', PreviewPortalUserImport::class)
     ->middleware([RequireXsrfToken::class])
+    ->can(PortalCapability::ImportUsers->value)
     ->name('import.preview');
 
 Route::post('/import/apply', ApplyPortalUserImport::class)
     ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-import:'])
+    ->can(PortalCapability::ImportUsers->value)
     ->name('import.apply');
 
 Route::get('/import/history', ListPortalUserImportHistory::class)
+    ->can(PortalCapability::ImportUsers->value)
     ->name('import.history');
 
 Route::get('/status-history', ListPortalUserStatusHistory::class)
+    ->can(PortalCapability::ReadUsers->value)
     ->name('status-history.index');
 
 if (RequireInvitationContext::enabled()) {
     Route::post('/{user}/invitation', IssueMemberInvitation::class)
         ->where('user', '[1-9][0-9]*')
         ->middleware([RequireInvitationContext::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-issue:'])
+        ->can(PortalCapability::InviteMember->value)
         ->name('invitations.issue');
 }
 
 Route::patch('/{user}/status', UpdatePortalUserStatus::class)
     ->where('user', '[1-9][0-9]*')
     ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-status:'])
+    ->can(PortalCapability::ChangeMemberStatus->value)
     ->name('status.update');

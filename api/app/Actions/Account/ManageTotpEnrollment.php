@@ -2,6 +2,7 @@
 
 namespace App\Actions\Account;
 
+use App\Auth\Access\PortalCapability;
 use App\Auth\TotpContext;
 use App\Models\User;
 use Illuminate\Contracts\Session\Session;
@@ -76,7 +77,7 @@ final class ManageTotpEnrollment
     {
         $user = User::query()->lockForUpdate()->find($admin->getAuthIdentifier());
         abort_if($user === null, 401);
-        Gate::forUser($user)->authorize('access-admin');
+        Gate::forUser($user)->authorize(PortalCapability::ManageOwnAccount->value);
 
         // Enrollment is not a replacement or recovery mechanism.
         abort_if($user->two_factor_secret !== null || $user->two_factor_confirmed_at !== null, 409);

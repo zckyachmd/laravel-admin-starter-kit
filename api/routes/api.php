@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\Access\PortalCapability;
 use App\Http\Controllers\Api\V1\Portal\ListPortalActivity;
 use App\Http\Controllers\Api\V1\Portal\ReadAccessCatalog;
 use App\Http\Controllers\Api\V1\Portal\ReadDiagnostics;
@@ -15,18 +16,21 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
 
     Route::name('portal.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
         Route::get('/access-catalog', ReadAccessCatalog::class)
+            ->can(PortalCapability::ReadAccessCatalog->value)
             ->name('access-catalog');
 
         Route::get('/diagnostics', ReadDiagnostics::class)
+            ->can(PortalCapability::ReadDiagnostics->value)
             ->name('diagnostics.show');
 
         Route::get('/activity', ListPortalActivity::class)
+            ->can(PortalCapability::ReadActivity->value)
             ->name('activity.index');
 
         Route::prefix('users')->name('users.')->group(__DIR__.'/api/v1/users.php');
     });
 
     Route::prefix('account')->name('account.')
-        ->middleware(['auth:web', 'can:access-admin'])
+        ->middleware(['auth:web', 'can:access-admin', 'can:'.PortalCapability::ManageOwnAccount->value])
         ->group(__DIR__.'/api/v1/account.php');
 });

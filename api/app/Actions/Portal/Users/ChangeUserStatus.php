@@ -2,6 +2,7 @@
 
 namespace App\Actions\Portal\Users;
 
+use App\Auth\Access\PortalCapability;
 use App\Models\User;
 use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Support\Facades\Session;
@@ -14,7 +15,7 @@ class ChangeUserStatus
 
         return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled): User {
             $actor = User::query()->lockForUpdate()->find($actorId);
-            abort_unless($actor?->can('access-admin'), 403);
+            abort_unless($actor?->can(PortalCapability::ChangeMemberStatus->value), 403);
 
             $target = User::query()->lockForUpdate()->findOrFail($targetId);
             abort_if($target->is_admin, 409);

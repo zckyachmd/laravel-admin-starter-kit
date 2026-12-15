@@ -54,6 +54,38 @@ final class PortalPermissionCutoverTest extends TestCase
         $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertForbidden();
     }
 
+    #[DataProvider('modes')]
+    public function test_existing_routes_require_the_exact_action_permission_only_during_cutover(bool $teams): void
+    {
+        config(['permission.teams' => $teams, 'permission.enforce_portal_access' => true]);
+        $this->artisan('migrate')->assertSuccessful();
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->seed(PermissionCatalogSeeder::class);
+
+        $this->actingAs($admin)->getJson('/api/v1/users')->assertOk();
+        $this->get('/api/v1/users/export')->assertOk();
+        $this->getJson('/api/v1/account/preferences')->assertOk();
+
+        $remove = static function (string $name): void {
+            $permission = DB::table('permissions')->where('name', $name)->value('id');
+            DB::table('role_has_permissions')->where('permission_id', $permission)->delete();
+        };
+
+        $remove('users.export');
+        $this->get('/api/v1/users/export')->assertForbidden();
+        $this->getJson('/api/v1/users')->assertOk();
+        $this->getJson('/api/v1/auth/session')->assertOk();
+
+        $remove('account.manage-own');
+        $this->getJson('/api/v1/account/preferences')->assertForbidden();
+        $this->getJson('/api/v1/access-catalog')->assertOk();
+
+        config(['permission.enforce_portal_access' => false]);
+        $this->get('/api/v1/users/export')->assertOk();
+        $this->getJson('/api/v1/account/preferences')->assertOk();
+    }
+
     /** @return array<string, array{bool}> */
     public static function modes(): array
     {

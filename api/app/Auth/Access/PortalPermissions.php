@@ -10,7 +10,7 @@ use Spatie\Permission\Models\Role;
 
 final class PortalPermissions
 {
-    public function allows(User $user): bool
+    public function allows(User $user, PortalCapability $capability = PortalCapability::Access): bool
     {
         if (! $user->is_admin || $user->is_disabled) {
             return false;
@@ -26,7 +26,7 @@ final class PortalPermissions
             return false;
         }
 
-        $admin = $this->adminRoleWithAccess($scope);
+        $admin = $this->adminRoleWithAccess($scope, $capability);
         if ($admin === null) {
             return false;
         }
@@ -126,11 +126,18 @@ final class PortalPermissions
         return DB::table('first_admin_claims')->where('id', 1)->first(['permission_teams', 'permission_catalog_ready_at']);
     }
 
-    private function adminRoleWithAccess(array $scope): ?Role
+    private function adminRoleWithAccess(array $scope, PortalCapability $capability = PortalCapability::Access): ?Role
     {
-        return Role::query()->where($scope)->where('name', 'admin')->where('guard_name', 'web')
-            ->whereHas('permissions', fn ($permissions) => $permissions->where('name', 'portal.access')->where('guard_name', 'web'))
-            ->first();
+        $query = Role::query()->where($scope)->where('name', 'admin')->where('guard_name', 'web')
+            ->whereHas('permissions', fn ($permissions) => $permissions
+                ->where('name', PortalCapability::Access->value)->where('guard_name', 'web'));
+
+        if ($capability !== PortalCapability::Access) {
+            $query->whereHas('permissions', fn ($permissions) => $permissions
+                ->where('name', $capability->value)->where('guard_name', 'web'));
+        }
+
+        return $query->first();
     }
 
     private function hasDefaultMembership(array $scope, User $user): bool

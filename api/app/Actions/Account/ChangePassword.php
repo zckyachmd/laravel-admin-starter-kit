@@ -2,6 +2,7 @@
 
 namespace App\Actions\Account;
 
+use App\Auth\Access\PortalCapability;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +16,7 @@ class ChangePassword
         DB::transaction(function () use ($userId, $currentPassword, $password): void {
             $user = User::query()->lockForUpdate()->find($userId);
             abort_if($user === null, 401);
-            Gate::forUser($user)->authorize('access-admin');
+            Gate::forUser($user)->authorize(PortalCapability::ManageOwnAccount->value);
 
             $hash = $user->getAuthPassword();
             if (! Hash::check($currentPassword, $hash)) {

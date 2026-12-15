@@ -2,6 +2,7 @@
 
 namespace App\Actions\Portal\Users;
 
+use App\Auth\Access\PortalCapability;
 use App\Auth\Access\PortalPermissions;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -27,7 +28,7 @@ final class ApplyUserImport
         try {
             return $connection->transaction(function () use ($actorId, $rows, $connection): array {
                 $actor = User::query()->lockForUpdate()->find($actorId);
-                abort_unless($actor?->can('access-admin'), 403);
+                abort_unless($actor?->can(PortalCapability::ImportUsers->value), 403);
 
                 $counts = ['created' => 0, 'skipped' => 0, 'rejected' => 0];
                 $outcomes = [];

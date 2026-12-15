@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Account;
 
+use App\Auth\Access\PortalCapability;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Account\UpdateAccountProfileRequest;
 use App\Models\User;
@@ -17,7 +18,7 @@ class UpdateAccountProfile extends Controller
         $name = $request->validated('profile.name');
         $updated = $connection->transaction(function () use ($connection, $user, $name): User {
             $account = User::query()->lockForUpdate()->find($user->id);
-            abort_unless($account?->can('access-admin'), 403);
+            abort_unless($account?->can(PortalCapability::ManageOwnAccount->value), 403);
 
             if ($account->name !== $name) {
                 $account->name = $name;
