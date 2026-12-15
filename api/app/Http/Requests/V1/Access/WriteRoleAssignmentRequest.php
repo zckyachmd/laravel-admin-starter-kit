@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\V1\Portal\Access;
+namespace App\Http\Requests\V1\Access;
 
 use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Portal;
 
-use App\Actions\Portal\Settings\ManagePortalSettings;
+use App\Actions\Settings\ManagePortalSettings;
 use App\Http\Requests\V1\Portal\WritePortalSettingsRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\V1\Portal\Access\RoleDefinitionsController;
+use App\Http\Controllers\Api\V1\Access\RoleDefinitionsController;
 use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 

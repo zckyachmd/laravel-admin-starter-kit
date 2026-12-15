@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Actions\Portal\Users\ChangeUserStatus;
+use App\Actions\Users\ChangeUserStatus;
 use App\Http\Requests\V1\Users\UpdatePortalUserStatusRequest;
 use Illuminate\Http\JsonResponse;
 

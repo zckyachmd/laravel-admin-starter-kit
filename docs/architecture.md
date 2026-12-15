@@ -16,6 +16,14 @@ Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the fron
 | `contracts/openapi`, `web/src/lib/api` | OpenAPI is the contract source. The common API client consumes TypeScript generated into `web/src/lib/api/generated`; no PHP imports or business behavior. |
 | docs | Developer/operator guides, ADRs, release evidence and feature scope. |
 
+Organize Actions by responsibility, not by the entry point. `Actions/Users`
+owns managed account changes for both HTTP and Artisan; `Actions/Access`
+owns role mutations and `Actions/Settings` owns settings changes.
+`Controllers/Portal` serves pages under the configured web prefix.
+`Controllers/Api/V1/Portal` is limited to workspace operations without
+their own resource group; it does not introduce an API URL prefix. Keep
+role and assignment HTTP adapters and their requests under `Access`.
+
 An optional public landing can be build-time React prerendered later. Public components must be renderable without browser globals or privileged state; add request-time SSR only for a real publishing/SEO requirement. The health endpoint serves liveness only; the signed-in workspace is an internal application. Sanctum, a runtime SSR service, Redis, Docker, object storage and a global client store are not added by default.
 
 See [Authentication and access configuration](development/auth-configuration.md) for the boundaries between Laravel/vendor settings, app settings, validation, and catalogs.

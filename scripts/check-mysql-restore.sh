@@ -144,7 +144,7 @@ if ($phase === 'seed') {
     $db::table('account_preferences')->insert([
         'user_id' => $admin->id, 'locale' => 'id', 'theme' => 'dark',
     ]);
-    $app->make(App\Actions\Portal\Users\ChangeUserStatus::class)->handle($admin->id, $target->id, true);
+    $app->make(App\Actions\Users\ChangeUserStatus::class)->handle($admin->id, $target->id, true);
     exit;
 }
 

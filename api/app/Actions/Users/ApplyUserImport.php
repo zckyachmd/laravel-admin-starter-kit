@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Portal\Users;
+namespace App\Actions\Users;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PortalCapability;

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Roles;
 
-use App\Actions\Portal\Users\ApplyUserImport;
+use App\Actions\Users\ApplyUserImport;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;

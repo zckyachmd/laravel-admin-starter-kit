@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Portal\Access;
+namespace App\Actions\Access;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;

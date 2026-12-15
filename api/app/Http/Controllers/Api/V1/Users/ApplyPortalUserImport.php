@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Actions\Portal\Users\ApplyUserImport;
+use App\Actions\Users\ApplyUserImport;
 use App\Http\Requests\V1\Users\PortalUserImportRequest;
 use App\Support\Imports\UserCsvPreview;
 use Illuminate\Http\JsonResponse;

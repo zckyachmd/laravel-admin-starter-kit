@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Portal\Access;
+namespace App\Http\Controllers\Api\V1\Access;
 
-use App\Actions\Portal\Access\ManageRoleDefinitions;
-use App\Http\Requests\V1\Portal\Access\WriteRoleDefinitionRequest;
+use App\Actions\Access\ManageRoleDefinitions;
+use App\Http\Requests\V1\Access\WriteRoleDefinitionRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

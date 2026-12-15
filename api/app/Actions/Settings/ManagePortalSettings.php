@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Portal\Settings;
+namespace App\Actions\Settings;
 
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;

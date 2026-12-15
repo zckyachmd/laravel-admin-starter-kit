@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Actions\Portal\Access\ManageRoleAssignments;
+use App\Actions\Access\ManageRoleAssignments;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Requests\V1\Users\ListPortalUsersRequest;
 use App\Models\User;

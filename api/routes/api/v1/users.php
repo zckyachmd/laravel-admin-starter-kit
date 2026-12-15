@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\V1\Portal\Access\RoleAssignmentsController;
+use App\Http\Controllers\Api\V1\Access\RoleAssignmentsController;
 use App\Http\Controllers\Api\V1\Users\ApplyPortalUserImport;
 use App\Http\Controllers\Api\V1\Users\ExportPortalUsers;
 use App\Http\Controllers\Api\V1\Users\IssueMemberInvitation;
