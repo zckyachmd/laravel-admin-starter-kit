@@ -13,3 +13,20 @@ Keep deployment configuration, input validation, and catalog data separate. Find
 | Default role grants and Portal setting values | The colocated data-only files in the [catalog conventions](../../api/README.md#catalog-conventions) |
 
 Sign-in currently uses email; there is no separate username. Keep checks for existing credentials separate from validation that applies only when setting a new password. After changing deployment settings, rebuild config and route caches in the target environment. Test redirects and session behavior on a disposable application before rolling out changes.
+
+
+## Supported profile for privileged flows
+
+Use database sessions and the shared database cache on the application database
+connection for the initial supported full Portal profile. Use one HTTPS origin,
+secure session cookies, a stable app key, and debugging disabled. Some
+enrollment paths can accept Redis for session locks, but that is not proof that
+password/TOTP confirmation, operator recovery or privileged writes work with
+Redis as the default cache. Do not treat Redis as covered by this baseline until
+both paths are verified together.
+
+Before release, verify sign-in and credential changes with independent sessions
+and competing requests on disposable MySQL. Rehearse restoring a compatible
+artifact and database with old sessions, invitations and queued recovery state
+quarantined before reopening. Sequential tests and a route inventory do not
+close either release gate.

@@ -36,7 +36,7 @@ touch "$DB_DATABASE"
 
 composer --working-dir=api check-platform-reqs
 (cd api && DB_DATABASE=:memory: php vendor/bin/phpunit && php artisan migrate --no-interaction)
-npm --prefix web run api:check
+npm --prefix web run api:routes
 npm --prefix web run test
 npm --prefix web run typecheck
 npm --prefix web run lint

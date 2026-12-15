@@ -5,6 +5,22 @@
 - **React:** small tests live under `web/tests/`, mirroring their feature module or shared component. Use `web/tests/integration` when a test composes multiple features. Keep generated OpenAPI types checked against `contracts/openapi/v1.yaml`.
 - **Cross-app smoke:** run `./scripts/check-local.sh` from a disposable checkout without an environment file. It uses only fictional test data and a local database. See [release checks](../operations/release.md) for MySQL and operator QA; never run tests against existing production data.
 
+## Route inventory and generated types
+
+- From a disposable checkout with PHP dependencies and the web lockfile installed,
+  run `npm --prefix web run api:routes`. This first verifies the generated types
+  against OpenAPI, then compares the HTTP method and path of every mounted v1
+  route with the types. It checks the default profile and a separate synthetic
+  HTTPS profile with opt-ins configured. Nothing is served, and no email or
+  database operation is performed by the inventory.
+- If adding an optional v1 operation, update `configuredOnly` in
+  `web/scripts/check-api-routes.mjs`. Keep a default-on operation out of that
+  list. Treat these as route registration assertions, not proof that responses
+  match their schemas or that runtime authorization works.
+- Frontend-only development can still run `npm --prefix web run api:check`
+  without the Laravel checkout. Run cross-app tests separately for runtime
+  behavior and release evidence.
+
 ## Cross-app contract and browser tests
 
 From a disposable checkout with backend and web dependencies installed, run `npm ci` at the repository root to install the locked test runner. Then:
