@@ -65,7 +65,8 @@
 .portal-help-shortcuts dl > div { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: .875rem; }
 .portal-help-shortcuts kbd { display: inline-block; white-space: nowrap; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .75rem; }
 
-.portal-footer-actions .portal-service-status { display: inline-flex; gap: 6px; }
+.portal-footer-version { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.portal-footer-actions .portal-service-status { display: inline-grid; place-items: center; min-inline-size: 24px; }
 .portal-service-dot {
   position: relative; flex: none; inline-size: 8px; block-size: 8px;
   border-radius: 50%; background: light-dark(#986a04, #e8b73c);

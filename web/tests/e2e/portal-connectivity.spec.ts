@@ -89,6 +89,15 @@ test('footer waits for one real health response and respects reduced motion', as
 
   const online = page.getByRole('link', { name: 'Service status: Online' });
   await expect(online).toHaveAttribute('data-service-status', 'connected');
+  await expect(online).toHaveText('');
+  await expect(page.getByRole('contentinfo').locator('.portal-footer-version')).toHaveText(/^V\. /);
+  await online.focus();
+  await expect(page.getByRole('tooltip')).toHaveText('Service status: Online');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await online.hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Service status: Online');
+
   expect(await online.locator('.portal-service-dot').evaluate((dot) => getComputedStyle(dot, '::after').animationName)).toBe('none');
   await online.click();
   await expect(page).toHaveURL(/\/diagnostics\?lang=en$/);
