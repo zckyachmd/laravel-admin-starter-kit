@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
 use App\Http\Controllers\Api\V1\Notifications\AuthorizeInboxBroadcast;
 use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
+use App\Http\Controllers\Api\V1\System\ReportClientError;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -22,6 +23,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
 
     Route::name('portal.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
         Route::group([], __DIR__.'/api/v1/portal.php');
+        Route::post('/client-errors', ReportClientError::class)
+            ->middleware([RequireXsrfToken::class, 'throttle:10,1,portal-client-errors:'])
+            ->name('client-errors.store');
         Route::prefix('push')->name('push.')->group(__DIR__.'/api/v1/push.php');
 
         Route::middleware('can:'.PermissionCatalog::CHANGE_MEMBER_STATUS)->group(function (): void {

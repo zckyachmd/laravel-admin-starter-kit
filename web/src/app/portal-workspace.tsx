@@ -33,16 +33,21 @@ import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceTitle } from './route-chrome';
+import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
 const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
 const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
 const PortalSettingsPage = lazy(() => import('@/features/settings/pages/portal-settings').then((module) => ({ default: module.PortalSettingsPage })));
 
-class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; children: ReactNode }, { failed: boolean }> {
+class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help' | 'account'; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    reportRuntimeError(this.props.module, 'render_error', error);
   }
 
   render() {
@@ -76,6 +81,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
   expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help' | 'account';
 }) {
+  useEffect(() => listenForClientErrors(page), [page]);
   const inboxScope = JSON.stringify([identity.id, identity.active_team_name]);
   const [inbox, setInbox] = useState<{ scope: string; feed: NotificationPage }>();
   const updateInbox = useCallback((update: (current: NotificationPage | undefined) => NotificationPage | undefined) => {
@@ -213,7 +219,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled || preferences.themeAnimating}>
       {kiosk}
-      <PortalPageBoundary key={page} locale={locale} offline={connectivity.status === 'offline'}>
+      <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
         <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
           {page === 'help' ? <HelpPage locale={locale} links={[

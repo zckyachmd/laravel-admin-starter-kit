@@ -3,6 +3,37 @@ info:
   title: Laravel Portal Starter Kit
   version: 1.0.0
 paths:
+  /api/v1/client-errors:
+    post:
+      operationId: reportPortalClientError
+      summary: Record a sanitized client error for an authenticated portal session
+      parameters:
+        - name: X-XSRF-TOKEN
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_id, module, kind]
+              properties:
+                event_id: { type: string, format: uuid }
+                module: { type: string, enum: [portal, dashboard, account, users, settings, diagnostics, help, notifications, auth] }
+                kind: { type: string, enum: [render_error, runtime_error, unhandled_rejection, api_server_error] }
+                api_request_id: { type: string, pattern: '^[a-f0-9]{32}$' }
+                status: { type: integer, minimum: 500, maximum: 599 }
+      responses:
+        '204': { description: Accepted for logging }
+        '401': { description: Authentication required }
+        '403': { description: Portal access required }
+        '413': { description: Report too large }
+        '415': { description: JSON required }
+        '419': { description: XSRF token required }
+        '422': { description: Invalid report }
+        '429': { description: Rate limited }
   /api/v1/push/config:
     get:
       operationId: readPortalPushConfig
