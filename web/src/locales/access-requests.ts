@@ -1,6 +1,6 @@
 export const accessRequestCopy = {
   en: {
-    title: 'Request Portal access', explanation: 'An administrator will review your request. Sending it does not grant access.',
+    title: 'Request Portal access', explanation: 'Use the form below to request access. An administrator will review it before access can be granted.',
     reason: 'Why do you need access?', reasonHelp: 'Do not include passwords, verification codes, or other sensitive information.', send: 'Send request', sending: 'Sending…', refresh: 'Refresh status',
     checking: 'Checking your request…', submitFailed: 'We couldn’t confirm whether the request was sent. Refresh its status before trying again.',
     loadFailed: 'We couldn’t check the request. Try refreshing its status.',
@@ -14,7 +14,7 @@ export const accessRequestCopy = {
     previous: 'Previous', next: 'Next', page: 'Page',
   },
   id: {
-    title: 'Ajukan akses Portal', explanation: 'Admin akan meninjau pengajuan Anda. Mengirim pengajuan tidak langsung memberi akses.',
+    title: 'Ajukan akses Portal', explanation: 'Ajukan akses lewat formulir di bawah ini. Admin akan meninjau pengajuan sebelum akses bisa diberikan.',
     reason: 'Mengapa Anda membutuhkan akses?', reasonHelp: 'Jangan sertakan kata sandi, kode verifikasi, atau informasi sensitif lainnya.', send: 'Kirim pengajuan', sending: 'Mengirim…', refresh: 'Perbarui status',
     checking: 'Memeriksa pengajuan Anda…', submitFailed: 'Pengiriman pengajuan belum dapat dipastikan. Perbarui status sebelum mencoba lagi.',
     loadFailed: 'Status pengajuan belum dapat diperiksa. Coba perbarui status.',

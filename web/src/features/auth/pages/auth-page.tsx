@@ -49,13 +49,15 @@ export function AuthPage({ locale = 'en', onChangeLocale, renderWorkspace, signe
             {gate && <span aria-hidden="true" className="portal-auth-status-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Z" />
-                <path d="m9 12 2 2 4-4" />
+                {session.status === 'access-denied' ? <path d="M9 12h6" /> : <path d="m9 12 2 2 4-4" />}
               </svg>
             </span>}
             {session.status === 'signed-out' ? <SignInForm locale={locale} auth={auth} notice={session.notice} /> : session.status !== 'authenticator' && (
               <>
                 <h1 id="portal-auth-title" className="portal-title">{title}</h1>
-                {'notice' in session && session.notice && <AuthNotice tone={session.status === 'unavailable' ? 'warning' : 'destructive'}>{copy[session.notice]}</AuthNotice>}
+                {session.status === 'access-denied'
+                  ? <p className="portal-muted">{copy.accessDeniedDescription}</p>
+                  : 'notice' in session && session.notice && <AuthNotice tone={session.status === 'unavailable' ? 'warning' : 'destructive'}>{copy[session.notice]}</AuthNotice>}
               </>
             )}
             {session.status === 'checking' && <>

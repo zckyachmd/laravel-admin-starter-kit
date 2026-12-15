@@ -2,7 +2,8 @@ export const authCopy = {
   en: {
     checkingTitle: 'Checking access',
     checkFailedTitle: 'Could not check access',
-    accessDeniedTitle: 'Portal access denied',
+    accessDeniedTitle: 'You don’t have access to the Portal yet',
+    accessDeniedDescription: 'You’re signed in, but your account doesn’t have permission to open the Portal.',
     signIn: 'Sign in',
     rememberSession: 'Remember me on this device',
     signInTitle: 'Sign in to your account',
@@ -69,7 +70,8 @@ export const authCopy = {
   id: {
     checkingTitle: 'Memeriksa akses',
     checkFailedTitle: 'Akses belum bisa diperiksa',
-    accessDeniedTitle: 'Akses Portal ditolak',
+    accessDeniedTitle: 'Anda belum punya akses ke Portal',
+    accessDeniedDescription: 'Anda sudah masuk, tetapi akun ini belum memiliki izin untuk membuka Portal.',
     signIn: 'Masuk',
     rememberSession: 'Ingat saya di perangkat ini',
     signInTitle: 'Masuk ke akun',

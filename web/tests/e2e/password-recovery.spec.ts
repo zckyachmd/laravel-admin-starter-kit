@@ -20,6 +20,16 @@ test('a guest requests a reset and gets neutral preview confirmation', async ({ 
   await expect(page.getByRole('button', { name: 'Buka halaman masuk' })).toBeFocused();
 });
 
+test('a recovery request accepted for email delivery stays neutral', async ({ page }) => {
+  await enableRecovery(page, 'email');
+  await page.route('**/api/v1/auth/forgot-password', (route) => route.fulfill({ status: 202, json: {} }));
+  await page.goto('/portal/forgot-password?lang=id');
+  await page.getByLabel('Alamat email', { exact: true }).fill('not-a-real-user@example.test');
+  await page.getByRole('button', { name: 'Kirim tautan pemulihan' }).click();
+  await expect(page.getByRole('status')).toHaveClass(/portal-alert--default/);
+  await expect(page.locator('.portal-recovery-confirm-icon')).toHaveAttribute('data-recovery-mode', 'request');
+});
+
 test('reset hides link material, offers field-level feedback and lets expired links request a replacement', async ({ page }) => {
   await enableRecovery(page, 'email');
   await page.route('**/api/v1/auth/reset-password', (route) => route.fulfill({ status: 422, json: { message: 'Invalid reset link.' } }));

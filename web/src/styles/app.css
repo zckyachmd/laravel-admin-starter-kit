@@ -190,3 +190,4 @@ select.portal-input { background: var(--panel); }
 .portal-recovery-next { display: grid; gap: .625rem; margin-top: .875rem; }
 .portal-recovery-next .portal-muted { margin-top: 0; font-size: .875rem; }
 .portal-recovery-confirm-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-bottom: .65rem; border-radius: 10px; color: light-dark(#2d684d,#b4e7cc); background: light-dark(#eaf7f0,#223b30); }
+.portal-recovery-confirm-icon[data-recovery-mode="request"] { color: var(--muted); background: var(--canvas); border: 1px solid var(--line); }
