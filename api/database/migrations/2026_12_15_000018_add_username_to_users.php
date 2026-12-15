@@ -9,11 +9,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table): void {
-            $username = $table->string('username', 32)->nullable()->unique();
-            if (Schema::getConnection()->getDriverName() === 'mysql') {
-                // Match SQLite's exact comparison after application-level ASCII normalization.
-                $username->charset('ascii')->collation('ascii_bin');
-            }
+            // Match SQLite's exact comparison after application-level ASCII normalization.
+            $mysql = Schema::getConnection()->getDriverName() === 'mysql';
+            $table->string('username', 32)->nullable()->unique()
+                ->charset($mysql ? 'ascii' : null)->collation($mysql ? 'ascii_bin' : null);
         });
     }
 
