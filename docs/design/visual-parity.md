@@ -58,3 +58,7 @@ Language uses the same saved account preference and URL override precedence as t
 ### Legacy frame and card follow-up
 
 The pinned legacy frame (b2cd686) separates the sidebar from an inset, rounded desktop workspace; its dashboard specimen uses a wider primary panel, one smaller companion, and token-based card edges. R24 initially ran the workspace to the viewport and used equally wide, tightly packed cards. Restore the desktop frame and 20 px panel radius, use a 3:2 dashboard split on wide screens, and give cards a restrained elevation and a distinct header. Keep R24's compact sidebar/footer and the edge-to-edge mobile shell. The welcome, device clock, links and data are unchanged.
+
+### Portal scale, motion, and footer
+
+Keep the inset desktop frame. Give the sidebar identity room for a localized second line and increase reading sizes and hit areas without changing the rail or permissions. The dashboard and overlays use short, non-looping transitions; reduced motion removes them. The footer shows the configured build version as noninteractive text (or an explicit unavailable state). Team switcher slots remain optional and are not wired to a default-team-only authorization model.

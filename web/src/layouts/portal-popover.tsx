@@ -34,7 +34,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
     <Dialog.Trigger asChild><Button variant="ghost" className="portal-shell-icon" aria-label={label}>{icon}</Button></Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="portal-tools-scrim"/>
-      <Dialog.Content className="portal-version-sheet">
+      <Dialog.Content className="portal-action-sheet">
         <header><Dialog.Title>{label}</Dialog.Title><Dialog.Close aria-label={closeLabel ?? label} className="portal-command-icon">×</Dialog.Close></header>
         <Dialog.Description className="sr-only">{label}</Dialog.Description>
         {children(close)}

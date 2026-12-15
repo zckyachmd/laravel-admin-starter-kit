@@ -15,7 +15,11 @@ export type PortalNavigationSection = {
 };
 
 type Brand = { name: string; shortName?: string; tagline?: string; logo?: string };
-const defaultBrand: Brand = { name: 'Laravel Portal Starter Kit', shortName: 'Laravel Portal' };
+const defaultBrand = {
+  name: 'Laravel Portal Starter Kit',
+  shortName: 'Laravel Portal',
+  tagline: { en: 'Internal workspace', id: 'Ruang kerja internal' },
+};
 const languages = ['en', 'id'] as const;
 
 function Icon({ children }: { children: ReactNode }) {
@@ -32,7 +36,7 @@ function BrandLockup({ brand, short }: { brand: Brand; short?: boolean }) {
           : brand.name.match(/\p{L}|\p{N}/u)?.[0].toUpperCase() ?? 'P'}
       </span>
       <span className="portal-shell-brand-copy"><strong tabIndex={0} title={brand.name} aria-label={brand.name}>{short ? brand.shortName ?? brand.name : brand.name}</strong>
-        {brand.tagline && !short && <small title={brand.tagline}>{brand.tagline}</small>}
+        {brand.tagline && <small title={brand.tagline}>{brand.tagline}</small>}
       </span>
       <span className="portal-shell-brand-label" aria-hidden="true">{brand.name}</span>
     </div>
@@ -41,7 +45,7 @@ function BrandLockup({ brand, short }: { brand: Brand; short?: boolean }) {
 
 export function PortalLayout({
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
-  controlsDisabled, signingOut, signOut, children, brand = defaultBrand,
+  controlsDisabled, signingOut, signOut, children, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
   command, notifications, teamSwitcher, mobileTeamSwitcher, footerActions, accountItems = [],
   changeLocale, changeTheme, theme = 'system', preferencesDisabled = false,
 }: {

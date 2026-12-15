@@ -5,7 +5,7 @@ export const portalToolsCopy = {
     noMatches: (query: string) => `Tidak ada hasil untuk “${query}”`, noPages: 'Tidak ada halaman yang bisa dibuka.',
     emptyHint: 'Coba kata lain, atau pilih halaman di bawah.', move: 'Pilih', open: 'Buka',
     account: 'Akun', accountDescription: 'Kelola profil, keamanan, dan tampilan Portal.', usersGroup: 'Pengguna', profile: 'Profil', security: 'Keamanan', appearance: 'Tampilan', roles: 'Akses peran', history: 'Riwayat impor', activity: 'Aktivitas',
-    help: 'Bantuan', version: 'Versi', build: 'Build aplikasi', noVersion: 'Versi tidak tersedia',
+    help: 'Bantuan', version: 'Versi', noVersion: 'Versi tidak tersedia',
     helpDescription: 'Panduan penggunaan Portal dan cara mendapatkan bantuan.',
     topicsLabel: 'Panduan penggunaan', contact: 'Hubungi admin', contactDescription: 'Untuk kendala akses, hubungi administrator Portal di organisasi Anda. Jangan sertakan kata sandi atau kode verifikasi.',
     guide: [
@@ -21,7 +21,7 @@ export const portalToolsCopy = {
     noMatches: (query: string) => `No results for “${query}”`, noPages: 'There are no pages to open.',
     emptyHint: 'Try another term, or open a page below.', move: 'Select', open: 'Open',
     account: 'Account', accountDescription: 'Manage your profile, security, and Portal appearance.', usersGroup: 'Users', profile: 'Profile', security: 'Security', appearance: 'Appearance', roles: 'Role access', history: 'Import history', activity: 'Activity',
-    help: 'Help', version: 'Version', build: 'Application build', noVersion: 'Version unavailable',
+    help: 'Help', version: 'Version', noVersion: 'Version unavailable',
     helpDescription: 'Learn how to use the Portal and get help.',
     topicsLabel: 'User guides', contact: 'Contact an administrator', contactDescription: 'For access issues, contact your organization’s Portal administrator. Do not share passwords or verification codes.',
     guide: [

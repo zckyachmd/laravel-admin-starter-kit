@@ -40,7 +40,7 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await expect(page.locator('#users-roles')).toBeFocused();
 });
 
-test('mobile command fits, help reloads, and version opens an accessible sheet', async ({ page }) => {
+test('mobile command fits, help reloads, and version is plain text', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await signIn(page);
   await page.getByRole('button', { name: 'Search commands' }).click();
@@ -55,8 +55,7 @@ test('mobile command fits, help reloads, and version opens an accessible sheet',
   await expect(page).toHaveURL(/\/help\?lang=en$/);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Version' }).click();
-  const version = page.getByRole('dialog', { name: 'Application build' });
-  await expect(version).toBeVisible();
-  await expect(version.getByText(/Version unavailable|^[\w.+-]+$/)).toBeVisible();
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByText(/^Version (unavailable|[\w.+-]+)$/)).toBeVisible();
+  await expect(footer.getByRole('button', { name: /version/i })).toHaveCount(0);
 });

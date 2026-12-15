@@ -12,7 +12,12 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(page).toHaveURL(/\/dashboard/);
 
   const expand = page.getByRole('button', { name: 'Collapse sidebar' });
-  await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '208px');
+  await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '232px');
+  await expect(page.locator('.portal-sidebar .portal-shell-brand-copy')).toContainText('Internal workspace');
+  await expect(page.locator('.dashboard-hero')).toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('.dashboard-hero')).toHaveCSS('animation-name', 'dashboard-enter');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await expand.press('Enter');
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
   await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeFocused();
