@@ -58,11 +58,17 @@
 
 **ID**: Pilih **Keluar** untuk mengakhiri sesi saat ini. Halaman yang dilindungi akan meminta kamu masuk lagi. Pendaftaran publik, pemulihan kata sandi, autentikasi multi-faktor, dan pengeditan peran belum tersedia pada tahap ini.
 
-### Role access / Akses peran
+## Role access / Akses peran
 
-**EN**: In **User Directory**, select **Role access** to compare the two baseline roles. An enabled Admin may sign in and use the admin portal. An enabled Member may sign in but cannot use the admin portal. Disabled accounts cannot sign in. This read-only view doesn't grant roles or change permissions; the account status control remains separate and cannot disable administrators.
+**EN**: In **User Directory → Role access**, Admin is the only built-in role. An active non-admin can authenticate, but cannot enter the Portal. Custom roles can be defined and assigned where the deployment permits; they do not grant Portal access. Role changes and account status are separate operations.
 
-**ID**: Di **Daftar Pengguna**, pilih **Akses peran** untuk membandingkan dua peran dasar. Admin aktif dapat masuk dan menggunakan portal admin. Anggota aktif dapat masuk, tetapi tidak dapat menggunakan portal admin. Akun nonaktif tidak dapat masuk. Tampilan ini tidak menetapkan peran atau mengubah izin; pengaturan status akun tetap terpisah dan tidak dapat menonaktifkan admin.
+**ID**: Di **Daftar Pengguna → Akses peran**, Admin adalah satu-satunya peran bawaan. Akun non-admin yang aktif bisa masuk, tetapi tidak bisa membuka Portal. Jika diizinkan oleh deployment, peran khusus bisa dibuat dan ditetapkan tanpa memberikan akses Portal. Perubahan peran terpisah dari status akun.
+
+## Portal settings / Pengaturan Portal
+
+**EN**: Open **Portal settings** to pause new Member invitations, custom-role definitions, or custom-role assignments. Review changes and confirm using your current password and a fresh authenticator code if enrolled. A disabled switch means the deployment does not allow that feature. Pausing an option does not revoke earlier invites, assignments, or role grants.
+
+**ID**: Buka **Pengaturan Portal** untuk menjeda pengiriman undangan baru, pengelolaan definisi peran khusus, atau penetapan peran khusus. Tinjau perubahan lalu konfirmasi dengan kata sandi saat ini dan kode autentikator yang baru jika sudah terdaftar. Switch yang tidak bisa diubah berarti fitur itu belum diizinkan oleh deployment. Menjeda fitur tidak membatalkan undangan, penetapan peran, atau izin yang sudah ada.
 
 ## Diagnostics / Diagnostik
 
