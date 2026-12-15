@@ -29,6 +29,9 @@ test('a guest signs in through the React portal and signing out restores access 
   await username.clear();
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
   await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'User Directory', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await expect(username).toHaveValue('');
 
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/portal\/login$/);

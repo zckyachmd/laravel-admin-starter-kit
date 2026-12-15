@@ -34,7 +34,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
       setFeedback(undefined);
       try {
         const saved = await updateProfile(name.trim(), identity.id, username.trim() || null);
-        updateIdentity(saved);
+        updateIdentity({ ...saved, username: saved.username });
         setName(saved.name);
         setUsername(saved.username ?? '');
         setFeedback('saved');
