@@ -113,9 +113,20 @@ export function PortalPushControls({ locale }: { locale: Locale }) {
         `${scope}portal-push-sw.js`, { scope },
       ));
       controller.signal.throwIfAborted();
+      const applicationServerKey = keyBytes(configuration.public_key);
       let subscription = await worker.pushManager.getSubscription();
+      const previousKey = subscription?.options.applicationServerKey;
+      if (subscription && previousKey) {
+        const previous = new Uint8Array(previousKey);
+        if (previous.length !== applicationServerKey.length || previous.some((byte, index) => byte !== applicationServerKey[index])) {
+          // The operator rotated VAPID. This previous key can no longer deliver for the Portal.
+          if (!(await subscription.unsubscribe())) throw new Error('Previous push subscription could not be retired');
+          subscription = null;
+        }
+      }
+      controller.signal.throwIfAborted();
       if (!subscription) {
-        subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(configuration.public_key) });
+        subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
         createdSubscription = subscription;
       }
       const browser = subscription.toJSON();

@@ -25,6 +25,15 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
 
     await login(page, 'browser-fixture@example.test', password);
     await expect(page).toHaveURL(/\/dashboard/);
+    expect((await member.request.get('/api/v1/notifications')).status()).toBe(403);
+    await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+    const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
+    await expect(inbox.getByText('New Portal access request', { exact: true })).toBeVisible();
+    await expect(inbox.getByText('1 unread', { exact: true })).toBeVisible();
+    await expect(inbox.getByText(reason, { exact: true })).toHaveCount(0);
+    await inbox.getByRole('button', { name: 'Mark as read', exact: true }).click();
+    await expect(inbox.getByText('0 unread', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.goto('/users?lang=en');
     const monitor = page.getByRole('region', { name: 'Portal access requests' });
     await expect(monitor.getByText(reason, { exact: true })).toBeVisible();

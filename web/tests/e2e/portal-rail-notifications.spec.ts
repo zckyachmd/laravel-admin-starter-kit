@@ -39,7 +39,7 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
     const bell = page.getByRole('button', { name: 'Notifications', exact: true });
     await bell.click();
     const panel = page.getByRole(width === 1440 ? 'group' : 'dialog', { name: 'Notifications', exact: true });
-    await expect(panel.getByText('No notifications yet.')).toBeVisible();
+    await expect(panel.getByText(/^\d+ unread$/)).toBeVisible();
     const bounds = (await panel.boundingBox())!;
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 0.5);

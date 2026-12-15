@@ -196,7 +196,7 @@ export function PortalLayout({
                   {(close) => open === 'notifications' && (notifications ? notifications(close) : <div className="portal-notifications-empty">
                     <span className="portal-notifications-icon"><BellOffIcon size={18} aria-hidden="true" /></span>
                     <div><strong>{notificationCopy.notificationsUnavailable}</strong><p>{notificationCopy.notificationsHint}</p></div>
-                  </div>}
+                  </div>)}
                 </PortalPopover>
               </div>
               <div className="portal-shell-account-slot">

@@ -11,8 +11,8 @@ export async function readNotifications(signal: AbortSignal) {
 
 export async function markNotificationRead(id: string, signal: AbortSignal) {
   const header = await csrfHeaders(signal);
-  const { response, data } = await api.PATCH('/api/v1/notifications/{id}/read', {
-    params: { path: { id }, header }, signal,
+  const { response, data } = await api.PATCH('/api/v1/notifications/{notification}/read', {
+    params: { path: { notification: id }, header }, signal,
   });
   if (!response.ok) throw new ApiHttpError(response.status);
   if (!data) throw new InvalidApiResponse();
