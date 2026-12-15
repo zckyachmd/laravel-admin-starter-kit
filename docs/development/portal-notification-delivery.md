@@ -2,11 +2,13 @@
 
 Use the server-only `SendPortalNotification` service from a trusted action.
 Choose one audience with `NotificationAudience::global()`, `team($id)`,
-`role($roleId, $teamId)`, or `user($id)`. The service writes one durable inbox
-row per eligible recipient in chunks and dispatches each delivery event after
-commit. There is no public broadcast endpoint or shared global/team/role socket
-channel. Reverb emits only an empty invalidation on each recipient's private
-inbox channel.
+`role($roleId, $teamId)`, or `user($id)`. The request only creates a dispatch
+checkpoint and enqueues a job in the same application database transaction.
+The `portal-inbox` worker evaluates up to 100 candidates at a time, checks
+access in bulk, and writes the eligible inbox rows in a transaction with the
+next cursor and continuation job. Realtime and push events run only after a
+batch commits. There is no public broadcast endpoint or shared socket channel;
+Reverb emits only an empty invalidation on each recipient's private channel.
 
 - Global means eligible Portal accounts, not every user or every tenant.
 - Team targeting uses explicit membership. Role targeting uses the exact
@@ -27,15 +29,21 @@ inbox channel.
   Push messages contain generic copy; not the source record, identity, or
   private fields.
 
-This starter-kit write path is transactional, not an asynchronous campaign
-sender. Chunking bounds memory, not transaction duration. Before allowing
-high-volume sends, use paged queued fan-out with a stable send key and an
-idempotent recipient record. Measure audience selection and inbox writes
-against representative data separately from queue delay and provider latency.
-A disposable SQLite run with team mode on measured 9, 63, and 303 queries for
-1, 10, and 50 recipients (delivery events faked). The per-recipient policy and
-inbox writes are still linear; do not treat those counts as production latency.
-Drain the Web Push queue and restart its worker when changing the job payload.
+Retries and overlapping attempts cannot write the same batch twice: the job
+locks the checkpoint and must match its expected cursor. Completed checkpoints
+are removed so stale retries do nothing. The first worker fixes the maximum
+user ID for the dispatch; membership and permissions are evaluated at delivery
+time rather than captured by the request. If a batch permanently fails, use
+the failed-job record to investigate and retry the checkpoint. An inbox row
+is durable; realtime and Web Push are delivery hints, not guaranteed receipt.
+
+The worker intentionally uses the application database queue, not a remote
+queue connection: the initial job and each continuation must commit with their
+checkpoint. Compose runs `inbox-worker` separately; on other deployments
+supervise `php artisan queue:work database --queue=portal-inbox --timeout=30`.
+Run migrations before traffic. Monitor backlog and oldest pending job age
+separately from external push latency. Drain and restart workers when changing
+job payload classes.
 
 Run `php artisan test --filter 'PortalNotificationDeliveryTest|PortalAccessRequestsTest|PortalWebPushTest|PortalRealtimeInboxTest|AccountPreferencesTest'`
 from `api/`. The tests use fixtures and do not send Web Push or Reverb traffic

@@ -114,6 +114,15 @@ via a deployment-specific override (do not pass MySQL root credentials).
 Run a supervised `php artisan queue:work database` process from the same API
 image and environment, following the recovery and release runbooks.
 
+## Portal inbox worker
+
+Compose starts a dedicated `inbox-worker` using the same API image and the
+application database queue. Verify it is running after migration; HTTP health
+does not prove inbox processing. Unread counts change after the fan-out batch
+commits, not in the originating HTTP response. For deployments outside Compose,
+run `php artisan queue:work database --queue=portal-inbox --sleep=1 --timeout=30`
+under supervision. Reverb and Web Push use their own queues.
+
 ## Optional Portal device notifications
 
 Web Push is off unless the operator explicitly enables it, supplies VAPID
