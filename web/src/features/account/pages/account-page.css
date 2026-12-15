@@ -1,0 +1,5 @@
+.portal-account-page{display:grid;gap:16px}
+.portal-account-panels{margin-top:0}
+.portal-account-anchor{min-width:0;scroll-margin-top:16px;outline:none}
+.portal-account-anchor:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:10px}
+.portal-account-anchor > .portal-panel{min-height:100%}

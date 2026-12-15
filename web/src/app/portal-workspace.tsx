@@ -1,28 +1,31 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { usePreferences } from '../features/account';
 import type { Identity } from '../features/auth';
-import { DashboardPage, type DashboardAction } from '../features/dashboard';
+import { DashboardPage } from '../features/dashboard';
+import { AccountPage, type AccountAction } from '@/features/account/pages/account-page';
 import { Diagnostics, diagnosticsTitle } from '../features/diagnostics';
 import { PortalSettingsPage } from '../features/settings';
 import { UsersDirectory, usersTitle } from '../features/users';
-import { PortalLayout } from '../layouts/PortalLayout';
+import { PortalLayout, type PortalNavigationSection } from '../layouts/PortalLayout';
 import { parseLocale, type Locale } from '@/locales';
 import { settingsTitle } from '@/locales/settings';
 import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
 import { HelpPage } from '@/features/help/help-page';
 import { PortalCommand } from '@/components/portal-command';
+import type { PortalCommandSection } from '@/components/portal-command-matches';
 import { PortalFooterActions } from '@/components/portal-footer-actions';
+import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
 
-type Action = DashboardAction | 'logout';
+type Action = AccountAction | 'logout';
 
 export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help';
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help' | 'account';
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -32,7 +35,19 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   const preferences = usePreferences(expireSession);
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
   const t = workspaceCopy[locale];
+  const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
+
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (loading || !/^(account-(profile|appearance|security)|users-(roles|imports|activity))$/.test(id)) return;
+    const frame = requestAnimationFrame(() => {
+      const element = document.getElementById(id);
+      element?.focus({ preventScroll: true });
+      element?.scrollIntoView();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, location.hash, location.pathname]);
 
   function clearOverride() {
     const { pathname, search: currentSearch, hash, state } = currentLocation.current;
@@ -74,16 +89,22 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   }
 
   const languageQuery = override ? `?lang=${override}` : '';
-  const currentTitle = page === 'help' ? portalToolsCopy[locale].help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
+  const currentTitle = page === 'account' ? tools.account : page === 'help' ? tools.help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
 
-  const sections = [
+  const sections: PortalNavigationSection[] = [
     { label: t.workspace, items: [{
       name: t.dashboard,
       path: workspacePaths.dashboard,
       icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     }] },
     { label: t.administration, items: [{
-      name: usersTitle[locale],
+      name: tools.usersGroup,
+      children: [
+        { name: usersTitle[locale], path: workspacePaths.users },
+        { name: tools.roles, path: workspacePaths.users + '#users-roles' },
+        { name: tools.history, path: workspacePaths.users + '#users-imports' },
+        { name: tools.activity, path: workspacePaths.users + '#users-activity' },
+      ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
     }, {
@@ -97,9 +118,25 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
     }] },
   ];
 
+  const accountItems = [
+    { name: tools.profile, path: workspacePaths.account + '#account-profile' },
+    { name: tools.security, path: workspacePaths.account + '#account-security' },
+    { name: tools.appearance, path: workspacePaths.account + '#account-appearance' },
+  ];
+  const commandSections = [
+    ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children }) => children
+      ? children.map((item) => ({ ...item, group: name }))
+      : [{ name, path, group: undefined }]) })),
+    { label: locale === 'id' ? 'Akun' : 'Account', items: accountItems },
+    { label: t.workspace, items: [{ name: tools.help, path: workspacePaths.help }] },
+  ];
+
   return (
     <PortalLayout locale={locale} loading={loading} identity={identity} labels={t} sections={sections}
-      languageQuery={languageQuery} sectionTitle={page === 'dashboard' ? t.workspace : t.administration}
+      languageQuery={languageQuery} sectionTitle={page === 'dashboard' || page === 'help' || page === 'account' ? t.workspace : t.administration}
+      accountItems={accountItems}
+      command={<PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} />}
+      footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}
       changeLocale={preferences.preferences ? changePreference : undefined}
@@ -111,19 +148,21 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       {preferenceError && <p className="portal-error" role="alert">{t.preferenceError}</p>}
       {notice && <p className="portal-error" role="alert">{authCopy[locale][notice]}</p>}
       {page === 'help' ? <HelpPage locale={locale} links={[
-        workspacePaths.dashboard, workspacePaths.dashboard + '#account-security', workspacePaths.users, workspacePaths.settings,
-      ].map((link) => {
-        const [path, hash] = link.split('#');
-        return path + languageQuery + (hash ? `#${hash}` : '');
-      })} /> : page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
+        workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
+      ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
         <Diagnostics locale={locale} expireSession={expireSession} />
       ) : page === 'users' ? (
         <UsersDirectory locale={locale} expireSession={expireSession} />
-      ) : (
-        <DashboardPage identity={identity} locale={locale} copy={t}
+      ) : page === 'account' ? (
+        <AccountPage identity={identity} locale={locale} copy={t}
           preferences={preferences} override={override} clearOverride={clearOverride} action={action}
           controlsDisabled={controlsDisabled} runAction={runAction} updateIdentity={updateIdentity}
           expireSession={expireSession} passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />
+      ) : (
+        <DashboardPage identity={identity} locale={locale}
+          links={{ users: workspacePaths.users + languageQuery, settings: workspacePaths.settings + languageQuery,
+            profile: portalHref(workspacePaths.account + '#account-profile', languageQuery),
+            security: portalHref(workspacePaths.account + '#account-security', languageQuery) }} />
       )}
     </PortalLayout>
   );

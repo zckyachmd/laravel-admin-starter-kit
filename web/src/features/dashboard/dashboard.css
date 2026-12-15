@@ -93,9 +93,6 @@
 .dashboard-overview-link strong { display: block; font-size: .83rem; font-weight: 670; line-height: 1.35; }
 .dashboard-overview-link small { display: block; color: var(--muted); font-size: .75rem; line-height: 1.35; }
 .dashboard-overview-chevron { color: var(--muted); }
-.dashboard-page .dashboard-account-panels { margin-block-start: 0; }
-.dashboard-account-anchor { min-width: 0; scroll-margin-top: 5rem; }
-.dashboard-account-anchor > .portal-panel { min-height: 100%; }
 
 @media (max-width: 720px) {
   .dashboard-hero {

@@ -46,3 +46,11 @@ On the navigation baseline `afa2431`, all 117 web tests, TypeScript, the product
 The signed-in layout uses a 208 px sidebar, a 56 px rail, and a focused modal navigation drawer below 768 px. Navigation items, account links and optional controls are supplied by workspace composition; a sublist only exists when its approved links exist. Layout visibility is not authorization. No team switch or notification bell is rendered without a working control supplied by its feature.
 
 Language uses the same saved account preference and URL override precedence as the account form; the direct theme control uses the current system/light/dark setting and shared reveal animation, respecting reduced motion. Signing out remains the same guarded action in the account dropdown. The footer is a continuous 36/44 px desktop/touch band; optional actions belong to the actual Help and release-version features, with no placeholders.
+
+### R24 Portal shell and Dashboard acceptance
+
+- Keep the Dashboard overview separate from Account; the Account route reuses existing profile, security, and preferences without changing their API.
+- Compare the signed-in shell against the approved R24 desktop and mobile references: preserve a compact navigation rail, keyboard-expandable submenus, one action group in the topbar, and a full-width footer. Use the existing session and preference controls; a shell redesign does not change Laravel authorization.
+- Search commands indexes the Portal navigation and account section links that the shell actually supplies. Its no-results state suggests a small set of available destinations instead of inventing matches, and displays the real parent menu in each result. Test keyboard return focus, direct route reload, and width at 320 px.
+- Use a single shadcn/ui Sonner wrapper. Team-specific feedback is not enabled until the API can safely change the active team; current permissions still use the default team. No fake team or notification data is rendered. Notification inbox and durable account-level time zone require separate API contracts; the Dashboard uses the device zone in the current integration.
+- Build metadata for Version is optional and public. Help may show a public administrative email only when explicitly configured. Do not use either build variable for secrets.

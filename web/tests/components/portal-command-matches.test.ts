@@ -21,6 +21,7 @@ describe('portal command menu', () => {
     const { matches, suggestions } = matchPortalCommands(sections, 'tagihan');
     expect(matches).toEqual([]);
     expect(suggestions.map(({ path }) => path)).toEqual(['/portal/dashboard', '/portal/users#roles']);
+    expect(matchPortalCommands(sections, 'tagihan', '/portal/dashboard').suggestions.map(({ path }) => path)).toEqual(['/portal/users#roles', '/portal/users']);
     expect(matchPortalCommands(sections, '').matches).toHaveLength(3);
   });
 });

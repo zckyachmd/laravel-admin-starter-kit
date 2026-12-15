@@ -1,28 +1,8 @@
 import { Link } from 'react-router';
+import { dashboardCopy as copy } from '@/locales/dashboard';
 import type { Locale } from '@/locales';
 
-const copy = {
-  id: {
-    title: 'Dasbor', description: 'Ringkasan ruang kerja dan akun Anda.',
-    shortcuts: 'Pintasan', shortcutsHint: 'Halaman yang tersedia untuk akun Anda.',
-    account: 'Akun saya', accountHint: 'Profil dan akses masuk Anda.',
-    users: 'Daftar pengguna', usersHint: 'Akun, status, dan akses pengguna',
-    settings: 'Pengaturan Portal', settingsHint: 'Akses dan preferensi aplikasi',
-    profile: 'Profil', profileHint: 'Informasi pribadi',
-    security: 'Keamanan', securityHint: 'Metode masuk dan perangkat',
-  },
-  en: {
-    title: 'Dashboard', description: 'An overview of your workspace and account.',
-    shortcuts: 'Shortcuts', shortcutsHint: 'Pages available to your account.',
-    account: 'My account', accountHint: 'Your profile and sign-in access.',
-    users: 'User directory', usersHint: 'Accounts, status, and user access',
-    settings: 'Portal settings', settingsHint: 'Application access and preferences',
-    profile: 'Profile', profileHint: 'Personal information',
-    security: 'Security', securityHint: 'Sign-in methods and devices',
-  },
-} as const;
-
-export type DashboardLinks = { users?: string; settings?: string };
+export type DashboardLinks = { users?: string; settings?: string; profile?: string; security?: string };
 type Row = { icon: 'user' | 'settings' | 'security'; label: string; detail: string; href: string };
 
 function RowContent({ icon, label, detail }: Row) {
@@ -76,8 +56,8 @@ export function DashboardOverview({ locale, links }: { locale: Locale; links?: D
     <div className="dashboard-overview">
       {rows.length > 0 && <OverviewCard title={t.shortcuts} description={t.shortcutsHint} rows={rows} />}
       <OverviewCard title={t.account} description={t.accountHint} rows={[
-        { icon: 'user', label: t.profile, detail: t.profileHint, href: '#dashboard-profile' },
-        { icon: 'security', label: t.security, detail: t.securityHint, href: '#dashboard-security' },
+        { icon: 'user', label: t.profile, detail: t.profileHint, href: links?.profile ?? '#account-profile' },
+        { icon: 'security', label: t.security, detail: t.securityHint, href: links?.security ?? '#account-security' },
       ]} />
     </div>
   );

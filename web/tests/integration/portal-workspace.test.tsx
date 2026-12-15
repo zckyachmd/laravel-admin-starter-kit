@@ -17,16 +17,14 @@ test('composes the account panels with the current identity and a shared action 
   const updateIdentity = vi.fn();
   const passwordChanged = vi.fn();
   const markup = renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/dashboard']}>
+    <MemoryRouter initialEntries={['/account']}>
       <Workspace identity={identity} locale="en" busy={false}
-        signOut={vi.fn()} updateIdentity={updateIdentity} expireSession={vi.fn()} passwordChanged={passwordChanged} />
+        signOut={vi.fn()} updateIdentity={updateIdentity} expireSession={vi.fn()} passwordChanged={passwordChanged} page="account" />
     </MemoryRouter>,
   );
 
-  expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/dashboard"/);
   expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/users"/);
-  expect(markup).toContain('>Dashboard</h1>');
-  expect(markup).toMatch(/Good (morning|afternoon|evening), Saved[.]/);
+  expect(markup).toContain('>Account</h1>');
   expect(markup).toContain('<strong>Saved Name</strong>');
   expect(markup).toContain('<h2>Account</h2>');
   expect(markup).toContain('>Security</h2>');

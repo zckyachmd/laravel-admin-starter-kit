@@ -29,6 +29,7 @@ test('shows the daily dashboard across local midnight at desktop and mobile widt
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   const profile = page.getByRole('link', { name: 'Profil Informasi pribadi' });
-  await expect(profile).toHaveAttribute('href', '#dashboard-profile');
-  await expect(page.locator('#dashboard-profile')).toContainText('Akun');
+  await expect(profile).toHaveAttribute('href', '/account?lang=id#account-profile');
+  await profile.click();
+  await expect(page.locator('#account-profile')).toContainText('Akun');
 });

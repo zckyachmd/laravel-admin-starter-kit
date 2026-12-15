@@ -55,8 +55,19 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(menu).toBeFocused();
   await menu.click();
   const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+  await drawer.getByRole('button', { name: 'Pengguna', exact: true }).click();
   await drawer.getByRole('link', { name: 'Daftar Pengguna' }).click();
   await expect(page).toHaveURL(/\/users$/);
   await expect(drawer).toBeHidden();
   await expect(page.getByRole('main')).toBeFocused();
+
+  // This suite shares a synthetic account across journeys; leave its defaults intact.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/account?lang=en');
+  await page.getByRole('button', { name: 'Language: English' }).click();
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await page.locator('select[name=theme]').selectOption('system');
+  await page.getByRole('button', { name: 'Save theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'system');
 });

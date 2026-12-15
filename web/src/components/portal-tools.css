@@ -22,7 +22,7 @@
 .portal-command-trail span{display:inline-flex;align-items:center;gap:5px}
 .portal-command-trail i{font-style:normal}
 .portal-command-hints{display:flex;gap:12px;align-items:center;padding:7px 11px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
-@media(max-width:720px){
+@media(max-width:767px){
   .portal-command-trigger{min-width:44px;min-height:44px;justify-content:center;padding:0}
   .portal-command-trigger span,.portal-command-trigger kbd,.portal-command-hints{display:none}
   .portal-command-dialog{top:auto;bottom:max(6px,env(safe-area-inset-bottom));max-height:calc(100dvh - 16px)}
@@ -40,7 +40,7 @@
 .portal-help .portal-panel{border-radius:10px;padding:14px}
 .portal-help h2{font-size:14px;font-weight:650}
 .portal-help h2 a:hover{text-decoration:underline}
-@media(max-width:720px){
+@media(max-width:767px){
   .portal-footer-actions :is(a,button){min-height:44px;display:inline-grid;place-items:center}
   .portal-help-topics{grid-template-columns:minmax(0,1fr)}
 }

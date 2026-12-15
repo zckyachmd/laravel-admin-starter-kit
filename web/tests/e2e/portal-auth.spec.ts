@@ -14,6 +14,12 @@ test('a guest signs in through the React portal and signing out restores access 
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: /, Browser[.]$/ })).toBeVisible();
 
+  async function openProfile() {
+    await page.getByRole('button', { name: 'Account menu', exact: true }).click();
+    await page.getByRole('link', { name: 'Profile', exact: true }).click();
+    await expect(page).toHaveURL(/\/account#account-profile$/);
+  }
+  await openProfile();
   const username = page.getByLabel('Username (optional)', { exact: true });
   await username.fill('Browser.Admin');
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
@@ -26,6 +32,7 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  await openProfile();
   await expect(username).toHaveValue('browser.admin');
 
   const unchanged = page.waitForRequest((request) =>
@@ -37,8 +44,10 @@ test('a guest signs in through the React portal and signing out restores access 
   await username.clear();
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
   await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'User Directory', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name: 'Users', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'User Directory', exact: true }).click();
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await openProfile();
   await expect(username).toHaveValue('');
 
   await page.getByRole('button', { name: 'Account menu', exact: true }).click();

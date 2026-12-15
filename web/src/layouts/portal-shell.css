@@ -63,7 +63,7 @@
   padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel);
   box-shadow: 0 8px 24px #0b132321; overflow-wrap: anywhere;
 }
-.portal-popover[data-side=right] .portal-popover-content { inset: 0 auto auto calc(100% + 8px); }
+.portal-popover[data-side=right] .portal-popover-content { inset: 0 auto auto calc(100% + 4px); }
 .portal-popover-content[hidden] { display: none; }
 .portal-popover-heading, .portal-popover-account { padding: 6px 8px; font-size: .6875rem; font-weight: 650; color: var(--muted); }
 .portal-popover-account { display: grid; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 3px; }

@@ -1,32 +1,46 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { usePortalMobile } from './use-portal-mobile';
 import { Button } from '@/components/ui/button';
 
-export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, children }: {
+export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, children }: {
   label: string; icon: ReactNode; open: boolean;
   toggle: () => void; close: () => void;
-  side?: 'below' | 'right'; active?: boolean;
+  side?: 'below' | 'right'; active?: boolean; mobileSheet?: boolean; closeLabel?: string;
   children: (afterAction: () => void) => ReactNode;
 }) {
   const id = useId();
+  const showSheet = usePortalMobile() && mobileSheet;
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const options = () => Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || showSheet) return;
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !root.current?.contains(event.target)) close();
     }
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
-  }, [close, open]);
+  }, [close, open, showSheet]);
 
   function restoreFocus() {
     trigger.current?.focus();
     close();
   }
 
+  if (showSheet) return <Dialog.Root open={open} onOpenChange={(next) => next ? toggle() : close()}>
+    <Dialog.Trigger asChild><Button variant="ghost" className="portal-shell-icon" aria-label={label}>{icon}</Button></Dialog.Trigger>
+    <Dialog.Portal>
+      <Dialog.Overlay className="portal-tools-scrim"/>
+      <Dialog.Content className="portal-version-sheet">
+        <header><Dialog.Title>{label}</Dialog.Title><Dialog.Close aria-label={closeLabel ?? label} className="portal-command-icon">×</Dialog.Close></header>
+        <Dialog.Description className="sr-only">{label}</Dialog.Description>
+        {children(close)}
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
   return (
     <div className="portal-popover" data-side={side} ref={root}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget) close(); }}

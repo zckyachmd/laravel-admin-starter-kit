@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { portalHref } from '@/layouts/portal-navigation';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { matchPortalCommands, type PortalCommandSection } from './portal-command-matches';
@@ -18,11 +19,12 @@ export function PortalCommand({ locale, sections, languageQuery }: {
 }) {
   const t = portalToolsCopy[locale];
   const navigate = useNavigate();
+  const { pathname, hash } = useLocation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const [apple] = useState(() => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform));
-  const { matches, suggestions } = matchPortalCommands(sections, query);
+  const { matches, suggestions } = matchPortalCommands(sections, query, pathname + hash);
   const usingSuggestions = !matches.length && !!suggestions.length;
   const entries = usingSuggestions ? suggestions : matches;
 
@@ -48,10 +50,8 @@ export function PortalCommand({ locale, sections, languageQuery }: {
   }, [open]);
 
   function go(path: string) {
-    const [location, hash] = path.split('#', 2);
-    const destination = location + languageQuery + (hash ? `#${hash}` : '');
     changeOpen(false);
-    void navigate(destination);
+    void navigate(portalHref(path, languageQuery));
   }
 
   return <Dialog.Root open={open} onOpenChange={changeOpen}>

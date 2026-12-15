@@ -11,6 +11,7 @@ export const workspacePaths = {
   dashboard: `${prefix}/dashboard`,
   users: `${prefix}/users`,
   settings: `${prefix}/settings`,
+  account: `${prefix}/account`,
   help: `${prefix}/help`,
   diagnostics: `${prefix}/diagnostics`,
 } as const;

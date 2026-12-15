@@ -99,6 +99,8 @@ test('a resumed tab reads the new session after switching accounts', async ({ pa
   await page.bringToFront();
   // A synthetic focus event also makes this deterministic in headless Chrome.
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByText('Second Browser Admin', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /, Second[.]$/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await expect(page.getByText('Second Browser Admin', { exact: true })).toBeVisible();
   await expect(page.getByText('Should not be stored', { exact: false })).toHaveCount(0);
 });

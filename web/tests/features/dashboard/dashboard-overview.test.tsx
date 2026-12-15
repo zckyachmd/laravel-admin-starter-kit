@@ -6,8 +6,8 @@ import { DashboardOverview } from '@/features/dashboard/components/dashboard-ove
 test('does not advertise workspace routes that were not provided', () => {
   const markup = renderToStaticMarkup(<DashboardOverview locale="id" />);
   expect(markup).not.toContain('Pintasan');
-  expect(markup).toContain('href="#dashboard-profile"');
-  expect(markup).toContain('href="#dashboard-security"');
+  expect(markup).toContain('href="#account-profile"');
+  expect(markup).toContain('href="#account-security"');
 });
 
 test('renders actual destination paths including prefix and locale when provided', () => {

@@ -1,0 +1,62 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+
+async function signIn(page: Page) {
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\?lang=en$/);
+}
+
+test('command opens by keyboard, shows a real breadcrumb, and recovers from no matches', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page);
+  const trigger = page.getByRole('button', { name: 'Search commands' });
+  await trigger.focus();
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog', { name: 'Search commands' });
+  const input = dialog.getByRole('combobox');
+  await expect(input).toBeFocused();
+  await input.fill('tagihan');
+  await expect(dialog.getByText('No results for “tagihan”')).toBeVisible();
+  await expect(dialog.getByText('Try opening')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Clear search' }).click();
+  await expect(input).toBeEmpty();
+  await expect(input).toBeFocused();
+  await input.fill('role access');
+  const role = dialog.getByRole('option', { name: /Role access/ });
+  await expect(role).toContainText('Administration');
+  await expect(role).toContainText('Users');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await dialog.getByRole('combobox').fill('role access');
+  await expect(role).toBeVisible();
+  await dialog.getByRole('combobox').press('Enter');
+  await expect(page).toHaveURL(/\/users\?lang=en#users-roles$/);
+  await expect(page.locator('#users-roles')).toBeFocused();
+});
+
+test('mobile command fits, help reloads, and version opens an accessible sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await signIn(page);
+  await page.getByRole('button', { name: 'Search commands' }).click();
+  const search = page.getByRole('dialog', { name: 'Search commands' });
+  await search.getByRole('combobox').fill('not available');
+  await expect(search.getByText(/No results/)).toBeVisible();
+  const rect = await search.boundingBox();
+  expect(rect?.x).toBeGreaterThanOrEqual(0);
+  expect(rect!.x + rect!.width).toBeLessThanOrEqual(320);
+  await search.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('link', { name: 'Help' }).click();
+  await expect(page).toHaveURL(/\/help\?lang=en$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Version' }).click();
+  const version = page.getByRole('dialog', { name: 'Application build' });
+  await expect(version).toBeVisible();
+  await expect(version.getByText(/Version unavailable|^[\w.+-]+$/)).toBeVisible();
+});

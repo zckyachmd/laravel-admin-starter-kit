@@ -1,27 +1,18 @@
-import { useSyncExternalStore } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Popover from '@radix-ui/react-popover';
 import { Link } from 'react-router';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
+import { usePortalMobile } from '@/layouts/use-portal-mobile';
 import './portal-tools.css';
 
-const smallScreen = '(max-width: 720px)';
-function watchWidth(onChange: () => void) {
-  const media = window.matchMedia?.(smallScreen);
-  media?.addEventListener('change', onChange);
-  return () => media?.removeEventListener('change', onChange);
-}
-function isMobile() {
-  return window.matchMedia?.(smallScreen)?.matches ?? false;
-}
 export function PortalFooterActions({ locale, helpHref }: { locale: Locale; helpHref: string }) {
   const t = portalToolsCopy[locale];
   // Only publish metadata from the build pipeline; do not invent a production version.
   const raw = import.meta.env.VITE_APP_VERSION;
   const version = typeof raw === 'string' && /^[A-Za-z0-9][A-Za-z0-9._+-]{0,47}$/.test(raw) ? raw : undefined;
-  const mobile = useSyncExternalStore(watchWidth, isMobile, () => false);
-  return <span className="portal-footer-actions">
+  const mobile = usePortalMobile();
+  return <>
     <Link to={helpHref}>{t.help}</Link><span aria-hidden="true">|</span>
     {mobile ? <Dialog.Root>
       <Dialog.Trigger type="button">{t.version}</Dialog.Trigger>
@@ -41,5 +32,5 @@ export function PortalFooterActions({ locale, helpHref }: { locale: Locale; help
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>}
-  </span>;
+  </>;
 }

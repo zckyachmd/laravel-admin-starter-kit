@@ -18,6 +18,7 @@ it('uses the API-provided portal prefix for section links including sign-in and 
     users: '/console/users',
     diagnostics: '/console/diagnostics',
     help: '/console/help',
+    account: '/console/account',
     settings: '/console/settings',
   });
 });
@@ -35,6 +36,7 @@ it('uses root URLs when the API returns the default empty prefix', async () => {
     users: '/users',
     diagnostics: '/diagnostics',
     help: '/help',
+    account: '/account',
     settings: '/settings',
   });
 });

@@ -1,14 +1,6 @@
+import { dailyNotes, dashboardGreeting } from '@/locales/dashboard';
 import type { Locale } from '@/locales';
 
-const dailyNotes = [
-  ['Ruang untuk berpikir jernih dan bekerja bersama.', 'Space to think clearly and work together.'],
-  ['Pekerjaan yang rapi membantu orang berikutnya.', 'Careful work helps the next person.'],
-  ['Pertanyaan yang tepat membuat langkah berikutnya lebih jelas.', 'A good question makes the next step clearer.'],
-  ['Hal yang rumit lebih mudah dipahami saat dijelaskan bersama.', 'Complex ideas get clearer when we explain them together.'],
-  ['Ide yang baik layak diberi ruang untuk diuji.', 'Good ideas deserve room to be tested.'],
-  ['Kejelasan hari ini memudahkan keputusan esok.', 'Clarity today helps with tomorrow’s decisions.'],
-  ['Kerja yang baik memberi ruang untuk saling memahami.', 'Good work leaves room to understand each other.'],
-] as const;
 const noteEpoch = Date.parse('2026-12-15T00:00:00Z');
 const dayMs = 86_400_000;
 
@@ -37,9 +29,8 @@ export function dashboardClock(locale: Locale, preferredTimeZone?: string) {
     const day = (Date.parse(`${dateKey}T00:00:00Z`) - noteEpoch) / dayMs;
     const index = ((day % dailyNotes.length) + dailyNotes.length) % dailyNotes.length;
     const firstName = name.trim().split(/\s+/u)[0] ?? '';
-    const salutation = locale === 'id'
-      ? hour < 5 || hour >= 18 ? 'Selamat malam' : hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : 'Selamat sore'
-      : hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon';
+    const period = hour < 5 || hour >= 18 ? 'night' : hour < (locale === 'id' ? 11 : 12) ? 'morning' : hour < 15 ? 'midday' : 'afternoon';
+    const salutation = dashboardGreeting[locale][period];
 
     return {
       greeting: `${salutation}${firstName ? `, ${firstName}` : ''}.`,

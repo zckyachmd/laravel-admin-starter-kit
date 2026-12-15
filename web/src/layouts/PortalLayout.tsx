@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { LanguageFlag } from '@/components/language-flag';
 import { Button } from '@/components/ui/button';
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
 import { localeNames, type Locale } from '@/locales';
 import type { workspaceCopy } from '@/locales/workspace';
+import { portalHref } from './portal-navigation';
 import { PortalPopover } from './portal-popover';
 import './portal-shell.css';
 
@@ -54,7 +55,7 @@ export function PortalLayout({
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
 }) {
   const id = useId();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState<string>();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
@@ -84,7 +85,7 @@ export function PortalLayout({
           const submenu = nested ?? [];
           const groupId = `${path}-${label}`;
           const panelId = `${id}-${mobile ? 'mobile' : 'desktop'}-${label}-${index}`;
-          const active = pathname === path || submenu.some((child) => child.path === pathname);
+          const active = pathname === path || submenu.some((child) => child.path === pathname + hash);
           const iconView = <Icon>{icon}</Icon>;
           if (!submenu.length) return (
             <NavLink key={path} end to={path + languageQuery} className="portal-nav-item" data-tooltip={!mobile && collapsed ? name : undefined}
@@ -93,8 +94,9 @@ export function PortalLayout({
             </NavLink>
           );
           const links = (close?: () => void) => submenu.map((child) => (
-            <NavLink key={child.path} end to={child.path + languageQuery} className="portal-nav-item"
-              onClick={mobile ? activateDrawerLink : close}>{child.name}</NavLink>
+            <Link key={child.path} aria-current={pathname + hash === child.path ? 'page' : undefined}
+              to={portalHref(child.path, languageQuery)} className="portal-nav-item"
+              onClick={mobile ? activateDrawerLink : close}>{child.name}</Link>
           ));
           if (!mobile && collapsed) return (
             <PortalPopover key={path} label={name} icon={iconView} open={open === groupId} active={active}
@@ -174,11 +176,11 @@ export function PortalLayout({
                 <span className="portal-shell-moon"><Icon><path d="M20.9 13.1A9 9 0 0 1 10.9 3.1 9 9 0 1 0 20.9 13.1Z" /></Icon></span>
               </Button>}
               {notifications}
-              <PortalPopover label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
+              <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
                 open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
                 {(close) => <>
                   <div className="portal-popover-account"><strong>{identity.name}</strong><span>{identity.email}</span></div>
-                  {accountItems.map((item) => <NavLink key={item.path} to={item.path + languageQuery} className="portal-popover-option" onClick={close}>{item.name}</NavLink>)}
+                  {accountItems.map((item) => <NavLink key={item.path} to={portalHref(item.path, languageQuery)} className="portal-popover-option" onClick={close}>{item.name}</NavLink>)}
                   <button type="button" className="portal-popover-option" disabled={controlsDisabled} onClick={signOut}>
                     <Icon><path d="M10 4H5v16h5m3-12 4 4-4 4m-5-4h9" /></Icon>{signingOut ? t.signingOut : t.signOut}
                   </button>

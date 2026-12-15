@@ -28,6 +28,7 @@ export function RouteChrome() {
     [workspacePaths.invitation]: invitationCopy[locale].title,
     [workspacePaths.dashboard]: workspaceCopy[locale].dashboard,
     [workspacePaths.users]: usersTitle[locale],
+    [workspacePaths.account]: portalToolsCopy[locale].account,
     [workspacePaths.help]: portalToolsCopy[locale].help,
     [workspacePaths.settings]: settingsTitle[locale],
     [workspacePaths.diagnostics]: diagnosticsTitle[locale],
