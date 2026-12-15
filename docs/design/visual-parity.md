@@ -74,3 +74,7 @@ The active Chrome review found that Dashboard cards had a light shadow but the S
 ### Shell interaction follow-up
 
 Match the legacy workspace's desktop scroll model: the topbar and footer stay in the frame while the content alone scrolls. On smaller screens the page still scrolls normally. The rail changes width in one layout pass; small opacity and translation transitions carry the motion without repeatedly resizing the dashboard or headings. Help has a text-link hover and a distinct pressed state. Account actions share aligned icons and a red divider for Sign out on desktop and in the mobile sheet.
+
+### Desktop scale and frame calibration
+
+The legacy Chrome capture sets the reference: a warm neutral surround, a single soft frame edge, and a clear heading-to-card hierarchy. Keep the outer edge in the shadow rather than stacking a physical border and a second edge. Share the desktop heading scale across Dashboard and inner Portal pages. Reduce the hero height and card spacing slightly without shrinking touch targets or changing mobile styling.

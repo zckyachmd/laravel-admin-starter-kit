@@ -58,6 +58,17 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
+@media (min-width: 1024px) {
+  .dashboard-hero {
+    min-height: 122px;
+    padding: 20px 24px;
+    box-shadow: 0 2px 6px #142c3c21;
+  }
+  .dashboard-hero-greeting h2, .dashboard-clock-reading time { font-size: 1.875rem; }
+  .dashboard-hero-waves { opacity: .15; }
+  .dashboard-overview .dashboard-overview-heading { padding: 16px 18px 12px; }
+  .dashboard-overview .dashboard-overview-link { min-height: 54px; }
+}
 @media (min-width: 1100px) {
   .dashboard-overview { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
