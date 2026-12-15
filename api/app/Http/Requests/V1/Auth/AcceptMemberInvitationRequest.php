@@ -2,9 +2,8 @@
 
 namespace App\Http\Requests\V1\Auth;
 
-use App\Rules\BcryptPassword;
+use App\Rules\NewAccountPassword;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Password;
 
 class AcceptMemberInvitationRequest extends FormRequest
 {
@@ -20,8 +19,8 @@ class AcceptMemberInvitationRequest extends FormRequest
         return [
             'invitation' => ['array:token,password,password_confirmation'],
             'token' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
-            'password' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults(), 'confirmed'],
-            'password_confirmation' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults()],
+            'password' => NewAccountPassword::inputRules(confirmed: true),
+            'password_confirmation' => NewAccountPassword::inputRules(),
         ];
     }
 }

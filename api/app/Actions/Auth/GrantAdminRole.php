@@ -4,7 +4,7 @@ namespace App\Actions\Auth;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use DomainException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Session\DatabaseSessionHandler;
@@ -92,7 +92,7 @@ final class GrantAdminRole
     {
         if ($actor === null || ! $actor->can('access-admin') || $actor->requires_setup !== false
             || Validator::make(['password' => $password], [
-                'password' => ['bail', 'required', 'string', new BcryptPassword],
+                'password' => BcryptPasswordInput::rules(),
             ])->fails()
             || ! Hash::check($password, $actor->getAuthPassword())) {
             throw new DomainException('The existing Admin credentials could not be verified.');

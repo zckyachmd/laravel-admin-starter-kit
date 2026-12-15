@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Account;
 
 use App\Actions\Account\ManageTotpRecoveryCodes;
 use App\Platform\Auth\TotpContext;
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -18,7 +18,7 @@ final class RotateTotpRecoveryCodes
         $body = $request->isJson() ? $request->json()->all() : [];
         $data = Validator::make(array_replace($body, ['payload' => $body]), [
             'payload' => ['array:password,code'],
-            'password' => ['bail', 'required', 'string', new BcryptPassword],
+            'password' => BcryptPasswordInput::rules(),
             'code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
         ])->validate();
 

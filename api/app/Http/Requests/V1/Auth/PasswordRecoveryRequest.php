@@ -4,9 +4,8 @@ namespace App\Http\Requests\V1\Auth;
 
 use App\Http\Middleware\RequireRecoveryContext;
 use App\Rules\AccountEmail;
-use App\Rules\BcryptPassword;
+use App\Rules\NewAccountPassword;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Password;
 
 class PasswordRecoveryRequest extends FormRequest
 {
@@ -22,7 +21,7 @@ class PasswordRecoveryRequest extends FormRequest
 
     public function rules(): array
     {
-        $rules = ['email' => ['bail', 'required', 'string', new AccountEmail(limitFirst: true)]];
+        $rules = ['email' => AccountEmail::rules(limitFirst: true)];
         if (RequireRecoveryContext::preview()) {
             $rules['email'][] = 'ends_with:@example.test';
         }
@@ -30,8 +29,8 @@ class PasswordRecoveryRequest extends FormRequest
         if ($this->routeIs('api.v1.auth.recovery.reset')) {
             $rules += [
                 'token' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
-                'password' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults(), 'confirmed'],
-                'password_confirmation' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults()],
+                'password' => NewAccountPassword::inputRules(confirmed: true),
+                'password_confirmation' => NewAccountPassword::inputRules(),
             ];
         }
 

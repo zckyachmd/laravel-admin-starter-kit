@@ -5,7 +5,7 @@ namespace App\Actions\Users;
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +69,7 @@ final class CreateConsoleUser
             DB::transaction(function () use ($name, $email, $password, $actorEmail, $actorPassword, $code): void {
                 $actor = User::query()->where('email', $actorEmail)->lockForUpdate()->first();
                 if ($actor === null || $actor->requires_setup !== false || ! $actor->can('access-admin')
-                    || Validator::make(['password' => $actorPassword], ['password' => ['bail', 'required', 'string', new BcryptPassword]])->fails()
+                    || Validator::make(['password' => $actorPassword], ['password' => BcryptPasswordInput::rules()])->fails()
                     || ($code !== null && preg_match('/\A[0-9]{6}\z/D', $code) !== 1)) {
                     throw new DomainException('The existing Admin credentials could not be verified.');
                 }

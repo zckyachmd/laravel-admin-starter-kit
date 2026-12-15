@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\V1\Access;
 
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use Illuminate\Foundation\Http\FormRequest;
 
 class WriteRoleDefinitionRequest extends FormRequest
@@ -21,7 +21,7 @@ class WriteRoleDefinitionRequest extends FormRequest
             'name' => ['bail', 'required', 'string', 'max:64', 'regex:/\A[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*\z/D'],
             'permissions' => ['present', 'array', 'list', 'max:24'],
             'permissions.*' => ['required', 'string', 'max:96', 'distinct'],
-            'password' => ['bail', 'required', 'string', new BcryptPassword],
+            'password' => BcryptPasswordInput::rules(),
             'totp_code' => ['sometimes', 'nullable', 'string', 'regex:/\A[0-9]{6}\z/D'],
         ];
     }

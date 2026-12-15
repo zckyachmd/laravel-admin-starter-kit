@@ -4,7 +4,7 @@ namespace App\Actions\Users;
 
 use App\Models\User;
 use App\Platform\Auth\SensitiveActionProof;
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use DomainException;
 use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Support\Facades\Session;
@@ -38,7 +38,7 @@ final class ResetUserTwoFactor
                 || ! is_string($actor->two_factor_secret) || $actor->two_factor_secret === ''
                 || $actor->two_factor_confirmed_at === null
                 || Validator::make(['password' => $password], [
-                    'password' => ['bail', 'required', 'string', new BcryptPassword],
+                    'password' => BcryptPasswordInput::rules(),
                 ])->fails() || preg_match('/\A[0-9]{6}\z/D', $code) !== 1) {
                 throw new DomainException('A full Admin with an enrolled authenticator must provide current credentials.');
             }

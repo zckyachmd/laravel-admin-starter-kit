@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\V1\Access;
 
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class WriteRoleAssignmentRequest extends FormRequest
@@ -18,7 +18,7 @@ final class WriteRoleAssignmentRequest extends FormRequest
     {
         return [
             'assignment' => ['array:password,totp_code'],
-            'password' => ['bail', 'required', 'string', new BcryptPassword],
+            'password' => BcryptPasswordInput::rules(),
             'totp_code' => ['sometimes', 'nullable', 'string', 'regex:/\A[0-9]{6}\z/D'],
         ];
     }

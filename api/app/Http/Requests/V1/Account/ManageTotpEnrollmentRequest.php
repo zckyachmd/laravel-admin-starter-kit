@@ -3,7 +3,7 @@
 namespace App\Http\Requests\V1\Account;
 
 use App\Platform\Auth\TotpContext;
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class ManageTotpEnrollmentRequest extends FormRequest
@@ -18,7 +18,7 @@ final class ManageTotpEnrollmentRequest extends FormRequest
     public function rules(): array
     {
         return $this->routeIs('api.v1.account.totp.start')
-            ? ['password' => ['bail', 'required', 'string', new BcryptPassword]]
+            ? ['password' => BcryptPasswordInput::rules()]
             : ['code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']];
     }
 }

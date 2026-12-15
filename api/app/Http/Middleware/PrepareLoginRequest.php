@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Rules\BcryptPasswordInput;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -16,7 +17,7 @@ class PrepareLoginRequest
         $request->merge(['remember' => false]);
 
         if (is_string($password = $request->input('password'))
-            && (strlen($password) > 72 || str_contains($password, "\0"))) {
+            && ! BcryptPasswordInput::accepts($password)) {
             throw ValidationException::withMessages(['email' => [__('auth.failed')]]);
         }
 

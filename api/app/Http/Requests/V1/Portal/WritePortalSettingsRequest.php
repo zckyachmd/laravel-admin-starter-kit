@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\V1\Portal;
 
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class WritePortalSettingsRequest extends FormRequest
@@ -20,7 +20,7 @@ final class WritePortalSettingsRequest extends FormRequest
             'body' => ['array:settings,password,totp_code'],
             'settings' => ['required', 'array:member_invitations,role_definitions,role_assignments', 'min:1'],
             'settings.*' => ['required', 'boolean:strict'],
-            'password' => ['bail', 'required', 'string', new BcryptPassword],
+            'password' => BcryptPasswordInput::rules(),
             'totp_code' => ['sometimes', 'string', 'regex:/\A[0-9]{6}\z/D'],
         ];
     }

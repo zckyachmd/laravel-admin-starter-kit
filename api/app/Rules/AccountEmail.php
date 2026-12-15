@@ -12,10 +12,10 @@ final class AccountEmail implements ValidationRule
 
     public function __construct(private readonly bool $limitFirst = false) {}
 
-    /** @return array{string, string, self} */
-    public static function rules(): array
+    /** @return list<string|self> */
+    public static function rules(bool $limitFirst = false): array
     {
-        return ['required', 'string', new self];
+        return $limitFirst ? ['bail', 'required', 'string', new self(limitFirst: true)] : ['required', 'string', new self];
     }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void

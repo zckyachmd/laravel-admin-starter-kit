@@ -8,7 +8,7 @@ use App\Actions\Users\ResetUserTwoFactor;
 use App\Models\User;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Rules\AccountEmail;
-use App\Rules\BcryptPassword;
+use App\Rules\BcryptPasswordInput;
 use App\Rules\NewAccountPassword;
 use DomainException;
 use Illuminate\Console\Command;
@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -94,7 +93,7 @@ final class ManageUsers extends Command
         $validator = Validator::make(compact('name', 'email', 'password') + ['password_confirmation' => $confirmation], [
             'name' => 'required|string|max:255',
             'email' => AccountEmail::rules(),
-            'password' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults(), 'confirmed'],
+            'password' => NewAccountPassword::inputRules(confirmed: true),
         ]);
         if ($validator->fails() || ! is_string($password)) {
             $this->error("Invalid name, email, or password. Use a matching password of {$minimum} or more characters and at most 72 bytes.");
@@ -131,7 +130,7 @@ final class ManageUsers extends Command
         $actorEmail = Str::lower(trim((string) $this->ask('Existing enabled Admin email')));
         $actorPassword = $this->secret('Existing Admin password', false);
         $actor = User::query()->where('email', $actorEmail)->first();
-        $valid = Validator::make(['password' => $actorPassword], ['password' => ['bail', 'required', 'string', new BcryptPassword]])->passes();
+        $valid = Validator::make(['password' => $actorPassword], ['password' => BcryptPasswordInput::rules()])->passes();
         if (! $valid || ! is_string($actorPassword) || $actor === null || $actor->requires_setup !== false
             || ! $actor->can('access-admin') || ! Hash::check($actorPassword, $actor->getAuthPassword())) {
             $this->error('The existing Admin credentials could not be verified.');

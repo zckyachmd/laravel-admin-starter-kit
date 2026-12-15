@@ -30,3 +30,14 @@ and competing requests on disposable MySQL. Rehearse restoring a compatible
 artifact and database with old sessions, invitations and queued recovery state
 quarantined before reopening. Sequential tests and a route inventory do not
 close either release gate.
+
+
+## Reusable validation rules
+
+`AccountEmail::rules()` centralizes the email constraint; recovery asks that
+the length cap run before the RFC validator. `BcryptPasswordInput::rules()`
+validates existing credentials without applying a modern minimum retroactively.
+`NewAccountPassword::inputRules()` adds Laravel’s configured password policy
+and optionally requires a matching confirmation. HTTP Form Requests and
+Artisan callers share these bundles. Normalization, route-specific fields,
+and business validation stay with their use cases.
