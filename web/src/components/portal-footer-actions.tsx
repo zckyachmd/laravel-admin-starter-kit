@@ -12,7 +12,7 @@ export function PortalFooterActions({ locale, helpHref, statusHref, status }: { 
   const label = `${t.serviceStatus}: ${connectivityCopy[locale].status[status]}`;
   return <>
     <NavLink to={helpHref} end className="portal-footer-link">{t.help}</NavLink>
-    <span aria-hidden="true">·</span>
+    <span className="portal-footer-separator" aria-hidden="true" />
     <span className="portal-footer-version">V. {version}</span>
     <TooltipProvider>
       <Tooltip>
