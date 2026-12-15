@@ -86,7 +86,8 @@ test('one visible loading state spans both authenticated boot checks without dup
     releasePreferences();
     await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
     await expect(loading).toHaveCount(0);
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Bantuan' }).click();
+    await page.getByRole('button', { name: 'Menu akun', exact: true }).click();
+    await page.getByRole('group', { name: 'Menu akun', exact: true }).getByRole('link', { name: 'Bantuan', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Bantuan', exact: true })).toBeVisible();
     expect(sessionReads).toBe(1);
     expect(preferenceReads).toBe(1);
