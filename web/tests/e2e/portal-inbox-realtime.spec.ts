@@ -1,7 +1,7 @@
 import { expect, test, type WebSocketRoute } from '@playwright/test';
 
 for (const enabled of [false, true]) {
-  test(`notification panel preserves REST and ${enabled ? 'updates the badge while closed and disconnects at logout' : 'does not connect when realtime is disabled'}`, async ({ page }) => {
+  test(`notification panel preserves REST and ${enabled ? 'counts three separate arrivals while closed and reconnects safely' : 'does not connect when realtime is disabled'}`, async ({ page }) => {
     const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
     if (!password) throw new Error('Use the disposable cross-app fixture.');
     await page.route('**/api/v1/auth/capabilities', async (route) => {
@@ -13,7 +13,10 @@ for (const enabled of [false, true]) {
     let unread = 0;
     await page.route('**/api/v1/notifications', (route) => {
       reads++;
-      return route.fulfill({ json: { data: [], meta: { unread_count: unread } } });
+      return route.fulfill({ json: { data: Array.from({ length: unread }, (_, index) => ({
+        id: `inbox-event-${index}`, type: 'portal_access_request_submitted',
+        created_at: '2026-12-15T15:00:00Z', read_at: null,
+      })), meta: { unread_count: unread } } });
     });
     const sockets: WebSocketRoute[] = [];
     let subscribedChannel = '';
@@ -55,23 +58,32 @@ for (const enabled of [false, true]) {
     await expect.poll(() => reads).toBe(2);
     await expect(bell).toHaveAttribute('aria-expanded', 'false');
     const change = JSON.stringify({ event: 'inbox.changed', channel: subscribedChannel, data: '{}' });
-    unread = 1;
-    sockets[0]!.send(change);
-    sockets[0]!.send(change);
-    await expect(bell.locator('.portal-notification-badge')).toHaveText('1');
-    await expect.poll(() => reads).toBe(3);
+    for (const round of [1, 2, 3]) {
+      const before = reads;
+      unread = round;
+      sockets[0]!.send(change);
+      sockets[0]!.send(change);
+      await expect(bell.locator('.portal-notification-badge')).toHaveText(String(round));
+      await expect(bell).toHaveAttribute('aria-expanded', 'false');
+      expect(reads).toBe(before + 1);
+    }
+
     await bell.click();
     const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
     await expect(inbox).toBeVisible();
-    await expect(inbox.getByText('1 unread', { exact: true })).toHaveCount(0);
+    await inbox.getByRole('tab', { name: 'Unread 3', exact: true }).click();
+    await expect(inbox.getByRole('tabpanel', { name: 'Unread 3' }).getByRole('listitem')).toHaveCount(3);
+    await expect(inbox.getByText('3 unread', { exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(inbox).toBeHidden();
-    expect(reads).toBe(3);
-    unread = 2;
+    expect(reads).toBe(5);
+    expect(sockets).toHaveLength(1);
+
+    unread = 4;
     await sockets[0]!.close({ code: 4201 });
     await expect.poll(() => subscriptions, { timeout: 10000 }).toBe(2);
-    await expect(bell).toHaveAccessibleDescription('2 unread');
-    expect(reads).toBe(4);
+    await expect(bell).toHaveAccessibleDescription('4 unread');
+    expect(reads).toBe(6);
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();
