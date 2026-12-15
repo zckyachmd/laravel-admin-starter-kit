@@ -7,6 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
+use Spatie\LaravelSettings\SettingsRepositories\SettingsRepository;
 use Tests\TestCase;
 
 final class SyncSettingsTest extends TestCase
@@ -30,7 +31,7 @@ final class SyncSettingsTest extends TestCase
         $this->assertSame([
             'member_invitations' => false, 'role_definitions' => true, 'role_assignments' => true,
         ], PortalSettings::values());
-        $this->assertDatabaseHas('settings', ['group' => 'custom', 'name' => 'other-app-key', 'payload' => 'false']);
+        $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('custom', 'other-app-key'));
     }
 
     public function test_production_requires_force_and_does_not_write_until_approved(): void
@@ -81,7 +82,7 @@ final class SyncSettingsTest extends TestCase
         $migration->up();
         $this->assertFalse(PortalSettings::values()['member_invitations']);
         $this->assertFalse(PortalSettings::values()['role_definitions']);
-        $this->assertDatabaseHas('settings', ['group' => 'legacy-portal', 'name' => 'other-app-key', 'payload' => 'false']);
+        $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('legacy-portal', 'other-app-key'));
         $this->artisan('sync:settings')->expectsOutputToContain('Added 1 missing portal setting(s)')->assertSuccessful();
 
         PortalSettings::set('role_assignments', false);
@@ -94,7 +95,7 @@ final class SyncSettingsTest extends TestCase
         $schema->up();
         $migration->up();
         $this->assertFalse(PortalSettings::values()['role_assignments']);
-        $this->assertDatabaseHas('settings', ['group' => 'legacy-portal', 'name' => 'other-app-key', 'payload' => 'false']);
+        $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('legacy-portal', 'other-app-key'));
     }
 
     public function test_missing_storage_is_not_interpreted_as_an_absent_key(): void
