@@ -155,6 +155,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect.poll(() => releases.has(2)).toBe(true);
       releases.get(2)!();
       await expect(bell).toHaveAccessibleDescription('2 unread');
+      await expect(inbox.getByText('End of list', { exact: true })).toHaveCount(0);
       const liveRow = inbox.getByRole('listitem').first();
       const liveGeometry = await Promise.all([
         liveRow.boundingBox(),
@@ -182,13 +183,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(bell).toHaveAccessibleDescription('7 unread');
       await expect(bell).not.toHaveAccessibleDescription('11 unread');
       await expect(close).toBeVisible();
-      if (viewport.width < 768) {
-        const body = inbox.locator('.portal-action-sheet-body');
-        const retained = await close.boundingBox();
-        const scrolled = await body.evaluate((node) => { node.scrollTop = node.scrollHeight; return node.scrollTop; });
-        expect(scrolled).toBeGreaterThan(0);
-        expect(await close.boundingBox()).toEqual(retained);
-      }
+      const list = inbox.locator('.portal-notification-list');
+      const end = inbox.getByText('End of list', { exact: true });
+      const retained = await close.boundingBox();
+      await expect(end).toHaveCount(0);
+      await list.evaluate((node) => { node.scrollTop = 24; });
+      await expect(end).toHaveCount(0);
+      const scrolled = await list.evaluate((node) => { node.scrollTop = node.scrollHeight; return node.scrollTop; });
+      expect(scrolled).toBeGreaterThan(0);
+      await expect(end).toBeVisible();
+      expect(await close.boundingBox()).toEqual(retained);
+      await list.evaluate((node) => { node.scrollTop = 0; });
+      await expect(end).toHaveCount(0);
     } finally {
       releases.forEach((resolve) => resolve());
       releasePush?.();

@@ -1,6 +1,6 @@
 export const notificationsCopy = {
   id: {
-    all: 'Semua', unreadTab: 'Belum dibaca', filters: 'Filter notifikasi',
+    all: 'Semua', unreadTab: 'Belum dibaca', filters: 'Filter notifikasi', listEnd: 'Akhir daftar',
     unreadEmpty: 'Tidak ada notifikasi belum dibaca.', unreadEmptyHint: 'Notifikasi baru akan muncul di sini.',
     unreadOlder: 'Tidak ada yang belum dibaca di 25 notifikasi terbaru.',
     loading: 'Memuat notifikasi…', empty: 'Belum ada notifikasi.', failure: 'Notifikasi belum bisa dimuat.',
@@ -17,7 +17,7 @@ export const notificationsCopy = {
     pushUnsupported: 'Push tidak tersedia di browser ini. Di iPhone atau iPad, buka Portal dari Home Screen.',
   },
   en: {
-    all: 'All', unreadTab: 'Unread', filters: 'Notification filters',
+    all: 'All', unreadTab: 'Unread', filters: 'Notification filters', listEnd: 'End of list',
     unreadEmpty: 'No unread notifications.', unreadEmptyHint: 'New notifications will appear here.',
     unreadOlder: 'None of the 25 most recent notifications are unread.',
     loading: 'Loading notifications…', empty: 'No notifications yet.', failure: 'Notifications could not be loaded.',

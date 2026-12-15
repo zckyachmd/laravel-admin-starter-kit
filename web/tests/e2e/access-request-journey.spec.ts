@@ -71,7 +71,7 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     const all = tabs.getByRole('tab', { name: 'All', exact: true });
     await expect(all).toHaveAttribute('aria-selected', 'true');
     await all.press('ArrowRight');
-    await expect(tabs.getByRole('tab', { name: 'Unread', exact: true })).toBeFocused();
+    await expect(tabs.getByRole('tab', { name: 'Unread 1', exact: true })).toBeFocused();
     await expect(mobile.getByRole('listitem')).toHaveCount(1);
     const unreadRow = mobile.getByRole('tabpanel').locator('.portal-notification-row[data-unread]');
     await expect(unreadRow).toHaveCount(1);
@@ -82,6 +82,7 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await bell.click();
     await mobile.getByRole('tab', { name: 'Unread', exact: true }).click();
     await expect(mobile.getByText('No unread notifications.', { exact: true })).toBeVisible();
+    await expect(mobile.getByText('End of list', { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   } finally {
     await second.close();
