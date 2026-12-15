@@ -137,7 +137,7 @@ final class PortalWebPushTest extends TestCase
         $this->actingAs($other)->postJson(self::SUBSCRIPTIONS, $this->subscription('https://fcm.googleapis.com/wp/other-token'))->assertNoContent();
         config(['portal.prefix' => 'workspace']);
 
-        $transport = Mockery::mock(WebPushTransport::class);
+        $transport = $this->mock(WebPushTransport::class);
         $transport->shouldReceive('send')->once()->withArgs(function (WebPushSubscription $subscription, string $payload) use ($admin): bool {
             $this->assertSame((int) $admin->id, $subscription->user_id);
             $this->assertSame(self::ENDPOINT, $subscription->endpoint);
@@ -163,7 +163,7 @@ final class PortalWebPushTest extends TestCase
             $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription(self::ENDPOINT.'-'.$index))->assertNoContent();
         }
 
-        $transport = Mockery::mock(WebPushTransport::class);
+        $transport = $this->mock(WebPushTransport::class);
         $transport->shouldReceive('send')->times(5)->andReturn(201, 410, 403, 429, null);
         $transport->shouldReceive('send')->once()->andThrow(new \RuntimeException('secret-endpoint-and-token'));
 
@@ -190,7 +190,7 @@ final class PortalWebPushTest extends TestCase
         $admin = $this->createPortalAdmin();
         $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
 
-        $transport = Mockery::mock(WebPushTransport::class);
+        $transport = $this->mock(WebPushTransport::class);
         $transport->shouldNotReceive('send');
         (new SendPortalWebPush($admin->id, now()->subMinutes(6)->timestamp))->handle($transport);
 
