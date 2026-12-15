@@ -15,6 +15,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
 }) {
   const profile = profileCopy[locale];
   const nameErrorId = useId();
+  const usernameId = useId();
   const usernameHelpId = useId();
   const [name, setName] = useState(identity.name);
   const [username, setUsername] = useState(identity.username ?? '');
@@ -63,16 +64,16 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
           <span>{profile.email}</span>
           <input className="portal-input" type="email" value={identity.email} readOnly />
         </label>
-        <label className="portal-field">
-          <span>{profile.username}</span>
-          <input className="portal-input" name="username" autoComplete="username" autoCapitalize="none"
+        <div className="portal-field">
+          <label htmlFor={usernameId}>{profile.username}</label>
+          <input className="portal-input" id={usernameId} name="username" autoComplete="username" autoCapitalize="none"
             spellCheck={false} maxLength={32} value={username} disabled={controlsDisabled}
             aria-describedby={usernameHelpId} onChange={(event) => {
               setUsername(event.target.value);
               setFeedback(undefined);
             }} />
           <small id={usernameHelpId}>{profile.usernameHint}</small>
-        </label>
+        </div>
         <button className="portal-button" type="submit" disabled={controlsDisabled}>
           {saving ? profile.saving : profile.save}
         </button>
