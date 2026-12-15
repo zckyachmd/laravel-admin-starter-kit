@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ActivityIcon, CircleHelpIcon, HistoryIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import type { Preferences } from '@/features/account/api/preferences-api';
@@ -25,6 +25,7 @@ import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
+import type { NotificationPage } from '@/features/notifications/notifications-api';
 import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
@@ -37,6 +38,14 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
   expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help' | 'account';
 }) {
+  const inboxScope = JSON.stringify([identity.id, identity.active_team_name]);
+  const [inbox, setInbox] = useState<{ scope: string; feed: NotificationPage }>();
+  const updateInbox = useCallback((update: (current: NotificationPage | undefined) => NotificationPage | undefined) => {
+    setInbox((current) => {
+      const feed = update(current?.scope === inboxScope ? current.feed : undefined);
+      return feed ? { scope: inboxScope, feed } : undefined;
+    });
+  }, [inboxScope]);
   const location = useLocation();
   const navigate = useNavigate();
   const currentLocation = useRef(location);
@@ -158,7 +167,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       accountItems={accountItems}
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
-      notifications={(close) => <PortalNotifications locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
+      notifications={(close) => <PortalNotifications key={inboxScope} feed={inbox?.scope === inboxScope ? inbox.feed : undefined}
+        updateFeed={updateInbox} locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
       footerActions={<PortalFooterActions locale={locale} status={connectivity.status} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}

@@ -10,18 +10,20 @@ import { markNotificationRead, readNotifications, type NotificationPage } from '
 import { PortalPushControls } from './portal-push-controls';
 import './portal-notifications.css';
 
-export function PortalNotifications({ locale, reviewHref, onNavigate }: {
+export function PortalNotifications({ locale, reviewHref, onNavigate, feed, updateFeed }: {
   locale: Locale;
   reviewHref: string;
   onNavigate: () => void;
+  feed?: NotificationPage;
+  updateFeed: (update: (current: NotificationPage | undefined) => NotificationPage | undefined) => void;
 }) {
   const copy = notificationsCopy[locale];
-  const [feed, setFeed] = useState<NotificationPage>();
   const [error, setError] = useState<'failed' | 'forbidden'>();
   const [markFailed, setMarkFailed] = useState(false);
   const [pending, setPending] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const write = useRef<AbortController>(null);
+  const read = useRef<AbortController>(null);
 
   function refresh() {
     setError(undefined);
@@ -30,18 +32,24 @@ export function PortalNotifications({ locale, reviewHref, onNavigate }: {
 
   useEffect(() => {
     const controller = new AbortController();
+    read.current = controller;
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
       void readNotifications(controller.signal).then((page) => {
-        if (!controller.signal.aborted) setFeed(page);
+        if (!controller.signal.aborted && !write.current) updateFeed(() => page);
       }).catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        setFeed(undefined);
-        setError(reason instanceof ApiHttpError && [401, 403].includes(reason.status) ? 'forbidden' : 'failed');
+        const forbidden = reason instanceof ApiHttpError && [401, 403].includes(reason.status);
+        if (forbidden) {
+          write.current?.abort();
+          setPending(undefined);
+          updateFeed(() => undefined);
+        }
+        setError(forbidden ? 'forbidden' : 'failed');
       });
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, updateFeed]);
 
   useEffect(() => {
     window.addEventListener(portalConnectionRestoredEvent, refresh);
@@ -60,7 +68,8 @@ export function PortalNotifications({ locale, reviewHref, onNavigate }: {
     try {
       const updated = await markNotificationRead(id, controller.signal);
       if (controller.signal.aborted) return;
-      setFeed((current) => {
+      read.current?.abort();
+      updateFeed((current) => {
         if (!current || !current.data.some((item) => item.id === id && !item.read_at)) return current;
         return {
           data: current.data.map((item) => item.id === id ? updated : item),
@@ -77,9 +86,12 @@ export function PortalNotifications({ locale, reviewHref, onNavigate }: {
 
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   return <div className="portal-notifications-feed">
-    {!feed && !error && <p role="status">{copy.loading}</p>}
+    {!feed && !error && <div className="portal-notifications-placeholder" role="status">
+      <span className="sr-only">{copy.loading}</span>
+      <div aria-hidden="true"><span /><span /><span /></div>
+    </div>}
     {error && <div role="status">
-      <p>{error === 'forbidden' ? copy.notAvailable : copy.failure}</p>
+      <p>{error === 'forbidden' ? copy.notAvailable : feed ? copy.refreshFailed : copy.failure}</p>
       {error === 'failed' && <Button variant="ghost" onClick={refresh}>{copy.retry}</Button>}
     </div>}
     {feed && <>

@@ -1,6 +1,7 @@
 export const notificationsCopy = {
   id: {
     loading: 'Memuat notifikasi…', empty: 'Belum ada notifikasi.', failure: 'Notifikasi belum bisa dimuat.',
+    refreshFailed: 'Notifikasi belum bisa diperbarui.',
     notAvailable: 'Notifikasi tidak tersedia untuk akun ini.', retry: 'Coba lagi',
     accessRequest: 'Ada pengajuan akses baru', openRequest: 'Tinjau pengajuan', markRead: 'Tandai dibaca',
     emptyHint: 'Pengajuan akses baru akan muncul di sini.',
@@ -14,6 +15,7 @@ export const notificationsCopy = {
   },
   en: {
     loading: 'Loading notifications…', empty: 'No notifications yet.', failure: 'Notifications could not be loaded.',
+    refreshFailed: 'Notifications could not be refreshed.',
     notAvailable: 'Notifications are not available for this account.', retry: 'Try again',
     accessRequest: 'New Portal access request', openRequest: 'Review request', markRead: 'Mark as read',
     emptyHint: 'New access requests will appear here.',

@@ -27,3 +27,12 @@
 .portal-push-controls strong { font-size: .8125rem; }
 .portal-push-controls p { color: var(--muted); font-size: .75rem; }
 .portal-push-controls .portal-button { margin-top: 8px; }
+.portal-notifications-placeholder { min-block-size: 94px; }
+.portal-notifications-placeholder div { display: grid; gap: 8px; padding: 12px 6px; }
+.portal-notifications-placeholder div span { block-size: 12px; border-radius: 4px; background: var(--canvas); }
+.portal-notifications-placeholder div span:nth-child(2) { inline-size: 72%; }
+.portal-notifications-placeholder div span:nth-child(3) { inline-size: 52%; }
+@media (prefers-reduced-motion: no-preference) {
+  .portal-notifications-placeholder div { animation: portal-inbox-placeholder 100ms 160ms ease-out both; }
+  @keyframes portal-inbox-placeholder { from { opacity: 0; } to { opacity: 1; } }
+}
