@@ -221,3 +221,44 @@ test('dark mobile boot paints a single safe surface before the app bundle arrive
     release();
   }
 });
+
+test('slow first access holds below full, then completes once after the sign-in view is ready', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    document.addEventListener('animationstart', (event) => {
+      if (event.animationName === 'portal-boot-finish' || event.animationName === 'portal-route-settle') {
+        const counts = document.documentElement.dataset;
+        const key = event.animationName === 'portal-boot-finish' ? 'bootFinishes' : 'routeFinishes';
+        counts[key] = String(Number(counts[key] ?? 0) + 1);
+      }
+    });
+  });
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/v1/auth/session', async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  try {
+    await page.goto('/dashboard?lang=en');
+    await expect(page.getByRole('main', { name: 'Loading Portal…' })).toBeVisible();
+    const sample = () => page.locator('#root').evaluate((root) => {
+      const { transform, opacity, animationIterationCount } = getComputedStyle(root, '::before');
+      return { scale: new DOMMatrixReadOnly(transform).a, opacity, animationIterationCount };
+    });
+    await expect.poll(sample, { timeout: 6500 }).toEqual({
+      scale: .88, opacity: '1', animationIterationCount: '1',
+    });
+    await expect(page.locator('html')).not.toHaveAttribute('data-boot-finishes');
+    release();
+
+    await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-boot-finishes', '1');
+    await expect(page.locator('#root')).toHaveAttribute('data-portal-boot', 'ready');
+    await expect(page.locator('html')).not.toHaveAttribute('data-route-finishes');
+  } finally {
+    release();
+  }
+});

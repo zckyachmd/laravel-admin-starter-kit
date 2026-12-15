@@ -15,7 +15,32 @@ const client = createRoot(root);
 const locale = readAuthLocale(new URLSearchParams(window.location.search).get('lang'));
 const copy = startupCopy[locale];
 
-async function start() {
+function trackFirstView(container: HTMLElement) {
+  container.dataset.portalBoot = 'loading';
+  const observer = new MutationObserver(() => {
+    // Automatic redirects can briefly leave the root without a main view.
+    if (!container.querySelector('main:not(.portal-access-loading)')) return;
+    observer.disconnect();
+
+    const bar = getComputedStyle(container, '::before');
+    if (Number(bar.opacity) === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      container.dataset.portalBoot = 'ready';
+      return;
+    }
+    container.style.setProperty('--portal-boot-from', bar.transform);
+    container.dataset.portalBoot = 'finishing';
+    container.addEventListener('animationend', function finish(event) {
+      if (event.target !== container || event.animationName !== 'portal-boot-finish') return;
+      container.removeEventListener('animationend', finish);
+      container.style.removeProperty('--portal-boot-from');
+      container.dataset.portalBoot = 'ready';
+    });
+  });
+  observer.observe(container, { childList: true, subtree: true });
+}
+
+async function start(container: HTMLElement) {
+  trackFirstView(container);
   client.render(<PortalLoadingScreen locale={locale} />);
   try {
     const [, { createPortalRouter }] = await Promise.all([loadAuthCapabilities(), import('./app/router')]);
@@ -31,7 +56,7 @@ async function start() {
   } catch {
     client.render(<main className="p-6" lang={locale}>
       <p role="alert">{copy.unavailable}</p>
-      <button className="mt-3 underline" type="button" onClick={() => void start()}>{copy.retry}</button>
+      <button className="mt-3 underline" type="button" onClick={() => void start(container)}>{copy.retry}</button>
     </main>);
   }
 }
@@ -39,4 +64,4 @@ async function start() {
 // The external font is optional and must not block the document's first paint.
 document.getElementById('portal-typeface')?.setAttribute('media', 'all');
 observeDialogViewport();
-void start();
+void start(root);

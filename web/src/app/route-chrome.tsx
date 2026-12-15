@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { Outlet, useLocation, useNavigation } from 'react-router';
+import { Outlet, useLocation, useNavigation, useNavigationType } from 'react-router';
 import { useAuthLocale } from '@/locales/auth-language';
 import { authCopy } from '@/locales/auth';
 import { diagnosticsTitle } from '@/locales/diagnostics';
@@ -33,7 +33,9 @@ export function RouteChrome() {
   const { pathname, search, key } = useLocation();
   const [workspaceTitle, setWorkspaceTitle] = useState<WorkspaceTitle | null>(null);
   const [routeProgress, setRouteProgress] = useState({ pathname, changed: false });
-  if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: true });
+  const navigationType = useNavigationType();
+  // An automatic entry redirect belongs to the existing boot bar, not a new completion.
+  if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: navigationType !== 'REPLACE' });
   const navigation = useNavigation();
   const locale = useAuthLocale(new URLSearchParams(search).get('lang'));
   const path = pathname.replace(/\/$/, '') || '/';

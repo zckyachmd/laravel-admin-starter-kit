@@ -16,7 +16,7 @@
       }
 
       /* Keep the bar on the stable root so boot-stage handoffs do not restart its delay. */
-      #root:has(.portal-access-loading)::before {
+      #root:is([data-portal-boot="loading"], [data-portal-boot="finishing"], :has(.portal-access-loading))::before {
         content: "";
         position: fixed;
         inset: var(--portal-safe-top, env(safe-area-inset-top, 0px)) 0 auto;
@@ -26,16 +26,27 @@
         opacity: 0;
         background: light-dark(#174fc7, #8aafff);
         transform-origin: left;
-        animation: portal-boot-indicator 1.4s ease-out 200ms infinite;
+        animation: portal-boot-indicator 4s ease-out 200ms both;
       }
 
       @keyframes portal-boot-indicator {
         from { opacity: 1; transform: scaleX(.14); }
-        to { opacity: 1; transform: scaleX(1); }
+        65% { opacity: 1; transform: scaleX(.78); }
+        to { opacity: 1; transform: scaleX(.88); }
+      }
+
+      #root[data-portal-boot="finishing"]::before {
+        animation: portal-boot-finish 200ms ease-out both;
+      }
+
+      @keyframes portal-boot-finish {
+        from { opacity: 1; transform: var(--portal-boot-from, scaleX(.88)); }
+        72% { opacity: 1; transform: scaleX(1); }
+        to { opacity: 0; transform: scaleX(1); }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        #root:has(.portal-access-loading)::before {
+        #root:is([data-portal-boot="loading"], :has(.portal-access-loading))::before {
           transform: scaleX(.35);
           animation: portal-boot-indicator-static 1ms step-end 200ms forwards;
         }
@@ -43,11 +54,11 @@
         @keyframes portal-boot-indicator-static { to { opacity: 1; } }
       }
     </style>
-    <noscript><style>.portal-access-loading { display: none; }</style></noscript>
+    <noscript><style>#root { display: none; }</style></noscript>
     <title>Laravel Portal Starter Kit</title>
   </head>
   <body>
-    <div id="root"><main class="portal-access-loading" aria-label="Portal"></main></div>
+    <div id="root" data-portal-boot="loading"><main class="portal-access-loading" aria-label="Portal"></main></div>
     <noscript>This internal baseline uses JavaScript to display API status.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

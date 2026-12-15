@@ -93,7 +93,7 @@ The revised access-loading view is centered and unboxed, with a single indetermi
 
 ### Unified startup surface
 
-The initial Portal canvas contains no private content. It displays a thin progress bar only if startup is still pending after 200 ms, with no minimum display time. One indicator spans startup, and access-denied, unavailable, and sign-in remain distinct outcomes.
+The initial Portal canvas contains no private content. It displays a thin progress bar only if startup is still pending after 200 ms, with no minimum display time. One indicator spans startup and automatic redirects. It advances once to a cap below completion, then fills and fades when the first real view appears. Reduced motion keeps a static indicator. Access-denied, unavailable, and sign-in remain distinct outcomes.
 
 The public capability probe and router bundle download concurrently; the router still waits for validated deployment paths before registering routes. An authenticated Portal entry asks the session endpoint for initial account preferences using `Prefer: include-account-preferences`. The server includes preferences only after the existing session/access checks and the same account permission used by the standalone endpoint. Older responses without preferences use the standalone read. Authenticated responses are not cached, and preference updates or session revalidation continue to use their existing paths. The initial React effect defers to a microtask so discarded Strict Mode setups start no network request.
 
