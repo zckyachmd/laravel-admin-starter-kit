@@ -66,7 +66,12 @@ $disabled = new App\Models\User([
     'password' => getenv('MEMBER_PASSWORD'),
 ]);
 $disabled->is_disabled = true;
-exit($admin->save() && $disabled->save() ? 0 : 1);
+$admin->saveOrFail();
+$disabled->saveOrFail();
+Illuminate\Support\Facades\DB::table('first_admin_claims')->insert([
+    'id' => 1, 'permission_teams' => config('permission.teams'),
+]);
+app(Database\Seeders\PermissionCatalogSeeder::class)->run();
 PHP
 ) >/dev/null 2>&1; then
     printf 'Could not create the disposable smoke accounts.\n' >&2
