@@ -96,7 +96,11 @@ test('footer waits for one real health response and respects reduced motion', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tooltip')).toHaveCount(0);
   await online.hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Service status: Online');
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toHaveText('Service status: Online');
+  const bounds = (await tooltip.boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(12);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(308);
 
   expect(await online.locator('.portal-service-dot').evaluate((dot) => getComputedStyle(dot, '::after').animationName)).toBe('none');
   await online.click();

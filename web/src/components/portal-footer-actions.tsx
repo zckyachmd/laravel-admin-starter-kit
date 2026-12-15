@@ -20,7 +20,7 @@ export function PortalFooterActions({ locale, statusHref, status }: { locale: Lo
             <span className="portal-service-dot" aria-hidden="true" />
           </NavLink>
         </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
+        <TooltipContent side="top" align="end" sideOffset={7} collisionPadding={12}>{label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
     <span className="sr-only" aria-live="polite">{label}</span>
