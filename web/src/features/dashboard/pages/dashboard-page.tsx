@@ -2,16 +2,21 @@ import { PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrol
 import type { Identity } from '../../auth';
 import type { Locale } from '@/locales';
 import { PasskeyPanel } from '../../passkeys';
+import { DashboardHero } from '../components/dashboard-hero';
+import { DashboardHeading, DashboardOverview, type DashboardLinks } from '../components/dashboard-overview';
+import '../dashboard.css';
 
 export type DashboardAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp' | 'totp-backup' | 'passkeys';
 
 export function DashboardPage({
   identity, locale, copy: t, preferences, override, clearOverride, action, controlsDisabled,
-  runAction, updateIdentity, expireSession, passwordChanged, authenticatorEnabled,
+  runAction, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, timeZone, links,
 }: {
   identity: Identity;
   locale: Locale;
-  copy: { welcome: string; description: string; workspace: string };
+  copy: { workspace: string };
+  timeZone?: string;
+  links?: DashboardLinks;
   preferences: ReturnType<typeof usePreferences>;
   override?: Locale;
   clearOverride: () => void;
@@ -24,16 +29,21 @@ export function DashboardPage({
   authenticatorEnabled?: () => void;
 }) {
   return (
-    <>
-      <h1 className="portal-title">{t.welcome}, {identity.name}</h1>
-      <p className="portal-muted">{t.description}</p>
-      <section className="portal-panels" aria-label={t.workspace}>
-        <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
-          controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
+    <div className="dashboard-page">
+      <DashboardHeading locale={locale} />
+      <DashboardHero name={identity.name} locale={locale} timeZone={timeZone} />
+      <DashboardOverview locale={locale} links={links} />
+      <section className="portal-panels dashboard-account-panels" aria-label={t.workspace}>
+        <div className="dashboard-account-anchor" id="dashboard-profile" tabIndex={-1}>
+          <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
+            controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
+        </div>
         <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
           controlsDisabled={controlsDisabled} runSave={(save) => runAction('preferences', save)} />
-        <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
-          controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
+        <div className="dashboard-account-anchor" id="dashboard-security" tabIndex={-1}>
+          <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
+            controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
+        </div>
         {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale}
           controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
           onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
@@ -48,6 +58,6 @@ export function DashboardPage({
         <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
           revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
       </section>
-    </>
+    </div>
   );
 }

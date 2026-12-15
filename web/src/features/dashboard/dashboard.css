@@ -1,0 +1,115 @@
+.dashboard-page { min-width: 0; display: grid; gap: 16px; }
+.dashboard-page-heading { margin-block-end: -4px; }
+.dashboard-page-heading h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.45rem, 2vw, 1.875rem);
+  font-weight: 720;
+  letter-spacing: -.04em;
+  line-height: 1.2;
+}
+.dashboard-page-heading p { margin: 4px 0 0; color: var(--muted); font-size: .875rem; line-height: 1.45; }
+
+.dashboard-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(7rem, max-content);
+  align-items: center;
+  gap: 14px;
+  min-height: 96px;
+  padding: 16px 20px;
+  border: 1px solid #314e64;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #203043, #29485c);
+  color: #f7fafc;
+}
+.dashboard-hero-waves {
+  position: absolute;
+  z-index: -1;
+  right: 4%;
+  top: -10%;
+  width: 57%;
+  height: 124%;
+  color: #a9c5da;
+  opacity: .15;
+  pointer-events: none;
+}
+.dashboard-hero-home {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid #b6cce049;
+  border-radius: 9px;
+  background: #f3f7fd0a;
+}
+.dashboard-hero-greeting h2 { margin: 0; font-size: clamp(1.25rem, 2.5vw, 2rem); font-weight: 720; letter-spacing: -.035em; line-height: 1.2; }
+.dashboard-hero-greeting p { margin: 4px 0 0; color: #e2eaf2; font-size: .875rem; line-height: 1.4; }
+.dashboard-hero-clock { text-align: end; font-variant-numeric: tabular-nums; min-width: 0; }
+.dashboard-clock-reading { display: flex; align-items: baseline; justify-content: flex-end; gap: .3rem; white-space: nowrap; }
+.dashboard-clock-reading time { font-size: clamp(1.2rem, 2.2vw, 1.875rem); font-weight: 720; letter-spacing: -.035em; line-height: 1.14; }
+.dashboard-clock-reading span { color: #e2eaf2; font-size: .7rem; }
+.dashboard-clock-date { display: block; color: #e2eaf2; font-size: .75rem; line-height: 1.35; margin-block-start: 4px; }
+
+.dashboard-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.dashboard-overview-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  padding: 12px 16px 0;
+}
+.dashboard-overview-card:only-child { grid-column: 1 / -1; }
+.dashboard-overview-heading { padding-block-end: 8px; }
+.dashboard-overview-heading h2 { margin: 0; font-size: .98rem; font-weight: 690; color: var(--text); }
+.dashboard-overview-heading p { margin: 2px 0 0; color: var(--muted); font-size: .8rem; }
+.dashboard-overview-link {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding-block: 7px;
+  border-block-start: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+.dashboard-overview-link:hover strong { text-decoration: underline; }
+.dashboard-overview-icon {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--canvas) 82%, #667f9c);
+  color: light-dark(#34516a, #d6e5f7);
+}
+.dashboard-overview-link strong { display: block; font-size: .83rem; font-weight: 670; line-height: 1.35; }
+.dashboard-overview-link small { display: block; color: var(--muted); font-size: .75rem; line-height: 1.35; }
+.dashboard-overview-chevron { color: var(--muted); }
+.dashboard-page .dashboard-account-panels { margin-block-start: 0; }
+.dashboard-account-anchor { min-width: 0; scroll-margin-top: 5rem; }
+.dashboard-account-anchor > .portal-panel { min-height: 100%; }
+
+@media (max-width: 720px) {
+  .dashboard-hero {
+    min-height: 82px;
+    grid-template-columns: minmax(0, 1fr) minmax(4.4rem, 6rem);
+    gap: 8px;
+    padding: 12px;
+  }
+  .dashboard-hero-home { display: none; }
+  .dashboard-hero-greeting h2 { font-size: 1.15rem; }
+  .dashboard-hero-greeting p { font-size: .775rem; }
+  .dashboard-clock-reading time { font-size: 1.22rem; }
+  .dashboard-clock-reading span { font-size: .58rem; }
+  .dashboard-clock-date { font-size: .64rem; margin-block-start: 3px; }
+  .dashboard-overview { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .dashboard-overview-card { padding-inline: 12px; }
+}

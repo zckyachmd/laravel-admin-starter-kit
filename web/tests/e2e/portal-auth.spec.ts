@@ -11,7 +11,8 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { level: 1, name: /Browser Fixture Admin/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /, Browser[.]$/ })).toBeVisible();
 
   const username = page.getByLabel('Username (optional)', { exact: true });
   await username.fill('Browser.Admin');
