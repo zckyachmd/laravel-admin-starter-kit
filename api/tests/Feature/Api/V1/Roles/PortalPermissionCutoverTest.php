@@ -34,8 +34,8 @@ final class PortalPermissionCutoverTest extends TestCase
         $rows = [['line' => 2, 'data' => ['name' => 'Imported QA Member', 'email' => 'imported@example.test'], 'errors' => []]];
         $this->assertSame(1, app(ApplyUserImport::class)->handle($admin->id, $rows)['counts']['created']);
         $imported = User::query()->where('email', 'imported@example.test')->sole();
-        $memberRole = DB::table('roles')->where('name', 'member')->value('id');
-        $this->assertDatabaseHas('model_has_roles', ['model_id' => $imported->id, 'role_id' => $memberRole]);
+        $this->assertDatabaseMissing('roles', ['name' => 'member']);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $imported->id]);
         $this->assertTrue($imported->is_disabled);
         $this->assertTrue($imported->requires_setup);
         $this->assertFalse($imported->is_admin);

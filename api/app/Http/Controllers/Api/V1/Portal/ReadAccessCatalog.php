@@ -9,19 +9,10 @@ final class ReadAccessCatalog
 {
     public function __invoke(): JsonResponse
     {
-        $roles = ['admin' => true, 'member' => false];
-        $catalog = [];
-
-        foreach ($roles as $role => $isAdmin) {
-            $access = $isAdmin && app(PortalPermissions::class)->adminRoleHasPortalAccess();
-
-            $catalog[] = [
-                'role' => $role,
-                'sign_in' => true,
-                'portal_access' => $access,
-            ];
-        }
-
-        return response()->json(['data' => $catalog]);
+        return response()->json(['data' => [[
+            'role' => 'admin',
+            'sign_in' => true,
+            'portal_access' => app(PortalPermissions::class)->adminRoleHasPortalAccess(),
+        ]]]);
     }
 }

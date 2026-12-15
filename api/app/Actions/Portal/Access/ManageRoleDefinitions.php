@@ -75,7 +75,7 @@ final class ManageRoleDefinitions
                         409, __('role-definitions.immutable'));
                 }
 
-                if (in_array($name, $systemNames, true) || Role::query()->where($scope)->where('guard_name', 'web')
+                if ($name === 'member' || in_array($name, $systemNames, true) || Role::query()->where($scope)->where('guard_name', 'web')
                     ->where('name', $name)->when($roleId !== null, fn ($query) => $query->where('id', '!=', $roleId))->exists()) {
                     throw ValidationException::withMessages(['name' => __('role-definitions.name_taken')]);
                 }

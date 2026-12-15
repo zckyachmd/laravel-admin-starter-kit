@@ -55,14 +55,12 @@ final class PermissionCatalogSeeder extends Seeder
                 }
 
                 $admin = Role::query()->firstOrCreate($scope + ['name' => 'admin', 'guard_name' => self::GUARD]);
-                $member = Role::query()->firstOrCreate($scope + ['name' => 'member', 'guard_name' => self::GUARD]);
                 $permissions = collect($catalog['permissions'])
                     ->mapWithKeys(fn (string $name): array => [$name => Permission::findOrCreate($name, self::GUARD)]);
                 $admin->syncPermissions($permissions->only($catalog['roles']['admin'])->values());
-                $member->syncPermissions([]);
 
                 foreach ($catalog['roles'] as $name => $names) {
-                    if ($name === 'admin' || $name === 'member') {
+                    if ($name === 'admin') {
                         continue;
                     }
 
@@ -80,10 +78,12 @@ final class PermissionCatalogSeeder extends Seeder
                 // This is a snapshot of legacy role flags, not an authorization source or role editor.
                 foreach (User::query()->orderBy('id')->lockForUpdate()->lazyById() as $user) {
                     $identity = $scope + [$modelKey => $user->getKey(), 'model_type' => $type];
-                    $role = $user->is_admin ? $admin->getKey() : $member->getKey();
-                    (clone $roles)->where($identity)->whereIn($roleKey, [$admin->getKey(), $member->getKey()])
-                        ->where($roleKey, '!=', $role)->delete();
-                    (clone $roles)->insertOrIgnore($identity + [$roleKey => $role]);
+                    $entry = $identity + [$roleKey => $admin->getKey()];
+                    if ($user->is_admin) {
+                        (clone $roles)->insertOrIgnore($entry);
+                    } else {
+                        (clone $roles)->where($entry)->delete();
+                    }
                     if ($scope !== []) {
                         DB::table('portal_team_memberships')->insertOrIgnore([
                             'portal_team_id' => current($scope), 'user_id' => $user->getKey(),

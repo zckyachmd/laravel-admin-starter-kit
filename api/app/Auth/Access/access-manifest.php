@@ -18,6 +18,5 @@ return [
     'permissions' => $permissions,
     'roles' => [
         'admin' => $permissions,
-        'member' => [],
     ],
 ];

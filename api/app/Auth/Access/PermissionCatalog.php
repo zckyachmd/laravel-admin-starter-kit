@@ -27,9 +27,8 @@ class PermissionCatalog
         $roles = $definition['roles'] ?? null;
 
         if (! self::isNameList($permissions) || ! in_array('portal.access', $permissions, true)
-            || ! is_array($roles) || ! isset($roles['admin'], $roles['member'])
-            || $roles['member'] !== []) {
-            throw new DomainException('The portal catalog requires named permissions and the reserved Admin and empty Member templates.');
+            || ! is_array($roles) || ! isset($roles['admin']) || array_key_exists('member', $roles)) {
+            throw new DomainException('The portal catalog requires named permissions and the reserved Admin template, with no Member role.');
         }
 
         foreach ($roles as $name => $grants) {
@@ -92,9 +91,8 @@ class PermissionCatalog
             $roles = Role::query()->where($scope)->where('guard_name', 'web')
                 ->whereIn('name', array_keys($catalog['roles']))->lockForUpdate()->with('permissions')->get()->keyBy('name');
             $admin = $roles->get('admin');
-            $member = $roles->get('member');
 
-            if ($admin === null || $member === null || $member->permissions->isNotEmpty()) {
+            if ($admin === null) {
                 throw new DomainException('Reserved roles do not match the installed policy; no permissions were changed.');
             }
 
@@ -112,7 +110,7 @@ class PermissionCatalog
             // Existing named templates could already be assigned or pre-date their catalog declaration.
             // A name match alone is therefore never ownership or permission to overwrite.
             foreach ($roles as $name => $role) {
-                if ($name === 'admin' || $name === 'member') {
+                if ($name === 'admin') {
                     continue;
                 }
                 $expected = $catalog['roles'][$name];

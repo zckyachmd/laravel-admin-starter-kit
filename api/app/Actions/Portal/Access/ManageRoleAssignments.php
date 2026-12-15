@@ -127,16 +127,15 @@ final class ManageRoleAssignments
                 ->where('user_id', $target->id)->exists(), 409, __('role-definitions.immutable'));
         }
 
-        $member = $this->roles($scope)->where('name', 'member')->first();
-        abort_if($member === null, 503, __('role-definitions.unavailable'));
+        $admin = $this->roles($scope)->where('name', 'admin')->first();
+        abort_if($admin === null, 503, __('role-definitions.unavailable'));
 
-        $assigned = $this->pivots()->where($this->identity($scope, $target))->limit(3)
+        $assigned = $this->pivots()->where($this->identity($scope, $target))->limit(2)
             ->pluck($this->roleKey())->map(fn ($id): int => (int) $id)->all();
-        abort_unless(count($assigned) <= 2 && in_array((int) $member->getKey(), $assigned, true),
+        abort_unless(count($assigned) <= 1 && ! in_array((int) $admin->getKey(), $assigned, true),
             409, __('role-definitions.immutable'));
-        $extra = array_values(array_diff($assigned, [(int) $member->getKey()]));
 
-        return [$extra[0] ?? null, ! $target->is_disabled && ! $target->requires_setup && (bool) $target->getAuthPassword()];
+        return [$assigned[0] ?? null, ! $target->is_disabled && ! $target->requires_setup && (bool) $target->getAuthPassword()];
     }
 
     /** @return \Illuminate\Database\Eloquent\Builder<Role> */

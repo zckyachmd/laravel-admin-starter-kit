@@ -21,7 +21,6 @@ final class PortalAccessCatalogTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => [
                 ['role' => 'admin', 'sign_in' => true, 'portal_access' => true],
-                ['role' => 'member', 'sign_in' => true, 'portal_access' => false],
             ]]);
 
         $this->actingAs($admin)->postJson(self::CATALOG)->assertMethodNotAllowed();

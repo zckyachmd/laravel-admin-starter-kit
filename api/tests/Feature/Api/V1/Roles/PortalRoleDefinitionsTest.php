@@ -41,7 +41,7 @@ final class PortalRoleDefinitionsTest extends TestCase
             ->assertJsonPath('data.requires_totp', false)
             ->assertJsonPath('data.roles.0.name', 'admin')
             ->assertJsonPath('data.roles.0.is_system', true)
-            ->assertJsonPath('data.roles.1.name', 'member');
+            ->assertJsonCount(1, 'data.roles');
         $this->assertNotContains('portal.access', $initial->json('data.permissions'));
         $this->assertNotContains('diagnostics.read', $initial->json('data.permissions'));
 

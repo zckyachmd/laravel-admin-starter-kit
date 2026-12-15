@@ -31,17 +31,16 @@ class PermissionCatalogSeederTest extends TestCase
         $this->seed(PermissionCatalogSeeder::class);
         $this->seed(PermissionCatalogSeeder::class);
 
-        $this->assertDatabaseCount('roles', 2);
+        $this->assertDatabaseCount('roles', 1);
         $this->assertDatabaseCount('permissions', 10);
-        $this->assertDatabaseCount('model_has_roles', 4);
+        $this->assertDatabaseCount('model_has_roles', 2);
         $this->assertDatabaseCount('model_has_permissions', 0);
         $this->assertDatabaseCount('role_has_permissions', 10);
         $roleId = DB::table('roles')->where('name', 'admin')->where('guard_name', 'web')->value('id');
         $this->assertDatabaseHas('model_has_roles', ['model_id' => $admin->id, 'role_id' => $roleId]);
         $this->assertDatabaseHas('model_has_roles', ['model_id' => $disabledAdmin->id, 'role_id' => $roleId]);
-        $memberId = DB::table('roles')->where('name', 'member')->where('guard_name', 'web')->value('id');
-        $this->assertDatabaseHas('model_has_roles', ['model_id' => $member->id, 'role_id' => $memberId]);
-        $this->assertDatabaseHas('model_has_roles', ['model_id' => $disabledMember->id, 'role_id' => $memberId]);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $member->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $disabledMember->id]);
         $this->assertSame($before, User::query()->orderBy('id')->get()->map->getAttributes()->all());
 
         $this->assertTrue(Gate::forUser($admin)->allows('access-admin'));
@@ -53,10 +52,50 @@ class PermissionCatalogSeederTest extends TestCase
             $this->assertDatabaseCount('portal_teams', 1);
             $this->assertDatabaseCount('portal_team_memberships', 4);
             $team = DB::table('portal_teams')->where('slug', 'default')->value('id');
-            $this->assertSame(4, DB::table('model_has_roles')->where('team_id', $team)->count());
+            $this->assertSame(2, DB::table('model_has_roles')->where('team_id', $team)->count());
         } else {
             $this->assertFalse(Schema::hasTable('portal_teams'));
             $this->assertFalse(Schema::hasColumn('model_has_roles', 'team_id'));
+        }
+    }
+
+    #[DataProvider('modes')]
+    public function test_upgrade_only_removes_the_old_default_member_role(bool $teams): void
+    {
+        config(['permission.teams' => $teams]);
+        $this->artisan('migrate')->assertSuccessful();
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        User::factory()->create(['is_admin' => true]);
+        $user = User::factory()->create(['is_disabled' => true, 'requires_setup' => true]);
+        $before = $user->refresh()->getAttributes();
+        $this->seed(PermissionCatalogSeeder::class);
+
+        $scope = $teams ? ['team_id' => DB::table('portal_teams')->where('slug', 'default')->value('id')] : [];
+        $member = DB::table('roles')->insertGetId($scope + ['name' => 'member', 'guard_name' => 'web']);
+        $custom = DB::table('roles')->insertGetId($scope + ['name' => 'reviewer', 'guard_name' => 'web']);
+        $identity = $scope + ['model_id' => $user->id, 'model_type' => $user->getMorphClass()];
+        DB::table('model_has_roles')->insert([
+            $identity + ['role_id' => $member],
+            $identity + ['role_id' => $custom],
+        ]);
+
+        if ($teams) {
+            $otherTeam = DB::table('portal_teams')->insertGetId(['slug' => 'other', 'name' => 'Other team']);
+            $otherMember = DB::table('roles')->insertGetId(['team_id' => $otherTeam, 'name' => 'member', 'guard_name' => 'web']);
+        }
+
+        $migration = require database_path('migrations/2026_12_15_000013_remove_reserved_member_role.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertDatabaseMissing('roles', ['id' => $member]);
+        $this->assertDatabaseMissing('model_has_roles', ['role_id' => $member]);
+        $this->assertDatabaseHas('model_has_roles', $identity + ['role_id' => $custom]);
+        $this->assertTrue($before === $user->refresh()->getAttributes(), 'The migration must leave the account record unchanged.');
+
+        if ($teams) {
+            $this->assertDatabaseHas('roles', ['id' => $otherMember, 'name' => 'member']);
+            $this->assertDatabaseHas('portal_team_memberships', ['portal_team_id' => $scope['team_id'], 'user_id' => $user->id]);
         }
     }
 

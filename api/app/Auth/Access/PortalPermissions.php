@@ -61,12 +61,10 @@ final class PortalPermissions
 
         $scope = $this->readyScope();
         if ($scope === null || ! $this->hasDefaultMembership($scope, $user)) {
-            throw new DomainException('The target must be a Member of the default portal team.');
+            throw new DomainException('The target must be in the default portal team.');
         }
 
-        $member = Role::query()->where($scope)->where('name', 'member')->where('guard_name', 'web')->first();
-        $assigned = $this->rolePivot()->where($this->identity($user, $scope))->limit(2)->pluck($this->roleKey());
-        if ($member === null || $assigned->count() !== 1 || (string) $assigned->first() !== (string) $member->getKey()) {
+        if ($this->rolePivot()->where($this->identity($user, $scope))->exists()) {
             throw new DomainException('The target portal role must be reconciled before promotion.');
         }
     }
@@ -85,17 +83,17 @@ final class PortalPermissions
             throw new DomainException('The portal role catalog must be reconciled before changing account roles.');
         }
 
-        $catalog = Role::query()->where($scope)->where('guard_name', 'web')
-            ->whereIn('name', ['admin', 'member'])->get()->keyBy('name');
-        $role = $catalog->get($user->is_admin ? 'admin' : 'member');
-        if ($catalog->count() !== 2 || $role === null) {
-            throw new DomainException('The default portal roles are unavailable.');
+        $admin = Role::query()->where($scope)->where('guard_name', 'web')->where('name', 'admin')->first();
+        if ($admin === null) {
+            throw new DomainException('The default Admin role is unavailable.');
         }
 
-        $identity = $this->identity($user, $scope);
-        $this->rolePivot()->where($identity)->whereIn($this->roleKey(), $catalog->modelKeys())
-            ->where($this->roleKey(), '!=', $role->getKey())->delete();
-        $this->rolePivot()->insertOrIgnore($identity + [$this->roleKey() => $role->getKey()]);
+        $entry = $this->identity($user, $scope) + [$this->roleKey() => $admin->getKey()];
+        if ($user->is_admin) {
+            $this->rolePivot()->insertOrIgnore($entry);
+        } else {
+            $this->rolePivot()->where($entry)->delete();
+        }
 
         if ($scope !== []) {
             $this->membership()->insertOrIgnore([
