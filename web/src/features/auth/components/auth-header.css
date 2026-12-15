@@ -49,3 +49,13 @@
   .portal-auth-language-chevron { transition: none; }
   .portal-auth-language-options { animation: none; }
 }
+
+.portal-auth-theme:hover { border-color: var(--control); }
+.portal-auth-theme[data-auth-theme] svg { animation: portal-auth-theme-swap .2s ease-out; }
+@keyframes portal-auth-theme-swap {
+  from { opacity: .4; transform: scale(.82) rotate(-12deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-auth-theme[data-auth-theme] svg { animation: none; }
+}
