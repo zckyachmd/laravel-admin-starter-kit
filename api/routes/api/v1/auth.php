@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Access\OwnAccessRequestController;
 use App\Http\Controllers\Api\V1\Auth\AcceptMemberInvitation;
 use App\Http\Controllers\Api\V1\Auth\CompleteTotp;
 use App\Http\Controllers\Api\V1\Auth\IssueCsrfCookie;
@@ -41,6 +42,11 @@ if (TotpContext::backupCodeRoutesConfigured()) {
 }
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
 Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
+Route::middleware('auth:web')->group(function (): void {
+    Route::get('/access-request', [OwnAccessRequestController::class, 'show'])->name('access-request.show');
+    Route::post('/access-request', [OwnAccessRequestController::class, 'store'])
+        ->middleware([RequireXsrfToken::class, 'throttle:6,1,portal-access-request:'])->name('access-request.store');
+});
 
 if (RequireRecoveryContext::enabled()) {
     Route::middleware([RequireRecoveryContext::class, RequireXsrfToken::class, 'throttle:local-recovery'])

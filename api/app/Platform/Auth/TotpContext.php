@@ -82,6 +82,12 @@ final class TotpContext
         $request->session()->forget(['auth.totp', 'login.id', 'login.remember']);
     }
 
+    public static function canVerify(User $user): bool
+    {
+        // Authenticating an enabled account does not grant it permission to enter the Portal.
+        return ! $user->is_disabled && ! $user->requires_setup && $user->hasEnabledTwoFactorAuthentication();
+    }
+
     public static function fingerprint(User $user): string
     {
         return hash_hmac('sha256', json_encode([

@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Access\PortalAccessRequestsController;
 use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
+use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +20,13 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
 
     Route::name('portal.')->middleware(['auth:web', 'can:access-admin'])->group(function (): void {
         Route::group([], __DIR__.'/api/v1/portal.php');
+
+        Route::middleware('can:'.PermissionCatalog::CHANGE_MEMBER_STATUS)->group(function (): void {
+            Route::get('/access-requests', [PortalAccessRequestsController::class, 'index'])->name('access-requests.index');
+            Route::post('/access-requests/{accessRequest}/resolve', [PortalAccessRequestsController::class, 'resolve'])
+                ->where('accessRequest', '[1-9][0-9]{0,17}')
+                ->middleware([RequireXsrfToken::class, 'throttle:20,1,portal-access-resolve:'])->name('access-requests.resolve');
+        });
 
         if (config('auth.access.role_definitions_allowed') === true) {
             Route::prefix('access')->name('access.')->group(__DIR__.'/api/v1/access.php');

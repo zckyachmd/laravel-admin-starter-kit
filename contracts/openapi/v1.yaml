@@ -163,7 +163,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: completeLocalTotp
-      summary: Verify an enrolled admin authenticator challenge
+      summary: Verify an enrolled account authenticator challenge
       description: Available only for a pending authenticated-factor challenge after password verification, independently of new enrollment availability. Send the current browser session cookie and the URL-decoded XSRF-TOKEN in X-XSRF-TOKEN.
       requestBody:
         required: true
@@ -199,7 +199,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: redeemLocalTotpRecoveryCode
-      summary: Redeem a single-use backup code for a pending admin challenge
+      summary: Redeem a single-use backup code for a pending account challenge
       description: Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires the pending browser session after valid password entry and the X-XSRF-TOKEN header. Never returns the submitted code.
       requestBody:
         required: true
@@ -329,6 +329,150 @@ paths:
           description: Session or passkey request is no longer eligible
         '422':
           description: Use the normal password and authenticator flow
+  /api/v1/auth/access-request:
+    get:
+      operationId: readOwnAccessRequest
+      summary: Read the latest request for the authenticated account without Portal access
+      responses:
+        '200':
+          description: Latest request for this account, or null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/PortalAccessRequest'
+                      - type: 'null'
+        '401':
+          description: Sign-in including any required factor is incomplete
+        '403':
+          description: Account cannot request access
+        '503':
+          description: Portal access policy is unavailable
+    post:
+      operationId: submitOwnAccessRequest
+      summary: Request Portal access for the authenticated account
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '201':
+          description: Request pending; no role or permission has been granted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalAccessRequest'
+        '401':
+          description: Sign-in including any required factor is incomplete
+        '403':
+          description: Account cannot request access
+        '409':
+          description: Account already has a pending request
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid reason
+        '429':
+          description: Too many attempts
+        '503':
+          description: Portal access policy is unavailable
+  /api/v1/access-requests:
+    get:
+      operationId: listAccessRequests
+      summary: List access requests for authorized Portal administrators
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, resolved]
+            default: pending
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+      responses:
+        '200':
+          description: Latest requests first, 25 per page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PortalAccessRequestForAdmin'
+                  meta:
+                    type: object
+                    required: [current_page, last_page, per_page, total]
+                    properties:
+                      current_page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+        '401':
+          description: No authenticated session
+        '403':
+          description: Account cannot manage access requests
+        '422':
+          description: Invalid status or page
+  /api/v1/access-requests/{accessRequest}/resolve:
+    post:
+      operationId: resolveAccessRequest
+      summary: Close a pending access request without granting access
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - in: path
+          name: accessRequest
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Request resolved; requester may submit a new request
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalAccessRequestForAdmin'
+        '401':
+          description: No authenticated session
+        '403':
+          description: Account cannot manage access requests
+        '404':
+          description: Request not found
+        '409':
+          description: Request already resolved
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '429':
+          description: Too many attempts
   /api/v1/auth/forgot-password:
     post:
       operationId: requestPasswordReset
@@ -1947,6 +2091,34 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    PortalAccessRequest:
+      type: object
+      required: [id, status, reason, requested_at, resolved_at]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [pending, resolved] }
+        reason: { type: string, maxLength: 500 }
+        requested_at: { type: string, format: date-time }
+        resolved_at: { type: [string, 'null'], format: date-time }
+    PortalAccessRequestForAdmin:
+      type: object
+      required: [id, status, reason, requested_at, resolved_at, user]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [pending, resolved] }
+        reason: { type: string, maxLength: 500 }
+        requested_at: { type: string, format: date-time }
+        resolved_at: { type: [string, 'null'], format: date-time }
+        user:
+          type: object
+          required: [id, name, email]
+          additionalProperties: false
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            email: { type: string, format: email }
     AccountUsername:
       type: string
       minLength: 3

@@ -53,3 +53,25 @@ challenge remains non-persistent; the opt-in takes effect only after a valid TOT
 or backup-code confirmation. Sign-out, session revocation, account disablement,
 password changes and expiry keep their existing behavior. Browser settings can
 still clear cookies or restore a browser session independently of the Portal.
+
+## Portal access requests
+
+An enabled account that completes its normal sign-in (including any required
+authenticator proof) but lacks Portal access can submit a reason, at most 500
+characters, from the access-denied screen. Guests and pending authenticator
+challenges cannot request access. Only the account's latest request is visible
+to it. A database uniqueness constraint reserves one pending slot per account,
+and resolving that request releases the slot for a later request.
+
+Administrators need both Portal access and `users.change-member-status` to
+list and resolve requests. Resolution only closes the request. It does not
+grant a role, set an account flag, or send a notification. Both writes require
+CSRF, are rate limited, and record the actor and event in an audit without
+duplicating the reason. Deleting the requester removes the owned requests and
+their audits; deleting the resolver does not remove someone else's records.
+
+TOTP verification checks the verified password challenge, factor, expiry, and
+account eligibility independently of Portal roles. The Portal session response
+and its data endpoints still enforce their original permissions after sign-in.
+If the access catalog is not ready, the request endpoints do not treat that as
+a confirmed access denial that can be acted on.

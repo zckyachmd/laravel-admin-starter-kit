@@ -61,7 +61,7 @@ final class ManageTotpRecoveryCodes
 
         $account = (new User)->getConnection()->transaction(function () use ($id, $pending, $recoveryCode): ?User {
             $user = User::query()->lockForUpdate()->find($id);
-            if (! $user?->can('access-admin') || ! $user->hasEnabledTwoFactorAuthentication()
+            if ($user === null || ! TotpContext::canVerify($user)
                 || $pending['expires_at'] <= now()->timestamp
                 || ! hash_equals($pending['fingerprint'], TotpContext::fingerprint($user))) {
                 return null;

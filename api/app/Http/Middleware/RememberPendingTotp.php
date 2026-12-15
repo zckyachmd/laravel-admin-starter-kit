@@ -25,7 +25,7 @@ final class RememberPendingTotp
             $verified = $request->attributes->get(BindVerifiedTotpChallenge::FINGERPRINT_ATTRIBUTE);
 
             if (! is_string($verified) || $user === null
-                || ! $user->can('access-admin') || ! $user->hasEnabledTwoFactorAuthentication()
+                || ! TotpContext::canVerify($user)
                 || ! hash_equals($verified, TotpContext::fingerprint($user))) {
                 TotpContext::clear($request);
                 abort(403, __('auth.failed'));
