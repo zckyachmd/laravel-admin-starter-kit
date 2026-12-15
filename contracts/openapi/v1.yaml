@@ -890,6 +890,88 @@ paths:
           description: Too many role-definition mutations
         '503':
           description: The catalog, required permission records, or audit storage was unavailable
+  /api/v1/users/{user}/custom-roles:
+    parameters:
+      - $ref: '#/components/parameters/PortalRoleAssignmentUser'
+    get:
+      operationId: listPortalUserRoleAssignments
+      summary: List safe custom role choices for a default-scope Member
+      description: Assignments do not grant Portal access.
+      responses:
+        '200':
+          description: Scoped choices with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [roles, requires_totp]
+                    properties:
+                      roles:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, name, permissions, assigned, assignable]
+                          properties:
+                            id: {type: integer}
+                            name: {type: string}
+                            permissions: {type: array, items: {type: string}}
+                            assigned: {type: boolean}
+                            assignable: {type: boolean}
+                      requires_totp: {type: boolean}
+        '401': {description: No valid session}
+        '403': {description: Full Admin access denied}
+        '404': {description: Feature disabled or target not found}
+        '409': {description: Target is not a default-scope Member}
+        '503': {description: The catalog is unavailable}
+  /api/v1/users/{user}/custom-roles/{role}:
+    parameters:
+      - $ref: '#/components/parameters/PortalRoleAssignmentUser'
+      - name: role
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    put:
+      operationId: assignPortalUserCustomRole
+      summary: Store one supplemental role without granting Portal access
+      parameters:
+        - $ref: '#/components/parameters/PortalRoleDefinitionCsrf'
+      requestBody:
+        $ref: '#/components/requestBodies/WritePortalRoleAssignment'
+      responses:
+        '200':
+          $ref: '#/components/responses/PortalRoleAssignment'
+        '401': {description: No valid session}
+        '403': {description: Full Admin access denied or invalid origin}
+        '404': {description: Feature disabled or user/role not found}
+        '409': {description: Ineligible assignment state}
+        '419': {description: Invalid XSRF token}
+        '422':
+          $ref: '#/components/responses/PortalRoleDefinitionValidation'
+        '429': {description: Too many assignment requests}
+        '503': {description: Catalog or audit storage unavailable}
+    delete:
+      operationId: revokePortalUserCustomRole
+      summary: Remove a supplemental role without altering Member status
+      parameters:
+        - $ref: '#/components/parameters/PortalRoleDefinitionCsrf'
+      requestBody:
+        $ref: '#/components/requestBodies/WritePortalRoleAssignment'
+      responses:
+        '200':
+          $ref: '#/components/responses/PortalRoleAssignment'
+        '401': {description: No valid session}
+        '403': {description: Full Admin access denied or invalid origin}
+        '404': {description: Feature disabled or user/role not found}
+        '409': {description: Ineligible assignment state}
+        '419': {description: Invalid XSRF token}
+        '422':
+          $ref: '#/components/responses/PortalRoleDefinitionValidation'
+        '429': {description: Too many assignment requests}
+        '503': {description: Catalog or audit storage unavailable}
   /api/v1/access-catalog:
     get:
       operationId: readPortalAccessCatalog
@@ -1076,6 +1158,9 @@ paths:
                         type: integer
                       total:
                         type: integer
+                      custom_role_assignment_available:
+                        type: boolean
+                        description: Present for an opted-in full Admin in a reconciled scope.
                       invitation_available:
                         type: boolean
                         description: Present and true only when this session can issue invitations.
@@ -1594,6 +1679,11 @@ paths:
           description: Changing status requires database sessions on the application connection
 components:
   parameters:
+    PortalRoleAssignmentUser:
+      name: user
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
     PortalRoleDefinitionCsrf:
       name: X-XSRF-TOKEN
       in: header
@@ -1602,6 +1692,17 @@ components:
       schema:
         type: string
   requestBodies:
+    WritePortalRoleAssignment:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [password]
+            additionalProperties: false
+            properties:
+              password: {type: string, format: password, writeOnly: true}
+              totp_code: {type: [string, 'null'], pattern: '^[0-9]{6}$', writeOnly: true}
     WritePortalRoleDefinition:
       required: true
       content:
@@ -1685,6 +1786,20 @@ components:
           type: string
           enum: [system, light, dark]
   responses:
+    PortalRoleAssignment:
+      description: Idempotent relationship state; no account or Portal access changes
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [role_id, assigned]
+                properties:
+                  role_id: {type: integer}
+                  assigned: {type: boolean}
     PortalRoleDefinition:
       description: The saved role definition, with Cache-Control private, no-store
       content:

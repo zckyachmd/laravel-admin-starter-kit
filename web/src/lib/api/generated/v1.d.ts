@@ -458,6 +458,49 @@ export interface paths {
         patch: operations["updatePortalRoleDefinition"];
         trace?: never;
     };
+    "/api/v1/users/{user}/custom-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: components["parameters"]["PortalRoleAssignmentUser"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List safe custom role choices for a default-scope Member
+         * @description Assignments do not grant Portal access.
+         */
+        get: operations["listPortalUserRoleAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user}/custom-roles/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: components["parameters"]["PortalRoleAssignmentUser"];
+                role: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Store one supplemental role without granting Portal access */
+        put: operations["assignPortalUserCustomRole"];
+        post?: never;
+        /** Remove a supplemental role without altering Member status */
+        delete: operations["revokePortalUserCustomRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/access-catalog": {
         parameters: {
             query?: never;
@@ -734,6 +777,20 @@ export interface components {
         };
     };
     responses: {
+        /** @description Idempotent relationship state; no account or Portal access changes */
+        PortalRoleAssignment: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: {
+                        role_id: number;
+                        assigned: boolean;
+                    };
+                };
+            };
+        };
         /** @description The saved role definition, with Cache-Control private, no-store */
         PortalRoleDefinition: {
             headers: {
@@ -777,10 +834,20 @@ export interface components {
         };
     };
     parameters: {
+        PortalRoleAssignmentUser: number;
         /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
         PortalRoleDefinitionCsrf: string;
     };
     requestBodies: {
+        WritePortalRoleAssignment: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    password: string;
+                    totp_code?: string | null;
+                };
+            };
+        };
         WritePortalRoleDefinition: {
             content: {
                 "application/json": components["schemas"]["WritePortalRoleDefinition"];
@@ -2445,6 +2512,210 @@ export interface operations {
             };
         };
     };
+    listPortalUserRoleAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: components["parameters"]["PortalRoleAssignmentUser"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped choices with Cache-Control private, no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            roles: {
+                                id: number;
+                                name: string;
+                                permissions: string[];
+                                assigned: boolean;
+                                assignable: boolean;
+                            }[];
+                            requires_totp: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Full Admin access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Feature disabled or target not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Target is not a default-scope Member */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The catalog is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assignPortalUserCustomRole: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+            };
+            path: {
+                user: components["parameters"]["PortalRoleAssignmentUser"];
+                role: number;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["WritePortalRoleAssignment"];
+        responses: {
+            200: components["responses"]["PortalRoleAssignment"];
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Full Admin access denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Feature disabled or user/role not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ineligible assignment state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid XSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["PortalRoleDefinitionValidation"];
+            /** @description Too many assignment requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Catalog or audit storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revokePortalUserCustomRole: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+            };
+            path: {
+                user: components["parameters"]["PortalRoleAssignmentUser"];
+                role: number;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["WritePortalRoleAssignment"];
+        responses: {
+            200: components["responses"]["PortalRoleAssignment"];
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Full Admin access denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Feature disabled or user/role not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ineligible assignment state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid XSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["PortalRoleDefinitionValidation"];
+            /** @description Too many assignment requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Catalog or audit storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     readPortalAccessCatalog: {
         parameters: {
             query?: never;
@@ -2608,6 +2879,8 @@ export interface operations {
                             last_page: number;
                             per_page: number;
                             total: number;
+                            /** @description Present for an opted-in full Admin in a reconciled scope. */
+                            custom_role_assignment_available?: boolean;
                             /** @description Present and true only when this session can issue invitations. */
                             invitation_available?: boolean;
                             /** @description Whether invitation email is available in addition to the manual link. */

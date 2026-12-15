@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
+use App\Actions\Portal\Access\ManageRoleAssignments;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Requests\V1\Users\ListPortalUsersRequest;
 use App\Models\User;
@@ -9,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 
 class ListPortalUsers
 {
-    public function __invoke(ListPortalUsersRequest $request): JsonResponse
+    public function __invoke(ListPortalUsersRequest $request, ManageRoleAssignments $roleAssignments): JsonResponse
     {
         $filters = $request->validated();
         $users = User::query()->forPortalDirectory($filters['q'] ?? '', $filters['status'] ?? null)->paginate(
@@ -32,6 +33,7 @@ class ListPortalUsers
                 'last_page' => $users->lastPage(),
                 'per_page' => $users->perPage(),
                 'total' => $users->total(),
+                ...($roleAssignments->availableFor($request->user()) ? ['custom_role_assignment_available' => true] : []),
                 ...(RequireInvitationContext::availableFor($request) ? [
                     'invitation_available' => true,
                     'invitation_email_available' => RequireInvitationContext::preview() || RequireInvitationContext::deliveryMailer() !== null,

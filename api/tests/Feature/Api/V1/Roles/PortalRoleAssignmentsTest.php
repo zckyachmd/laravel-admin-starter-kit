@@ -1,0 +1,111 @@
+<?php
+
+namespace Tests\Feature\Api\V1\Roles;
+
+use App\Models\User;
+use Database\Seeders\PermissionCatalogSeeder;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+final class PortalRoleAssignmentsTest extends TestCase
+{
+    private const PASSWORD = 'Fictional role assignment test password';
+
+    public function createApplication()
+    {
+        $app = require Application::inferBasePath().'/bootstrap/app.php';
+        $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
+            $app['config']->set('portal-role-assignments.enabled', true);
+        });
+        $app->make(Kernel::class)->bootstrap();
+
+        return $app;
+    }
+
+    #[DataProvider('modes')]
+    public function test_single_supplemental_role_is_idempotent_and_never_opens_the_portal(bool $teams): void
+    {
+        [$admin, $member, $scope] = $this->install($teams);
+        $reader = $this->role($scope, 'read-users', 'users.read');
+        $activity = $this->role($scope, 'read-activity', 'activity.read');
+        $unsafe = $this->role($scope, 'mutating-role', 'users.import');
+        $url = '/api/v1/users/'.$member->id.'/custom-roles';
+        $proof = ['password' => self::PASSWORD];
+        $before = $member->getAttributes();
+
+        $this->actingAs($admin)->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonCount(2, 'data.roles')->assertJsonPath('data.requires_totp', false);
+        $this->getJson('/api/v1/users')->assertOk()->assertJsonPath('meta.custom_role_assignment_available', true);
+        $this->putJson($url.'/'.$unsafe->getKey(), $proof)->assertConflict();
+        $this->putJson($url.'/'.$reader->getKey(), $proof)->assertOk()
+            ->assertExactJson(['data' => ['role_id' => $reader->getKey(), 'assigned' => true]]);
+        $this->putJson($url.'/'.$reader->getKey(), $proof)->assertOk();
+        $this->putJson($url.'/'.$activity->getKey(), $proof)->assertConflict();
+
+        $this->assertSame($before, $member->refresh()->getAttributes());
+        $this->assertFalse($member->can('access-admin'));
+        $this->assertFalse($member->can('users.read'));
+        $this->actingAs($member)->getJson('/api/v1/auth/session')->assertUnauthorized();
+        $this->actingAs($admin);
+        $member->forceFill(['is_disabled' => true])->save();
+        $this->deleteJson($url.'/'.$reader->getKey(), $proof)->assertOk()
+            ->assertExactJson(['data' => ['role_id' => $reader->getKey(), 'assigned' => false]]);
+        $this->deleteJson($url.'/'.$reader->getKey(), $proof)->assertOk();
+        $this->assertDatabaseCount('portal_role_assignment_audits', 2);
+        $this->assertDatabaseHas('portal_role_assignment_audits', [
+            'actor_id' => $admin->id, 'target_id' => $member->id, 'role_id' => $reader->getKey(), 'assigned' => false,
+        ]);
+    }
+
+    public function test_flag_proof_reserved_role_and_foreign_team_constraints(): void
+    {
+        [$admin, $member, $scope] = $this->install(true);
+        $role = $this->role($scope, 'viewer', 'users.read');
+        $foreignId = DB::table('portal_teams')->insertGetId(['slug' => 'other-fixture', 'name' => 'Other team']);
+        $foreign = $this->role(['team_id' => $foreignId], 'other-viewer', 'users.read');
+        $reserved = Role::query()->where($scope)->where('name', 'admin')->sole();
+        $url = '/api/v1/users/'.$member->id.'/custom-roles';
+        $proof = ['password' => self::PASSWORD];
+        $this->getJson($url)->assertUnauthorized();
+        $this->actingAs($admin)->putJson($url.'/'.$foreign->getKey(), $proof)->assertNotFound();
+        $this->putJson($url.'/'.$reserved->getKey(), $proof)->assertConflict();
+        $this->putJson($url.'/'.$role->getKey(), ['password' => 'incorrect fixture'])
+            ->assertUnprocessable()->assertJsonValidationErrors('password');
+        config(['portal-role-assignments.enabled' => false]);
+        $this->getJson($url)->assertNotFound();
+        $this->getJson('/api/v1/users')->assertOk()->assertJsonMissingPath('meta.custom_role_assignment_available');
+        $this->assertDatabaseCount('portal_role_assignment_audits', 0);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function modes(): array
+    {
+        return ['default team' => [true], 'without teams' => [false]];
+    }
+
+    private function install(bool $teams): array
+    {
+        config(['permission.teams' => $teams, 'permission.enforce_portal_access' => true]);
+        $this->artisan('migrate')->assertSuccessful();
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);
+        $member = User::factory()->create();
+        $this->seed(PermissionCatalogSeeder::class);
+
+        return [$admin->refresh(), $member->refresh(), $teams ? ['team_id' => DB::table('portal_teams')->where('slug', 'default')->value('id')] : []];
+    }
+
+    private function role(array $scope, string $name, string $permission): Role
+    {
+        $role = Role::query()->create($scope + ['name' => $name, 'guard_name' => 'web']);
+        $role->syncPermissions([Permission::findByName($permission, 'web')]);
+
+        return $role;
+    }
+}

@@ -1,6 +1,7 @@
 <?php
 
 use App\Auth\Access\PortalCapability;
+use App\Http\Controllers\Api\V1\Portal\Access\RoleAssignmentsController;
 use App\Http\Controllers\Api\V1\Users\ApplyPortalUserImport;
 use App\Http\Controllers\Api\V1\Users\ExportPortalUsers;
 use App\Http\Controllers\Api\V1\Users\IssueMemberInvitation;
@@ -52,3 +53,13 @@ Route::patch('/{user}/status', UpdatePortalUserStatus::class)
     ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-status:'])
     ->can(PortalCapability::ChangeMemberStatus->value)
     ->name('status.update');
+
+if (config('portal-role-assignments.enabled') === true) {
+    Route::get('/{user}/custom-roles', [RoleAssignmentsController::class, 'index'])
+        ->where('user', '[1-9][0-9]*')->can(PortalCapability::ReadUsers->value)->name('custom-roles.index');
+    Route::match(['put', 'delete'], '/{user}/custom-roles/{role}', [RoleAssignmentsController::class, 'update'])
+        ->where(['user' => '[1-9][0-9]*', 'role' => '[1-9][0-9]*'])
+        ->can(PortalCapability::ReadUsers->value)
+        ->middleware([RequireXsrfToken::class, 'throttle:6,1,portal-role-assignments:'])
+        ->name('custom-roles.update');
+}
