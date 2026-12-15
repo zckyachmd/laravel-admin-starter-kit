@@ -56,7 +56,7 @@ export function PortalLayout({
   labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
   languageQuery: string; sectionTitle: string; currentTitle: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode;
-  brand?: Brand; command?: ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
+  brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
   mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
   changeTheme?: (origin: ThemeOrigin) => void;
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
@@ -67,6 +67,7 @@ export function PortalLayout({
   const [railMoving, setRailMoving] = useState(false);
   const [open, setOpen] = useState<string>();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
+  const [mobileCommandContainer, setMobileCommandContainer] = useState<HTMLDivElement | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const drawerToggle = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -182,7 +183,11 @@ export function PortalLayout({
               <span aria-current="page">{currentTitle}</span>
             </nav>
             <div className="portal-shell-actions">
-              {command}
+              {command?.({
+                container: mobileCommandContainer,
+                closeDrawer: () => drawer.current?.close('command'),
+                restoreFocus: () => drawerToggle.current?.focus(),
+              })}
               <div className="portal-shell-utilities">
                 {changeTheme && <Button variant="ghost" className="portal-shell-icon portal-shell-theme" data-theme={theme}
                   disabled={preferencesDisabled} aria-label={t.appearance} title={t.appearance}
@@ -229,7 +234,7 @@ export function PortalLayout({
           <dialog className="portal-drawer" id={id + '-drawer'} aria-label={t.menu} ref={drawer}
             onClose={(event) => {
               if (event.currentTarget.returnValue === 'navigate') content.current?.focus();
-              else drawerToggle.current?.focus();
+              else if (event.currentTarget.returnValue !== 'command') drawerToggle.current?.focus();
               event.currentTarget.returnValue = '';
             }}
             onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
@@ -240,6 +245,7 @@ export function PortalLayout({
                   <Icon><path d="m6 6 12 12M18 6 6 18" /></Icon>
                 </Button>
               </div>
+              {command && <div className="portal-drawer-command" ref={setMobileCommandContainer} />}
               <nav className="portal-nav-groups" aria-label={t.navigation}>{renderLinks(true)}</nav>
               {mobileTeamSwitcher && <div className="portal-shell-team">{mobileTeamSwitcher}</div>}
             </div>

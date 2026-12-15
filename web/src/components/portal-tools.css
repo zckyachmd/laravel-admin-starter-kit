@@ -21,8 +21,7 @@
 .portal-command-hints span{display:inline-flex;align-items:center;gap:6px}
 .portal-command-hints .portal-command-hint-group{gap:14px}
 @media(max-width:767px){
-  .portal-command-trigger{min-width:44px;min-height:44px;justify-content:center;padding:0}
-  .portal-command-trigger span,.portal-command-trigger kbd,.portal-command-hints{display:none}
+  .portal-shell-actions > .portal-command-trigger,.portal-command-hints{display:none}
   .portal-command-results [cmdk-item]{min-height:48px}
 }
 .portal-footer-actions{display:inline-flex;align-items:center;gap:8px;color:var(--muted);min-width:0}
@@ -88,3 +87,6 @@
   from { opacity: .45; transform: scale(1); }
   to { opacity: 0; transform: scale(2.1); }
 }
+
+.portal-drawer-command { padding: 0 8px 8px; }
+.portal-command-trigger-drawer { justify-content: flex-start; width: 100%; min-height: 44px; padding-inline: 11px; }

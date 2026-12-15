@@ -154,7 +154,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       languageQuery={languageQuery} sectionTitle={page === 'dashboard' || page === 'help' || page === 'account' ? t.workspace : t.administration}
       accountItems={accountItems}
       teamSwitcher={team} mobileTeamSwitcher={team}
-      command={<PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} />}
+      command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       notifications={(close) => <PortalNotifications locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
       footerActions={<PortalFooterActions locale={locale} statusHref={workspacePaths.diagnostics + languageQuery} status={connectivity.status} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}

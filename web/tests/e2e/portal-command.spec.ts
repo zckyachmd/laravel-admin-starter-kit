@@ -65,18 +65,24 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await expect(page.locator('#users-roles')).toBeFocused();
 });
 
-test('mobile command fits, help reloads, and the footer links to service status', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 760 });
+for (const width of [320, 390]) test(`mobile command opens from the drawer, fits and restores focus at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 760 });
   await signIn(page);
-  await page.getByRole('button', { name: 'Search commands' }).click();
+  await expect(page.getByRole('button', { name: 'Search commands', exact: true })).toHaveCount(0);
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
+  const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+  await drawer.getByRole('button', { name: 'Search commands', exact: true }).click();
+  await expect(drawer).toBeHidden();
   const search = page.getByRole('dialog', { name: 'Search commands' });
   await search.getByRole('combobox').fill('not available');
   await expect(search.getByText(/No results/)).toBeVisible();
   const rect = await search.boundingBox();
   expect(rect?.x).toBeGreaterThanOrEqual(0);
-  expect(rect!.x + rect!.width).toBeLessThanOrEqual(320);
+  expect(rect!.x + rect!.width).toBeLessThanOrEqual(width);
   await (await expectCenteredClose(search, 'Close', 44)).click();
   await expect(search).toBeHidden();
+  await expect(menu).toBeFocused();
 
   const account = page.getByRole('button', { name: 'Account menu' });
   await account.click();

@@ -43,8 +43,9 @@ test('fallback stays usable on mobile and respects editing and an open dialog', 
   await page.setViewportSize({ width: 320, height: 760 });
   await signIn(page);
   const exit = page.getByRole('button', { name: 'Exit focus mode' });
-  const search = page.getByRole('button', { name: 'Search commands' });
-  await search.click();
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
+  await page.getByRole('dialog', { name: 'Menu', exact: true }).getByRole('button', { name: 'Search commands' }).click();
   const dialog = page.getByRole('dialog', { name: 'Search commands' });
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Alt+Shift+KeyK');
@@ -54,7 +55,7 @@ test('fallback stays usable on mobile and respects editing and an open dialog', 
   await expect(exit).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect(search).toBeFocused();
+  await expect(menu).toBeFocused();
   await page.keyboard.press('Alt+Shift+KeyK');
   await expect(exit).toBeFocused();
   const box = await exit.boundingBox();
@@ -70,5 +71,5 @@ test('fallback stays usable on mobile and respects editing and an open dialog', 
   await expect(exit).toBeVisible();
   await exit.focus();
   await page.keyboard.press('Escape');
-  await expect(search).toBeFocused();
+  await expect(menu).toBeFocused();
 });

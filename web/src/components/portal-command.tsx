@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
+import { createPortal } from 'react-dom';
 import { XIcon } from 'lucide-react';
 import { Command } from 'cmdk';
 import { useLocation, useNavigate } from 'react-router';
@@ -14,10 +15,11 @@ function SearchIcon() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.5 15.5 4.5 4.5"/></svg>;
 }
 
-export function PortalCommand({ locale, sections, languageQuery }: {
+export function PortalCommand({ locale, sections, languageQuery, mobile }: {
   locale: Locale;
   sections: PortalCommandSection[];
   languageQuery: string;
+  mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void };
 }) {
   const t = portalToolsCopy[locale];
   const navigate = useNavigate();
@@ -59,7 +61,18 @@ export function PortalCommand({ locale, sections, languageQuery }: {
     <DialogTrigger type="button" className="portal-command-trigger" aria-label={t.command} aria-keyshortcuts="Meta+K Control+K">
       <SearchIcon/><span>{t.command}</span><Kbd apple="⌘ K">Ctrl K</Kbd>
     </DialogTrigger>
-    <DialogContent placement="responsive" lang={locale} onOpenAutoFocus={(event) => {
+    {mobile.container && createPortal(
+      <button type="button" className="portal-command-trigger portal-command-trigger-drawer"
+        aria-haspopup="dialog" onClick={() => { mobile.closeDrawer(); changeOpen(true); }}>
+        <SearchIcon/><span>{t.command}</span>
+      </button>, mobile.container,
+    )}
+    <DialogContent placement="responsive" lang={locale} onCloseAutoFocus={(event) => {
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        event.preventDefault();
+        mobile.restoreFocus();
+      }
+    }} onOpenAutoFocus={(event) => {
       event.preventDefault();
       input.current?.focus();
     }}>
