@@ -15,4 +15,4 @@ fi
 npm --prefix web run build
 export CROSS_APP_FIXTURE_PASSWORD
 CROSS_APP_FIXTURE_PASSWORD=$(php -r 'echo bin2hex(random_bytes(24));')
-exec ./node_modules/.bin/playwright test "$@"
+exec ./node_modules/.bin/playwright test --config=tests/playwright.config.ts "$@"

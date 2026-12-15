@@ -37,6 +37,24 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_INVITATIONS_ENABLED=false 
 
 (
     cd api
+    # Write a one-run cached configuration, before routes or migrations are loaded by any serving process.
+    php -r '
+        require "vendor/autoload.php";
+        $app = require "bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        $scratch = getenv("CROSS_APP_SCRATCH");
+        if (!app()->environment("local") || config("database.default") !== "sqlite"
+            || config("database.connections.sqlite.database") !== $scratch."/database.sqlite"
+            || $app->getCachedConfigPath() !== $scratch."/config.php"
+            || config("permission.teams") !== true) {
+            exit(1);
+        }
+        $settings = config()->all();
+        $settings["permission"]["enforce_portal_access"] = true;
+        $settings["portal-role-definitions"]["enabled"] = true;
+        exit(file_put_contents($app->getCachedConfigPath(), "<?php return ".var_export($settings, true).";") === false ? 1 : 0);
+    '
+    chmod 400 "$APP_CONFIG_CACHE"
     php artisan migrate --force --no-interaction
     php -r '
         require "vendor/autoload.php";
@@ -52,9 +70,11 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_INVITATIONS_ENABLED=false 
             "password" => getenv("CROSS_APP_FIXTURE_PASSWORD"),
         ]);
         $admin->is_admin = true;
-        exit($admin->save() ? 0 : 1);
+        if (!$admin->save()) exit(1);
+        Illuminate\Support\Facades\DB::table("first_admin_claims")->insert(["id" => 1, "permission_teams" => true]);
+        app(Database\Seeders\PermissionCatalogSeeder::class)->run();
     '
 )
-php -d display_errors=0 -S 127.0.0.1:18936 -t "$scratch/public" "$root/tests/e2e/router.php" &
+php -d display_errors=0 -S 127.0.0.1:18936 -t "$scratch/public" "$root/tests/support/portal-router.php" &
 server_pid=$!
 wait "$server_pid"
