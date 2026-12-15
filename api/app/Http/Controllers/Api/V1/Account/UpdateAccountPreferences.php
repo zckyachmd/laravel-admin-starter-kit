@@ -19,7 +19,7 @@ class UpdateAccountPreferences extends Controller
         $user = $request->user('web');
         $preferences = $request->safe()->only(['preferences'])['preferences'];
 
-        DB::transaction(function () use ($user, $preferences, $readPreferences, $history, $request): void {
+        DB::transaction(function () use ($user, $preferences, $readPreferences, $history): void {
             $recordPushChange = array_key_exists('web_push_enabled', $preferences);
             if ($recordPushChange) {
                 // Lock a row that always exists, even before a user has saved any preferences.
