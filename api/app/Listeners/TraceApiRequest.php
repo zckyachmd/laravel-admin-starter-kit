@@ -5,6 +5,9 @@ namespace App\Listeners;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use PDOException;
+use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 final class TraceApiRequest
@@ -23,20 +26,68 @@ final class TraceApiRequest
             return;
         }
 
-        $method = $request->getRealMethod();
-        $route = $request->route();
-        $started = $request->server('REQUEST_TIME_FLOAT');
         try {
-            Log::log($status >= 500 ? 'warning' : 'info', 'portal.http.request', [
-                'request_id' => $id,
-                'method' => in_array($method, ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], true) ? $method : 'OTHER',
-                'route' => $route?->getName() ?? $route?->uri() ?? 'unmatched',
-                'status' => $status,
-                'duration_ms' => is_numeric($started) ? max(0, (int) round((microtime(true) - (float) $started) * 1000)) : null,
-            ]);
+            Log::log($status >= 500 ? 'warning' : 'info', 'portal.http.request', self::fields($request, $status));
         } catch (Throwable) {
             // A failing log sink must not replace a completed HTTP response.
         }
+    }
+
+    public static function logFailure(Request $request, int $status, Throwable $exception): void
+    {
+        $context = self::fields($request, $status);
+        $context['exception_kind'] = match (true) {
+            $exception instanceof PDOException => 'database',
+            $exception instanceof HttpExceptionInterface => 'http',
+            $exception instanceof RuntimeException => 'runtime',
+            $exception instanceof \Error => 'php_error',
+            default => 'application',
+        };
+
+        $event = 'portal.http.error';
+        if ($exception instanceof PDOException) {
+            // Never include the SQL, bindings, driver message, or stack trace.
+            $event = 'portal.http.database_failure';
+            $sqlstate = (string) $exception->getCode();
+            $context['sqlstate'] = preg_match('/\A[A-Z0-9]{5}\z/', $sqlstate) === 1 ? $sqlstate : null;
+        }
+
+        try {
+            Log::error($event, $context);
+        } catch (Throwable) {
+            // Reporting must not obscure the original HTTP failure.
+        }
+    }
+
+    /**
+     * @return array{request_id: string, method: string, route: string, module: string, status: int, duration_ms: int|null}
+     */
+    private static function fields(Request $request, int $status): array
+    {
+        $method = $request->getRealMethod();
+        $route = $request->route();
+        $name = $route?->getName() ?? $route?->uri() ?? 'unmatched';
+        $module = match (true) {
+            $request->is('up') || $name === 'api.v1.health' => 'health',
+            str_starts_with($name, 'api.v1.auth.') => 'auth',
+            str_starts_with($name, 'api.v1.account.') => 'account',
+            str_starts_with($name, 'api.v1.portal.notifications.'), str_starts_with($name, 'api.v1.portal.push.') => 'notifications',
+            str_starts_with($name, 'api.v1.portal.users.') => 'users',
+            str_starts_with($name, 'api.v1.portal.access') => 'access',
+            str_starts_with($name, 'api.v1.portal.settings.') => 'settings',
+            str_starts_with($name, 'api.v1.portal.') => 'portal',
+            default => 'api',
+        };
+        $started = $request->server('REQUEST_TIME_FLOAT');
+
+        return [
+            'request_id' => self::requestId($request),
+            'method' => in_array($method, ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], true) ? $method : 'OTHER',
+            'route' => substr($name, 0, 160),
+            'module' => $module,
+            'status' => $status,
+            'duration_ms' => is_numeric($started) ? max(0, (int) round((microtime(true) - (float) $started) * 1000)) : null,
+        ];
     }
 
     public static function requestId(Request $request): string

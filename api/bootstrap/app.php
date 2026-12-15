@@ -3,6 +3,7 @@
 use App\Http\Middleware\ApplyPortalSessionCookiePolicy;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\CheckPasskeySignInSession;
+use App\Http\Middleware\TraceApiContext;
 use App\Listeners\TraceApiRequest;
 use App\Platform\PortalPaths;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -12,7 +13,6 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(TraceApiContext::class);
         $middleware->authenticateSessions();
         $middleware->web(prepend: [ApplyPortalSessionCookiePolicy::class], append: [CheckPasskeySignInSession::class]);
         // Wrap the native session middleware to adjust the resulting cookie lifetime.
@@ -37,26 +38,21 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
         );
-        $exceptions->report(function (PDOException $exception): ?bool {
-            if (! request()->is('api', 'api/*')) {
-                return null;
-            }
+        $exceptions->report(
+            // API 5xx metadata is emitted in respond() once the status is known.
+            // Laravel's default reporter includes exception messages and stack traces.
+            fn (Throwable $exception): ?bool => request()->is('api', 'api/*') ? false : null,
+        );
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            if ($request->is('api', 'api/*')) {
+                if ($response->getStatusCode() >= 500) {
+                    TraceApiRequest::logFailure($request, $response->getStatusCode(), $exception);
+                }
 
-            // SQL and driver error messages can contain request data and credentials.
-            $sqlstate = (string) $exception->getCode();
-            Log::error('portal.http.database_failure', [
-                'request_id' => TraceApiRequest::requestId(request()),
-                'sqlstate' => preg_match('/\A[A-Z0-9]{5}\z/', $sqlstate) === 1 ? $sqlstate : null,
-            ]);
-
-            return false;
-        });
-        $exceptions->respond(function (Response $response): Response {
-            if (request()->is('api', 'api/*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
             }
 
-            if (request()->routeIs('api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*', 'api.v1.auth.recovery.*')) {
+            if ($request->routeIs('api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*', 'api.v1.auth.recovery.*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
                 $response->headers->set('Referrer-Policy', 'no-referrer');
             }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Actions\Account\GetAccountPreferences;
 use App\Http\Controllers\Controller;
+use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\PasskeyContext;
@@ -56,7 +57,7 @@ class ReadSession extends Controller
                 $payload['meta'] = ['account_preferences' => $preferences($user)];
             } catch (QueryException $error) {
                 // Do not turn a preference-read failure into a session failure.
-                report($error);
+                TraceApiRequest::logFailure($request, 200, $error);
             }
         }
 

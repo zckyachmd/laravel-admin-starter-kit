@@ -2,10 +2,15 @@
 
 namespace Tests\Feature\Api\V1;
 
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Database\QueryException;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use PDOException;
+use RuntimeException;
 use Tests\TestCase;
 
 final class RequestTraceTest extends TestCase
@@ -45,6 +50,7 @@ final class RequestTraceTest extends TestCase
                     'request_id' => $edgeId,
                     'method' => 'GET',
                     'route' => 'unmatched',
+                    'module' => 'api',
                     'status' => 404,
                     'duration_ms' => $context['duration_ms'] ?? null,
                 ]
@@ -61,7 +67,7 @@ final class RequestTraceTest extends TestCase
         })->name('tests.trace.database_failure');
         $log = Log::spy();
 
-        $response = $this->getJson('/api/v1/database-log-fixture')
+        $response = $this->withServerVariables(['REQUEST_TIME_FLOAT' => 'unavailable'])->getJson('/api/v1/database-log-fixture')
             ->assertInternalServerError()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertDontSee('synthetic-sql-binding')
@@ -71,6 +77,12 @@ final class RequestTraceTest extends TestCase
         $this->assertMatchesRegularExpression('/\A[a-f0-9]{32}\z/', $id);
         $log->shouldHaveReceived('error')->once()->with('portal.http.database_failure', [
             'request_id' => $id,
+            'method' => 'GET',
+            'route' => 'tests.trace.database_failure',
+            'module' => 'api',
+            'status' => 500,
+            'duration_ms' => null,
+            'exception_kind' => 'database',
             'sqlstate' => '23000',
         ]);
         $log->shouldHaveReceived('error')->once();
@@ -87,12 +99,75 @@ final class RequestTraceTest extends TestCase
         $id = $response->headers->get('X-Request-ID');
         $this->assertMatchesRegularExpression('/\A[a-f0-9]{32}\z/', $id);
 
+        $log->shouldHaveReceived('error')->once()->with('portal.http.error', [
+            'request_id' => $id,
+            'method' => 'GET',
+            'route' => 'tests.trace.failure',
+            'module' => 'api',
+            'status' => 500,
+            'duration_ms' => null,
+            'exception_kind' => 'http',
+        ]);
         $log->shouldHaveReceived('log')->once()->with('warning', 'portal.http.request', [
             'request_id' => $id,
             'method' => 'GET',
             'route' => 'tests.trace.failure',
+            'module' => 'api',
             'status' => 500,
             'duration_ms' => null,
         ]);
+    }
+
+    public function test_queue_context_carries_the_edge_id_and_clears_for_an_unrelated_job(): void
+    {
+        $edgeId = str_repeat('e', 32);
+        $context = null;
+        Event::listen(static function (JobProcessing $event) use (&$context): void {
+            $context = $event->job->payload()['illuminate:log:context'] ?? null;
+        });
+        Route::post('/api/v1/queue-trace-fixture', static function () {
+            app('queue')->connection('sync')->push(static fn () => null);
+
+            return response()->noContent();
+        })->name('api.v1.portal.notifications.trace-fixture');
+
+        $this->withServerVariables(['PORTAL_REQUEST_ID' => $edgeId])
+            ->postJson('/api/v1/queue-trace-fixture', ['secret' => 'payload-marker'])
+            ->assertNoContent()->assertHeader('X-Request-ID', $edgeId);
+        $this->assertFalse(Context::has('request_id'));
+        $this->assertSame(['data' => ['request_id' => serialize($edgeId)], 'hidden' => []], $context);
+
+        $correlatedJob = $this->mock(Job::class);
+        $correlatedJob->shouldReceive('payload')->twice()->andReturn(['illuminate:log:context' => $context]);
+        Event::dispatch(new JobProcessing('test', $correlatedJob));
+        $this->assertSame($edgeId, Context::get('request_id'));
+
+        $unrelatedJob = $this->mock(Job::class);
+        $unrelatedJob->shouldReceive('payload')->twice()->andReturn([]);
+        Event::dispatch(new JobProcessing('test', $unrelatedJob));
+        $this->assertFalse(Context::has('request_id'));
+    }
+
+    public function test_unhandled_api_failure_does_not_log_raw_exception_data(): void
+    {
+        config(['app.debug' => false]);
+        Route::post('/api/v1/exception-log-fixture/{marker}', static function (): never {
+            throw new RuntimeException('synthetic-secret-message');
+        })->name('api.v1.portal.notifications.exception-fixture');
+        $log = Log::spy();
+
+        $response = $this->withServerVariables(['REQUEST_TIME_FLOAT' => 'unavailable'])->postJson('/api/v1/exception-log-fixture/raw-path?param=raw-query', ['secret' => 'raw-body'])
+            ->assertInternalServerError()->assertDontSee('synthetic-secret-message');
+
+        $log->shouldHaveReceived('error')->once()->with('portal.http.error', [
+            'request_id' => $response->headers->get('X-Request-ID'),
+            'method' => 'POST',
+            'route' => 'api.v1.portal.notifications.exception-fixture',
+            'module' => 'notifications',
+            'status' => 500,
+            'duration_ms' => null,
+            'exception_kind' => 'runtime',
+        ]);
+        $log->shouldHaveReceived('error')->once();
     }
 }
