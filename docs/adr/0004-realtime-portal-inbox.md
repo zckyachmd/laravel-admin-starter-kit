@@ -1,12 +1,13 @@
 # ADR 0004: Realtime Portal inbox with a pull fallback
 
-Status: proposed. No WebSocket service, authorization route, or deployment
-change is enabled by this decision record alone.
+Status: implemented behind an operator flag and verified in a private preview.
+Production and default installs keep realtime disabled.
 
 ## Scope
 
-Use Laravel Reverb and load the browser transport only for eligible signed-in
-Portal sessions when an operator enables realtime inbox. Keep Web Push
+Use Laravel Reverb and load the browser transport only while the inbox is open
+in an eligible signed-in Portal session when an operator enables realtime.
+Keep Web Push
 separate: it handles OS notifications when the Portal is closed or backgrounded.
 The current inbox read-on-open and reconnect behavior remains the fallback.
 

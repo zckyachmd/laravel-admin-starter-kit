@@ -26,6 +26,9 @@ least 32 characters long. Only the public key and fixed WSS path are returned.
   durable queue is configured). Reverb binds to API loopback on port 18080 by
   default. In this namespace forward only the public `/realtime/app/…`
   upgrade path to `/app/…`; do not expose the signed `/apps/…` publishing API.
+  The upgrade proxy should clear Cookie and Authorization before passing the
+  handshake to Reverb. Private subscription authorization uses the separate
+  Laravel HTTP POST. The PHP preview image must include `pcntl`.
 - The auth POST is `/api/v1/notifications/broadcast-auth`, with the ordinary
   session cookie and XSRF token. It cannot sign another user's channel.
 

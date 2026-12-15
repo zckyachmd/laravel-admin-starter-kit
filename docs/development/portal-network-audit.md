@@ -30,6 +30,12 @@ refresh; an actual reconnect should reconcile once. No periodic inbox polling,
 external Pusher transport, or connection while the panel is closed. An
 unavailable socket leaves the REST path functional. Web Push is independent.
 
+The HTTPS Mac preview smoke observed one WSS connection, one successful private
+authorization POST, one initial inbox GET, and one additional GET after one
+empty Reverb signal. Closing the panel closed the socket. The request ID on
+the authorization response matched the edge and Laravel logs. These are
+browser-fixture and preview checks, not iPhone hardware or production tests.
+
 Use the HTTP `X-Request-ID` header to correlate sanitized edge and application
 request logs. Never put a session cookie, full URL, raw query, or notification
 body in a network-audit attachment.
