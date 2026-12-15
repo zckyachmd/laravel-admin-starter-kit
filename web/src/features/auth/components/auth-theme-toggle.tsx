@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import type { Locale } from '@/locales';
+
+const storageKey = 'portal.auth.appearance';
+type Theme = 'light' | 'dark';
+
+function initialTheme(): Theme | undefined {
+  if (typeof window === 'undefined') return;
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch { /* Browsers can forbid persistence. */ }
+}
+
+const labels = {
+  en: { light: 'Switch to light theme', dark: 'Switch to dark theme' },
+  id: { light: 'Gunakan tema terang', dark: 'Gunakan tema gelap' },
+};
+
+export function AuthThemeToggle({ locale }: { locale: Locale }) {
+  const [theme, setTheme] = useState(initialTheme);
+  const current = theme ?? (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const next = current === 'dark' ? 'light' : 'dark';
+  const label = labels[locale][next];
+
+  return <Button variant="secondary" className="portal-auth-theme" aria-label={label} title={label} data-auth-theme={theme}
+    onClick={() => {
+      setTheme(next);
+      try { localStorage.setItem(storageKey, next); } catch { /* The switch still works. */ }
+    }}>
+    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+      {next === 'dark' ? <path d="M20.5 13.4A8.7 8.7 0 0 1 10.6 3.5a8.8 8.8 0 1 0 9.9 9.9Z" /> : <>
+        <circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" />
+      </>}
+    </svg>
+  </Button>;
+}
