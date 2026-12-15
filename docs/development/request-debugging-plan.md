@@ -1,16 +1,30 @@
 # Request debugging and usage analytics plan
 
-This document is a plan, not a deployment. Do not install OpenTelemetry or
-a collector as part of this work.
+This document records what is implemented and what remains planned. No
+OpenTelemetry, ELK collector, or database error store is installed.
+
+## Implemented: technical logs
+
+- API responses carry the trusted `X-Request-ID` and local request logs record
+  the method, route name, module, response status and duration. API 5xx
+  exception logs add a safe kind or SQLSTATE, not raw messages or SQL.
+- Laravel Context carries the request ID when dispatching a queue job and the
+  next unrelated job does not inherit it.
+- Signed-in Portal runtime/render/rejection and API 5xx observations log
+  `portal.client.error` with an `event_id`, module and kind. Correlated API
+  observations also include status and `api_request_id`. The log timestamp
+  is server-generated.
+- For future ELK ingestion, keep these fields separable and use the event
+  name as the schema. Treat request/event IDs as searchable identifiers,
+  not high-cardinality metric labels.
 
 ## Debugging and access
 
 Use the server-issued `X-Request-ID` as the support reference in the client.
-Keep error copy safe and provide a copyable ID. Populate Laravel's log context
+Keep error copy safe and provide a copyable ID. Laravel's log context is populated
 at request entry from the trusted edge parameter (or a local generated ID),
-including for early denials. Propagate it to queued jobs; each job still has
-its own identity and attempt number. Clear context between requests and between
-jobs handled by the same process. Never trust an ID supplied by a public caller.
+including for early denials. Jobs retain their own identity and attempt number;
+Laravel propagates and hydrates request context independently per job. Never trust an ID supplied by a public caller.
 Never include SQL, bindings, cookies, credentials, raw paths or queries,
 notification content, or subscription URLs in context.
 
