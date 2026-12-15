@@ -1,8 +1,9 @@
 import { accountPreferencesCopy as copy } from '@/locales/account';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { authError } from '../../auth';
 import { localeNames, parseLocale, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
+import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
 import type { Preferences } from '../api/preferences-api';
 import type { usePreferences } from '../hooks/use-preferences';
 
@@ -18,6 +19,7 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
 }) {
   const t = copy[locale];
   const heading = useId();
+  const themeClick = useRef<ThemeOrigin>(undefined);
   const [saving, setSaving] = useState<keyof Preferences>();
   const [feedback, setFeedback] = useState<'saved' | ReturnType<typeof authError<'saveFailed'>>>();
   const { preferences, loadError, retry, save } = state;
@@ -28,6 +30,9 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
 
   function submit(event: FormEvent<HTMLFormElement>, field: keyof Preferences) {
     event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const origin = field === 'theme' && submitter ? themeClick.current ?? themeOrigin(submitter) : undefined;
+    themeClick.current = undefined;
     if (!preferences || controlsDisabled) return;
     const value = new FormData(event.currentTarget).get(field);
     const next = { ...preferences };
@@ -40,7 +45,7 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
       setSaving(field);
       setFeedback(undefined);
       try {
-        if (await save(next)) {
+        if (await save(next, origin)) {
           if (field === 'locale') clearOverride();
           setFeedback('saved');
         }
@@ -75,7 +80,8 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
                 {themes.map((theme) => <option key={theme} value={theme}>{t[theme]}</option>)}
               </select>
             </label>
-            <button className="portal-button" type="submit" disabled={controlsDisabled}>{saving === 'theme' ? t.saving : t.saveTheme}</button>
+            <button className="portal-button" type="submit" disabled={controlsDisabled}
+              onClick={(event) => { themeClick.current = themeOrigin(event.currentTarget, event); }}>{saving === 'theme' ? t.saving : t.saveTheme}</button>
           </form>
         </>
       )}
