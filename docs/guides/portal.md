@@ -6,6 +6,12 @@
 
 **ID**: Ikuti instalasi di README, lalu jalankan `php artisan app:install` dari folder `api/` di server aplikasi. Masukkan nama, email, nama pengguna (opsional), dan kata sandi kuat saat diminta. Akun admin pertama hanya dibuat pada database baru yang belum berisi pengguna. Menjalankan installer lagi tidak menaikkan akun lama menjadi admin. Buka URL aplikasi dan masuk dengan email atau nama pengguna admin tersebut.
 
+## Sign-in and verification / Masuk dan verifikasi
+
+**EN**: Sign in with an email or username and password. If **Sign in with a passkey** is available, choose it to switch the same form, then select **Continue with passkey** to open the browser or device prompt. If two-step verification is required, enter the current authenticator code or switch to an unused recovery code when available. Use **Forgot password?** only when shown; request a new link if the previous one has expired. The theme button changes appearance without clearing the form.
+
+**ID**: Masuk dengan email atau nama pengguna dan kata sandi. Jika **Masuk dengan passkey** tersedia, pilih untuk mengganti isi form, lalu tekan **Lanjutkan dengan passkey** agar browser atau perangkat memulai verifikasi. Jika verifikasi dua langkah diperlukan, masukkan kode terbaru dari aplikasi autentikator atau pilih kode cadangan yang belum digunakan. Pakai **Lupa kata sandi?** jika tersedia; minta tautan baru jika tautan sebelumnya kedaluwarsa. Tombol tema mengubah tampilan tanpa menghapus isian.
+
 ## Profil / Profile
 
 **EN**: In the dashboard’s **Account** panel, edit and save your display name. Your sign-in email stays the same. If your session expires, sign in again before saving any changes.
