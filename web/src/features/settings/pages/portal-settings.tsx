@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { IdentityError, type AuthLocale } from '@/features/auth';
+import { IdentityError } from '@/features/auth';
+import type { Locale } from '@/locales';
 import { readPortalSettings, SettingsWriteError, updatePortalSettings, type PortalSettings } from '../api/settings-api';
-import { settingsCopy } from '../settings-copy';
+import { settingsCopy } from '@/locales/settings';
 
 export const switches = ['member_invitations', 'role_definitions', 'role_assignments'] as const;
 type SettingKey = typeof switches[number];
@@ -18,7 +19,7 @@ export function changedSettings(settings: PortalSettings['settings'], draft: Cha
   }));
 }
 
-export function PortalSettingsPage({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+export function PortalSettingsPage({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = settingsCopy[locale];
   const [data, setData] = useState<PortalSettings>();
   const [draft, setDraft] = useState<Changes>({});
@@ -77,7 +78,7 @@ export function PortalSettingsPage({ locale, expireSession }: { locale: AuthLoca
 }
 
 export function SettingsSwitches({ settings, draft, locale, change }: {
-  settings: PortalSettings['settings']; draft: Changes; locale: AuthLocale; change: (name: SettingKey, enabled: boolean) => void;
+  settings: PortalSettings['settings']; draft: Changes; locale: Locale; change: (name: SettingKey, enabled: boolean) => void;
 }) {
   const t = settingsCopy[locale];
   const id = useId();
@@ -97,7 +98,7 @@ export function SettingsSwitches({ settings, draft, locale, change }: {
 }
 
 export function SettingsProofDialog({ locale, changes, requiresTotp, close, reload, expireSession, onSaved }: {
-  locale: AuthLocale; changes: Changes; requiresTotp: boolean; close: () => void; reload: () => void;
+  locale: Locale; changes: Changes; requiresTotp: boolean; close: () => void; reload: () => void;
   expireSession: () => void; onSaved: (settings: PortalSettings) => void;
 }) {
   const t = settingsCopy[locale];

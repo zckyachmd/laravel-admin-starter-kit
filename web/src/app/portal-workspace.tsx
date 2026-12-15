@@ -4,37 +4,34 @@ import { usePreferences } from '../features/account';
 import type { Identity } from '../features/auth';
 import { DashboardPage, type DashboardAction } from '../features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '../features/diagnostics';
-import { PortalSettingsPage, settingsTitle } from '../features/settings';
+import { PortalSettingsPage } from '../features/settings';
 import { UsersDirectory, usersTitle } from '../features/users';
 import { PortalLayout } from '../layouts/PortalLayout';
+import { parseLocale, type Locale } from '@/locales';
+import { settingsTitle } from '@/locales/settings';
+import { workspaceCopy } from '@/locales/workspace';
 import { workspacePaths } from './portal-paths';
-
-const copy = {
-  id: { navigation: 'Navigasi utama', menu: 'Menu', administration: 'Administrasi', skip: 'Lewati ke konten', location: 'Lokasi halaman', workspace: 'Ruang kerja', dashboard: 'Dasbor', signOut: 'Keluar', signingOut: 'Sedang keluar…', welcome: 'Selamat datang', description: 'Kelola aplikasi dari ruang kerja admin.' },
-  en: { navigation: 'Primary navigation', menu: 'Menu', administration: 'Administration', skip: 'Skip to content', location: 'Page location', workspace: 'Workspace', dashboard: 'Dashboard', signOut: 'Sign out', signingOut: 'Signing out…', welcome: 'Welcome', description: 'Manage your application from the administration workspace.' },
-};
 
 type Action = DashboardAction | 'logout';
 
 export function Workspace({ identity, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: keyof typeof copy; notice?: string; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings';
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: string; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings';
 }) {
   const location = useLocation();
   const navigate = useNavigate();
   const currentLocation = useRef(location);
   useLayoutEffect(() => { currentLocation.current = location; }, [location]);
-  const requestedLanguage = new URLSearchParams(location.search).get('lang');
-  const override = requestedLanguage === 'id' || requestedLanguage === 'en' ? requestedLanguage : undefined;
+  const override = parseLocale(new URLSearchParams(location.search).get('lang'));
   const preferences = usePreferences(expireSession);
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
-  const t = copy[locale];
+  const t = workspaceCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
 
   function clearOverride() {
     const { pathname, search: currentSearch, hash, state } = currentLocation.current;
     const search = new URLSearchParams(currentSearch);
-    if (search.get('lang') !== 'en' && search.get('lang') !== 'id') return;
+    if (!parseLocale(search.get('lang'))) return;
     search.delete('lang');
     void navigate({ pathname, search: search.toString(), hash }, { replace: true, state });
   }

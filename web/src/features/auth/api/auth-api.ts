@@ -72,3 +72,15 @@ export async function signOut() {
     throw new IdentityError(response.status);
   }
 }
+
+type Failure = 'authenticatorFailed' | 'checkFailed' | 'signInFailed' | 'signOutFailed';
+
+export function authError<Fallback extends Failure | 'saveFailed'>(error: unknown, fallback: Fallback) {
+  switch (error instanceof IdentityError ? error.status : undefined) {
+    case 403: return 'forbidden';
+    case 419: return 'csrf';
+    case 422: return 'invalid';
+    case 429: return 'limited';
+    default: return fallback;
+  }
+}

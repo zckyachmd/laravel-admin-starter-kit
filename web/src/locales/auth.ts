@@ -1,5 +1,3 @@
-import { IdentityError } from './api/auth-api';
-
 export const authCopy = {
   en: {
     signIn: 'Sign in',
@@ -94,16 +92,3 @@ export const authCopy = {
     signOutFailed: 'Proses keluar tidak dapat diselesaikan. Coba lagi.',
   },
 };
-
-export type AuthLocale = keyof typeof authCopy;
-type Failure = 'authenticatorFailed' | 'checkFailed' | 'signInFailed' | 'signOutFailed';
-
-export function authError<Fallback extends Failure | 'saveFailed'>(error: unknown, fallback: Fallback) {
-  switch (error instanceof IdentityError ? error.status : undefined) {
-    case 403: return 'forbidden';
-    case 419: return 'csrf';
-    case 422: return 'invalid';
-    case 429: return 'limited';
-    default: return fallback;
-  }
-}

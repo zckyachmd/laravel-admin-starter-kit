@@ -1,7 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '@/lib/api/client';
 import { completeAuthenticator, readSession, redeemRecoveryCode, signIn, signOut } from '@/features/auth/api/auth-api';
-import { authCopy, authError } from '@/features/auth/auth-copy';
+import { authError } from '@/features/auth/api/auth-api';
+import { authCopy } from '@/locales/auth';
 
 const credentials = { email: 'admin@example.test', password: 'test-only' };
 const identity = { id: 1, name: 'Example Admin', email: credentials.email };

@@ -2,7 +2,9 @@ import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEven
 import { useLocation, useSearchParams } from 'react-router';
 import { InlineConfirmation } from '../../../components/ui/inline-confirmation';
 import { UserInvitationActions } from '../../invitations';
-import { IdentityError, authCopy, type AuthLocale } from '../../auth';
+import { IdentityError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { StatusHistory, statusHistoryLabel } from '../components/status-history';
 import { UserImportHistory } from '../components/user-import-history';
 import { UserImportPreview } from '../components/user-import-preview';
@@ -51,7 +53,7 @@ type Feedback = 'saved' | 'protected' | 'unavailable' | 'updateFailed';
 
 export const usersTitle = { en: copy.en.title, id: copy.id.title };
 
-export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+export function UsersDirectory({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];
   const [search, setSearch] = useSearchParams();
   const { key } = useLocation();
@@ -153,7 +155,7 @@ export function UsersDirectory({ locale, expireSession }: { locale: AuthLocale; 
 }
 
 function DirectoryExport({ locale, q, status, expireSession }: Pick<ReturnType<typeof usersQuery>, 'q' | 'status'> & {
-  locale: AuthLocale; expireSession: () => void;
+  locale: Locale; expireSession: () => void;
 }) {
   const t = copy[locale];
   const request = useRef<AbortController | undefined>(undefined);
@@ -192,7 +194,7 @@ function DirectoryExport({ locale, q, status, expireSession }: Pick<ReturnType<t
 }
 
 function DirectoryResults({ locale, q, status, page, expireSession, setPage, changeStatus, pending, feedback, revision }: ReturnType<typeof usersQuery> & {
-  locale: AuthLocale; expireSession: () => void; setPage: (page: number) => void;
+  locale: Locale; expireSession: () => void; setPage: (page: number) => void;
   changeStatus: (user: User) => Promise<void>; pending: boolean; feedback?: Feedback; revision: number;
 }) {
   const t = copy[locale];

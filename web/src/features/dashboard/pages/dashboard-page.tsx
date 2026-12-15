@@ -1,5 +1,6 @@
 import { PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../../account';
-import type { AuthLocale, Identity } from '../../auth';
+import type { Identity } from '../../auth';
+import type { Locale } from '@/locales';
 import { PasskeyPanel } from '../../passkeys';
 
 export type DashboardAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp' | 'totp-backup' | 'passkeys';
@@ -9,11 +10,11 @@ export function DashboardPage({
   runAction, updateIdentity, expireSession, passwordChanged, authenticatorEnabled,
 }: {
   identity: Identity;
-  locale: AuthLocale;
+  locale: Locale;
   copy: { welcome: string; description: string; workspace: string };
   notice?: string;
   preferences: ReturnType<typeof usePreferences>;
-  override?: AuthLocale;
+  override?: Locale;
   clearOverride: () => void;
   action?: DashboardAction | 'logout';
   controlsDisabled: boolean;

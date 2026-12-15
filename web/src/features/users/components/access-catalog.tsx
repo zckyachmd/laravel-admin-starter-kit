@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
-import type { AuthLocale } from '../../auth';
+import type { Locale } from '@/locales';
 import { RoleManagement } from './role-management';
 
 type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content']['application/json']['data'];
@@ -19,7 +19,7 @@ const copy = {
   },
 };
 
-export function AccessCatalog({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+export function AccessCatalog({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ export function AccessCatalog({ locale, expireSession }: { locale: AuthLocale; e
   );
 }
 
-function AccessCatalogContent({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+function AccessCatalogContent({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];
   const [result, setResult] = useState<Catalog | 'failed'>();
   const [attempt, setAttempt] = useState(0);

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { IdentityError, type AuthLocale } from '@/features/auth';
+import { IdentityError } from '@/features/auth';
+import type { Locale } from '@/locales';
 import { readRoles, RoleWriteError, saveRole, type PortalRole, type RoleCatalog } from '../api/roles-api';
 
 const text = {
@@ -30,7 +31,7 @@ const text = {
   },
 };
 
-export function RoleManagement({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+export function RoleManagement({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = text[locale];
   const [catalog, setCatalog] = useState<RoleCatalog | null | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -78,7 +79,7 @@ export function RoleManagement({ locale, expireSession }: { locale: AuthLocale; 
   </section>;
 }
 
-export function RoleList({ locale, roles, edit }: { locale: AuthLocale; roles: PortalRole[]; edit: (role: PortalRole, trigger: HTMLButtonElement) => void }) {
+export function RoleList({ locale, roles, edit }: { locale: Locale; roles: PortalRole[]; edit: (role: PortalRole, trigger: HTMLButtonElement) => void }) {
   const t = text[locale];
   return (
     <ul className="mt-3 divide-y divide-[var(--line)]">
@@ -95,7 +96,7 @@ export function RoleList({ locale, roles, edit }: { locale: AuthLocale; roles: P
 }
 
 export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession }: {
-  locale: AuthLocale; role?: PortalRole; catalog: RoleCatalog; close: () => void; onSaved: (role: PortalRole) => void; expireSession: () => void;
+  locale: Locale; role?: PortalRole; catalog: RoleCatalog; close: () => void; onSaved: (role: PortalRole) => void; expireSession: () => void;
 }) {
   const t = text[locale];
   const dialog = useRef<HTMLDialogElement>(null);

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { RequestPasswordResetForm, ResetPasswordForm } from '@/features/auth/components/password-recovery-forms';
-import { recoveryCopy } from '@/features/auth/password-recovery-copy';
+import { recoveryCopy } from '@/locales/password-recovery';
 import { parseRecoveryFragment, recoveryError } from '@/features/auth/password-recovery';
 
 const link = { email: 'demo+reset@example.test', token: 'synthetic%+fixture' };

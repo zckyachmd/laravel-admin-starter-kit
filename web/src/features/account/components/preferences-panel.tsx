@@ -1,5 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
-import { authCopy, authError, type AuthLocale } from '../../auth';
+import { authError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import type { Preferences } from '../api/preferences-api';
 import type { usePreferences } from '../hooks/use-preferences';
 
@@ -23,8 +25,8 @@ const themes = ['system', 'light', 'dark'] as const;
 
 export function PreferencesPanel({ state, locale, override, clearOverride, controlsDisabled, runSave }: {
   state: ReturnType<typeof usePreferences>;
-  locale: AuthLocale;
-  override?: AuthLocale;
+  locale: Locale;
+  override?: Locale;
   clearOverride: () => void;
   controlsDisabled: boolean;
   runSave: (save: () => Promise<void>) => Promise<void>;

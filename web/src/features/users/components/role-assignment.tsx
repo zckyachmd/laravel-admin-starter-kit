@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/ui/inline-confirmation';
-import { IdentityError, type AuthLocale } from '@/features/auth';
+import { IdentityError } from '@/features/auth';
+import type { Locale } from '@/locales';
 import { readRoleAssignments, RoleAssignmentError, writeRoleAssignment, type AssignableRole, type RoleAssignments } from '../api/role-assignment-api';
 
 const text = {
@@ -33,7 +34,7 @@ const text = {
     invalidTotp: 'Masukkan kode autentikator enam digit yang baru dan kata sandi Anda.',
     failed: 'Peran anggota belum dapat dipastikan. Muat ulang daftar sebelum mencoba lagi.',
   },
-} satisfies Record<AuthLocale, Record<string, string | ((role: string) => string)>>;
+} satisfies Record<Locale, Record<string, string | ((role: string) => string)>>;
 
 export const roleAssignmentLabel = { en: text.en.title, id: text.id.title };
 
@@ -55,7 +56,7 @@ export function roleAssignmentAction(role: AssignableRole, hasAssignment: boolea
 }
 
 export function RoleAssignmentDialog({ user, locale, close, expireSession }: {
-  user: { id: number; name: string }; locale: AuthLocale; close: () => void; expireSession: () => void;
+  user: { id: number; name: string }; locale: Locale; close: () => void; expireSession: () => void;
 }) {
   const t = text[locale];
   const dialog = useRef<HTMLDialogElement>(null);

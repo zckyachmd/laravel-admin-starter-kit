@@ -1,5 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
-import { authCopy, authError, type AuthLocale, IdentityError, type Identity } from '../../auth';
+import { authError, IdentityError, type Identity } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { updateProfile } from '../api/profile-api';
 
 const profileCopy = {
@@ -27,7 +29,7 @@ const profileCopy = {
 
 export function ProfilePanel({ identity, locale, updateIdentity, expireSession, controlsDisabled, saving, runSave }: {
   identity: Identity; updateIdentity: (identity: Identity) => void; saving: boolean;
-  locale: AuthLocale;
+  locale: Locale;
   expireSession: () => void;
   controlsDisabled: boolean;
   runSave: (save: () => Promise<void>) => Promise<void>;

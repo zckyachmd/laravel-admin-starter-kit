@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
-import type { AuthLocale } from '../../auth';
+import type { Locale } from '@/locales';
 
 type Activity = operations['listPortalActivity']['responses'][200]['content']['application/json'];
 
@@ -22,7 +22,7 @@ const copy = {
   },
 };
 
-export function PortalActivity({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+export function PortalActivity({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -37,7 +37,7 @@ export function PortalActivity({ locale, expireSession }: { locale: AuthLocale; 
   );
 }
 
-function PortalActivityContent({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+function PortalActivityContent({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];
   const [result, setResult] = useState<Activity | 'failed'>();
   const [attempt, setAttempt] = useState(0);

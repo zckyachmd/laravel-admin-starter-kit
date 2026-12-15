@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { authCopy, authError, IdentityError, type AuthLocale } from '../../auth';
+import { authError, IdentityError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { rotateTotpRecoveryCodes } from '../api/totp-recovery-api';
 
 const copy = {
@@ -22,7 +24,7 @@ const copy = {
 };
 
 export function TotpRecoveryPanel({ locale, disabled, running, run, expireSession }: {
-  locale: AuthLocale;
+  locale: Locale;
   disabled: boolean;
   running: boolean;
   run: (save: () => Promise<void>) => Promise<void>;

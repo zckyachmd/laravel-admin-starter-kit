@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { IdentityError, authCopy, type AuthLocale } from '../../auth';
+import { IdentityError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { workspacePaths } from '../../../app/portal-paths';
 import { acceptInvitation, InvitationAcceptanceError } from '../api/invitation-api';
-import { invitationCopy } from '../invitation-copy';
+import { invitationCopy } from '@/locales/invitations';
 
 type Notice = 'invalid' | 'mismatch' | 'cap' | 'rejectedPassword' | 'acceptFailed' | 'csrf' | 'limited';
 
 export function InvitationPage({ locale, token, clearToken, onChangeLocale }: {
-  locale: AuthLocale; token?: string; clearToken: () => void; onChangeLocale?: (locale: AuthLocale) => void;
+  locale: Locale; token?: string; clearToken: () => void; onChangeLocale?: (locale: Locale) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);

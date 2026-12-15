@@ -1,5 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
-import { authCopy, authError, type AuthLocale, IdentityError } from '../../auth';
+import { authError, IdentityError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { changePassword, passwordError } from '../api/password-api';
 
 const securityCopy = {
@@ -37,7 +39,7 @@ const securityCopy = {
 
 export function PasswordPanel({ locale, passwordChanged, expireSession, controlsDisabled, changing, runSave }: {
   passwordChanged: () => void; changing: boolean;
-  locale: AuthLocale;
+  locale: Locale;
   expireSession: () => void;
   controlsDisabled: boolean;
   runSave: (save: () => Promise<void>) => Promise<void>;

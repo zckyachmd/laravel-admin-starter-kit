@@ -1,3 +1,4 @@
+import { parseLocale } from '@/locales';
 import type { paths } from '../../../lib/api/generated/v1';
 import { csrfHeaders, IdentityError } from '../../auth';
 import { workspacePaths } from '../../../app/portal-paths';
@@ -15,8 +16,8 @@ export function invitationToken(hash: string): string | undefined {
 export function consumeInvitationLocation(location: Pick<Location, 'pathname' | 'search' | 'hash'>, history: Pick<History, 'state' | 'replaceState'>) {
   if (location.pathname !== workspacePaths.invitation) return undefined;
   const token = invitationToken(location.hash);
-  const language = new URLSearchParams(location.search).get('lang');
-  const search = language === 'id' || language === 'en' ? `?lang=${language}` : '';
+  const language = parseLocale(new URLSearchParams(location.search).get('lang'));
+  const search = language ? `?lang=${language}` : '';
   if (location.hash || location.search !== search) history.replaceState(history.state, '', location.pathname + search);
   return token;
 }
@@ -25,10 +26,10 @@ function safeInvitationUrl(value: unknown, origin: string): string | undefined {
   if (typeof value !== 'string') return undefined;
   try {
     const url = new URL(value, origin);
-    const language = url.searchParams.get('lang');
+    const language = parseLocale(url.searchParams.get('lang'));
     if (url.origin !== origin || url.pathname !== workspacePaths.invitation
       || url.username || url.password || !invitationToken(url.hash)) return undefined;
-    url.search = language === 'id' || language === 'en' ? `?lang=${language}` : '';
+    url.search = language ? `?lang=${language}` : '';
     const token = invitationToken(url.hash);
     if (!token) return undefined;
     url.hash = new URLSearchParams({ token }).toString();

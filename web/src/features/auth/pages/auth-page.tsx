@@ -3,7 +3,9 @@ import { showPasskeySignIn, signInWithPasskey } from '../api/passkey-sign-in-api
 import { workspacePaths } from '../../../app/portal-paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { completeAuthenticator, IdentityError, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
-import { authCopy, authError, type AuthLocale } from '../auth-copy';
+import { authError } from '../api/auth-api';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { readRecoveryMode } from '../password-recovery';
 
 type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
@@ -30,7 +32,7 @@ type Workspace = {
 };
 
 export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signedOutNotice }: {
-  locale?: AuthLocale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (notice?: SignedOutNotice) => ReactNode; signedOutNotice?: SignedOutNotice;
+  locale?: Locale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (notice?: SignedOutNotice) => ReactNode; signedOutNotice?: SignedOutNotice;
 }) {
   const copy = authCopy[locale];
   const emailId = useId();

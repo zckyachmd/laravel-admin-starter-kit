@@ -1,5 +1,7 @@
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { IdentityError, authCopy, type AuthLocale } from '../../auth';
+import { IdentityError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { listStatusHistory, type StatusHistoryPage } from '../api/users-api';
 
 export const statusHistoryLabel = { en: 'Status history', id: 'Riwayat status' };
@@ -24,7 +26,7 @@ const copy = {
 };
 
 export function StatusHistory({ id, user, locale, expireSession, close }: {
-  id: string; user: { id: number; name: string }; locale: AuthLocale; expireSession: () => void; close: () => void;
+  id: string; user: { id: number; name: string }; locale: Locale; expireSession: () => void; close: () => void;
 }) {
   const t = copy[locale];
   const [page, setPage] = useState(1);

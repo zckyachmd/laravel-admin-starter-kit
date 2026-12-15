@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { IdentityError, authCopy, type AuthLocale } from '../../auth';
+import { IdentityError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { issueInvitation, type InvitationChannel } from '../api/invitation-api';
-import { invitationCopy } from '../invitation-copy';
+import { invitationCopy } from '@/locales/invitations';
 
 type PendingCopy = { url: string; expiresAt: number; copyUntil: number };
 type Notice = 'emailed' | 'previewLog' | 'unknownDelivery' | 'copied' | 'copyFailed' | 'closed' | 'failed' | 'expiredCopy' | 'limited' | 'csrf' | 'forbidden';
 
 export function UserInvitationActions({ locale, user, available, emailAvailable = true, disabled, expireSession }: {
-  locale: AuthLocale;
+  locale: Locale;
   user: { id: number; name: string; requires_setup?: boolean };
   available: boolean; emailAvailable?: boolean; disabled: boolean; expireSession: () => void;
 }) {

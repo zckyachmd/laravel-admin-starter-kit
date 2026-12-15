@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/ui/inline-confirmation';
-import { authCopy, IdentityError, type AuthLocale } from '@/features/auth';
+import { IdentityError } from '@/features/auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { browserSupportsPasskeys, enrollPasskey, listPasskeys, removePasskey, verifyPasskey, type AccountPasskey } from '../api/passkeys-api';
 
 const copy = {
@@ -28,7 +30,7 @@ const copy = {
 };
 
 export function PasskeyPanel({ locale, disabled, running, run, expireSession }: {
-  locale: AuthLocale; disabled: boolean; running: boolean;
+  locale: Locale; disabled: boolean; running: boolean;
   run: (request: () => Promise<void>) => Promise<void>; expireSession: () => void;
 }) {
   const t = copy[locale];

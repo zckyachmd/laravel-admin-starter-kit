@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import type { AuthLocale } from '../auth-copy';
-import { recoveryCopy } from '../password-recovery-copy';
+import type { Locale } from '@/locales';
+import { recoveryCopy } from '@/locales/password-recovery';
 import { readRecoveryMode, recoveryError, type RecoveryLink, type RequestPasswordReset, type ResetPassword } from '../password-recovery';
 
-type Navigation = { locale?: AuthLocale; onBack: () => void };
+type Navigation = { locale?: Locale; onBack: () => void };
 
 export function RequestPasswordResetForm({ locale, onBack, request }: Navigation & { request: RequestPasswordReset }) {
   return (

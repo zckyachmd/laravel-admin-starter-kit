@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { IdentityError } from '../../auth';
-import type { AuthLocale } from '../../auth';
+import type { Locale } from '@/locales';
 import { applyUserImport, previewUserImport, UserImportFileError, type ImportOutcome, type PreviewRow } from '../api/user-import-preview-api';
 
 const copy = {
@@ -51,7 +51,7 @@ const copy = {
 };
 
 export function UserImportPreview({ locale, expireSession, onApplied }: {
-  locale: AuthLocale; expireSession: () => void; onApplied: () => void;
+  locale: Locale; expireSession: () => void; onApplied: () => void;
 }) {
   const t = copy[locale];
   const previewId = useId();
@@ -74,7 +74,7 @@ export function UserImportPreview({ locale, expireSession, onApplied }: {
 }
 
 function ImportPreviewForm({ locale, expireSession, inputRef, applying, setApplying, onApplied }: {
-  locale: AuthLocale; expireSession: () => void; inputRef: React.Ref<HTMLInputElement>;
+  locale: Locale; expireSession: () => void; inputRef: React.Ref<HTMLInputElement>;
   applying: boolean; setApplying: (applying: boolean) => void; onApplied: () => void;
 }) {
   const t = copy[locale];

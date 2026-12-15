@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { InlineConfirmation } from '../../../components/ui/inline-confirmation';
-import { IdentityError, authCopy, type AuthLocale } from '../../auth';
+import { IdentityError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { listAccountSessions, revokeAccountSession, type AccountSession } from '../api/sessions-api';
 
 const copy = {
@@ -63,7 +65,7 @@ function sessionError(error: unknown, fallback: 'loadFailed' | 'revokeFailed'): 
 }
 
 export function SessionsPanel({ locale, expireSession, controlsDisabled, revoking, runRevoke }: {
-  locale: AuthLocale;
+  locale: Locale;
   expireSession: () => void;
   controlsDisabled: boolean;
   revoking: boolean;

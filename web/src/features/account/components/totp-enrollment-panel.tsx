@@ -1,5 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { IdentityError, authCopy, type AuthLocale } from '../../auth';
+import { IdentityError } from '../../auth';
+import type { Locale } from '@/locales';
+import { authCopy } from '@/locales/auth';
 import { cancelTotpEnrollment, confirmTotpEnrollment, startTotpEnrollment } from '../api/totp-enrollment-api';
 
 const copy = {
@@ -31,7 +33,7 @@ const copy = {
 
 export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running, run, onEnrolled, expireSession }: {
   status: 'available' | 'enrolled' | 'unavailable';
-  locale: AuthLocale; controlsDisabled: boolean; running: boolean;
+  locale: Locale; controlsDisabled: boolean; running: boolean;
   run: (action: () => Promise<void>) => Promise<void>; onEnrolled: () => void; expireSession: () => void;
 }) {
   const t = copy[locale];

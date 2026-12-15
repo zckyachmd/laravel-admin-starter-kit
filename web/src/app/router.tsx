@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams } from 'react-router';
 import { AuthPage, PasswordRecoveryPage } from '../features/auth';
 import { InvitationPage, consumeInvitationLocation } from '../features/invitations';
+import { defaultLocale, parseLocale } from '@/locales';
 import { workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
 
@@ -11,9 +12,9 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const page = isSettings ? 'settings' : isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
   const [search] = useSearchParams();
   const location = useLocation();
-  const language = search.get('lang');
-  const locale = language === 'id' ? 'id' : 'en';
-  const query = language === 'id' || language === 'en' ? `?lang=${language}` : '';
+  const language = parseLocale(search.get('lang'));
+  const locale = language ?? defaultLocale;
+  const query = language ? `?lang=${language}` : '';
 
   const notice = location.state?.notice;
   const signedOutNotice = !showWorkspace && (notice === 'expired' || notice === 'passwordChanged' || notice === 'authenticatorEnabled') ? notice : undefined;
@@ -30,7 +31,7 @@ let initialInvitationToken = consumeInvitationLocation(window.location, window.h
 
 function InvitationEntry() {
   const [query, setQuery] = useSearchParams();
-  return <InvitationPage locale={query.get('lang') === 'id' ? 'id' : 'en'} token={initialInvitationToken}
+  return <InvitationPage locale={parseLocale(query.get('lang')) ?? defaultLocale} token={initialInvitationToken}
     clearToken={() => { initialInvitationToken = undefined; }} onChangeLocale={(lang) => setQuery({ lang }, { replace: true })} />;
 }
 

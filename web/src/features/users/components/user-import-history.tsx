@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
-import type { AuthLocale } from '../../auth';
+import type { Locale } from '@/locales';
 
 type Batch = operations['listPortalUserImportHistory']['responses'][200]['content']['application/json']['data'][number];
 const labels = {
@@ -11,7 +11,7 @@ const labels = {
     retry: 'Muat ulang riwayat', batch: 'Batch', date: 'Waktu', created: 'Dibuat', skipped: 'Dilewati', rejected: 'Ditolak' },
 };
 
-export function UserImportHistory({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+export function UserImportHistory({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = labels[locale];
   const [open, setOpen] = useState(false);
 
@@ -23,7 +23,7 @@ export function UserImportHistory({ locale, expireSession }: { locale: AuthLocal
   );
 }
 
-function UserImportHistoryList({ locale, expireSession }: { locale: AuthLocale; expireSession: () => void }) {
+function UserImportHistoryList({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = labels[locale];
   const [result, setResult] = useState<Batch[] | 'failed'>();
   const [attempt, setAttempt] = useState(0);

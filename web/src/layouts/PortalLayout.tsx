@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { NavLink } from 'react-router';
+import type { Locale } from '@/locales';
 
 type NavigationSection = {
   label: string;
@@ -10,7 +11,7 @@ export function PortalLayout({
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
   controlsDisabled, signingOut, signOut, children,
 }: {
-  locale: 'en' | 'id';
+  locale: Locale;
   loading: boolean;
   identity: { name: string; email: string };
   labels: { navigation: string; menu: string; skip: string; location: string; signOut: string; signingOut: string };
