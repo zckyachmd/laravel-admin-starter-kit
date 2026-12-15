@@ -1,19 +1,17 @@
-import { AuthThemeToggle } from '../components/auth-theme-toggle';
+import { AuthHeader } from '../components/auth-header';
 import { Button } from '@/components/ui/button';
 import type { ReactNode } from 'react';
-import { alternativeLocale, localeNames, type Locale } from '@/locales';
+import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { AuthenticatorForm } from '../components/authenticator-form';
 import { SignInForm } from '../components/sign-in-form';
-import { workspacePaths } from '../../../app/portal-paths';
 import { useAuthSession, type SignedOutNotice } from '../hooks/use-auth-session';
 
 type Workspace = NonNullable<ReturnType<typeof useAuthSession>['workspace']>;
 
-export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signedOutNotice }: {
-  locale?: Locale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (notice?: SignedOutNotice) => ReactNode; signedOutNotice?: SignedOutNotice;
+export function AuthPage({ locale = 'en', onChangeLocale, renderWorkspace, signedOutView, signedOutNotice }: {
+  locale?: Locale; onChangeLocale: (locale: Locale) => void; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (notice?: SignedOutNotice) => ReactNode; signedOutNotice?: SignedOutNotice;
 }) {
-  const nextLocale = alternativeLocale(locale);
   const copy = authCopy[locale];
   const auth = useAuthSession(signedOutNotice);
   const { session, workspace, busy, submitAuthenticator, submitSignOut,
@@ -35,15 +33,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   return (
     <div className={gate ? 'portal-auth portal-auth--design portal-auth--gate' : 'portal-auth portal-auth--design'} lang={locale}>
       <a className="portal-auth-skip" href="#portal-auth-content">{copy.skip}</a>
-      <header className="portal-auth-header">
-        <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>
-        <div className="portal-auth-header-controls">
-          <a className="portal-secondary portal-auth-language" href={`${workspacePaths.login}?lang=${nextLocale}`}
-          hrefLang={nextLocale} lang={nextLocale}
-          aria-label={localeNames[nextLocale]}>{nextLocale.toUpperCase()}</a>
-          <AuthThemeToggle locale={locale} />
-        </div>
-      </header>
+      <AuthHeader locale={locale} onChangeLocale={onChangeLocale} disabled={busy} />
       <main className="portal-auth-content" id="portal-auth-content" tabIndex={-1}>
         <section className="portal-auth-card" aria-labelledby="portal-auth-title">
           {!gate && <div className="portal-auth-intro" aria-hidden="true">

@@ -2,11 +2,11 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { PasswordInput } from '@/components/shared/password-input';
-import { alternativeLocale, localeNames, type Locale } from '@/locales';
+import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { recoveryCopy } from '@/locales/password-recovery';
 import { AuthBackButton } from './auth-back-button';
-import { AuthThemeToggle } from './auth-theme-toggle';
+import { AuthHeader } from './auth-header';
 import { readRecoveryMode, recoveryError, type RecoveryLink, type RequestPasswordReset, type ResetPassword } from '../password-recovery';
 
 type Navigation = { locale?: Locale; onBack: () => void; onChangeLocale: (locale: Locale) => void };
@@ -40,7 +40,6 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
 }) {
   const copy = recoveryCopy[locale];
   const auth = authCopy[locale];
-  const nextLocale = alternativeLocale(locale);
   const isReset = mode === 'reset';
   const prefix = useId();
   const titleId = prefix + '-title';
@@ -116,16 +115,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   return (
     <div className="portal-auth portal-auth--design" lang={locale}>
       <a className="portal-auth-skip" href="#portal-recovery-content">{auth.skip}</a>
-      <header className="portal-auth-header">
-        <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>
-        <div className="portal-auth-header-controls">
-          <Button variant="secondary" className="portal-auth-language" lang={nextLocale}
-            aria-label={localeNames[nextLocale]} disabled={busy} onClick={() => onChangeLocale(nextLocale)}>
-            {nextLocale.toUpperCase()}
-          </Button>
-          <AuthThemeToggle locale={locale} />
-        </div>
-      </header>
+      <AuthHeader locale={locale} onChangeLocale={onChangeLocale} disabled={busy} />
       <main className="portal-auth-content" id="portal-recovery-content" tabIndex={-1}>
         <section className="portal-auth-card" aria-labelledby={titleId}>
           <div className="portal-auth-intro" aria-hidden="true">

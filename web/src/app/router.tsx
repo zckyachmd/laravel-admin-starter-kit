@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate, useLocation, useMatch, useSearchParams } from 'react-router';
 import { AuthPage, PasswordRecoveryPage } from '../features/auth';
 import { InvitationPage, consumeInvitationLocation } from '../features/invitations';
-import { defaultLocale, parseLocale } from '@/locales';
+import { defaultLocale, parseLocale, type Locale } from '@/locales';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { startupCopy } from '@/locales/startup';
 import { workspacePaths } from './portal-paths';
@@ -12,7 +12,7 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const isDiagnostics = useMatch(workspacePaths.diagnostics);
   const isSettings = useMatch(workspacePaths.settings);
   const page = isSettings ? 'settings' : isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
-  const [search] = useSearchParams();
+  const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const language = parseLocale(search.get('lang'));
   const locale = language ?? defaultLocale;
@@ -21,7 +21,13 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const notice = location.state?.notice;
   const signedOutNotice = !showWorkspace && (notice === 'expired' || notice === 'passwordChanged' || notice === 'authenticatorEnabled') ? notice : undefined;
 
-  return <AuthPage locale={locale} signedOutNotice={signedOutNotice}
+  const changeLocale = (next: Locale) => setSearch((current) => {
+    const params = new URLSearchParams(current);
+    params.set('lang', next);
+    return params;
+  }, { replace: true, state: location.state });
+
+  return <AuthPage locale={locale} onChangeLocale={changeLocale} signedOutNotice={signedOutNotice}
     signedOutView={showWorkspace ? (notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace /> : undefined}
     renderWorkspace={(state) => showWorkspace
     ? <Workspace key={state.identity.id} {...state} locale={locale} page={page} />
