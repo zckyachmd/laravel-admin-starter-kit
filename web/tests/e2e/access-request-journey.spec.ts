@@ -1,0 +1,45 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function login(page: Page, identifier: string, password: string) {
+  await page.goto('/portal/login?lang=en');
+  await page.getByLabel('Email address or username', { exact: true }).fill(identifier);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
+
+test('a signed-in member requests access, admin reviews it, and reapplying does not grant access', async ({ browser, page, baseURL }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password || !baseURL) throw new Error('Run via the disposable cross-app fixture.');
+  const second = await browser.newContext({ baseURL });
+  const member = await second.newPage();
+  const reason = 'Cross-app fixture: permission to view the internal workspace.';
+  try {
+    await login(member, 'browser-member@example.test', password);
+    const request = member.getByRole('region', { name: 'Request Portal access' });
+    await expect(request.getByLabel('Why do you need access?')).toBeVisible();
+    await request.getByLabel('Why do you need access?').fill(reason);
+    await request.getByRole('button', { name: 'Send request' }).click();
+    await expect(request.getByText('Awaiting review', { exact: true })).toBeVisible();
+    await expect(request.getByRole('button', { name: 'Send request' })).toHaveCount(0);
+    expect((await member.request.get('/api/v1/auth/session')).status()).toBe(403);
+
+    await login(page, 'browser-fixture@example.test', password);
+    await expect(page).toHaveURL(/\/portal\/dashboard/);
+    await page.goto('/portal/users?lang=en');
+    const monitor = page.getByRole('region', { name: 'Portal access requests' });
+    await expect(monitor.getByText(reason, { exact: true })).toBeVisible();
+    await monitor.getByRole('button', { name: 'Mark reviewed', exact: true }).click();
+    await expect(monitor.getByText('Mark this request as reviewed? This does not grant Portal access.', { exact: true })).toBeVisible();
+    await monitor.getByRole('button', { name: 'Mark reviewed', exact: true }).click();
+    await expect(monitor.getByText('Request marked as reviewed.', { exact: true })).toBeVisible();
+
+    await request.getByRole('button', { name: 'Refresh status' }).click();
+    await expect(request.getByText('Reviewed', { exact: true })).toBeVisible();
+    await request.getByLabel('Why do you need access?').fill('Cross-app fixture: another request after review.');
+    await request.getByRole('button', { name: 'Send request' }).click();
+    await expect(request.getByText('Awaiting review', { exact: true })).toBeVisible();
+    expect((await member.request.get('/api/v1/auth/session')).status()).toBe(403);
+  } finally {
+    await second.close();
+  }
+});
