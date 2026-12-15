@@ -1,6 +1,8 @@
 export const authCopy = {
   en: {
     checkFailedTitle: 'Could not check access',
+    offlineTitle: 'You’re offline',
+    offlineDescription: 'Reconnect to check your access. Portal will try again automatically.',
     accessDeniedTitle: 'You don’t have access to the Portal yet',
     accessDeniedDescription: 'You’re signed in, but your account doesn’t have permission to open the Portal.',
     signIn: 'Sign in',
@@ -65,6 +67,8 @@ export const authCopy = {
   },
   id: {
     checkFailedTitle: 'Akses belum bisa diperiksa',
+    offlineTitle: 'Koneksi terputus',
+    offlineDescription: 'Sambungkan kembali ke internet. Portal akan memeriksa akses secara otomatis.',
     accessDeniedTitle: 'Anda belum punya akses ke Portal',
     accessDeniedDescription: 'Anda sudah masuk, tetapi akun ini belum memiliki izin untuk membuka Portal.',
     signIn: 'Masuk',

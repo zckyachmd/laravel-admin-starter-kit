@@ -21,3 +21,9 @@ The local preview requires loopback and a disposable database. Configured mail m
 Auth uses one password-first card. Passkey is an alternate view of that card; selecting it never sends an authentication request. Password visibility composes the shared Input Group and ghost Button, reuses localized labels, and does not submit. Authentication sessions, capabilities, passkey verification and recovery policy remain server-controlled. “Remember me” is unchecked by default and shown only when the server supports persisting the same revocable database session. The native long-lived Fortify recaller remains disabled.
 
 Auth banners compose the [shadcn/ui Alert slots](https://ui.shadcn.com/docs/components/base/alert). Override `--alert-background`, `--alert-border`, `--alert-foreground`, and `--alert-icon` by surface or variant; individual validation errors still use FieldError. A secondary Auth screen places its back action above the heading on the leading edge.
+
+When the browser reports it is offline, startup does not send a session request.
+The access gate explains the connection issue and rechecks when the browser
+comes online. A failed check while online still shows the access retry message.
+This only applies after the document and bootstrap load; it does not cache
+private data or enable offline sign-in.

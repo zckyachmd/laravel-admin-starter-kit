@@ -1,6 +1,7 @@
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import { AuthHeader } from '../components/auth-header';
 import { AuthNotice } from '../components/auth-notice';
+import { WifiOffIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
 import type { ReactNode } from 'react';
@@ -40,8 +41,9 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
 
   if (session.status === 'checking') return <PortalLoadingScreen locale={locale} />;
 
-  const gate = session.status === 'unavailable' || session.status === 'access-denied';
-  const title = session.status === 'unavailable' ? copy.checkFailedTitle
+  const gate = session.status === 'offline' || session.status === 'unavailable' || session.status === 'access-denied';
+  const title = session.status === 'offline' ? copy.offlineTitle
+    : session.status === 'unavailable' ? copy.checkFailedTitle
     : session.status === 'access-denied' ? copy.accessDeniedTitle : copy.session;
 
   return (
@@ -60,15 +62,16 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
           </div>}
           <div className="portal-auth-body">
             {gate && <span aria-hidden="true" className="portal-auth-status-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+              {session.status === 'offline' ? <WifiOffIcon size={20} /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Z" />
                 {session.status === 'access-denied' ? <path d="M9 12h6" /> : <path d="m9 12 2 2 4-4" />}
-              </svg>
+              </svg>}
             </span>}
             {session.status === 'signed-out' ? <SignInForm locale={locale} auth={auth} notice={session.notice} /> : session.status !== 'authenticator' && (
               <>
                 <h1 id="portal-auth-title" className="portal-title">{title}</h1>
-                {session.status === 'access-denied'
+                {session.status === 'offline' ? <p className="portal-muted">{copy.offlineDescription}</p>
+                  : session.status === 'access-denied'
                   ? <p className="portal-muted">{copy.accessDeniedDescription}</p>
                   : 'notice' in session && session.notice && <AuthNotice tone={session.status === 'unavailable' ? 'warning' : 'destructive'}>{copy[session.notice]}</AuthNotice>}
               </>

@@ -8,6 +8,7 @@ export type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnab
 type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed' | 'passkeyUnavailable' | 'passkeyConnection';
 type Session =
   | { status: 'checking' }
+  | { status: 'offline' }
   | { status: 'unavailable'; notice: Notice }
   | { status: 'access-denied'; notice: Notice }
   | { status: 'authenticator'; recoveryAvailable: boolean; notice?: Notice }
@@ -24,9 +25,17 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   useEffect(() => {
     let controller: AbortController | undefined;
     let disposed = false;
+    let checkOnReconnect = false;
+
+    function markOffline() {
+      checkOnReconnect = true;
+      setSession((current) => current.status === 'checking' || current.status === 'unavailable' ? { status: 'offline' } : current);
+    }
 
     function checkSession(resumed = false) {
       if (disposed || controller || pending.current || (resumed && document.visibilityState !== 'visible')) return;
+      if (navigator.onLine === false) { markOffline(); return; }
+      checkOnReconnect = false;
       const request = new AbortController();
       controller = request;
       readSessionDetails(request.signal, includeInitialPreferences && !resumed).then((result) => {
@@ -42,6 +51,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
         });
       }).catch((error: unknown) => {
         if (request.signal.aborted || pending.current) return;
+        if (navigator.onLine === false && !(error instanceof ApiHttpError)) { markOffline(); return; }
         const notice = authError(error, 'checkFailed');
         setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'unavailable', notice });
       }).finally(() => {
@@ -51,11 +61,16 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
 
     const resume = () => checkSession(true);
     queueMicrotask(checkSession);
+    function reconnect() {
+      if (checkOnReconnect) checkSession();
+    }
+    window.addEventListener('online', reconnect);
     window.addEventListener('focus', resume);
     document.addEventListener('visibilitychange', resume);
     return () => {
       disposed = true;
       controller?.abort();
+      window.removeEventListener('online', reconnect);
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);
     };
