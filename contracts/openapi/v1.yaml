@@ -1015,11 +1015,11 @@ paths:
   /api/v1/access-catalog:
     get:
       operationId: readPortalAccessCatalog
-      summary: Compare enabled administrator and member access
-      description: Read-only baseline roles. Disabled accounts cannot sign in and are not included. This does not grant or edit access.
+      summary: Read the built-in Admin access summary
+      description: Only Admin is built in. Non-admin account status is separate from role assignment. This endpoint does not grant or edit access.
       responses:
         '200':
-          description: Fixed role overview, with Cache-Control private, no-store
+          description: Built-in role overview, with Cache-Control private, no-store
           content:
             application/json:
               schema:
@@ -1029,8 +1029,8 @@ paths:
                 properties:
                   data:
                     type: array
-                    minItems: 2
-                    maxItems: 2
+                    minItems: 1
+                    maxItems: 1
                     items:
                       type: object
                       required: [role, sign_in, portal_access]

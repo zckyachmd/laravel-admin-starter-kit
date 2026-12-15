@@ -530,8 +530,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Compare enabled administrator and member access
-         * @description Read-only baseline roles. Disabled accounts cannot sign in and are not included. This does not grant or edit access.
+         * Read the built-in Admin access summary
+         * @description Only Admin is built in. Non-admin account status is separate from role assignment. This endpoint does not grant or edit access.
          */
         get: operations["readPortalAccessCatalog"];
         put?: never;
@@ -2851,7 +2851,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fixed role overview, with Cache-Control private, no-store */
+            /** @description Built-in role overview, with Cache-Control private, no-store */
             200: {
                 headers: {
                     [name: string]: unknown;
