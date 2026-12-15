@@ -16,7 +16,7 @@ async function signIn(page: Page, locale = 'en') {
 
 test('only announces Portal connectivity recovery after the health probe succeeds', async ({ page, context }) => {
   await signIn(page);
-  await expect(page.getByRole('link', { name: 'Service status: Online' })).toBeVisible();
+  await expect(page.locator('.portal-service-status').filter({ hasText: 'Service status: Online' })).toBeVisible();
   let probes = 0;
   await page.evaluate(() => {
     document.body.dataset.portalRecoveryCount = '0';
@@ -31,17 +31,17 @@ test('only announces Portal connectivity recovery after the health probe succeed
 
   await context.setOffline(true);
   await expect(page.getByText('You’re offline.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Service status: Offline' })).toHaveAttribute('data-service-status', 'offline');
+  await expect(page.locator('.portal-service-status').filter({ hasText: 'Service status: Offline' })).toHaveAttribute('data-service-status', 'offline');
   expect(probes).toBe(0);
   await context.setOffline(false);
   await expect(page.getByText('Checking server availability', { exact: false })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Service status: Checking' })).toHaveAttribute('data-service-status', 'reconnecting');
+  await expect(page.locator('.portal-service-status').filter({ hasText: 'Service status: Checking' })).toHaveAttribute('data-service-status', 'reconnecting');
   await expect.poll(() => probes).toBe(1);
   await expect(page.locator('body')).toHaveAttribute('data-portal-recovery-count', '0');
   await expect(page.getByText('Checking server availability', { exact: false })).toBeHidden();
   await expect(page.locator('body')).toHaveAttribute('data-portal-recovery-count', '1');
   expect(probes).toBe(2);
-  await expect(page.getByRole('link', { name: 'Service status: Online' })).toHaveAttribute('data-service-status', 'connected');
+  await expect(page.locator('.portal-service-status').filter({ hasText: 'Service status: Online' })).toHaveAttribute('data-service-status', 'connected');
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   expect(probes).toBe(2);
@@ -49,7 +49,7 @@ test('only announces Portal connectivity recovery after the health probe succeed
 
 test('bounded probes distinguish an unavailable server from a disconnected browser in Indonesian', async ({ page, context }) => {
   await signIn(page, 'id');
-  await expect(page.getByRole('link', { name: 'Status layanan: Daring' })).toBeVisible();
+  await expect(page.locator('.portal-service-status').filter({ hasText: 'Status layanan: Daring' })).toBeVisible();
   let probes = 0;
   await page.route('**/api/v1/health', async (route) => {
     const status = ++probes <= 3 ? 503 : 200;
@@ -61,7 +61,7 @@ test('bounded probes distinguish an unavailable server from a disconnected brows
   await context.setOffline(false);
   await expect(page.getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toBeVisible();
   expect(probes).toBe(3);
-  await expect(page.getByRole('link', { name: 'Status layanan: Tidak tersedia' })).toHaveAttribute('data-service-status', 'unreachable');
+  await expect(page.locator('.portal-service-status').filter({ hasText: 'Status layanan: Tidak tersedia' })).toHaveAttribute('data-service-status', 'unreachable');
   await page.getByRole('button', { name: 'Periksa koneksi' }).click();
   await expect(page.getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toBeHidden();
   await expect.poll(() => probes).toBe(4);
@@ -82,19 +82,15 @@ test('footer waits for one real health response and respects reduced motion', as
   });
 
   await signIn(page);
-  const status = page.getByRole('link', { name: 'Service status: Checking' });
+  const status = page.locator('.portal-service-status').filter({ hasText: 'Service status: Checking' });
   await expect(status).toHaveAttribute('data-service-status', 'checking');
   await expect.poll(() => probes).toBe(1);
   release();
 
-  const online = page.getByRole('link', { name: 'Service status: Online' });
+  const online = page.locator('.portal-service-status').filter({ hasText: 'Service status: Online' });
   await expect(online).toHaveAttribute('data-service-status', 'connected');
-  await expect(online).toHaveText('');
+  await expect(online).not.toHaveAttribute('tabindex');
   await expect(page.getByRole('contentinfo').locator('.portal-footer-version')).toHaveText(/^V\. /);
-  await online.focus();
-  await expect(page.getByRole('tooltip')).toHaveText('Service status: Online');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('tooltip')).toHaveCount(0);
   await online.hover();
   const tooltip = page.getByRole('tooltip');
   await expect(tooltip).toHaveText('Service status: Online');
@@ -103,15 +99,18 @@ test('footer waits for one real health response and respects reduced motion', as
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(308);
 
   expect(await online.locator('.portal-service-dot').evaluate((dot) => getComputedStyle(dot, '::after').animationName)).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await online.locator('.portal-service-dot').evaluate((dot) => getComputedStyle(dot, '::after').animationName)).toBe('portal-service-heartbeat');
+  const url = page.url();
   await online.click();
-  await expect(page).toHaveURL(/\/diagnostics\?lang=en$/);
+  await expect(page).toHaveURL(url);
 });
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`Portal shows offline state and reconnects to the real API at ${viewport.width}px`, async ({ page, context }) => {
     await page.setViewportSize(viewport);
     await signIn(page, 'id');
-    const status = page.getByRole('link', { name: /^Status layanan:/ });
+    const status = page.locator('.portal-service-status').filter({ hasText: /^Status layanan:/ });
     await expect(status).toHaveAttribute('data-service-status', 'connected');
 
     await context.setOffline(true);

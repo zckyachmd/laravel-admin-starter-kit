@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { usePortalMobile } from './use-portal-mobile';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, panelClassName, children }: {
   label: string; icon: ReactNode; open: boolean;
@@ -25,6 +26,25 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
     return () => document.removeEventListener('pointerdown', outside);
   }, [close, open, showSheet]);
 
+  useLayoutEffect(() => {
+    if (!open || side !== 'right') return;
+    const anchor = trigger.current;
+    const menu = panel.current;
+    if (!anchor || !menu) return;
+
+    function place() {
+      if (!anchor || !menu) return;
+      const rect = anchor.getBoundingClientRect();
+      const top = Math.min(rect.top, window.innerHeight - menu.offsetHeight - 8);
+      menu.style.top = `${Math.max(8, top)}px`;
+      menu.style.left = `${rect.right + 8}px`;
+    }
+
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [open, side]);
+
   function restoreFocus() {
     trigger.current?.focus();
     close();
@@ -38,6 +58,12 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
       <div className="portal-action-sheet-body">{children(close)}</div>
     </DialogContent>
   </Dialog>;
+  const button = <Button variant="ghost" ref={trigger}
+    className={side === 'right' ? 'portal-nav-item portal-nav-rail-group' : 'portal-shell-icon'} aria-label={label}
+    aria-expanded={open} aria-controls={id} data-active={active || undefined} onClick={toggle}>
+    {icon}
+  </Button>;
+
   return (
     <div className="portal-popover" data-side={side} ref={root}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget) close(); }}
@@ -62,10 +88,10 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
         if (open) focus();
         else { toggle(); requestAnimationFrame(focus); }
       }}>
-      <Button variant="ghost" ref={trigger} className={side === 'right' ? 'portal-nav-item portal-nav-rail-group' : 'portal-shell-icon'} aria-label={label} data-tooltip={!open && side === 'right' ? label : undefined}
-        aria-expanded={open} aria-controls={id} data-active={active || undefined} onClick={toggle}>
-        {icon}
-      </Button>
+      {side === 'right' ? <Tooltip>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        {!open && <TooltipContent side="right">{label}</TooltipContent>}
+      </Tooltip> : button}
       <div id={id} ref={panel} hidden={!open} className={panelClassName ? `portal-popover-content ${panelClassName}` : "portal-popover-content"} role="group" aria-label={label}>
         {children(restoreFocus)}
       </div>

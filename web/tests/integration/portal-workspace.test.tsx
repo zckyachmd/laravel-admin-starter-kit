@@ -102,7 +102,7 @@ test('provides a closed mobile menu and a localized landmark and current locatio
   expect(markup).toContain('id="portal-workspace-content" tabindex="-1"');
   expect(markup).toContain('<dialog class="portal-drawer"');
   expect(markup).not.toContain('<dialog open');
-  expect(markup).toContain('class="portal-nav-groups" aria-label="Navigasi utama"');
+  expect(markup).toContain('class="portal-nav-groups portal-nav-scroll" aria-label="Navigasi utama"');
   expect(markup).toContain('aria-label="Lokasi halaman"><span>Administrasi</span>');
   expect(markup).toContain('<span aria-current="page">Daftar Pengguna</span>');
   expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/users\?lang=id"/);

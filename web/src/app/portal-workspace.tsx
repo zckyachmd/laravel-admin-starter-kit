@@ -144,10 +144,12 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     { label: t.workspace, items: [helpItem] },
   ];
 
-  const team = identity.active_team_name && <div className="portal-active-team" role="group"
-    aria-label={`${t.activeTeam}: ${identity.active_team_name}`} title={`${t.activeTeam}: ${identity.active_team_name}`}>
-    <UsersIcon aria-hidden="true" size={18} />
-    <span className="portal-nav-name">{identity.active_team_name}</span>
+  const teamName = identity.active_team_name?.trim();
+  const teamInitials = teamName?.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
+  const teamLabel = `${t.activeTeam}: ${teamName}`;
+  const team = teamName && <div className="portal-active-team" role="group" aria-label={teamLabel} title={teamLabel}>
+    <span className="portal-team-mark" aria-hidden="true">{teamInitials}</span>
+    <span className="portal-nav-name">{teamName}</span>
   </div>;
 
   return (
@@ -157,7 +159,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       notifications={(close) => <PortalNotifications locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
-      footerActions={<PortalFooterActions locale={locale} statusHref={workspacePaths.diagnostics + languageQuery} status={connectivity.status} />}
+      footerActions={<PortalFooterActions locale={locale} status={connectivity.status} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}
       changeTheme={preferences.preferences ? (origin) => {

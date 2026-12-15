@@ -25,6 +25,7 @@ test('mobile keyboard keeps command input, results and close control above the o
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Run with the disposable cross-app fixture.');
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
@@ -38,6 +39,19 @@ test('mobile keyboard keeps command input, results and close control above the o
   const search = page.getByRole('dialog', { name: 'Search commands' });
   const input = search.getByRole('combobox');
   await expect(input).toBeFocused();
+
+  const initialTop = (await search.boundingBox())!.y;
+  expect(initialTop).toBeLessThan(65);
+  await showKeyboard(page, 0, 302);
+  await expectInViewport(search, 0, 302);
+  expect((await search.boundingBox())!.y).toBe(initialTop);
+  const results = search.locator('.portal-command-results');
+  expect(await results.evaluate((list) => {
+    list.scrollTop = list.scrollHeight;
+    return list.scrollTop;
+  })).toBeGreaterThan(0);
+  expect((await search.boundingBox())!.y).toBe(initialTop);
+  expect(await search.evaluate((dialog) => dialog.scrollTop)).toBe(0);
 
   await showKeyboard(page, 96, 302);
   await expectInViewport(search, 96, 302);

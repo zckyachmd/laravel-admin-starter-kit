@@ -175,3 +175,64 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await page.getByRole('button', { name: 'Save theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'system');
 });
+
+test('pins the team footer while navigation scrolls in the desktop rail and mobile drawer', async ({ page }, testInfo) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Start with npm --prefix web run test:e2e.');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+  const sidebar = page.locator('.portal-sidebar');
+  const desktopTeam = sidebar.locator('.portal-shell-team');
+  const desktopNav = sidebar.getByRole('navigation', { name: 'Primary navigation' });
+  const appFooter = page.locator('.portal-footer');
+  await expect(desktopTeam).toBeVisible();
+  await expect(desktopTeam.locator('.portal-team-mark')).not.toBeEmpty();
+  await page.screenshot({ path: testInfo.outputPath('desktop.png'), animations: 'disabled' });
+  // Reproduce a longer menu without depending on the fixture's current number of modules.
+  const longMenu = await page.addStyleTag({ content: '.portal-nav-scroll > section:first-child { padding-bottom: 1100px; }' });
+
+  async function expectPinned(nav: Locator, footer: Locator) {
+    const before = await footer.boundingBox();
+    expect(before).not.toBeNull();
+    const scrolled = await nav.evaluate(async (node) => {
+      node.scrollTop = node.scrollHeight;
+      await new Promise(requestAnimationFrame);
+      return node.scrollTop;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+    expect(await footer.boundingBox()).toEqual(before);
+    const navigation = await nav.boundingBox();
+    expect(navigation!.y + navigation!.height).toBeLessThanOrEqual(before!.y);
+  }
+
+  await expectPinned(desktopNav, desktopTeam);
+  expect((await desktopTeam.boundingBox())!.y).toBeCloseTo((await appFooter.boundingBox())!.y, 0);
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect(sidebar).toHaveCSS('width', '56px');
+  await expectPinned(desktopNav, desktopTeam);
+  const users = sidebar.getByRole('button', { name: 'Users', exact: true });
+  await users.press('ArrowDown');
+  const dropdown = sidebar.getByRole('group', { name: 'Users', exact: true });
+  await expect(dropdown).toBeVisible();
+  const panel = (await dropdown.boundingBox())!;
+  const rail = (await sidebar.boundingBox())!;
+  expect(panel.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+  await dropdown.getByRole('link', { name: 'User Directory' }).hover();
+  await page.keyboard.press('Escape');
+  await expect(users).toBeFocused();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+  const drawerTeam = drawer.locator('.portal-shell-team');
+  const drawerNav = drawer.getByRole('navigation', { name: 'Primary navigation' });
+  await expectPinned(drawerNav, drawerTeam);
+  await longMenu.evaluate((node) => node.parentNode?.removeChild(node));
+  await drawerNav.evaluate((node) => { node.scrollTop = 0; });
+  await page.screenshot({ path: testInfo.outputPath('mobile.png'), animations: 'disabled' });
+});

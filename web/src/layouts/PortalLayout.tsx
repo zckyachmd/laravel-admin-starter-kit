@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
 import type { Locale } from '@/locales';
 import type { workspaceCopy } from '@/locales/workspace';
@@ -99,12 +100,16 @@ export function PortalLayout({
           const panelId = `${id}-${mobile ? 'mobile' : 'desktop'}-${label}-${index}`;
           const active = pathname === path || submenu.some((child) => child.path === pathname + hash);
           const iconView = <Icon>{icon}</Icon>;
-          if (!submenu.length) return (
-            <NavLink key={path} end to={path + languageQuery} className="portal-nav-item" data-tooltip={!mobile && collapsed ? name : undefined}
+          if (!submenu.length) {
+            const link = <NavLink key={path} end to={path + languageQuery} className="portal-nav-item"
               onClick={mobile ? activateDrawerLink : undefined}>
               {iconView}<span className="portal-nav-name">{name}</span>
-            </NavLink>
-          );
+            </NavLink>;
+            return !mobile && collapsed ? <Tooltip key={path}>
+              <TooltipTrigger asChild>{link}</TooltipTrigger>
+              <TooltipContent side="right">{name}</TooltipContent>
+            </Tooltip> : link;
+          }
           const links = (close?: () => void) => submenu.map((child) => (
             <Link key={child.path} aria-current={pathname + hash === child.path ? 'page' : undefined}
               to={portalHref(child.path, languageQuery)} className={close ? "portal-popover-option portal-rail-option" : "portal-nav-item"}
@@ -159,7 +164,12 @@ export function PortalLayout({
         <a className="portal-workspace-skip" href="#portal-workspace-content">{t.skip}</a>
         <aside className="portal-sidebar" id={id + '-sidebar'}>
           <BrandLockup brand={brand} />
-          <nav className="portal-nav-groups" aria-label={t.navigation}>{renderLinks()}</nav>
+          <TooltipProvider>
+            <nav className="portal-nav-groups portal-nav-scroll" aria-label={t.navigation}
+              onScroll={() => { if (collapsed && open && open !== 'account' && open !== 'notifications') setOpen(undefined); }}>
+              {renderLinks()}
+            </nav>
+          </TooltipProvider>
           {teamSwitcher && <div className="portal-shell-team">{teamSwitcher}</div>}
         </aside>
         <div className="portal-workspace-body">
@@ -246,7 +256,7 @@ export function PortalLayout({
                 </Button>
               </div>
               {command && <div className="portal-drawer-command" ref={setMobileCommandContainer} />}
-              <nav className="portal-nav-groups" aria-label={t.navigation}>{renderLinks(true)}</nav>
+              <nav className="portal-nav-groups portal-nav-scroll" aria-label={t.navigation}>{renderLinks(true)}</nav>
               {mobileTeamSwitcher && <div className="portal-shell-team">{mobileTeamSwitcher}</div>}
             </div>
           </dialog>

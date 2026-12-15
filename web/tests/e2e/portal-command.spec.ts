@@ -107,9 +107,8 @@ for (const width of [320, 390]) test(`mobile command opens from the drawer, fits
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
   const footer = page.getByRole('contentinfo');
-  await expect(footer.getByRole('link')).toHaveCount(1);
+  await expect(footer.getByRole('link')).toHaveCount(0);
   await expect(footer.getByRole('button')).toHaveCount(0);
   await expect(footer.getByText(/version/i)).toHaveCount(0);
-  await footer.getByRole('link', { name: 'Service status' }).click();
-  await expect(page).toHaveURL(/\/diagnostics\?lang=en$/);
+  await expect(footer.getByRole('status')).toContainText('Service status:');
 });

@@ -65,7 +65,7 @@ Keep the inset desktop frame. Give the sidebar identity room for a localized sec
 
 ### Shared dialogs
 
-Use the shadcn-style Radix primitive in `web/src/components/ui/dialog.tsx` for new Portal dialogs. The shared content handles overlay, placement and motion; the header provides a labeled, centered close target. Search uses an upper desktop dialog and a bottom sheet on phones. The mobile account menu uses the same sheet primitive. Existing sensitive confirmation workflows are unchanged.
+Use the shadcn-style Radix primitive in `web/src/components/ui/dialog.tsx` for new Portal dialogs. The shared content handles overlay, placement and motion; the header provides a labeled, centered close target. Search uses a top-anchored dialog on desktop and mobile; account and notification sheets remain bottom-anchored. The mobile account menu uses the same sheet primitive. Existing sensitive confirmation workflows are unchanged.
 
 ### Desktop frame depth
 
@@ -103,6 +103,18 @@ When the keyboard substantially reduces the visual viewport, keep shared overlay
 and native confirmation forms inside that visible area. Command Search keeps its
 input and close action visible while only results scroll. Form dialogs scroll the
 focused field into view inside the dialog, not by deliberately moving the page.
-Standard dialog placement returns when the keyboard closes, and pinch zoom is
+On phones, Command Search starts below the top safe area so it does not change
+position merely because the keyboard opens; it follows the visual viewport only
+if the browser pans it. Other dialogs restore their usual placement after the
+keyboard closes, and pinch zoom is
 left alone. The regression suite simulates a resized and panned viewport; physical
 iPhone PWA behavior requires a device check.
+
+### Pinned team footer
+
+The R24 team footer is one compact band aligned with the workspace footer.
+Only navigation scrolls in both the desktop sidebar and the mobile drawer.
+Keep the team mark visible in the collapsed rail; display the full name visually
+when space allows and retain it as the accessible label. The single-team runtime
+shows the active team without a chevron or a control that cannot switch teams.
+When there is no active team, omit the band.

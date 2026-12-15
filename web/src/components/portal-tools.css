@@ -25,22 +25,6 @@
   .portal-command-results [cmdk-item]{min-height:48px}
 }
 .portal-footer-actions{display:inline-flex;align-items:center;gap:8px;color:var(--muted);min-width:0}
-.portal-footer-link {
-  justify-content: center;
-  padding-inline: 8px;
-  border-radius: 7px;
-  font-weight: 650;
-  text-underline-offset: .22em;
-}
-.portal-footer-link:is(:hover, :focus-visible, [aria-current="page"]) {
-  color: var(--text);
-  text-decoration: underline;
-}
-.portal-footer-link:active { background: color-mix(in oklab, var(--panel), var(--text) 12%); }
-.portal-footer-link:focus-visible { outline-offset: -2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .portal-footer-link { transition: background-color 120ms ease; }
-}
 .portal-help{display:grid;gap:16px}
 .portal-help>.portal-field{max-width:440px}
 .portal-help-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -65,9 +49,9 @@
 .portal-help-shortcuts kbd { display: inline-block; white-space: nowrap; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .75rem; }
 
 .portal-footer-version { max-inline-size: 14ch; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.portal-footer-actions .portal-service-status { display: inline-grid; place-items: center start; inline-size: 24px; margin-inline: -5px -7px; padding-inline-start: 2px; }
+.portal-footer-actions .portal-service-status { display: inline-grid; place-items: center start; inline-size: 19px; block-size: 24px; margin-inline-start: -4px; padding-inline-start: 2px; }
 @media (max-width: 767px) {
-  .portal-footer-actions .portal-service-status { inline-size: 28px; margin-inline: -4px 0; }
+  .portal-footer-actions .portal-service-status { inline-size: 24px; }
 }
 .portal-service-dot {
   position: relative; flex: none; inline-size: 8px; block-size: 8px;
@@ -80,20 +64,22 @@
 @media (prefers-reduced-motion: no-preference) {
   .portal-service-status[data-service-status="connected"] .portal-service-dot::after {
     content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit;
-    animation: portal-service-pulse 1.4s ease-out 3; opacity: 0;
+    animation: portal-service-heartbeat 1.6s ease-out 3; opacity: 0;
   }
 }
-@keyframes portal-service-pulse {
-  from { opacity: .45; transform: scale(1); }
-  to { opacity: 0; transform: scale(2.1); }
+@keyframes portal-service-heartbeat {
+  0%, 28% { opacity: .48; transform: scale(1); }
+  24%, 58%, 100% { opacity: 0; transform: scale(2.1); }
 }
 
 .portal-drawer-command { padding: 0 8px 8px; }
 .portal-command-trigger-drawer { justify-content: flex-start; width: 100%; min-height: 44px; padding-inline: 11px; }
 
-/* Keep the search field and close control fixed; only results scroll over the keyboard. */
-html[data-dialog-viewport] .portal-command-dialog { display: flex; flex-direction: column; overflow: clip; }
-html[data-dialog-viewport] .portal-command-dialog > :is(.ui-dialog-header, .portal-command-hints) { flex: none; }
-html[data-dialog-viewport] .portal-command-dialog [cmdk-root] { display: flex; min-height: 0; flex-direction: column; }
-html[data-dialog-viewport] .portal-command-dialog :is(.portal-command-query, .portal-command-empty) { flex: none; }
-html[data-dialog-viewport] .portal-command-results { min-height: 0; max-height: 336px; overscroll-behavior: contain; }
+/* Only the result list shrinks and scrolls when the mobile keyboard opens. */
+@media (max-width: 767px) {
+  .ui-dialog-content.portal-command-dialog { display: flex; flex-direction: column; overflow: clip; }
+  .portal-command-dialog > .ui-dialog-header { flex: none; }
+  .portal-command-dialog [cmdk-root] { display: flex; min-height: 0; flex-direction: column; }
+  .portal-command-dialog :is(.portal-command-query, .portal-command-empty) { flex: none; }
+  .portal-command-results { min-height: 0; overscroll-behavior: contain; }
+}
