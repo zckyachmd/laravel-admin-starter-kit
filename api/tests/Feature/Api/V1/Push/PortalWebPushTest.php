@@ -128,6 +128,44 @@ final class PortalWebPushTest extends TestCase
             fn (SendPortalWebPush $job): bool => $job->recipientId === $recipient->id);
     }
 
+    public function test_three_spaced_inbox_events_each_deliver_one_push_to_the_registered_device(): void
+    {
+        Queue::fake();
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+
+        $delivered = [];
+        $transport = $this->mock(WebPushTransport::class);
+        $transport->shouldReceive('send')->times(3)->andReturnUsing(function (WebPushSubscription $subscription, string $payload) use ($admin, &$delivered): int {
+            $this->assertSame((int) $admin->id, $subscription->user_id);
+            $this->assertSame(self::ENDPOINT, $subscription->endpoint);
+            $this->assertSame([
+                'title' => 'New access request',
+                'body' => 'Open the Portal to review.',
+                'url' => '/users',
+            ], json_decode($payload, true, flags: JSON_THROW_ON_ERROR));
+            $delivered[] = now()->timestamp;
+
+            return 201;
+        });
+
+        $start = now()->startOfSecond();
+        foreach ([0, 20, 40] as $index => $offset) {
+            $sentAt = $start->copy()->addSeconds($offset);
+            $this->travelTo($sentAt);
+            PortalNotificationCreated::dispatch('spaced-push-fixture-'.$index, $admin->id, 'portal_access_request_submitted');
+
+            Queue::assertPushedTimes(SendPortalWebPush::class, $index + 1);
+            Queue::assertPushedOn('web-push', SendPortalWebPush::class, fn (SendPortalWebPush $job): bool => $job->queuedAt === $sentAt->timestamp);
+            $job = Queue::pushed(SendPortalWebPush::class, fn (SendPortalWebPush $job): bool => $job->queuedAt === $sentAt->timestamp)->sole();
+            $this->app->call([$job, 'handle']);
+            $this->assertCount($index + 1, $delivered);
+        }
+
+        $this->assertSame([$start->timestamp, $start->timestamp + 20, $start->timestamp + 40], $delivered);
+    }
+
     public function test_worker_redacts_payload_and_removes_expired_provider_subscriptions(): void
     {
         $this->enablePush();
