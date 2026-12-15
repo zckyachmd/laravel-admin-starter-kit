@@ -187,7 +187,7 @@ class GrantAdminTest extends TestCase
     {
         $actor = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $target = User::factory()->create();
-        DB::transaction(fn () => app(PortalPermissions::class)->syncFromLegacy($target));
+        DB::transaction(fn () => app(PortalPermissions::class)->syncAccountAccess($target));
 
         return [$actor, $target];
     }

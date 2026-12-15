@@ -65,7 +65,7 @@ final class GrantAdminRole
                 throw new DomainException('The Admin grant could not be saved.');
             }
 
-            app(PortalPermissions::class)->syncFromLegacy($target);
+            app(PortalPermissions::class)->syncAccountAccess($target);
 
             $connection->table(config('session.table'))->where('user_id', $target->getKey())->delete();
             $inserted = $connection->table('user_role_audits')->insert([

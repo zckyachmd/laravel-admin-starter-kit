@@ -56,8 +56,8 @@ final class PortalPermissions
         }
     }
 
-    /** Synchronize only the pre-existing installer/import/console grant flows. */
-    public function syncFromLegacy(User $user): void
+    /** Synchronize the reserved Admin assignment and default-team membership for a verified account write. */
+    public function syncAccountAccess(User $user): void
     {
         $scope = $this->readyScope();
         $connection = $user->getConnection();

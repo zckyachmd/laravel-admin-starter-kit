@@ -19,7 +19,7 @@ abstract class TestCase extends BaseTestCase
         if ($claim->value('permission_catalog_ready_at') === null) {
             app(PermissionCatalogSeeder::class)->run();
         } else {
-            DB::transaction(fn () => app(PortalPermissions::class)->syncFromLegacy($user));
+            DB::transaction(fn () => app(PortalPermissions::class)->syncAccountAccess($user));
         }
 
         return $user;

@@ -75,7 +75,7 @@ final class ApplyUserImport
 
         try {
             abort_unless($user->save(), 503, __('users.import_unavailable'));
-            app(PortalPermissions::class)->syncFromLegacy($user);
+            app(PortalPermissions::class)->syncAccountAccess($user);
 
             return true;
         } catch (UniqueConstraintViolationException $exception) {

@@ -80,7 +80,7 @@ final class CreateConsoleUser
                 app(SensitiveActionProof::class)->verify($actor, $actorPassword, $code);
 
                 $user = $this->create($name, $email, $password, firstAdmin: false);
-                app(PortalPermissions::class)->syncFromLegacy($user);
+                app(PortalPermissions::class)->syncAccountAccess($user);
                 $this->audit($user, $actor);
             });
         } catch (UniqueConstraintViolationException) {
