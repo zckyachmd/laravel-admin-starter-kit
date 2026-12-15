@@ -49,14 +49,14 @@ function BrandLockup({ brand, short }: { brand: Brand; short?: boolean }) {
 
 export function PortalLayout({
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
-  controlsDisabled, signingOut, signOut, children, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
+  controlsDisabled, signingOut, signOut, children, alerts, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
   command, notifications, teamSwitcher, mobileTeamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
   locale: Locale; loading: boolean; identity: { name: string; email: string };
   labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
   languageQuery: string; sectionTitle: string; currentTitle: string;
-  controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode;
+  controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode; alerts?: ReactNode;
   brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
   mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
   changeTheme?: (origin: ThemeOrigin) => void;
@@ -260,7 +260,10 @@ export function PortalLayout({
               {mobileTeamSwitcher && <div className="portal-shell-team">{mobileTeamSwitcher}</div>}
             </div>
           </dialog>
-          <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>{children}</main>
+          <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>
+            <div className="portal-alert-slot" data-slot="portal-page-alerts">{alerts}</div>
+            {children}
+          </main>
           <footer className="portal-footer">
             <span className="portal-footer-copyright" title={brand.name}>© {new Date().getFullYear()} {brand.name}</span>
             {footerActions && <div className="portal-footer-actions">{footerActions}</div>}

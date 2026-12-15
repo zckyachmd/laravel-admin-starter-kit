@@ -118,3 +118,10 @@ Keep the team mark visible in the collapsed rail; display the full name visually
 when space allows and retain it as the accessible label. The single-team runtime
 shows the active team without a chevron or a control that cannot switch teams.
 When there is no active team, omit the band.
+
+### Shared Portal alerts
+
+Every signed-in page has the same alert slot before its title and page content.
+Workspace notices use the shared alert component there; field errors stay next
+to their controls. The connectivity live region remains mounted so changes are
+announced, but an empty slot takes up no space.

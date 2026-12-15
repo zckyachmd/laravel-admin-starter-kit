@@ -229,6 +229,8 @@
 .portal-popover-option svg { flex-shrink: 0; }
 
 .portal-content { flex: 1; width: 100%; margin-inline: auto; padding: 24px var(--workspace-gutter, 24px); overflow-wrap: anywhere; }
+.portal-alert-slot:has(> :not(:empty)) { margin-block-end: 16px; }
+.portal-alert-slot > :not(:empty) ~ :not(:empty) { margin-block-start: 12px; }
 .portal-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

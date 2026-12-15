@@ -175,6 +175,15 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       notifications={(close) => <PortalNotifications key={inboxScope} feed={inbox?.scope === inboxScope ? inbox.feed : undefined}
         updateFeed={updateInbox} pushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
         setPushConfiguration={setPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
+      alerts={<>
+        <PortalConnectivity locale={locale} {...connectivity} />
+        {preferences.loadError && page !== 'account' && <Alert variant="warning">
+          <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
+          <AlertAction><Button variant="ghost" onClick={preferences.retry}>{startupCopy[locale].retry}</Button></AlertAction>
+        </Alert>}
+        {preferenceError && <Alert variant="destructive"><AlertDescription>{t.preferenceError}</AlertDescription></Alert>}
+        {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
+      </>}
       footerActions={<PortalFooterActions locale={locale} status={connectivity.status} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}
@@ -184,13 +193,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled}>
       {kiosk}
-      <PortalConnectivity locale={locale} {...connectivity} />
-      {preferences.loadError && page !== 'account' && <Alert variant="warning" className="mb-4">
-        <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
-        <AlertAction><Button variant="ghost" onClick={preferences.retry}>{startupCopy[locale].retry}</Button></AlertAction>
-      </Alert>}
-      {preferenceError && <p className="portal-error" role="alert">{t.preferenceError}</p>}
-      {notice && <p className="portal-error" role="alert">{authCopy[locale][notice]}</p>}
       {page === 'help' ? <HelpPage locale={locale} links={[
         workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
       ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
