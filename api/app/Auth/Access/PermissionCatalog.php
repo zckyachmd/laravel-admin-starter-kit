@@ -48,16 +48,10 @@ class PermissionCatalog
     /** @return array{permissions: list<string>, roles: array<string, list<string>>} */
     protected function definitions(): array
     {
-        $permissions = [
-            'portal.access', 'account.manage-own', 'users.read', 'users.export',
-            'users.import', 'users.change-member-status', 'users.invite-member',
-            'access.read', 'activity.read', 'diagnostics.read',
-        ];
+        /** @var array{permissions: list<string>, roles: array<string, list<string>>} $manifest */
+        $manifest = require __DIR__.'/access-manifest.php';
 
-        return [
-            'permissions' => $permissions,
-            'roles' => ['admin' => $permissions, 'member' => []],
-        ];
+        return $manifest;
     }
 
     /** @return array{permissions_added: int, admin_grants_added: int, templates_added: int} */
