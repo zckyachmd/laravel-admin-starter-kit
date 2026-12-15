@@ -139,3 +139,13 @@ select.portal-input { background: var(--panel); }
 @keyframes portal-auth-progress { from { transform: translateX(5%); } to { transform: translateX(140%); } }
 @media (prefers-reduced-motion: reduce) { .portal-auth-progress::after { animation: none; transform: translateX(70%); } }
 .portal-field-error { color: light-dark(#952d3b,#ff9ca8); font-size: .8125rem; font-weight: 500; }
+
+.portal-auth-back { display: inline-flex; justify-self: start; align-self: start; align-items: center; gap: .45rem; min-height: 44px; padding-inline: .375rem; border-radius: 8px; font-size: .875rem; font-weight: 650; }
+.portal-auth-back svg { flex: none; }
+.portal-auth-back:not(:disabled):hover { background: transparent; color: var(--text); }
+.portal-auth-back:not(:disabled):hover span { text-decoration: underline; text-underline-offset: .2em; }
+.portal-passkey-panel { display: flex; align-items: flex-start; gap: .75rem; padding: .875rem; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+.portal-passkey-icon { display: grid; place-items: center; flex: 0 0 2.25rem; height: 2.25rem; border-radius: 9px; background: light-dark(#e6edfa,#29364d); color: light-dark(#345787,#c9dcff); }
+.portal-passkey-title { font-size: .9375rem; font-weight: 700; }
+.portal-passkey-panel .portal-muted { margin-top: .15rem; }
+.portal-passkey-message { margin: 0; }

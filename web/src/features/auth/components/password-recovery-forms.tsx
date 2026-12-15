@@ -5,6 +5,7 @@ import { PasswordInput } from '@/components/shared/password-input';
 import { alternativeLocale, localeNames, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { recoveryCopy } from '@/locales/password-recovery';
+import { AuthBackButton } from './auth-back-button';
 import { AuthThemeToggle } from './auth-theme-toggle';
 import { readRecoveryMode, recoveryError, type RecoveryLink, type RequestPasswordReset, type ResetPassword } from '../password-recovery';
 
@@ -180,11 +181,11 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
                 {copy.requestNewLink}
               </Button>
             )}
-            <Button ref={invalidLink ? undefined : nextAction} variant="secondary" className="mt-4" disabled={busy}
+            <AuthBackButton ref={invalidLink ? undefined : nextAction} className="mt-3" disabled={busy}
               aria-describedby={statusMessage || unavailable ? statusId : undefined}
               onClick={() => { if (!pending.current) onBack(); }}>
               {copy.back}
-            </Button>
+            </AuthBackButton>
           </div>
         </section>
       </main>

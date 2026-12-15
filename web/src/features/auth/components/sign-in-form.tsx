@@ -5,6 +5,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspacePaths } from '@/app/portal-paths';
+import { AuthBackButton } from './auth-back-button';
 import { showPasskeySignIn } from '../api/passkey-sign-in-api';
 import type { useAuthSession } from '../hooks/use-auth-session';
 import { readRecoveryMode } from '../password-recovery';
@@ -84,24 +85,27 @@ export function SignInForm({ locale, auth, notice }: {
         {passkey ? copy.passkeySignIn : signInAgain ? copy.signInAgain : copy.signInTitle}
       </h1>
       <p className="portal-muted">{passkey ? copy.passkeyDescription : copy.description}</p>
-      {visibleNotice && (
+      {!passkey && visibleNotice && (
         visibleNotice === 'passwordChanged' || visibleNotice === 'authenticatorEnabled' || visibleNotice === 'expired'
           ? <p role="status" className="mt-3">{copy[visibleNotice]}</p>
           : <p className="portal-error" role="alert">{copy[visibleNotice]}</p>
       )}
 
       {passkey ? (
-        <div className="portal-form">
-          {documentStatus ? (
-            <p role="status" className="flex items-center gap-2">
+        <div className="portal-form" aria-busy={auth.busy}>
+          <div className="portal-passkey-panel">
+            <span className="portal-passkey-icon"><KeyIcon /></span>
+            <div>
+              <p className="portal-passkey-title">{copy.passkeyDeviceTitle}</p>
+              <p className="portal-muted text-sm">{copy.passkeyDeviceHint}</p>
+            </div>
+          </div>
+          {visibleNotice && <p className="portal-error portal-passkey-message" role="alert">{copy[visibleNotice]}</p>}
+          {documentStatus && (
+            <p role="status" className="flex items-center gap-2 text-sm text-[var(--muted)]">
               <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-e-transparent motion-reduce:animate-none" />
               {documentStatus}
             </p>
-          ) : !visibleNotice && (
-            <div className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--canvas)] p-3">
-              <span className="mt-0.5 shrink-0 text-[var(--muted)]"><KeyIcon /></span>
-              <p className="text-sm">{passkeyAvailable ? copy.passkeyDeviceHint : copy.passkeyUnavailable}</p>
-            </div>
           )}
           {!passkeyUnavailable && (
             <Button className="flex w-full items-center justify-center gap-2" disabled={auth.busy}
@@ -110,13 +114,14 @@ export function SignInForm({ locale, auth, notice }: {
                 setDismissPasskeyNotice(false);
                 void auth.submitPasskey();
               }}>
-              {!auth.busy && <KeyIcon />}
               {documentStatus ?? (visibleNotice ? copy.passkeyRetry : copy.passkeyContinue)}
             </Button>
           )}
-          {!auth.busy && (passkeyUnavailable ? (
-            <Button className="w-full" onClick={() => selectMethod('password')}>{copy.passkeyBack}</Button>
-          ) : (
+          <AuthBackButton disabled={auth.busy} onClick={() => selectMethod('password')}>
+            {copy.passkeyBack}
+          </AuthBackButton>
+        </div>
+      ) : (
             <Button variant="ghost" className="w-full" onClick={() => selectMethod('password')}>{copy.passkeyBack}</Button>
           ))}
         </div>
