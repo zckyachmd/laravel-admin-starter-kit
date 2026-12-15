@@ -78,3 +78,30 @@ for (const enabled of [false, true]) {
     await expect(bell).toHaveCount(0);
   });
 }
+
+test('unread count recovers before the panel opens when the Portal regains focus', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  let reads = 0;
+  let unread = 0;
+  await page.route('**/api/v1/notifications', async (route) => {
+    reads++;
+    await route.fulfill({ json: { data: [], meta: { unread_count: unread } } });
+  });
+  await page.goto('/login?lang=en');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+  await expect(bell).toHaveAccessibleDescription('0 unread');
+  const beforeResume = reads;
+  unread = 3;
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect(bell.locator('.portal-notification-badge')).toHaveText('3');
+  await expect(bell).toHaveAttribute('aria-expanded', 'false');
+  expect(reads).toBe(beforeResume + 1);
+});

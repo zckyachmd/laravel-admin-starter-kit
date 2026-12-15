@@ -63,9 +63,27 @@ export function usePortalInbox({ identityId, enabled, updateFeed, setPushConfigu
 
   useEffect(() => {
     if (!enabled) return;
+    let wakeTimer: number | undefined;
+    function recheckAfterResume() {
+      if (document.visibilityState !== 'visible') return;
+      window.clearTimeout(wakeTimer);
+      wakeTimer = window.setTimeout(() => {
+        if (document.visibilityState === 'visible' && !read.current) refresh();
+      }, 120);
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) recheckAfterResume();
+    }
     window.addEventListener(portalConnectionRestoredEvent, refresh);
+    window.addEventListener('focus', recheckAfterResume);
+    window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', recheckAfterResume);
     return () => {
+      window.clearTimeout(wakeTimer);
       window.removeEventListener(portalConnectionRestoredEvent, refresh);
+      window.removeEventListener('focus', recheckAfterResume);
+      window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', recheckAfterResume);
       write.current?.abort();
     };
   }, [enabled, refresh]);

@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { configDefaults } from 'vitest/config';
 
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
@@ -30,6 +30,26 @@ function portalInstallAssets() {
 }
 
 
+// Keep Fast Refresh for presentation. These state owners can change hook order
+// across module boundaries; reload the dev document rather than reusing that state.
+function portalStateReload(): Plugin {
+  return {
+    name: 'portal-state-reload',
+    apply: 'serve',
+    hotUpdate({ file, modules, timestamp }) {
+      if (this.environment.name !== 'client' || modules.length === 0
+        || !/\/src\/(?:app\/portal-workspace\.tsx|layouts\/PortalLayout\.tsx|features\/notifications\/use-(?:portal-inbox|inbox-realtime)\.ts)$/.test(file.replaceAll('\\', '/'))) {
+        return;
+      }
+
+      const invalidated = new Set<(typeof modules)[number]>();
+      for (const module of modules) this.environment.moduleGraph.invalidateModule(module, invalidated, timestamp, true);
+      this.environment.hot.send({ type: 'full-reload', path: '*' });
+      return [];
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
   const env = command === 'serve'
     ? loadEnv(mode, webRoot, ['VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING'])
@@ -41,7 +61,7 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion) },
-    plugins: [react(), tailwindcss(), portalInstallAssets()],
+    plugins: [portalStateReload(), react(), tailwindcss(), portalInstallAssets()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     test: {
       include: ['tests/**/*.{test,spec}.{ts,tsx}'],

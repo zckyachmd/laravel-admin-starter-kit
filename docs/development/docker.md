@@ -51,7 +51,7 @@ Laravel sees PHP changes on the next request. The server does not watch the host
 after changing its Compose environment, not after changing PHP source. Vite applies React Fast Refresh
 for compatible component edits and reloads the page when necessary. The
 browser keeps using the same origin for `/api`. No Docker rebuild or container
-restart is needed for source edits.
+restart is needed for source edits. Vite refreshes the document for hook-owning Portal shell and inbox modules to avoid reusing incompatible React state. Style edits still hot-update without a document reload.
 
 Vite polls mounted files by default because Windows/Docker Desktop may not
 forward file-change notifications. To reduce file watching on hosts that
