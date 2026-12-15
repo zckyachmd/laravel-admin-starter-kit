@@ -84,6 +84,12 @@ class PermissionCatalogSeederTest extends TestCase
         User::factory()->create(['is_admin' => true, 'is_disabled' => true]);
         User::factory()->create(['is_admin' => true, 'requires_setup' => true]);
 
+        $this->assertFalse(config('permission.enforce_portal_access'));
+        $this->seed(PermissionCatalogSeeder::class);
+        $this->assertDatabaseCount('roles', 0);
+        $this->assertNull(DB::table('first_admin_claims')->where('id', 1)->value('permission_catalog_ready_at'));
+
+        config(['permission.enforce_portal_access' => true]);
         try {
             $this->seed(PermissionCatalogSeeder::class);
             $this->fail('Reconciliation required a complete Admin.');

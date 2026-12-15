@@ -34,10 +34,12 @@ final class PermissionCatalogSeeder extends Seeder
         $registrar->forgetCachedPermissions();
 
         try {
-            DB::transaction(function () use ($teams, $catalog): void {
+            $reconciled = DB::transaction(function () use ($teams, $catalog): bool {
                 if (! User::query()->where('is_admin', true)->where('is_disabled', false)->where('requires_setup', false)
                     ->whereNotNull('password')->lockForUpdate()->first(['id'])) {
-                    throw new LogicException('Reconciliation requires an enabled, setup-complete Admin.');
+                    DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
+
+                    return false;
                 }
 
                 $scope = [];
@@ -89,7 +91,12 @@ final class PermissionCatalogSeeder extends Seeder
                     }
                 }
                 DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => now('UTC')]);
+
+                return true;
             });
+            if (! $reconciled && config('permission.enforce_portal_access') === true) {
+                throw new LogicException('Reconciliation requires an enabled, setup-complete Admin.');
+            }
         } finally {
             $registrar->forgetCachedPermissions();
         }
