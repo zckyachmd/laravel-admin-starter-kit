@@ -21,7 +21,7 @@ test('the real active team stays in the desktop, collapsed and mobile sidebar fo
   expect(left.y + left.height).toBeCloseTo(right.y + right.height, 0);
   const centerY = (box: { y: number; height: number }) => box.y + box.height / 2;
   if (process.env.VITE_APP_VERSION) await expect(footer.getByText(`V. ${process.env.VITE_APP_VERSION}`, { exact: true })).toBeVisible();
-  const support = (await footer.getByRole('link', { name: 'Help', exact: true }).boundingBox())!;
+  const support = (await footer.getByRole('link', { name: /^Service status:/ }).boundingBox())!;
   expect(centerY((await desktopTeam.locator('svg').boundingBox())!)).toBeCloseTo(centerY(support), 0);
   expect(centerY((await desktopTeam.getByText('Default team').boundingBox())!)).toBeCloseTo(centerY(support), 0);
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();

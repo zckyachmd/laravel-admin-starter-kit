@@ -128,17 +128,19 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
     }] },
   ];
 
-  const accountItems = [
+  const appearanceItem = { name: tools.appearance, path: workspacePaths.account + '#account-appearance', icon: <MonitorIcon aria-hidden="true" /> };
+  const helpItem = { name: tools.help, path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> };
+  const accountLinks = [
     { name: tools.profile, path: workspacePaths.account + '#account-profile', icon: <UserRoundIcon aria-hidden="true" /> },
     { name: tools.security, path: workspacePaths.account + '#account-security', icon: <ShieldCheckIcon aria-hidden="true" /> },
-    { name: tools.appearance, path: workspacePaths.account + '#account-appearance', icon: <MonitorIcon aria-hidden="true" /> },
   ];
+  const accountItems = [...accountLinks, helpItem];
   const commandSections = [
     ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children, icon }) => children
       ? children.map((item) => ({ ...item, group: name }))
       : [{ name, path, icon: <PortalNavIcon>{icon}</PortalNavIcon> }]) })),
-    { label: locale === 'id' ? 'Akun' : 'Account', items: accountItems },
-    { label: t.workspace, items: [{ name: tools.help, path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> }] },
+    { label: locale === 'id' ? 'Akun' : 'Account', items: [...accountLinks, appearanceItem] },
+    { label: t.workspace, items: [helpItem] },
   ];
 
   const team = identity.active_team_name && <div className="portal-active-team" role="group"
@@ -154,7 +156,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={<PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} />}
       notifications={(close) => <PortalNotifications locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
-      footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} statusHref={workspacePaths.diagnostics + languageQuery} status={connectivity.status} />}
+      footerActions={<PortalFooterActions locale={locale} statusHref={workspacePaths.diagnostics + languageQuery} status={connectivity.status} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}
       changeTheme={preferences.preferences ? (origin) => {

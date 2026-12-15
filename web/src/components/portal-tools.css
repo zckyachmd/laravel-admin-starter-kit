@@ -65,7 +65,6 @@
 .portal-help-shortcuts dl > div { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: .875rem; }
 .portal-help-shortcuts kbd { display: inline-block; white-space: nowrap; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .75rem; }
 
-.portal-footer-separator { flex: none; inline-size: 4px; block-size: 4px; border-radius: 50%; background: currentColor; }
 .portal-footer-version { max-inline-size: 14ch; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .portal-footer-actions .portal-service-status { display: inline-grid; place-items: center start; inline-size: 24px; margin-inline-start: -2px; padding-inline-start: 2px; }
 @media (max-width: 767px) {

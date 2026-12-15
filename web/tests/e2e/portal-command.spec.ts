@@ -87,12 +87,13 @@ test('mobile command fits, help reloads, and the footer links to service status'
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(account).toBeFocused();
-  await page.getByRole('link', { name: 'Help' }).click();
+  await account.click();
+  await sheet.getByRole('link', { name: 'Help', exact: true }).click();
   await expect(page).toHaveURL(/\/help\?lang=en$/);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
   const footer = page.getByRole('contentinfo');
-  await expect(footer.getByRole('link')).toHaveCount(2);
+  await expect(footer.getByRole('link')).toHaveCount(1);
   await expect(footer.getByRole('button')).toHaveCount(0);
   await expect(footer.getByText(/version/i)).toHaveCount(0);
   await footer.getByRole('link', { name: 'Service status' }).click();

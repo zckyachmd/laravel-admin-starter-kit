@@ -119,7 +119,9 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await toggleTheme.click();
   await expect(page.locator('html')).toHaveAttribute('data-portal-theme', originalTheme === 'dark' ? 'light' : 'dark');
   await account.click();
-  await page.getByRole('link', { name: 'Appearance', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Help', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Appearance', exact: true })).toHaveCount(0);
+  await page.goto('/account?lang=en#account-appearance');
   await expect(page).toHaveURL(/\/account\?lang=en#account-appearance$/);
   await page.locator('select[name=locale]').selectOption('id');
   await page.getByRole('button', { name: 'Save language' }).click();

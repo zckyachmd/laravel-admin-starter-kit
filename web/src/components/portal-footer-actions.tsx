@@ -6,13 +6,11 @@ import { portalToolsCopy } from '@/locales/portal-tools';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import './portal-tools.css';
 
-export function PortalFooterActions({ locale, helpHref, statusHref, status }: { locale: Locale; helpHref: string; statusHref: string; status: ConnectivityStatus }) {
+export function PortalFooterActions({ locale, statusHref, status }: { locale: Locale; statusHref: string; status: ConnectivityStatus }) {
   const t = portalToolsCopy[locale];
   const version = import.meta.env.VITE_APP_VERSION || '—';
   const label = `${t.serviceStatus}: ${connectivityCopy[locale].status[status]}`;
   return <>
-    <NavLink to={helpHref} end className="portal-footer-link">{t.help}</NavLink>
-    <span className="portal-footer-separator" aria-hidden="true" />
     <span className="portal-footer-version">V. {version}</span>
     <TooltipProvider>
       <Tooltip>
