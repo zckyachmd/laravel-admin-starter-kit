@@ -6,6 +6,8 @@ test('the compact language disclosure works by keyboard without remounting sign-
   await page.goto('/portal/login');
   await page.getByLabel('Email address or username').fill('fixture-user');
   const trigger = page.getByRole('button', { name: 'Language: English' });
+  await expect(trigger).toHaveText('');
+  await expect(trigger.locator('svg')).toHaveCount(1);
 
   await trigger.press('ArrowDown');
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
