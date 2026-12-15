@@ -1,0 +1,47 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function enableRecovery(page: Page, recovery: 'email' | 'preview') {
+  // Exercise browser rendering and form behavior without sending email or altering fixture users.
+  await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({ json: {
+    data: { portal_prefix: 'portal', password_recovery: recovery, passkey_sign_in: false, member_invitation: false },
+  } }));
+}
+
+test('a guest requests a reset and gets neutral preview confirmation', async ({ page }) => {
+  await enableRecovery(page, 'preview');
+  await page.route('**/api/v1/auth/forgot-password', (route) => route.fulfill({ status: 202, json: {} }));
+  await page.goto('/portal/forgot-password?lang=id');
+  await expect(page.getByRole('heading', { level: 1, name: 'Lupa kata sandi?' })).toBeVisible();
+  await page.getByLabel('Alamat email', { exact: true }).fill('not-a-real-user@example.test');
+  await page.getByRole('button', { name: 'Kirim tautan pemulihan' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Periksa kotak masuk pratinjau' })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Tidak ada email yang dikirim.');
+  await expect(page.getByLabel('Alamat email', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Kembali ke halaman masuk' })).toBeFocused();
+});
+
+test('reset hides link material, offers field-level feedback and lets expired links request a replacement', async ({ page }) => {
+  await enableRecovery(page, 'email');
+  await page.route('**/api/v1/auth/reset-password', (route) => route.fulfill({ status: 422, json: { message: 'Invalid reset link.' } }));
+  await page.goto('/portal/reset-password#email=placeholder%40example.test&token=synthetic-fixture-only');
+  await expect(page).toHaveURL(/\/portal\/reset-password$/);
+  const password = page.getByLabel('New password', { exact: true });
+  const confirmation = page.getByLabel('Confirm new password', { exact: true });
+  await password.fill('fixture-only-long-password');
+  await page.getByRole('button', { name: 'Show password', exact: true }).first().click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(confirmation).toHaveAttribute('type', 'password');
+  await confirmation.fill('does-not-match');
+  await page.getByRole('button', { name: 'Reset password', exact: true }).click();
+  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('alert')).toHaveText('The passwords must match.');
+  await confirmation.fill('fixture-only-long-password');
+  await page.getByRole('button', { name: 'Reset password', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'This link can’t be used' })).toBeVisible();
+  await expect(password).toHaveCount(0);
+  const requestNewLink = page.getByRole('button', { name: 'Request a new link' });
+  await expect(requestNewLink).toBeFocused();
+  await requestNewLink.click();
+  await expect(page).toHaveURL(/\/portal\/forgot-password$/);
+});

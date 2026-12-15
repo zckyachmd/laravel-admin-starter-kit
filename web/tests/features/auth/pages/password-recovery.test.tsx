@@ -18,37 +18,39 @@ test.each([
   expect(parseRecoveryFragment(fragment)).toBeNull();
 });
 
-test.each(['en', 'id'] as const)('renders redacted errors and back/cancel controls in %s', (locale) => {
-  const onBack = vi.fn();
+test.each(['en', 'id'] as const)('renders the localized recovery shell without exposing reset context in %s', (locale) => {
+  const navigation = { locale, onBack: vi.fn(), onChangeLocale: vi.fn() };
+  const onRequestNewLink = vi.fn();
   const reset = vi.fn();
   const request = vi.fn();
   const copy = recoveryCopy[locale];
-  const missing = renderToStaticMarkup(<ResetPasswordForm locale={locale} onBack={onBack} link={null} reset={reset} />);
+  const missing = renderToStaticMarkup(<ResetPasswordForm {...navigation} link={null} reset={reset} onRequestNewLink={onRequestNewLink} />);
+  expect(missing).toContain(copy.invalidLinkTitle);
   expect(missing).toContain(`role="alert">${copy.invalidLink}</p>`);
-  const alertId = missing.match(/<p id="([^"]+)" class="portal-error" role="alert">/)?.[1];
-  expect(alertId).toBeTruthy();
-  expect(missing).toContain(`type="button" aria-describedby="${alertId}">${copy.back}</button>`);
+  expect(missing).toContain(copy.requestNewLink);
+  expect(missing).toContain(copy.back);
   expect(missing).not.toContain('<form');
 
-  const valid = renderToStaticMarkup(<ResetPasswordForm locale={locale} onBack={onBack} link={link} reset={reset} />);
-  expect(valid).toContain(`type="button">${copy.cancel}</button>`);
-  expect(valid.match(/name="password(?:_confirmation)?"|type="submit"|type="button"/g)).toEqual([
-    'name="password"', 'name="password_confirmation"', 'type="submit"', 'type="button"',
-  ]);
-  expect(valid).toContain('role="alert"></p><p role="status"></p><form');
+  const valid = renderToStaticMarkup(<ResetPasswordForm {...navigation} link={link} reset={reset} onRequestNewLink={onRequestNewLink} />);
+  expect(valid).toContain('class="portal-auth-header"');
+  expect(valid).toContain('class="portal-auth-footer"');
+  expect(valid).toContain(copy.back);
+  expect(valid.match(/name="password(?:_confirmation)?"/g)).toEqual(['name="password"', 'name="password_confirmation"']);
+  expect(valid.match(/type="password"/g)).toHaveLength(2);
+  expect(valid.match(/data-slot="input-group"/g)).toHaveLength(2);
   expect(valid).not.toContain(link.email);
   expect(valid).not.toContain(link.token);
 
-  const requestMarkup = renderToStaticMarkup(<RequestPasswordResetForm locale={locale} onBack={onBack} request={request} />);
-  expect(requestMarkup).toContain(`type="button">${copy.cancel}</button>`);
+  const requestMarkup = renderToStaticMarkup(<RequestPasswordResetForm {...navigation} request={request} />);
+  expect(requestMarkup).toContain(copy.back);
+  expect(requestMarkup).toContain(copy.requestDescription);
   expect(requestMarkup).toContain('Laravel Portal Starter Kit');
   expect(requestMarkup).not.toContain('Laravel Admin Starter Kit');
-  expect(requestMarkup.match(/type="(?:email|submit|button)"/g)).toEqual([
-    'type="email"', 'type="submit"', 'type="button"',
-  ]);
+  expect(requestMarkup.match(/type="(?:email|submit)"/g)).toEqual(['type="email"', 'type="submit"']);
   expect(request).not.toHaveBeenCalled();
   expect(reset).not.toHaveBeenCalled();
-  expect(onBack).not.toHaveBeenCalled();
+  expect(navigation.onBack).not.toHaveBeenCalled();
+  expect(onRequestNewLink).not.toHaveBeenCalled();
 });
 
 test.each([
