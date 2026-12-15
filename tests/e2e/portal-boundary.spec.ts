@@ -15,7 +15,7 @@ test('the static portal supports direct navigation and refresh without granting 
   expect(guest.status()).toBe(401);
   expect(guest.headers()['content-type']).toContain('application/json');
 
-  await page.getByLabel('Email address').fill('browser-fixture@example.test');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/portal\/dashboard$/);
