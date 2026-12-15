@@ -57,6 +57,7 @@ test('publishes an installable standalone Portal with a scoped authenticated sta
       await expect(relaunch.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
       await relaunch.getByRole('button', { name: 'Account menu' }).click();
       await relaunch.getByRole('button', { name: 'Sign out', exact: true }).click();
+      await relaunch.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();
       await expect(relaunch).toHaveURL(baseURL + prefix + '/login?lang=en');
 
       await page.goto(prefix + '/dashboard?lang=en');

@@ -74,6 +74,7 @@ for (const enabled of [false, true]) {
     expect(reads).toBe(4);
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await page.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     await expect(bell).toHaveCount(0);
   });

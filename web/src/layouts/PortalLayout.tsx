@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
 import type { Locale } from '@/locales';
@@ -78,6 +79,9 @@ export function PortalLayout({
   const [open, setOpen] = useState<string>();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   const [mobileCommandContainer, setMobileCommandContainer] = useState<HTMLDivElement | null>(null);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const accountSlot = useRef<HTMLDivElement>(null);
+  const cancelSignOut = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const drawerToggle = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -237,7 +241,7 @@ export function PortalLayout({
                   </div>)}
                 </PortalPopover>
               </div>
-              <div className="portal-shell-account-slot">
+              <div className="portal-shell-account-slot" ref={accountSlot}>
                 <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
                   open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
                   {(close) => <>
@@ -254,7 +258,10 @@ export function PortalLayout({
                       ))}
                     </div>
                     <div className="portal-account-signout">
-                      <button type="button" className="portal-popover-option" disabled={controlsDisabled} onClick={signOut}>
+                      <button type="button" className="portal-popover-option" disabled={controlsDisabled} onClick={() => {
+                        close();
+                        setConfirmSignOut(true);
+                      }}>
                         <LogOutIcon aria-hidden="true" /><span>{signingOut ? t.signingOut : t.signOut}</span>
                       </button>
                     </div>
@@ -263,6 +270,19 @@ export function PortalLayout({
               </div>
             </div>
           </header>
+          <Dialog open={confirmSignOut} onOpenChange={setConfirmSignOut}>
+            <DialogContent role="alertdialog" className="portal-signout-confirm"
+              onPointerDownOutside={(event) => event.preventDefault()}
+              onOpenAutoFocus={(event) => { event.preventDefault(); cancelSignOut.current?.focus(); }}
+              onCloseAutoFocus={(event) => { event.preventDefault(); accountSlot.current?.querySelector('button')?.focus(); }}>
+              <DialogTitle className="ui-dialog-title">{t.signOutTitle}</DialogTitle>
+              <DialogDescription className="portal-signout-description">{t.signOutDescription}</DialogDescription>
+              <div className="portal-signout-actions">
+                <Button variant="secondary" ref={cancelSignOut} onClick={() => setConfirmSignOut(false)}>{t.signOutCancel}</Button>
+                <Button disabled={controlsDisabled} onClick={() => { setConfirmSignOut(false); signOut(); }}>{t.signOut}</Button>
+              </div>
+            </DialogContent>
+          </Dialog>
           <dialog className="portal-drawer" id={id + '-drawer'} aria-label={t.menu} ref={drawer}
             onClose={(event) => {
               if (event.currentTarget.returnValue === 'navigate') content.current?.focus();

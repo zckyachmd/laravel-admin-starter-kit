@@ -28,6 +28,7 @@ test('Ingat saya persists only an explicitly remembered database session', async
 
     await page.getByRole('button', { name: 'Menu akun', exact: true }).click();
     await page.getByRole('button', { name: 'Keluar', exact: true }).click();
+    await page.getByRole('alertdialog', { name: 'Keluar dari Portal?' }).getByRole('button', { name: 'Keluar', exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     expect((await sessionCookie()).expires).toBe(-1);
   }

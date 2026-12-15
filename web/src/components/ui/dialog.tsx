@@ -8,6 +8,7 @@ export const Dialog = Primitive.Root;
 export const DialogTrigger = Primitive.Trigger;
 export const DialogClose = Primitive.Close;
 export const DialogDescription = Primitive.Description;
+export const DialogTitle = Primitive.Title;
 
 type DialogContentProps = ComponentProps<typeof Primitive.Content> & {
   placement?: 'center' | 'responsive' | 'sheet';

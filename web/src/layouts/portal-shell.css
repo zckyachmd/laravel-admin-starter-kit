@@ -228,7 +228,7 @@
 .portal-account-actions [aria-current="location"] { background: var(--canvas); font-weight: 700; }
 .portal-account-signout {
   --account-exit-color: light-dark(#a02d36, #ff9ca5);
-  border-top: 1px solid color-mix(in oklab, var(--account-exit-color) 40%, var(--line));
+  border-top: 1px solid var(--line);
   margin-top: 4px;
   padding-top: 4px;
 }
@@ -236,6 +236,9 @@
 .portal-account-signout .portal-popover-option:not(:disabled):hover {
   background: color-mix(in oklab, var(--panel), var(--account-exit-color) 9%);
 }
+.portal-signout-confirm { width: min(25rem, calc(100vw - 24px)); padding: 18px var(--dialog-gutter); }
+.portal-signout-description { margin-block: 6px 16px; color: var(--muted); font-size: .875rem; }
+.portal-signout-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 @media (max-width: 767px) {
   .portal-account-actions .portal-popover-option, .portal-account-signout .portal-popover-option { min-height: 44px; }
 }

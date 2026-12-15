@@ -19,7 +19,16 @@ for (const width of [1440, 390]) {
     }
     const signOut = menu.getByRole('button', { name: 'Sign out' });
     await expect(signOut.locator('svg')).toBeVisible();
-    await expect(menu.locator('.portal-account-signout')).toHaveCSS('border-top-width', '1px');
+    const divider = menu.locator('.portal-account-signout');
+    await expect(divider).toHaveCSS('border-top-width', '1px');
+    expect(await divider.evaluate((node) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--line)';
+      node.append(probe);
+      const matches = getComputedStyle(node).borderTopColor === getComputedStyle(probe).color;
+      probe.remove();
+      return matches;
+    })).toBe(true);
     await menu.getByRole('link', { name: 'Security', exact: true }).click();
     await expect(menu).toBeHidden();
     await expect(page).toHaveURL(/\/account\?lang=en#account-security$/);
@@ -40,6 +49,18 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
     await account.click();
     await menu.getByRole('button', { name: 'Sign out' }).click();
+    const confirmation = page.getByRole('alertdialog', { name: 'Sign out of Portal?' });
+    await expect(menu).toBeHidden();
+    await expect(confirmation).toHaveAccessibleDescription('Sign in again to continue working in Portal.');
+    await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirmation).toBeHidden();
+    await expect(account).toBeFocused();
+    await expect(page).toHaveURL(/\/help/);
+
+    await account.click();
+    await menu.getByRole('button', { name: 'Sign out' }).click();
+    await confirmation.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/dashboard?lang=en');
     await expect(page).toHaveURL(/\/login/);
