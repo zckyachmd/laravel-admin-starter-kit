@@ -11,13 +11,13 @@ class RequireInvitationContext
 {
     public static function preview(): bool
     {
-        return config('portal.invitation_local_preview') === true && app()->environment('local', 'testing');
+        return config('auth.invitations.local_preview') === true && app()->environment('local', 'testing');
     }
 
     public static function enabled(): bool
     {
         return self::preview()
-            || (config('portal.member_invitations_allowed') === true && self::canonicalHttpsOrigin());
+            || (self::deliveryMailer() !== null && self::canonicalHttpsOrigin());
     }
 
     public static function availableFor(Request $request): bool
@@ -40,14 +40,50 @@ class RequireInvitationContext
 
     public static function deliveryMailer(): ?string
     {
-        $name = config('portal.invitation_mailer');
+        $override = config('auth.invitations.mailer');
+        $name = $override ?? config('mail.default');
         if (! is_string($name) || $name === '' || str_contains($name, '.')) {
             return null;
         }
 
-        return in_array(config('mail.mailers.'.$name.'.transport'), ['smtp', 'ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
-            ? $name
-            : null;
+        $mailer = config('mail.mailers.'.$name);
+        if (! is_array($mailer)) {
+            return null;
+        }
+
+        $transport = $mailer['transport'] ?? null;
+        if ($transport !== 'smtp') {
+            return $override !== null
+                && empty($mailer['url'])
+                && in_array($transport, ['ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
+                    ? $name : null;
+        }
+
+        $host = $mailer['host'] ?? null;
+        $port = $mailer['port'] ?? null;
+        $scheme = $mailer['scheme'] ?? null;
+        if (isset($mailer['url'])) {
+            // A Laravel SMTP URL supplies the effective host and port instead of the individual fields.
+            $url = $mailer['url'];
+            $parts = is_string($url) ? parse_url($url) : false;
+            if (! is_array($parts) || ($parts['scheme'] ?? null) !== 'smtp') {
+                return null;
+            }
+            // Avoid query overrides reselecting the transport; use the standard mail config fields.
+            if (isset($parts['query']) || isset($parts['fragment'])) {
+                return null;
+            }
+            $host = $parts['host'] ?? null;
+            $port = $parts['port'] ?? $port;
+        }
+
+        if (! is_string($host) || $host === '' || preg_match('/\s/u', $host) !== 0
+            || filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]) === false
+            || ! in_array($scheme, [null, '', 'smtp', 'smtps'], true)) {
+            return null;
+        }
+
+        return $name;
     }
 
     private static function canonicalHttpsOrigin(): bool

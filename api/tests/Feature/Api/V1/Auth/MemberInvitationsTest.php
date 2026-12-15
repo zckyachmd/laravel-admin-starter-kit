@@ -35,7 +35,7 @@ final class MemberInvitationsTest extends TestCase
         $app = require Application::inferBasePath().'/bootstrap/app.php';
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
             $app['config']->set([
-                'portal.invitation_local_preview' => true,
+                'auth.invitations.local_preview' => true,
                 'app.debug' => false,
                 'app.url' => self::ORIGIN,
                 'portal.prefix' => 'qa-portal',
@@ -173,14 +173,14 @@ final class MemberInvitationsTest extends TestCase
 
     public function test_routes_fail_closed_at_runtime_when_preview_disabled_or_in_production(): void
     {
-        config(['portal.invitation_local_preview' => false]);
+        config(['auth.invitations.local_preview' => false]);
         $this->get(self::ORIGIN.'/qa-portal/accept-invitation')->assertNotFound();
-        config(['portal.invitation_local_preview' => true]);
+        config(['auth.invitations.local_preview' => true]);
         $this->app->instance('env', 'production');
         $this->get(self::ORIGIN.'/qa-portal/accept-invitation')->assertNotFound();
     }
 
-    public function test_configured_https_link_setup_works_without_an_email_transport(): void
+    public function test_configured_smtp_enables_the_manual_link_without_sending_email(): void
     {
         $origin = $this->configuredOrigin();
         $this->actingAs($this->createPortalAdmin(), 'web');
@@ -188,9 +188,8 @@ final class MemberInvitationsTest extends TestCase
 
         $this->getJson($origin.'/api/v1/users')->assertOk()
             ->assertJsonPath('meta.invitation_available', true)
-            ->assertJsonPath('meta.invitation_email_available', false);
-        $this->postJson($origin.'/api/v1/users/'.$member->id.'/invitation', ['channel' => 'email'], $this->configuredHeaders($origin))
-            ->assertServiceUnavailable()->assertJsonMissingPath('data.url');
+            ->assertJsonPath('meta.invitation_email_available', true);
+        Mail::shouldReceive('mailer')->never();
         $this->assertDatabaseMissing('member_invitations', ['user_id' => $member->id]);
 
         $link = $this->postJson($origin.'/api/v1/users/'.$member->id.'/invitation', ['channel' => 'link'], $this->configuredHeaders($origin))
@@ -211,8 +210,10 @@ final class MemberInvitationsTest extends TestCase
     {
         $origin = $this->configuredOrigin();
         config([
-            'portal.invitation_mailer' => 'account-invitations',
+            'auth.invitations.mailer' => 'account-invitations',
             'mail.mailers.account-invitations.transport' => 'smtp',
+            'mail.mailers.account-invitations.host' => 'override.example.test',
+            'mail.mailers.account-invitations.port' => 587,
         ]);
         $mailer = Mockery::mock(Mailer::class);
         $mailer->shouldReceive('raw')->once()
@@ -225,6 +226,41 @@ final class MemberInvitationsTest extends TestCase
         $this->getJson($origin.'/api/v1/users')->assertOk()->assertJsonPath('meta.invitation_email_available', true);
         $this->postJson($origin.'/api/v1/users/'.$member->id.'/invitation', ['channel' => 'email'], $this->configuredHeaders($origin))
             ->assertCreated()->assertJsonPath('data.delivery', 'email')->assertJsonMissingPath('data.url');
+    }
+
+    public function test_smtp_default_is_selected_without_an_invitation_override(): void
+    {
+        $origin = $this->configuredOrigin();
+        $mailer = Mockery::mock(Mailer::class);
+        $mailer->shouldReceive('raw')->once()
+            ->with(Mockery::type('string'), Mockery::type('Closure'))
+            ->andReturn(Mockery::mock(SentMessage::class));
+        Mail::shouldReceive('mailer')->once()->with('smtp')->andReturn($mailer);
+        $this->actingAs($this->createPortalAdmin(), 'web');
+        $member = $this->pending('default-smtp@example.invalid');
+
+        $this->getJson($origin.'/api/v1/users')->assertOk()
+            ->assertJsonPath('meta.invitation_email_available', true);
+        $this->postJson($origin.'/api/v1/users/'.$member->id.'/invitation', ['channel' => 'email'], $this->configuredHeaders($origin))
+            ->assertCreated()->assertJsonPath('data.delivery', 'email')->assertJsonMissingPath('data.url');
+    }
+
+    public function test_non_smtp_and_invalid_smtp_configs_do_not_activate_invitations(): void
+    {
+        $origin = $this->configuredOrigin();
+        $landing = $origin.'/qa-portal/accept-invitation';
+        foreach (['log', 'array', 'failover', 'missing'] as $default) {
+            config(['mail.default' => $default]);
+            $this->get($landing)->assertNotFound();
+        }
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '']);
+        $this->get($landing)->assertNotFound();
+        config(['mail.mailers.smtp.url' => 'smtp://smtp.example.test:587']);
+        $this->actingAs($this->createPortalAdmin(), 'web');
+        $this->getJson($origin.'/api/v1/users')->assertOk()
+            ->assertJsonPath('meta.invitation_email_available', true);
+        config(['mail.mailers.smtp.url' => 'smtp://smtp.example.test:587?transport=log']);
+        $this->get($landing)->assertNotFound();
     }
 
     public function test_configured_mode_requires_the_canonical_https_origin(): void
@@ -251,8 +287,10 @@ final class MemberInvitationsTest extends TestCase
         $this->app->instance('env', 'production');
         config([
             'app.url' => 'https://portal.example.test',
-            'portal.member_invitations_allowed' => true,
-            'portal.invitation_local_preview' => false,
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => 'smtp.example.test',
+            'mail.mailers.smtp.port' => 587,
+            'auth.invitations.local_preview' => false,
         ]);
 
         return 'https://portal.example.test';

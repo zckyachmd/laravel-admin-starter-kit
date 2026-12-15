@@ -18,6 +18,12 @@ return [
         'queue_connection' => env('ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION', 'database'),
     ],
 
+    'invitations' => [
+        // Default to the application's SMTP mailer; this optional override selects a named sender.
+        'mailer' => env('ACCOUNT_INVITATIONS_MAILER'),
+        'local_preview' => env('MEMBER_INVITATIONS_LOCAL_PREVIEW', false),
+    ],
+
     'local_totp' => env('AUTH_LOCAL_TOTP', false),
 
     'local_totp_recovery_codes' => env('AUTH_LOCAL_TOTP_RECOVERY_CODES', false),
