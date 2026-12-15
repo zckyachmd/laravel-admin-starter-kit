@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 test('password remains the default and unconfigured controls leave no empty row', async ({ page }) => {
+  await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
+    json: { data: { portal_prefix: 'portal', password_recovery: 'off', passkey_sign_in: false, member_invitation: false, remember_session: false } },
+  }));
   await page.goto('/portal/login');
   const identifier = page.getByLabel('Email address or username');
   const password = page.getByLabel('Password', { exact: true });
