@@ -17,6 +17,7 @@ import { HelpPage } from '@/features/help/help-page';
 import { PortalCommand } from '@/components/portal-command';
 import type { PortalCommandSection } from '@/components/portal-command-matches';
 import { PortalFooterActions } from '@/components/portal-footer-actions';
+import { PortalConnectivity } from '@/components/portal-connectivity';
 import { usePortalKiosk } from '@/components/portal-kiosk';
 import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
@@ -151,6 +152,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled}>
       {kiosk.exit}
+      <PortalConnectivity locale={locale} />
       {preferences.loadError && page !== 'account' && <Alert variant="warning" className="mb-4">
         <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
         <AlertAction><Button variant="ghost" onClick={preferences.retry}>{startupCopy[locale].retry}</Button></AlertAction>

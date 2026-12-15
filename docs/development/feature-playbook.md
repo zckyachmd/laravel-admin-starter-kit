@@ -7,3 +7,9 @@
 5. Update the feature index, user guide and operations material when changed. Document exact commands/results and open blockers. Escalate only decisions with real scope or risk, not routine reversible implementations.
 
 Before activating account recovery, review [the recovery design and gates](admin-account-recovery.md). A design note does not authorize configuring an outbound mailbox or enabling the feature.
+
+### Portal connection recovery
+
+While the Portal is mounted, the client shows offline status based on browser connectivity events. On reconnect, it checks the public `/api/v1/health` endpoint without credentials or cached responses, with a three-second timeout per attempt and at most two automatic retries (after 1 and 2.5 seconds). There is no background polling once connected or after retries are exhausted. A manual check is available when the browser is online but the server remains unreachable.
+
+When the probe succeeds, the client dispatches `portal:connection-restored` on `window` (exported as `portalConnectionRestoredEvent` from `@/lib/portal-connectivity`). Consumers can refresh safe reads with normal API authorization and abort cleanup. It is not session or readiness proof and must not replay writes. The Portal does not promise offline administration or cache protected data.

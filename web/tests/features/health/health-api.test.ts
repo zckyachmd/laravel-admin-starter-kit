@@ -9,7 +9,7 @@ test('only the contracted positive response is healthy', async () => {
     response: new Response(null, { status: 200 }), data: { data: { status: 'ok' } },
   });
   await expect(readHealth()).resolves.toBe(true);
-  expect(request).toHaveBeenCalledWith('/api/v1/health', { signal: undefined });
+  expect(request).toHaveBeenCalledWith('/api/v1/health', { signal: undefined, cache: 'no-store', credentials: 'omit' });
 });
 
 test('a failed HTTP response is not healthy', async () => {
