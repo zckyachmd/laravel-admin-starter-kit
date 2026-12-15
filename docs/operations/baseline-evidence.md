@@ -102,3 +102,36 @@ The combined increment passed 118 PHP tests (1,448 assertions) and 122 web tests
 ### Create-only user import
 
 The integrated app passed 127 PHP tests (1,560 assertions), 123 web tests, TypeScript and OpenAPI drift checks. The 13 focused import/parser tests also passed in disposable Docker MySQL 8.4.13 (126 assertions). In the Mac live browser, an administrator validated a synthetic CSV, confirmed the create-only operation, and saw one inactive Member created, one existing email skipped without a name change, and one invalid row rejected. The import history displayed only the aggregate 1/1/1 counts. No invitations or passwords were sent. This does not add an account-activation workflow.
+
+## Public-release preflight (2026-12-15)
+
+Source revision `706d368`; dependency lockfiles unchanged. Each database test
+used a fresh MySQL 8.4.13 Docker container with synthetic accounts, isolated
+schemas and a loopback app. The test containers were removed. No outbound mail
+or real backup, account, database, or deployment was used.
+
+- **Database restore:** source and restored SQL matched after canonicalizing an
+  equivalent MySQL charset annotation. The restored environment quarantined
+  archived sessions, remember and reset tokens, pending invitations, and queued
+  recovery. Source SQL stayed byte-for-byte unchanged. Archived cookies received
+  HTTP 401; fresh Fortify sign-in over loopback HTTP returned an Admin session.
+- **Competing credentials:** two independent processes attempted a standard
+  password change with the same initial credential. Exactly one committed;
+  the prior session became unauthorized and the winning credential signed in.
+  In a separate fresh rehearsal, concurrent redemption of one synthetic reset
+  grant likewise produced exactly one reset and one rejection.
+- **Asset rollback:** two distinguishable local asset builds were published
+  A → B → A on one disposable server under a custom Portal prefix. The root
+  redirected, the shell was private/no-store, the served entry matched the
+  current artifact bytes, and old B assets remained available after rollback.
+  This covers asset rollback, not production traffic or worker orchestration.
+- **Dependency and publication checks:** Composer and both npm lockfile audits
+  returned no advisories; Composer reported no abandoned packages. A targeted
+  history scan checked 1,680 blobs for common secret formats with no matches.
+  The commit address matched the author's public GitHub profile email. No
+  remote was created or pushed as part of this preflight.
+
+The evidence does **not** establish the behavior of a pending authenticator
+challenge during credential rotation, races with authentication/rehash, or
+full rollback with production caches and worker/traffic cutover. The public
+push is still gated on the remaining scope; do not report production readiness.
