@@ -4,6 +4,7 @@ namespace App\Actions\Access;
 
 use App\Models\PortalAccessRequest;
 use App\Models\User;
+use App\Notifications\PortalAccessRequestSubmitted;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\TotpContext;
@@ -44,6 +45,8 @@ final class ManagePortalAccessRequests
                     'event' => 'submitted',
                     'created_at' => $now,
                 ]);
+
+                PortalAccessRequestSubmitted::notifyReviewers();
 
                 return $entry;
             }, attempts: 3);

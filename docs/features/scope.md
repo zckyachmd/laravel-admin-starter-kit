@@ -41,3 +41,7 @@ There is no exit button or reminder in native fullscreen. When browser policy pr
 fullscreen, the Portal labels the chrome-only version as Focus mode and keeps a visible exit. The app does not take over Escape while
 an input or dialog is active, though the browser may still exit native fullscreen.
 The mode isn't saved across reloads, does not lock the device, and does not change permissions.
+
+## Portal notifications
+
+V1 inbox records one generic event per eligible reviewer only when a Portal access request is newly accepted. The notification contains no request reason, identifier of the requester, or grant. Its receiver must currently have the existing access-review permission within the active Portal authorization scope to read it. Entries are account-owned; list returns the latest 25 and total unread, and marking read does not change the original read time on retry. A pending duplicate or rolled-back request does not generate more entries. Notification creation commits with the request and audit; optional transports consume the after-commit event and must separately verify delivery eligibility.

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Api\V1\Access;
 
+use App\Actions\Access\ManagePortalAccessRequests;
+use App\Events\PortalNotificationCreated;
 use App\Models\PortalAccessRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -9,7 +11,9 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
@@ -149,6 +153,93 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('GET', '/api/v1/auth/session', $adminCookies)->assertOk();
         $this->browser('GET', self::ADMIN, $adminCookies)->assertForbidden();
         $this->browser('POST', self::ADMIN.'/'.$id.'/resolve', $adminCookies)->assertForbidden();
+    }
+
+    public function test_notification_inbox_is_review_gated_owner_only_and_idempotent(): void
+    {
+        Event::fake([PortalNotificationCreated::class]);
+        $reviewer = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $secondReviewer = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $this->createPortalAdmin(['is_disabled' => true]);
+        $this->createPortalAdmin(['requires_setup' => true]);
+        User::factory()->create(['is_admin' => true]); // No reconciled Spatie role.
+        if (config('permission.teams') === true) {
+            $outsideTeam = $this->createPortalAdmin();
+            DB::table('portal_team_memberships')->where('user_id', $outsideTeam->id)->delete();
+        }
+        $requester = $this->member();
+        $reviewerCookies = $this->login($reviewer);
+        $secondCookies = $this->login($secondReviewer);
+        $requesterCookies = $this->login($requester);
+        $inbox = '/api/v1/notifications';
+
+        $this->browser('GET', $inbox)->assertUnauthorized();
+        $this->browser('GET', $inbox, $requesterCookies)->assertForbidden();
+        $this->browser('GET', $inbox, $reviewerCookies)->assertExactJson(['data' => [], 'meta' => ['unread_count' => 0]]);
+        $this->browser('POST', self::OWN, $requesterCookies, ['reason' => 'Private synthetic request.'])->assertCreated();
+        $this->browser('POST', self::OWN, $requesterCookies, ['reason' => 'Duplicate pending.'])->assertConflict();
+
+        $this->assertDatabaseCount('notifications', 2);
+        Event::assertDispatchedTimes(PortalNotificationCreated::class, 2);
+        $id = $this->browser('GET', $inbox.'?user_id='.$secondReviewer->id, $reviewerCookies)->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('meta.unread_count', 1)
+            ->assertJsonPath('data.0.type', 'portal_access_request_submitted')->assertJsonPath('data.0.read_at', null)
+            ->assertJsonMissingPath('data.0.payload')->assertJsonMissingPath('data.0.reason')
+            ->assertJsonMissingPath('data.0.user_id')->json('data.0.id');
+        $this->assertDatabaseHas('notifications', ['id' => $id, 'notifiable_id' => $reviewer->id, 'data' => '[]']);
+        Event::assertDispatched(PortalNotificationCreated::class, fn (PortalNotificationCreated $event): bool => $event->notificationId === $id && $event->recipientId === $reviewer->id && $event->type === 'portal_access_request_submitted');
+
+        $read = $inbox.'/'.$id.'/read';
+        $this->browser('PATCH', $read, $requesterCookies)->assertForbidden();
+        $this->browser('PATCH', $read, $secondCookies)->assertNotFound();
+        $this->browser('PATCH', $read, $reviewerCookies, [], false)->assertStatus(419);
+        $timestamp = $this->browser('PATCH', $read, $reviewerCookies)->assertOk()->json('data.read_at');
+        $this->assertIsString($timestamp);
+        $this->travel(2)->seconds();
+        $this->browser('PATCH', $read, $reviewerCookies)->assertOk()->assertJsonPath('data.read_at', $timestamp);
+        $this->browser('GET', $inbox, $reviewerCookies)->assertJsonPath('meta.unread_count', 0);
+        $this->browser('GET', $inbox, $secondCookies)->assertJsonPath('meta.unread_count', 1);
+        $this->assertFalse($requester->fresh()->can('access-admin'));
+
+        Role::query()->where('name', 'admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
+        $this->browser('GET', '/api/v1/auth/session', $reviewerCookies)->assertOk();
+        $this->browser('GET', $inbox, $reviewerCookies)->assertForbidden();
+        $this->browser('PATCH', $read, $reviewerCookies)->assertForbidden();
+        $reviewer->delete();
+        $this->assertDatabaseMissing('notifications', ['id' => $id]);
+    }
+
+    public function test_notification_write_rolls_back_with_the_request_and_inbox_stays_bounded(): void
+    {
+        Event::fake([PortalNotificationCreated::class]);
+        $reviewer = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $requester = $this->member();
+
+        try {
+            DB::transaction(function () use ($requester): void {
+                app(ManagePortalAccessRequests::class)->submit($requester, 'Private synthetic request.');
+                $this->assertDatabaseCount('notifications', 1);
+                throw new \RuntimeException('Abort fixture transaction.');
+            });
+            $this->fail('Expected fixture rollback.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Abort fixture transaction.', $exception->getMessage());
+        }
+        $this->assertDatabaseEmpty('notifications');
+        $this->assertDatabaseEmpty('portal_access_requests');
+        Event::assertNotDispatched(PortalNotificationCreated::class);
+
+        foreach (range(0, 29) as $offset) {
+            $latest = (string) Str::uuid();
+            $reviewer->notifications()->create([
+                'id' => $latest,
+                'type' => 'portal_access_request_submitted',
+                'data' => [],
+                'created_at' => now()->addSeconds($offset),
+            ]);
+        }
+        $this->browser('GET', '/api/v1/notifications', $this->login($reviewer))->assertOk()
+            ->assertJsonCount(25, 'data')->assertJsonPath('meta.unread_count', 30)->assertJsonPath('data.0.id', $latest);
     }
 
     public function test_unique_pending_slot_enforced_by_database(): void

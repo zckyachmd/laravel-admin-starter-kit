@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Access\PortalAccessRequestsController;
 use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
+use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\RequireXsrfToken;
@@ -22,6 +23,11 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         Route::group([], __DIR__.'/api/v1/portal.php');
 
         Route::middleware('can:'.PermissionCatalog::CHANGE_MEMBER_STATUS)->group(function (): void {
+            Route::get('/notifications', [NotificationsController::class, 'index'])->name('notifications.index');
+            Route::patch('/notifications/{notification}/read', [NotificationsController::class, 'read'])
+                ->whereUuid('notification')->middleware([RequireXsrfToken::class, 'throttle:60,1,portal-notifications:'])
+                ->name('notifications.read');
+
             Route::get('/access-requests', [PortalAccessRequestsController::class, 'index'])->name('access-requests.index');
             Route::post('/access-requests/{accessRequest}/resolve', [PortalAccessRequestsController::class, 'resolve'])
                 ->where('accessRequest', '[1-9][0-9]{0,17}')
