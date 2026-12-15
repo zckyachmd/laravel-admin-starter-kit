@@ -137,17 +137,18 @@ export function PortalPushControls({ locale }: { locale: Locale }) {
     }
   }
 
-  const status = !supported ? copy.pushUnsupported : failed ? copy.pushFailed
-    : configuration?.registered ? copy.pushOn : denied ? copy.pushDenied
+  const active = supported && !denied && configuration?.registered === true;
+  const status = !supported ? copy.pushUnsupported : denied ? copy.pushDenied : failed ? copy.pushFailed
+    : active ? copy.pushOn
     : !configuration ? copy.loading : configuration.enabled ? copy.pushOff : copy.pushUnavailable;
 
-  const PushIcon = configuration?.registered ? BellRingIcon : BellIcon;
+  const PushIcon = active ? BellRingIcon : BellIcon;
   return <section className="portal-push-controls" aria-label={copy.push}>
     <PushIcon size={16} aria-hidden="true" />
     <div>
       <strong>{copy.push}</strong>
       <p role="status">{status}</p>
-      {configuration?.registered && <p>{copy.pushBrowserSettings}</p>}
+      {active && <p>{copy.pushBrowserSettings}</p>}
       {supported && configuration?.enabled && !configuration.registered && !denied &&
         <Button variant="secondary" disabled={busy} onClick={() => void enable()}>{copy.enable}</Button>}
       {supported && failed && !configuration &&
