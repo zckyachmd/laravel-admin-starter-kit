@@ -14,9 +14,9 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await page.getByRole('button', { name: 'Role access', exact: true }).click();
 
   const roles = page.getByRole('region', { name: 'Role definitions' });
-  await expect(roles.getByText('System role · read only', { exact: true })).toHaveCount(2);
+  await expect(roles.getByText('System role · read only', { exact: true })).toHaveCount(1);
   await expect(roles.getByRole('button', { name: 'Edit: admin', exact: true })).toHaveCount(0);
-  await expect(roles.getByRole('button', { name: 'Edit: member', exact: true })).toHaveCount(0);
+  await expect(roles.getByText('member', { exact: true })).toHaveCount(0);
 
   await roles.getByRole('button', { name: 'Add custom role' }).click();
   const modal = page.getByRole('dialog');
