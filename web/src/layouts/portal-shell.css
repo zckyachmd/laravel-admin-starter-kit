@@ -87,6 +87,21 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
   .portal-popover-content:not([hidden]), .portal-drawer[open] { animation: portal-shell-appear 120ms ease-out; }
   @keyframes portal-shell-appear { from { opacity: 0; } to { opacity: 1; } }
 }
+/* Keep the mobile shell edge-to-edge; desktop uses the legacy inset workspace frame. */
+@media (min-width: 1024px) {
+  .portal-workspace { background: var(--portal-sidebar-panel); }
+  .portal-sidebar { border-inline-end-color: transparent; }
+  .portal-workspace-body {
+    margin: 12px 12px 12px 0;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--canvas);
+    box-shadow: 0 8px 24px light-dark(#20242914, #0004);
+  }
+  .portal-topbar { border-radius: 19px 19px 0 0; }
+  .portal-footer { border-radius: 0 0 19px 19px; }
+}
+
 @media (max-width: 767px) {
   .portal-workspace { --workspace-gutter: 16px; grid-template-columns: minmax(0, 1fr); }
   .portal-sidebar, .portal-shell-desktop-toggle { display: none; }

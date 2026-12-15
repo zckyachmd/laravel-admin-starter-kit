@@ -54,3 +54,7 @@ Language uses the same saved account preference and URL override precedence as t
 - Search commands indexes the Portal navigation and account section links that the shell actually supplies. Its no-results state suggests a small set of available destinations instead of inventing matches, and displays the real parent menu in each result. Test keyboard return focus, direct route reload, and width at 320 px.
 - Use a single shadcn/ui Sonner wrapper. Team-specific feedback is not enabled until the API can safely change the active team; current permissions still use the default team. No fake team or notification data is rendered. Notification inbox and durable account-level time zone require separate API contracts; the Dashboard uses the device zone in the current integration.
 - Build metadata for Version is optional and public. Help may show a public administrative email only when explicitly configured. Do not use either build variable for secrets.
+
+### Legacy frame and card follow-up
+
+The pinned legacy frame (b2cd686) separates the sidebar from an inset, rounded desktop workspace; its dashboard specimen uses a wider primary panel, one smaller companion, and token-based card edges. R24 initially ran the workspace to the viewport and used equally wide, tightly packed cards. Restore the desktop frame and 20 px panel radius, use a 3:2 dashboard split on wide screens, and give cards a restrained elevation and a distinct header. Keep R24's compact sidebar/footer and the edge-to-edge mobile shell. The welcome, device clock, links and data are unchanged.

@@ -62,11 +62,35 @@ test('the Portal header and footer span the content area without overlapping the
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard(?:\?.*)?$/);
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const workspace = await box(page, '.portal-workspace-body');
-    sameBand(await box(page, '.portal-topbar'), workspace);
-    sameBand(await box(page, '.portal-footer'), workspace);
+    const band = await page.locator('.portal-workspace-body').evaluate((node) => {
+      const outer = node.getBoundingClientRect();
+      return { x: outer.x + node.clientLeft, y: outer.y, width: node.clientWidth, height: outer.height };
+    });
+    sameBand(await box(page, '.portal-topbar'), band);
+    sameBand(await box(page, '.portal-footer'), band);
+    const card = page.locator('.dashboard-overview-card').first();
+    await expect(card).toHaveCSS('border-radius', '20px');
+    const hasDesktopInset = width >= 1024;
+    expect(workspace.y).toBe(hasDesktopInset ? 12 : 0);
+    if (width < 768) expect(workspace.width).toBe(width);
+    const cardBoxes = await page.locator('.dashboard-overview-card').evaluateAll(
+      (cards) => cards.map((element) => {
+        const { width, top } = element.getBoundingClientRect();
+        return { width, top };
+      }),
+    );
+    expect(cardBoxes).toHaveLength(2);
+    const [primary, companion] = cardBoxes;
+    if (width === 1440) {
+      expect(primary!.width / companion!.width).toBeCloseTo(1.5, 1);
+    }
+    if (width <= 390) {
+      expect(primary!.top).toBeLessThan(companion!.top);
+      expect(primary!.width).toBeCloseTo(companion!.width, 0);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
 });
