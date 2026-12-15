@@ -8,9 +8,9 @@
 
 ## Sign-in and verification / Masuk dan verifikasi
 
-**EN**: Sign in with an email or username and password. If **Sign in with a passkey** is available, choose it to switch the same form, then select **Continue with passkey** to open the browser or device prompt. If two-step verification is required, enter the current authenticator code or switch to an unused recovery code when available. Use **Forgot password?** only when shown; request a new link if the previous one has expired. The theme button changes appearance without clearing the form.
+**EN**: Sign in with an email or username and password. If **Sign in with a passkey** is available, choose it to switch the same form, then select **Continue with passkey** to open the browser or device prompt. If two-step verification is required, enter the current authenticator code or switch to an unused recovery code when available. Use **Forgot password?** only when shown; request a new link if the previous one has expired. On a private device, select **Remember me on this device** to keep the current session across restarts within the normal timeout. The theme button changes appearance without clearing the form.
 
-**ID**: Masuk dengan email atau nama pengguna dan kata sandi. Jika **Masuk dengan passkey** tersedia, pilih untuk mengganti isi form, lalu tekan **Lanjutkan dengan passkey** agar browser atau perangkat memulai verifikasi. Jika verifikasi dua langkah diperlukan, masukkan kode terbaru dari aplikasi autentikator atau pilih kode cadangan yang belum digunakan. Pakai **Lupa kata sandi?** jika tersedia; minta tautan baru jika tautan sebelumnya kedaluwarsa. Tombol tema mengubah tampilan tanpa menghapus isian.
+**ID**: Masuk dengan email atau nama pengguna dan kata sandi. Jika **Masuk dengan passkey** tersedia, pilih untuk mengganti isi form, lalu tekan **Lanjutkan dengan passkey** agar browser atau perangkat memulai verifikasi. Jika verifikasi dua langkah diperlukan, masukkan kode terbaru dari aplikasi autentikator atau pilih kode cadangan yang belum digunakan. Pakai **Lupa kata sandi?** jika tersedia; minta tautan baru jika tautan sebelumnya kedaluwarsa. Di perangkat pribadi, centang **Ingat saya di perangkat ini** untuk mempertahankan sesi saat browser dibuka kembali, selama sesi belum kedaluwarsa. Tombol tema mengubah tampilan tanpa menghapus isian.
 
 ## Profil / Profile
 

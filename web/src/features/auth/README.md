@@ -18,4 +18,4 @@ The local preview requires loopback and a disposable database. Configured mail m
 
 ## R15/R16 public-auth visual baseline
 
-Auth uses one password-first card. Passkey is an alternate view of that card; selecting it never sends an authentication request. Password visibility composes the shared Input Group and ghost Button, reuses localized labels, and does not submit. Authentication sessions, capabilities, passkey verification and recovery policy remain server-controlled. There is no active “Remember me” control until session persistence is available.
+Auth uses one password-first card. Passkey is an alternate view of that card; selecting it never sends an authentication request. Password visibility composes the shared Input Group and ghost Button, reuses localized labels, and does not submit. Authentication sessions, capabilities, passkey verification and recovery policy remain server-controlled. “Remember me” is unchecked by default and shown only when the server supports persisting the same revocable database session. The native long-lived Fortify recaller remains disabled.
