@@ -1,32 +1,10 @@
+import { accountProfileCopy as profileCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useId, useState, type FormEvent } from 'react';
 import { authError, type Identity } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { updateProfile } from '../api/profile-api';
-
-const profileCopy = {
-  en: {
-    heading: 'Account',
-    email: 'Email address',
-    name: 'Display name',
-    save: 'Save display name',
-    saving: 'Saving…',
-    saved: 'Display name saved.',
-    invalid: 'Enter a display name between 1 and 255 characters.',
-    saveFailed: 'We couldn’t confirm your display name was saved. Try again.',
-  },
-  id: {
-    heading: 'Akun',
-    email: 'Alamat email',
-    name: 'Nama tampilan',
-    save: 'Simpan nama tampilan',
-    saving: 'Menyimpan…',
-    saved: 'Nama tampilan tersimpan.',
-    invalid: 'Masukkan nama tampilan antara 1 dan 255 karakter.',
-    saveFailed: 'Penyimpanan nama tampilan tidak dapat dikonfirmasi. Coba lagi.',
-  },
-};
 
 export function ProfilePanel({ identity, locale, updateIdentity, expireSession, controlsDisabled, saving, runSave }: {
   identity: Identity; updateIdentity: (identity: Identity) => void; saving: boolean;

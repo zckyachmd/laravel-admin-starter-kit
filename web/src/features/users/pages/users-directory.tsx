@@ -2,7 +2,7 @@ import { ApiHttpError } from '@/lib/api/errors';
 import { useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import type { Locale } from '@/locales';
-import { usersDirectoryCopy as copy } from '@/locales/users-directory';
+import { usersDirectoryCopy as copy } from '@/locales/users';
 import { UserImportHistory } from '../components/user-import-history';
 import { UserImportPreview } from '../components/user-import-preview';
 import { AccessCatalog } from '../components/access-catalog';

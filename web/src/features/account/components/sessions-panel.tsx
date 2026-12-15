@@ -1,54 +1,10 @@
+import { accountSessionsCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { InlineConfirmation } from '../../../components/ui/inline-confirmation';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { listAccountSessions, revokeAccountSession, type AccountSession } from '../api/sessions-api';
-
-const copy = {
-  en: {
-    heading: 'Recent sessions',
-    current: 'Current device · End this session with Sign out.',
-    unknown: 'Unknown browser',
-    lastActive: 'Last active',
-    loading: 'Loading sessions…',
-    empty: 'No recent sessions found.',
-    refresh: 'Refresh sessions',
-    retryList: 'Retry loading sessions',
-    loadFailed: 'We couldn’t load recent sessions.',
-    revoke: 'End session',
-    confirm: 'End this session? You’ll be signed out on that browser.',
-    cancel: 'Cancel',
-    submit: 'Confirm end session',
-    retryRevoke: 'Retry ending session',
-    revoking: 'Ending session…',
-    ended: 'Session ended.',
-    revokeFailed: 'We couldn’t confirm that the session ended. Try again or refresh the list.',
-    stale: 'This session can no longer be ended from this list. Refresh sessions to check its status.',
-    unavailable: 'Session management is unavailable with this server configuration.',
-  },
-  id: {
-    heading: 'Sesi terbaru',
-    current: 'Perangkat saat ini · Pilih Keluar untuk mengakhiri sesi ini.',
-    unknown: 'Peramban tidak dikenal',
-    lastActive: 'Terakhir aktif',
-    loading: 'Memuat sesi…',
-    empty: 'Tidak ada sesi terbaru.',
-    refresh: 'Muat ulang sesi',
-    retryList: 'Coba muat sesi lagi',
-    loadFailed: 'Sesi terbaru tidak dapat dimuat.',
-    revoke: 'Akhiri sesi',
-    confirm: 'Akhiri sesi ini? Anda akan keluar dari peramban tersebut.',
-    cancel: 'Batal',
-    submit: 'Konfirmasi akhiri sesi',
-    retryRevoke: 'Coba akhiri sesi lagi',
-    revoking: 'Mengakhiri sesi…',
-    ended: 'Sesi telah berakhir.',
-    revokeFailed: 'Kami tidak dapat memastikan sesi telah berakhir. Coba lagi atau muat ulang daftar.',
-    stale: 'Sesi ini tidak dapat diakhiri dari daftar ini. Muat ulang sesi untuk memeriksa statusnya.',
-    unavailable: 'Pengelolaan sesi tidak tersedia dengan konfigurasi server ini.',
-  },
-};
 
 type Failure = 'loadFailed' | 'revokeFailed' | 'unavailable' | 'stale' | 'forbidden' | 'csrf' | 'limited';
 

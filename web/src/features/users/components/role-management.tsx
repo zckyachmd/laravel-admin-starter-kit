@@ -1,35 +1,9 @@
+import { roleManagementCopy as text } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
 import { readRoles, RoleWriteError, saveRole, type PortalRole, type RoleCatalog } from '../api/roles-api';
-
-const text = {
-  en: {
-    title: 'Role definitions', description: 'Define permission sets here. This does not assign roles to users.',
-    add: 'Add custom role', edit: 'Edit', editRole: 'Edit custom role', system: 'System role · read only',
-    custom: 'Custom role', noPermissions: 'No permissions', empty: 'No role definitions.', loading: 'Loading role definitions…',
-    failed: 'Role definitions could not be loaded.', retry: 'Try again', success: 'Role saved.', cancel: 'Cancel',
-    name: 'Role name', nameHint: 'Use lowercase letters, digits, hyphens or periods, e.g. content-reviewer.', permissions: 'Permissions', password: 'Confirm your current password',
-    totp: 'Authenticator code', save: 'Save role', saving: 'Saving…', denied: 'You no longer have permission to save roles.',
-    invalid: 'Review the role name and selected permissions.', invalidPassword: 'Enter your current password again.',
-    invalidTotp: 'Enter a fresh six-digit authenticator code and your password.', unavailable: 'Could not save the role. Try again.',
-    staleForm: 'Your session is still active. Re-enter your confirmation and save again.',
-    immutable: 'A system role or a role in use cannot be changed.',
-  },
-  id: {
-    title: 'Definisi peran', description: 'Atur kumpulan izin di sini. Pengaturan ini tidak menetapkan peran ke pengguna.',
-    add: 'Tambah peran khusus', edit: 'Edit', editRole: 'Edit peran khusus', system: 'Peran sistem · hanya baca',
-    custom: 'Peran khusus', noPermissions: 'Tidak ada izin', empty: 'Belum ada definisi peran.', loading: 'Memuat definisi peran…',
-    failed: 'Definisi peran tidak dapat dimuat.', retry: 'Coba lagi', success: 'Peran tersimpan.', cancel: 'Batal',
-    name: 'Nama peran', nameHint: 'Gunakan huruf kecil, angka, tanda hubung, atau titik. Contoh: peninjau-konten.', permissions: 'Izin', password: 'Konfirmasi kata sandi saat ini',
-    totp: 'Kode autentikator', save: 'Simpan peran', saving: 'Menyimpan…', denied: 'Anda tidak lagi memiliki izin untuk menyimpan peran.',
-    invalid: 'Periksa nama peran dan izin yang dipilih.', invalidPassword: 'Masukkan kembali kata sandi saat ini.',
-    invalidTotp: 'Masukkan kode autentikator enam digit yang baru dan kata sandi Anda.', unavailable: 'Peran tidak dapat disimpan. Coba lagi.',
-    staleForm: 'Sesi masih aktif. Ulangi konfirmasi lalu simpan lagi.',
-    immutable: 'Peran sistem atau peran yang sedang dipakai tidak dapat diubah.',
-  },
-};
 
 export function RoleManagement({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = text[locale];

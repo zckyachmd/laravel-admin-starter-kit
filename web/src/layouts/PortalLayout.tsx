@@ -14,7 +14,7 @@ export function PortalLayout({
   locale: Locale;
   loading: boolean;
   identity: { name: string; email: string };
-  labels: { navigation: string; menu: string; skip: string; location: string; signOut: string; signingOut: string };
+  labels: { loading: string; navigation: string; menu: string; skip: string; location: string; signOut: string; signingOut: string };
   sections: NavigationSection[];
   languageQuery: string;
   sectionTitle: string;
@@ -51,7 +51,7 @@ export function PortalLayout({
   return (
     <>
       {loading && <p className="portal-content" role="status" lang={locale}>
-        {locale === 'id' ? 'Memuat preferensi…' : 'Loading preferences…'}
+        {t.loading}
       </p>}
       <div className="portal-workspace" lang={locale} hidden={loading}>
         <a className="portal-workspace-skip" href="#portal-workspace-content">{t.skip}</a>

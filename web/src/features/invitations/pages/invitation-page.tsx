@@ -1,6 +1,6 @@
 import { ApiHttpError } from '@/lib/api/errors';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import type { Locale } from '@/locales';
+import { alternativeLocale, localeNames, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspacePaths } from '../../../app/portal-paths';
 import { acceptInvitation, InvitationAcceptanceError } from '../api/invitation-api';
@@ -16,6 +16,7 @@ export function InvitationPage({ locale, token, clearToken, onChangeLocale }: {
   const [unavailable, setUnavailable] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const active = useRef<AbortController | undefined>(undefined);
+  const nextLocale = alternativeLocale(locale);
   const t = invitationCopy[locale];
   const auth = authCopy[locale];
   const link = workspacePaths.login + `?lang=${locale}`;
@@ -66,8 +67,8 @@ export function InvitationPage({ locale, token, clearToken, onChangeLocale }: {
       <header className="portal-auth-header">
         <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>
         {onChangeLocale && <button type="button" className="portal-secondary portal-auth-language" disabled={busy}
-          aria-label={locale === 'id' ? 'English' : 'Bahasa Indonesia'}
-          onClick={() => onChangeLocale(locale === 'id' ? 'en' : 'id')}>{locale === 'id' ? 'EN' : 'ID'}</button>}
+          aria-label={localeNames[nextLocale]}
+          onClick={() => onChangeLocale(nextLocale)}>{nextLocale.toUpperCase()}</button>}
       </header>
       <main className="portal-auth-content">
         <section className="portal-panel mx-auto w-full max-w-xl" aria-labelledby="portal-invitation-title">

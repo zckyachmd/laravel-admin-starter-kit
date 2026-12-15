@@ -1,16 +1,10 @@
+import { userImportHistoryCopy as labels } from '@/locales/users';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 import type { Locale } from '@/locales';
 
 type Batch = operations['listPortalUserImportHistory']['responses'][200]['content']['application/json']['data'][number];
-const labels = {
-  en: { title: 'Import history', pending: 'Loading import history…', none: 'No import batches yet.', failed: 'Could not load import history.',
-    retry: 'Reload history', batch: 'Batch', date: 'Time', created: 'Created', skipped: 'Skipped', rejected: 'Rejected' },
-  id: { title: 'Riwayat impor', pending: 'Memuat riwayat impor…', none: 'Belum ada riwayat impor.', failed: 'Riwayat impor tidak dapat dimuat.',
-    retry: 'Muat ulang riwayat', batch: 'Batch', date: 'Waktu', created: 'Dibuat', skipped: 'Dilewati', rejected: 'Ditolak' },
-};
-
 export function UserImportHistory({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = labels[locale];
   const [open, setOpen] = useState(false);

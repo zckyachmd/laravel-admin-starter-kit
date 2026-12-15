@@ -1,3 +1,4 @@
+import { accessCatalogCopy as copy } from '@/locales/users';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
@@ -5,19 +6,6 @@ import type { Locale } from '@/locales';
 import { RoleManagement } from './role-management';
 
 type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content']['application/json']['data'];
-
-const copy = {
-  en: {
-    title: 'Role access', description: 'Admin is the only built-in Portal role. Custom roles do not grant Portal access.',
-    role: 'Role', admin: 'Admin', signIn: 'Sign in', adminAccess: 'Use the admin portal',
-    yes: 'Allowed', no: 'Not allowed', loading: 'Checking access…', failed: 'Could not load role access.', retry: 'Try again',
-  },
-  id: {
-    title: 'Akses peran', description: 'Admin adalah satu-satunya peran bawaan Portal. Peran khusus tidak membuka akses Portal.',
-    role: 'Peran', admin: 'Admin', signIn: 'Masuk', adminAccess: 'Menggunakan portal admin',
-    yes: 'Diizinkan', no: 'Tidak diizinkan', loading: 'Memeriksa akses…', failed: 'Akses peran tidak dapat dimuat.', retry: 'Coba lagi',
-  },
-};
 
 export function AccessCatalog({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];

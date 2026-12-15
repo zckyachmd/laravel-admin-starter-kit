@@ -1,35 +1,9 @@
+import { totpEnrollmentCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { cancelTotpEnrollment, confirmTotpEnrollment, startTotpEnrollment } from '../api/totp-enrollment-api';
-
-const copy = {
-  en: {
-    title: 'Authenticator app', description: 'Add a second step to sign-in. Have an authenticator app ready.',
-    enabled: 'Your authenticator is enabled.', unavailable: 'This account’s authenticator cannot be set up here.',
-    password: 'Current password', start: 'Show setup key', key: 'Setup key',
-    instructions: 'Enter this key in your authenticator app as a time-based account. Then enter its six-digit code.',
-    expires: 'This setup expires in five minutes.',
-    code: 'Authenticator code', confirm: 'Enable and sign in again', cancel: 'Cancel setup',
-    next: 'Enabling the authenticator signs this account out of all sessions. Use a new code when you sign in.',
-    expired: 'Setup ended. Enter your password again to start over.',
-    invalidPassword: 'The password did not match.', invalidCode: 'That code didn’t work. Enter a new code.',
-    failed: 'The request could not be completed. Try again.',
-  },
-  id: {
-    title: 'Aplikasi autentikator', description: 'Tambahkan langkah kedua saat masuk. Siapkan aplikasi autentikator.',
-    enabled: 'Autentikator Anda aktif.', unavailable: 'Autentikator untuk akun ini tidak dapat diatur di sini.',
-    password: 'Kata sandi saat ini', start: 'Tampilkan kunci penyiapan', key: 'Kunci penyiapan',
-    instructions: 'Masukkan kunci ini di aplikasi autentikator sebagai akun berbasis waktu. Lalu masukkan kode enam digit.',
-    expires: 'Penyiapan ini berakhir dalam lima menit.',
-    code: 'Kode autentikator', confirm: 'Aktifkan dan masuk lagi', cancel: 'Batalkan penyiapan',
-    next: 'Mengaktifkan autentikator mengakhiri semua sesi akun ini. Gunakan kode baru saat masuk.',
-    expired: 'Penyiapan berakhir. Masukkan kata sandi lagi untuk memulai kembali.',
-    invalidPassword: 'Kata sandi tidak cocok.', invalidCode: 'Kode tidak cocok. Masukkan kode baru.',
-    failed: 'Permintaan belum dapat diselesaikan. Coba lagi.',
-  },
-};
 
 export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running, run, onEnrolled, expireSession }: {
   status: 'available' | 'enrolled' | 'unavailable';

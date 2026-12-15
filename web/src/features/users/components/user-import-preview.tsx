@@ -1,54 +1,8 @@
+import { userImportPreviewCopy as copy } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import type { Locale } from '@/locales';
 import { applyUserImport, previewUserImport, UserImportFileError, type ImportOutcome, type PreviewRow } from '../api/user-import-preview-api';
-
-const copy = {
-  en: {
-    title: 'Preview user CSV', close: 'Close preview', file: 'CSV file', submit: 'Validate file',
-    help: 'Use a UTF-8 CSV (up to 256 KiB) with name,email as the first line. This preview does not change any account.',
-    checking: 'Checking the file…', empty: 'There are no data rows.', line: 'Line', name: 'Name', email: 'Email',
-    finding: 'Validation', ready: 'Valid format', required: 'Choose a CSV file.',
-    tooBig: 'The CSV file must be at most 256 KiB.', failed: 'The CSV could not be previewed. Try again.',
-    csrf: 'The session could not validate this request. Reload the page and try again.',
-    summary: (valid: number, invalid: number) => `${valid} valid · ${invalid} need correction`,
-    invalid_row: 'Expected a name and email in two columns.',
-    invalid_name: 'Enter a name no longer than 255 characters.',
-    invalid_email: 'Enter a valid email address.',
-    duplicate_email: 'This email appears on multiple lines.',
-    registered_email: 'Email is already registered.',
-    confirm: 'I confirm that this file may create inactive Members. Registered emails will be skipped. No messages will be sent.',
-    apply: 'Create new Members', applying: 'Creating new Members…',
-    candidateLimit: 'Split the CSV into files with at most 25 valid candidates each.',
-    applyFailed: 'The import result could not be confirmed. You can retry this file. Registered emails will be skipped.',
-    throttled: 'Too many import attempts. Wait a minute and try again.',
-    results: 'Import results', created: 'Created', skipped: 'Skipped', rejected: 'Rejected',
-    outcome: (counts: ImportOutcome['counts'], batch: number) =>
-      `Batch #${batch} · ${counts.created} created · ${counts.skipped} skipped · ${counts.rejected} rejected`,
-  },
-  id: {
-    title: 'Pratinjau CSV pengguna', close: 'Tutup pratinjau', file: 'Berkas CSV', submit: 'Validasi berkas',
-    help: 'Gunakan CSV UTF-8 (maksimal 256 KiB) dengan baris pertama name,email. Pratinjau ini tidak mengubah akun.',
-    checking: 'Memeriksa berkas…', empty: 'Tidak ada baris data.', line: 'Baris', name: 'Nama', email: 'Email',
-    finding: 'Validasi', ready: 'Format valid', required: 'Pilih berkas CSV.',
-    tooBig: 'Ukuran berkas CSV maksimal 256 KiB.', failed: 'CSV tidak dapat dipratinjau. Coba lagi.',
-    csrf: 'Permintaan tidak bisa divalidasi. Muat ulang halaman lalu coba lagi.',
-    summary: (valid: number, invalid: number) => `${valid} valid · ${invalid} perlu diperbaiki`,
-    invalid_row: 'Isi dua kolom: nama dan email.',
-    invalid_name: 'Isi nama dengan maksimal 255 karakter.',
-    invalid_email: 'Isi alamat email yang valid.',
-    duplicate_email: 'Email ini muncul di beberapa baris.',
-    registered_email: 'Email sudah terdaftar.',
-    confirm: 'Saya mengonfirmasi bahwa berkas ini boleh membuat Anggota nonaktif. Email yang sudah terdaftar akan dilewati. Tidak ada pesan yang dikirim.',
-    apply: 'Buat Anggota baru', applying: 'Membuat Anggota baru…',
-    candidateLimit: 'Bagi CSV menjadi beberapa berkas dengan maksimal 25 kandidat valid per berkas.',
-    applyFailed: 'Hasil impor belum dapat dipastikan. Anda dapat mencoba lagi. Email yang sudah terdaftar akan dilewati.',
-    throttled: 'Terlalu banyak percobaan impor. Tunggu satu menit lalu coba lagi.',
-    results: 'Hasil impor', created: 'Dibuat', skipped: 'Dilewati', rejected: 'Ditolak',
-    outcome: (counts: ImportOutcome['counts'], batch: number) =>
-      `Batch #${batch} · ${counts.created} dibuat · ${counts.skipped} dilewati · ${counts.rejected} ditolak`,
-  },
-};
 
 export function UserImportPreview({ locale, expireSession, onApplied }: {
   locale: Locale; expireSession: () => void; onApplied: () => void;

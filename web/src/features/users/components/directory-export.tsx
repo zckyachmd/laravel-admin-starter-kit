@@ -1,6 +1,6 @@
 import { ApiHttpError } from '@/lib/api/errors';
 import { type Locale } from '@/locales';
-import { usersDirectoryCopy as copy } from '@/locales/users-directory';
+import { usersDirectoryCopy as copy } from '@/locales/users';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { downloadUsersExport, usersQuery } from '../api/users-api';
 

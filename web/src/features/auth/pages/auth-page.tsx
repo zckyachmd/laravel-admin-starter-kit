@@ -5,7 +5,7 @@ import { workspacePaths } from '../../../app/portal-paths';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { completeAuthenticator, PortalAccessDenied, readSession, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
 import { authError } from '../api/auth-api';
-import type { Locale } from '@/locales';
+import { alternativeLocale, localeNames, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { readRecoveryMode } from '../password-recovery';
 
@@ -36,6 +36,7 @@ type Workspace = {
 export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signedOutNotice }: {
   locale?: Locale; renderWorkspace?: (state: Workspace) => ReactNode; signedOutView?: (notice?: SignedOutNotice) => ReactNode; signedOutNotice?: SignedOutNotice;
 }) {
+  const nextLocale = alternativeLocale(locale);
   const copy = authCopy[locale];
   const emailId = useId();
   const authenticatorId = useId();
@@ -197,9 +198,9 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
       <a className="portal-auth-skip" href="#portal-auth-content">{copy.skip}</a>
       <header className="portal-auth-header">
         <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>
-        <a className="portal-secondary portal-auth-language" href={`${workspacePaths.login}?lang=${locale === 'id' ? 'en' : 'id'}`}
-          hrefLang={locale === 'id' ? 'en' : 'id'} lang={locale === 'id' ? 'en' : 'id'}
-          aria-label={locale === 'id' ? 'English' : 'Bahasa Indonesia'}>{locale === 'id' ? 'EN' : 'ID'}</a>
+        <a className="portal-secondary portal-auth-language" href={`${workspacePaths.login}?lang=${nextLocale}`}
+          hrefLang={nextLocale} lang={nextLocale}
+          aria-label={localeNames[nextLocale]}>{nextLocale.toUpperCase()}</a>
       </header>
       <main className="portal-auth-content" id="portal-auth-content" tabIndex={-1}>
         <section className="portal-auth-card" aria-labelledby="portal-auth-title">

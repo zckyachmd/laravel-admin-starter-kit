@@ -1,42 +1,11 @@
+import { roleAssignmentCopy as text } from '@/locales/users';
+export { roleAssignmentLabel } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/ui/inline-confirmation';
 import type { Locale } from '@/locales';
 import { readRoleAssignments, RoleAssignmentError, writeRoleAssignment, type AssignableRole, type RoleAssignments } from '../api/role-assignment-api';
-
-const text = {
-  en: {
-    title: 'Custom role', note: 'A custom role does not give this member access to the admin portal. A member can have one custom role.',
-    loading: 'Loading roles…', empty: 'No custom roles are available.', assigned: 'Assigned', unavailableRole: 'Cannot be assigned',
-    assign: 'Assign', remove: 'Remove', close: 'Close', cancel: 'Cancel', retry: 'Reload roles', saved: 'Assignment updated.',
-    assignPrompt: (role: string) => `Assign ${role} to this member?`, removePrompt: (role: string) => `Remove ${role} from this member?`,
-    password: 'Confirm your current password', totp: 'Authenticator code', saving: 'Saving…',
-    forbidden: 'You do not have permission to manage this member’s custom role.',
-    unavailable: 'Custom roles are not available for this member.',
-    stale: 'Your form security check expired. Enter your password and try again.',
-    conflict: 'The member’s roles changed. Reload the list before trying again.',
-    invalidPassword: 'Enter your current password again.',
-    invalidTotp: 'Enter a fresh six-digit authenticator code and your password.',
-    failed: 'Could not confirm the member’s roles. Reload the list before trying again.',
-  },
-  id: {
-    title: 'Peran khusus', note: 'Peran khusus tidak memberi anggota akses ke portal admin. Setiap anggota hanya bisa memiliki satu peran khusus.',
-    loading: 'Memuat peran…', empty: 'Tidak ada peran khusus yang tersedia.', assigned: 'Ditetapkan', unavailableRole: 'Tidak dapat ditetapkan',
-    assign: 'Tetapkan', remove: 'Lepas', close: 'Tutup', cancel: 'Batal', retry: 'Muat ulang peran', saved: 'Penetapan diperbarui.',
-    assignPrompt: (role: string) => `Tetapkan ${role} ke anggota ini?`, removePrompt: (role: string) => `Lepas ${role} dari anggota ini?`,
-    password: 'Konfirmasi kata sandi saat ini', totp: 'Kode autentikator', saving: 'Menyimpan…',
-    forbidden: 'Anda tidak memiliki izin mengelola peran khusus anggota ini.',
-    unavailable: 'Peran khusus tidak tersedia untuk anggota ini.',
-    stale: 'Pemeriksaan keamanan formulir kedaluwarsa. Masukkan kata sandi dan coba lagi.',
-    conflict: 'Peran anggota telah berubah. Muat ulang daftar sebelum mencoba lagi.',
-    invalidPassword: 'Masukkan kembali kata sandi saat ini.',
-    invalidTotp: 'Masukkan kode autentikator enam digit yang baru dan kata sandi Anda.',
-    failed: 'Peran anggota belum dapat dipastikan. Muat ulang daftar sebelum mencoba lagi.',
-  },
-} satisfies Record<Locale, Record<string, string | ((role: string) => string)>>;
-
-export const roleAssignmentLabel = { en: text.en.title, id: text.id.title };
 
 type Problem = 'forbidden' | 'unavailable' | 'stale' | 'conflict' | 'invalidPassword' | 'invalidTotp' | 'failed';
 function problem(error: unknown): Problem {

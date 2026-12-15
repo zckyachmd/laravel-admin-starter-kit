@@ -1,26 +1,10 @@
+import { portalActivityCopy as copy } from '@/locales/users';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 import type { Locale } from '@/locales';
 
 type Activity = operations['listPortalActivity']['responses'][200]['content']['application/json'];
-
-const copy = {
-  en: {
-    title: 'Recent admin activity', description: 'Latest 50 supported events. Account details and changed values are not shown.',
-    actor: 'Actor', event: 'Activity', time: 'Time', account: 'Account',
-    display_name_changed: 'Updated display name', user_activated: 'Activated a user', user_deactivated: 'Deactivated a user',
-    loading: 'Loading activity…', empty: 'No activity to show.', failed: 'Could not load activity.', retry: 'Try again',
-    limited: 'Older events are not shown in this overview.',
-  },
-  id: {
-    title: 'Aktivitas admin terbaru', description: 'Maksimal 50 aktivitas terakhir yang didukung. Rincian akun dan nilai yang berubah tidak ditampilkan.',
-    actor: 'Pelaku', event: 'Aktivitas', time: 'Waktu', account: 'Akun',
-    display_name_changed: 'Memperbarui nama tampilan', user_activated: 'Mengaktifkan pengguna', user_deactivated: 'Menonaktifkan pengguna',
-    loading: 'Memuat aktivitas…', empty: 'Belum ada aktivitas.', failed: 'Aktivitas tidak dapat dimuat.', retry: 'Coba lagi',
-    limited: 'Aktivitas yang lebih lama tidak ditampilkan di ringkasan ini.',
-  },
-};
 
 export function PortalActivity({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];

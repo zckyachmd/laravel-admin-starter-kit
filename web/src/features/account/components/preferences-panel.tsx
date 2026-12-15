@@ -1,26 +1,11 @@
+import { accountPreferencesCopy as copy } from '@/locales/account';
 import { useId, useState, type FormEvent } from 'react';
 import { authError } from '../../auth';
-import type { Locale } from '@/locales';
+import { localeNames, parseLocale, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import type { Preferences } from '../api/preferences-api';
 import type { usePreferences } from '../hooks/use-preferences';
 
-const copy = {
-  en: {
-    heading: 'Preferences', loading: 'Loading preferences…', checkFailed: 'We couldn’t load your preferences.',
-    retry: 'Retry loading preferences', locale: 'Language', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
-    saveLocale: 'Save language', saveTheme: 'Save theme', saving: 'Saving…', saved: 'Preference saved.',
-    invalid: 'Choose a supported language and theme.', saveFailed: 'We couldn’t confirm your preference was saved. Try again.',
-  },
-  id: {
-    heading: 'Preferensi', loading: 'Memuat preferensi…', checkFailed: 'Preferensi Anda tidak dapat dimuat.',
-    retry: 'Coba muat preferensi lagi', locale: 'Bahasa', theme: 'Tema', system: 'Sistem', light: 'Terang', dark: 'Gelap',
-    saveLocale: 'Simpan bahasa', saveTheme: 'Simpan tema', saving: 'Menyimpan…', saved: 'Preferensi tersimpan.',
-    invalid: 'Pilih bahasa dan tema yang didukung.', saveFailed: 'Penyimpanan preferensi tidak dapat dikonfirmasi. Coba lagi.',
-  },
-};
-
-const languages = { en: 'English', id: 'Bahasa Indonesia' };
 const themes = ['system', 'light', 'dark'] as const;
 
 export function PreferencesPanel({ state, locale, override, clearOverride, controlsDisabled, runSave }: {
@@ -46,7 +31,8 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
     if (!preferences || controlsDisabled) return;
     const value = new FormData(event.currentTarget).get(field);
     const next = { ...preferences };
-    if (field === 'locale' && (value === 'en' || value === 'id')) next.locale = value;
+    const language = parseLocale(value);
+    if (field === 'locale' && language) next.locale = language;
     else if (field === 'theme' && (value === 'system' || value === 'light' || value === 'dark')) next.theme = value;
     else return;
 
@@ -76,8 +62,8 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
               <span>{t.locale}</span>
               <select key={override ?? preferences.locale} className="portal-input" name="locale"
                 defaultValue={override ?? preferences.locale} disabled={controlsDisabled}>
-                <option value="en" lang="en">{languages.en}</option>
-                <option value="id" lang="id">{languages.id}</option>
+                <option value="en" lang="en">{localeNames.en}</option>
+                <option value="id" lang="id">{localeNames.id}</option>
               </select>
             </label>
             <button className="portal-button" type="submit" disabled={controlsDisabled}>{saving === 'locale' ? t.saving : t.saveLocale}</button>

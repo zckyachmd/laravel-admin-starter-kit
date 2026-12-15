@@ -1,28 +1,10 @@
+import { totpRecoveryCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { authError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { rotateTotpRecoveryCodes } from '../api/totp-recovery-api';
-
-const copy = {
-  en: {
-    title: 'Authenticator backup codes',
-    description: 'Use a backup code if you cannot open your authenticator app. Generating a new set invalidates previous backup codes.',
-    password: 'Current password', code: 'Fresh authenticator code', generate: 'Generate new backup codes',
-    generating: 'Generating…', save: 'Save these codes somewhere private. Each code works once and this list cannot be retrieved later.',
-    acknowledge: 'I saved my backup codes', failed: 'We couldn’t confirm your codes. Use your authenticator and try again with a new code.',
-    invalid: 'Check your current password and enter a fresh authenticator code.',
-  },
-  id: {
-    title: 'Kode cadangan autentikator',
-    description: 'Gunakan kode cadangan jika aplikasi autentikator tidak bisa dibuka. Membuat set baru membatalkan kode cadangan sebelumnya.',
-    password: 'Kata sandi saat ini', code: 'Kode baru dari autentikator', generate: 'Buat kode cadangan baru',
-    generating: 'Membuat…', save: 'Simpan kode ini di tempat yang aman. Setiap kode hanya bisa dipakai sekali dan daftar ini tidak bisa dibuka kembali.',
-    acknowledge: 'Saya sudah menyimpan kode', failed: 'Kode belum dapat dikonfirmasi. Gunakan autentikator dan coba lagi dengan kode baru.',
-    invalid: 'Periksa kata sandi saat ini dan gunakan kode baru dari autentikator.',
-  },
-};
 
 export function TotpRecoveryPanel({ locale, disabled, running, run, expireSession }: {
   locale: Locale;

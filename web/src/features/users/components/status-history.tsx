@@ -1,29 +1,10 @@
+import { statusHistoryCopy as copy, statusHistoryLabel } from '@/locales/users';
+export { statusHistoryLabel } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { listStatusHistory, type StatusHistoryPage } from '../api/users-api';
-
-export const statusHistoryLabel = { en: 'Status history', id: 'Riwayat status' };
-
-const copy = {
-  en: {
-    loading: 'Loading status history…', empty: 'No status changes recorded.',
-    failed: 'We couldn’t load status history.', missing: 'This user no longer exists.',
-    retry: 'Try again', close: 'Close history', when: 'Date and time', actor: 'Changed by',
-    unknownActor: 'Unavailable', before: 'Before', after: 'After', active: 'Active', inactive: 'Inactive',
-    pages: 'Status history pages', previous: 'Previous', next: 'Next',
-    page: (current: string, last: string) => `Page ${current} of ${last}`,
-  },
-  id: {
-    loading: 'Memuat riwayat status…', empty: 'Belum ada perubahan status yang tercatat.',
-    failed: 'Riwayat status tidak dapat dimuat.', missing: 'Pengguna ini sudah tidak ada.',
-    retry: 'Coba lagi', close: 'Tutup riwayat', when: 'Tanggal dan waktu', actor: 'Diubah oleh',
-    unknownActor: 'Tidak tersedia', before: 'Sebelum', after: 'Sesudah', active: 'Aktif', inactive: 'Nonaktif',
-    pages: 'Halaman riwayat status', previous: 'Sebelumnya', next: 'Berikutnya',
-    page: (current: string, last: string) => `Halaman ${current} dari ${last}`,
-  },
-};
 
 export function StatusHistory({ id, user, locale, expireSession, close }: {
   id: string; user: { id: number; name: string }; locale: Locale; expireSession: () => void; close: () => void;
