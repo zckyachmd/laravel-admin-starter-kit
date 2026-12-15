@@ -9,20 +9,24 @@ const text = {
     add: 'Add custom role', edit: 'Edit', editRole: 'Edit custom role', system: 'System role · read only',
     custom: 'Custom role', noPermissions: 'No permissions', empty: 'No role definitions.', loading: 'Loading role definitions…',
     failed: 'Role definitions could not be loaded.', retry: 'Try again', success: 'Role saved.', cancel: 'Cancel',
-    name: 'Role name', permissions: 'Permissions', password: 'Confirm your current password',
+    name: 'Role name', nameHint: 'Use lowercase letters, digits, hyphens or periods, e.g. content-reviewer.', permissions: 'Permissions', password: 'Confirm your current password',
     totp: 'Authenticator code', save: 'Save role', saving: 'Saving…', denied: 'You no longer have permission to save roles.',
     invalid: 'Review the role name and selected permissions.', invalidPassword: 'Enter your current password again.',
     invalidTotp: 'Enter a fresh six-digit authenticator code and your password.', unavailable: 'Could not save the role. Try again.',
+    staleForm: 'Your session is still active. Re-enter your confirmation and save again.',
+    immutable: 'A system role or a role in use cannot be changed.',
   },
   id: {
     title: 'Definisi peran', description: 'Atur kumpulan izin di sini. Pengaturan ini tidak menetapkan peran ke pengguna.',
     add: 'Tambah peran khusus', edit: 'Edit', editRole: 'Edit peran khusus', system: 'Peran sistem · hanya baca',
     custom: 'Peran khusus', noPermissions: 'Tidak ada izin', empty: 'Belum ada definisi peran.', loading: 'Memuat definisi peran…',
     failed: 'Definisi peran tidak dapat dimuat.', retry: 'Coba lagi', success: 'Peran tersimpan.', cancel: 'Batal',
-    name: 'Nama peran', permissions: 'Izin', password: 'Konfirmasi kata sandi saat ini',
+    name: 'Nama peran', nameHint: 'Gunakan huruf kecil, angka, tanda hubung, atau titik. Contoh: peninjau-konten.', permissions: 'Izin', password: 'Konfirmasi kata sandi saat ini',
     totp: 'Kode autentikator', save: 'Simpan peran', saving: 'Menyimpan…', denied: 'Anda tidak lagi memiliki izin untuk menyimpan peran.',
     invalid: 'Periksa nama peran dan izin yang dipilih.', invalidPassword: 'Masukkan kembali kata sandi saat ini.',
     invalidTotp: 'Masukkan kode autentikator enam digit yang baru dan kata sandi Anda.', unavailable: 'Peran tidak dapat disimpan. Coba lagi.',
+    staleForm: 'Sesi masih aktif. Ulangi konfirmasi lalu simpan lagi.',
+    immutable: 'Peran sistem atau peran yang sedang dipakai tidak dapat diubah.',
   },
 };
 
@@ -126,10 +130,12 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
       if (!request.signal.aborted) onSaved(result);
     } catch (reason) {
       if (request.signal.aborted) return;
-      if (reason instanceof IdentityError && (reason.status === 401 || reason.status === 419)) { expireSession(); return; }
+      if (reason instanceof IdentityError && reason.status === 401) { expireSession(); return; }
       if (reason instanceof RoleWriteError && reason.field === 'totp_code') { setTotp(true); setError(t.invalidTotp); }
       else if (reason instanceof RoleWriteError && reason.field === 'password') setError(t.invalidPassword);
       else if (reason instanceof IdentityError && reason.status === 422) setError(t.invalid);
+      else if (reason instanceof IdentityError && reason.status === 419) setError(t.staleForm);
+      else if (reason instanceof IdentityError && reason.status === 409) setError(t.immutable);
       else if (reason instanceof IdentityError && [403, 404].includes(reason.status)) setError(t.denied);
       else setError(t.unavailable);
     } finally {
@@ -144,7 +150,8 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
     <h3 id={heading} className="text-lg font-semibold">{role ? t.editRole : t.add}</h3>
     <p className="mt-1 text-sm text-[var(--muted)]">{t.description}</p>
     <form className="mt-4 grid gap-4" onSubmit={submit}>
-      <label className="grid gap-1"><span>{t.name}</span><input className="portal-input" name="name" defaultValue={role?.name} required disabled={saving} /></label>
+      <label className="grid gap-1"><span>{t.name}</span><input className="portal-input" name="name" defaultValue={role?.name} required pattern="[a-z][a-z0-9]*(?:[.\-][a-z0-9]+)*" maxLength={64} disabled={saving} />
+        <span className="text-xs text-[var(--muted)]">{t.nameHint}</span></label>
       <fieldset className="grid gap-2" disabled={saving}><legend>{t.permissions}</legend>
         {catalog.permissions.length === 0 && <p>{t.noPermissions}</p>}
         {catalog.permissions.map((permission) => <label key={permission} className="flex min-w-0 items-start gap-2">

@@ -1,8 +1,10 @@
-import { csrfHeaders, IdentityError } from '@/features/auth';
+import { csrfHeaders, IdentityError, readSession } from '@/features/auth';
+import { api } from '@/lib/api/client';
+import type { components } from '@/lib/api/generated/v1';
 
-export type PortalRole = { id: number; name: string; permissions: string[]; is_system: boolean };
-export type RoleCatalog = { roles: PortalRole[]; permissions: string[]; requires_totp?: boolean };
-type RoleFields = { name: string; permissions: string[]; password: string; totp_code?: string };
+export type PortalRole = components['schemas']['PortalRoleDefinition'];
+export type RoleCatalog = components['schemas']['PortalRoleDefinitionCatalog'];
+type RoleFields = components['schemas']['WritePortalRoleDefinition'];
 
 export class RoleWriteError extends IdentityError {
   constructor(status: number, readonly field?: 'name' | 'permissions' | 'password' | 'totp_code') {
@@ -10,31 +12,26 @@ export class RoleWriteError extends IdentityError {
   }
 }
 
-const endpoint = '/api/v1/access/roles';
-
 export async function readRoles(signal: AbortSignal): Promise<RoleCatalog | null> {
-  const response = await fetch(endpoint, { signal, credentials: 'same-origin', headers: { Accept: 'application/json' } });
-  if (response.status === 403 || response.status === 404) return null;
-  if (response.status !== 200) throw new IdentityError(response.status);
-  const { data } = await response.json() as { data: RoleCatalog };
-  return data;
+  const result = await api.GET('/api/v1/access/roles', { signal });
+  if (result.response.status === 403 || result.response.status === 404) return null;
+  if (result.response.status !== 200 || !result.data) throw new IdentityError(result.response.status);
+  return result.data.data;
 }
 
 export async function saveRole(id: number | undefined, fields: RoleFields, signal: AbortSignal): Promise<PortalRole> {
-  const response = await fetch(id === undefined ? endpoint : `${endpoint}/${id}`, {
-    method: id === undefined ? 'POST' : 'PATCH', credentials: 'same-origin', signal,
-    headers: { ...await csrfHeaders(signal), Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify(fields),
-  });
-  if (response.status !== (id === undefined ? 201 : 200)) {
-    if (response.status === 422) {
-      const parsed = await response.json().catch(() => undefined) as { errors?: Record<string, unknown> } | undefined;
-      const field = (['totp_code', 'password', 'name', 'permissions'] as const).find((key) =>
-        Object.keys(parsed?.errors ?? {}).some((candidate) => candidate === key || candidate.startsWith(key + '.')));
-      throw new RoleWriteError(response.status, field);
-    }
-    throw new RoleWriteError(response.status);
+  const header = await csrfHeaders(signal);
+  const result = id === undefined
+    ? await api.POST('/api/v1/access/roles', { params: { header }, body: fields, signal })
+    : await api.PATCH('/api/v1/access/roles/{role}', { params: { path: { role: id }, header }, body: fields, signal });
+  const status = result.response.status;
+  if (status === (id === undefined ? 201 : 200) && result.data) return result.data.data;
+  if (status === 419 && !signal.aborted && await readSession(signal) === null) throw new IdentityError(401);
+  if (status === 422 && result.error && 'errors' in result.error) {
+    const keys = Object.keys(result.error.errors ?? {});
+    const field = (['totp_code', 'password', 'name', 'permissions'] as const)
+      .find((key) => keys.some((candidate) => candidate === key || candidate.startsWith(key + '.')));
+    throw new RoleWriteError(status, field);
   }
-  const { data } = await response.json() as { data: PortalRole };
-  return data;
+  throw new IdentityError(status);
 }

@@ -21,7 +21,7 @@ test('system definitions visibly read only; only custom definitions can be edite
 
 test('editor asks for current password, and only shows TOTP field when required', () => {
   const actions = { close: vi.fn(), expireSession: vi.fn(), onSaved: vi.fn() };
-  const regular = renderToStaticMarkup(<RoleEditor {...actions} role={custom} locale="en" catalog={{ roles: [custom], permissions: [] }} />);
+  const regular = renderToStaticMarkup(<RoleEditor {...actions} role={custom} locale="en" catalog={{ roles: [custom], permissions: [], requires_totp: false }} />);
   expect(regular).toContain('Confirm your current password');
   expect(regular).not.toContain('name="totp_code"');
   const stepped = renderToStaticMarkup(<RoleEditor {...actions} locale="id" catalog={{ roles: [], permissions: ['users.view'], requires_totp: true }} />);
