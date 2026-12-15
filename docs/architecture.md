@@ -17,3 +17,5 @@ Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the fron
 | docs | Developer/operator guides, ADRs, release evidence and feature scope. |
 
 An optional public landing can be build-time React prerendered later. Public components must be renderable without browser globals or privileged state; add request-time SSR only for a real publishing/SEO requirement. The health endpoint serves liveness only; the signed-in workspace is an internal application. Sanctum, a runtime SSR service, Redis, Docker, object storage and a global client store are not added by default.
+
+See [Authentication and access configuration](development/auth-configuration.md) for the boundaries between Laravel/vendor settings, app settings, validation, and catalogs.
