@@ -1949,13 +1949,27 @@ components:
       maxLength: 32
       pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$'
       description: Case-insensitive account alias returned in lowercase when set.
+    PortalSettingLabel:
+      type: object
+      additionalProperties: false
+      required: [name, description]
+      properties:
+        name: { type: string }
+        description: { type: string }
     PortalSetting:
       type: object
       additionalProperties: false
-      required: [enabled, available]
+      required: [enabled, available, labels]
       properties:
         enabled: { type: boolean }
         available: { type: boolean }
+        labels:
+          type: object
+          additionalProperties: false
+          required: [en, id]
+          properties:
+            en: { $ref: '#/components/schemas/PortalSettingLabel' }
+            id: { $ref: '#/components/schemas/PortalSettingLabel' }
     PortalRoleDefinition:
       type: object
       required: [id, name, permissions, is_system]

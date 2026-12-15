@@ -10,6 +10,7 @@ use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Settings\PortalSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use SensitiveParameter;
 
 final readonly class ManagePortalSettings
@@ -38,14 +39,27 @@ final readonly class ManagePortalSettings
         ];
     }
 
-    /** @return array{settings: array<string,array{enabled:bool,available:bool}>, requires_totp:bool} */
+    /**
+     * @return array{settings: array<string, array{enabled: bool, available: bool, labels: array{en: array{name: string, description: string}, id: array{name: string, description: string}}}>, requires_totp: bool}
+     */
     public function read(User $actor, Request $request): array
     {
         $this->authorize($actor);
         $settings = [];
         $available = $this->availability($request);
-        foreach (PortalSettings::values() as $key => $enabled) {
-            $settings[$key] = ['enabled' => $available[$key] && $enabled, 'available' => $available[$key]];
+        $values = PortalSettings::values();
+        foreach (PortalSettings::catalog() as $definitions) {
+            foreach ($definitions as $key => $definition) {
+                $label = static fn (string $locale): array => [
+                    'name' => Lang::string($definition['name_key'], [], $locale, fallback: false),
+                    'description' => Lang::string($definition['description_key'], [], $locale, fallback: false),
+                ];
+                $settings[$key] = [
+                    'enabled' => $available[$key] && $values[$key],
+                    'available' => $available[$key],
+                    'labels' => ['en' => $label('en'), 'id' => $label('id')],
+                ];
+            }
         }
 
         return ['settings' => $settings, 'requires_totp' => $this->proof->requiresAuthenticator($actor)];
@@ -72,11 +86,10 @@ final readonly class ManagePortalSettings
 
             // Serialize edits to the stored keys and take the audited prior values from those reads.
             ($this->sync)();
-            $before = DB::table('portal_settings')->whereIn('key', array_keys($changes))->orderBy('key')
-                ->lockForUpdate()->pluck('value', 'key');
+            $before = PortalSettings::lockValues(array_keys($changes));
 
             foreach ($changes as $key => $enabled) {
-                if ((bool) $before[$key] === $enabled) {
+                if ($before[$key] === $enabled) {
                     continue;
                 }
                 PortalSettings::set($key, $enabled);

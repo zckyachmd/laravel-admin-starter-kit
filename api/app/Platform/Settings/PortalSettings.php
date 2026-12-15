@@ -4,21 +4,28 @@ namespace App\Platform\Settings;
 
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Spatie\LaravelSettings\SettingsRepositories\SettingsRepository;
 use UnexpectedValueException;
 
 final class PortalSettings
 {
+    /** @return array<string, array<string, array{default: bool, name_key: string, description_key: string}>> */
+    public static function catalog(): array
+    {
+        return require __DIR__.'/settings-catalog.php';
+    }
+
     /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */
     public static function defaults(): array
     {
-        $groups = require __DIR__.'/settings-defaults.php';
         $defaults = [];
-        foreach ($groups as $group) {
-            foreach ($group as $key => $value) {
-                if (array_key_exists($key, $defaults) || ! is_bool($value)) {
-                    throw new UnexpectedValueException('Each catalog setting must have one boolean default.');
+        foreach (self::catalog() as $definitions) {
+            foreach ($definitions as $key => $definition) {
+                if (array_key_exists($key, $defaults)) {
+                    throw new UnexpectedValueException('A portal setting key may only occur once.');
                 }
-                $defaults[$key] = $value;
+
+                $defaults[$key] = $definition['default'];
             }
         }
 
@@ -26,29 +33,56 @@ final class PortalSettings
         return $defaults;
     }
 
-    /** @return array{member_invitations:bool,role_definitions:bool,role_assignments:bool} */
+    /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */
     public static function values(): array
     {
-        $settings = self::defaults();
-        $stored = DB::table('portal_settings')->whereIn('key', array_keys($settings))->pluck('value', 'key');
-
-        foreach ($stored as $key => $value) {
-            $settings[$key] = match ($value) {
-                true, 1, '1' => true,
-                false, 0, '0' => false,
-                default => throw new UnexpectedValueException('A portal setting does not contain a valid boolean.'),
-            };
+        $values = self::defaults();
+        $repository = app(SettingsRepository::class);
+        foreach (self::catalog() as $group => $definitions) {
+            $stored = array_intersect_key($repository->getPropertiesInGroup($group), $definitions);
+            foreach ($stored as $key => $value) {
+                $values[$key] = self::boolean($value);
+            }
         }
 
-        return $settings;
+        return $values;
+    }
+
+    /** @param list<string> $keys
+     * @return array<string, bool>
+     */
+    public static function lockValues(array $keys): array
+    {
+        $values = [];
+        // Read the exact payload at lock acquisition, not from a previous MySQL snapshot.
+        foreach (self::catalog() as $group => $definitions) {
+            $names = array_intersect(array_keys($definitions), $keys);
+            $rows = DB::table('settings')->where('group', $group)->whereIn('name', $names)
+                ->orderBy('name')->lockForUpdate()->pluck('payload', 'name');
+            foreach ($rows as $key => $payload) {
+                $values[$key] = self::boolean(json_decode($payload, flags: JSON_THROW_ON_ERROR));
+            }
+        }
+
+        return $values;
     }
 
     public static function set(string $key, bool $enabled): void
     {
-        if (! array_key_exists($key, self::defaults())) {
-            throw new InvalidArgumentException('Unknown portal setting.');
+        foreach (self::catalog() as $group => $definitions) {
+            if (isset($definitions[$key])) {
+                app(SettingsRepository::class)->updatePropertiesPayload($group, [$key => $enabled]);
+
+                return;
+            }
         }
 
-        DB::table('portal_settings')->upsert([['key' => $key, 'value' => $enabled]], ['key'], ['value']);
+        throw new InvalidArgumentException('Unknown portal setting.');
+    }
+
+    private static function boolean(mixed $value): bool
+    {
+        return is_bool($value) ? $value
+            : throw new UnexpectedValueException('A portal setting does not contain a valid boolean.');
     }
 }

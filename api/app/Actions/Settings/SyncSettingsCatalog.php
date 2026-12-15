@@ -5,26 +5,28 @@ namespace App\Actions\Settings;
 use App\Platform\Settings\PortalSettings;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Spatie\LaravelSettings\SettingsRepositories\SettingsRepository;
 
 final class SyncSettingsCatalog
 {
     public function __invoke(): int
     {
         return DB::transaction(function (): int {
-            $defaults = PortalSettings::defaults();
+            $repository = app(SettingsRepository::class);
             $added = 0;
-            $stored = DB::table('portal_settings')->whereIn('key', array_keys($defaults))->pluck('key');
+            foreach (PortalSettings::catalog() as $group => $definitions) {
+                $stored = $repository->getPropertiesInGroup($group);
+                foreach ($definitions as $key => $definition) {
+                    if (array_key_exists($key, $stored)) {
+                        continue;
+                    }
 
-            foreach ($defaults as $key => $enabled) {
-                if ($stored->containsStrict($key)) {
-                    continue;
-                }
-
-                try {
-                    DB::table('portal_settings')->insert(['key' => $key, 'value' => $enabled]);
-                    $added++;
-                } catch (UniqueConstraintViolationException) {
-                    // A concurrent sync or writer added this key. Keep its value.
+                    try {
+                        $repository->createProperty($group, $key, $definition['default']);
+                        $added++;
+                    } catch (UniqueConstraintViolationException) {
+                        // A concurrent sync or writer added this key. Keep its value.
+                    }
                 }
             }
 

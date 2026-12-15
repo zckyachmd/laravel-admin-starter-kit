@@ -42,7 +42,10 @@ final class PortalSettingsTest extends TestCase
         $this->actingAs($admin)->getJson(self::PATH)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('data.settings.role_definitions.enabled', true)
             ->assertJsonPath('data.settings.role_assignments.available', false)
-            ->assertJsonPath('data.settings.role_assignments.enabled', false);
+            ->assertJsonPath('data.settings.role_assignments.enabled', false)
+            ->assertJsonPath('data.settings.role_definitions.labels.en.name', 'Custom role definitions')
+            ->assertJsonPath('data.settings.role_definitions.labels.id.name', 'Definisi peran khusus')
+            ->assertJsonPath('data.settings.role_definitions.labels.id.description', 'Izinkan administrator membuat dan mengedit kumpulan izin khusus.');
         $this->getJson('/api/v1/access/roles')->assertOk();
         $this->patchJson(self::PATH, ['settings' => ['unknown' => true], 'password' => self::PASSWORD])
             ->assertUnprocessable()->assertJsonValidationErrors('settings');

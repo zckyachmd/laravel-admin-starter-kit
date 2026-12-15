@@ -18,19 +18,19 @@ final class SyncSettingsTest extends TestCase
             ->assertFailed();
 
         $this->artisan('migrate')->assertSuccessful();
-        $this->assertDatabaseCount('portal_settings', 0);
+        $this->assertDatabaseCount('settings', 0);
         $this->assertSame([
             'member_invitations' => true, 'role_definitions' => true, 'role_assignments' => true,
         ], PortalSettings::values());
 
         PortalSettings::set('member_invitations', false);
-        DB::table('portal_settings')->insert(['key' => 'other-app-key', 'value' => false]);
+        DB::table('settings')->insert(['group' => 'custom', 'name' => 'other-app-key', 'payload' => 'false']);
         $this->artisan('sync:settings')->expectsOutputToContain('Added 2 missing portal setting(s)')->assertSuccessful();
         $this->artisan('sync:settings')->expectsOutputToContain('Added 0 missing portal setting(s)')->assertSuccessful();
         $this->assertSame([
             'member_invitations' => false, 'role_definitions' => true, 'role_assignments' => true,
         ], PortalSettings::values());
-        $this->assertDatabaseHas('portal_settings', ['key' => 'other-app-key', 'value' => false]);
+        $this->assertDatabaseHas('settings', ['group' => 'custom', 'name' => 'other-app-key', 'payload' => 'false']);
     }
 
     public function test_production_requires_force_and_does_not_write_until_approved(): void
@@ -39,10 +39,10 @@ final class SyncSettingsTest extends TestCase
         $this->app->instance('env', 'production');
 
         $this->artisan('sync:settings')->expectsOutputToContain('production requires --force')->assertFailed();
-        $this->assertDatabaseCount('portal_settings', 0);
+        $this->assertDatabaseCount('settings', 0);
         $this->artisan('sync:settings', ['--force' => true])
             ->expectsOutputToContain('Added 3 missing portal setting(s)')->assertSuccessful();
-        $this->assertDatabaseCount('portal_settings', 3);
+        $this->assertDatabaseCount('settings', 3);
     }
 
     public function test_allowlisted_write_is_atomic_and_joins_outer_transaction(): void
@@ -56,19 +56,50 @@ final class SyncSettingsTest extends TestCase
         DB::rollBack();
 
         $this->assertFalse(PortalSettings::values()['role_assignments']);
-        $this->assertDatabaseCount('portal_settings', 1);
+        $this->assertDatabaseCount('settings', 1);
 
         try {
             PortalSettings::set('unregistered', true);
             $this->fail('Only catalog keys are writable.');
         } catch (InvalidArgumentException) {
-            $this->assertDatabaseCount('portal_settings', 1);
+            $this->assertDatabaseCount('settings', 1);
         }
+    }
+
+    public function test_upgrade_preserves_legacy_values_and_custom_rows(): void
+    {
+        $this->artisan('migrate')->assertSuccessful();
+        $migration = require database_path('migrations/2026_12_15_000031_copy_legacy_portal_settings.php');
+        DB::table('portal_settings')->insert([
+            ['key' => 'member_invitations', 'value' => false],
+            ['key' => 'role_definitions', 'value' => true],
+            ['key' => 'other-app-key', 'value' => false],
+        ]);
+        PortalSettings::set('role_definitions', false);
+
+        $migration->up();
+        $migration->up();
+        $this->assertFalse(PortalSettings::values()['member_invitations']);
+        $this->assertFalse(PortalSettings::values()['role_definitions']);
+        $this->assertDatabaseHas('settings', ['group' => 'legacy-portal', 'name' => 'other-app-key', 'payload' => 'false']);
+        $this->artisan('sync:settings')->expectsOutputToContain('Added 1 missing portal setting(s)')->assertSuccessful();
+
+        PortalSettings::set('role_assignments', false);
+        $migration->down();
+        $this->assertDatabaseHas('portal_settings', ['key' => 'role_definitions', 'value' => false]);
+        $this->assertDatabaseHas('portal_settings', ['key' => 'other-app-key', 'value' => false]);
+
+        $schema = require database_path('migrations/2026_12_15_000030_create_spatie_settings_table.php');
+        $schema->down();
+        $schema->up();
+        $migration->up();
+        $this->assertFalse(PortalSettings::values()['role_assignments']);
+        $this->assertDatabaseHas('settings', ['group' => 'legacy-portal', 'name' => 'other-app-key', 'payload' => 'false']);
     }
 
     public function test_missing_storage_is_not_interpreted_as_an_absent_key(): void
     {
-        $this->assertFalse(Schema::hasTable('portal_settings'));
+        $this->assertFalse(Schema::hasTable('settings'));
 
         $this->expectException(QueryException::class);
         PortalSettings::values();

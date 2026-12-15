@@ -1,9 +1,6 @@
 export const settingsCopy = {
   en: {
     title: 'Portal settings', description: 'Choose which capabilities admins can use. Deployment configuration sets what can be enabled here.',
-    member_invitations: ['Member invitations', 'Let administrators issue new account setup invitations. Existing invitations can still be accepted.'],
-    role_definitions: ['Custom role definitions', 'Let administrators create and edit custom permission sets.'],
-    role_assignments: ['Custom role assignments', 'Let administrators assign or remove one custom role for a member. This does not grant admin portal access.'],
     unavailable: 'Unavailable on this deployment.', on: 'On', off: 'Off', loading: 'Loading portal settings…',
     save: 'Review changes', proof: 'Confirm settings changes', password: 'Confirm your current password', totp: 'Authenticator code',
     submit: 'Save changes', saving: 'Saving…', cancel: 'Cancel', retry: 'Reload settings', done: 'Portal settings saved.',
@@ -18,9 +15,6 @@ export const settingsCopy = {
   },
   id: {
     title: 'Pengaturan portal', description: 'Pilih fitur yang dapat digunakan admin. Konfigurasi deployment menentukan fitur yang bisa diaktifkan di sini.',
-    member_invitations: ['Undangan anggota', 'Izinkan administrator menerbitkan undangan penyiapan akun baru. Undangan yang sudah diterbitkan tetap bisa diterima.'],
-    role_definitions: ['Definisi peran khusus', 'Izinkan administrator membuat dan mengedit kumpulan izin khusus.'],
-    role_assignments: ['Penetapan peran khusus', 'Izinkan administrator menetapkan atau melepas satu peran khusus untuk anggota. Ini tidak memberi akses portal admin.'],
     unavailable: 'Tidak tersedia pada deployment ini.', on: 'Aktif', off: 'Nonaktif', loading: 'Memuat pengaturan portal…',
     save: 'Tinjau perubahan', proof: 'Konfirmasi perubahan pengaturan', password: 'Konfirmasi kata sandi saat ini', totp: 'Kode autentikator',
     submit: 'Simpan perubahan', saving: 'Menyimpan…', cancel: 'Batal', retry: 'Muat ulang pengaturan', done: 'Pengaturan portal tersimpan.',

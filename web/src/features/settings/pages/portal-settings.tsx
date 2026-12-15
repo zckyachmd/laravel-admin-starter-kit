@@ -71,7 +71,7 @@ export function PortalSettingsPage({ locale, expireSession }: { locale: Locale; 
         <Button ref={trigger} disabled={!Object.keys(changes).length} onClick={() => setReview(changes)}>{t.save}</Button>
       </div>
     </section>}
-    {review && data && <SettingsProofDialog locale={locale} changes={review} requiresTotp={data.requires_totp}
+    {review && data && <SettingsProofDialog locale={locale} settings={data.settings} changes={review} requiresTotp={data.requires_totp}
       expireSession={expireSession} reload={reload} close={() => { setReview(undefined); trigger.current?.focus(); }}
       onSaved={(updated) => { setData(updated); setDraft({}); setSaved(true); setReview(undefined); }} />}
   </>;
@@ -86,8 +86,8 @@ export function SettingsSwitches({ settings, draft, locale, change }: {
     const item = settings[key];
     return <li key={key} className="grid grid-cols-[1fr_auto] items-start gap-4 py-4 first:pt-0">
       <div className="min-w-0">
-        <label className="font-semibold" htmlFor={`${id}-${key}`}>{t[key][0]}</label>
-        <p id={`${id}-${key}-help`} className="text-sm">{t[key][1]}{!item.available && <> {t.unavailable}</>}</p>
+        <label className="font-semibold" htmlFor={`${id}-${key}`}>{item.labels[locale].name}</label>
+        <p id={`${id}-${key}-help`} className="text-sm">{item.labels[locale].description}{!item.available && <> {t.unavailable}</>}</p>
       </div>
       <Switch id={`${id}-${key}`} aria-describedby={`${id}-${key}-help`}
         checked={item.available ? (draft[key] ?? item.enabled) : item.enabled}
@@ -97,8 +97,8 @@ export function SettingsSwitches({ settings, draft, locale, change }: {
   })}</ul>;
 }
 
-export function SettingsProofDialog({ locale, changes, requiresTotp, close, reload, expireSession, onSaved }: {
-  locale: Locale; changes: Changes; requiresTotp: boolean; close: () => void; reload: () => void;
+export function SettingsProofDialog({ locale, settings, changes, requiresTotp, close, reload, expireSession, onSaved }: {
+  locale: Locale; settings: PortalSettings['settings']; changes: Changes; requiresTotp: boolean; close: () => void; reload: () => void;
   expireSession: () => void; onSaved: (settings: PortalSettings) => void;
 }) {
   const t = settingsCopy[locale];
@@ -151,7 +151,7 @@ export function SettingsProofDialog({ locale, changes, requiresTotp, close, relo
     className="portal-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
     <h2 id={heading}>{t.proof}</h2>
     <ul className="my-3 grid gap-2">{switches.map((key) => changes[key] === undefined ? null : <li key={key}>
-      {t[key][0]}: <span className="font-semibold">{changes[key] ? t.on : t.off}</span>
+      {settings[key].labels[locale].name}: <span className="font-semibold">{changes[key] ? t.on : t.off}</span>
     </li>)}</ul>
     <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
       <label className="grid gap-1"><span>{t.password}</span>

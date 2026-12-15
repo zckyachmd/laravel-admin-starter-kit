@@ -122,15 +122,15 @@ class InstallApplicationTest extends TestCase
     public function test_install_syncs_catalog_defaults_and_reinstall_preserves_operator_choices(): void
     {
         $this->install()->assertSuccessful();
-        $this->assertDatabaseCount('portal_settings', 3);
+        $this->assertDatabaseCount('settings', 3);
         PortalSettings::set('role_definitions', false);
-        DB::table('portal_settings')->where('key', 'role_assignments')->delete();
+        DB::table('settings')->where('group', 'access')->where('name', 'role_assignments')->delete();
 
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame([
             'member_invitations' => true, 'role_definitions' => false, 'role_assignments' => true,
         ], PortalSettings::values());
-        $this->assertDatabaseCount('portal_settings', 3);
+        $this->assertDatabaseCount('settings', 3);
     }
 
     public function test_install_enforces_email_and_new_password_policy(): void

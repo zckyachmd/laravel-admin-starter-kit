@@ -828,9 +828,17 @@ export interface components {
     schemas: {
         /** @description Case-insensitive account alias returned in lowercase when set. */
         AccountUsername: string;
+        PortalSettingLabel: {
+            name: string;
+            description: string;
+        };
         PortalSetting: {
             enabled: boolean;
             available: boolean;
+            labels: {
+                en: components["schemas"]["PortalSettingLabel"];
+                id: components["schemas"]["PortalSettingLabel"];
+            };
         };
         PortalRoleDefinition: {
             id: number;

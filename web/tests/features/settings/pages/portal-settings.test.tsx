@@ -4,10 +4,15 @@ import { expect, test, vi } from 'vitest';
 import { Workspace } from '@/app/portal-workspace';
 import { changedSettings, SettingsProofDialog, SettingsSwitches } from '@/features/settings/pages/portal-settings';
 
+const labels = (name: string, description = 'Fixture description') => ({
+  en: { name: 'Fixture label', description: 'Fixture description' },
+  id: { name, description },
+});
+
 const settings = {
-  member_invitations: { enabled: false, available: true },
-  role_definitions: { enabled: true, available: true },
-  role_assignments: { enabled: false, available: false },
+  member_invitations: { enabled: false, available: true, labels: labels('Undangan anggota', 'undangan penyiapan akun baru') },
+  role_definitions: { enabled: true, available: true, labels: labels('Definisi peran khusus') },
+  role_assignments: { enabled: false, available: false, labels: labels('Penetapan peran khusus') },
 };
 
 test('only sends changed settings permitted by the deployment', () => {
@@ -26,7 +31,7 @@ test('renders all three localized switches and makes deployment restriction read
 });
 
 test('proof dialog summarizes updates and asks for enrolled authenticator when required', () => {
-  const html = renderToStaticMarkup(<SettingsProofDialog locale="id" changes={{ member_invitations: true, role_definitions: false }}
+  const html = renderToStaticMarkup(<SettingsProofDialog locale="id" settings={settings} changes={{ member_invitations: true, role_definitions: false }}
     requiresTotp close={vi.fn()} reload={vi.fn()} expireSession={vi.fn()} onSaved={vi.fn()} />);
   expect(html).toContain('Undangan anggota:');
   expect(html).toContain('Definisi peran khusus:');

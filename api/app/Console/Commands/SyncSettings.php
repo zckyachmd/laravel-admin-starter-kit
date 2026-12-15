@@ -20,7 +20,7 @@ final class SyncSettings extends Command
             return self::FAILURE;
         }
 
-        if (! Schema::hasTable('portal_settings')) {
+        if (! Schema::hasTable('settings')) {
             $this->error('Migrate the application database before syncing portal settings.');
 
             return self::FAILURE;

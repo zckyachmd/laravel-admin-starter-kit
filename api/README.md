@@ -78,7 +78,7 @@ Keep each catalog next to its owning feature. Catalog definitions have no enviro
 | Catalog | Definition file | Code that owns synchronization | Command from `api/` |
 | --- | --- | --- | --- |
 | Roles and permissions | [`PermissionCatalog.php`](app/Platform/Auth/Access/PermissionCatalog.php) | `Actions/Access/SyncAccessCatalog.php` | `php artisan sync:access` |
-| Portal setting defaults | [`settings-defaults.php`](app/Platform/Settings/settings-defaults.php) | `Actions/Settings/SyncSettingsCatalog.php` | `php artisan sync:settings` |
+| Portal setting defaults | [`settings-catalog.php`](app/Platform/Settings/settings-catalog.php) | `Actions/Settings/SyncSettingsCatalog.php` | `php artisan sync:settings` |
 
 ## Access catalog
 
@@ -90,6 +90,24 @@ On a database already reconciled by `app:install`, run `php artisan sync:access`
 
 Open **Portal → Settings** as an active administrator. The switches pause new invitations, role definition edits, or supplemental role assignments. They do not revoke already-issued invitations, rewrite existing role grants, or give non-admin accounts Portal access.
 
-Defaults live in [`app/Platform/Settings/settings-defaults.php`](app/Platform/Settings/settings-defaults.php). Groups organize the file; they do not add a prefix or change database keys. After migrating, run `php artisan sync:settings` from `api/` to insert missing keys without resetting saved values. `app:install` also uses this catalog. In production the deployment operator must pass `--force`.
+The [settings catalog](app/Platform/Settings/settings-catalog.php) defines each setting by
+Spatie group and key (for example, `onboarding.member_invitations`). Each entry has
+a boolean default and translation keys for the name and description. Maintain both
+[English](lang/en/portal-settings.php) and [Indonesian](lang/id/portal-settings.php)
+labels. The Portal API keeps the existing flat keys and returns localized labels
+for React to render. Treat group and key as stable storage identifiers.
+
+Run `php artisan migrate` to create the Spatie Settings table and copy legacy values
+(including saved `false` values). Unrecognized legacy keys are retained under
+`legacy-portal`; the original table remains for rollback. Rollback copies current built-in
+values back into that table. Take a database backup before rolling back if you
+added settings directly to other Spatie groups. Then run
+`php artisan sync:settings` from `api/` to insert missing entries without resetting
+saved values. `app:install` runs both steps on new installs. In production the
+deployment operator must pass `--force`. Do not publish the vendor table migration
+separately: this repository already tracks it. Keep the Spatie database
+repository on the default application connection using its standard `settings`
+table. Portal writes must lock and audit settings in the same database
+transaction; a Redis or renamed-table setup is not supported.
 
 The page URL prefix stays in [`config/portal.php`](config/portal.php). Deployment flags, invitation mailer selection, and local preview settings live in [`config/auth.php`](config/auth.php), not the settings table. Role features require operator flags, off by default. Invitations become available with configured SMTP and the canonical HTTPS origin, or a supported explicit invitation mailer in auth configuration. The saved Portal switch can pause issuance without changing the deployment settings. Refresh normal config/route caches after changing operator flags. Changes made from the Portal take effect without rebuilding caches and record the actor and before/after values, never credentials.

@@ -23,8 +23,20 @@ final class CatalogDefinitionTest extends TestCase
         ], PermissionCatalog::configured());
     }
 
-    public function test_settings_groups_do_not_become_part_of_persisted_setting_keys(): void
+    public function test_settings_groups_and_translation_keys_keep_the_existing_api_names(): void
     {
+        $catalog = PortalSettings::catalog();
+        $this->assertSame(['onboarding', 'access'], array_keys($catalog));
+        foreach ($catalog as $definitions) {
+            foreach ($definitions as $definition) {
+                foreach (['en', 'id'] as $locale) {
+                    foreach (['name_key', 'description_key'] as $field) {
+                        $this->assertTrue(app('translator')->hasForLocale($definition[$field], $locale));
+                    }
+                }
+            }
+        }
+
         $this->assertSame([
             'member_invitations' => true,
             'role_definitions' => true,
