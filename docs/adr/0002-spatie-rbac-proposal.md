@@ -1,0 +1,46 @@
+# Spatie RBAC: preserve access before adding roles
+
+**Proposed, not implemented.** The starter kit targets Laravel 13 / PHP 8.4. The repository already locks `spatie/laravel-permission` **8.6.1**. Its Composer constraints accept PHP ^8.3 and Illuminate ^12 or ^13; no new dependency upgrade is required for this proposal. Use the existing Laravel `web` guard for web routes and cookie-authenticated JSON APIs. Do not populate a second `api` guard, direct user permissions, teams, or a wildcard administrator.
+
+## Permission matrix
+
+Keep exactly two persisted roles initially: `admin` and `member`. Names below are a proposed code-owned permission manifest. Account eligibility, target state, and feature flags remain separate checks, never automatic permissions.
+
+| Scope | Enabled Admin | Enabled Member | Disabled or setup pending |
+| --- | --- | --- | --- |
+| Password sign-in, configured second factors, logout | Existing behavior | Existing password behavior; no portal entitlement | No ordinary sign-in; existing scoped invitation acceptance unchanged |
+| Portal shell and authenticated session endpoint | `portal.access` | No | No |
+| Own profile/preferences/password/sessions and configured factor management | `account.manage-own` plus self scope and existing proof gates | No portal/account endpoint access | No |
+| User directory and status history | `users.read` | No | No |
+| User CSV export | `users.export` | No | No |
+| CSV preview/apply and import history | `users.import` | No | No |
+| Activate/deactivate an existing Member | `users.change-member-status`; never an Admin target | No | No |
+| Issue a scoped setup invitation to an eligible imported Member | `users.invite-member` plus delivery and target gates | No | No |
+| Access catalog, redacted activity, diagnostics | `access.read`, `activity.read`, `diagnostics.read` | No | No |
+| Grant Admin or change role in a browser/API/import | No | No | No |
+| Existing Admin grant CLI | A verified existing Admin acting through the drained operator workflow; not a role assignment permission | No | No |
+
+Reset and invitation acceptance stay separately scoped to their existing eligibility checks, tokens and configuration. Preserve public landing/health, unrelated scheduling, account flags, and all current no-store, session, MFA and CSRF behavior.
+
+## Migration and rollout
+
+1. **Additive infrastructure:** publish the pinned package's migrations/config, match existing bigint user keys, seed the exact two roles and named permissions idempotently for the `web` guard. Cache changes must use a shared store and a key isolated per application. Do not modify live authorization yet. Seed defaults through `app:install` for a fresh database before granting first Admin; no implicit demo grants.
+2. **Parallel source during migration only:** under a drained rollout, backfill exactly one role from each current `is_admin` value, including disabled and setup-pending accounts without changing those flags. Any unexpected multiple/unknown assignments, absent role, or mismatch is an explicit reconciliation error. Inventory `is_admin` readers/writers: install, CSV import, invitation eligibility, Admin CLI, target protection, native TOTP/recovery, directory/export, and role projections. Keep legacy role writes and Spatie assignment atomic in their existing database transactions while processes/rollback versions coexist. Drain old writers before checking parity, and invalidate package caches/restart workers after changes.
+3. **Cutover without expanding access:** use Laravel policies/Gates as the single app authorization entry. Disable Spatie's automatic permission Gate shortcut (`register_permission_check_method=false` in this pinned version); an explicit policy checks enabled/setup-complete eligibility and only then asks Spatie whether the account has the exact permission. This keeps a raw permission from short-circuiting the disabled/target checks. Unknown capabilities deny. Current gates and fulfillment checks must be reviewed individually; use contract tests to prove that the route-level split preserves existing decisions. Maintain the API's boolean `is_admin` as a projection for clients until a separately planned contract change.
+4. **Human read-only catalog:** replace its current unsaved synthetic-user role probe with the actual seeded role permission names joined to the approved manifest and labelled in EN/ID. Do not return assignments, grant controls or direct permissions. Test published catalog against the persisted effective matrix; avoid a second authorization truth.
+5. **Rollback:** keep the original flag and all current audit rows during the transition. If any writer cannot maintain parity, stop the cutover before resuming traffic. Restore data and the last tested app build together if authorization truth diverges; do not roll back to a commit that no longer enforces factors on enrolled accounts. Remove `is_admin` only in a later verified migration.
+
+The existing operator CLI contract does not weaken: drained maintenance/console, acting Admin credential proof and current TOTP when enrolled, different enabled setup-complete Member target, database transactional target update + target-session/remember invalidation + redacted audit. Preserve the activity history and prohibit Admin demotion/disable/delete; no new operator abilities are implied.
+
+## Before adding abilities or extra roles
+
+Decide explicitly whether a separately managed operator identity is needed (none is required for this parity release), who may change roles or role templates, separation of duty and fresh-proof requirements, whether multiple roles/teams are needed, and how to recover when all Admin factors are unavailable. Do not introduce a wildcard, operator web permission, bulk elevation, role editing, or new demotion until those decisions and a last-admin invariant are separately approved and tested.
+
+## Acceptance
+
+- Compare pre/post roles and enabled/setup states on disposable SQLite and MySQL; reconcile counts, grants, and one role per account; test cached routes and permission-cache invalidation across workers.
+- Exercise the same portal session, account, directory, status, invitation, CSV, access catalog, activity, and diagnostics entry points as Admin, Member, disabled and setup-pending synthetic users, including documented unavailable feature flags.
+- Verify a normal CLI grant retains both proofs and changes only its eligible target with one matching audit row and revoked target sessions. Verify ordinary Member imports/invitations never grant Admin.
+- Verify public landing/health, native MFA, configured reset and passkey behavior stay unchanged. Explicitly check policy/capability missing cases deny rather than fall back to a hidden grant.
+
+References: repository Composer lock; [Spatie single-guard guidance](https://spatie.be/docs/laravel-permission/v8/basic-usage/multiple-guards); [permission cache and seeding](https://spatie.be/docs/laravel-permission/v8/advanced-usage/cache).
