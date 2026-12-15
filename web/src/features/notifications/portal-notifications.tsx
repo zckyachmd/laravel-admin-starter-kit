@@ -91,7 +91,12 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
   return <div className="portal-notifications-feed">
     {!feed && !error && <div className="portal-notifications-placeholder" role="status">
       <span className="sr-only">{copy.loading}</span>
-      <div aria-hidden="true"><span /><span /><span /></div>
+      <div aria-hidden="true" className="portal-notification-skeleton">
+        {[0, 1, 2].map((row) => <div key={row}>
+          <span className="portal-notification-skeleton-icon" />
+          <span className="portal-notification-skeleton-lines"><span /><span /></span>
+        </div>)}
+      </div>
     </div>}
     {error && <div role="status">
       <p>{error === 'forbidden' ? copy.notAvailable : feed ? copy.refreshFailed : copy.failure}</p>

@@ -93,3 +93,78 @@ test('device push keeps its last verified status while reopening', async ({ page
   await expect(controls.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect(controls.getByRole('button', { name: 'Enable push' })).toHaveCount(0);
 });
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`inbox holds its frame while loading and ignores a closed request at ${viewport.width}px`, async ({ page }) => {
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw new Error('Use the disposable cross-app fixture.');
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let reads = 0;
+    const releases = new Map<number, () => void>();
+    await page.route('**/api/v1/notifications', async (route) => {
+      const read = ++reads;
+      await new Promise<void>((resolve) => { releases.set(read, resolve); });
+      const total = read === 1 ? 11 : read === 2 ? 2 : 7;
+      await route.fulfill({ json: { data: Array.from({ length: total }, (_, index) => ({
+        id: String(index), created_at: '2026-12-15T15:00:00Z', read_at: null,
+      })), meta: { unread_count: total } } });
+    });
+    let releasePush: (() => void) | undefined;
+    await page.route('**/api/v1/push/config*', async (route) => {
+      await new Promise<void>((resolve) => { releasePush = resolve; });
+      await route.fulfill({ json: { data: { enabled: true, public_key: 'synthetic-key', registered: true } } });
+    });
+
+    try {
+      await page.goto('/login?lang=en');
+      await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+      await page.getByLabel('Password', { exact: true }).fill(password);
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await expect(page).toHaveURL(/\/dashboard\?lang=en$/, { timeout: 15000 });
+      const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+      await bell.click();
+      const inbox = page.getByRole(viewport.width < 768 ? 'dialog' : 'group', { name: 'Notifications', exact: true });
+      const close = inbox.getByRole('button', { name: 'Close menu' });
+      const skeleton = inbox.locator('.portal-notification-skeleton');
+      await expect(skeleton).toHaveCSS('opacity', '1');
+      const frame = (await inbox.boundingBox())!;
+      const closeBefore = await close.boundingBox();
+      expect(frame.x + frame.width).toBeLessThanOrEqual(viewport.width);
+      await expect.poll(() => releases.has(1)).toBe(true);
+      await close.click();
+      await expect(inbox).toBeHidden();
+      await expect(bell).toBeFocused();
+      await bell.click();
+      await expect.poll(() => releases.has(2)).toBe(true);
+      releases.get(2)!();
+      await expect(inbox.getByText('2 unread', { exact: true })).toBeVisible();
+      expect((await inbox.boundingBox())!.width).toBe(frame.width);
+      expect(await close.boundingBox()).toEqual(closeBefore);
+      await expect(inbox.getByRole('region', { name: 'Device notifications' })).toHaveCount(0);
+      await expect.poll(() => Boolean(releasePush)).toBe(true);
+      releasePush!();
+      releases.get(1)!();
+      await expect(inbox.getByText('2 unread', { exact: true })).toBeVisible();
+      await close.click();
+      await bell.click();
+      await expect(inbox.getByText('2 unread', { exact: true })).toBeVisible();
+      await expect(skeleton).toHaveCount(0);
+      await expect.poll(() => releases.has(3)).toBe(true);
+      releases.get(3)!();
+      await expect(inbox.getByText('7 unread', { exact: true })).toBeVisible();
+      await expect(inbox.getByText('11 unread', { exact: true })).toHaveCount(0);
+      await expect(close).toBeVisible();
+      if (viewport.width < 768) {
+        const body = inbox.locator('.portal-action-sheet-body');
+        const retained = await close.boundingBox();
+        const scrolled = await body.evaluate((node) => { node.scrollTop = node.scrollHeight; return node.scrollTop; });
+        expect(scrolled).toBeGreaterThan(0);
+        expect(await close.boundingBox()).toEqual(retained);
+      }
+    } finally {
+      releases.forEach((resolve) => resolve());
+      releasePush?.();
+    }
+  });
+}

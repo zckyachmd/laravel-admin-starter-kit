@@ -157,9 +157,9 @@ export function PortalPushControls({ locale, configuration, setConfiguration }: 
   const active = supported && !denied && configuration?.registered === true;
   const canEnable = supported && configuration?.enabled && !configuration.registered && !denied;
   const status = !supported ? copy.pushUnsupported : denied ? copy.pushDenied : failed ? copy.pushFailed
-    : !configuration ? copy.loading : configuration.enabled ? copy.pushOff : copy.pushUnavailable;
+    : configuration?.enabled ? copy.pushOff : copy.pushUnavailable;
 
-  if (active) return null;
+  if (active || (supported && !denied && !failed && !configuration)) return null;
 
   return <section className="portal-push-controls" aria-label={copy.push}>
     <BellIcon size={16} aria-hidden="true" />

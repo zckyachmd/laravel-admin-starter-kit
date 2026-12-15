@@ -208,7 +208,7 @@ export function PortalLayout({
                 <PortalPopover mobileSheet closeLabel={t.closeMenu} label={notificationCopy.notifications}
                   icon={<BellIcon size={18} aria-hidden="true" />}
                   open={open === 'notifications'} toggle={() => openMenu('notifications')} close={() => closeMenu('notifications')}
-                  panelClassName="portal-notifications-panel">
+                  panelClassName="portal-notifications-panel" desktopHeader>
                   {(close) => open === 'notifications' && (notifications ? notifications(close) : <div className="portal-notifications-empty">
                     <span className="portal-notifications-icon"><BellOffIcon size={18} aria-hidden="true" /></span>
                     <div><strong>{notificationCopy.notificationsUnavailable}</strong><p>{notificationCopy.notificationsHint}</p></div>

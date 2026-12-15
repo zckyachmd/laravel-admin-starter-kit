@@ -48,6 +48,8 @@ V1 inbox records one generic event per eligible reviewer only when a Portal acce
 
 The client keeps the last successful inbox only in the signed-in workspace memory. Reopening the panel renders it immediately and revalidates through the normal authorized API. A transient refresh failure keeps the previous contents and offers a retry; an authentication or permission failure clears them. No inbox data is written to browser storage or prefetched in the background. Device notification availability follows the same workspace-only pattern: reopening keeps the last result while checking browser permission and the server registration again. Device activation still requires an explicit click.
 
+The notification panel keeps a stable heading and close action while it loads. Only an unverified inbox shows the row skeleton, delayed 160 ms; device controls wait for a real availability result instead of flashing a second loading message. The mobile sheet scrolls its body rather than moving the heading.
+
 
 ### Portal team in the sidebar
 

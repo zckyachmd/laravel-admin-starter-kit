@@ -1,8 +1,7 @@
-.portal-notifications-panel:has(.portal-notifications-feed) { width: min(340px, calc(100vw - 28px)); }
 .portal-notifications-feed { display: grid; gap: 10px; padding: 6px 4px 2px; font-size: .875rem; }
 .portal-notifications-count, .portal-notifications-feed time { color: var(--muted); font-size: .75rem; }
 .portal-notifications-count { padding-inline: 6px; }
-.portal-notifications-feed ul { display: grid; gap: 4px; max-height: min(330px, 42dvh); overflow: auto; }
+.portal-notifications-feed ul { display: grid; gap: 4px; }
 .portal-notifications-feed li {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center; gap: 8px; padding: 6px; min-height: 52px; border-radius: 8px;
@@ -27,12 +26,22 @@
 .portal-push-controls strong { font-size: .8125rem; }
 .portal-push-controls p { color: var(--muted); font-size: .75rem; }
 .portal-push-controls .portal-button { margin-top: 8px; }
-.portal-notifications-placeholder { min-block-size: 94px; }
-.portal-notifications-placeholder div { display: grid; gap: 8px; padding: 12px 6px; }
-.portal-notifications-placeholder div span { block-size: 12px; border-radius: 4px; background: var(--canvas); }
-.portal-notifications-placeholder div span:nth-child(2) { inline-size: 72%; }
-.portal-notifications-placeholder div span:nth-child(3) { inline-size: 52%; }
-@media (prefers-reduced-motion: no-preference) {
-  .portal-notifications-placeholder div { animation: portal-inbox-placeholder 100ms 160ms ease-out both; }
-  @keyframes portal-inbox-placeholder { from { opacity: 0; } to { opacity: 1; } }
+.portal-notifications-placeholder { min-block-size: 159px; }
+.portal-notification-skeleton {
+  display: grid; gap: 5px; padding: 4px 6px;
+  opacity: 0; animation: portal-inbox-placeholder 1ms step-end 160ms forwards;
 }
+.portal-notification-skeleton > div {
+  display: grid; align-items: center; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; min-block-size: 45px;
+}
+.portal-notification-skeleton-icon, .portal-notification-skeleton-lines > span {
+  display: block; background: var(--canvas); border: 1px solid var(--line); border-radius: 6px;
+}
+.portal-notification-skeleton-icon { inline-size: 32px; block-size: 32px; border-radius: 8px; }
+.portal-notification-skeleton-lines { display: grid; gap: 6px; }
+.portal-notification-skeleton-lines > span { inline-size: 67%; block-size: 10px; }
+.portal-notification-skeleton-lines > span + span { inline-size: 39%; block-size: 7px; }
+@media (prefers-reduced-motion: no-preference) {
+  .portal-notification-skeleton { animation-timing-function: ease-out; animation-duration: 100ms; }
+}
+@keyframes portal-inbox-placeholder { to { opacity: 1; } }
