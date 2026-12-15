@@ -92,7 +92,7 @@ export function SignInForm({ locale, auth, notice }: {
       )}
 
       {passkey ? (
-        <div className="portal-form" aria-busy={auth.busy}>
+        <div className="portal-form">
           <div className="portal-passkey-panel">
             <span className="portal-passkey-icon"><KeyIcon /></span>
             <div>
