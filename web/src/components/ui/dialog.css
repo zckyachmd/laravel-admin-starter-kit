@@ -41,16 +41,19 @@
 .ui-dialog-icon:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 .ui-dialog-content[data-placement="sheet"] {
-  inset: auto 8px max(8px, env(safe-area-inset-bottom));
+  inset: auto max(8px, var(--portal-safe-right)) max(8px, calc(var(--portal-safe-bottom) + 6px)) max(8px, var(--portal-safe-left));
   transform: none;
   width: auto;
 }
 @media (max-width: 767px) {
   .ui-dialog-content { --dialog-gutter: 14px; }
+  .ui-dialog-content[data-placement="sheet"] {
+    max-height: calc(100dvh - max(12px, var(--portal-safe-top)) - max(8px, calc(var(--portal-safe-bottom) + 6px)));
+  }
   .ui-dialog-content[data-placement="responsive"] {
-    inset: auto 8px max(8px, env(safe-area-inset-bottom));
+    inset: auto max(8px, var(--portal-safe-right)) max(8px, calc(var(--portal-safe-bottom) + 6px)) max(8px, var(--portal-safe-left));
     width: auto;
-    max-height: calc(100dvh - 20px);
+    max-height: calc(100dvh - max(12px, var(--portal-safe-top)) - max(8px, calc(var(--portal-safe-bottom) + 6px)));
     transform: none;
   }
   .ui-dialog-header { padding-block: 6px; }

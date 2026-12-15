@@ -165,3 +165,22 @@ select.portal-input { background: var(--panel); }
 .portal-recovery-next .portal-muted { margin-top: 0; font-size: .875rem; }
 .portal-recovery-confirm-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-bottom: .65rem; border-radius: 10px; color: light-dark(#2d684d,#b4e7cc); background: light-dark(#eaf7f0,#223b30); }
 .portal-recovery-confirm-icon[data-recovery-mode="request"] { color: var(--muted); background: var(--canvas); border: 1px solid var(--line); }
+
+/* Keep controls inside the display cutout and Home indicator, including installed Safari. */
+:root {
+  --portal-safe-top: env(safe-area-inset-top, 0px);
+  --portal-safe-right: env(safe-area-inset-right, 0px);
+  --portal-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --portal-safe-left: env(safe-area-inset-left, 0px);
+  --portal-safe-height: calc(100svh - var(--portal-safe-top) - var(--portal-safe-bottom));
+}
+#root {
+  padding: var(--portal-safe-top) var(--portal-safe-right) var(--portal-safe-bottom) var(--portal-safe-left);
+}
+.portal-auth { min-height: var(--portal-safe-height); }
+@media (display-mode: standalone) {
+  html { -webkit-text-size-adjust: 100%; }
+  #root:has(.portal-workspace) {
+    background: linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat;
+  }
+}

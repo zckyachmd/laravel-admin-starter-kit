@@ -1,5 +1,5 @@
 .portal-access-loading {
-  min-block-size: 100svh;
+  min-block-size: var(--portal-safe-height);
   background: var(--canvas);
 }
 

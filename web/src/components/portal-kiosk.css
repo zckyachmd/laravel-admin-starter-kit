@@ -9,7 +9,7 @@
 }
 
 .portal-workspace:has([data-portal-kiosk]) .portal-workspace-body {
-  min-block-size: 100svh;
+  min-block-size: var(--portal-safe-height);
   margin: 0;
   border-radius: 0;
 }
