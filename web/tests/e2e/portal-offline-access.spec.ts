@@ -2,9 +2,11 @@ import { expect, test } from '@playwright/test';
 
 test('offline session gate waits for connectivity before its first request', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    // The document and public bootstrap are already available on this launch.
-    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+  await page.route('**/api/v1/auth/capabilities', async (route) => {
+    // Connectivity drops between loading public capabilities and checking access.
+    const response = await route.fetch();
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+    await route.fulfill({ response });
   });
   let requests = 0;
   await page.route('**/api/v1/auth/session', (route) => {
@@ -35,7 +37,7 @@ test('a server error while online remains an access check failure', async ({ pag
   await expect(page.getByRole('button', { name: 'Periksa sesi lagi' })).toBeVisible();
 });
 
-test('offline focus keeps the mounted workspace, but reconnect respects a server denial', async ({ page, context }) => {
+test('going offline keeps the mounted workspace, but reconnect respects a server denial', async ({ page, context }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Run with the disposable cross-app fixture.');
   await page.goto('/login?lang=en');
@@ -46,7 +48,6 @@ test('offline focus keeps the mounted workspace, but reconnect respects a server
   await expect(dashboard).toBeVisible();
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: {} }));
   await context.setOffline(true);
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByText('You’re offline.', { exact: false })).toBeVisible();
   await expect(dashboard).toBeVisible();
 

@@ -64,12 +64,14 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     function reconnect() {
       if (checkOnReconnect) checkSession();
     }
+    window.addEventListener('offline', markOffline);
     window.addEventListener('online', reconnect);
     window.addEventListener('focus', resume);
     document.addEventListener('visibilitychange', resume);
     return () => {
       disposed = true;
       controller?.abort();
+      window.removeEventListener('offline', markOffline);
       window.removeEventListener('online', reconnect);
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);
