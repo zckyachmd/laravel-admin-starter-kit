@@ -8,8 +8,7 @@ import './portal-tools.css';
 
 export function PortalFooterActions({ locale, helpHref, statusHref, status }: { locale: Locale; helpHref: string; statusHref: string; status: ConnectivityStatus }) {
   const t = portalToolsCopy[locale];
-  const raw = import.meta.env.VITE_APP_VERSION;
-  const version = typeof raw === 'string' && /^[A-Za-z0-9][A-Za-z0-9._+-]{0,47}$/.test(raw) ? raw : '—';
+  const version = import.meta.env.VITE_APP_VERSION || '—';
   const label = `${t.serviceStatus}: ${connectivityCopy[locale].status[status]}`;
   return <>
     <NavLink to={helpHref} end className="portal-footer-link">{t.help}</NavLink>

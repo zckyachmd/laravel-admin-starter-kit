@@ -237,12 +237,23 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
   .portal-sidebar { border-inline-end-color: transparent; }
   .portal-sidebar .portal-shell-team {
     display: flex;
-    align-items: stretch;
+    align-items: center;
     flex: none;
-    min-block-size: var(--portal-footer-row);
+    block-size: var(--portal-footer-row);
     padding-block-start: 0;
   }
-  .portal-sidebar .portal-active-team { inline-size: 100%; min-block-size: 0; }
+  .portal-sidebar .portal-active-team {
+    inline-size: 100%;
+    min-block-size: 0;
+    font-size: .75rem;
+    line-height: 1.25;
+  }
+  .portal-sidebar .portal-active-team svg { inline-size: 16px; block-size: 16px; }
+  .portal-workspace[data-collapsed] .portal-sidebar .portal-shell-team { margin-inline-end: -1px; }
+  .portal-workspace[data-collapsed] .portal-sidebar .portal-active-team {
+    justify-content: center;
+    padding-inline: 0;
+  }
   .portal-workspace-body {
     margin: 12px 12px 12px 2px;
     height: calc(100svh - 24px);

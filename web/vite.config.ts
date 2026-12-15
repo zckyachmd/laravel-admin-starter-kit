@@ -35,7 +35,12 @@ export default defineConfig(({ command, mode }) => {
     ? loadEnv(mode, webRoot, ['VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING'])
     : {};
 
+  const rawVersion = loadEnv(mode, webRoot, ['VITE_APP_VERSION']).VITE_APP_VERSION;
+  const appVersion = typeof rawVersion === 'string' && /^[A-Za-z0-9][A-Za-z0-9._+-]{0,47}$/.test(rawVersion)
+    ? rawVersion : '';
+
   return {
+    define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion) },
     plugins: [react(), tailwindcss(), portalInstallAssets()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     test: {

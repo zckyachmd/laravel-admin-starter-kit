@@ -19,13 +19,18 @@ test('the real active team stays in the desktop, collapsed and mobile sidebar fo
   const right = (await footer.boundingBox())!;
   expect(left.y).toBeCloseTo(right.y, 0);
   expect(left.y + left.height).toBeCloseTo(right.y + right.height, 0);
+  const centerY = (box: { y: number; height: number }) => box.y + box.height / 2;
+  if (process.env.VITE_APP_VERSION) await expect(footer.getByText(`V. ${process.env.VITE_APP_VERSION}`, { exact: true })).toBeVisible();
+  const support = (await footer.getByRole('link', { name: 'Help', exact: true }).boundingBox())!;
+  expect(centerY((await desktopTeam.locator('svg').boundingBox())!)).toBeCloseTo(centerY(support), 0);
+  expect(centerY((await desktopTeam.getByText('Default team').boundingBox())!)).toBeCloseTo(centerY(support), 0);
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(desktopTeam.locator('svg')).toBeVisible();
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
   const rail = (await page.locator('.portal-sidebar').boundingBox())!;
   const icon = (await desktopTeam.locator('svg').boundingBox())!;
   expect(icon.x + icon.width / 2).toBeCloseTo(rail.x + rail.width / 2, 0);
-  expect(icon.y + icon.height / 2).toBeCloseTo(right.y + (right.height + 1) / 2, 0);
+  expect(centerY(icon)).toBeCloseTo(centerY(support), 0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
