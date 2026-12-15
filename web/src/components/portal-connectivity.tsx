@@ -9,12 +9,12 @@ import './portal-connectivity.css';
 export function PortalConnectivity({ locale, status, retry }: { locale: Locale; status: ConnectivityStatus; retry: () => void }) {
   const copy = connectivityCopy[locale];
   return <div role="status" aria-live="polite" aria-atomic="true">
-    {status !== 'connected' && status !== 'checking' && <Alert role="none" variant="warning" className="portal-connectivity-banner mb-4">
+    {status !== 'connected' && status !== 'checking' && <Alert role="none" variant="warning" className="portal-connectivity-banner">
       <WifiOffIcon size={18} aria-hidden="true" />
       <AlertDescription>{copy[status]}</AlertDescription>
-      <AlertAction>
-        <Button variant="ghost" disabled={status === 'reconnecting'} onClick={retry}>{copy.retry}</Button>
-      </AlertAction>
+      {status === 'unreachable' && <AlertAction>
+        <Button variant="secondary" onClick={retry}>{copy.retry}</Button>
+      </AlertAction>}
     </Alert>}
   </div>;
 }

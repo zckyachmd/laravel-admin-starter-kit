@@ -37,6 +37,8 @@ test('only announces Portal connectivity recovery after the health probe succeed
   await expect(page.getByText('Checking server availability', { exact: false })).toBeVisible();
   await expect(page.locator('.portal-service-status').filter({ hasText: 'Service status: Checking' })).toHaveAttribute('data-service-status', 'reconnecting');
   await expect.poll(() => probes).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  expect(probes).toBe(1);
   await expect(page.locator('body')).toHaveAttribute('data-portal-recovery-count', '0');
   await expect(page.getByText('Checking server availability', { exact: false })).toBeHidden();
   await expect(page.locator('body')).toHaveAttribute('data-portal-recovery-count', '1');
@@ -123,8 +125,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(page.getByText('Koneksi terputus.', { exact: false })).toBeVisible();
     await expect(status).toHaveAttribute('data-service-status', 'offline');
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
-    await page.getByRole('button', { name: 'Periksa koneksi' }).click();
-    await expect(status).toHaveAttribute('data-service-status', 'offline');
+    await expect(page.getByRole('button', { name: 'Periksa koneksi' })).toHaveCount(0);
+    await expect(page.getByText(/Portal akan memeriksa ulang/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
     const capture = process.env.PORTAL_OFFLINE_CAPTURE_DIR;
     if (capture) await page.screenshot({ path: `${capture}/portal-offline-${viewport.width}.png`, animations: 'disabled' });

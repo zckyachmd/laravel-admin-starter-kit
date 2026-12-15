@@ -57,6 +57,7 @@ export function usePortalConnectivity() {
 
     function online() {
       if (!disconnected || !navigator.onLine) return;
+      disconnected = false;
       stop();
       setStatus('reconnecting');
       void check(0, true);
@@ -79,5 +80,7 @@ export function usePortalConnectivity() {
     };
   }, [retryRequest]);
 
-  return { status, retry: () => setRetryRequest((value) => value + 1) };
+  return { status, retry: () => {
+    if (status === 'unreachable' && navigator.onLine) setRetryRequest((value) => value + 1);
+  } };
 }
