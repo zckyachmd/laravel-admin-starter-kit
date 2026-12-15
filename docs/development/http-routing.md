@@ -62,7 +62,7 @@ built release on IPv4 loopback; `PORT` defaults to 19014. Dev Vite on port
 5173 can proxy JSON requests to the same backend on port 19014; production
 does not need Node. The local PHP gateway is for development and tests only.
 
-Use the included [NGINX location example](../../deploy/docker/portal-routes.conf)
+Use the included [NGINX location example](../../docker/nginx/portal-routes.conf)
 inside the canonical HTTPS server block and set its release root/PHP-FPM
 address for your deployment. Keep the HTML entry, manifest, hashed assets
 and PHP code in one release. The web server serves only the built HTML

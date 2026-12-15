@@ -15,8 +15,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/starter/api
 
 FROM php AS api
-RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && printf "expose_php=Off\n" > "$PHP_INI_DIR/conf.d/portal-production.ini"
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+COPY docker/php/production.ini /usr/local/etc/php/conf.d/portal-production.ini
 COPY api/composer.json api/composer.lock ./
 RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader
 COPY api/ ./
@@ -25,8 +25,8 @@ RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
 USER www-data
 
 FROM nginx:stable-alpine AS web
-COPY deploy/docker/portal-routes.conf /etc/nginx/portal-routes.conf
-COPY deploy/docker/site.conf /etc/nginx/conf.d/default.conf
+COPY docker/nginx/portal-routes.conf /etc/nginx/portal-routes.conf
+COPY docker/nginx/site.conf /etc/nginx/conf.d/default.conf
 RUN sed -i '/fastcgi_pass/i\    fastcgi_param HTTPS $portal_https;' /etc/nginx/portal-routes.conf \
     && sed -i 's/127\.0\.0\.1:9000/api:9000/' /etc/nginx/portal-routes.conf
 COPY --from=frontend /workspace/web/dist /var/www/starter/api/public/portal-assets

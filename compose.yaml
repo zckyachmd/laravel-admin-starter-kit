@@ -2,7 +2,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: deploy/docker/Dockerfile
+      dockerfile: docker/Dockerfile
       target: api
     init: true
     ulimits:
@@ -37,7 +37,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: deploy/docker/Dockerfile
+      dockerfile: docker/Dockerfile
       target: web
     restart: unless-stopped
     depends_on:
