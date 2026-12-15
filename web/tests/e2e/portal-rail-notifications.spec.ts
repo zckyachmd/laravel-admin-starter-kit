@@ -128,6 +128,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       const close = inbox.getByRole('button', { name: 'Close menu' });
       const skeleton = inbox.locator('.portal-notification-skeleton');
       await expect(skeleton).toHaveCSS('opacity', '1');
+      const loadingRow = skeleton.locator('.portal-notification-row').first();
+      const loadingGeometry = await Promise.all([
+        loadingRow.boundingBox(),
+        loadingRow.locator('.portal-notification-icon').boundingBox(),
+        loadingRow.locator('.portal-notification-skeleton-action').boundingBox(),
+      ]);
+      const captureDir = process.env.PORTAL_INBOX_CAPTURE_DIR;
+      if (captureDir) await inbox.screenshot({ path: `${captureDir}/${viewport.width}-loading.png` });
       const frame = (await inbox.boundingBox())!;
       const closeBefore = await close.boundingBox();
       expect(frame.x + frame.width).toBeLessThanOrEqual(viewport.width);
@@ -139,6 +147,19 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect.poll(() => releases.has(2)).toBe(true);
       releases.get(2)!();
       await expect(inbox.getByText('2 unread', { exact: true })).toBeVisible();
+      const liveRow = inbox.getByRole('listitem').first();
+      const liveGeometry = await Promise.all([
+        liveRow.boundingBox(),
+        liveRow.locator('.portal-notification-icon').boundingBox(),
+        liveRow.getByRole('button', { name: 'Mark as read' }).boundingBox(),
+      ]);
+      for (const [index, placeholder] of loadingGeometry.entries()) {
+        const live = liveGeometry[index]!;
+        for (const edge of ['x', 'y', 'width', 'height'] as const) {
+          expect(Math.abs(placeholder![edge] - live[edge]), `row geometry ${index} ${edge}`).toBeLessThanOrEqual(1);
+        }
+      }
+      if (captureDir) await inbox.screenshot({ path: `${captureDir}/${viewport.width}-loaded.png` });
       expect((await inbox.boundingBox())!.width).toBe(frame.width);
       expect(await close.boundingBox()).toEqual(closeBefore);
       await expect(inbox.getByRole('region', { name: 'Device notifications' })).toHaveCount(0);

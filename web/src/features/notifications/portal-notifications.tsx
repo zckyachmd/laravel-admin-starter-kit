@@ -92,10 +92,14 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
     {!feed && !error && <div className="portal-notifications-placeholder" role="status">
       <span className="sr-only">{copy.loading}</span>
       <div aria-hidden="true" className="portal-notification-skeleton">
-        {[0, 1, 2].map((row) => <div key={row}>
-          <span className="portal-notification-skeleton-icon" />
-          <span className="portal-notification-skeleton-lines"><span /><span /></span>
-        </div>)}
+        <p className="portal-notifications-count"><span className="portal-notification-skeleton-count" /></p>
+        <ul>
+          {[0, 1].map((row) => <li key={row} className="portal-notification-row" data-unread={row === 0 || undefined}>
+            <span className="portal-notification-icon"><span className="portal-notification-skeleton-glyph" /></span>
+            <span className="portal-notification-skeleton-lines"><span /><span /></span>
+            <span className="portal-shell-icon portal-notification-skeleton-action"><span /></span>
+          </li>)}
+        </ul>
       </div>
     </div>}
     {error && <div role="status">
@@ -109,7 +113,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
         <strong>{copy.empty}</strong>
         <p>{copy.emptyHint}</p>
       </div> : <ul>
-        {feed.data.map((item) => <li key={item.id} data-unread={item.read_at ? undefined : true}>
+        {feed.data.map((item) => <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
           <span className="portal-notification-icon"><KeyRoundIcon aria-hidden="true" size={16} /></span>
           <div>
             <Link to={reviewHref} onClick={onNavigate}>{copy.accessRequest}</Link>
