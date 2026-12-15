@@ -1,0 +1,60 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { readSession } from '@/features/auth';
+import { readPortalSettings, updatePortalSettings } from '@/features/settings/api/settings-api';
+
+vi.mock('@/features/auth', async (original) => ({
+  ...await original<typeof import('@/features/auth')>(),
+  csrfHeaders: vi.fn(async () => ({ 'X-XSRF-TOKEN': 'fixture' })),
+  readSession: vi.fn(),
+}));
+
+vi.mock('openapi-fetch', async (original) => {
+  const module = await original<typeof import('openapi-fetch')>();
+  const createClient: typeof module.default = (options) =>
+    module.default({ ...options, baseUrl: 'http://portal.example.test', fetch: (request) => globalThis.fetch(request) });
+  return { ...module, default: createClient };
+});
+
+afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
+
+const signal = new AbortController().signal;
+const settings = {
+  member_invitations: { enabled: false, available: false },
+  role_definitions: { enabled: true, available: true },
+  role_assignments: { enabled: true, available: true },
+};
+const proof = { settings: { role_assignments: true }, password: 'fixture-password' };
+
+function mock(reply: Response) {
+  const fetch = vi.fn().mockResolvedValue(reply);
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
+
+test.each([401, 403, 404])('preserves the distinct read status (%i)', async (status) => {
+  mock(new Response(null, { status }));
+  await expect(readPortalSettings(signal)).rejects.toMatchObject({ status });
+});
+
+test('saves through the typed settings endpoint and returns only authoritative data', async () => {
+  const data = { requires_totp: true, settings };
+  const fetch = mock(Response.json({ data }));
+  await expect(updatePortalSettings({ ...proof, totp_code: '123456' }, signal)).resolves.toEqual(data);
+  const request = fetch.mock.calls[0]?.[0] as Request;
+  expect(new URL(request.url).pathname).toBe('/api/v1/settings');
+  expect(request.method).toBe('PATCH');
+  expect(request.headers.get('X-XSRF-TOKEN')).toBe('fixture');
+  expect(await request.json()).toEqual({ ...proof, totp_code: '123456' });
+});
+
+test.each([401, 419])('never retries a settings mutation on CSRF expiry (%i)', async (status) => {
+  const fetch = mock(new Response(null, { status: 419 }));
+  vi.mocked(readSession).mockResolvedValue(status === 401 ? null : { id: 2, name: 'Fixture', email: 'fixture@example.test' });
+  await expect(updatePortalSettings(proof, signal)).rejects.toMatchObject({ status });
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test('recognizes authenticator proof errors without displaying arbitrary response messages', async () => {
+  mock(Response.json({ errors: { totp_code: ['Rejected.'] } }, { status: 422 }));
+  await expect(updatePortalSettings(proof, signal)).rejects.toMatchObject({ status: 422, field: 'totp_code' });
+});
