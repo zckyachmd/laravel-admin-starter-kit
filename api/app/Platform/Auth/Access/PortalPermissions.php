@@ -31,6 +31,52 @@ final class PortalPermissions
         return $assigned->count() === 1 && (string) $assigned->first() === (string) $admin->getKey();
     }
 
+    /**
+     * Evaluate persisted accounts in one candidate batch using the same Portal
+     * access, required capability and exact assignment as allows().
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public function allowedRecipientIds(array $ids, string $capability): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $scope = $this->readyScope();
+        if ($scope === null) {
+            return [];
+        }
+
+        $admin = $this->adminRoleWithAccess($scope, $capability);
+        if ($admin === null) {
+            return [];
+        }
+
+        $modelKey = (string) config('permission.column_names.model_morph_key');
+        $roleColumn = DB::connection()->getQueryGrammar()->wrap($this->roleKey());
+        $assignments = $this->rolePivot()->where($scope)
+            ->where('model_type', (new User)->getMorphClass())
+            ->whereIn($modelKey, $ids)
+            ->select($modelKey)
+            ->groupBy($modelKey)
+            ->havingRaw('COUNT(*) = 1')
+            ->havingRaw('MAX('.$roleColumn.') = ?', [$admin->getKey()]);
+
+        $accounts = User::query()
+            ->where('is_admin', true)
+            ->where('is_disabled', false)
+            ->where('requires_setup', false)
+            ->whereIn('id', $assignments);
+
+        if ($scope !== []) {
+            $accounts->whereIn('id', $this->membership()->where('portal_team_id', current($scope))->select('user_id'));
+        }
+
+        return $accounts->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
+    }
+
     public function adminRoleHasPortalAccess(): bool
     {
         $scope = $this->readyScope();
