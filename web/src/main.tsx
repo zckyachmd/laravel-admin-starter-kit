@@ -30,12 +30,16 @@ function trackFirstView(container: HTMLElement) {
     }
     container.style.setProperty('--portal-boot-from', bar.transform);
     container.dataset.portalBoot = 'finishing';
-    container.addEventListener('animationend', function finish(event) {
-      if (event.target !== container || event.animationName !== 'portal-boot-finish') return;
+    function finish(event?: AnimationEvent) {
+      if (event && (event.target !== container || event.animationName !== 'portal-boot-finish')) return;
+      clearTimeout(finishingFallback);
       container.removeEventListener('animationend', finish);
       container.style.removeProperty('--portal-boot-from');
       container.dataset.portalBoot = 'ready';
-    });
+    }
+    // Keep content independent of animation events, including browser interruption.
+    const finishingFallback = window.setTimeout(() => finish(), 300);
+    container.addEventListener('animationend', finish);
   });
   observer.observe(container, { childList: true, subtree: true });
 }

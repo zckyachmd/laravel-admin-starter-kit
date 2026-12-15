@@ -100,6 +100,7 @@ test('one loading state spans authenticated boot when an older API omits prefere
 });
 
 test('a warm authenticated refresh has no full-screen loading flash or initial route animation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
   await page.goto('/login?lang=id');
@@ -121,6 +122,13 @@ test('a warm authenticated refresh has no full-screen loading flash or initial r
   });
   await page.reload();
   await expect(heading).toBeVisible();
+  const opacity = await page.locator('.dashboard-hero').evaluate((hero) => {
+    // Read the real animation at its first frame, not just Playwright visibility.
+    const animation = hero.getAnimations().find((item) => item instanceof CSSAnimation && item.animationName === 'dashboard-enter');
+    if (animation) { animation.currentTime = 0; animation.pause(); }
+    return Number(getComputedStyle(hero).opacity);
+  });
+  expect(opacity).toBeGreaterThanOrEqual(.95);
   await page.evaluate(() => document.dispatchEvent(new Event('assert-no-portal-flash')));
   await expect(page.locator('html')).toHaveAttribute('data-portal-boot-flash', 'false');
   await expect(page.locator('.portal-route-progress')).toHaveAttribute('data-state', 'idle');

@@ -19,7 +19,9 @@ Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the fron
 The document renders a public, system-themed startup surface before the app
 bundle executes. React keeps the same progress indicator through route/session
 checks, with no cached account information. The optional external typeface
-does not block the first paint.
+does not block the first paint or cause a late fallback-font swap. The first
+authorized page is immediately usable; only the slim boot line completes over
+it, and dashboard cards settle without fading in from blank.
 
 Organize Actions by responsibility, not by the entry point. `Actions/Users`
 owns managed account changes for both HTTP and Artisan; `Actions/Access`
