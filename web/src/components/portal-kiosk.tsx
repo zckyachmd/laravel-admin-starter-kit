@@ -18,6 +18,7 @@ export function usePortalKiosk(locale: Locale, disabled: boolean) {
   const [mode, setMode] = useState<Mode>();
   const entryButton = useRef<HTMLButtonElement>(null);
   const exitButton = useRef<HTMLButtonElement>(null);
+  const fullscreenMarker = useRef<HTMLSpanElement>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
   const ownsFullscreen = useRef(false);
   const pending = useRef(false);
@@ -61,7 +62,7 @@ export function usePortalKiosk(locale: Locale, disabled: boolean) {
       }
       if (mounted.current) setMode('focus');
     } catch {
-      // If a browser rejects exiting, keep the exit control and allow the browser's native Escape.
+      // If a browser rejects exiting, its native Escape remains available.
     } finally {
       pending.current = false;
     }
@@ -93,7 +94,7 @@ export function usePortalKiosk(locale: Locale, disabled: boolean) {
           )) || overlayOpen()) return;
       const toggleKeys = event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey &&
         (event.code === 'KeyK' || event.key.toLowerCase() === 'k');
-      const escape = mode && event.key === 'Escape' && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey;
+      const escape = mode === 'focus' && event.key === 'Escape' && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey;
       if (!(toggleKeys || escape) || (!mode && disabled)) return;
       event.preventDefault();
       void toggle();
@@ -103,7 +104,9 @@ export function usePortalKiosk(locale: Locale, disabled: boolean) {
   });
 
   useLayoutEffect(() => {
-    if (mode) {
+    if (mode === 'fullscreen') {
+      fullscreenMarker.current?.closest('main')?.focus({ preventScroll: true });
+    } else if (mode === 'focus') {
       exitButton.current?.focus({ preventScroll: true });
     } else if (restoreFocus.current) {
       const previous = restoreFocus.current;
@@ -121,10 +124,11 @@ export function usePortalKiosk(locale: Locale, disabled: boolean) {
   const entry = <Button ref={entryButton} variant="ghost" className="portal-kiosk-trigger" aria-keyshortcuts="Alt+Shift+K"
     disabled={disabled} onClick={() => void toggle()}><MaximizeIcon aria-hidden="true" /><span>{label}</span>{shortcut}</Button>;
 
-  const exit = mode ? <div data-portal-kiosk={mode} className="portal-kiosk-tools">
+  const exit = mode === 'fullscreen' ? <span hidden ref={fullscreenMarker} data-portal-kiosk="fullscreen" />
+    : mode === 'focus' ? <div data-portal-kiosk="focus" className="portal-kiosk-tools">
     <Button ref={exitButton} variant="secondary" className="portal-kiosk-trigger" aria-keyshortcuts="Alt+Shift+K Escape"
       onClick={() => void toggle()}><MinimizeIcon aria-hidden="true" />
-      <span>{mode === 'fullscreen' ? copy.exit : copy.fallbackExit}</span>{shortcut}
+      <span>{copy.fallbackExit}</span>{shortcut}
     </Button>
   </div> : null;
 

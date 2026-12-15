@@ -14,13 +14,14 @@ test('kiosk shortcut enters browser fullscreen and restores chrome and focus', a
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   const entry = page.getByRole('button', { name: /Full screen/ });
-  const exit = page.getByRole('button', { name: /Exit full screen/ });
+  const main = page.getByRole('main');
   const chrome = page.getByRole('contentinfo');
   await entry.focus();
   await page.keyboard.press('f');
   await expect(chrome).toBeVisible();
   await page.keyboard.press('Alt+Shift+KeyK');
-  await expect(exit).toBeFocused();
+  await expect(main).toBeFocused();
+  await expect(main.getByRole('button', { name: /Exit (full screen|focus mode)/ })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
   await expect(chrome).toBeHidden();
   await expect(page.getByRole('navigation', { name: /navigation/i })).toBeHidden();
@@ -28,7 +29,8 @@ test('kiosk shortcut enters browser fullscreen and restores chrome and focus', a
   await page.keyboard.press('Alt+Shift+KeyK');
   await expect(entry).toBeFocused();
   await entry.click();
-  await expect(exit).toBeFocused();
+  await expect(main).toBeFocused();
+  await expect(main.getByRole('button', { name: /Exit (full screen|focus mode)/ })).toHaveCount(0);
   await page.evaluate(() => document.exitFullscreen());
   await expect(entry).toBeFocused();
   await expect(chrome).toBeVisible();

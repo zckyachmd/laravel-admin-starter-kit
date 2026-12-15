@@ -36,8 +36,8 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 Inside a signed-in Portal, use the footer's Full screen control or the global
 shortcut Alt+Shift+K (⌥⇧K on Apple keyboards). The browser enters fullscreen and
 the Portal hides its navigation chrome; the current page and its data stay in place.
-The visible Exit full screen control, the same shortcut, or the browser's Escape
-restores navigation and focus. When browser policy prevents fullscreen, the Portal
-labels the chrome-only version as Focus mode. The app does not take over Escape while
+The same shortcut or the browser's Escape restores navigation and focus.
+There is no exit button or reminder in native fullscreen. When browser policy prevents
+fullscreen, the Portal labels the chrome-only version as Focus mode and keeps a visible exit. The app does not take over Escape while
 an input or dialog is active, though the browser may still exit native fullscreen.
 The mode isn't saved across reloads, does not lock the device, and does not change permissions.
