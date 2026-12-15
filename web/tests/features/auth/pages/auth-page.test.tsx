@@ -4,8 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { AuthPage, AuthScreen, type AuthSession } from '@/features/auth/pages/auth-page';
 
 test.each([
-  ['en', 'Confirming that your session is active.'],
-  ['id', 'Memastikan sesi Anda masih aktif.'],
+  ['en', 'Getting your workspace ready.'],
+  ['id', 'Menyiapkan ruang kerja Anda.'],
 ] as const)('shows an accessible session check before rendering credentials in %s', (locale, message) => {
   const markup = renderToStaticMarkup(<AuthPage locale={locale} onChangeLocale={() => undefined} />);
   expect(markup).toContain(`lang="${locale}"`);

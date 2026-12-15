@@ -1,4 +1,4 @@
-import { AccessLoadingScreen } from '../components/access-loading-screen';
+import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import { AuthHeader } from '../components/auth-header';
 import { AuthNotice } from '../components/auth-notice';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
 
   if (renderWorkspace && workspace) return renderWorkspace(workspace);
 
-  if (session.status === 'checking') return <AccessLoadingScreen locale={locale} />;
+  if (session.status === 'checking') return <PortalLoadingScreen locale={locale} />;
 
   const gate = session.status === 'unavailable' || session.status === 'access-denied';
   const title = session.status === 'unavailable' ? copy.checkFailedTitle

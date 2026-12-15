@@ -13,9 +13,9 @@ for (const width of [1440, 390]) {
 
     try {
       await page.goto('/dashboard?lang=id');
-      const loading = page.getByRole('main', { name: 'Memeriksa akses' });
+      const loading = page.getByRole('main', { name: 'Memuat Portal…' });
       await expect(loading).toBeVisible();
-      await expect(loading.getByRole('status')).toHaveText('Memastikan sesi Anda masih aktif.');
+      await expect(loading.getByRole('status')).toHaveText('Menyiapkan ruang kerja Anda.');
       await expect(loading.locator('.portal-access-loading-track > span')).toHaveCSS('animation-name', 'none');
       await expect(page.getByRole('navigation')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

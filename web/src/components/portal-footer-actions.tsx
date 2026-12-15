@@ -9,7 +9,7 @@ export function PortalFooterActions({ locale, helpHref }: { locale: Locale; help
   const version = typeof raw === 'string' && /^[A-Za-z0-9][A-Za-z0-9._+-]{0,47}$/.test(raw) ? raw : undefined;
   return <>
     <NavLink to={helpHref} end className="portal-footer-help">{t.help}</NavLink>
-    <span aria-hidden="true">|</span>
+    <span aria-hidden="true">·</span>
     <span className="portal-footer-version">{version ? `${t.version} ${version}` : t.noVersion}</span>
   </>;
 }

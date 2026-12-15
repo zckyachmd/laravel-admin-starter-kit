@@ -1,6 +1,5 @@
 export const authCopy = {
   en: {
-    checkingTitle: 'Checking access',
     checkFailedTitle: 'Could not check access',
     accessDeniedTitle: 'You don’t have access to the Portal yet',
     accessDeniedDescription: 'You’re signed in, but your account doesn’t have permission to open the Portal.',
@@ -51,7 +50,6 @@ export const authCopy = {
     identifier: 'Email address or username',
     forgotPassword: 'Forgot password?',
     password: 'Password',
-    checking: 'Confirming that your session is active.',
     signingIn: 'Signing in…',
     signingOut: 'Signing out…',
     retry: 'Check session again',
@@ -66,7 +64,6 @@ export const authCopy = {
     signOutFailed: 'We couldn’t complete sign-out. Try again.',
   },
   id: {
-    checkingTitle: 'Memeriksa akses',
     checkFailedTitle: 'Akses belum bisa diperiksa',
     accessDeniedTitle: 'Anda belum punya akses ke Portal',
     accessDeniedDescription: 'Anda sudah masuk, tetapi akun ini belum memiliki izin untuk membuka Portal.',
@@ -117,7 +114,6 @@ export const authCopy = {
     identifier: 'Alamat email atau nama pengguna',
     forgotPassword: 'Lupa kata sandi?',
     password: 'Kata sandi',
-    checking: 'Memastikan sesi Anda masih aktif.',
     signingIn: 'Sedang masuk…',
     signingOut: 'Sedang keluar…',
     retry: 'Periksa sesi lagi',

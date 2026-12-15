@@ -14,15 +14,19 @@ export function usePreferences(expireSession: () => void) {
 
   useEffect(() => {
     const controller = new AbortController();
-    readPreferences(controller.signal).then((saved) => {
-      if (!controller.signal.aborted) setPreferences(saved);
-    }).catch((error: unknown) => {
+    // Strict Mode's discarded initial setup never needs to reach the API.
+    queueMicrotask(() => {
       if (controller.signal.aborted) return;
-      if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
-      else {
-        const reason = authError(error, 'checkFailed');
-        setLoadError(reason === 'forbidden' || reason === 'limited' ? reason : 'checkFailed');
-      }
+      void readPreferences(controller.signal).then((saved) => {
+        if (!controller.signal.aborted) setPreferences(saved);
+      }).catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
+        else {
+          const reason = authError(error, 'checkFailed');
+          setLoadError(reason === 'forbidden' || reason === 'limited' ? reason : 'checkFailed');
+        }
+      });
     });
     return () => controller.abort();
   }, [attempt]);

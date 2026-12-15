@@ -22,10 +22,10 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
 
   useEffect(() => {
     let controller: AbortController | undefined;
+    let disposed = false;
 
     function checkSession(resumed = false) {
-      if (pending.current || (resumed && document.visibilityState !== 'visible')) return;
-      controller?.abort();
+      if (disposed || controller || pending.current || (resumed && document.visibilityState !== 'visible')) return;
       const request = new AbortController();
       controller = request;
       readSession(request.signal).then((identity) => {
@@ -40,14 +40,17 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
         if (request.signal.aborted || pending.current) return;
         const notice = authError(error, 'checkFailed');
         setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'unavailable', notice });
+      }).finally(() => {
+        if (controller === request) controller = undefined;
       });
     }
 
     const resume = () => checkSession(true);
-    checkSession();
+    queueMicrotask(checkSession);
     window.addEventListener('focus', resume);
     document.addEventListener('visibilitychange', resume);
     return () => {
+      disposed = true;
       controller?.abort();
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);

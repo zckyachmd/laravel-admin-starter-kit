@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router';
 import { loadAuthCapabilities } from '@/lib/api/auth-capabilities';
 import { readAuthLocale } from '@/locales/auth-language';
 import { startupCopy } from '@/locales/startup';
+import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import './styles/app.css';
 
 const root = document.getElementById('root');
@@ -13,7 +14,7 @@ const locale = readAuthLocale(new URLSearchParams(window.location.search).get('l
 const copy = startupCopy[locale];
 
 async function start() {
-  client.render(<main className="p-6" lang={locale}><p role="status">{copy.loading}</p></main>);
+  client.render(<PortalLoadingScreen locale={locale} />);
   try {
     await loadAuthCapabilities();
     // The router builds paths from deployment configuration; load it after the public API responds.
