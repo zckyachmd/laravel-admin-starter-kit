@@ -21,6 +21,7 @@ import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
+import { useWorkspaceTitle } from './route-chrome';
 
 type Action = AccountAction | 'logout';
 
@@ -91,6 +92,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
 
   const languageQuery = override ? `?lang=${override}` : '';
   const currentTitle = page === 'account' ? tools.account : page === 'help' ? tools.help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
+  useWorkspaceTitle(currentTitle);
 
   const sections: PortalNavigationSection[] = [
     { label: t.workspace, items: [{

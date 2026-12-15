@@ -65,6 +65,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await page.getByRole('button', { name: 'Bahasa Indonesia', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bahasa: Bahasa Indonesia' })).toBeVisible();
   await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveTitle('Dasbor - Laravel Portal Starter Kit');
 
   for (const width of [768, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
@@ -90,6 +91,11 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await page.getByRole('button', { name: 'Language: English' }).click();
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveTitle('Account - Laravel Portal Starter Kit');
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Portal settings' })).toBeVisible();
+  await expect(page).toHaveTitle('Portal settings - Laravel Portal Starter Kit');
+  await page.goto('/account');
   await page.locator('select[name=theme]').selectOption('system');
   await page.getByRole('button', { name: 'Save theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'system');

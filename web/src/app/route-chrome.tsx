@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Outlet, useLocation, useNavigation } from 'react-router';
 import { useAuthLocale } from '@/locales/auth-language';
 import { authCopy } from '@/locales/auth';
@@ -14,9 +14,24 @@ import { Toaster } from '@/components/ui/sonner';
 import './route-chrome.css';
 
 const appName = 'Laravel Portal Starter Kit';
+type WorkspaceTitle = { locationKey: string; title: string };
+const WorkspaceTitleContext = createContext<Dispatch<SetStateAction<WorkspaceTitle | null>> | null>(null);
+
+export function useWorkspaceTitle(title: string) {
+  const setWorkspaceTitle = useContext(WorkspaceTitleContext);
+  const { key: locationKey } = useLocation();
+
+  useEffect(() => {
+    if (!setWorkspaceTitle) return;
+    const current = { locationKey, title };
+    setWorkspaceTitle(current);
+    return () => setWorkspaceTitle((previous) => previous === current ? null : previous);
+  }, [locationKey, setWorkspaceTitle, title]);
+}
 
 export function RouteChrome() {
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
+  const [workspaceTitle, setWorkspaceTitle] = useState<WorkspaceTitle | null>(null);
   const navigation = useNavigation();
   const locale = useAuthLocale(new URLSearchParams(search).get('lang'));
   const path = pathname.replace(/\/$/, '') || '/';
@@ -33,7 +48,9 @@ export function RouteChrome() {
     [workspacePaths.settings]: settingsTitle[locale],
     [workspacePaths.diagnostics]: diagnosticsTitle[locale],
   };
-  const title = (titles[path] ?? startupCopy[locale].pageUnavailable) + ' - ' + appName;
+  const pageTitle = workspaceTitle?.locationKey === key ? workspaceTitle.title
+    : titles[path] ?? startupCopy[locale].pageUnavailable;
+  const title = pageTitle + ' - ' + appName;
   useEffect(() => { document.title = title; }, [title]);
 
   const pending = navigation.state !== 'idle' && navigation.location?.pathname !== pathname;
@@ -41,7 +58,7 @@ export function RouteChrome() {
   return <>
     <div aria-hidden="true" key={pathname}
       className="portal-route-progress" data-state={pending ? 'pending' : 'settled'} />
-    <Outlet />
+    <WorkspaceTitleContext value={setWorkspaceTitle}><Outlet /></WorkspaceTitleContext>
     <Toaster />
   </>;
 }

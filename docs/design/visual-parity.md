@@ -82,3 +82,5 @@ The legacy Chrome capture sets the reference: a warm neutral surround, a single 
 ### Collapsed rail and notification entry point
 
 The collapsed navigation track must stay within 56 px even when the current page has submenus. Center the icon inside the rail, open the menu just outside it, and use compact selection styling in the flyout. The topbar bell is visible to match the accepted shell. It opens a themed panel or mobile sheet with explicit unavailable copy when no inbox is connected; do not show unread counts or sample events.
+
+The signed-in workspace publishes its localized page title through the shared route chrome. It uses the same locale as the breadcrumb (URL override, then saved account preference, then browser fallback). Guest titles continue to use the public locale.
