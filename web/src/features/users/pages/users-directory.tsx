@@ -82,7 +82,7 @@ export function UsersDirectory({ locale, expireSession }: { locale: Locale; expi
       <UserImportPreview locale={locale} expireSession={expireSession}
         onApplied={() => setRevision((value) => value + 1)} />
       <div id="users-imports" tabIndex={-1}><UserImportHistory key={revision} locale={locale} expireSession={expireSession} /></div>
-      <AccessRequestMonitor locale={locale} expireSession={expireSession} />
+      <div id="users-access-requests" tabIndex={-1}><AccessRequestMonitor locale={locale} expireSession={expireSession} /></div>
       <div id="users-roles" tabIndex={-1}><AccessCatalog locale={locale} expireSession={expireSession} /></div>
       <div id="users-activity" tabIndex={-1}><PortalActivity locale={locale} expireSession={expireSession} /></div>
       <section className="portal-panel mt-6">

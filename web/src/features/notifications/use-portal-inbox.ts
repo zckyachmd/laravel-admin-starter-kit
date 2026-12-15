@@ -13,12 +13,12 @@ export function usePortalInbox({ identityId, enabled, updateFeed, setPushConfigu
 }) {
   const [error, setError] = useState<'failed' | 'forbidden'>();
   const [markFailed, setMarkFailed] = useState(false);
-  const [pending, setPending] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const write = useRef<AbortController>(null);
   const read = useRef<AbortController>(null);
 
   const dirty = useRef(false);
+  const queuedReads = useRef(new Set<string>());
 
   const refresh = useCallback(() => {
     if (read.current || write.current) { dirty.current = true; return; }
@@ -43,7 +43,7 @@ export function usePortalInbox({ identityId, enabled, updateFeed, setPushConfigu
         const forbidden = reason instanceof ApiHttpError && [401, 403].includes(reason.status);
         if (forbidden) {
           write.current?.abort();
-          setPending(undefined);
+          queuedReads.current.clear();
           updateFeed(() => undefined);
           setPushConfiguration(undefined);
         }
@@ -70,33 +70,52 @@ export function usePortalInbox({ identityId, enabled, updateFeed, setPushConfigu
     };
   }, [enabled, refresh]);
 
+  useEffect(() => {
+    const queue = queuedReads.current;
+    return () => {
+      queue.clear();
+      write.current?.abort();
+    };
+  }, [updateFeed]);
+
   async function markRead(id: string) {
+    queuedReads.current.add(id);
     if (write.current) return;
     const controller = new AbortController();
     write.current = controller;
-    setPending(id);
     setMarkFailed(false);
     try {
-      const updated = await markNotificationRead(id, controller.signal);
-      if (controller.signal.aborted) return;
-      if (read.current) {
-        read.current.abort();
-        read.current = null;
-        dirty.current = true;
+      for (const next of queuedReads.current) {
+        try {
+          const updated = await markNotificationRead(next, controller.signal);
+          if (controller.signal.aborted) return;
+          if (read.current) {
+            read.current.abort();
+            read.current = null;
+            dirty.current = true;
+          }
+          updateFeed((current) => {
+            if (!current || !current.data.some((item) => item.id === next && !item.read_at)) return current;
+            return {
+              data: current.data.map((item) => item.id === next ? updated : item),
+              meta: { ...current.meta, unread_count: Math.max(0, current.meta.unread_count - 1) },
+            };
+          });
+        } catch (reason) {
+          if (controller.signal.aborted) return;
+          setMarkFailed(true);
+          if (reason instanceof ApiHttpError && [401, 403].includes(reason.status)) {
+            queuedReads.current.clear();
+            dirty.current = true;
+            break;
+          }
+        } finally {
+          queuedReads.current.delete(next);
+        }
       }
-      updateFeed((current) => {
-        if (!current || !current.data.some((item) => item.id === id && !item.read_at)) return current;
-        return {
-          data: current.data.map((item) => item.id === id ? updated : item),
-          meta: { ...current.meta, unread_count: Math.max(0, current.meta.unread_count - 1) },
-        };
-      });
-    } catch {
-      if (!controller.signal.aborted) setMarkFailed(true);
     } finally {
       if (write.current === controller) write.current = null;
       if (!controller.signal.aborted) {
-        setPending(undefined);
         if (dirty.current && !read.current) {
           dirty.current = false;
           refresh();
@@ -111,7 +130,7 @@ export function usePortalInbox({ identityId, enabled, updateFeed, setPushConfigu
     if (enabled && !read.current && !write.current && (!live.current || error)) refresh();
   }
 
-  return { error, markFailed, pending, refresh, markRead, opened };
+  return { error, markFailed, refresh, markRead, opened };
 }
 
 export type PortalInbox = ReturnType<typeof usePortalInbox>;

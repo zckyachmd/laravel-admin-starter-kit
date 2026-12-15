@@ -1,18 +1,22 @@
 .portal-notifications-feed { display: grid; gap: 10px; padding: 6px 4px 2px; font-size: .875rem; }
 .portal-notifications-feed time { color: var(--muted); font-size: .75rem; }
 .portal-notifications-feed ul { display: grid; gap: 4px; }
-.portal-notification-row {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center; gap: 8px; padding: 6px; min-height: 52px; border-radius: 8px;
+.portal-notification-row { border-radius: 8px; }
+.portal-notification-link, .portal-notification-placeholder-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  gap: 8px; padding: 6px; min-block-size: 52px; border-radius: 8px;
 }
 .portal-notification-row[data-unread] { background: var(--canvas); }
 .portal-notification-icon {
   display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line);
   border-radius: 8px; background: var(--panel); color: var(--muted);
 }
-.portal-notifications-feed li a { display: block; font-weight: 600; overflow-wrap: anywhere; }
-.portal-notifications-feed li[data-unread] a { font-weight: 700; }
-.portal-notifications-feed li a:hover { text-decoration: underline; }
+.portal-notification-link { color: var(--text); text-decoration: none; }
+.portal-notification-link:hover { background: color-mix(in oklab, var(--canvas), var(--text) 4%); }
+.portal-notification-link:active { background: color-mix(in oklab, var(--canvas), var(--text) 7%); }
+.portal-notification-link:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.portal-notification-summary > span { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.portal-notification-row[data-unread] .portal-notification-summary > span { font-weight: 700; }
 .portal-notifications-feed time { display: block; }
 .portal-notification-empty { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 12px 8px 16px; }
 .portal-notification-empty .portal-notification-icon { margin-bottom: 4px; width: 38px; height: 38px; }
@@ -30,7 +34,7 @@
   opacity: 0; animation: portal-inbox-placeholder 1ms step-end 160ms forwards;
 }
 .portal-notification-skeleton-glyph,
-.portal-notification-skeleton-lines > span, .portal-notification-skeleton-action > span {
+.portal-notification-skeleton-lines > span {
   display: block; background: var(--inbox-placeholder-tone); border-radius: 4px;
 }
 .portal-notification-skeleton-glyph { inline-size: 14px; block-size: 14px; }
@@ -41,7 +45,6 @@
 .portal-notification-skeleton-lines > span + span { inline-size: 66%; block-size: 7px; }
 .portal-notification-skeleton li + li .portal-notification-skeleton-lines > span { inline-size: 76%; }
 .portal-notification-skeleton li + li .portal-notification-skeleton-lines > span + span { inline-size: 54%; }
-.portal-notification-skeleton-action > span { inline-size: 16px; block-size: 16px; border-radius: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   .portal-notification-skeleton { animation-timing-function: ease-out; animation-duration: 100ms; }
 }

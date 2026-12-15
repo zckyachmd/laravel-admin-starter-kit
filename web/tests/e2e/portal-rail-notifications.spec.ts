@@ -4,6 +4,10 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/api/v1/notifications', (route) => route.fulfill({ json: {
+    data: [{ id: 'rail-fixture', created_at: '2026-12-15T15:00:00Z', read_at: null }],
+    meta: { unread_count: 1 },
+  } }));
   await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
@@ -134,7 +138,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       const loadingGeometry = await Promise.all([
         loadingRow.boundingBox(),
         loadingRow.locator('.portal-notification-icon').boundingBox(),
-        loadingRow.locator('.portal-notification-skeleton-action').boundingBox(),
       ]);
       const captureDir = process.env.PORTAL_INBOX_CAPTURE_DIR;
       if (captureDir) await inbox.screenshot({ path: `${captureDir}/${viewport.width}-loading.png` });
@@ -156,7 +159,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       const liveGeometry = await Promise.all([
         liveRow.boundingBox(),
         liveRow.locator('.portal-notification-icon').boundingBox(),
-        liveRow.getByRole('button', { name: 'Mark as read' }).boundingBox(),
       ]);
       for (const [index, placeholder] of loadingGeometry.entries()) {
         const live = liveGeometry[index]!;

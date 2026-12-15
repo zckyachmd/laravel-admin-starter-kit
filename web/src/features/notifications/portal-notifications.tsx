@@ -1,4 +1,4 @@
-import { BellOffIcon, CheckIcon, KeyRoundIcon } from 'lucide-react';
+import { BellOffIcon, KeyRoundIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
@@ -18,17 +18,16 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbo
   setPushConfiguration: (value: PushConfiguration | undefined) => void;
 }) {
   const copy = notificationsCopy[locale];
-  const { error, markFailed, pending, refresh, markRead } = inbox;
+  const { error, markFailed, refresh, markRead } = inbox;
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   return <div className="portal-notifications-feed">
     {!feed && !error && <div className="portal-notifications-placeholder" role="status">
       <span className="sr-only">{copy.loading}</span>
       <div aria-hidden="true" className="portal-notification-skeleton">
         <ul>
-          {[0, 1].map((row) => <li key={row} className="portal-notification-row" data-unread={row === 0 || undefined}>
+          {[0, 1].map((row) => <li key={row} className="portal-notification-row portal-notification-placeholder-row">
             <span className="portal-notification-icon"><span className="portal-notification-skeleton-glyph" /></span>
             <span className="portal-notification-skeleton-lines"><span /><span /></span>
-            <span className="portal-shell-icon portal-notification-skeleton-action"><span /></span>
           </li>)}
         </ul>
       </div>
@@ -44,13 +43,16 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbo
         <p>{copy.emptyHint}</p>
       </div> : <ul>
         {feed.data.map((item) => <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
-          <span className="portal-notification-icon"><KeyRoundIcon aria-hidden="true" size={16} /></span>
-          <div>
-            <Link to={reviewHref} onClick={onNavigate}>{copy.accessRequest}</Link>
-            <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>
-          </div>
-          {!item.read_at && <Button variant="ghost" className="portal-shell-icon" aria-label={copy.markRead}
-            disabled={pending !== undefined} onClick={() => void markRead(item.id)}><CheckIcon size={16} aria-hidden="true" /></Button>}
+          <Link to={reviewHref} onClick={() => {
+            if (!item.read_at) void markRead(item.id);
+            onNavigate();
+          }} className="portal-notification-link">
+            <span className="portal-notification-icon"><KeyRoundIcon aria-hidden="true" size={16} /></span>
+            <span className="portal-notification-summary">
+              <span>{copy.accessRequest}</span>
+              <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>
+            </span>
+          </Link>
         </li>)}
       </ul>}
       {markFailed && <p role="alert">{copy.markFailed}</p>}

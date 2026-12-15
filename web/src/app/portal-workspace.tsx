@@ -59,7 +59,7 @@ class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; c
 function PortalSectionFocus({ hash, pathname }: { hash: string; pathname: string }) {
   useEffect(() => {
     const id = hash.slice(1);
-    if (!/^(account-(profile|appearance|security)|users-(roles|imports|activity))$/.test(id)) return;
+    if (!/^(account-(profile|appearance|security)|users-(roles|imports|activity|access-requests))$/.test(id)) return;
     const frame = requestAnimationFrame(() => {
       const element = document.getElementById(id);
       element?.focus({ preventScroll: true });
@@ -194,7 +194,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : notificationFeed?.meta.unread_count} onNotificationsOpen={inboxState.opened}
       notifications={(close) => <PortalNotifications key={inboxScope} feed={notificationFeed} inbox={inboxState} pushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
-        setPushConfiguration={setPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
+        setPushConfiguration={setPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
       alerts={<>
         <PortalConnectivity locale={locale} {...connectivity} />
         {preferences.loadError && page !== 'account' && <Alert variant="warning">

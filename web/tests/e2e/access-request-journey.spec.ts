@@ -38,11 +38,15 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await expect(inbox.getByText('New Portal access request', { exact: true })).toBeVisible();
     await expect(bell).toHaveAccessibleDescription('1 unread');
     await expect(inbox.getByText(reason, { exact: true })).toHaveCount(0);
-    await inbox.getByRole('button', { name: 'Mark as read', exact: true }).click();
+    await expect(inbox.getByRole('button', { name: 'Mark as read', exact: true })).toHaveCount(0);
+    const row = inbox.locator('.portal-notification-row .portal-notification-link').first();
+    const write = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().endsWith('/read'));
+    await row.click({ position: { x: 2, y: 2 } });
+    expect((await write).status()).toBe(200);
+    await expect(page).toHaveURL(/\/users\?lang=en#users-access-requests$/);
     await expect(bell).toHaveAccessibleDescription('0 unread');
     await expect(bell.locator('.portal-notification-badge')).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await page.goto('/users?lang=en');
+    await expect(inbox).toBeHidden();
     const monitor = page.getByRole('region', { name: 'Portal access requests' });
     await expect(monitor.getByText(reason, { exact: true })).toBeVisible();
     await monitor.getByRole('button', { name: 'Mark reviewed', exact: true }).click();
@@ -62,8 +66,12 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     const mobile = page.getByRole('dialog', { name: 'Notifications', exact: true });
     await expect(mobile.getByRole('link', { name: 'New Portal access request' })).toHaveCount(2);
     await expect(bell).toHaveAccessibleDescription('1 unread');
-    await expect(mobile.getByRole('button', { name: 'Mark as read' })).toHaveCount(1);
-    await expect(mobile.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Mark as read' }) })).toHaveAttribute('data-unread', 'true');
+    await expect(mobile.getByRole('button', { name: 'Mark as read' })).toHaveCount(0);
+    const unreadRow = mobile.locator('.portal-notification-row[data-unread]');
+    await expect(unreadRow).toHaveCount(1);
+    await unreadRow.locator('time').click();
+    await expect(mobile).toBeHidden();
+    await expect(bell).toHaveAccessibleDescription('0 unread');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   } finally {
     await second.close();
