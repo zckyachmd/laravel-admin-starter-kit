@@ -18,8 +18,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('.dashboard-hero')).toHaveCSS('animation-name', 'dashboard-enter');
   const workspace = page.locator('.portal-workspace');
-  await expect(workspace).toHaveCSS('transition-property', 'grid-template-columns');
-  await expect(workspace).toHaveCSS('transition-duration', '0.22s');
+  await expect(workspace).toHaveCSS('transition-duration', '0s');
   const dashboard = page.getByRole('link', { name: 'Dashboard', exact: true });
   const diagnostics = page.getByRole('link', { name: 'Diagnostics', exact: true });
   const idle = await diagnostics.evaluate((node) => getComputedStyle(node).backgroundColor);

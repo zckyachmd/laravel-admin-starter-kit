@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+
+for (const width of [1440, 390]) {
+  test(`account menu actions, Help, and sign-out work at ${width}px`, async ({ page }) => {
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw new Error('Use the disposable cross-app fixture.');
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto('/login?lang=en');
+    await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    const account = page.getByRole('button', { name: 'Account menu' });
+    await account.click();
+    const menu = page.getByRole(width === 1440 ? 'group' : 'dialog', { name: 'Account menu' });
+    await expect(menu).toBeVisible();
+    for (const label of ['Profile', 'Security', 'Appearance']) {
+      await expect(menu.getByRole('link', { name: label, exact: true }).locator('svg')).toBeVisible();
+    }
+    const signOut = menu.getByRole('button', { name: 'Sign out' });
+    await expect(signOut.locator('svg')).toBeVisible();
+    await expect(menu.locator('.portal-account-signout')).toHaveCSS('border-top-width', '1px');
+    await menu.getByRole('link', { name: 'Security', exact: true }).click();
+    await expect(menu).toBeHidden();
+    await expect(page).toHaveURL(/\/account\?lang=en#account-security$/);
+    await expect(page.locator('#account-security')).toBeFocused();
+
+    const help = page.getByRole('contentinfo').getByRole('link', { name: 'Help' });
+    if (width === 1440) {
+      const content = page.getByRole('main');
+      const topbar = page.locator('.portal-topbar');
+      const initial = await topbar.boundingBox();
+      await content.evaluate((node) => { node.scrollTop = 120; });
+      expect((await topbar.boundingBox())?.y).toBe(initial?.y);
+      await expect(content).toHaveCSS('scrollbar-width', 'thin');
+      await help.hover();
+      await expect(help).toHaveCSS('text-decoration-line', 'underline');
+    }
+    await help.click();
+    await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
+    await expect(help).toHaveAttribute('aria-current', 'page');
+    await account.click();
+    await menu.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto('/dashboard?lang=en');
+    await expect(page).toHaveURL(/\/login/);
+  });
+}

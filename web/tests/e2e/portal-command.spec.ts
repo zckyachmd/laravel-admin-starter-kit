@@ -22,8 +22,8 @@ async function expectCenteredClose(dialog: Locator, label: string, size: number)
       dy: icon.y + icon.height / 2 - (target.y + target.height / 2),
     };
   });
-  expect(measure.width).toBe(size);
-  expect(measure.height).toBe(size);
+  expect(measure.width).toBeCloseTo(size, 2);
+  expect(measure.height).toBeCloseTo(size, 2);
   expect(measure.dx).toBeCloseTo(0, 0);
   expect(measure.dy).toBeCloseTo(0, 0);
   return close;

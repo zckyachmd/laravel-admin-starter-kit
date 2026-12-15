@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { MonitorIcon, ShieldCheckIcon, UserRoundIcon } from 'lucide-react';
 import { usePreferences } from '../features/account';
 import type { Identity } from '../features/auth';
 import { DashboardPage } from '../features/dashboard';
@@ -119,9 +120,9 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   ];
 
   const accountItems = [
-    { name: tools.profile, path: workspacePaths.account + '#account-profile' },
-    { name: tools.security, path: workspacePaths.account + '#account-security' },
-    { name: tools.appearance, path: workspacePaths.account + '#account-appearance' },
+    { name: tools.profile, path: workspacePaths.account + '#account-profile', icon: <UserRoundIcon aria-hidden="true" /> },
+    { name: tools.security, path: workspacePaths.account + '#account-security', icon: <ShieldCheckIcon aria-hidden="true" /> },
+    { name: tools.appearance, path: workspacePaths.account + '#account-appearance', icon: <MonitorIcon aria-hidden="true" /> },
   ];
   const commandSections = [
     ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children }) => children

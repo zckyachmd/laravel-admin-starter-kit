@@ -70,3 +70,7 @@ Use the shadcn-style Radix primitive in `web/src/components/ui/dialog.tsx` for n
 ### Desktop frame depth
 
 The active Chrome review found that Dashboard cards had a light shadow but the Settings panel was effectively flat. On desktop only (1024px and wider), the outer surround, workspace border, and content-cards use different tones and two restrained elevation layers. This applies to normal Portal panels and Dashboard cards, not dialogs or public auth. Mobile remains edge-to-edge.
+
+### Shell interaction follow-up
+
+Match the legacy workspace's desktop scroll model: the topbar and footer stay in the frame while the content alone scrolls. On smaller screens the page still scrolls normally. The rail changes width in one layout pass; small opacity and translation transitions carry the motion without repeatedly resizing the dashboard or headings. Help has a text-link hover and a distinct pressed state. Account actions share aligned icons and a red divider for Sign out on desktop and in the mobile sheet.

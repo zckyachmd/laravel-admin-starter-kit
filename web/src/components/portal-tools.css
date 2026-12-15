@@ -23,8 +23,22 @@
   .portal-command-results [cmdk-item]{min-height:48px}
 }
 .portal-footer-actions{display:inline-flex;align-items:center;gap:8px;color:var(--muted);min-width:0}
-.portal-footer-actions a{border:0;background:transparent;border-radius:4px;padding:2px 4px;font:inherit;color:var(--text);cursor:pointer}
-.portal-footer-actions a:hover{background:var(--canvas)}
+.portal-footer-help {
+  justify-content: center;
+  padding-inline: 8px;
+  border-radius: 7px;
+  font-weight: 650;
+  text-underline-offset: .22em;
+}
+.portal-footer-help:is(:hover, :focus-visible, [aria-current="page"]) {
+  color: var(--text);
+  text-decoration: underline;
+}
+.portal-footer-help:active { background: color-mix(in oklab, var(--panel), var(--text) 12%); }
+.portal-footer-help:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .portal-footer-help { transition: background-color 120ms ease; }
+}
 .portal-footer-version{font-variant-numeric:tabular-nums;text-align:end;overflow-wrap:anywhere}
 .portal-help{display:grid;gap:16px}
 .portal-help>.portal-field{max-width:440px}

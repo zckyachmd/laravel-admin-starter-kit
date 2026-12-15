@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { LogOutIcon } from 'lucide-react';
 import { LanguageFlag } from '@/components/language-flag';
 import { Button } from '@/components/ui/button';
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
@@ -54,7 +55,7 @@ export function PortalLayout({
   languageQuery: string; sectionTitle: string; currentTitle: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode;
   brand?: Brand; command?: ReactNode; notifications?: ReactNode; teamSwitcher?: ReactNode;
-  mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string }[];
+  mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
   changeLocale?: (locale: Locale) => void; changeTheme?: (origin: ThemeOrigin) => void;
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
 }) {
@@ -67,6 +68,9 @@ export function PortalLayout({
   const drawerToggle = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (window.matchMedia('(min-width: 1024px)').matches) content.current?.scrollTo(0, 0);
+  }, [pathname]);
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');
@@ -183,11 +187,23 @@ export function PortalLayout({
               <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
                 open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
                 {(close) => <>
-                  <div className="portal-popover-account"><strong>{identity.name}</strong><span>{identity.email}</span></div>
-                  {accountItems.map((item) => <NavLink key={item.path} to={portalHref(item.path, languageQuery)} className="portal-popover-option" onClick={close}>{item.name}</NavLink>)}
-                  <button type="button" className="portal-popover-option" disabled={controlsDisabled} onClick={signOut}>
-                    <Icon><path d="M10 4H5v16h5m3-12 4 4-4 4m-5-4h9" /></Icon>{signingOut ? t.signingOut : t.signOut}
-                  </button>
+                  <div className="portal-popover-account">
+                    <span className="portal-avatar" aria-hidden="true">{avatar}</span>
+                    <div><strong>{identity.name}</strong><span>{identity.email}</span></div>
+                  </div>
+                  <div className="portal-account-actions">
+                    {accountItems.map((item) => (
+                      <Link key={item.path} to={portalHref(item.path, languageQuery)} className="portal-popover-option"
+                        aria-current={pathname + hash === item.path ? 'location' : undefined} onClick={close}>
+                        {item.icon}<span>{item.name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                  <div className="portal-account-signout">
+                    <button type="button" className="portal-popover-option" disabled={controlsDisabled} onClick={signOut}>
+                      <LogOutIcon aria-hidden="true" /><span>{signingOut ? t.signingOut : t.signOut}</span>
+                    </button>
+                  </div>
                 </>}
               </PortalPopover>
             </div>
