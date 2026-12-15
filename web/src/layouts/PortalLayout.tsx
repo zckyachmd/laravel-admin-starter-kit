@@ -56,7 +56,7 @@ export function PortalLayout({
   labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
   languageQuery: string; sectionTitle: string; currentTitle: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode;
-  brand?: Brand; command?: ReactNode; notifications?: ReactNode; teamSwitcher?: ReactNode;
+  brand?: Brand; command?: ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
   mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
   changeTheme?: (origin: ThemeOrigin) => void;
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
@@ -193,7 +193,7 @@ export function PortalLayout({
                   icon={<BellIcon size={18} aria-hidden="true" />}
                   open={open === 'notifications'} toggle={() => openMenu('notifications')} close={() => closeMenu('notifications')}
                   panelClassName="portal-notifications-panel">
-                  {() => notifications ?? <div className="portal-notifications-empty">
+                  {(close) => open === 'notifications' && (notifications ? notifications(close) : <div className="portal-notifications-empty">
                     <span className="portal-notifications-icon"><BellOffIcon size={18} aria-hidden="true" /></span>
                     <div><strong>{notificationCopy.notificationsUnavailable}</strong><p>{notificationCopy.notificationsHint}</p></div>
                   </div>}

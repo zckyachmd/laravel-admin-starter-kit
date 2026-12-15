@@ -288,16 +288,20 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
   font-size: .6875rem;
 }
 
-/* Keep one live grid transition. The icon lane stays fixed; labels reveal only at the final width. */
+/* Keep one live grid transition and reveal labels alongside the expanding rail. */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .portal-workspace[data-rail-moving]:not([hidden]) { transition: grid-template-columns 200ms cubic-bezier(.25, .8, .25, 1); }
   .portal-sidebar :is(.portal-shell-brand-copy, .portal-nav-heading, .portal-nav-name, .portal-nav-chevron) {
     transition: opacity 90ms ease-out;
   }
-  .portal-workspace[data-rail-moving] .portal-sidebar :is(.portal-shell-brand-copy, .portal-nav-heading, .portal-nav-name, .portal-nav-chevron) {
+  .portal-workspace[data-rail-moving][data-collapsed] .portal-sidebar :is(.portal-shell-brand-copy, .portal-nav-heading, .portal-nav-name, .portal-nav-chevron) {
     opacity: 0;
     transition: none;
   }
+  .portal-workspace[data-rail-moving]:not([data-collapsed]) .portal-sidebar :is(.portal-shell-brand-copy, .portal-nav-heading, .portal-nav-name, .portal-nav-chevron) {
+    animation: portal-rail-label-in 120ms ease-out both;
+  }
+  @keyframes portal-rail-label-in { from { opacity: 0; } }
 }
 
 html:has(.portal-workspace:not([hidden])),

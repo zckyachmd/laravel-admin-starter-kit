@@ -1,0 +1,26 @@
+export const notificationsCopy = {
+  id: {
+    loading: 'Memuat notifikasi…', empty: 'Belum ada notifikasi.', failure: 'Notifikasi belum bisa dimuat.',
+    notAvailable: 'Notifikasi tidak tersedia untuk akun ini.', retry: 'Coba lagi',
+    accessRequest: 'Ada pengajuan akses baru', openRequest: 'Tinjau pengajuan', markRead: 'Tandai dibaca',
+    unread: (count: number) => `${count} belum dibaca`,
+    markFailed: 'Notifikasi belum berhasil ditandai.',
+    push: 'Push di perangkat ini', enable: 'Aktifkan push', disable: 'Nonaktifkan push',
+    pushOn: 'Push aktif di perangkat ini.', pushOff: 'Push belum diaktifkan.',
+    pushUnavailable: 'Push belum dikonfigurasi.', pushFailed: 'Setelan push belum bisa diperbarui.',
+    pushDenied: 'Izin notifikasi diblokir. Ubah izin di pengaturan browser.',
+    pushUnsupported: 'Push tidak tersedia di browser ini. Di iPhone atau iPad, buka Portal dari Home Screen.',
+  },
+  en: {
+    loading: 'Loading notifications…', empty: 'No notifications yet.', failure: 'Notifications could not be loaded.',
+    notAvailable: 'Notifications are not available for this account.', retry: 'Try again',
+    accessRequest: 'New Portal access request', openRequest: 'Review request', markRead: 'Mark as read',
+    unread: (count: number) => `${count} unread`,
+    markFailed: 'The notification could not be marked as read.',
+    push: 'Push on this device', enable: 'Enable push', disable: 'Turn off push',
+    pushOn: 'Push is active on this device.', pushOff: 'Push is not enabled.',
+    pushUnavailable: 'Push is not configured.', pushFailed: 'Push settings could not be updated.',
+    pushDenied: 'Notifications are blocked. Change permission in your browser settings.',
+    pushUnsupported: 'Push is unavailable in this browser. On iPhone or iPad, open Portal from the Home Screen.',
+  },
+} as const;

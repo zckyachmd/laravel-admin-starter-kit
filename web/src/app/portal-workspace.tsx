@@ -23,6 +23,7 @@ import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
+import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -143,6 +144,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       languageQuery={languageQuery} sectionTitle={page === 'dashboard' || page === 'help' || page === 'account' ? t.workspace : t.administration}
       accountItems={accountItems}
       command={<PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} />}
+      notifications={(close) => <PortalNotifications locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
       footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} statusHref={workspacePaths.diagnostics + languageQuery} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}

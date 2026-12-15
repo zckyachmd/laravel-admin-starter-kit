@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'react';
+import { BellIcon, CheckIcon } from 'lucide-react';
+import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
+import { ApiHttpError } from '@/lib/api/errors';
+import { notificationsCopy } from '@/locales/notifications';
+import type { Locale } from '@/locales';
+import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
+import { PortalPushControls } from './portal-push-controls';
+import './portal-notifications.css';
+
+export function PortalNotifications({ locale, reviewHref, onNavigate }: {
+  locale: Locale;
+  reviewHref: string;
+  onNavigate: () => void;
+}) {
+  const copy = notificationsCopy[locale];
+  const [feed, setFeed] = useState<NotificationPage>();
+  const [error, setError] = useState<'failed' | 'forbidden'>();
+  const [markFailed, setMarkFailed] = useState(false);
+  const [pending, setPending] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const write = useRef<AbortController>(null);
+
+  function refresh() {
+    setError(undefined);
+    setAttempt((previous) => previous + 1);
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      void readNotifications(controller.signal).then((page) => {
+        if (!controller.signal.aborted) setFeed(page);
+      }).catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        setFeed(undefined);
+        setError(reason instanceof ApiHttpError && [401, 403].includes(reason.status) ? 'forbidden' : 'failed');
+      });
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  useEffect(() => {
+    window.addEventListener(portalConnectionRestoredEvent, refresh);
+    return () => {
+      window.removeEventListener(portalConnectionRestoredEvent, refresh);
+      write.current?.abort();
+    };
+  }, []);
+
+  async function markRead(id: string) {
+    if (write.current) return;
+    const controller = new AbortController();
+    write.current = controller;
+    setPending(id);
+    setMarkFailed(false);
+    try {
+      const updated = await markNotificationRead(id, controller.signal);
+      if (controller.signal.aborted) return;
+      setFeed((current) => {
+        if (!current || !current.data.some((item) => item.id === id && !item.read_at)) return current;
+        return {
+          data: current.data.map((item) => item.id === id ? updated : item),
+          meta: { ...current.meta, unread_count: Math.max(0, current.meta.unread_count - 1) },
+        };
+      });
+    } catch {
+      if (!controller.signal.aborted) setMarkFailed(true);
+    } finally {
+      if (write.current === controller) write.current = null;
+      if (!controller.signal.aborted) setPending(undefined);
+    }
+  }
+
+  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  return <div className="portal-notifications-feed">
+    {!feed && !error && <p role="status">{copy.loading}</p>}
+    {error && <div role="status">
+      <p>{error === 'forbidden' ? copy.notAvailable : copy.failure}</p>
+      {error === 'failed' && <Button variant="ghost" onClick={refresh}>{copy.retry}</Button>}
+    </div>}
+    {feed && <>
+      <p className="portal-notifications-count" role="status">{copy.unread(feed.meta.unread_count)}</p>
+      {feed.data.length === 0 ? <p>{copy.empty}</p> : <ul>
+        {feed.data.map((item) => <li key={item.id} data-unread={item.read_at ? undefined : true}>
+          <BellIcon aria-hidden="true" size={16} />
+          <div>
+            <Link to={reviewHref} onClick={onNavigate}>{copy.accessRequest}</Link>
+            <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>
+          </div>
+          {!item.read_at && <Button variant="ghost" className="portal-shell-icon" aria-label={copy.markRead}
+            disabled={pending !== undefined} onClick={() => void markRead(item.id)}><CheckIcon size={16} aria-hidden="true" /></Button>}
+        </li>)}
+      </ul>}
+      {markFailed && <p role="alert">{copy.markFailed}</p>}
+      <PortalPushControls locale={locale} />
+    </>}
+  </div>;
+}

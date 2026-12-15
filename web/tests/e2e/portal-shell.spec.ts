@@ -79,7 +79,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   const expandFrames = await sampleRailMotion(page.getByRole('button', { name: 'Expand sidebar' }), 232);
   const intermediateFrames = expandFrames.filter(({ width }) => width > 57 && width < 231);
   expect(intermediateFrames.length).toBeGreaterThan(0);
-  expect(intermediateFrames.every(({ labelOpacity }) => labelOpacity === 0)).toBe(true);
+  expect(intermediateFrames.some(({ labelOpacity }) => labelOpacity > 0)).toBe(true);
   expectStableIconLane(expandFrames);
   await expect(page.locator('.portal-sidebar .portal-nav-name').first()).toHaveCSS('opacity', '1');
   await page.getByRole('button', { name: 'Collapse sidebar' }).press('Enter');
