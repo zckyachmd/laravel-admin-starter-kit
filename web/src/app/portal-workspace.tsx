@@ -211,9 +211,9 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       </>}
       footerActions={<PortalFooterActions locale={locale} status={connectivity.status} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
-      signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}
+      signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {
-        const theme = preferences.preferences?.theme;
+        const theme = preferences.theme;
         const isDark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled}>

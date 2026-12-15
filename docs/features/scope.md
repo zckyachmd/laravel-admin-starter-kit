@@ -55,3 +55,5 @@ A team-scoped installation shows the active team name from the authenticated Por
 session in the desktop rail and mobile menu, without an extra request. The slot is
 absent in installations without teams. The current access policy scopes the Portal
 to the default team; the label is read-only and does not offer a team switch.
+
+Theme changes in an authenticated workspace repaint immediately and save in the background. A failed save restores the last server-confirmed appearance. Other preference values remain confirmed-only, and the client serializes preference writes so one in-flight change cannot overwrite another.

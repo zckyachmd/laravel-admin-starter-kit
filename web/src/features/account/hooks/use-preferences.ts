@@ -10,6 +10,7 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
   const [attempt, setAttempt] = useState(0);
   const [initial] = useState(initialPreferences);
   const [preferences, setPreferences] = useState<Preferences | undefined>(initial);
+  const [optimisticTheme, setOptimisticTheme] = useState<Preferences['theme']>();
   const [loadError, setLoadError] = useState<'checkFailed' | 'forbidden' | 'limited'>();
   const write = useRef<AbortController>(null);
 
@@ -35,7 +36,7 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
 
   useLayoutEffect(() => () => write.current?.abort(), []);
 
-  const theme = preferences?.theme;
+  const theme = optimisticTheme ?? preferences?.theme;
   useLayoutEffect(() => {
     if (!theme) return;
     const root = document.documentElement;
@@ -48,28 +49,34 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
   }, [theme]);
 
   async function save(value: Preferences, origin?: ThemeOrigin) {
+    if (write.current) return;
     const controller = new AbortController();
     write.current = controller;
     try {
-      const saved = await savePreferences(value, controller.signal);
-      if (controller.signal.aborted) return;
-      const system = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      const system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       const resolved = (theme: Preferences['theme'] | undefined) => theme === 'system' ? system : theme;
-      if (origin && resolved(preferences?.theme) !== resolved(saved.theme)) {
-        await revealTheme(() => { if (!controller.signal.aborted) setPreferences(saved); }, origin);
-        if (controller.signal.aborted) return;
-      } else setPreferences(saved);
-      return saved;
+      // Only appearance is optimistic; locale and all other saved preferences are server-confirmed.
+      const visual = origin && resolved(preferences?.theme) !== resolved(value.theme)
+        ? revealTheme(() => { if (!controller.signal.aborted) setOptimisticTheme(value.theme); }, origin)
+        : Promise.resolve();
+      // Keep the save parallel to the reveal. Wait for paint before reconciling, even on a fast failure.
+      const [result] = await Promise.allSettled([savePreferences(value, controller.signal), visual]);
+      if (controller.signal.aborted) return;
+      if (result.status === 'rejected') throw result.reason;
+
+      setPreferences(result.value);
+      return result.value;
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
       else throw error;
     } finally {
       write.current = null;
+      if (!controller.signal.aborted) setOptimisticTheme(undefined);
     }
   }
 
-  return { preferences, loadError, save, retry: () => {
+  return { preferences, theme, loadError, save, retry: () => {
     setLoadError(undefined);
     setAttempt((value) => value + 1);
   } };

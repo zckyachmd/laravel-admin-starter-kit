@@ -88,3 +88,64 @@ test('falls back to the normal switch without a View Transition API', async ({ p
   await expect(page.getByRole('button', { name: 'Switch to light theme' })).toHaveAttribute('data-auth-theme', 'dark');
   await expect(page.locator('html')).not.toHaveClass(/portal-theme-reveal/);
 });
+
+test('Portal theme paints before a slow save and restores the last confirmed theme on failure', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw Error('This test requires the disposable cross-app fixture');
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\?lang=en$/, { timeout: 15000 });
+
+  const toggle = page.getByRole('button', { name: 'Switch appearance' });
+  await expect(toggle).toBeEnabled();
+  const html = page.locator('html');
+  const saved = await html.getAttribute('data-portal-theme');
+  expect(saved).toMatch(/^(system|light|dark)$/);
+  const nextTheme = saved === 'dark' ? 'light' : 'dark';
+
+  let writes = 0;
+  let release = () => {};
+  const delayed = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/v1/account/preferences', async (route) => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    writes++;
+    if (writes === 1) {
+      await delayed;
+      await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+    } else await route.continue();
+  });
+  try {
+    await toggle.evaluate((button) => {
+      button.addEventListener('click', () => {
+        const clicked = performance.now();
+        const observer = new MutationObserver(() => {
+          document.documentElement.dataset.themeTestElapsed = String(Math.round(performance.now() - clicked));
+          observer.disconnect();
+        });
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-portal-theme'] });
+      }, { once: true });
+    });
+    await toggle.click();
+    await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
+    const paintDelay = await html.getAttribute('data-theme-test-elapsed');
+    console.info(`Optimistic theme committed before response in ${paintDelay}ms (Chrome, reduced motion).`);
+    await expect.poll(() => writes).toBe(1);
+    await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
+    await expect(toggle).toBeDisabled();
+    await toggle.evaluate((button) => (button as HTMLButtonElement).click());
+    expect(writes).toBe(1);
+  } finally {
+    release();
+  }
+  await expect(html).toHaveAttribute('data-portal-theme', saved!);
+  await expect(page.getByText('Could not save preferences. Try again.', { exact: true })).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toBeEnabled();
+  await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
+  expect(writes).toBe(2);
+  await page.reload();
+  await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
+});

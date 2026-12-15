@@ -14,7 +14,7 @@ vi.mock('@/features/account/components/sessions-panel', { spy: true });
 
 test('composes the account panels with the current identity and a shared action guard', async () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
-    preferences: { locale: 'en', theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
+    preferences: { locale: 'en', theme: 'system' }, theme: 'system', loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const identity = { id: 1, name: 'Saved Name', email: 'admin@example.test' };
   const updateIdentity = vi.fn();
@@ -78,7 +78,7 @@ test.each([
   ['/dashboard', 'id', 'id', ''],
 ] as const)('uses only a valid URL override for links from %s', (url, locale, display, query) => {
   vi.mocked(usePreferences).mockReturnValueOnce({
-    preferences: { locale, theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
+    preferences: { locale, theme: 'system' }, theme: 'system', loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const markup = renderToStaticMarkup(
     <MemoryRouter initialEntries={[url]}>
@@ -92,7 +92,7 @@ test.each([
 
 test('provides a closed mobile menu and a localized landmark and current location', () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
-    preferences: { locale: 'id', theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
+    preferences: { locale: 'id', theme: 'system' }, theme: 'system', loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const markup = renderToStaticMarkup(
     <MemoryRouter initialEntries={['/users?lang=id']}>
