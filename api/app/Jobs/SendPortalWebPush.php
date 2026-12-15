@@ -4,8 +4,8 @@ namespace App\Jobs;
 
 use App\Models\User;
 use App\Models\WebPushSubscription;
-use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\PortalPaths;
+use App\Notifications\PortalAccessRequestSubmitted;
+use App\Platform\Notifications\PortalNotificationType;
 use App\Platform\Push\WebPushConfiguration;
 use App\Platform\Push\WebPushTransport;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,29 +22,29 @@ final class SendPortalWebPush implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public readonly int $recipientId, public readonly int $queuedAt)
+    // Default also covers jobs queued by a release before the kind was serialized.
+    public string $type = PortalAccessRequestSubmitted::TYPE;
+
+    public function __construct(public readonly int $recipientId, public readonly int $queuedAt, string $type = PortalAccessRequestSubmitted::TYPE)
     {
+        $this->type = $type;
         $this->onQueue('web-push');
     }
 
     public function handle(WebPushTransport $transport): void
     {
         $vapid = WebPushConfiguration::vapid();
-        if ($vapid === null || now()->timestamp - $this->queuedAt > 300) {
+        $type = PortalNotificationType::tryFrom($this->type);
+        if ($type === null || $vapid === null || now()->timestamp - $this->queuedAt > 300) {
             return;
         }
 
         $recipient = User::query()->find($this->recipientId);
-        if ($recipient === null || Gate::forUser($recipient)->denies(PermissionCatalog::CHANGE_MEMBER_STATUS)) {
+        if ($recipient === null || Gate::forUser($recipient)->denies($type->permission())) {
             return;
         }
 
-        // Lock-screen messages deliberately exclude account and request details.
-        $payload = json_encode([
-            'title' => 'New access request',
-            'body' => 'Open the Portal to review.',
-            'url' => PortalPaths::path('users'),
-        ], JSON_THROW_ON_ERROR);
+        $payload = json_encode($type->pushMessage(), JSON_THROW_ON_ERROR);
 
         $started = hrtime(true);
         $counts = [

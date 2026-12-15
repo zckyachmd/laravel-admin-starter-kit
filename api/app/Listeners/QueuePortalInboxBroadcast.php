@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\PortalNotificationCreated;
 use App\Jobs\BroadcastPortalInboxChanged;
+use App\Platform\Notifications\PortalNotificationType;
 use App\Platform\Notifications\RealtimeInbox;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -12,7 +13,7 @@ final class QueuePortalInboxBroadcast
 {
     public function handle(PortalNotificationCreated $event): void
     {
-        if (! RealtimeInbox::enabled()) {
+        if (PortalNotificationType::tryFrom($event->type) === null || ! RealtimeInbox::enabled()) {
             return;
         }
 

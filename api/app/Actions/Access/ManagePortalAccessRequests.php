@@ -4,14 +4,18 @@ namespace App\Actions\Access;
 
 use App\Models\PortalAccessRequest;
 use App\Models\User;
-use App\Notifications\PortalAccessRequestSubmitted;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\TotpContext;
+use App\Platform\Notifications\NotificationAudience;
+use App\Platform\Notifications\PortalNotificationType;
+use App\Platform\Notifications\SendPortalNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 final class ManagePortalAccessRequests
 {
+    public function __construct(private readonly SendPortalNotification $notifications) {}
+
     public function authorizeRequester(User $user): void
     {
         abort_if($user->is_disabled || $user->requires_setup, 403);
@@ -46,7 +50,7 @@ final class ManagePortalAccessRequests
                     'created_at' => $now,
                 ]);
 
-                PortalAccessRequestSubmitted::notifyReviewers();
+                $this->notifications->send(PortalNotificationType::AccessRequestSubmitted, NotificationAudience::global());
 
                 return $entry;
             }, attempts: 3);

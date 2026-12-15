@@ -13,5 +13,6 @@ final class PortalNotificationCreated implements ShouldDispatchAfterCommit
         public readonly string $notificationId,
         public readonly int $recipientId,
         public readonly string $type,
+        public readonly bool $webPush = true,
     ) {}
 }
