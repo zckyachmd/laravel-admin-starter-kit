@@ -39,7 +39,7 @@ is durable; realtime and Web Push are delivery hints, not guaranteed receipt.
 
 The worker intentionally uses the application database queue, not a remote
 queue connection: the initial job and each continuation must commit with their
-checkpoint. Compose runs `inbox-worker` separately; on other deployments
+checkpoint. Compose runs `worker` separately from the API; on other deployments
 supervise `php artisan queue:work database --queue=portal-inbox --timeout=30`.
 Run migrations before traffic. Monitor backlog and oldest pending job age
 separately from external push latency. Drain and restart workers when changing

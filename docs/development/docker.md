@@ -13,14 +13,14 @@ build context and does not need the application source tree.
 
 The base project name is `starter-prod`; adding `compose.dev.yaml` changes the
 default to `starter-dev`. Container names include the project and service,
-for example `starter-dev-database-1` and `starter-prod-inbox-worker-1`.
+for example `starter-dev-database-1` and `starter-prod-worker-1`.
 Keep service names stable:
 
 | Service | Role |
 | --- | --- |
 | `web` | Vite with hot reload in dev; Nginx and the built Portal in production |
 | `api` | Laravel API and migrations |
-| `inbox-worker` | Writes queued inbox batches using the same API image |
+| `worker` | Runs Laravel queues using the same API image |
 | `database` | MySQL with a project-scoped named volume |
 
 Dev image tags are `<project>-api:dev` and `<project>-web:dev`. Production uses
@@ -52,7 +52,7 @@ docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f com
 
 Wait for `up` to succeed before starting the installer. The dev health checks
 wait for Composer and npm installs, then check that Vite can reach Laravel.
-If startup fails, inspect `logs api web inbox-worker` with the same Compose options.
+If startup fails, inspect `logs api web worker` with the same Compose options.
 
 Run the installer (then open
 [http://localhost:19014/login](http://localhost:19014/login)):
@@ -144,12 +144,13 @@ with the same project, env file and Compose overrides; keep the data volume.
 
 ## Portal inbox worker
 
-Compose starts a dedicated `inbox-worker` using the same API image and the
-application database queue. Verify it is running after migration; HTTP health
+Compose starts `worker` using the same API image and application database.
+It processes the realtime, inbox, default, and Web Push queues in that order. Verify it is running after migration; HTTP health
 does not prove inbox processing. Unread counts change after the fan-out batch
 commits, not in the originating HTTP response. For deployments outside Compose,
-run `php artisan queue:work database --queue=portal-inbox --sleep=1 --timeout=30`
-under supervision. Reverb and Web Push use their own queues.
+supervise the Compose-equivalent worker command. Reverb's WebSocket server is
+a separate process from the queue worker. If delivery volume grows, assign
+Web Push its own process so slow provider calls cannot hold up the inbox.
 
 ## Optional Portal device notifications
 
@@ -169,8 +170,8 @@ from the API directory. Set `WEB_PUSH_VAPID_PUBLIC_KEY`,
 `WEB_PUSH_VAPID_PRIVATE_KEY` and `WEB_PUSH_VAPID_SUBJECT` (a monitored
 `mailto:` address on the operator’s real domain) in the private production env,
 not in Git or the frontend. Apple can reject reserved development domains such
-as `.test`. Set `WEB_PUSH_ENABLED=true` and run a supervised worker from
-the **same API image and environment**:
+as `.test`. Set `WEB_PUSH_ENABLED=true` and restart Compose's supervised `worker`, which already listens on `web-push`.
+For a separate Web Push process outside this Compose setup, use the **same API image and environment**:
 
 ```sh
 docker compose --env-file .env.compose.prod -p starter-prod run --no-deps --rm api \

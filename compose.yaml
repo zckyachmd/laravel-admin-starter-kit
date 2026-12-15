@@ -38,16 +38,16 @@ services:
     volumes:
       - storage:/var/www/starter/api/storage
 
-  inbox-worker:
+  worker:
     image: ${PORTAL_API_IMAGE:-}
     pull_policy: always
     init: true
     ulimits:
       core: 0
     restart: unless-stopped
-    stop_grace_period: 40s
+    stop_grace_period: 55s
     working_dir: /var/www/starter/api
-    command: [php, artisan, "queue:work", database, "--queue=portal-inbox", "--sleep=1", "--timeout=30"]
+    command: [php, artisan, "queue:work", database, "--queue=portal-realtime,portal-inbox,default,web-push", "--sleep=1", "--timeout=45"]
     environment: *api-environment
     depends_on:
       database:

@@ -39,7 +39,7 @@ services:
       start_period: 30s
       retries: 60
 
-  inbox-worker:
+  worker:
     image: ${COMPOSE_PROJECT_NAME}-api:dev
     pull_policy: never
     restart: "no"
