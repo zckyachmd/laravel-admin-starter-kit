@@ -137,3 +137,9 @@ includes raw URI, query, body, IP, cookie, token, or user identifiers. Treat
 these as request completion records, not distributed traces or exception
 dumps. Custom Nginx hosts that include `portal-routes.conf` also need the
 HTTP-level maps and `portal_api` log format from `docker/nginx/site.conf`.
+
+HTTP API database failures emit a separate `portal.http.database_failure`
+event with the same request ID and SQLSTATE if available. Do not attach the
+exception, SQL, bindings, or driver error message to this log: these can
+include user data. Keep `APP_DEBUG=false` on any shared environment. API
+errors remain `private, no-store`, including failures on unmatched routes.

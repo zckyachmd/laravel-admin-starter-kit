@@ -3,6 +3,7 @@
 use App\Http\Middleware\ApplyPortalSessionCookiePolicy;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\CheckPasskeySignInSession;
+use App\Listeners\TraceApiRequest;
 use App\Platform\PortalPaths;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -11,6 +12,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -35,8 +37,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
         );
+        $exceptions->report(function (PDOException $exception): ?bool {
+            if (! request()->is('api', 'api/*')) {
+                return null;
+            }
+
+            // SQL and driver error messages can contain request data and credentials.
+            $sqlstate = (string) $exception->getCode();
+            Log::error('portal.http.database_failure', [
+                'request_id' => TraceApiRequest::requestId(request()),
+                'sqlstate' => preg_match('/\A[A-Z0-9]{5}\z/', $sqlstate) === 1 ? $sqlstate : null,
+            ]);
+
+            return false;
+        });
         $exceptions->respond(function (Response $response): Response {
-            if (request()->routeIs('api.v1.auth.*', 'api.v1.account.*', 'api.v1.portal.*')) {
+            if (request()->is('api', 'api/*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
             }
 

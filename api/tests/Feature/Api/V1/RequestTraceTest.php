@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Api\V1;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use PDOException;
 use Tests\TestCase;
 
 final class RequestTraceTest extends TestCase
@@ -49,6 +51,29 @@ final class RequestTraceTest extends TestCase
                 && is_int($context['duration_ms'])
                 && $context['duration_ms'] >= 40,
         );
+    }
+
+    public function test_api_database_failures_log_only_safe_metadata_and_the_response_request_id(): void
+    {
+        config(['app.debug' => false]);
+        Route::get('/api/v1/database-log-fixture', static function (): never {
+            throw new QueryException('sqlite', 'select ?', ['synthetic-sql-binding'], new PDOException('synthetic-driver-detail', 23000));
+        })->name('tests.trace.database_failure');
+        $log = Log::spy();
+
+        $response = $this->getJson('/api/v1/database-log-fixture')
+            ->assertInternalServerError()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertDontSee('synthetic-sql-binding')
+            ->assertDontSee('synthetic-driver-detail');
+
+        $id = $response->headers->get('X-Request-ID');
+        $this->assertMatchesRegularExpression('/\A[a-f0-9]{32}\z/', $id);
+        $log->shouldHaveReceived('error')->once()->with('portal.http.database_failure', [
+            'request_id' => $id,
+            'sqlstate' => '23000',
+        ]);
+        $log->shouldHaveReceived('error')->once();
     }
 
     public function test_exception_responses_are_correlated_using_only_the_matched_route_name(): void
