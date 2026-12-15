@@ -1,6 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import type { Client } from 'openapi-fetch';
+import type { paths } from '../../../lib/api/generated/v1';
 import { api } from '../../../lib/api/client';
 import { changePassword, passwordError } from './password-api';
+
+const accountWrite = api as Client<Pick<paths, '/api/v1/account/password'>>;
 
 const body = {
   current_password: 'example current password',
@@ -20,7 +24,7 @@ afterEach(() => {
 
 test('uses the typed PUT and decoded CSRF token once on success', async () => {
   const get = mockCsrf();
-  const put = vi.spyOn(api, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status: 204 }) });
+  const put = vi.spyOn(accountWrite, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status: 204 }) });
 
   await expect(changePassword(body)).resolves.toBeUndefined();
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
@@ -32,7 +36,7 @@ test('uses the typed PUT and decoded CSRF token once on success', async () => {
 
 test.each([401, 403, 422, 429, 500])('reports HTTP %i without replaying the write', async (status) => {
   const get = mockCsrf();
-  const put = vi.spyOn(api, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status }) });
+  const put = vi.spyOn(accountWrite, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status }) });
 
   await expect(changePassword(body)).rejects.toMatchObject({ status });
   expect(get).toHaveBeenCalledTimes(1);
@@ -44,7 +48,7 @@ test.each([200, 401])('checks the session after a 419 (session %i)', async (stat
     response: new Response(null, { status }),
     data: status === 200 ? { data: { id: 1, name: 'Example Admin', email: 'admin@example.test' } } : undefined,
   });
-  const put = vi.spyOn(api, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status: 419 }) });
+  const put = vi.spyOn(accountWrite, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status: 419 }) });
 
   await expect(changePassword(body)).rejects.toMatchObject({ status: status === 401 ? 401 : 419 });
   expect(get).toHaveBeenCalledTimes(2);
