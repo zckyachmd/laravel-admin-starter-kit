@@ -414,6 +414,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List role definitions and allowed delegated permissions in the installed scope
+         * @description Requires the separately enabled role-definition feature, reconciled Portal RBAC enforcement, and the current enabled, setup-complete full Admin. The scope is the installed default team or web guard; there is no cross-team selection. The authenticator flag is only for the signed-in actor.
+         */
+        get: operations["listPortalRoleDefinitions"];
+        put?: never;
+        /**
+         * Create one unassigned custom role definition in the installed scope
+         * @description Requires full Admin access, same-origin session and CSRF, the current password, and an authenticator code when required by the catalog response. Reserved names and nondelegable permissions are rejected. This does not assign any role to an account.
+         */
+        post: operations["createPortalRoleDefinition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/roles/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Replace the name and grants of one unassigned custom role definition
+         * @description Same proof and scope as creation. Configured system roles, roles with nondelegable existing grants, and roles already assigned to any account cannot be edited here. An unchanged definition records no new audit.
+         */
+        patch: operations["updatePortalRoleDefinition"];
+        trace?: never;
+    };
     "/api/v1/access-catalog": {
         parameters: {
             query?: never;
@@ -658,6 +702,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PortalRoleDefinition: {
+            id: number;
+            name: string;
+            permissions: string[];
+            is_system: boolean;
+        };
+        PortalRoleDefinitionCatalog: {
+            roles: components["schemas"]["PortalRoleDefinition"][];
+            /** @description Catalog-backed permission keys assignable to custom definitions only. */
+            permissions: string[];
+            /** @description Whether the current Admin must confirm their configured authenticator to save definitions. */
+            requires_totp: boolean;
+        };
+        WritePortalRoleDefinition: {
+            name: string;
+            permissions: string[];
+            /**
+             * Format: password
+             * @description Current Admin password, limited to 72 bytes.
+             */
+            password: string;
+            /** @description Fresh six-digit authenticator code; required only when indicated by the catalog. */
+            totp_code?: string | null;
+        };
         AccountPreferences: {
             /** @enum {string} */
             locale: "en" | "id";
@@ -666,6 +734,36 @@ export interface components {
         };
     };
     responses: {
+        /** @description The saved role definition, with Cache-Control private, no-store */
+        PortalRoleDefinition: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["PortalRoleDefinition"];
+                };
+            };
+        };
+        /** @description Validation failure for the name, grants, password, or authenticator proof */
+        PortalRoleDefinitionValidation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    errors: {
+                        name?: string[];
+                        permissions?: string[];
+                        password?: string[];
+                        totp_code?: string[];
+                    } & {
+                        [key: string]: string[];
+                    };
+                };
+            };
+        };
         /** @description Account preferences with Cache-Control private, no-store */
         AccountPreferences: {
             headers: {
@@ -678,8 +776,17 @@ export interface components {
             };
         };
     };
-    parameters: never;
-    requestBodies: never;
+    parameters: {
+        /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+        PortalRoleDefinitionCsrf: string;
+    };
+    requestBodies: {
+        WritePortalRoleDefinition: {
+            content: {
+                "application/json": components["schemas"]["WritePortalRoleDefinition"];
+            };
+        };
+    };
     headers: never;
     pathItems: never;
 }
@@ -2155,6 +2262,181 @@ export interface operations {
                 content?: never;
             };
             /** @description Session management requires the database session driver */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPortalRoleDefinitions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped read-only catalog, with Cache-Control private, no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PortalRoleDefinitionCatalog"];
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Full Admin access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Feature disabled or installed scope unreconciled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The reserved Admin permission definition or configured catalog is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createPortalRoleDefinition: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["WritePortalRoleDefinition"];
+        responses: {
+            201: components["responses"]["PortalRoleDefinition"];
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Full Admin access denied or invalid request origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Feature disabled or installed scope unreconciled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["PortalRoleDefinitionValidation"];
+            /** @description Too many role-definition mutations */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The catalog, required permission records, or audit storage was unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updatePortalRoleDefinition: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["PortalRoleDefinitionCsrf"];
+            };
+            path: {
+                role: number;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["WritePortalRoleDefinition"];
+        responses: {
+            200: components["responses"]["PortalRoleDefinition"];
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Full Admin access denied or invalid request origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role is not in the installed scope, feature disabled, or scope unreconciled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The existing role cannot be edited through the definition API */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["PortalRoleDefinitionValidation"];
+            /** @description Too many role-definition mutations */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The catalog, required permission records, or audit storage was unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -798,6 +798,98 @@ paths:
           description: Too many revocations
         '503':
           description: Session management requires the database session driver
+  /api/v1/access/roles:
+    get:
+      operationId: listPortalRoleDefinitions
+      summary: List role definitions and allowed delegated permissions in the installed scope
+      description: >
+        Requires the separately enabled role-definition feature, reconciled Portal RBAC enforcement, and the
+        current enabled, setup-complete full Admin. The scope is the installed default team or web guard;
+        there is no cross-team selection. The authenticator flag is only for the signed-in actor.
+      responses:
+        '200':
+          description: Scoped read-only catalog, with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalRoleDefinitionCatalog'
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Full Admin access denied
+        '404':
+          description: Feature disabled or installed scope unreconciled
+        '503':
+          description: The reserved Admin permission definition or configured catalog is unavailable
+    post:
+      operationId: createPortalRoleDefinition
+      summary: Create one unassigned custom role definition in the installed scope
+      description: >
+        Requires full Admin access, same-origin session and CSRF, the current password, and an authenticator
+        code when required by the catalog response. Reserved names and nondelegable permissions are rejected.
+        This does not assign any role to an account.
+      parameters:
+        - $ref: '#/components/parameters/PortalRoleDefinitionCsrf'
+      requestBody:
+        $ref: '#/components/requestBodies/WritePortalRoleDefinition'
+      responses:
+        '201':
+          $ref: '#/components/responses/PortalRoleDefinition'
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Full Admin access denied or invalid request origin
+        '404':
+          description: Feature disabled or installed scope unreconciled
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          $ref: '#/components/responses/PortalRoleDefinitionValidation'
+        '429':
+          description: Too many role-definition mutations
+        '503':
+          description: The catalog, required permission records, or audit storage was unavailable
+  /api/v1/access/roles/{role}:
+    patch:
+      operationId: updatePortalRoleDefinition
+      summary: Replace the name and grants of one unassigned custom role definition
+      description: >
+        Same proof and scope as creation. Configured system roles, roles with nondelegable existing grants,
+        and roles already assigned to any account cannot be edited here. An unchanged definition records no new audit.
+      parameters:
+        - name: role
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - $ref: '#/components/parameters/PortalRoleDefinitionCsrf'
+      requestBody:
+        $ref: '#/components/requestBodies/WritePortalRoleDefinition'
+      responses:
+        '200':
+          $ref: '#/components/responses/PortalRoleDefinition'
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Full Admin access denied or invalid request origin
+        '404':
+          description: Role is not in the installed scope, feature disabled, or scope unreconciled
+        '409':
+          description: The existing role cannot be edited through the definition API
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          $ref: '#/components/responses/PortalRoleDefinitionValidation'
+        '429':
+          description: Too many role-definition mutations
+        '503':
+          description: The catalog, required permission records, or audit storage was unavailable
   /api/v1/access-catalog:
     get:
       operationId: readPortalAccessCatalog
@@ -1501,7 +1593,86 @@ paths:
         '503':
           description: Changing status requires database sessions on the application connection
 components:
+  parameters:
+    PortalRoleDefinitionCsrf:
+      name: X-XSRF-TOKEN
+      in: header
+      required: true
+      description: Laravel XSRF token acquired from the first-party CSRF bootstrap.
+      schema:
+        type: string
+  requestBodies:
+    WritePortalRoleDefinition:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    PortalRoleDefinition:
+      type: object
+      required: [id, name, permissions, is_system]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        permissions:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        is_system:
+          type: boolean
+    PortalRoleDefinitionCatalog:
+      type: object
+      required: [roles, permissions, requires_totp]
+      additionalProperties: false
+      properties:
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalRoleDefinition'
+        permissions:
+          type: array
+          description: Catalog-backed permission keys assignable to custom definitions only.
+          uniqueItems: true
+          items:
+            type: string
+        requires_totp:
+          type: boolean
+          description: Whether the current Admin must confirm their configured authenticator to save definitions.
+    WritePortalRoleDefinition:
+      type: object
+      required: [name, permissions, password]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[a-z][a-z0-9]*([.-][a-z0-9]+)*$'
+        permissions:
+          type: array
+          maxItems: 24
+          uniqueItems: true
+          items:
+            type: string
+            maxLength: 96
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 72
+          writeOnly: true
+          description: Current Admin password, limited to 72 bytes.
+        totp_code:
+          type: [string, 'null']
+          pattern: '^[0-9]{6}$'
+          writeOnly: true
+          description: Fresh six-digit authenticator code; required only when indicated by the catalog.
     AccountPreferences:
       type: object
       required: [locale, theme]
@@ -1514,6 +1685,50 @@ components:
           type: string
           enum: [system, light, dark]
   responses:
+    PortalRoleDefinition:
+      description: The saved role definition, with Cache-Control private, no-store
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            additionalProperties: false
+            properties:
+              data:
+                $ref: '#/components/schemas/PortalRoleDefinition'
+    PortalRoleDefinitionValidation:
+      description: Validation failure for the name, grants, password, or authenticator proof
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message, errors]
+            properties:
+              message:
+                type: string
+              errors:
+                type: object
+                properties:
+                  name:
+                    type: array
+                    items:
+                      type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: string
+                  password:
+                    type: array
+                    items:
+                      type: string
+                  totp_code:
+                    type: array
+                    items:
+                      type: string
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
     AccountPreferences:
       description: Account preferences with Cache-Control private, no-store
       content:
