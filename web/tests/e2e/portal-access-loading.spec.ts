@@ -1,7 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const loadingBar = (page: Page) => page.evaluate(() => {
+  const root = document.getElementById('root')!;
+  const style = getComputedStyle(root, '::before');
+  return { opacity: style.opacity, height: style.blockSize, animation: style.animationName };
+});
 
 for (const width of [1440, 390]) {
-  test(`initial access check uses a dedicated loading screen at ${width}px`, async ({ page }) => {
+  test(`initial access check uses a thin delayed progress bar at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     let release: () => void = () => {};
@@ -16,7 +22,10 @@ for (const width of [1440, 390]) {
       const loading = page.getByRole('main', { name: 'Memuat Portal…' });
       await expect(loading).toBeVisible();
       await expect(loading.getByRole('status')).toHaveText('Menyiapkan ruang kerja Anda.');
-      await expect(loading.locator('.portal-access-loading-track > span')).toHaveCSS('animation-name', 'none');
+      await expect(loading.getByRole('heading')).toHaveCount(0);
+      await expect.poll(() => loadingBar(page)).toEqual({
+        opacity: '1', height: '2px', animation: 'portal-boot-indicator-static',
+      });
       await expect(page.getByRole('navigation')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
@@ -61,6 +70,7 @@ test('one visible loading state spans both authenticated boot checks without dup
     const loading = page.getByRole('main', { name: 'Memuat Portal…' });
     await expect(loading).toBeVisible();
     await expect.poll(() => sessionReads).toBe(1);
+    await expect.poll(async () => (await loadingBar(page)).opacity).toBe('1');
     expect(preferenceReads).toBe(0);
     await page.evaluate(() => {
       window.dispatchEvent(new Event('focus'));
@@ -70,6 +80,8 @@ test('one visible loading state spans both authenticated boot checks without dup
     releaseSession();
     await expect.poll(() => preferenceReads).toBe(1);
     await expect(loading).toBeVisible();
+    await expect.poll(async () => (await loadingBar(page)).opacity).toBe('1');
+    await expect(page.locator('.portal-workspace')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Navigasi utama' })).toHaveCount(0);
     releasePreferences();
     await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
@@ -82,4 +94,32 @@ test('one visible loading state spans both authenticated boot checks without dup
     releaseSession();
     releasePreferences();
   }
+});
+
+test('a warm authenticated refresh has no full-screen loading flash or initial route animation', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.goto('/login?lang=id');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+  const heading = page.getByRole('heading', { name: 'Dasbor', exact: true });
+  await expect(heading).toBeVisible();
+
+  await page.addInitScript(() => {
+    let flashed = false;
+    const observe = () => { flashed ||= !!document.querySelector('.portal-access-loading h1'); };
+    const observer = new MutationObserver(observe);
+    observer.observe(document, { childList: true, subtree: true });
+    document.addEventListener('assert-no-portal-flash', () => {
+      observer.disconnect();
+      document.documentElement.dataset.portalBootFlash = String(flashed);
+    }, { once: true });
+  });
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await page.evaluate(() => document.dispatchEvent(new Event('assert-no-portal-flash')));
+  await expect(page.locator('html')).toHaveAttribute('data-portal-boot-flash', 'false');
+  await expect(page.locator('.portal-route-progress')).toHaveAttribute('data-state', 'idle');
+  await expect(page.locator('.portal-access-loading')).toHaveCount(0);
 });

@@ -32,6 +32,8 @@ export function useWorkspaceTitle(title: string) {
 export function RouteChrome() {
   const { pathname, search, key } = useLocation();
   const [workspaceTitle, setWorkspaceTitle] = useState<WorkspaceTitle | null>(null);
+  const [routeProgress, setRouteProgress] = useState({ pathname, changed: false });
+  if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: true });
   const navigation = useNavigation();
   const locale = useAuthLocale(new URLSearchParams(search).get('lang'));
   const path = pathname.replace(/\/$/, '') || '/';
@@ -57,7 +59,7 @@ export function RouteChrome() {
   // Search-only changes (e.g. changing language) keep both the page and bar mounted.
   return <>
     <div aria-hidden="true" key={pathname}
-      className="portal-route-progress" data-state={pending ? 'pending' : 'settled'} />
+      className="portal-route-progress" data-state={pending ? 'pending' : routeProgress.changed ? 'settled' : 'idle'} />
     <WorkspaceTitleContext value={setWorkspaceTitle}><Outlet /></WorkspaceTitleContext>
     <Toaster />
   </>;

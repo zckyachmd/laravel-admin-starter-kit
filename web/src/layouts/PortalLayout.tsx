@@ -147,11 +147,12 @@ export function PortalLayout({
     setOpen(undefined);
   }
 
+  if (loading) return <PortalLoadingScreen locale={locale} />;
+
   return (
     <>
-      {loading && <PortalLoadingScreen locale={locale} />}
       <div className="portal-workspace" data-collapsed={collapsed || undefined} data-rail-moving={railMoving || undefined}
-        lang={locale} hidden={loading} onTransitionEnd={(event) => {
+        lang={locale} onTransitionEnd={(event) => {
           if (event.target === event.currentTarget && event.propertyName === 'grid-template-columns') setRailMoving(false);
         }}>
         <a className="portal-workspace-skip" href="#portal-workspace-content">{t.skip}</a>

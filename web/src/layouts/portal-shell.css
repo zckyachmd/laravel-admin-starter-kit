@@ -8,7 +8,6 @@
   grid-template-columns: var(--portal-sidebar-width) minmax(0, 1fr);
   min-height: 100svh;
 }
-.portal-workspace[hidden] { display: none; }
 .portal-workspace[data-collapsed] { --portal-sidebar-width: 56px; }
 .portal-workspace-body { display: flex; flex-direction: column; min-width: 0; }
 .portal-workspace-skip:not(:focus), .portal-shell-brand-label { position: absolute; clip-path: inset(50%); }

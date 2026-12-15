@@ -2,7 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { Workspace } from '@/app/portal-workspace';
+import { usePreferences } from '@/features/account/hooks/use-preferences';
+
 import { changedSettings, SettingsProofDialog, SettingsSwitches } from '@/features/settings/pages/portal-settings';
+
+vi.mock('@/features/account/hooks/use-preferences', { spy: true });
 
 const labels = (name: string, description = 'Fixture description') => ({
   en: { name: 'Fixture label', description: 'Fixture description' },
@@ -41,6 +45,9 @@ test('proof dialog summarizes updates and asks for enrolled authenticator when r
 });
 
 test('mounts settings on its authenticated workspace entry and preserves the locale', () => {
+  vi.mocked(usePreferences).mockReturnValueOnce({
+    preferences: { locale: 'id', theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
+  });
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/settings?lang=id']}>
     <Workspace identity={{ id: 1, name: 'Fixture', email: 'fixture@example.test' }} locale="id" page="settings" busy={false}
       signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />

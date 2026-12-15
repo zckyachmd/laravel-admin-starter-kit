@@ -11,7 +11,8 @@ test.each([
   expect(markup).toContain(`lang="${locale}"`);
   expect(markup).toContain('role="status"');
   expect(markup).toContain(`${message}</p>`);
-  expect(markup).toContain('aria-labelledby="portal-access-loading-title"');
+  expect(markup).toContain('class="sr-only" role="status"');
+  expect(markup).not.toContain('<h1');
   expect(markup).not.toContain('<button');
   expect(markup).not.toContain('<form');
 });

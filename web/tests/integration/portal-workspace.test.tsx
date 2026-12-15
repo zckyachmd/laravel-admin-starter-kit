@@ -13,6 +13,9 @@ vi.mock('@/features/account/components/password-panel', { spy: true });
 vi.mock('@/features/account/components/sessions-panel', { spy: true });
 
 test('composes the account panels with the current identity and a shared action guard', async () => {
+  vi.mocked(usePreferences).mockReturnValueOnce({
+    preferences: { locale: 'en', theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
+  });
   const identity = { id: 1, name: 'Saved Name', email: 'admin@example.test' };
   const updateIdentity = vi.fn();
   const passwordChanged = vi.fn();
