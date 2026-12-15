@@ -7,6 +7,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
+use Psr\Log\NullLogger;
 
 class WebPushTransport
 {
@@ -36,6 +37,9 @@ class WebPushTransport
             client: $http,
             requestFactory: $factory,
             streamFactory: $factory,
+            // Laravel converts the library's optional GMP/BCMath notice into an exception.
+            // Keep provider diagnostics out of logs; the queue job reports sanitized failures.
+            logger: new NullLogger,
         );
 
         return $sender->sendOneNotification(Subscription::create([
