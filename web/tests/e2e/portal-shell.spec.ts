@@ -9,7 +9,7 @@ async function sampleRailMotion(toggle: Locator, targetWidth: number) {
       const users = rail.querySelector('button.portal-nav-item > svg')!.getBoundingClientRect();
       return {
         width: rail.getBoundingClientRect().width,
-        brandX: brand.left + brand.width / 2,
+        brandX: brand.left + brand.width / 2, brandY: brand.top + brand.height / 2,
         homeX: home.left + home.width / 2, homeY: home.top + home.height / 2,
         usersX: users.left + users.width / 2, usersY: users.top + users.height / 2,
         labelOpacity: Number(getComputedStyle(rail.querySelector('.portal-nav-name')!).opacity),
@@ -26,10 +26,17 @@ async function sampleRailMotion(toggle: Locator, targetWidth: number) {
   }, targetWidth);
 }
 
-function expectStableIconLane(samples: Awaited<ReturnType<typeof sampleRailMotion>>) {
-  for (const key of ['brandX', 'homeX', 'homeY', 'usersX', 'usersY'] as const) {
+function expectSmoothRail(samples: Awaited<ReturnType<typeof sampleRailMotion>>) {
+  for (const key of ['brandX', 'brandY', 'homeX', 'usersX'] as const) {
     const positions = samples.map((frame) => frame[key]);
     expect(Math.max(...positions) - Math.min(...positions), key).toBeLessThan(1);
+  }
+  for (const key of ['homeY', 'usersY'] as const) {
+    const initial = samples[0]![key];
+    const settled = samples.at(-1)![key];
+    const [low, high] = [Math.min(initial, settled), Math.max(initial, settled)];
+    expect(high - low, key).toBeGreaterThan(8);
+    expect(samples.some((frame) => frame[key] > low + 1 && frame[key] < high - 1), key).toBe(true);
   }
 }
 
@@ -68,7 +75,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   const collapseFrames = await sampleRailMotion(expand, 56);
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
   expect(collapseFrames.some(({ width }) => width > 57 && width < 231)).toBe(true);
-  expectStableIconLane(collapseFrames);
+  expectSmoothRail(collapseFrames);
   await page.getByRole('button', { name: 'Expand sidebar' }).focus();
   const railGroup = page.getByRole('button', { name: 'Users', exact: true });
   await railGroup.press('ArrowDown');
@@ -80,7 +87,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   const intermediateFrames = expandFrames.filter(({ width }) => width > 57 && width < 231);
   expect(intermediateFrames.length).toBeGreaterThan(0);
   expect(intermediateFrames.some(({ labelOpacity }) => labelOpacity > 0)).toBe(true);
-  expectStableIconLane(expandFrames);
+  expectSmoothRail(expandFrames);
   await expect(page.locator('.portal-sidebar .portal-nav-name').first()).toHaveCSS('opacity', '1');
   await page.getByRole('button', { name: 'Collapse sidebar' }).press('Enter');
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');

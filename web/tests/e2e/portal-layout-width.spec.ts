@@ -70,7 +70,13 @@ test('the Portal header and footer span the content area without overlapping the
       return { x: outer.x + node.clientLeft, y: outer.y, width: node.clientWidth, height: outer.height };
     });
     sameBand(await box(page, '.portal-topbar'), band);
-    sameBand(await box(page, '.portal-footer'), band);
+    const footer = await box(page, '.portal-footer');
+    sameBand(footer, band);
+    const copyright = await box(page, '.portal-footer-copyright');
+    const actions = await box(page, '.portal-footer-actions');
+    expect(copyright.x + copyright.width).toBeLessThan(actions.x);
+    expect(copyright.y + copyright.height / 2).toBeCloseTo(actions.y + actions.height / 2, 0);
+    expect(footer.height).toBe(width < 768 ? 45 : 36);
     const card = page.locator('.dashboard-overview-card').first();
     await expect(card).toHaveCSS('border-radius', '20px');
     const hasDesktopInset = width >= 1024;

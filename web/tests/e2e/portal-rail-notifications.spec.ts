@@ -20,10 +20,13 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
   const railBounds = (await rail.boundingBox())!;
   const icons = rail.locator('.portal-nav-item > svg');
   expect(await icons.count()).toBe(4);
+  const iconRows: number[] = [];
   for (const icon of await icons.all()) {
     const bounds = (await icon.boundingBox())!;
     expect(bounds.x + bounds.width / 2).toBeCloseTo(railBounds.x + railBounds.width / 2, 0);
+    iconRows.push(bounds.y + bounds.height / 2);
   }
+  for (let i = 1; i < iconRows.length; i++) expect(iconRows[i]! - iconRows[i - 1]!).toBeCloseTo(40, 0);
   const trigger = (await users.boundingBox())!;
   expect(trigger.x + trigger.width).toBeLessThanOrEqual(railBounds.x + railBounds.width);
   await users.click();

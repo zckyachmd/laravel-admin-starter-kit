@@ -102,3 +102,27 @@ test('footer waits for one real health response and respects reduced motion', as
   await online.click();
   await expect(page).toHaveURL(/\/diagnostics\?lang=en$/);
 });
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`Portal shows offline state and reconnects to the real API at ${viewport.width}px`, async ({ page, context }) => {
+    await page.setViewportSize(viewport);
+    await signIn(page, 'id');
+    const status = page.getByRole('link', { name: /^Status layanan:/ });
+    await expect(status).toHaveAttribute('data-service-status', 'connected');
+
+    await context.setOffline(true);
+    await expect(page.getByText('Koneksi terputus.', { exact: false })).toBeVisible();
+    await expect(status).toHaveAttribute('data-service-status', 'offline');
+    expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+    const capture = process.env.PORTAL_OFFLINE_CAPTURE_DIR;
+    if (capture) await page.screenshot({ path: `${capture}/portal-offline-${viewport.width}.png`, animations: 'disabled' });
+
+    const recovered = page.waitForResponse((response) => response.url().endsWith('/api/v1/health') && response.ok());
+    await context.setOffline(false);
+    await recovered;
+    await expect(page.getByText('Koneksi terputus.', { exact: false })).toBeHidden();
+    await expect(status).toHaveAttribute('data-service-status', 'connected');
+    await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+  });
+}

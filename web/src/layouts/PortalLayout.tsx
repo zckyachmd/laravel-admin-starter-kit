@@ -246,7 +246,7 @@ export function PortalLayout({
           </dialog>
           <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>{children}</main>
           <footer className="portal-footer">
-            <span>© {new Date().getFullYear()} {brand.name}</span>
+            <span className="portal-footer-copyright" title={brand.name}>© {new Date().getFullYear()} {brand.name}</span>
             {footerActions && <div className="portal-footer-actions">{footerActions}</div>}
           </footer>
         </div>
