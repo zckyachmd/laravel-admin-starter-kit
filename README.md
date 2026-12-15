@@ -21,7 +21,7 @@ php artisan test
 DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan serve --host=127.0.0.1 --port=19014
 ```
 
-Install runs migrations, calls the default seeder (currently empty), and provisions the first administrator. Use `app:install --demo` only in an isolated local or testing database to also create a disabled sample Member; see [backend setup](api/README.md).
+Install runs migrations, calls the default seeder, provisions the first administrator, and reconciles the [access catalog](api/README.md#access-catalog). Use `app:install --demo` only in an isolated local or testing database to also create a disabled sample Member; see [backend setup](api/README.md).
 
 Open `http://127.0.0.1:19014/portal/login` to sign in as the newly provisioned admin. The dashboard and profile updates require an active admin session. `/up` and `/api/v1/health` report liveness without exposing account data. For frontend iteration, the loopback Vite server proxies `/api` to Laravel on port 19014. Verify sessions and protected page loads on the built, same-origin Laravel URL before review. Do not run Vite’s development server in production. See [portal URL configuration](docs/development/http-routing.md#urls) to change the protected page prefix without changing API URLs.
 

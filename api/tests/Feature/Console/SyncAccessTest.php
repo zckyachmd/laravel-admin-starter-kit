@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console;
 
+use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
@@ -9,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PermissionCatalogFixture;
 use Tests\TestCase;
 
-final class SyncPermissionCatalogTest extends TestCase
+final class SyncAccessTest extends TestCase
 {
     #[DataProvider('modes')]
     public function test_adds_only_new_catalog_entries_and_templates_without_touching_assignments(bool $teams): void
@@ -35,7 +36,7 @@ final class SyncPermissionCatalogTest extends TestCase
 
         $source->addPermission('reports.read');
         $source->catalog['roles']['viewer-template'] = ['reports.read'];
-        $this->artisan('app:sync-permission-catalog')->expectsOutputToContain('Permissions added: 1; Admin grants added: 1; templates added: 1')
+        $this->artisan('sync:access')->expectsOutputToContain('Permissions added: 1; Admin grants added: 1; templates added: 1')
             ->assertSuccessful();
 
         $admin = DB::table('roles')->where($scope)->where('name', 'admin')->value('id');
@@ -54,7 +55,7 @@ final class SyncPermissionCatalogTest extends TestCase
             $this->assertEquals($membersBefore, DB::table('portal_team_memberships')->get()->all());
         }
 
-        $this->artisan('app:sync-permission-catalog')
+        $this->artisan('sync:access')
             ->expectsOutputToContain('Permissions added: 0; Admin grants added: 0; templates added: 0')->assertSuccessful();
     }
 
@@ -66,14 +67,14 @@ final class SyncPermissionCatalogTest extends TestCase
 
         $source->addPermission('reports.read');
         $source->catalog['roles']['existing-custom'] = ['reports.read'];
-        $this->artisan('app:sync-permission-catalog')->expectsOutputToContain('does not match its named template')->assertFailed();
+        $this->artisan('sync:access')->expectsOutputToContain('does not match its named template')->assertFailed();
         $this->assertDatabaseMissing('permissions', ['name' => 'reports.read']);
         $this->assertEquals($before, DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all());
 
         unset($source->catalog['roles']['existing-custom']);
         $source->catalog['permissions'] = array_values(array_diff($source->catalog['permissions'], ['activity.read']));
         $source->catalog['roles']['admin'] = $source->catalog['permissions'];
-        $this->artisan('app:sync-permission-catalog')->expectsOutputToContain('Reserved Admin grants differ')->assertFailed();
+        $this->artisan('sync:access')->expectsOutputToContain('Reserved Admin grants differ')->assertFailed();
         $this->assertDatabaseMissing('permissions', ['name' => 'reports.read']);
         $this->assertEquals($before, DB::table('role_has_permissions')->orderBy('role_id')->orderBy('permission_id')->get()->all());
     }
@@ -83,13 +84,13 @@ final class SyncPermissionCatalogTest extends TestCase
         $source = $this->installedCatalog(true);
         $source->addPermission('reports.read');
         config(['permission.teams' => false]);
-        $this->artisan('app:sync-permission-catalog')->assertFailed();
+        $this->artisan('sync:access')->assertFailed();
         config(['permission.teams' => true]);
         $this->app->instance('env', 'production');
-        $this->artisan('app:sync-permission-catalog')->expectsOutputToContain('requires --force')->assertFailed();
+        $this->artisan('sync:access')->expectsOutputToContain('requires --force')->assertFailed();
         $this->app->instance('env', 'testing');
         DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
-        $this->artisan('app:sync-permission-catalog')->assertFailed();
+        $this->artisan('sync:access')->assertFailed();
         $this->assertDatabaseMissing('permissions', ['name' => 'reports.read']);
     }
 
@@ -102,8 +103,7 @@ final class SyncPermissionCatalogTest extends TestCase
         $this->seed(PermissionCatalogSeeder::class);
 
         $source = new PermissionCatalogFixture;
-        $this->app->instance(PermissionCatalogFixture::class, $source);
-        config(['portal-permissions.source' => PermissionCatalogFixture::class]);
+        $this->app->instance(PermissionCatalog::class, $source);
 
         return $source;
     }

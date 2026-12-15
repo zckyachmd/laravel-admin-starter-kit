@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
@@ -66,8 +67,7 @@ class PermissionCatalogSeederTest extends TestCase
         $admin = User::factory()->create(['is_admin' => true]);
         $source = new PermissionCatalogFixture;
         $source->catalog['roles']['operator'] = ['diagnostics.read'];
-        $this->app->instance(PermissionCatalogFixture::class, $source);
-        config(['portal-permissions.source' => PermissionCatalogFixture::class]);
+        $this->app->instance(PermissionCatalog::class, $source);
 
         $this->seed(PermissionCatalogSeeder::class);
 

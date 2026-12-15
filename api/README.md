@@ -6,9 +6,8 @@ Use the project [README](../README.md) and [architecture](../docs/architecture.m
 
 Configure `.env`, `APP_KEY`, and a fresh database first. From an interactive
 terminal in `api/`, run `php artisan app:install`. It applies pending migrations,
-calls `DatabaseSeeder` (no application defaults or catalog records are currently
-seeded), then prompts for the first administrator with hidden password input. There is no
-application catalog to sync yet. Use a unique password of at least 16 characters
+calls `DatabaseSeeder`, provisions the first administrator with hidden password
+input, and reconciles the [access catalog](#access-catalog). Use a unique password of at least 16 characters
 and at most 72 UTF-8 bytes. It never promotes an existing user, and completing the
 first-admin step once prevents a rerun from creating another administrator.
 
@@ -53,3 +52,7 @@ Send both `locale` (`en` or `id`) and `theme` (`system`, `light`, or `dark`)
 in a JSON body to `PUT /api/v1/account/preferences`, along with the decoded
 `XSRF-TOKEN` cookie in `X-XSRF-TOKEN`. Both endpoints return the preferences
 under `data`, and the session identifies the account.
+
+## Access catalog
+
+Maintain default roles and permissions in [`app/Auth/Access/PermissionCatalog.php`](app/Auth/Access/PermissionCatalog.php). On a database already reconciled by `app:install`, run `php artisan sync:access` to add new permission names, their reserved Admin grants, and missing role templates. It leaves user assignments and existing custom roles unchanged. In production, the deployment operator must pass `--force` after validating the update on a disposable database. See the [access catalog runbook](../docs/adr/0002-spatie-rbac-proposal.md#standalone-additive-catalog-synchronization).

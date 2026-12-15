@@ -2,20 +2,19 @@
 
 namespace Tests\Support;
 
-use App\Auth\Access\DefaultPermissionCatalog;
-use App\Auth\Access\PermissionCatalogSource;
+use App\Auth\Access\PermissionCatalog;
 
-final class PermissionCatalogFixture implements PermissionCatalogSource
+final class PermissionCatalogFixture extends PermissionCatalog
 {
     /** @var array{permissions:list<string>,roles:array<string,list<string>>} */
     public array $catalog;
 
     public function __construct()
     {
-        $this->catalog = (new DefaultPermissionCatalog)->definitions();
+        $this->catalog = parent::definitions();
     }
 
-    public function definitions(): array
+    protected function definitions(): array
     {
         return $this->catalog;
     }

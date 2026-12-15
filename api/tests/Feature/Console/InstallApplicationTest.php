@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console;
 
+use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\CacheCommandMutex;
@@ -105,14 +106,9 @@ class InstallApplicationTest extends TestCase
 
     public function test_invalid_catalog_is_rejected_before_first_install_writes(): void
     {
-        config(['portal-permissions.source' => \stdClass::class]);
-        $this->artisan('app:install')->expectsOutputToContain('must implement PermissionCatalogSource')->assertFailed();
-        $this->assertFalse(Schema::hasTable('users'));
-
         $source = new PermissionCatalogFixture;
         $source->catalog['roles']['unknown'] = ['not.a.declared.permission'];
-        $this->app->instance(PermissionCatalogFixture::class, $source);
-        config(['portal-permissions.source' => PermissionCatalogFixture::class]);
+        $this->app->instance(PermissionCatalog::class, $source);
         $this->artisan('app:install')->expectsOutputToContain('unknown permission')->assertFailed();
         $this->assertFalse(Schema::hasTable('users'));
 

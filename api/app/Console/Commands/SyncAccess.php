@@ -2,23 +2,23 @@
 
 namespace App\Console\Commands;
 
-use App\Auth\Access\SyncPermissionCatalog as CatalogSync;
+use App\Auth\Access\PermissionCatalog;
 use DomainException;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
 use Throwable;
 
-final class SyncPermissionCatalog extends Command implements Isolatable
+final class SyncAccess extends Command implements Isolatable
 {
-    protected $signature = 'app:sync-permission-catalog {--force : Run this additive sync in production}';
+    protected $signature = 'sync:access {--force : Run this additive sync in production}';
 
-    protected $description = 'Add declared permission names and unassigned role templates without reconciling users';
+    protected $description = 'Sync declared roles and permissions without changing user assignments';
 
     protected $isolated = true;
 
     protected $isolatedExitCode = self::FAILURE;
 
-    public function handle(CatalogSync $sync): int
+    public function handle(PermissionCatalog $catalog): int
     {
         if (app()->isProduction() && ! $this->option('force')) {
             $this->error('Production catalog sync requires --force.');
@@ -27,7 +27,7 @@ final class SyncPermissionCatalog extends Command implements Isolatable
         }
 
         try {
-            $changes = $sync->handle();
+            $changes = $catalog->sync();
         } catch (DomainException $exception) {
             $this->error($exception->getMessage());
 
