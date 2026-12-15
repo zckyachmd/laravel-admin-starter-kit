@@ -5,7 +5,6 @@ namespace App\Actions\Auth;
 use App\Auth\PasskeyContext;
 use App\Auth\PasskeySignInContext;
 use App\Models\User;
-use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -72,11 +71,11 @@ final class SignInWithPasskey
         }
 
         $guard = Auth::guard('web');
-        abort_unless($guard instanceof SessionGuard, 500);
         $guard->login($user, false);
         $request->session()->regenerate(true);
         $request->session()->put('password_hash_web', $guard->hashPasswordForCookie($user->getAuthPassword()));
-        $request->session()->put(PasskeySignInContext::SESSION, ['credential_id' => $passkeyId,
+        $request->session()->put(PasskeySignInContext::SESSION, [
+            'credential_id' => $passkeyId,
             'fingerprint' => PasskeySignInContext::fingerprint($user),
         ]);
     }

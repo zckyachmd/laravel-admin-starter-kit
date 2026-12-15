@@ -48,4 +48,31 @@ class PasskeySignInPolicyTest extends TestCase
         ]])
             ->getJson('/api/v1/auth/session')->assertUnauthorized()->assertHeader('Cache-Control', 'no-store, private');
     }
+
+    public function test_only_the_session_bound_to_a_removed_passkey_loses_access(): void
+    {
+        $actor = User::factory()->create(['is_admin' => true])->refresh();
+        config([
+            'app.url' => 'http://localhost',
+            'app.debug' => false,
+            'session.driver' => 'database',
+            'cache.default' => 'database',
+            'passkey.enabled' => true,
+            'passkey.sign_in' => true,
+            'passkey.origin' => 'http://localhost',
+            'passkey.rp_id' => 'localhost',
+            'passkey.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
+        ]);
+        $key = $actor->passkeys()->create(['name' => 'Synthetic', 'credential_id' => 'YQ', 'credential' => []]);
+
+        $this->actingAs($actor)->getJson('/api/v1/auth/session')->assertOk();
+        $this->withSession([PasskeySignInContext::SESSION => [
+            'credential_id' => (string) $key->getKey(),
+            'fingerprint' => PasskeySignInContext::fingerprint($actor),
+        ]])->getJson('/api/v1/auth/session')->assertOk();
+
+        $key->delete();
+        $this->getJson('/api/v1/auth/session')->assertUnauthorized();
+        $this->actingAs($actor)->getJson('/api/v1/auth/session')->assertOk();
+    }
 }

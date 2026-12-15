@@ -6,7 +6,7 @@ import { browserSupportsPasskeys, enrollPasskey, listPasskeys, removePasskey, ve
 
 const copy = {
   en: {
-    title: 'Passkeys', description: 'Register, check or remove a passkey while signed in. Sign-in still uses your password and any required authenticator.',
+    title: 'Passkeys', description: 'Register, check or remove a passkey while signed in. Keep your password and any required authenticator available.',
     unsupported: 'This browser cannot create or check passkeys on this connection.', loading: 'Loading passkeys…', empty: 'No passkeys registered.',
     name: 'Passkey name', password: 'Current password', enroll: 'Add passkey', verify: 'Check a passkey', remove: 'Remove',
     confirm: (name: string) => `Remove “${name}” from your account?`, cancel: 'Cancel', working: 'Waiting for passkey request…',
@@ -16,7 +16,7 @@ const copy = {
     unavailable: 'Passkeys are unavailable on this connection.', limit: 'Request expired or no more passkeys can be added.',
   },
   id: {
-    title: 'Passkey', description: 'Daftarkan, periksa, atau hapus passkey setelah masuk. Untuk masuk, tetap gunakan kata sandi dan autentikator jika diwajibkan.',
+    title: 'Passkey', description: 'Daftarkan, periksa, atau hapus passkey setelah masuk. Tetap siapkan kata sandi dan autentikator jika diwajibkan.',
     unsupported: 'Browser ini tidak dapat membuat atau memeriksa passkey pada koneksi ini.', loading: 'Memuat passkey…', empty: 'Belum ada passkey terdaftar.',
     name: 'Nama passkey', password: 'Kata sandi saat ini', enroll: 'Tambah passkey', verify: 'Periksa passkey', remove: 'Hapus',
     confirm: (name: string) => `Hapus “${name}” dari akun Anda?`, cancel: 'Batal', working: 'Menunggu permintaan passkey…',
