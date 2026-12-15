@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
 import type { Locale } from '@/locales';
 import type { workspaceCopy } from '@/locales/workspace';
+import { notificationsCopy } from '@/locales/notifications';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { portalHref } from './portal-navigation';
 import { PortalPopover } from './portal-popover';
@@ -50,7 +51,7 @@ function BrandLockup({ brand, short }: { brand: Brand; short?: boolean }) {
 export function PortalLayout({
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
   controlsDisabled, signingOut, signOut, children, alerts, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
-  command, notifications, teamSwitcher, mobileTeamSwitcher, footerActions, accountItems = [],
+  command, notifications, unreadNotifications, onNotificationsOpen, teamSwitcher, mobileTeamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
   locale: Locale; loading: boolean; identity: { name: string; email: string };
@@ -58,6 +59,7 @@ export function PortalLayout({
   languageQuery: string; sectionTitle: string; currentTitle: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode; alerts?: ReactNode;
   brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
+  unreadNotifications?: number; onNotificationsOpen?: () => void;
   mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
   changeTheme?: (origin: ThemeOrigin) => void;
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
@@ -205,9 +207,19 @@ export function PortalLayout({
                   <span className="portal-shell-sun"><Icon><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></Icon></span>
                   <span className="portal-shell-moon"><Icon><path d="M20.9 13.1A9 9 0 0 1 10.9 3.1 9 9 0 1 0 20.9 13.1Z" /></Icon></span>
                 </Button>}
+                <span id={`${id}-unread`} className="sr-only" role="status">
+                  {unreadNotifications !== undefined && notificationsCopy[locale].unread(unreadNotifications)}
+                </span>
                 <PortalPopover mobileSheet closeLabel={t.closeMenu} label={notificationCopy.notifications}
-                  icon={<BellIcon size={18} aria-hidden="true" />}
-                  open={open === 'notifications'} toggle={() => openMenu('notifications')} close={() => closeMenu('notifications')}
+                  descriptionId={`${id}-unread`}
+                  icon={<span className="portal-notification-trigger" aria-hidden="true">
+                    <BellIcon size={18} />
+                    {!!unreadNotifications && <span className="portal-notification-badge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
+                  </span>}
+                  open={open === 'notifications'} toggle={() => {
+                    if (open !== 'notifications') onNotificationsOpen?.();
+                    openMenu('notifications');
+                  }} close={() => closeMenu('notifications')}
                   panelClassName="portal-notifications-panel" desktopHeader>
                   {(close) => open === 'notifications' && (notifications ? notifications(close) : <div className="portal-notifications-empty">
                     <span className="portal-notifications-icon"><BellOffIcon size={18} aria-hidden="true" /></span>

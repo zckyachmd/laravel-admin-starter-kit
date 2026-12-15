@@ -39,10 +39,10 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
 
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+    const bell = page.getByRole('button', { name: 'Notifications', exact: true, includeHidden: true });
     await bell.click();
     const panel = page.getByRole(width === 1440 ? 'group' : 'dialog', { name: 'Notifications', exact: true });
-    await expect(panel.getByText(/^\d+ unread$/)).toBeVisible();
+    await expect(bell.locator('.portal-notification-badge')).toBeVisible();
     const bounds = (await panel.boundingBox())!;
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 0.5);
@@ -71,7 +71,7 @@ test('device push keeps its last verified status while reopening', async ({ page
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true, includeHidden: true });
   await bell.click();
   const controls = page.getByRole('region', { name: 'Device notifications' });
   await expect(controls.getByRole('button', { name: 'Enable push' })).toBeVisible();
@@ -95,7 +95,7 @@ test('device push keeps its last verified status while reopening', async ({ page
 });
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-  test(`inbox holds its frame while loading and ignores a closed request at ${viewport.width}px`, async ({ page }) => {
+  test(`inbox keeps its frame and updates the bell while closed at ${viewport.width}px`, async ({ page }) => {
     const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
     if (!password) throw new Error('Use the disposable cross-app fixture.');
     await page.setViewportSize(viewport);
@@ -122,7 +122,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.getByLabel('Password', { exact: true }).fill(password);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await expect(page).toHaveURL(/\/dashboard\?lang=en$/, { timeout: 15000 });
-      const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+      const bell = page.getByRole('button', { name: 'Notifications', exact: true, includeHidden: true });
       await bell.click();
       const inbox = page.getByRole(viewport.width < 768 ? 'dialog' : 'group', { name: 'Notifications', exact: true });
       const close = inbox.getByRole('button', { name: 'Close menu' });
@@ -145,10 +145,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await close.click();
       await expect(inbox).toBeHidden();
       await expect(bell).toBeFocused();
+      expect(reads).toBe(1);
+      releases.get(1)!();
+      await expect(bell).toHaveAccessibleDescription('11 unread');
       await bell.click();
       await expect.poll(() => releases.has(2)).toBe(true);
       releases.get(2)!();
-      await expect(inbox.getByText('2 unread', { exact: true })).toBeVisible();
+      await expect(bell).toHaveAccessibleDescription('2 unread');
       const liveRow = inbox.getByRole('listitem').first();
       const liveGeometry = await Promise.all([
         liveRow.boundingBox(),
@@ -157,9 +160,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       ]);
       for (const [index, placeholder] of loadingGeometry.entries()) {
         const live = liveGeometry[index]!;
-        // Only live feeds with unread items get a count above the rows.
-        expect(Math.abs((placeholder!.y - loadingGeometry[0]!.y) - (live.y - liveGeometry[0]!.y))).toBeLessThanOrEqual(1);
-        for (const edge of ['x', 'width', 'height'] as const) {
+        for (const edge of ['x', 'y', 'width', 'height'] as const) {
           expect(Math.abs(placeholder![edge] - live[edge]), `row geometry ${index} ${edge}`).toBeLessThanOrEqual(1);
         }
       }
@@ -169,16 +170,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(inbox.getByRole('region', { name: 'Device notifications' })).toHaveCount(0);
       await expect.poll(() => Boolean(releasePush)).toBe(true);
       releasePush!();
-      releases.get(1)!();
-      await expect(inbox.getByText('2 unread', { exact: true })).toBeVisible();
+      await expect(bell).toHaveAccessibleDescription('2 unread');
       await close.click();
       await bell.click();
-      await expect(inbox.getByText('2 unread', { exact: true })).toBeVisible();
+      await expect(bell).toHaveAccessibleDescription('2 unread');
       await expect(skeleton).toHaveCount(0);
       await expect.poll(() => releases.has(3)).toBe(true);
       releases.get(3)!();
-      await expect(inbox.getByText('7 unread', { exact: true })).toBeVisible();
-      await expect(inbox.getByText('11 unread', { exact: true })).toHaveCount(0);
+      await expect(bell).toHaveAccessibleDescription('7 unread');
+      await expect(bell).not.toHaveAccessibleDescription('11 unread');
       await expect(close).toBeVisible();
       if (viewport.width < 768) {
         const body = inbox.locator('.portal-action-sheet-body');

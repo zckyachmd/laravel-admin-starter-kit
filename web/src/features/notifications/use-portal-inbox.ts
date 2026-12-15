@@ -1,0 +1,117 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
+import { ApiHttpError } from '@/lib/api/errors';
+import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
+import type { PushConfiguration } from './portal-push-controls';
+import { useInboxRealtime } from './use-inbox-realtime';
+
+export function usePortalInbox({ identityId, enabled, updateFeed, setPushConfiguration }: {
+  identityId: number;
+  enabled: boolean;
+  updateFeed: (update: (current: NotificationPage | undefined) => NotificationPage | undefined) => void;
+  setPushConfiguration: (value: PushConfiguration | undefined) => void;
+}) {
+  const [error, setError] = useState<'failed' | 'forbidden'>();
+  const [markFailed, setMarkFailed] = useState(false);
+  const [pending, setPending] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const write = useRef<AbortController>(null);
+  const read = useRef<AbortController>(null);
+
+  const dirty = useRef(false);
+
+  const refresh = useCallback(() => {
+    if (read.current || write.current) { dirty.current = true; return; }
+    setError(undefined);
+    setAttempt((previous) => previous + 1);
+  }, []);
+
+  const live = useInboxRealtime(error === 'forbidden' || !enabled ? undefined : identityId, refresh);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    read.current = controller;
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      void readNotifications(controller.signal).then((page) => {
+        if (controller.signal.aborted) return;
+        if (write.current) dirty.current = true;
+        else updateFeed(() => page);
+      }).catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        const forbidden = reason instanceof ApiHttpError && [401, 403].includes(reason.status);
+        if (forbidden) {
+          write.current?.abort();
+          setPending(undefined);
+          updateFeed(() => undefined);
+          setPushConfiguration(undefined);
+        }
+        if (forbidden) dirty.current = false;
+        setError(forbidden ? 'forbidden' : 'failed');
+      }).finally(() => {
+        if (read.current !== controller) return;
+        read.current = null;
+        if (!controller.signal.aborted && dirty.current && !write.current) {
+          dirty.current = false;
+          refresh();
+        }
+      });
+    });
+    return () => { controller.abort(); if (read.current === controller) read.current = null; };
+  }, [attempt, enabled, updateFeed, setPushConfiguration, refresh]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    window.addEventListener(portalConnectionRestoredEvent, refresh);
+    return () => {
+      window.removeEventListener(portalConnectionRestoredEvent, refresh);
+      write.current?.abort();
+    };
+  }, [enabled, refresh]);
+
+  async function markRead(id: string) {
+    if (write.current) return;
+    const controller = new AbortController();
+    write.current = controller;
+    setPending(id);
+    setMarkFailed(false);
+    try {
+      const updated = await markNotificationRead(id, controller.signal);
+      if (controller.signal.aborted) return;
+      if (read.current) {
+        read.current.abort();
+        read.current = null;
+        dirty.current = true;
+      }
+      updateFeed((current) => {
+        if (!current || !current.data.some((item) => item.id === id && !item.read_at)) return current;
+        return {
+          data: current.data.map((item) => item.id === id ? updated : item),
+          meta: { ...current.meta, unread_count: Math.max(0, current.meta.unread_count - 1) },
+        };
+      });
+    } catch {
+      if (!controller.signal.aborted) setMarkFailed(true);
+    } finally {
+      if (write.current === controller) write.current = null;
+      if (!controller.signal.aborted) {
+        setPending(undefined);
+        if (dirty.current && !read.current) {
+          dirty.current = false;
+          refresh();
+        }
+      }
+    }
+  }
+
+  function opened() {
+    // A ready realtime connection already refreshes the feed. Without one,
+    // opening remains an immediate REST fallback; never duplicate an in-flight read.
+    if (enabled && !read.current && !write.current && (!live.current || error)) refresh();
+  }
+
+  return { error, markFailed, pending, refresh, markRead, opened };
+}
+
+export type PortalInbox = ReturnType<typeof usePortalInbox>;

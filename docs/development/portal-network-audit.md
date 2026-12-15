@@ -1,6 +1,6 @@
 # Portal network audit
 
-## Baseline
+## Historical baseline (before the live bell count)
 
 One compiled-build Chrome run on the Mac with a disposable signed-in account,
 390 px viewport, reduced motion, and HTTP cache disabled by the interceptor.
@@ -23,18 +23,20 @@ separately before deferring visible directory content.
 
 ## Realtime expectations
 
-When operator-enabled, opening inbox adds a same-origin WSS connection and a
-private-channel authorization POST. It must not add a duplicate initial
-inbox GET. One burst of invalidation events should result in one coalesced HTTP
-refresh; an actual reconnect should reconcile once. No periodic inbox polling,
-external Pusher transport, or connection while the panel is closed. An
-unavailable socket leaves the REST path functional. Web Push is independent.
+When operator-enabled, the ready Portal shell opens one same-origin WSS
+connection and authorizes its private channel without waiting for the inbox
+panel. There is one initial inbox GET for the bell and one reconciliation on
+initial subscription or reconnect. An event burst requests one coalesced
+refresh. Opening or closing the panel with an active subscription does not
+reconnect; logout releases the connection. No periodic inbox polling or external
+Pusher transport is used. When realtime is unavailable, opening the panel uses
+the HTTP fallback. Web Push is independent.
 
-The HTTPS Mac preview smoke observed one WSS connection, one successful private
-authorization POST, one initial inbox GET, and one additional GET after one
-empty Reverb signal. Closing the panel closed the socket. The request ID on
-the authorization response matched the edge and Laravel logs. These are
-browser-fixture and preview checks, not iPhone hardware or production tests.
+Desktop Chrome on the Mac preview observed one WSS connection and two initial
+inbox reads, then one additional read after one empty signal while the panel
+was closed. Opening and closing the panel kept that connection; signing out
+closed it. Web Push delivery and physical mobile devices were not part of
+this smoke check.
 
 Use the HTTP `X-Request-ID` header to correlate sanitized edge and application
 request logs. Never put a session cookie, full URL, raw query, or notification

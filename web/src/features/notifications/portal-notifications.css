@@ -1,6 +1,5 @@
 .portal-notifications-feed { display: grid; gap: 10px; padding: 6px 4px 2px; font-size: .875rem; }
-.portal-notifications-count, .portal-notifications-feed time { color: var(--muted); font-size: .75rem; }
-.portal-notifications-count { padding-inline: 6px; }
+.portal-notifications-feed time { color: var(--muted); font-size: .75rem; }
 .portal-notifications-feed ul { display: grid; gap: 4px; }
 .portal-notification-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto;

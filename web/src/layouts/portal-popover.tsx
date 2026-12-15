@@ -5,10 +5,10 @@ import { usePortalMobile } from './use-portal-mobile';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
-export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, panelClassName, desktopHeader = false, children }: {
+export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, descriptionId, panelClassName, desktopHeader = false, children }: {
   label: string; icon: ReactNode; open: boolean;
   toggle: () => void; close: () => void;
-  side?: 'below' | 'right'; active?: boolean; mobileSheet?: boolean; closeLabel?: string; panelClassName?: string; desktopHeader?: boolean;
+  side?: 'below' | 'right'; active?: boolean; mobileSheet?: boolean; closeLabel?: string; descriptionId?: string; panelClassName?: string; desktopHeader?: boolean;
   children: (afterAction: () => void) => ReactNode;
 }) {
   const id = useId();
@@ -52,7 +52,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
   }
 
   if (showSheet) return <Dialog open={open} onOpenChange={(next) => next ? toggle() : close()}>
-    <DialogTrigger asChild><Button variant="ghost" className="portal-shell-icon" aria-label={label}>{icon}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant="ghost" className="portal-shell-icon" aria-label={label} aria-describedby={descriptionId}>{icon}</Button></DialogTrigger>
     <DialogContent className={panelClassName ? `portal-action-sheet ${panelClassName}` : "portal-action-sheet"} placement="sheet">
       <DialogHeader title={label} closeLabel={closeLabel ?? label} />
       <DialogDescription className="sr-only">{label}</DialogDescription>
@@ -60,7 +60,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
     </DialogContent>
   </Dialog>;
   const button = <Button variant="ghost" ref={trigger}
-    className={side === 'right' ? 'portal-nav-item portal-nav-rail-group' : 'portal-shell-icon'} aria-label={label}
+    className={side === 'right' ? 'portal-nav-item portal-nav-rail-group' : 'portal-shell-icon'} aria-label={label} aria-describedby={descriptionId}
     aria-expanded={open} aria-controls={id} data-active={active || undefined} onClick={toggle}>
     {icon}
   </Button>;

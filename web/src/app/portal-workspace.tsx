@@ -27,6 +27,7 @@ import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
 import type { NotificationPage } from '@/features/notifications/notifications-api';
 import type { PushConfiguration } from '@/features/notifications/portal-push-controls';
+import { usePortalInbox } from '@/features/notifications/use-portal-inbox';
 import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
@@ -98,6 +99,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const t = workspaceCopy[locale];
   const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
+  const inboxState = usePortalInbox({ identityId: identity.id, enabled: !loading && !busy, updateFeed: updateInbox, setPushConfiguration });
+  const notificationFeed = inbox?.scope === inboxScope ? inbox.feed : undefined;
 
   function clearOverride() {
     const { pathname, search: currentSearch, hash, state } = currentLocation.current;
@@ -189,8 +192,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       accountItems={accountItems}
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
-      notifications={(close) => <PortalNotifications key={inboxScope} identityId={identity.id} feed={inbox?.scope === inboxScope ? inbox.feed : undefined}
-        updateFeed={updateInbox} pushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
+      unreadNotifications={busy ? undefined : notificationFeed?.meta.unread_count} onNotificationsOpen={inboxState.opened}
+      notifications={(close) => <PortalNotifications key={inboxScope} feed={notificationFeed} inbox={inboxState} pushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
         setPushConfiguration={setPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
       alerts={<>
         <PortalConnectivity locale={locale} {...connectivity} />

@@ -16,7 +16,7 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
   try {
     await login(page, 'browser-fixture@example.test', password);
     await expect(page).toHaveURL(/\/dashboard/);
-    const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+    const bell = page.getByRole('button', { name: 'Notifications', exact: true, includeHidden: true });
     await bell.click();
     const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
     await expect(inbox.getByText('No notifications yet.', { exact: true })).toBeVisible();
@@ -36,10 +36,11 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     expect((await member.request.get('/api/v1/notifications')).status()).toBe(403);
     await bell.click();
     await expect(inbox.getByText('New Portal access request', { exact: true })).toBeVisible();
-    await expect(inbox.getByText('1 unread', { exact: true })).toBeVisible();
+    await expect(bell).toHaveAccessibleDescription('1 unread');
     await expect(inbox.getByText(reason, { exact: true })).toHaveCount(0);
     await inbox.getByRole('button', { name: 'Mark as read', exact: true }).click();
-    await expect(inbox.getByText('0 unread', { exact: true })).toHaveClass('sr-only');
+    await expect(bell).toHaveAccessibleDescription('0 unread');
+    await expect(bell.locator('.portal-notification-badge')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.goto('/users?lang=en');
     const monitor = page.getByRole('region', { name: 'Portal access requests' });
@@ -60,7 +61,7 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await bell.click();
     const mobile = page.getByRole('dialog', { name: 'Notifications', exact: true });
     await expect(mobile.getByRole('link', { name: 'New Portal access request' })).toHaveCount(2);
-    await expect(mobile.getByText('1 unread', { exact: true })).toBeVisible();
+    await expect(bell).toHaveAccessibleDescription('1 unread');
     await expect(mobile.getByRole('button', { name: 'Mark as read' })).toHaveCount(1);
     await expect(mobile.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Mark as read' }) })).toHaveAttribute('data-unread', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
@@ -73,8 +74,6 @@ test('Inbox reopens with its previous contents while a fresh request is pending'
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Run via the disposable cross-app fixture.');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await login(page, 'browser-fixture@example.test', password);
-  await expect(page).toHaveURL(/\/dashboard/);
   let reads = 0;
   let unblock = () => {};
   const pending = new Promise<void>((resolve) => { unblock = resolve; });
@@ -90,25 +89,28 @@ test('Inbox reopens with its previous contents while a fresh request is pending'
       await route.fulfill({ json: { data: readNumber === 1 ? [one] : [one, { ...one, id: 'two' }], meta: { unread_count: readNumber } } });
     }
   });
-  const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+  await login(page, 'browser-fixture@example.test', password);
+  await expect(page).toHaveURL(/\/dashboard/);
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true, includeHidden: true });
+  await expect(bell).toHaveAccessibleDescription('1 unread');
   await bell.click();
   const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
-  await expect(inbox.getByText('1 unread', { exact: true })).toBeVisible();
+  await expect(inbox.getByRole('link', { name: 'New Portal access request' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });
   await bell.click();
   const sheet = page.getByRole('dialog', { name: 'Notifications', exact: true });
   await expect.poll(() => reads).toBe(2);
-  await expect(sheet.getByText('1 unread', { exact: true })).toBeVisible();
+  await expect(bell).toHaveAccessibleDescription('1 unread');
   await expect(sheet.getByText('Loading notifications…', { exact: true })).toHaveCount(0);
   unblock();
-  await expect(sheet.getByText('2 unread', { exact: true })).toBeVisible();
+  await expect(bell).toHaveAccessibleDescription('2 unread');
   await page.keyboard.press('Escape');
   await bell.click();
   await expect(sheet.getByText('Notifications could not be refreshed.', { exact: true })).toBeVisible();
-  await expect(sheet.getByText('2 unread', { exact: true })).toBeVisible();
+  await expect(bell).toHaveAccessibleDescription('2 unread');
   await sheet.getByRole('button', { name: 'Try again' }).click();
   await expect(sheet.getByText('Notifications are not available for this account.', { exact: true })).toBeVisible();
-  await expect(sheet.getByText('2 unread', { exact: true })).toHaveCount(0);
+  await expect(bell.locator('.portal-notification-badge')).toHaveCount(0);
   await expect(sheet.getByRole('link', { name: 'New Portal access request' })).toHaveCount(0);
 });

@@ -5,11 +5,13 @@ Production and default installs keep realtime disabled.
 
 ## Scope
 
-Use Laravel Reverb and load the browser transport only while the inbox is open
-in an eligible signed-in Portal session when an operator enables realtime.
-Keep Web Push
-separate: it handles OS notifications when the Portal is closed or backgrounded.
-The current inbox read-on-open and reconnect behavior remains the fallback.
+Use one Laravel Reverb connection per eligible signed-in Portal tab when an
+operator enables realtime. Start after the workspace is ready; closing the
+inbox panel leaves the connection open so the bell's unread count stays current.
+An initial HTTP inbox read seeds the count, then each channel subscription
+reconciles once to cover the authorization window and reconnects. Without a
+ready connection the panel still revalidates over HTTP when opened, and inbox
+data remains in memory only. Web Push independently handles OS notifications.
 
 ## Data and authorization
 

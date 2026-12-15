@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { csrfHeaders } from '@/features/auth';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 
 export function useInboxRealtime(identityId: number | undefined, invalidate: () => void) {
+  const live = useRef(false);
   useEffect(() => {
     const config = authCapabilities().inbox_realtime;
     if (!config || identityId === undefined) return;
@@ -58,19 +59,24 @@ export function useInboxRealtime(identityId: number | undefined, invalidate: () 
         },
       });
       disconnect = () => pusher.disconnect();
-      let subscribed = false;
+      pusher.connection.bind('state_change', ({ current }: { current: string }) => {
+        if (current !== 'connected') live.current = false;
+      });
       const channel = pusher.subscribe(channelName);
       channel.bind('pusher:subscription_succeeded', () => {
-        if (subscribed) notify();
-        subscribed = true;
+        live.current = true;
+        // Reconcile changes made between the first REST read and channel authorization.
+        notify();
       });
       channel.bind('inbox.changed', notify);
     }).catch(() => { /* REST remains available if the optional transport cannot load. */ });
 
     return () => {
+      live.current = false;
       lifecycle.abort();
       window.clearTimeout(debounce);
       disconnect?.();
     };
   }, [identityId, invalidate]);
+  return live;
 }
