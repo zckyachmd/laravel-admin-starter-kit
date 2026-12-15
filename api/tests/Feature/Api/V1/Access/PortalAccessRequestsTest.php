@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Access;
 
 use App\Actions\Access\ManagePortalAccessRequests;
 use App\Events\PortalNotificationCreated;
+use App\Jobs\WritePortalNotificationInbox;
 use App\Models\PortalAccessRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -182,7 +183,7 @@ final class PortalAccessRequestsTest extends TestCase
 
         $this->assertDatabaseEmpty('notifications');
         $this->assertDatabaseCount('jobs', 1);
-        $job = Queue::connection('database')->pop('portal-inbox');
+        $job = Queue::connection('database')->pop(WritePortalNotificationInbox::QUEUE);
         $this->assertNotNull($job);
         $job->fire();
         $this->assertDatabaseCount('notifications', 2);
