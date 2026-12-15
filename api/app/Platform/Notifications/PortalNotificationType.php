@@ -5,16 +5,16 @@ namespace App\Platform\Notifications;
 use App\Notifications\PortalAccessRequestSubmitted;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\PortalPaths;
-use Illuminate\Notifications\Notification;
 
 enum PortalNotificationType: string
 {
     case AccessRequestSubmitted = PortalAccessRequestSubmitted::TYPE;
 
-    public function notification(): Notification
+    /** @return array<never, never> */
+    public function inboxData(): array
     {
         return match ($this) {
-            self::AccessRequestSubmitted => new PortalAccessRequestSubmitted,
+            self::AccessRequestSubmitted => [],
         };
     }
 

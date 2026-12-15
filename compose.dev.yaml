@@ -10,7 +10,7 @@ services:
     working_dir: /var/www/starter/api
     # Keep Compose environment variables even when the bind-mounted api/.env exists.
     command: [sh, -ec, "composer install --no-interaction && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload"]
-    environment:
+    environment: &api-dev-environment
       APP_ENV: local
       # Ignore saved host caches and do not send external mail from development.
       APP_CONFIG_CACHE: /tmp/starter-config.php
@@ -36,6 +36,18 @@ services:
       timeout: 3s
       start_period: 30s
       retries: 60
+
+  inbox-worker:
+    image: ${COMPOSE_PROJECT_NAME}-api
+    pull_policy: never
+    restart: "no"
+    environment: *api-dev-environment
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./api:/var/www/starter/api
+      - vendor:/var/www/starter/api/vendor
 
   web:
     image: ${COMPOSE_PROJECT_NAME}-web

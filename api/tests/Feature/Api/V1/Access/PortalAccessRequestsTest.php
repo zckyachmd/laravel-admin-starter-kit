@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -179,6 +180,11 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('POST', self::OWN, $requesterCookies, ['reason' => 'Private synthetic request.'])->assertCreated();
         $this->browser('POST', self::OWN, $requesterCookies, ['reason' => 'Duplicate pending.'])->assertConflict();
 
+        $this->assertDatabaseEmpty('notifications');
+        $this->assertDatabaseCount('jobs', 1);
+        $job = Queue::connection('database')->pop('portal-inbox');
+        $this->assertNotNull($job);
+        $job->fire();
         $this->assertDatabaseCount('notifications', 2);
         Event::assertDispatchedTimes(PortalNotificationCreated::class, 2);
         $id = $this->browser('GET', $inbox.'?user_id='.$secondReviewer->id, $reviewerCookies)->assertOk()
@@ -218,7 +224,8 @@ final class PortalAccessRequestsTest extends TestCase
         try {
             DB::transaction(function () use ($requester): void {
                 app(ManagePortalAccessRequests::class)->submit($requester, 'Private synthetic request.');
-                $this->assertDatabaseCount('notifications', 1);
+                $this->assertDatabaseEmpty('notifications');
+                $this->assertDatabaseCount('jobs', 1);
                 throw new \RuntimeException('Abort fixture transaction.');
             });
             $this->fail('Expected fixture rollback.');
@@ -227,6 +234,8 @@ final class PortalAccessRequestsTest extends TestCase
         }
         $this->assertDatabaseEmpty('notifications');
         $this->assertDatabaseEmpty('portal_access_requests');
+        $this->assertDatabaseEmpty('jobs');
+        $this->assertDatabaseEmpty('portal_notification_dispatches');
         Event::assertNotDispatched(PortalNotificationCreated::class);
 
         foreach (range(0, 29) as $offset) {
