@@ -25,8 +25,8 @@ const defaultBrand = {
 };
 const languages = ['en', 'id'] as const;
 
-function Icon({ children }: { children: ReactNode }) {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
+function Icon({ children, className }: { children: ReactNode; className?: string }) {
+  return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
 }
 
 function BrandLockup({ brand, short }: { brand: Brand; short?: boolean }) {
@@ -120,7 +120,7 @@ export function PortalLayout({
               <button type="button" className="portal-nav-item" data-active={active || undefined} aria-expanded={groups[groupId] ?? active}
                 aria-controls={panelId} onClick={() => setGroups({ ...groups, [groupId]: !(groups[groupId] ?? active) })}>
                 {iconView}<span className="portal-nav-name">{name}</span>
-                <Icon><path d="m6 9 6 6 6-6" /></Icon>
+                <Icon className="portal-nav-chevron"><path d="m6 9 6 6 6-6" /></Icon>
               </button>
               <div className="portal-nav-submenu" id={panelId} hidden={!(groups[groupId] ?? active)}>{links()}</div>
             </div>

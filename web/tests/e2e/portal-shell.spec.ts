@@ -1,4 +1,38 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+
+async function sampleRailMotion(toggle: Locator, targetWidth: number) {
+  return toggle.evaluate(async (button, target) => {
+    const rail = document.querySelector('.portal-sidebar')!;
+    const read = () => {
+      const brand = rail.querySelector('.portal-mark')!.getBoundingClientRect();
+      const home = rail.querySelector('a.portal-nav-item > svg')!.getBoundingClientRect();
+      const users = rail.querySelector('button.portal-nav-item > svg')!.getBoundingClientRect();
+      return {
+        width: rail.getBoundingClientRect().width,
+        brandX: brand.left + brand.width / 2,
+        homeX: home.left + home.width / 2, homeY: home.top + home.height / 2,
+        usersX: users.left + users.width / 2, usersY: users.top + users.height / 2,
+        labelOpacity: Number(getComputedStyle(rail.querySelector('.portal-nav-name')!).opacity),
+      };
+    };
+    const samples = [read()];
+    (button as HTMLButtonElement).click();
+    const deadline = performance.now() + 450;
+    do {
+      await new Promise(requestAnimationFrame);
+      samples.push(read());
+    } while (performance.now() < deadline && Math.abs(samples.at(-1)!.width - target) > 0.1);
+    return samples;
+  }, targetWidth);
+}
+
+function expectStableIconLane(samples: Awaited<ReturnType<typeof sampleRailMotion>>) {
+  for (const key of ['brandX', 'homeX', 'homeY', 'usersX', 'usersY'] as const) {
+    const positions = samples.map((frame) => frame[key]);
+    expect(Math.max(...positions) - Math.min(...positions), key).toBeLessThan(1);
+  }
+}
+
 
 test('signed-in shell keeps one dropdown, persists preferences and returns focus from the mobile drawer', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
@@ -28,32 +62,25 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await diagnostics.hover();
   await expect(diagnostics).not.toHaveCSS('background-color', idle);
   await expect(diagnostics).not.toHaveCSS('background-color', selected);
-  const frames = await expand.evaluate(async (button) => {
-    const rail = document.querySelector('.portal-sidebar')!;
-    const icon = rail.querySelector('a.portal-nav-item > svg')!;
-    const samples: { width: number; center: number }[] = [];
-    const read = () => {
-      const rect = icon.getBoundingClientRect();
-      samples.push({ width: rail.getBoundingClientRect().width, center: rect.left + rect.width / 2 });
-    };
-    read();
-    (button as HTMLButtonElement).click();
-    const deadline = performance.now() + 450;
-    do {
-      await new Promise(requestAnimationFrame);
-      read();
-    } while (performance.now() < deadline && samples.at(-1)!.width > 56);
-    return samples;
-  });
+  const collapseFrames = await sampleRailMotion(expand, 56);
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
-  expect(frames.some(({ width }) => width > 57 && width < 231)).toBe(true);
-  expect(Math.max(...frames.map(({ center }) => center)) - Math.min(...frames.map(({ center }) => center))).toBeLessThan(1);
+  expect(collapseFrames.some(({ width }) => width > 57 && width < 231)).toBe(true);
+  expectStableIconLane(collapseFrames);
   await page.getByRole('button', { name: 'Expand sidebar' }).focus();
   const railGroup = page.getByRole('button', { name: 'Users', exact: true });
   await railGroup.press('ArrowDown');
   await expect(page.getByRole('group', { name: 'Users' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(railGroup).toBeFocused();
+
+  const expandFrames = await sampleRailMotion(page.getByRole('button', { name: 'Expand sidebar' }), 232);
+  const intermediateFrames = expandFrames.filter(({ width }) => width > 57 && width < 231);
+  expect(intermediateFrames.length).toBeGreaterThan(0);
+  expect(intermediateFrames.every(({ labelOpacity }) => labelOpacity === 0)).toBe(true);
+  expectStableIconLane(expandFrames);
+  await expect(page.locator('.portal-sidebar .portal-nav-name').first()).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).press('Enter');
+  await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
   await page.getByRole('button', { name: 'Expand sidebar' }).focus();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(workspace).toHaveCSS('transition-duration', '0s');
