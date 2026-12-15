@@ -63,12 +63,12 @@ final class CreateUser extends Command
         $label = $firstAdmin ? 'Admin' : 'Member';
         $name = trim((string) $this->ask("{$label} name"));
         $email = Str::lower(trim((string) $this->ask("{$label} email")));
-        $minimum = (int) config('account.password_min_length');
+        $minimum = (int) config('auth.account.password_min_length');
         $password = $this->secret("{$label} password (at least {$minimum} characters)", false);
         $confirmation = $this->secret('Confirm '.Str::lower($label).' password', false);
         $validator = Validator::make(compact('name', 'email', 'password') + ['password_confirmation' => $confirmation], [
             'name' => 'required|string|max:255',
-            'email' => config('account.email_rules'),
+            'email' => config('auth.account.email_rules'),
             'password' => ['bail', 'required', 'string', new BcryptPassword, Password::defaults(), 'confirmed'],
         ]);
         if ($validator->fails() || ! is_string($password)) {

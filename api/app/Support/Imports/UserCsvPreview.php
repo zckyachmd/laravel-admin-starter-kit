@@ -69,7 +69,7 @@ final class UserCsvPreview
             }
 
             if (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-                || Validator::make(['email' => $email], ['email' => config('account.email_rules')])->fails()) {
+                || Validator::make(['email' => $email], ['email' => config('auth.account.email_rules')])->fails()) {
                 $entry['errors'][] = 'invalid_email';
             } else {
                 $emailRows[$email][] = count($rows);

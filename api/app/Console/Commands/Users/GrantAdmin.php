@@ -31,8 +31,8 @@ final class GrantAdmin extends Command
         $actor = Str::lower(trim((string) $this->ask('Existing enabled Admin email')));
         $target = Str::lower(trim((string) $this->ask('Member email to promote')));
         $validator = Validator::make(compact('actor', 'target'), [
-            'actor' => config('account.email_rules'),
-            'target' => [...config('account.email_rules'), 'different:actor'],
+            'actor' => config('auth.account.email_rules'),
+            'target' => [...config('auth.account.email_rules'), 'different:actor'],
         ]);
         if ($validator->fails()) {
             $this->error('Enter two different valid email addresses.');

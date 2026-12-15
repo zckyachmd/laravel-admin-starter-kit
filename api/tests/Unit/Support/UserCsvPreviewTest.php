@@ -9,7 +9,7 @@ final class UserCsvPreviewTest extends TestCase
 {
     public function test_preview_uses_the_global_account_email_policy(): void
     {
-        config()->set('account.email_rules', ['required', 'string', 'email:rfc', 'max:16']);
+        config()->set('auth.account.email_rules', ['required', 'string', 'email:rfc', 'max:16']);
 
         $result = (new UserCsvPreview)->parse("name,email\nExample,example@example.test\n");
 

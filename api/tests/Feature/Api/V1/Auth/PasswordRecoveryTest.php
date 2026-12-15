@@ -31,7 +31,7 @@ class PasswordRecoveryTest extends TestCase
         $app = require Application::inferBasePath().'/bootstrap/app.php';
 
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
-            $app['config']->set(['recovery.enabled' => true, 'recovery.delivery' => 'local_log']);
+            $app['config']->set(['auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'local_log']);
             $app['config']->set('portal.prefix', 'qa-portal');
             $app['config']->set('auth.local_totp', false);
         });
@@ -111,7 +111,7 @@ class PasswordRecoveryTest extends TestCase
             $this->guestRequest('GET', '/qa-portal/reset-password')
                 ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
 
-            config(['account.password_min_length' => 40]);
+            config(['auth.account.password_min_length' => 40]);
             $ordinaryPassword = 'Fictional local recovery test password';
             $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, $link + [
                 'password' => $ordinaryPassword,
@@ -154,13 +154,13 @@ class PasswordRecoveryTest extends TestCase
 
     public function test_runtime_preview_routes_fail_closed_even_if_they_were_registered(): void
     {
-        config(['recovery.enabled' => false]);
+        config(['auth.recovery.enabled' => false]);
         $this->guestRequest('GET', '/qa-portal/forgot-password')->assertNotFound();
 
-        config(['recovery.enabled' => true, 'recovery.delivery' => 'smtp']);
+        config(['auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'smtp']);
         $this->guestRequest('GET', '/qa-portal/reset-password')->assertNotFound();
 
-        config(['recovery.delivery' => 'local_log']);
+        config(['auth.recovery.delivery' => 'local_log']);
         $this->app->instance('env', 'production');
         $this->guestRequest('GET', '/qa-portal/reset-password')->assertNotFound();
     }
@@ -180,9 +180,9 @@ class PasswordRecoveryTest extends TestCase
             config([
                 'app.url' => $origin,
                 'app.debug' => false,
-                'recovery.enabled' => true,
-                'recovery.delivery' => 'configured_mail',
-                'recovery.mailer' => 'trusted-recovery',
+                'auth.recovery.enabled' => true,
+                'auth.recovery.delivery' => 'configured_mail',
+                'auth.recovery.mailer' => 'trusted-recovery',
                 'mail.mailers.trusted-recovery.transport' => 'smtp',
                 'mail.default' => 'log',
                 'database.connections.sqlite.database' => $database,
@@ -268,7 +268,7 @@ class PasswordRecoveryTest extends TestCase
 
             Bus::dispatch((new DeliverPasswordRecovery($fixture->email, now()->addMinute()->timestamp))
                 ->onConnection('database')->onQueue(DeliverPasswordRecovery::QUEUE));
-            config(['recovery.enabled' => false]);
+            config(['auth.recovery.enabled' => false]);
             $this->workOneRecoveryJob();
 
             $this->assertDatabaseCount('jobs', 0);
@@ -286,17 +286,17 @@ class PasswordRecoveryTest extends TestCase
         $origin = 'https://recovery.example.test';
         config([
             'app.url' => $origin, 'app.debug' => false,
-            'recovery.enabled' => true, 'recovery.delivery' => 'configured_mail',
+            'auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'configured_mail',
             'session.secure' => true, 'mail.default' => 'smtp',
         ]);
         $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
-        config(['recovery.mailer' => 'log']);
+        config(['auth.recovery.mailer' => 'log']);
         $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
-        config(['recovery.mailer' => 'smtp', 'session.secure' => false]);
+        config(['auth.recovery.mailer' => 'smtp', 'session.secure' => false]);
         $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
-        config(['session.secure' => true, 'recovery.queue_connection' => 'sync']);
+        config(['session.secure' => true, 'auth.recovery.queue_connection' => 'sync']);
         $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
-        config(['recovery.queue_connection' => 'database', 'app.url' => $origin.'/not-an-origin']);
+        config(['auth.recovery.queue_connection' => 'database', 'app.url' => $origin.'/not-an-origin']);
         $this->requestAt($origin, 'GET', '/qa-portal/forgot-password')->assertNotFound();
     }
 

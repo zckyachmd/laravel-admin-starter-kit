@@ -49,7 +49,7 @@ class AppServiceProvider extends ServiceProvider
             $app['hash'], $config['model'],
         ));
 
-        Password::defaults(fn (): Password => Password::min((int) config('account.password_min_length')));
+        Password::defaults(fn (): Password => Password::min((int) config('auth.account.password_min_length')));
 
         Gate::define('access-admin', fn (User $user): bool => app(PortalPermissions::class)->allows($user));
 

@@ -3,6 +3,21 @@
 use App\Models\User;
 
 return [
+    'account' => [
+        // Email remains the sign-in identifier. These rules apply when accepting a new account.
+        'email_rules' => ['required', 'string', 'email:rfc', 'max:254'],
+
+        // Applies to new passwords only; existing passwords are not revalidated at sign-in.
+        'password_min_length' => 16,
+    ],
+
+    'recovery' => [
+        'enabled' => env('ACCOUNT_PASSWORD_RECOVERY_ENABLED', false),
+        'delivery' => env('ACCOUNT_PASSWORD_RECOVERY_DELIVERY', 'none'),
+        'mailer' => env('ACCOUNT_PASSWORD_RECOVERY_MAILER'),
+        'queue_connection' => env('ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION', 'database'),
+    ],
+
     'local_totp' => env('AUTH_LOCAL_TOTP', false),
 
     'local_totp_recovery_codes' => env('AUTH_LOCAL_TOTP_RECOVERY_CODES', false),

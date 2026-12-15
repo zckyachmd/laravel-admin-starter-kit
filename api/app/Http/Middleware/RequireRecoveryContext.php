@@ -12,15 +12,15 @@ class RequireRecoveryContext
 {
     public static function preview(): bool
     {
-        return config('recovery.enabled') === true
-            && config('recovery.delivery') === 'local_log'
+        return config('auth.recovery.enabled') === true
+            && config('auth.recovery.delivery') === 'local_log'
             && app()->environment('local', 'testing');
     }
 
     public static function configured(): bool
     {
-        return config('recovery.enabled') === true
-            && config('recovery.delivery') === 'configured_mail'
+        return config('auth.recovery.enabled') === true
+            && config('auth.recovery.delivery') === 'configured_mail'
             && config('app.debug') === false
             && config('session.secure') === true
             && self::canonicalHttpsOrigin()
@@ -62,7 +62,7 @@ class RequireRecoveryContext
 
     public static function deliveryMailer(): ?string
     {
-        $name = config('recovery.mailer');
+        $name = config('auth.recovery.mailer');
         if (! is_string($name) || preg_match('/\A[a-zA-Z0-9_-]+\z/', $name) !== 1) {
             return null;
         }
@@ -74,7 +74,7 @@ class RequireRecoveryContext
 
     public static function deliveryQueue(): ?string
     {
-        $name = config('recovery.queue_connection');
+        $name = config('auth.recovery.queue_connection');
         if (! is_string($name) || preg_match('/\A[a-zA-Z0-9_-]+\z/', $name) !== 1) {
             return null;
         }

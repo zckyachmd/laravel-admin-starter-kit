@@ -70,7 +70,7 @@ class AccountPasswordTest extends TestCase
 
     public function test_configured_minimum_applies_to_the_replacement_but_not_current_password(): void
     {
-        config(['account.password_min_length' => 32]);
+        config(['auth.account.password_min_length' => 32]);
         $admin = $this->admin();
         $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload())
             ->assertUnprocessable()->assertJsonValidationErrors(['password', 'password_confirmation']);

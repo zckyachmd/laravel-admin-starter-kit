@@ -135,7 +135,7 @@ class InstallApplicationTest extends TestCase
 
     public function test_install_uses_the_configured_password_and_email_policy(): void
     {
-        config(['account.password_min_length' => 24]);
+        config(['auth.account.password_min_length' => 24]);
 
         $attempt = function (): PendingCommand {
             return $this->artisan('app:install')
@@ -145,11 +145,11 @@ class InstallApplicationTest extends TestCase
                 ->expectsQuestion('Confirm admin password', str_repeat('r', 24));
         };
 
-        config(['account.email_rules' => ['required', 'string', 'email:rfc', 'max:20']]);
+        config(['auth.account.email_rules' => ['required', 'string', 'email:rfc', 'max:20']]);
         $attempt()->assertFailed();
         $this->assertDatabaseCount('users', 0);
 
-        config(['account.email_rules' => ['required', 'string', 'email:rfc', 'max:254']]);
+        config(['auth.account.email_rules' => ['required', 'string', 'email:rfc', 'max:254']]);
         $attempt()->assertSuccessful();
         $this->assertDatabaseCount('users', 1);
     }

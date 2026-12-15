@@ -107,7 +107,7 @@ The portal recovery pages and sign-in return link use the server-configured port
 
 ## Explicit recovery configuration
 
-`ACCOUNT_PASSWORD_RECOVERY_ENABLED` defaults to false and `ACCOUNT_PASSWORD_RECOVERY_DELIVERY` defaults to `none`. Select exactly one delivery mode:
+Recovery settings are grouped under `auth.recovery` in `api/config/auth.php`. Existing environment variable names are unchanged. `ACCOUNT_PASSWORD_RECOVERY_ENABLED` defaults to false and `ACCOUNT_PASSWORD_RECOVERY_DELIVERY` defaults to `none`. Select exactly one delivery mode:
 
 - `local_log`: synthetic `@example.test` recipients only, exact loopback origin and disposable database, in local/testing. The application does not call any network transport.
 - `configured_mail`: requires an exact canonical HTTPS `APP_URL`, a DNS hostname (no path, query or fragment), `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and an explicit trusted Laravel mailer name in `ACCOUNT_PASSWORD_RECOVERY_MAILER`. A configured SMTP, SES, Postmark, Mailgun or Resend transport may be selected; default, log, array, sendmail, fallback or round-robin transports cannot act as implicit delivery. Do not enable it until the environment owner has approved the specific transport and sender. Require HTTPS to be observed at the app via its existing trusted-proxy configuration; do not weaken origin checks to fix a deployment mismatch.
