@@ -9,16 +9,18 @@ These are separate read models, with separate permissions and retention:
 | Technical logs and telemetry | Why did a request, client, or job fail? | An API request returned 500; the logs show its safe error code and request ID. |
 
 Use the existing Laravel Actions and per-domain audit tables as the source
-of truth. Write changes and their audit entries in the same transaction; a
+of truth for their historical entries. Use one Activitylog package for new
+explicit writes, with distinct log names for user activity and change audit.
+Write critical changes and their audit entries in the same transaction; a
 rollback leaves neither. Capture a deliberate allowlist of old/new values from
 the action, not a raw snapshot or framework observer that misses bulk SQL.
-Do not add two audit packages. Revisit Spatie Activitylog only if the starter
-kit needs a common recording API across many modules; critical changes must
-still be recorded explicitly at the transaction boundary.
+Do not install a second audit package or copy old audit evidence into new rows.
 
 Activity is not a copy of every HTTP request. Record meaningful actions such
 as exports, imports, and security-sensitive operations, with an actor, stable
-module/action key, outcome, timestamp, and an optional server request ID. A
+module/action key, outcome, timestamp, and an optional server request ID.
+Do not confuse that correlation ID with the existing business
+`portal_access_request_audits.request_id` foreign key. A
 business change can produce an activity row in the read model from its audit
 record rather than two source-of-truth writes. Use stable event keys and cursor
 pagination with filters, not frontend inference from URLs or SQL fields.
