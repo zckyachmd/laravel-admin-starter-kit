@@ -1,11 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
-import { LanguageFlag } from '@/components/language-flag';
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import { Button } from '@/components/ui/button';
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
-import { localeNames, type Locale } from '@/locales';
+import type { Locale } from '@/locales';
 import type { workspaceCopy } from '@/locales/workspace';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { portalHref } from './portal-navigation';
@@ -23,7 +22,6 @@ const defaultBrand = {
   shortName: 'Laravel Portal',
   tagline: { en: 'Internal workspace', id: 'Ruang kerja internal' },
 };
-const languages = ['en', 'id'] as const;
 
 function Icon({ children, className }: { children: ReactNode; className?: string }) {
   return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
@@ -50,7 +48,7 @@ export function PortalLayout({
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
   controlsDisabled, signingOut, signOut, children, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
   command, notifications, teamSwitcher, mobileTeamSwitcher, footerActions, accountItems = [],
-  changeLocale, changeTheme, theme = 'system', preferencesDisabled = false,
+  changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
   locale: Locale; loading: boolean; identity: { name: string; email: string };
   labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
@@ -58,7 +56,7 @@ export function PortalLayout({
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode;
   brand?: Brand; command?: ReactNode; notifications?: ReactNode; teamSwitcher?: ReactNode;
   mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
-  changeLocale?: (locale: Locale) => void; changeTheme?: (origin: ThemeOrigin) => void;
+  changeTheme?: (origin: ThemeOrigin) => void;
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
 }) {
   const id = useId();
@@ -183,20 +181,6 @@ export function PortalLayout({
             <div className="portal-shell-actions">
               {command}
               <div className="portal-shell-utilities">
-                {changeLocale && (
-                  <PortalPopover label={t.language + ': ' + localeNames[locale]} icon={<LanguageFlag locale={locale} />}
-                    open={open === 'language'} toggle={() => openMenu('language')} close={() => closeMenu('language')}>
-                    {(close) => <><p className="portal-popover-heading">{t.language}</p>
-                      {languages.map((language) => (
-                        <button type="button" className="portal-popover-option" key={language} lang={language}
-                          disabled={preferencesDisabled} aria-pressed={language === locale} onClick={() => { close(); changeLocale(language); }}>
-                          <LanguageFlag locale={language} /><span>{localeNames[language]}</span>
-                          {language === locale && <Icon><path d="m5 12 4 4L19 6" /></Icon>}
-                        </button>
-                      ))}
-                    </>}
-                  </PortalPopover>
-                )}
                 {changeTheme && <Button variant="ghost" className="portal-shell-icon portal-shell-theme" data-theme={theme}
                   disabled={preferencesDisabled} aria-label={t.appearance} title={t.appearance}
                   onClick={(event) => { setOpen(undefined); changeTheme(themeOrigin(event.currentTarget, event)); }}>

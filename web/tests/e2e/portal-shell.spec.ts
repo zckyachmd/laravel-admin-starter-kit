@@ -93,17 +93,16 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.portal-footer')).toHaveCSS('min-height', '36px');
 
-  const language = page.getByRole('button', { name: 'Language: English' });
-  await language.focus();
-  await language.press('ArrowDown');
-  await expect(page.getByRole('button', { name: 'English', exact: true })).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(language).toBeFocused();
-  await expect(language).toHaveAttribute('aria-expanded', 'false');
-  await language.click();
+  await expect(page.getByRole('button', { name: 'Language: English' })).toHaveCount(0);
+  const search = page.getByRole('button', { name: 'Search commands' });
+  expect((await search.boundingBox())?.width).toBeGreaterThanOrEqual(220);
+  const notifications = page.getByRole('button', { name: 'Notifications', exact: true });
+  await notifications.click();
+  const notificationPanel = page.getByRole('group', { name: 'Notifications', exact: true });
+  await expect(notificationPanel).toBeVisible();
   const account = page.getByRole('button', { name: 'Account menu' });
   await account.click();
-  await expect(language).toHaveAttribute('aria-expanded', 'false');
+  await expect(notificationPanel).toBeHidden();
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Page location' }).click();
   await expect(account).toHaveAttribute('aria-expanded', 'false');
@@ -112,9 +111,13 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   const originalTheme = await page.locator('html').getAttribute('data-portal-theme');
   await toggleTheme.click();
   await expect(page.locator('html')).toHaveAttribute('data-portal-theme', originalTheme === 'dark' ? 'light' : 'dark');
-  await language.click();
-  await page.getByRole('button', { name: 'Bahasa Indonesia', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Bahasa: Bahasa Indonesia' })).toBeVisible();
+  await account.click();
+  await page.getByRole('link', { name: 'Appearance', exact: true }).click();
+  await expect(page).toHaveURL(/\/account\?lang=en#account-appearance$/);
+  await page.locator('select[name=locale]').selectOption('id');
+  await page.getByRole('button', { name: 'Save language' }).click();
+  await expect(page).toHaveURL(/\/account#account-appearance$/);
+  await page.getByRole('link', { name: 'Dasbor', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page).toHaveTitle('Dasbor - Laravel Portal Starter Kit');
 
@@ -129,7 +132,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
           return { left, right, width, height };
         });
       });
-      expect(controls).toHaveLength(6);
+      expect(controls).toHaveLength(5);
       expect(controls.every((control, index) => control.width >= 44 && control.height >= 44 &&
         control.left >= (controls[index - 1]?.right ?? 0) && control.right <= width)).toBe(true);
     }
@@ -150,9 +153,9 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
 
   // This suite shares a synthetic account across journeys; leave its defaults intact.
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/account?lang=en');
-  await page.getByRole('button', { name: 'Language: English' }).click();
-  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.goto('/account');
+  await page.locator('select[name=locale]').selectOption('en');
+  await page.getByRole('button', { name: 'Simpan bahasa' }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page).toHaveTitle('Account - Laravel Portal Starter Kit');
   await page.goto('/settings');

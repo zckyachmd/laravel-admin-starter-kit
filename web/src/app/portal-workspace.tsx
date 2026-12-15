@@ -75,15 +75,13 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
     }
   }
 
-  function changePreference(value: Locale | 'light' | 'dark', origin?: ThemeOrigin) {
+  function changeWorkspaceTheme(theme: 'light' | 'dark', origin: ThemeOrigin) {
     if (!preferences.preferences) return;
-    const next = { ...preferences.preferences };
-    if (value === 'light' || value === 'dark') next.theme = value;
-    else next.locale = value;
+    const next = { ...preferences.preferences, theme };
     void runAction('preferences', async () => {
       setPreferenceError(false);
       try {
-        if (await preferences.save(next, origin) && !origin) clearOverride();
+        await preferences.save(next, origin);
       } catch {
         setPreferenceError(true);
       }
@@ -142,11 +140,10 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}
-      changeLocale={preferences.preferences ? changePreference : undefined}
       changeTheme={preferences.preferences ? (origin) => {
         const theme = preferences.preferences?.theme;
         const isDark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-        changePreference(isDark ? 'light' : 'dark', origin);
+        changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled}>
       {preferenceError && <p className="portal-error" role="alert">{t.preferenceError}</p>}
       {notice && <p className="portal-error" role="alert">{authCopy[locale][notice]}</p>}

@@ -53,3 +53,8 @@
 
 
 .portal-action-sheet-body { padding: 0 var(--dialog-gutter) var(--dialog-gutter); }
+
+@media (min-width: 1024px) {
+  .portal-command-trigger { min-inline-size: 220px; padding-inline: 11px; }
+  .portal-command-trigger kbd { margin-inline-start: auto; }
+}

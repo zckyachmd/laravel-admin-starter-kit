@@ -105,7 +105,6 @@
 .portal-shell-icon:focus-visible, .portal-nav-item:focus-visible, .portal-popover-option:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .portal-shell-mobile-toggle { display: none; }
 .portal-shell-icon .portal-avatar { width: 28px; height: 28px; font-size: .75rem; }
-.portal-shell-icon .portal-auth-flag, .portal-popover-option .portal-auth-flag { border: 1px solid var(--line); border-radius: 3px; }
 .portal-shell-theme .portal-shell-moon, .portal-shell-theme[data-theme=dark] .portal-shell-sun { display: none; }
 .portal-shell-theme[data-theme=dark] .portal-shell-moon { display: block; }
 @media (prefers-color-scheme: dark) {
