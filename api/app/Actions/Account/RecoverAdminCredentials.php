@@ -61,7 +61,8 @@ class RecoverAdminCredentials
 
     /**
      * @template TResult
-     * @param Closure(PasswordBroker, User, Connection): (TResult|null) $operation
+     *
+     * @param  Closure(PasswordBroker, User, Connection): (TResult|null)  $operation
      * @return TResult|null
      */
     private function forAccount(#[SensitiveParameter] string $email, Closure $operation): mixed

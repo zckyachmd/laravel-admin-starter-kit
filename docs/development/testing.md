@@ -5,6 +5,25 @@
 - **React:** small tests live under `web/tests/`, mirroring their feature module or shared component. Use `web/tests/integration` when a test composes multiple features. Keep generated OpenAPI types checked against `contracts/openapi/v1.yaml`.
 - **Cross-app smoke:** run `./scripts/check-local.sh` from a disposable checkout without an environment file. It uses only fictional test data and a local database. See [release checks](../operations/release.md) for MySQL and operator QA; never run tests against existing production data.
 
+## Static quality gate
+
+- From the repo root, `php api/vendor/bin/grumphp.phar run --config=api/grumphp.yml`
+  runs the PHP and web static checks. GrumPHP is an API dev dependency; Composer
+  does not load its plugin or change local Git hooks during install.
+- PHP uses Pint in check-only mode and PHPStan with Larastan at level 5. The
+  quality script boots analysis with disposable SQLite configuration, not the
+  app's real database. PHPStan runs in single-process debug mode to avoid a
+  helper socket on restricted development environments.
+- The frontend uses one standard command, `npm --prefix web run qa:static`,
+  for ESLint, TypeScript, and drift between OpenAPI and generated types.
+  Vitest and Chrome remain part of the full QA above. No second JavaScript
+  hook manager or formatter is required.
+- To opt in to the versioned pre-commit hook, use
+  `git config --local core.hooksPath .githooks` from this repo. On Windows,
+  use Git Bash or WSL. Do not overwrite an existing custom hook path without
+  reviewing it. The hook selects tasks from the staged diff and checks the
+  working tree; it neither fixes files nor stashes unstaged changes.
+
 ## Route inventory and generated types
 
 - From a disposable checkout with PHP dependencies and the web lockfile installed,

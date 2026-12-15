@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
+use App\Http\Middleware\RequireRecoveryContext;
 use App\Jobs\Auth\DeliverPasswordRecovery;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -168,7 +169,7 @@ class PasswordRecoveryTest extends TestCase
     public function test_configured_recovery_checks_the_effective_transport_before_enabling_mail(): void
     {
         $name = 'trusted-recovery';
-        $resolve = fn () => \App\Http\Middleware\RequireRecoveryContext::deliveryMailer();
+        $resolve = fn () => RequireRecoveryContext::deliveryMailer();
 
         config([
             'auth.recovery.mailer' => $name,

@@ -35,6 +35,7 @@ APP_KEY=$(php -r 'echo "base64:".base64_encode(random_bytes(32));')
 touch "$DB_DATABASE"
 
 composer --working-dir=api check-platform-reqs
+sh scripts/check-quality.sh php
 (cd api && DB_DATABASE=:memory: php vendor/bin/phpunit && php artisan migrate --no-interaction)
 npm --prefix web run api:routes
 npm --prefix web run test

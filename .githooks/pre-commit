@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -eu
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+# GrumPHP receives the staged diff. No formatter or git stash runs here.
+diff=$(git -c diff.mnemonicprefix=false -c diff.noprefix=false --no-pager diff --cached --raw -r -p -m -M --full-index --no-color)
+printf '%s\n' "$diff" |
+    php api/vendor/bin/grumphp.phar git:pre-commit --config=api/grumphp.yml --no-interaction
