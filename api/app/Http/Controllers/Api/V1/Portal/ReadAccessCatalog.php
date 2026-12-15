@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\Portal;
 
-use App\Models\User;
+use App\Auth\Access\PortalPermissions;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Gate;
 
 final class ReadAccessCatalog
 {
@@ -14,8 +13,7 @@ final class ReadAccessCatalog
         $catalog = [];
 
         foreach ($roles as $role => $isAdmin) {
-            $account = (new User)->forceFill(['is_admin' => $isAdmin, 'is_disabled' => false]);
-            $access = Gate::forUser($account)->allows('access-admin');
+            $access = $isAdmin && app(PortalPermissions::class)->adminRoleHasPortalAccess();
 
             $catalog[] = [
                 'role' => $role,

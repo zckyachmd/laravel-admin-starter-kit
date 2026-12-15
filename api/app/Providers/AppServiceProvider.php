@@ -8,6 +8,7 @@ use App\Actions\Account\SendRecoveryMessage;
 use App\Actions\Auth\SendConfiguredMemberInvitation;
 use App\Actions\Auth\SendLocalMemberInvitation;
 use App\Actions\Auth\SendMemberInvitation;
+use App\Auth\Access\PortalPermissions;
 use App\Auth\EnabledUserProvider;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireRecoveryContext;
@@ -49,7 +50,7 @@ class AppServiceProvider extends ServiceProvider
 
         Password::defaults(fn (): Password => Password::min((int) config('account.password_min_length')));
 
-        Gate::define('access-admin', fn (User $user): bool => $user->is_admin && ! $user->is_disabled);
+        Gate::define('access-admin', fn (User $user): bool => app(PortalPermissions::class)->allows($user));
 
         RateLimiter::for('local-recovery', function (Request $request): array {
             $email = $request->json('email');

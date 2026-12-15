@@ -2,6 +2,7 @@
 
 namespace App\Actions\Portal\Users;
 
+use App\Auth\Access\PortalPermissions;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -73,6 +74,7 @@ final class ApplyUserImport
 
         try {
             abort_unless($user->save(), 503, __('users.import_unavailable'));
+            app(PortalPermissions::class)->syncFromLegacy($user);
 
             return true;
         } catch (UniqueConstraintViolationException $exception) {

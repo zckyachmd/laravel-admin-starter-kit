@@ -23,7 +23,7 @@ final class CompleteTotpRequest extends TwoFactorLoginRequest
         $pending = $this->session()->get('auth.totp');
         $id = $this->session()->get('login.id');
         $user = $id === null ? null : User::query()->find($id);
-        if ($user === null || ! $user->is_admin || $user->is_disabled
+        if ($user === null || ! $user->can('access-admin')
             || ! $user->hasEnabledTwoFactorAuthentication()
             || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
             || $pending['expires_at'] <= now()->timestamp || ! is_string($pending['fingerprint'] ?? null)

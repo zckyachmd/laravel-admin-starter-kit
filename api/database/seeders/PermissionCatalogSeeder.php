@@ -75,6 +75,7 @@ final class PermissionCatalogSeeder extends Seeder
                         ]);
                     }
                 }
+                DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => now('UTC')]);
             });
         } finally {
             $registrar->forgetCachedPermissions();

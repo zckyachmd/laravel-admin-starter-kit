@@ -2,6 +2,7 @@
 
 namespace App\Actions\Auth;
 
+use App\Auth\Access\PortalPermissions;
 use App\Models\User;
 use App\Rules\BcryptPassword;
 use DomainException;
@@ -55,6 +56,7 @@ final class GrantAdminRole
                 throw new DomainException('The target must be a different, enabled Member who completed account setup.');
             }
 
+            app(PortalPermissions::class)->verifyGrantTarget($target);
             $this->verifyAuthenticator($actor, $code);
 
             $target->is_admin = true;
@@ -62,6 +64,8 @@ final class GrantAdminRole
             if (! $target->save()) {
                 throw new DomainException('The Admin grant could not be saved.');
             }
+
+            app(PortalPermissions::class)->syncFromLegacy($target);
 
             $connection->table(config('session.table'))->where('user_id', $target->getKey())->delete();
             $inserted = $connection->table('user_role_audits')->insert([

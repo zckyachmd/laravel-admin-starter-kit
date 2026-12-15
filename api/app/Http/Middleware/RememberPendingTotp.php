@@ -19,7 +19,7 @@ final class RememberPendingTotp
 
         if ($id !== null) {
             $user = User::query()->find($id);
-            if ($user === null || ! $user->is_admin || $user->is_disabled || ! $user->hasEnabledTwoFactorAuthentication()) {
+            if ($user === null || ! $user->can('access-admin') || ! $user->hasEnabledTwoFactorAuthentication()) {
                 TotpContext::clear($request);
                 abort(403, __('auth.failed'));
             }

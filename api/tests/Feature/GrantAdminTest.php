@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,24 @@ class GrantAdminTest extends TestCase
             'old_is_admin' => false, 'new_is_admin' => true,
         ]);
         $this->grant($actor, $target)->assertFailed();
+        $this->assertDatabaseCount('user_role_audits', 1);
+    }
+
+    public function test_console_grant_updates_the_installed_spatie_snapshot_without_a_second_grant_path(): void
+    {
+        $this->maintenance();
+        [$actor, $target] = $this->accounts();
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true]);
+        $this->seed(PermissionCatalogSeeder::class);
+        config(['permission.enforce_portal_access' => true]);
+        $this->assertFalse($target->can('access-admin'));
+
+        $this->grant($actor, $target)->assertSuccessful();
+
+        $this->assertTrue($target->refresh()->can('access-admin'));
+        $adminRole = DB::table('roles')->where('name', 'admin')->value('id');
+        $this->assertDatabaseHas('model_has_roles', ['model_id' => $target->id, 'role_id' => $adminRole]);
+        $this->assertSame(1, DB::table('model_has_roles')->where('model_id', $target->id)->count());
         $this->assertDatabaseCount('user_role_audits', 1);
     }
 
