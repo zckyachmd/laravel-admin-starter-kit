@@ -19,7 +19,7 @@
       #root:has(.portal-access-loading)::before {
         content: "";
         position: fixed;
-        inset: 0 0 auto;
+        inset: var(--portal-safe-top, env(safe-area-inset-top, 0px)) 0 auto;
         z-index: 101;
         block-size: 2px;
         pointer-events: none;

@@ -209,6 +209,8 @@ test('dark mobile boot paints a single safe surface before the app bundle arrive
     await expect.poll(() => loadingBar(page)).toEqual({
       opacity: '1', height: '2px', animation: 'portal-boot-indicator-static',
     });
+    await page.addStyleTag({ content: ':root { --portal-safe-top: 47px; }' });
+    await expect.poll(() => page.locator('#root').evaluate((root) => getComputedStyle(root, '::before').top)).toBe('47px');
     await expect(page.locator('#portal-typeface')).toHaveAttribute('media', 'print');
     await expect(page.getByRole('navigation')).toHaveCount(0);
     release();
