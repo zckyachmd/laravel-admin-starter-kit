@@ -68,7 +68,7 @@ inside the canonical HTTPS server block and set its release root/PHP-FPM
 address for your deployment. Keep the HTML entry, manifest, hashed assets
 and PHP code in one release. The web server serves only the built HTML
 entry for matching Portal document routes and real files under the hashed
-asset path. Never forward API misses or missing assets to `index.html`.
+asset path, plus the explicitly allowlisted Portal manifest and install icons. Never forward API misses or missing assets to `index.html`.
 HTML is no-store, noindex and no-referrer; the latter also protects reset
 and invitation entry paths. This intentionally replaces server-side
 HTML access redirects with React navigation backed by the session API.
@@ -77,7 +77,8 @@ authorization, origin checks, CSRF, and feature guards are unchanged.
 
 For a custom prefix, set the same value in Laravel's `PORTAL_PREFIX` and
 the web server's scoped route and redirect (for example, prepend
-`/console` to the login redirect and document-route regex). For local launch, export
+`/console` to the login redirect, install manifest URL, and document-route regex). See
+[Install Portal](installable-portal.md) for the standalone launch path. For local launch, export
 `PORTAL_PREFIX=console` when invoking `scripts/serve-local.sh`; it configures
 both the gateway and Laravel for that process. Leave it empty for the root
 layout. A nonempty value must be a single lowercase path segment other than

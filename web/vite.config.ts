@@ -6,13 +6,33 @@ import { configDefaults } from 'vitest/config';
 
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
 
+// The same static manifest is mounted at the Portal root by NGINX and the local gateway.
+function portalInstallAssets() {
+  return {
+    name: 'portal-install-assets',
+    configureServer(server: import('vite').ViteDevServer) {
+      server.middlewares.use((request, response, next) => {
+        const path = request.url?.split('?', 1)[0] ?? '';
+        if (/^\/(?:[a-z][a-z0-9-]*\/)?portal\.webmanifest$/.test(path)) {
+          request.url = '/portal.webmanifest';
+          response.setHeader('Content-Type', 'application/manifest+json');
+        } else if (/^\/portal-assets\/pwa\/portal-icon-(?:192|512)\.png$/.test(path)) {
+          request.url = path.slice('/portal-assets'.length);
+        }
+        next();
+      });
+    },
+  };
+}
+
+
 export default defineConfig(({ command, mode }) => {
   const env = command === 'serve'
     ? loadEnv(mode, webRoot, ['VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING'])
     : {};
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), portalInstallAssets()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     test: {
       include: ['tests/**/*.{test,spec}.{ts,tsx}'],

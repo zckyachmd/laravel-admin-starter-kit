@@ -36,6 +36,28 @@ if ($path === '/') {
     return true;
 }
 
+if ($path === $prefix.'/portal.webmanifest') {
+    $manifest = $public.'/portal-assets/portal.webmanifest';
+    if (!is_file($manifest) || !is_readable($manifest)) {
+        http_response_code(404);
+
+        return true;
+    }
+
+    header('Content-Type: application/manifest+json');
+    header('Cache-Control: no-cache');
+    if ($method === 'GET') {
+        readfile($manifest);
+    }
+
+    return true;
+}
+
+if (is_string($path) && preg_match('~\A/portal-assets/pwa/portal-icon-(?:192|512)\.png\z~D', $path) === 1
+    && is_file($public.$path)) {
+    return false;
+}
+
 if (is_string($path) && preg_match('~\A/portal-assets/assets/[a-zA-Z0-9._-]+\.(?:js|mjs|css|json|svg|png|jpe?g|webp|avif|gif|woff2?|ttf)\z~D', $path) === 1
     && is_file($public.$path)) {
     return false;
