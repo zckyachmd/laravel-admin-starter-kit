@@ -1,9 +1,24 @@
 .portal-notifications-feed { display: grid; gap: 10px; padding: 6px 4px 2px; font-size: .875rem; }
+.portal-notification-tabs { display: flex; gap: 14px; border-block-end: 1px solid var(--line); padding-inline: 6px; }
+.portal-notification-tabs button {
+  position: relative; padding: 5px 0 7px; min-block-size: 33px;
+  color: var(--muted); font-size: .75rem; font-weight: 500;
+}
+.portal-notification-tabs button:hover { color: var(--text); }
+.portal-notification-tabs button[aria-selected="true"] { color: var(--text); font-weight: 650; }
+.portal-notification-tabs button[aria-selected="true"]::after {
+  content: ""; position: absolute; inset-inline: 0; inset-block-end: -1px;
+  background: var(--ring); block-size: 2px; border-radius: 1px;
+}
+.portal-notification-unread-dot { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--ring); }
+@media (min-width: 768px) {
+  .portal-notification-list { max-block-size: 15rem; overflow-y: auto; overscroll-behavior: contain; }
+}
 .portal-notifications-feed time { color: var(--muted); font-size: .75rem; }
 .portal-notifications-feed ul { display: grid; gap: 4px; }
 .portal-notification-row { border-radius: 8px; }
 .portal-notification-link, .portal-notification-placeholder-row {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) 8px; align-items: center;
   gap: 8px; padding: 6px; min-block-size: 52px; border-radius: 8px;
 }
 .portal-notification-row[data-unread] { background: var(--canvas); }

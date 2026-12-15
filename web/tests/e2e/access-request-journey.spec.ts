@@ -67,11 +67,21 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await expect(mobile.getByRole('link', { name: 'New Portal access request' })).toHaveCount(2);
     await expect(bell).toHaveAccessibleDescription('1 unread');
     await expect(mobile.getByRole('button', { name: 'Mark as read' })).toHaveCount(0);
-    const unreadRow = mobile.locator('.portal-notification-row[data-unread]');
+    const tabs = mobile.getByRole('tablist', { name: 'Notification filters' });
+    const all = tabs.getByRole('tab', { name: 'All', exact: true });
+    await expect(all).toHaveAttribute('aria-selected', 'true');
+    await all.press('ArrowRight');
+    await expect(tabs.getByRole('tab', { name: 'Unread', exact: true })).toBeFocused();
+    await expect(mobile.getByRole('listitem')).toHaveCount(1);
+    const unreadRow = mobile.getByRole('tabpanel').locator('.portal-notification-row[data-unread]');
     await expect(unreadRow).toHaveCount(1);
+    await expect(unreadRow.locator('.portal-notification-unread-dot')).toBeVisible();
     await unreadRow.locator('time').click();
     await expect(mobile).toBeHidden();
     await expect(bell).toHaveAccessibleDescription('0 unread');
+    await bell.click();
+    await mobile.getByRole('tab', { name: 'Unread', exact: true }).click();
+    await expect(mobile.getByText('No unread notifications.', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   } finally {
     await second.close();
