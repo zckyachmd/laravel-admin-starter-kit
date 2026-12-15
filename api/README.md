@@ -92,7 +92,8 @@ Open **Portal → Settings** as an active administrator. The switches pause new 
 
 The [settings catalog](app/Platform/Settings/settings-catalog.php) defines each setting by
 Spatie group and key (for example, `onboarding.member_invitations`). Each entry has
-a boolean default and translation keys for the name and description. Maintain both
+only a boolean default. Use `portal-settings.<group>.<key>.name` and
+`portal-settings.<group>.<key>.description` for labels. Maintain both
 [English](lang/en/portal-settings.php) and [Indonesian](lang/id/portal-settings.php)
 labels. The Portal API keeps the existing flat keys and returns localized labels
 for React to render. Treat group and key as stable storage identifiers.

@@ -27,11 +27,11 @@ final class CatalogDefinitionTest extends TestCase
     {
         $catalog = PortalSettings::catalog();
         $this->assertSame(['onboarding', 'access'], array_keys($catalog));
-        foreach ($catalog as $definitions) {
-            foreach ($definitions as $definition) {
+        foreach ($catalog as $group => $definitions) {
+            foreach (array_keys($definitions) as $key) {
                 foreach (['en', 'id'] as $locale) {
-                    foreach (['name_key', 'description_key'] as $field) {
-                        $this->assertTrue(app('translator')->hasForLocale($definition[$field], $locale));
+                    foreach (['name', 'description'] as $field) {
+                        $this->assertTrue(app('translator')->hasForLocale("portal-settings.{$group}.{$key}.{$field}", $locale));
                     }
                 }
             }

@@ -9,7 +9,7 @@ use UnexpectedValueException;
 
 final class PortalSettings
 {
-    /** @return array<string, array<string, array{default: bool, name_key: string, description_key: string}>> */
+    /** @return array<string, array<string, bool>> */
     public static function catalog(): array
     {
         return require __DIR__.'/settings-catalog.php';
@@ -20,12 +20,12 @@ final class PortalSettings
     {
         $defaults = [];
         foreach (self::catalog() as $definitions) {
-            foreach ($definitions as $key => $definition) {
+            foreach ($definitions as $key => $default) {
                 if (array_key_exists($key, $defaults)) {
                     throw new UnexpectedValueException('A portal setting key may only occur once.');
                 }
 
-                $defaults[$key] = $definition['default'];
+                $defaults[$key] = $default;
             }
         }
 

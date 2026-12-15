@@ -48,11 +48,12 @@ final readonly class ManagePortalSettings
         $settings = [];
         $available = $this->availability($request);
         $values = PortalSettings::values();
-        foreach (PortalSettings::catalog() as $definitions) {
-            foreach ($definitions as $key => $definition) {
+        foreach (PortalSettings::catalog() as $group => $definitions) {
+            foreach (array_keys($definitions) as $key) {
+                $translation = "portal-settings.{$group}.{$key}";
                 $label = static fn (string $locale): array => [
-                    'name' => Lang::string($definition['name_key'], [], $locale, fallback: false),
-                    'description' => Lang::string($definition['description_key'], [], $locale, fallback: false),
+                    'name' => Lang::string($translation.'.name', [], $locale, fallback: false),
+                    'description' => Lang::string($translation.'.description', [], $locale, fallback: false),
                 ];
                 $settings[$key] = [
                     'enabled' => $available[$key] && $values[$key],

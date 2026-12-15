@@ -16,13 +16,13 @@ final class SyncSettingsCatalog
             $added = 0;
             foreach (PortalSettings::catalog() as $group => $definitions) {
                 $stored = $repository->getPropertiesInGroup($group);
-                foreach ($definitions as $key => $definition) {
+                foreach ($definitions as $key => $default) {
                     if (array_key_exists($key, $stored)) {
                         continue;
                     }
 
                     try {
-                        $repository->createProperty($group, $key, $definition['default']);
+                        $repository->createProperty($group, $key, $default);
                         $added++;
                     } catch (UniqueConstraintViolationException) {
                         // A concurrent sync or writer added this key. Keep its value.
