@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands\Users;
 
+use App\Actions\Auth\GrantAdminRole;
 use App\Actions\Users\CreateConsoleUser;
+use App\Actions\Users\ResetUserTwoFactor;
 use App\Auth\SensitiveActionProof;
 use App\Models\User;
 use App\Rules\BcryptPassword;
@@ -19,13 +21,34 @@ use Throwable;
 
 final class CreateUser extends Command
 {
-    protected $signature = 'user:create
+    protected $signature = 'user:manage
+        {operation=create : create, assign-role, or reset-2fa}
         {--first-admin : Claim the initial Admin on a fresh installation}
         {--force : Allow this command in production}';
 
-    protected $description = 'Create an audited Member or initialize the first Admin from the deployment console';
+    protected $description = 'Manage user accounts from the authorized deployment console';
 
-    public function handle(CreateConsoleUser $creator, SensitiveActionProof $proof): int
+    public function handle(CreateConsoleUser $creator, SensitiveActionProof $proof, GrantAdminRole $grant, ResetUserTwoFactor $reset): int
+    {
+        $operation = $this->argument('operation');
+        if (! in_array($operation, ['create', 'assign-role', 'reset-2fa'], true)) {
+            $this->error('Choose create, assign-role, or reset-2fa.');
+
+            return self::FAILURE;
+        }
+        if ($operation !== 'create' && $this->option('first-admin')) {
+            $this->error('--first-admin is only available with create.');
+
+            return self::FAILURE;
+        }
+        if ($operation !== 'create') {
+            return $operation === 'assign-role' ? $this->assignRole($grant) : $this->resetTwoFactor($reset);
+        }
+
+        return $this->createAccount($creator, $proof);
+    }
+
+    private function createAccount(CreateConsoleUser $creator, SensitiveActionProof $proof): int
     {
         $firstAdmin = $this->option('first-admin') === true;
         if (app()->isProduction() && ! $this->option('force')) {
@@ -126,6 +149,122 @@ final class CreateUser extends Command
         }
         $creator->member($name, $email, $password, $actorEmail, $actorPassword, $code);
         $this->info('Member created and recorded without granting Portal access.');
+
+        return self::SUCCESS;
+    }
+
+    private function assignRole(GrantAdminRole $grant): int
+    {
+        if (! $this->input->isInteractive()) {
+            $this->error('This command requires an interactive deployment console.');
+
+            return self::FAILURE;
+        }
+        if (! app()->isDownForMaintenance()) {
+            $this->error('Put the portal into maintenance mode and drain requests before granting Admin.');
+
+            return self::FAILURE;
+        }
+
+        $actor = Str::lower(trim((string) $this->ask('Existing enabled Admin email')));
+        $target = Str::lower(trim((string) $this->ask('Member email to promote')));
+        $validator = Validator::make(compact('actor', 'target'), [
+            'actor' => config('auth.account.email_rules'),
+            'target' => [...config('auth.account.email_rules'), 'different:actor'],
+        ]);
+        if ($validator->fails()) {
+            $this->error('Enter two different valid email addresses.');
+
+            return self::FAILURE;
+        }
+
+        if (! $this->confirm("Confirm that portal requests are drained and grant Admin to {$target}? Their sessions will end.")) {
+            $this->info('Admin grant canceled.');
+
+            return self::FAILURE;
+        }
+
+        try {
+            $password = $this->secret('Existing Admin password', false);
+            if (! is_string($password)) {
+                $this->error('The existing Admin credentials could not be verified.');
+
+                return self::FAILURE;
+            }
+
+            $code = null;
+            if ($grant->needsAuthenticatorCode($actor, $password)) {
+                $answer = $this->secret('Existing Admin authenticator code', false);
+                if (! is_string($answer)) {
+                    $this->error('The existing Admin authenticator code is required.');
+
+                    return self::FAILURE;
+                }
+                $code = $answer;
+            }
+
+            $grant($actor, $target, $password, $code);
+        } catch (DomainException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        } catch (Throwable) {
+            $this->error('Could not complete or confirm the Admin grant. Check the account and audit before retrying.');
+
+            return self::FAILURE;
+        }
+
+        $this->info('Admin role granted; saved sessions were revoked and the grant was recorded.');
+
+        return self::SUCCESS;
+    }
+
+    private function resetTwoFactor(ResetUserTwoFactor $reset): int
+    {
+        if (! $this->input->isInteractive() || ! app()->isDownForMaintenance()) {
+            $this->error('Use an interactive deployment console and drain the portal in maintenance mode.');
+
+            return self::FAILURE;
+        }
+
+        $actor = Str::lower(trim((string) $this->ask('Existing enabled Admin email')));
+        $target = Str::lower(trim((string) $this->ask('Account email to reset')));
+        if (Validator::make(compact('actor', 'target'), [
+            'actor' => config('auth.account.email_rules'),
+            'target' => [...config('auth.account.email_rules'), 'different:actor'],
+        ])->fails()) {
+            $this->error('Enter two different valid email addresses.');
+
+            return self::FAILURE;
+        }
+        if (! $this->confirm("Reset the authenticator for {$target}? Their sessions, passkeys and recovery codes will be revoked.")) {
+            $this->info('Authenticator reset canceled.');
+
+            return self::FAILURE;
+        }
+
+        try {
+            $password = $this->secret('Existing Admin password', false);
+            $code = $this->secret('Existing Admin authenticator code', false);
+            if (! is_string($password) || ! is_string($code)) {
+                throw new DomainException('The existing Admin password and authenticator code are required.');
+            }
+            $reset($actor, $target, $password, $code);
+        } catch (DomainException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        } catch (ValidationException) {
+            $this->error('The existing Admin credentials or fresh authenticator code could not be verified.');
+
+            return self::FAILURE;
+        } catch (Throwable) {
+            $this->error('Could not complete or confirm the authenticator reset. Check the account and audit before retrying.');
+
+            return self::FAILURE;
+        }
+
+        $this->info('Authenticator reset recorded. The target must sign in again and enroll a new authenticator.');
 
         return self::SUCCESS;
     }

@@ -1,11 +1,11 @@
 # Manage account provisioning from the deployment console
 
-The reserved Admin role cannot be granted or revoked through the website. The deployment operator alone can run `php artisan user:grant-admin` from the trusted deployment console, and must authenticate an existing enabled Admin account in the command. Do not enable a web endpoint or copy someone else's credentials.
+The reserved Admin role cannot be granted or revoked through the website. The deployment operator alone can run `php artisan user:manage assign-role` from the trusted deployment console, and must authenticate an existing enabled Admin account in the command. Do not enable a web endpoint or copy someone else's credentials.
 
 ## Create accounts
 
-- Install a fresh application with `php artisan app:install`. It invokes `user:create --first-admin` interactively after migrations and default settings. The first Admin and durable one-time claim are written together. An existing claim makes this command a no-op, even if the original account is gone; do not remove the claim to replace a lost administrator.
-- For an installed application, use `php artisan user:create` from a trusted, drained deployment console. It creates a **Member** only, never a Portal Admin. It asks for the new account name, email and matching password, then requires explicit confirmation and proof from an existing enabled, setup-complete Admin (current password, and a fresh authenticator code if enrolled). Production requires `--force` for creation. Successful provisioning records actor/user IDs and time, never passwords or MFA secrets.
+- Install a fresh application with `php artisan app:install`. It invokes `user:manage create --first-admin` interactively after migrations and default settings. The first Admin and durable one-time claim are written together. An existing claim makes this command a no-op, even if the original account is gone; do not remove the claim to replace a lost administrator.
+- For an installed application, use `php artisan user:manage create` from a trusted, drained deployment console. It creates a **Member** only, never a Portal Admin. It asks for the new account name, email and matching password, then requires explicit confirmation and proof from an existing enabled, setup-complete Admin (current password, and a fresh authenticator code if enrolled). Production requires `--force` for creation. Successful provisioning records actor/user IDs and time, never passwords or MFA secrets.
 - No command silently resets credentials, overrides MFA, elevates a Member through creation, or deletes an account. If all Admin access is lost, use a separately approved recovery procedure or restore a verified backup; reinstalling is not an account recovery method.
 
 ## Grant the reserved role
@@ -20,7 +20,7 @@ The reserved Admin role cannot be granted or revoked through the website. The de
 
 ## Interactive workflow
 
-Run `php artisan user:grant-admin`, enter the two account emails, review the target, and explicitly confirm the request-drain statement and role change. Enter the acting Admin's current password at the hidden prompt. After the password is verified, an enrolled Admin is prompted for a fresh six-digit authenticator code, also hidden. Fortify verifies the code against the current factor before the grant. Do not pass passwords or codes as arguments, environment variables, email, or shared notes.
+Run `php artisan user:manage assign-role`, enter the two account emails, review the target, and explicitly confirm the request-drain statement and role change. Enter the acting Admin's current password at the hidden prompt. After the password is verified, an enrolled Admin is prompted for a fresh six-digit authenticator code, also hidden. Fortify verifies the code against the current factor before the grant. Do not pass passwords or codes as arguments, environment variables, email, or shared notes.
 
 On success the target becomes Admin, their saved sessions and remember token are revoked, and one audit records actor ID, target ID, prior/new Admin status, and UTC time. The target must sign in again. The role change, saved session deletion and audit are on the same database transaction. The command does not send notifications, disclose credentials, create unreconciled role permissions, or change another user's password. No web permission path changes.
 
@@ -30,3 +30,17 @@ The native TOTP operator grant implementation was verified with 28 focused
 tests (564 assertions) on a disposable MySQL 8.4.13 database. The same
 implementation combined with the reset preview passed 21 focused SQLite
 tests (514 assertions). No real administrator was granted access.
+
+## Reset a lost authenticator
+
+Run `php artisan user:manage reset-2fa` only in maintenance mode after draining
+web and worker processes. An independent, enabled full Admin who has completed
+setup must confirm the target and prove their own password and fresh enrolled
+authenticator code. A sole Admin cannot reset their own factor via this command.
+There is no HTTP endpoint or recovery-code override.
+
+The reset revokes the target's authenticator, backup codes, passkeys, persistent
+sign-in token, database sessions, and outstanding password-reset token. The target
+must sign in using their existing password and enroll a new authenticator;
+ensure deployment policy permits enrollment before resuming access. The audit
+records actor, target and time, not credentials. This operation grants no role.

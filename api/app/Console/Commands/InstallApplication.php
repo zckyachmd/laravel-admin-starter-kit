@@ -89,7 +89,7 @@ class InstallApplication extends Command implements Isolatable
             return $status;
         }
 
-        $status = $this->call('user:create', [...$options, '--first-admin' => true]);
+        $status = $this->call('user:manage', [...$options, '--first-admin' => true]);
         if ($status === self::SUCCESS && $demo) {
             $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);
         }

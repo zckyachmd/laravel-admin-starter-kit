@@ -29,12 +29,12 @@ final class CreateUserTest extends TestCase
 
         // Recovery does not bypass a previous claim, even when the account has been removed.
         $admin->delete();
-        $this->artisan('user:create', ['--first-admin' => true, '--no-interaction' => true])
+        $this->artisan('user:manage', ['--first-admin' => true, '--no-interaction' => true])
             ->expectsOutputToContain('already provisioned')->assertSuccessful();
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('first_admin_claims', 1);
         $this->assertDatabaseCount('console_user_creation_audits', 1);
-        $this->assertArrayHasKey('user:grant-admin', Artisan::all());
+        $this->assertArrayNotHasKey('user:grant-admin', Artisan::all());
         $this->assertArrayNotHasKey('app:grant-admin', Artisan::all());
     }
 
@@ -45,7 +45,7 @@ final class CreateUserTest extends TestCase
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $admin = User::query()->sole();
         $this->maintenance(false);
-        $this->artisan('user:create')->expectsOutputToContain('maintenance mode')->assertFailed();
+        $this->artisan('user:manage')->expectsOutputToContain('maintenance mode')->assertFailed();
 
         $this->maintenance(true);
         $this->member('incorrect-disposable-proof')->assertFailed();
@@ -77,7 +77,7 @@ final class CreateUserTest extends TestCase
 
     private function firstAdmin(): PendingCommand
     {
-        return $this->artisan('user:create', ['--first-admin' => true])
+        return $this->artisan('user:manage', ['--first-admin' => true])
             ->expectsQuestion('Admin name', 'Fixture Admin')
             ->expectsQuestion('Admin email', 'admin@example.test')
             ->expectsQuestion('Admin password (at least 16 characters)', self::PASSWORD)
@@ -86,7 +86,7 @@ final class CreateUserTest extends TestCase
 
     private function member(string $actorPassword): PendingCommand
     {
-        return $this->artisan('user:create')
+        return $this->artisan('user:manage')
             ->expectsQuestion('Member name', 'Fixture Member')
             ->expectsQuestion('Member email', 'member@example.test')
             ->expectsQuestion('Member password (at least 16 characters)', self::MEMBER_PASSWORD)

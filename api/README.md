@@ -45,7 +45,7 @@ same-host boundary, see [baseline evidence](../docs/operations/baseline-evidence
 
 ## User-management commands
 
-`app:install` invokes `user:create --first-admin` for the initial account. On an installed app, use the guarded deployment-console `user:create` path for Members or `user:grant-admin` for a reviewed elevation. See [account provisioning and Admin grants](../docs/operations/grant-admin.md).
+`app:install` invokes `user:manage create --first-admin` for the initial account. On an installed app, use the guarded deployment-console `user:manage create` path for Members or `user:manage assign-role` for a reviewed elevation. See [account provisioning and Admin grants](../docs/operations/grant-admin.md).
 
 ## Account preferences
 
