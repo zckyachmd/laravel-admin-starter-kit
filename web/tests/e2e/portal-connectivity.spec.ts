@@ -100,7 +100,13 @@ test('footer waits for one real health response and respects reduced motion', as
 
   expect(await online.locator('.portal-service-dot').evaluate((dot) => getComputedStyle(dot, '::after').animationName)).toBe('none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await online.locator('.portal-service-dot').evaluate((dot) => getComputedStyle(dot, '::after').animationName)).toBe('portal-service-heartbeat');
+  const heartbeat = await online.locator('.portal-service-dot').evaluate((dot) => {
+    const { animationName, animationDuration, animationIterationCount } = getComputedStyle(dot, '::after');
+    return { animationName, animationDuration, animationIterationCount };
+  });
+  expect(heartbeat).toEqual({
+    animationName: 'portal-service-heartbeat', animationDuration: '2.4s', animationIterationCount: '2',
+  });
   const url = page.url();
   await online.click();
   await expect(page).toHaveURL(url);
