@@ -182,57 +182,61 @@ export function PortalLayout({
             </nav>
             <div className="portal-shell-actions">
               {command}
-              {changeLocale && (
-                <PortalPopover label={t.language + ': ' + localeNames[locale]} icon={<LanguageFlag locale={locale} />}
-                  open={open === 'language'} toggle={() => openMenu('language')} close={() => closeMenu('language')}>
-                  {(close) => <><p className="portal-popover-heading">{t.language}</p>
-                    {languages.map((language) => (
-                      <button type="button" className="portal-popover-option" key={language} lang={language}
-                        disabled={preferencesDisabled} aria-pressed={language === locale} onClick={() => { close(); changeLocale(language); }}>
-                        <LanguageFlag locale={language} /><span>{localeNames[language]}</span>
-                        {language === locale && <Icon><path d="m5 12 4 4L19 6" /></Icon>}
+              <div className="portal-shell-utilities">
+                {changeLocale && (
+                  <PortalPopover label={t.language + ': ' + localeNames[locale]} icon={<LanguageFlag locale={locale} />}
+                    open={open === 'language'} toggle={() => openMenu('language')} close={() => closeMenu('language')}>
+                    {(close) => <><p className="portal-popover-heading">{t.language}</p>
+                      {languages.map((language) => (
+                        <button type="button" className="portal-popover-option" key={language} lang={language}
+                          disabled={preferencesDisabled} aria-pressed={language === locale} onClick={() => { close(); changeLocale(language); }}>
+                          <LanguageFlag locale={language} /><span>{localeNames[language]}</span>
+                          {language === locale && <Icon><path d="m5 12 4 4L19 6" /></Icon>}
+                        </button>
+                      ))}
+                    </>}
+                  </PortalPopover>
+                )}
+                {changeTheme && <Button variant="ghost" className="portal-shell-icon portal-shell-theme" data-theme={theme}
+                  disabled={preferencesDisabled} aria-label={t.appearance} title={t.appearance}
+                  onClick={(event) => { setOpen(undefined); changeTheme(themeOrigin(event.currentTarget, event)); }}>
+                  <span className="portal-shell-sun"><Icon><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></Icon></span>
+                  <span className="portal-shell-moon"><Icon><path d="M20.9 13.1A9 9 0 0 1 10.9 3.1 9 9 0 1 0 20.9 13.1Z" /></Icon></span>
+                </Button>}
+                <PortalPopover mobileSheet closeLabel={t.closeMenu} label={notificationCopy.notifications}
+                  icon={<BellIcon size={18} aria-hidden="true" />}
+                  open={open === 'notifications'} toggle={() => openMenu('notifications')} close={() => closeMenu('notifications')}
+                  panelClassName="portal-notifications-panel">
+                  {() => notifications ?? <div className="portal-notifications-empty">
+                    <span className="portal-notifications-icon"><BellOffIcon size={18} aria-hidden="true" /></span>
+                    <div><strong>{notificationCopy.notificationsUnavailable}</strong><p>{notificationCopy.notificationsHint}</p></div>
+                  </div>}
+                </PortalPopover>
+              </div>
+              <div className="portal-shell-account-slot">
+                <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
+                  open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
+                  {(close) => <>
+                    <div className="portal-popover-account">
+                      <span className="portal-avatar" aria-hidden="true">{avatar}</span>
+                      <div><strong>{identity.name}</strong><span>{identity.email}</span></div>
+                    </div>
+                    <div className="portal-account-actions">
+                      {accountItems.map((item) => (
+                        <Link key={item.path} to={portalHref(item.path, languageQuery)} className="portal-popover-option"
+                          aria-current={pathname + hash === item.path ? 'location' : undefined} onClick={close}>
+                          {item.icon}<span>{item.name}</span>
+                        </Link>
+                      ))}
+                    </div>
+                    <div className="portal-account-signout">
+                      <button type="button" className="portal-popover-option" disabled={controlsDisabled} onClick={signOut}>
+                        <LogOutIcon aria-hidden="true" /><span>{signingOut ? t.signingOut : t.signOut}</span>
                       </button>
-                    ))}
+                    </div>
                   </>}
                 </PortalPopover>
-              )}
-              {changeTheme && <Button variant="ghost" className="portal-shell-icon portal-shell-theme" data-theme={theme}
-                disabled={preferencesDisabled} aria-label={t.appearance} title={t.appearance}
-                onClick={(event) => { setOpen(undefined); changeTheme(themeOrigin(event.currentTarget, event)); }}>
-                <span className="portal-shell-sun"><Icon><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></Icon></span>
-                <span className="portal-shell-moon"><Icon><path d="M20.9 13.1A9 9 0 0 1 10.9 3.1 9 9 0 1 0 20.9 13.1Z" /></Icon></span>
-              </Button>}
-              <PortalPopover mobileSheet closeLabel={t.closeMenu} label={notificationCopy.notifications}
-                icon={<BellIcon size={18} aria-hidden="true" />}
-                open={open === 'notifications'} toggle={() => openMenu('notifications')} close={() => closeMenu('notifications')}
-                panelClassName="portal-notifications-panel">
-                {() => notifications ?? <div className="portal-notifications-empty">
-                  <span className="portal-notifications-icon"><BellOffIcon size={18} aria-hidden="true" /></span>
-                  <div><strong>{notificationCopy.notificationsUnavailable}</strong><p>{notificationCopy.notificationsHint}</p></div>
-                </div>}
-              </PortalPopover>
-              <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
-                open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
-                {(close) => <>
-                  <div className="portal-popover-account">
-                    <span className="portal-avatar" aria-hidden="true">{avatar}</span>
-                    <div><strong>{identity.name}</strong><span>{identity.email}</span></div>
-                  </div>
-                  <div className="portal-account-actions">
-                    {accountItems.map((item) => (
-                      <Link key={item.path} to={portalHref(item.path, languageQuery)} className="portal-popover-option"
-                        aria-current={pathname + hash === item.path ? 'location' : undefined} onClick={close}>
-                        {item.icon}<span>{item.name}</span>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="portal-account-signout">
-                    <button type="button" className="portal-popover-option" disabled={controlsDisabled} onClick={signOut}>
-                      <LogOutIcon aria-hidden="true" /><span>{signingOut ? t.signingOut : t.signOut}</span>
-                    </button>
-                  </div>
-                </>}
-              </PortalPopover>
+              </div>
             </div>
           </header>
           <dialog className="portal-drawer" id={id + '-drawer'} aria-label={t.menu} ref={drawer}

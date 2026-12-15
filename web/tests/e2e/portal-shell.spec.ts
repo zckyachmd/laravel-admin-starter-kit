@@ -48,6 +48,9 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   const expand = page.getByRole('button', { name: 'Collapse sidebar' });
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '232px');
   await expect(page.locator('.portal-sidebar .portal-shell-brand-copy')).toContainText('Internal workspace');
+  await expect(page.locator('.portal-breadcrumb')).toHaveCSS('border-inline-start-width', '1px');
+  await expect(page.locator('.portal-shell-account-slot')).toHaveCSS('border-inline-start-width', '1px');
+
   await expect(page.locator('.dashboard-hero')).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('.dashboard-hero')).toHaveCSS('animation-name', 'dashboard-enter');
@@ -118,6 +121,18 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   for (const width of [768, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width < 768) {
+      const controls = await page.locator('.portal-topbar').evaluate((topbar) => {
+        const selector = '.portal-shell-mobile-toggle, .portal-command-trigger, .portal-shell-utilities .portal-shell-icon, .portal-shell-account-slot .portal-shell-icon';
+        return Array.from(topbar.querySelectorAll(selector)).map((node) => {
+          const { left, right, width, height } = node.getBoundingClientRect();
+          return { left, right, width, height };
+        });
+      });
+      expect(controls).toHaveLength(6);
+      expect(controls.every((control, index) => control.width >= 44 && control.height >= 44 &&
+        control.left >= (controls[index - 1]?.right ?? 0) && control.right <= width)).toBe(true);
+    }
   }
   await expect(page.locator('.portal-footer')).toHaveCSS('min-height', '44px');
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
