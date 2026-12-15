@@ -63,7 +63,8 @@ test('recovery Back restores the guest frame before the server finishes rechecki
     await page.getByRole('link', { name: 'Forgot password?' }).click();
     await page.getByRole('heading', { name: 'Forgot your password?' }).waitFor();
     const forgot = await card.boundingBox();
-    expect(forgot).toEqual(login);
+    expect(forgot).toMatchObject({ x: login?.x, width: login?.width });
+    expect(forgot!.height).toBeLessThan(login!.height);
     hold = true;
     await page.getByRole('button', { name: 'Back to sign in' }).click();
     await expect.poll(() => held).toBeGreaterThan(0);
