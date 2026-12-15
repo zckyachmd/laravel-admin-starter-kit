@@ -149,3 +149,11 @@ select.portal-input { background: var(--panel); }
 .portal-passkey-title { font-size: .9375rem; font-weight: 700; }
 .portal-passkey-panel .portal-muted { margin-top: .15rem; }
 .portal-passkey-message { margin: 0; }
+
+.portal-checkbox { display: inline-grid; appearance: none; place-content: center; border: 1px solid var(--control); background: var(--panel); color: var(--primary-foreground); }
+.portal-checkbox:checked { background: var(--primary); border-color: var(--primary); }
+.portal-checkbox:checked::after { content: ""; display: block; width: .52rem; height: .28rem; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-.5px) rotate(-45deg); }
+@media (forced-colors: active) {
+  .portal-checkbox { appearance: auto; }
+  .portal-checkbox:checked::after { content: none; }
+}

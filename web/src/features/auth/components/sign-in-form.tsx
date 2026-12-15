@@ -147,15 +147,19 @@ export function SignInForm({ locale, auth, notice }: {
               onChange={() => { if (error === 'password') setError(undefined); }} />
             {error === 'password' && <FieldError id={passwordId + '-error'}>{copy.passwordRequired}</FieldError>}
           </Field>
-          {rememberAvailable && (
-            <label htmlFor={rememberId} className="flex min-h-11 items-center gap-2 text-sm">
-              <Checkbox id={rememberId} name="remember" disabled={auth.busy} />
-              {copy.rememberSession}
-            </label>
-          )}
-          {recoveryAvailable && (
-            <a className="inline-flex min-h-11 items-center justify-self-end text-sm font-semibold underline underline-offset-4"
-              href={workspacePaths.forgotPassword + `?lang=${locale}`}>{copy.forgotPassword}</a>
+          {(rememberAvailable || recoveryAvailable) && (
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              {rememberAvailable && (
+                <label htmlFor={rememberId} className="flex min-h-11 items-center gap-2 text-sm">
+                  <Checkbox id={rememberId} name="remember" disabled={auth.busy} />
+                  {copy.rememberSession}
+                </label>
+              )}
+              {recoveryAvailable && (
+                <a className="ms-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+                  href={workspacePaths.forgotPassword + `?lang=${locale}`}>{copy.forgotPassword}</a>
+              )}
+            </div>
           )}
           <Button type="submit" className="w-full" disabled={auth.busy}>{auth.busy ? copy.signingIn : copy.signIn}</Button>
           {passkeyAvailable && (
