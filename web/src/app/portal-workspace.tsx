@@ -125,16 +125,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   function changeWorkspaceTheme(theme: 'light' | 'dark', origin: ThemeOrigin) {
-    if (!preferences.preferences) return;
-    const next = { ...preferences.preferences, theme };
-    void runAction('preferences', async () => {
-      setPreferenceError(false);
-      try {
-        await preferences.save(next, origin);
-      } catch {
-        setPreferenceError(true);
-      }
-    });
+    setPreferenceError(false);
+    preferences.selectTheme(theme, origin, () => setPreferenceError(true));
   }
 
   const languageQuery = override ? `?lang=${override}` : '';
@@ -216,7 +208,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         const theme = preferences.theme;
         const isDark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
-      } : undefined} preferencesDisabled={controlsDisabled}>
+      } : undefined} preferencesDisabled={controlsDisabled || preferences.themeAnimating}>
       {kiosk}
       <PortalPageBoundary key={page} locale={locale} offline={connectivity.status === 'offline'}>
         <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
@@ -230,7 +222,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
           ) : page === 'account' ? (
             <AccountPage identity={identity} locale={locale} copy={t}
               preferences={preferences} override={override} clearOverride={clearOverride} action={action}
-              controlsDisabled={controlsDisabled} runAction={runAction} updateIdentity={updateIdentity}
+              controlsDisabled={controlsDisabled || preferences.themeSaving || preferences.themeAnimating} runAction={runAction} updateIdentity={updateIdentity}
               expireSession={expireSession} passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />
           ) : (
             <DashboardPage identity={identity} locale={locale}

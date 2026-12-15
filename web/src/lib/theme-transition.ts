@@ -62,4 +62,5 @@ export async function revealTheme(update: () => void, origin?: ThemeOrigin): Pro
   };
   void transition.finished.then(finish, finish);
   await transition.updateCallbackDone;
+  await transition.finished.catch(() => undefined);
 }

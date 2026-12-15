@@ -46,7 +46,7 @@ test('proof dialog summarizes updates and asks for enrolled authenticator when r
 
 test('mounts settings on its authenticated workspace entry and preserves the locale', async () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
-    preferences: { locale: 'id', theme: 'system' }, theme: 'system', loadError: undefined, retry: vi.fn(), save: vi.fn(),
+    preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const stream = await renderToReadableStream(<MemoryRouter initialEntries={['/settings?lang=id']}>
     <Workspace identity={{ id: 1, name: 'Fixture', email: 'fixture@example.test' }} locale="id" page="settings" busy={false}

@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { PreferencesPanel } from '@/features/account/components/preferences-panel';
 
 const panelProps = { clearOverride: vi.fn(), controlsDisabled: false, runSave: vi.fn() };
-const actions = { save: vi.fn(), retry: vi.fn() };
+const actions = { themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), save: vi.fn(), retry: vi.fn() };
 
 test('shows localized and labeled controls with the explicit language and saved theme selected', () => {
   const markup = renderToStaticMarkup(

@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { authError } from '../../auth';
 import { readPreferences, savePreferences, type Preferences } from '../api/preferences-api';
 
+type ThemeSelection = { value: Preferences['theme']; onFailure: () => void; ready: boolean };
+
 export function usePreferences(expireSession: () => void, initialPreferences?: Preferences) {
   const onExpired = useRef(expireSession);
   useLayoutEffect(() => { onExpired.current = expireSession; }, [expireSession]);
@@ -13,6 +15,16 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
   const [optimisticTheme, setOptimisticTheme] = useState<Preferences['theme']>();
   const [loadError, setLoadError] = useState<'checkFailed' | 'forbidden' | 'limited'>();
   const write = useRef<AbortController>(null);
+  const confirmed = useRef(initial);
+  const queuedTheme = useRef<ThemeSelection | undefined>(undefined);
+  const animating = useRef(false);
+  const [themeAnimating, setThemeAnimating] = useState(false);
+  const [themeSaving, setThemeSaving] = useState(false);
+
+  function confirm(saved: Preferences) {
+    confirmed.current = saved;
+    setPreferences(saved);
+  }
 
   useEffect(() => {
     if (attempt === 0 && initial) return;
@@ -21,7 +33,7 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
       void readPreferences(controller.signal).then((saved) => {
-        if (!controller.signal.aborted) setPreferences(saved);
+        if (!controller.signal.aborted) confirm(saved);
       }).catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
@@ -34,7 +46,10 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
     return () => controller.abort();
   }, [attempt, initial]);
 
-  useLayoutEffect(() => () => write.current?.abort(), []);
+  useLayoutEffect(() => () => {
+    queuedTheme.current = undefined;
+    write.current?.abort();
+  }, []);
 
   const theme = optimisticTheme ?? preferences?.theme;
   useLayoutEffect(() => {
@@ -64,7 +79,7 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
       if (controller.signal.aborted) return;
       if (result.status === 'rejected') throw result.reason;
 
-      setPreferences(result.value);
+      confirm(result.value);
       return result.value;
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -76,7 +91,59 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
     }
   }
 
-  return { preferences, theme, loadError, save, retry: () => {
+  async function persistTheme() {
+    if (write.current || !queuedTheme.current?.ready) return;
+    const controller = new AbortController();
+    write.current = controller;
+    setThemeSaving(true);
+    try {
+      while (queuedTheme.current?.ready && confirmed.current && !controller.signal.aborted) {
+        const target: ThemeSelection = queuedTheme.current;
+        try {
+          if (confirmed.current.theme !== target.value) {
+            const saved = await savePreferences({ ...confirmed.current, theme: target.value }, controller.signal);
+            if (!controller.signal.aborted) confirm(saved);
+          }
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          if (error instanceof ApiHttpError && error.status === 401) {
+            queuedTheme.current = undefined;
+            setOptimisticTheme(undefined);
+            onExpired.current();
+            return;
+          }
+          if (queuedTheme.current === target) target.onFailure();
+        }
+        // A newer click owns the paint; stale saves must not roll it back.
+        if (!controller.signal.aborted && queuedTheme.current === target) {
+          queuedTheme.current = undefined;
+          setOptimisticTheme(undefined);
+        }
+      }
+    } finally {
+      write.current = null;
+      if (!controller.signal.aborted) setThemeSaving(false);
+    }
+  }
+
+  function selectTheme(value: Preferences['theme'], origin: ThemeOrigin, onFailure: () => void) {
+    if (animating.current || !confirmed.current || (write.current && !queuedTheme.current)) return;
+    animating.current = true;
+    setThemeAnimating(true);
+    const target = { value, onFailure, ready: false };
+    queuedTheme.current = target;
+    void revealTheme(() => {
+      if (queuedTheme.current !== target) return;
+      setOptimisticTheme(value);
+      target.ready = true;
+      queueMicrotask(() => void persistTheme());
+    }, origin).finally(() => {
+      animating.current = false;
+      setThemeAnimating(false);
+    });
+  }
+
+  return { preferences, theme, themeAnimating, themeSaving, selectTheme, loadError, save, retry: () => {
     setLoadError(undefined);
     setAttempt((value) => value + 1);
   } };

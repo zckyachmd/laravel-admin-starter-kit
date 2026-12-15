@@ -89,8 +89,8 @@ test('falls back to the normal switch without a View Transition API', async ({ p
   await expect(page.locator('html')).not.toHaveClass(/portal-theme-reveal/);
 });
 
-test('Portal theme paints before a slow save and restores the last confirmed theme on failure', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+test('Portal theme unlocks after the reveal, serializes saves and restores the last confirmed theme on failure', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw Error('This test requires the disposable cross-app fixture');
   await page.goto('/login?lang=en');
@@ -106,46 +106,52 @@ test('Portal theme paints before a slow save and restores the last confirmed the
   expect(saved).toMatch(/^(system|light|dark)$/);
   const nextTheme = saved === 'dark' ? 'light' : 'dark';
 
-  let writes = 0;
-  let release = () => {};
-  const delayed = new Promise<void>((resolve) => { release = resolve; });
+  const reverseTheme = nextTheme === 'dark' ? 'light' : 'dark';
+  const writes: Array<{ locale: string; theme: string }> = [];
+  let releaseFirst = () => {};
+  let releaseSecond = () => {};
+  const first = new Promise<void>((resolve) => { releaseFirst = resolve; });
+  const second = new Promise<void>((resolve) => { releaseSecond = resolve; });
   await page.route('**/api/v1/account/preferences', async (route) => {
     if (route.request().method() !== 'PUT') return route.continue();
-    writes++;
-    if (writes === 1) {
-      await delayed;
+    const value = route.request().postDataJSON();
+    writes.push(value);
+    if (writes.length === 1) {
+      await first;
+      await route.continue();
+    } else if (writes.length === 2) {
+      await second;
       await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
     } else await route.continue();
   });
+
   try {
-    await toggle.evaluate((button) => {
-      button.addEventListener('click', () => {
-        const clicked = performance.now();
-        const observer = new MutationObserver(() => {
-          document.documentElement.dataset.themeTestElapsed = String(Math.round(performance.now() - clicked));
-          observer.disconnect();
-        });
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-portal-theme'] });
-      }, { once: true });
-    });
     await toggle.click();
     await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
-    const paintDelay = await html.getAttribute('data-theme-test-elapsed');
-    console.info(`Optimistic theme committed before response in ${paintDelay}ms (Chrome, reduced motion).`);
-    await expect.poll(() => writes).toBe(1);
-    await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
-    await expect(toggle).toBeDisabled();
-    await toggle.evaluate((button) => (button as HTMLButtonElement).click());
-    expect(writes).toBe(1);
+    await expect.poll(() => writes.length).toBe(1);
+    await expect(toggle).toBeEnabled();
+
+    await toggle.click();
+    await expect(html).toHaveAttribute('data-portal-theme', reverseTheme);
+    await expect(toggle).toBeEnabled();
+    expect(writes).toHaveLength(1);
+    releaseFirst();
+
+    await expect.poll(() => writes.length).toBe(2);
+    expect(writes[1]).toEqual({ ...writes[0], theme: reverseTheme });
+    await expect(html).toHaveAttribute('data-portal-theme', reverseTheme);
+    await expect(toggle).toBeEnabled();
   } finally {
-    release();
+    releaseFirst();
+    releaseSecond();
   }
-  await expect(html).toHaveAttribute('data-portal-theme', saved!);
+
+  await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
   await expect(page.getByText('Could not save preferences. Try again.', { exact: true })).toBeVisible();
   await toggle.click();
+  await expect.poll(() => writes.length).toBe(3);
+  await expect(html).toHaveAttribute('data-portal-theme', reverseTheme);
   await expect(toggle).toBeEnabled();
-  await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
-  expect(writes).toBe(2);
   await page.reload();
-  await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
+  await expect(html).toHaveAttribute('data-portal-theme', reverseTheme);
 });
