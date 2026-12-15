@@ -191,7 +191,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(end).toHaveCount(0);
       const scrolled = await list.evaluate((node) => { node.scrollTop = node.scrollHeight; return node.scrollTop; });
       expect(scrolled).toBeGreaterThan(0);
-      await expect(end).toBeVisible();
+      const footer = inbox.locator('.portal-notifications-feed > footer').filter({ hasText: 'End of list' });
+      await expect(footer).toBeVisible();
+      await expect(footer).toHaveCSS('position', 'sticky');
+      await expect(inbox.getByRole('tabpanel').getByText('End of list', { exact: true })).toHaveCount(0);
+      const panelBottom = (await inbox.boundingBox())!;
+      const footerBounds = (await footer.boundingBox())!;
+      expect(Math.abs(panelBottom.y + panelBottom.height - footerBounds.y - footerBounds.height)).toBeLessThanOrEqual(18);
       expect(await close.boundingBox()).toEqual(retained);
       await list.evaluate((node) => { node.scrollTop = 0; });
       await expect(end).toHaveCount(0);

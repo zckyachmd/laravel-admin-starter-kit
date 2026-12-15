@@ -1,4 +1,4 @@
-.portal-notifications-feed { display: grid; gap: 10px; padding: 6px 4px 2px; font-size: .875rem; }
+.portal-notifications-feed { display: flex; flex-direction: column; gap: 10px; padding: 6px 4px 2px; font-size: .875rem; }
 .portal-notification-tabs { display: flex; gap: 14px; border-block-end: 1px solid var(--line); padding-inline: 6px; }
 .portal-notification-tabs button {
   position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 5px 0 7px; min-block-size: 33px;
@@ -16,7 +16,12 @@
 }
 .portal-notification-unread-dot { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--ring); }
 .portal-notification-list { max-block-size: min(15rem, 36dvh); overflow-y: auto; overscroll-behavior-y: contain; }
-.portal-notification-list-end { margin: 6px 0 0; text-align: center; color: var(--muted); font-size: .6875rem; }
+.portal-notification-list-end {
+  position: sticky; inset-block-end: 0; margin-block-start: auto;
+  margin-inline: -4px; padding: 6px 8px; border-block-start: 1px solid var(--line);
+  background: var(--panel); text-align: center; color: var(--muted); font-size: .6875rem;
+}
+.portal-notifications-panel .portal-action-sheet-body > .portal-notifications-feed { min-block-size: 100%; }
 .portal-notifications-feed time { color: var(--muted); font-size: .75rem; }
 .portal-notifications-feed ul { display: grid; gap: 4px; }
 .portal-notification-row { border-radius: 8px; }

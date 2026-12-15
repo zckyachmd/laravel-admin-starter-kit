@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BellIcon, BellOffIcon, KeyRoundIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -9,16 +9,15 @@ import { PortalPushControls, type PushConfiguration } from './portal-push-contro
 import type { PortalInbox } from './use-portal-inbox';
 import './portal-notifications.css';
 
-function NotificationList({ children, count, endLabel }: { children: ReactNode; count: number; endLabel: string }) {
+function NotificationList({ children, count, onEndChange }: { children: ReactNode; count: number; onEndChange: (atEnd: boolean) => void }) {
   const list = useRef<HTMLUListElement>(null);
-  const [atEnd, setAtEnd] = useState(false);
 
-  function measure() {
+  const measure = useCallback(() => {
     const node = list.current;
     if (!node) return;
     const remaining = node.scrollHeight - node.clientHeight;
-    setAtEnd(remaining > 1 && node.scrollTop > 0 && remaining - node.scrollTop <= 1);
-  }
+    onEndChange(remaining > 1 && node.scrollTop > 0 && remaining - node.scrollTop <= 1);
+  }, [onEndChange]);
 
   useEffect(() => {
     const node = list.current;
@@ -27,12 +26,9 @@ function NotificationList({ children, count, endLabel }: { children: ReactNode; 
     const resize = new ResizeObserver(measure);
     resize.observe(node);
     return () => resize.disconnect();
-  }, [count]);
+  }, [count, measure]);
 
-  return <>
-    <ul ref={list} className="portal-notification-list" onScroll={measure}>{children}</ul>
-    {atEnd && <p className="portal-notification-list-end">{endLabel}</p>}
-  </>;
+  return <ul ref={list} className="portal-notification-list" onScroll={measure}>{children}</ul>;
 }
 
 export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbox, pushConfiguration, setPushConfiguration }: {
@@ -48,17 +44,24 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbo
   const { error, markFailed, refresh, markRead } = inbox;
   const tabId = useId();
   const [tab, setView] = useState<'all' | 'unread'>('all');
+  const [atEnd, setAtEnd] = useState(false);
   const visible = feed?.data.filter((item) => tab === 'all' || !item.read_at);
   const loaded = feed !== undefined;
   const unreadCount = feed?.meta.unread_count ?? 0;
   const tabs = ['all', 'unread'] as const;
+
+  function selectTab(next: typeof tab) {
+    if (next === tab) return;
+    setAtEnd(false);
+    setView(next);
+  }
 
   function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
     const next = event.key === 'Home' ? 'all' : event.key === 'End' ? 'unread' : tab === 'all' ? 'unread' : 'all';
-    setView(next);
+    selectTab(next);
     document.getElementById(`${tabId}-${next}`)?.focus();
   }
 
@@ -67,7 +70,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbo
     <div className="portal-notification-tabs" role="tablist" aria-label={copy.filters}>
       {tabs.map((value) => <button key={value} id={`${tabId}-${value}`} type="button" role="tab"
         aria-selected={tab === value} aria-controls={`${tabId}-panel-${value}`} tabIndex={tab === value ? 0 : -1}
-        onClick={() => setView(value)} onKeyDown={moveTab}>
+        onClick={() => selectTab(value)} onKeyDown={moveTab}>
         {value === 'all' ? copy.all : <>{copy.unreadTab}
           {unreadCount > 0 && <span className="portal-notification-tab-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
         </>}
@@ -96,7 +99,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbo
             <span className="portal-notification-icon">{tab === 'unread' ? <BellIcon aria-hidden="true" size={18} /> : <BellOffIcon aria-hidden="true" size={18} />}</span>
             <strong>{tab === 'all' ? copy.empty : feed.meta.unread_count > 0 ? copy.unreadOlder : copy.unreadEmpty}</strong>
             {tab === 'all' || feed.meta.unread_count === 0 ? <p>{tab === 'unread' ? copy.unreadEmptyHint : copy.emptyHint}</p> : null}
-          </div> : <NotificationList count={visible?.length ?? 0} endLabel={copy.listEnd}>
+          </div> : <NotificationList count={visible?.length ?? 0} onEndChange={setAtEnd}>
             {visible?.map((item) => <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
               <Link to={reviewHref} onClick={() => {
                 if (!item.read_at) void markRead(item.id);
@@ -116,5 +119,6 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbo
       </>}
     </div>)}
     {loaded && <PortalPushControls locale={locale} configuration={pushConfiguration} setConfiguration={setPushConfiguration} />}
+    {atEnd && !!visible?.length && <footer className="portal-notification-list-end">{copy.listEnd}</footer>}
   </div>;
 }

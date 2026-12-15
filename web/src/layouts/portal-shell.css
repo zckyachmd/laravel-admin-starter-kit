@@ -188,7 +188,7 @@
 }
 .ui-dialog-content.portal-notifications-panel { display: flex; flex-direction: column; block-size: min(25rem, 68dvh); overflow: hidden; }
 .portal-notifications-panel .ui-dialog-header { flex: none; border-block-end: 1px solid var(--line); }
-.portal-notifications-panel .portal-action-sheet-body { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.portal-notifications-panel .portal-action-sheet-body { flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .portal-notifications-empty { display: flex; align-items: flex-start; gap: 10px; padding: 10px; }
 .portal-notifications-icon {
   display: grid;
