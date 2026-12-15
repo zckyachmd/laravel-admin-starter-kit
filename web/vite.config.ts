@@ -25,7 +25,13 @@ export default defineConfig(({ command, mode }) => {
     server: {
       host: '127.0.0.1',
       watch: env.VITE_DEV_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,
-      proxy: { '/api': env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:19014' },
+      // Keep the browser's Host so Laravel can verify the same-origin dev request.
+      proxy: {
+        '/api': {
+          target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:19014',
+          changeOrigin: false,
+        },
+      },
     },
   };
 });
