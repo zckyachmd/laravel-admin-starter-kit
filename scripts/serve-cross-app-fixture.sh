@@ -52,6 +52,7 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_INVITATIONS_ENABLED=false 
         $settings = config()->all();
         $settings["permission"]["enforce_portal_access"] = true;
         $settings["portal-role-definitions"]["enabled"] = true;
+        $settings["portal-role-assignments"]["enabled"] = true;
         exit(file_put_contents($app->getCachedConfigPath(), "<?php return ".var_export($settings, true).";") === false ? 1 : 0);
     '
     chmod 400 "$APP_CONFIG_CACHE"
@@ -71,6 +72,12 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_INVITATIONS_ENABLED=false 
         ]);
         $admin->is_admin = true;
         if (!$admin->save()) exit(1);
+        $member = new App\Models\User([
+            "name" => "Browser Fixture Member",
+            "email" => "browser-member@example.test",
+            "password" => getenv("CROSS_APP_FIXTURE_PASSWORD"),
+        ]);
+        if (!$member->save()) exit(1);
         Illuminate\Support\Facades\DB::table("first_admin_claims")->insert(["id" => 1, "permission_teams" => true]);
         app(Database\Seeders\PermissionCatalogSeeder::class)->run();
     '
