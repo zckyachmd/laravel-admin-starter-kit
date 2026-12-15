@@ -56,6 +56,7 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
+        "test:notifications": "sh scripts/test-notifications.sh",
         "qa:static": [
             "pint --test app routes config database tests",
             "phpstan analyse --debug --no-progress --memory-limit=512M"

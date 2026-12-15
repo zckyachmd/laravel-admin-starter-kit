@@ -1,6 +1,8 @@
+name: starter-dev
+
 services:
   api:
-    image: ${COMPOSE_PROJECT_NAME}-api
+    image: ${COMPOSE_PROJECT_NAME}-api:dev
     pull_policy: never
     build:
       context: .
@@ -38,7 +40,7 @@ services:
       retries: 60
 
   inbox-worker:
-    image: ${COMPOSE_PROJECT_NAME}-api
+    image: ${COMPOSE_PROJECT_NAME}-api:dev
     pull_policy: never
     restart: "no"
     environment: *api-dev-environment
@@ -50,7 +52,7 @@ services:
       - vendor:/var/www/starter/api/vendor
 
   web:
-    image: ${COMPOSE_PROJECT_NAME}-web
+    image: ${COMPOSE_PROJECT_NAME}-web:dev
     pull_policy: never
     build:
       context: .
@@ -74,6 +76,8 @@ services:
 
   database:
     restart: "no"
+    ports:
+      - "127.0.0.1:${PORTAL_DB_PORT:-13315}:3306"
 
 volumes:
   vendor:

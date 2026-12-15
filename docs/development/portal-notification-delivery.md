@@ -51,6 +51,14 @@ and queue insert) and 15 in the worker including dequeue. Before the change,
 the 50-recipient write path used 303 SQL statements in the request. These
 counts exclude provider work and are not production latency measurements.
 
-Run `php artisan test --filter 'PortalNotificationDeliveryTest|PortalAccessRequestsTest|PortalWebPushTest|PortalRealtimeInboxTest|AccountPreferencesTest'`
-from `api/`. The tests use fixtures and do not send Web Push or Reverb traffic
-to a live service.
+With the development stack already running, verify from the existing API
+container:
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml exec api composer test:notifications
+```
+
+Use the same Compose project name and env file as its startup command. The
+runner uses an in-memory SQLite database, disposable application caches, and
+fake transports. It neither connects to MySQL nor starts another container or
+sends any actual notifications.

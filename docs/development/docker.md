@@ -9,6 +9,26 @@ configuration in `docker/php/` and `docker/nginx/`. The dev override and
 release workflow build from the repository root; production Compose has no
 build context and does not need the application source tree.
 
+## Names and environment boundaries
+
+The base project name is `starter-prod`; adding `compose.dev.yaml` changes the
+default to `starter-dev`. Container names include the project and service,
+for example `starter-dev-database-1` and `starter-prod-inbox-worker-1`.
+Keep service names stable:
+
+| Service | Role |
+| --- | --- |
+| `web` | Vite with hot reload in dev; Nginx and the built Portal in production |
+| `api` | Laravel API and migrations |
+| `inbox-worker` | Writes queued inbox batches using the same API image |
+| `database` | MySQL with a project-scoped named volume |
+
+Dev image tags are `<project>-api:dev` and `<project>-web:dev`. Production uses
+the configured registry images, without a local build. Existing deployments
+must keep their explicit `-p` value when upgrading, because changing a project
+name selects a different volume. Do not fix container names manually; Compose
+service names are also the internal DNS names.
+
 ## Development (explicit override)
 
 Use a Docker engine with Linux containers and Docker Compose v2. On Windows, run these commands in
@@ -32,7 +52,7 @@ docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f com
 
 Wait for `up` to succeed before starting the installer. The dev health checks
 wait for Composer and npm installs, then check that Vite can reach Laravel.
-If startup fails, inspect `logs api web` with the same Compose options.
+If startup fails, inspect `logs api web inbox-worker` with the same Compose options.
 
 Run the installer (then open
 [http://localhost:19014/login](http://localhost:19014/login)):
@@ -113,6 +133,14 @@ deployment, add only the required Laravel mail/recovery variables to the API
 via a deployment-specific override (do not pass MySQL root credentials).
 Run a supervised `php artisan queue:work database` process from the same API
 image and environment, following the recovery and release runbooks.
+
+## Inspect the development MySQL database
+
+The dev override binds MySQL to loopback only, at `127.0.0.1:13315` by default
+(`PORTAL_DB_PORT`). Use the dev application database and credentials from the
+existing Compose environment. The default production Compose file does not
+publish MySQL. To apply a changed dev port, recreate only the database service
+with the same project, env file and Compose overrides; keep the data volume.
 
 ## Portal inbox worker
 

@@ -1,3 +1,5 @@
+name: starter-prod
+
 services:
   api:
     image: ${PORTAL_API_IMAGE:-}
