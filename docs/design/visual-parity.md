@@ -88,3 +88,5 @@ The signed-in workspace publishes its localized page title through the shared ro
 ### Entry loading and desktop rail polish
 
 Show the dedicated session-loading view before access is established; this does not replace the access-denied, unavailable, or sign-in screens. Desktop rail toggles capture one before/after snapshot where supported, so the content layout commits once rather than animating grid width frame by frame. Reduced motion and browsers without snapshot transitions use the immediate layout change. The desktop frame uses tonal separation without an outer shadow; interior panel elevation remains deliberately light.
+
+The revised access-loading view is centered and unboxed, with a single indeterminate indicator and a static Reduce Motion treatment. The rail now animates its live column instead of cross-fading whole-page snapshots. Collapsed controls keep a fixed inline size and leading alignment during motion; the regression test verifies intermediate widths and stable icon centers.

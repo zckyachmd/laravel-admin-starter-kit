@@ -28,16 +28,27 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await diagnostics.hover();
   await expect(diagnostics).not.toHaveCSS('background-color', idle);
   await expect(diagnostics).not.toHaveCSS('background-color', selected);
-  const railTransitions = await page.evaluateHandle(() => {
-    const original = document.startViewTransition.bind(document);
-    const calls = { count: 0 };
-    document.startViewTransition = (options) => { calls.count++; return original(options); };
-    return calls;
+  const frames = await expand.evaluate(async (button) => {
+    const rail = document.querySelector('.portal-sidebar')!;
+    const icon = rail.querySelector('a.portal-nav-item > svg')!;
+    const samples: { width: number; center: number }[] = [];
+    const read = () => {
+      const rect = icon.getBoundingClientRect();
+      samples.push({ width: rail.getBoundingClientRect().width, center: rect.left + rect.width / 2 });
+    };
+    read();
+    (button as HTMLButtonElement).click();
+    const deadline = performance.now() + 450;
+    do {
+      await new Promise(requestAnimationFrame);
+      read();
+    } while (performance.now() < deadline && samples.at(-1)!.width > 56);
+    return samples;
   });
-  await expand.press('Enter');
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
-  await expect.poll(() => railTransitions.evaluate((calls) => calls.count)).toBe(1);
-  await expect(page.locator('html')).not.toHaveClass(/portal-rail-reveal/);
+  expect(frames.some(({ width }) => width > 57 && width < 231)).toBe(true);
+  expect(Math.max(...frames.map(({ center }) => center)) - Math.min(...frames.map(({ center }) => center))).toBeLessThan(1);
+  await page.getByRole('button', { name: 'Expand sidebar' }).focus();
   const railGroup = page.getByRole('button', { name: 'Users', exact: true });
   await railGroup.press('ArrowDown');
   await expect(page.getByRole('group', { name: 'Users' })).toBeVisible();
@@ -49,7 +60,6 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeFocused();
   await page.getByRole('button', { name: 'Expand sidebar' }).press('Enter');
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '232px');
-  expect(await railTransitions.evaluate((calls) => calls.count)).toBe(1);
   await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.portal-footer')).toHaveCSS('min-height', '36px');
 

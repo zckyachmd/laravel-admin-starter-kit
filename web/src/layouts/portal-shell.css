@@ -77,13 +77,13 @@
 .portal-nav-submenu { border-inline-start: 1px solid var(--line); margin-inline-start: 17px; padding-inline-start: 5px; }
 .portal-shell-team { margin-top: auto; padding-block-start: 8px; border-block-start: 1px solid var(--line); }
 .portal-workspace[data-collapsed] .portal-sidebar { padding-inline: 8px; border-inline-end-width: 0; }
-.portal-workspace[data-collapsed] .portal-sidebar .portal-shell-brand { justify-content: center; padding-inline: 0; }
+.portal-workspace[data-collapsed] .portal-sidebar .portal-shell-brand { inline-size: 40px; justify-content: center; padding-inline: 0; }
 .portal-workspace[data-collapsed] .portal-sidebar .portal-nav-groups { gap: 0; }
 .portal-workspace[data-collapsed] .portal-sidebar .portal-nav-heading { max-block-size: 0; margin-block-end: 0; opacity: 0; }
 .portal-workspace[data-collapsed] .portal-sidebar :is(.portal-shell-brand-copy,.portal-nav-name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .portal-workspace[data-collapsed] .portal-sidebar .portal-nav-groups > section > .portal-nav-item,
-.portal-nav-rail-group { justify-content: center; padding-inline: 0; }
-.portal-workspace[data-collapsed] .portal-sidebar .portal-popover > button { width: 100%; }
+.portal-nav-rail-group { inline-size: 40px; justify-content: center; padding-inline: 0; }
+.portal-workspace[data-collapsed] .portal-sidebar .portal-popover { inline-size: 40px; }
 
 .portal-topbar { display: flex; align-items: center; gap: 9px; min-height: 55px; padding: 5px var(--workspace-gutter); border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
 .portal-breadcrumb { margin-inline-end: auto; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: .8125rem; }
@@ -277,12 +277,13 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
   font-size: .6875rem;
 }
 
-/* Switch the grid once; only the labels animate, not the entire content layout. */
+/* One live rail: keep collapsed icons leading-aligned while its column animates. */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .portal-workspace:not([data-collapsed]) .portal-sidebar :is(.portal-shell-brand-copy, .portal-nav-heading, .portal-nav-name) {
-    animation: portal-sidebar-label-in 130ms ease-out both;
+  .portal-workspace[data-rail-moving]:not([hidden]) { transition: grid-template-columns 200ms cubic-bezier(.25, .8, .25, 1); }
+  .portal-workspace[data-rail-moving]:not([data-collapsed]) .portal-sidebar :is(.portal-shell-brand-copy, .portal-nav-heading, .portal-nav-name) {
+    animation: portal-sidebar-label-in 100ms 60ms ease-out both;
   }
-  @keyframes portal-sidebar-label-in { from { opacity: 0; translate: -3px 0; } }
+  @keyframes portal-sidebar-label-in { from { opacity: 0; } }
 }
 
 html:has(.portal-workspace:not([hidden])),
@@ -293,14 +294,3 @@ html:has(.portal-workspace:not([hidden])),
   scrollbar-color: light-dark(#788493, #858b99) transparent;
 }
 .portal-command-results { scrollbar-width: thin; }
-
-@media (prefers-reduced-motion: no-preference) {
-  :root.portal-rail-reveal:not(.portal-theme-reveal)::view-transition { pointer-events: none; }
-  :root.portal-rail-reveal:not(.portal-theme-reveal)::view-transition-group(root) { animation-duration: 175ms; }
-  :root.portal-rail-reveal:not(.portal-theme-reveal)::view-transition-old(root),
-  :root.portal-rail-reveal:not(.portal-theme-reveal)::view-transition-new(root) {
-    animation-duration: 175ms;
-    animation-timing-function: cubic-bezier(.2, 0, 0, 1);
-  }
-  :root.portal-rail-reveal .portal-sidebar :is(.portal-shell-brand-copy, .portal-nav-heading, .portal-nav-name) { animation: none; }
-}

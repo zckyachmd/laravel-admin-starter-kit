@@ -1,5 +1,4 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router';
 import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
 import { LanguageFlag } from '@/components/language-flag';
@@ -64,6 +63,7 @@ export function PortalLayout({
   const id = useId();
   const { pathname, hash } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const [railMoving, setRailMoving] = useState(false);
   const [open, setOpen] = useState<string>();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   const drawer = useRef<HTMLDialogElement>(null);
@@ -134,36 +134,25 @@ export function PortalLayout({
   const openMenu = (menu: string) => setOpen(open === menu ? undefined : menu);
   const closeMenu = (menu: string) => setOpen((current) => current === menu ? undefined : current);
 
+  useEffect(() => {
+    if (!railMoving) return;
+    const timer = window.setTimeout(() => setRailMoving(false), 275);
+    return () => window.clearTimeout(timer);
+  }, [collapsed, railMoving]);
+
   function toggleSidebar() {
-    const root = document.documentElement;
-    const commit = () => {
-      setCollapsed((wasCollapsed) => !wasCollapsed);
-      setOpen(undefined);
-    };
-    if (!document.startViewTransition || document.visibilityState === 'hidden'
-      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      || root.classList.contains('portal-theme-reveal') || root.classList.contains('portal-rail-reveal')) {
-      commit();
-      return;
-    }
-
-    root.classList.add('portal-rail-reveal');
-    const finish = () => root.classList.remove('portal-rail-reveal');
-    try {
-      const transition = document.startViewTransition(() => flushSync(commit));
-      void transition.ready.catch(() => {});
-      void transition.finished.then(finish, finish);
-    } catch {
-      finish();
-      commit();
-    }
+    setRailMoving(window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)').matches);
+    setCollapsed((wasCollapsed) => !wasCollapsed);
+    setOpen(undefined);
   }
-
 
   return (
     <>
       {loading && <p className="portal-content" role="status" lang={locale}>{t.loading}</p>}
-      <div className="portal-workspace" data-collapsed={collapsed || undefined} lang={locale} hidden={loading}>
+      <div className="portal-workspace" data-collapsed={collapsed || undefined} data-rail-moving={railMoving || undefined}
+        lang={locale} hidden={loading} onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && event.propertyName === 'grid-template-columns') setRailMoving(false);
+        }}>
         <a className="portal-workspace-skip" href="#portal-workspace-content">{t.skip}</a>
         <aside className="portal-sidebar" id={id + '-sidebar'}>
           <BrandLockup brand={brand} />
