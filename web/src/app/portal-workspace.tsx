@@ -18,6 +18,7 @@ import { PortalCommand } from '@/components/portal-command';
 import type { PortalCommandSection } from '@/components/portal-command-matches';
 import { PortalFooterActions } from '@/components/portal-footer-actions';
 import { PortalConnectivity } from '@/components/portal-connectivity';
+import { usePortalConnectivity } from '@/features/health/use-portal-connectivity';
 import { usePortalKiosk } from '@/components/portal-kiosk';
 import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
@@ -41,6 +42,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
   useLayoutEffect(() => { currentLocation.current = location; }, [location]);
   const override = parseLocale(new URLSearchParams(location.search).get('lang'));
   const preferences = usePreferences(expireSession);
+  const connectivity = usePortalConnectivity();
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
   const t = workspaceCopy[locale];
   const tools = portalToolsCopy[locale];
@@ -145,7 +147,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
       accountItems={accountItems}
       command={<PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} />}
       notifications={(close) => <PortalNotifications locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
-      footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} statusHref={workspacePaths.diagnostics + languageQuery} />}
+      footerActions={<PortalFooterActions locale={locale} helpHref={workspacePaths.help + languageQuery} statusHref={workspacePaths.diagnostics + languageQuery} status={connectivity.status} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.preferences?.theme}
       changeTheme={preferences.preferences ? (origin) => {
@@ -154,7 +156,7 @@ export function Workspace({ identity, signOut, updateIdentity, expireSession, pa
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled}>
       {kiosk}
-      <PortalConnectivity locale={locale} />
+      <PortalConnectivity locale={locale} {...connectivity} />
       {preferences.loadError && page !== 'account' && <Alert variant="warning" className="mb-4">
         <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
         <AlertAction><Button variant="ghost" onClick={preferences.retry}>{startupCopy[locale].retry}</Button></AlertAction>

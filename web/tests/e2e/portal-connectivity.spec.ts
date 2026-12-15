@@ -16,6 +16,7 @@ async function signIn(page: Page, locale = 'en') {
 
 test('only announces Portal connectivity recovery after the health probe succeeds', async ({ page, context }) => {
   await signIn(page);
+  await expect(page.getByRole('link', { name: 'Service status: Online' })).toBeVisible();
   let probes = 0;
   await page.evaluate(() => {
     document.body.dataset.portalRecoveryCount = '0';
@@ -30,14 +31,17 @@ test('only announces Portal connectivity recovery after the health probe succeed
 
   await context.setOffline(true);
   await expect(page.getByText('You’re offline.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Service status: Offline' })).toHaveAttribute('data-service-status', 'offline');
   expect(probes).toBe(0);
   await context.setOffline(false);
   await expect(page.getByText('Checking server availability', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Service status: Checking' })).toHaveAttribute('data-service-status', 'reconnecting');
   await expect.poll(() => probes).toBe(1);
   await expect(page.locator('body')).toHaveAttribute('data-portal-recovery-count', '0');
   await expect(page.getByText('Checking server availability', { exact: false })).toBeHidden();
   await expect(page.locator('body')).toHaveAttribute('data-portal-recovery-count', '1');
   expect(probes).toBe(2);
+  await expect(page.getByRole('link', { name: 'Service status: Online' })).toHaveAttribute('data-service-status', 'connected');
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   expect(probes).toBe(2);
@@ -45,6 +49,7 @@ test('only announces Portal connectivity recovery after the health probe succeed
 
 test('bounded probes distinguish an unavailable server from a disconnected browser in Indonesian', async ({ page, context }) => {
   await signIn(page, 'id');
+  await expect(page.getByRole('link', { name: 'Status layanan: Daring' })).toBeVisible();
   let probes = 0;
   await page.route('**/api/v1/health', async (route) => {
     const status = ++probes <= 3 ? 503 : 200;
@@ -56,8 +61,35 @@ test('bounded probes distinguish an unavailable server from a disconnected brows
   await context.setOffline(false);
   await expect(page.getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toBeVisible();
   expect(probes).toBe(3);
+  await expect(page.getByRole('link', { name: 'Status layanan: Tidak tersedia' })).toHaveAttribute('data-service-status', 'unreachable');
   await page.getByRole('button', { name: 'Periksa koneksi' }).click();
   await expect(page.getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toBeHidden();
   await expect.poll(() => probes).toBe(4);
   await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+});
+
+
+test('footer waits for one real health response and respects reduced motion', async ({ page }) => {
+  let probes = 0;
+  let release = () => {};
+  const reply = new Promise<void>((resolve) => { release = resolve; });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/api/v1/health', async (route) => {
+    probes++;
+    await reply;
+    await route.fulfill({ json: { data: { status: 'ok' } } });
+  });
+
+  await signIn(page);
+  const status = page.getByRole('link', { name: 'Service status: Checking' });
+  await expect(status).toHaveAttribute('data-service-status', 'checking');
+  await expect.poll(() => probes).toBe(1);
+  release();
+
+  const online = page.getByRole('link', { name: 'Service status: Online' });
+  await expect(online).toHaveAttribute('data-service-status', 'connected');
+  expect(await online.locator('.portal-service-dot').evaluate((dot) => getComputedStyle(dot, '::after').animationName)).toBe('none');
+  await online.click();
+  await expect(page).toHaveURL(/\/diagnostics\?lang=en$/);
 });
