@@ -1,6 +1,7 @@
 import { AuthHeader } from '../components/auth-header';
 import { AuthNotice } from '../components/auth-notice';
 import { Button } from '@/components/ui/button';
+import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
@@ -62,7 +63,11 @@ export function AuthPage({ locale = 'en', onChangeLocale, renderWorkspace, signe
               <div className="portal-auth-progress" aria-hidden="true" />
             </>}
             {session.status === 'access-denied' && (
-              <Button type="button" disabled={busy} onClick={() => void submitSignOut()}>{copy.signOut}</Button>
+              <>
+                <AccessRequestPanel locale={locale} disabled={busy} recheckAccess={retry} />
+                <Button type="button" variant="secondary" className="mt-3" disabled={busy}
+                  onClick={() => void submitSignOut()}>{copy.signOut}</Button>
+              </>
             )}
             {session.status === 'unavailable' && (
               <Button type="button" onClick={retry}>{copy.retry}</Button>

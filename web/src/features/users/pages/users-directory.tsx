@@ -1,3 +1,4 @@
+import { AccessRequestMonitor } from '@/features/access-requests/components/access-request-monitor';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
@@ -83,6 +84,7 @@ export function UsersDirectory({ locale, expireSession }: { locale: Locale; expi
       <UserImportPreview locale={locale} expireSession={expireSession}
         onApplied={() => setRevision((value) => value + 1)} />
       <UserImportHistory key={revision} locale={locale} expireSession={expireSession} />
+      <AccessRequestMonitor locale={locale} expireSession={expireSession} />
       <AccessCatalog locale={locale} expireSession={expireSession} />
       <PortalActivity locale={locale} expireSession={expireSession} />
       <section className="portal-panel mt-6">
