@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Auth\PasskeySignInContext;
 use App\Models\User;
+use App\Platform\Auth\PasskeySignInContext;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

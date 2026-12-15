@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Account;
 
 use App\Actions\Account\ManageTotpRecoveryCodes;
-use App\Auth\TotpContext;
+use App\Platform\Auth\TotpContext;
 use App\Rules\BcryptPassword;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Client;
 
-use App\Auth\PasskeySignInContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireRecoveryContext;
+use App\Platform\Auth\PasskeySignInContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 

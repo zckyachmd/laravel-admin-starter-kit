@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1\Account;
 
-use App\Auth\Access\PortalCapability;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Account\UpdateAccountProfileRequest;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalCapability;
 use Illuminate\Http\JsonResponse;
 
 class UpdateAccountProfile extends Controller

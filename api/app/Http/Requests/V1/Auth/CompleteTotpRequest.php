@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\V1\Auth;
 
-use App\Auth\TotpContext;
 use App\Models\User;
+use App\Platform\Auth\TotpContext;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
 
 final class CompleteTotpRequest extends TwoFactorLoginRequest

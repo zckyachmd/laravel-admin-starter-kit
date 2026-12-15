@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Portal;
 
-use App\Auth\Access\PortalPermissions;
+use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Http\JsonResponse;
 
 final class ReadAccessCatalog

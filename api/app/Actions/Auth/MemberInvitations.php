@@ -2,9 +2,9 @@
 
 namespace App\Actions\Auth;
 
-use App\Auth\Access\PortalCapability;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalCapability;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;

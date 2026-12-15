@@ -2,8 +2,8 @@
 
 namespace App\Actions\Portal\Users;
 
-use App\Auth\Access\PortalCapability;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalCapability;
 use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Support\Facades\Session;
 

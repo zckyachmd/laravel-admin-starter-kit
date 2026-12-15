@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;

@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Settings\SettingsCatalog;
+use App\Platform\Settings\SettingsCatalog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 

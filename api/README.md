@@ -59,12 +59,12 @@ under `data`, and the session identifies the account.
 
 ## Access catalog
 
-Maintain default roles and permissions in [`app/Auth/Access/PermissionCatalog.php`](app/Auth/Access/PermissionCatalog.php). On a database already reconciled by `app:install`, run `php artisan sync:access` to add new permission names, their reserved Admin grants, and missing role templates. It leaves user assignments and existing custom roles unchanged. In production, the deployment operator must pass `--force` after validating the update on a disposable database. See the [access catalog runbook](../docs/adr/0002-spatie-rbac-proposal.md#standalone-additive-catalog-synchronization).
+Maintain default roles and permissions in [`app/Platform/Auth/Access/access-manifest.php`](app/Platform/Auth/Access/access-manifest.php). On a database already reconciled by `app:install`, run `php artisan sync:access` to add new permission names, their reserved Admin grants, and missing role templates. It leaves user assignments and existing custom roles unchanged. In production, the deployment operator must pass `--force` after validating the update on a disposable database. See the [access catalog runbook](../docs/adr/0002-spatie-rbac-proposal.md#standalone-additive-catalog-synchronization).
 
 ## Portal settings
 
 Open **Portal → Settings** as an active administrator. The switches pause new invitations, role definition edits, or supplemental role assignments. They do not revoke already-issued invitations, rewrite existing role grants, or give non-admin accounts Portal access.
 
-Defaults live in [`app/Settings/SettingsCatalog.php`](app/Settings/SettingsCatalog.php). After migrating, run `php artisan sync:settings` from `api/` to insert missing keys without resetting saved values. `app:install` also uses this catalog. In production the deployment operator must pass `--force`.
+Defaults live in [`app/Platform/Settings/SettingsCatalog.php`](app/Platform/Settings/SettingsCatalog.php). After migrating, run `php artisan sync:settings` from `api/` to insert missing keys without resetting saved values. `app:install` also uses this catalog. In production the deployment operator must pass `--force`.
 
 Deployment boundaries remain in [`config/portal.php`](config/portal.php), not the settings table. The URL prefix, mail transport, preview mode, and deployment flags are not editable in the Portal. Role features require operator flags, off by default. Invitations become available with configured SMTP and the canonical HTTPS origin, or a supported explicit invitation mailer in auth configuration. The saved Portal switch can pause issuance without changing the deployment settings. Refresh normal config/route caches after changing operator flags. Changes made from the Portal take effect without rebuilding caches and record the actor and before/after values, never credentials.

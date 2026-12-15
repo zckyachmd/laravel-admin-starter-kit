@@ -2,8 +2,8 @@
 
 namespace Tests;
 
-use App\Auth\Access\PortalPermissions;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalPermissions;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;

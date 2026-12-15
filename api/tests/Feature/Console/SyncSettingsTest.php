@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Console;
 
-use App\Settings\SettingsCatalog;
+use App\Platform\Settings\SettingsCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;

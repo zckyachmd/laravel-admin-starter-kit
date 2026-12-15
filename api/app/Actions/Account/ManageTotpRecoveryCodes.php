@@ -2,9 +2,9 @@
 
 namespace App\Actions\Account;
 
-use App\Auth\Access\PortalCapability;
-use App\Auth\TotpContext;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\TotpContext;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;

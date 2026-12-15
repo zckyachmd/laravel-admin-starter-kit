@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Console;
 
-use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
-use App\Settings\SettingsCatalog;
+use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Settings\SettingsCatalog;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Support\Facades\Artisan;

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
-use App\Auth\PasskeyContext;
-use App\Auth\TotpContext;
 use App\Http\Controllers\Controller;
+use App\Platform\Auth\PasskeyContext;
+use App\Platform\Auth\TotpContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

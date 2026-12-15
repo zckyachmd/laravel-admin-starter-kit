@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Settings\SettingsCatalog;
+use App\Platform\Settings\SettingsCatalog;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\ConfigurationUrlParser;

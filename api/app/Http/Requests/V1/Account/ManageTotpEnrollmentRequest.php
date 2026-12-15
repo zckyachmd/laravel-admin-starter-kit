@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\V1\Account;
 
-use App\Auth\TotpContext;
+use App\Platform\Auth\TotpContext;
 use App\Rules\BcryptPassword;
 use Illuminate\Foundation\Http\FormRequest;
 

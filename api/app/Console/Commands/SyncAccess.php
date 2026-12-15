@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PermissionCatalog;
 use DomainException;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;

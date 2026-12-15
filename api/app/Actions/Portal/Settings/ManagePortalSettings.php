@@ -2,12 +2,12 @@
 
 namespace App\Actions\Portal\Settings;
 
-use App\Auth\Access\PortalCapability;
-use App\Auth\Access\PortalPermissions;
-use App\Auth\SensitiveActionProof;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
-use App\Settings\SettingsCatalog;
+use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Settings\SettingsCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;

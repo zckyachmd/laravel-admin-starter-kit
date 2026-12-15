@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Auth;
+namespace App\Platform\Auth;
 
 use App\Models\User;
 use Illuminate\Http\Request;

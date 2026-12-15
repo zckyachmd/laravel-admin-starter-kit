@@ -2,9 +2,9 @@
 
 namespace App\Actions\Portal\Users;
 
-use App\Auth\Access\PortalCapability;
-use App\Auth\Access\PortalPermissions;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;

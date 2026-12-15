@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Actions\Account\ManageTotpRecoveryCodes;
-use App\Auth\TotpContext;
+use App\Platform\Auth\TotpContext;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;

@@ -1,6 +1,5 @@
 <?php
 
-use App\Auth\Access\PortalCapability;
 use App\Http\Controllers\Api\V1\Portal\Access\RoleAssignmentsController;
 use App\Http\Controllers\Api\V1\Users\ApplyPortalUserImport;
 use App\Http\Controllers\Api\V1\Users\ExportPortalUsers;
@@ -12,6 +11,7 @@ use App\Http\Controllers\Api\V1\Users\PreviewPortalUserImport;
 use App\Http\Controllers\Api\V1\Users\UpdatePortalUserStatus;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Platform\Auth\Access\PortalCapability;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', ListPortalUsers::class)

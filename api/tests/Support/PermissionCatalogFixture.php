@@ -2,7 +2,7 @@
 
 namespace Tests\Support;
 
-use App\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PermissionCatalog;
 
 final class PermissionCatalogFixture extends PermissionCatalog
 {

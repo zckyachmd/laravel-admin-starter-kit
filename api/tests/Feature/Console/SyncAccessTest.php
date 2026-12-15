@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Console;
 
-use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;

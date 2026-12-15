@@ -2,8 +2,8 @@
 
 namespace App\Actions\Auth;
 
-use App\Auth\Access\PortalPermissions;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalPermissions;
 use App\Rules\BcryptPassword;
 use DomainException;
 use Illuminate\Contracts\Encryption\DecryptException;

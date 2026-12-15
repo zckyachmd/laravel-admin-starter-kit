@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\PermissionCatalogSeeder;
 use DomainException;

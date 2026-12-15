@@ -2,8 +2,8 @@
 
 namespace App\Actions\Users;
 
-use App\Auth\SensitiveActionProof;
 use App\Models\User;
+use App\Platform\Auth\SensitiveActionProof;
 use App\Rules\BcryptPassword;
 use DomainException;
 use Illuminate\Session\DatabaseSessionHandler;

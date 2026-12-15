@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Auth\TotpContext;
 use App\Models\User;
+use App\Platform\Auth\TotpContext;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

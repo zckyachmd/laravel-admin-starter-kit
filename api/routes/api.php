@@ -1,6 +1,5 @@
 <?php
 
-use App\Auth\Access\PortalCapability;
 use App\Http\Controllers\Api\V1\Portal\ListPortalActivity;
 use App\Http\Controllers\Api\V1\Portal\PortalSettingsController;
 use App\Http\Controllers\Api\V1\Portal\ReadAccessCatalog;
@@ -8,6 +7,7 @@ use App\Http\Controllers\Api\V1\Portal\ReadDiagnostics;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Platform\Auth\Access\PortalCapability;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');

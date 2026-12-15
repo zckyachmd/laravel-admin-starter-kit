@@ -2,8 +2,8 @@
 
 namespace App\Actions\Account;
 
-use App\Auth\Access\PortalCapability;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalCapability;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;

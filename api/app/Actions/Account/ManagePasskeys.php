@@ -2,9 +2,9 @@
 
 namespace App\Actions\Account;
 
-use App\Auth\Access\PortalCapability;
-use App\Auth\PasskeyContext;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalCapability;
+use App\Platform\Auth\PasskeyContext;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;

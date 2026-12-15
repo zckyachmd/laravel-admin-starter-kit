@@ -1,7 +1,5 @@
 <?php
 
-use App\Auth\PasskeySignInContext;
-use App\Auth\TotpContext;
 use App\Http\Controllers\Api\V1\Auth\AcceptMemberInvitation;
 use App\Http\Controllers\Api\V1\Auth\CompleteTotp;
 use App\Http\Controllers\Api\V1\Auth\IssueCsrfCookie;
@@ -15,6 +13,8 @@ use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Platform\Auth\PasskeySignInContext;
+use App\Platform\Auth\TotpContext;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 

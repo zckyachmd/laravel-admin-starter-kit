@@ -1,7 +1,5 @@
 <?php
 
-use App\Auth\PasskeyContext;
-use App\Auth\TotpContext;
 use App\Http\Controllers\Api\V1\Account\ChangeAccountPassword;
 use App\Http\Controllers\Api\V1\Account\ListAccountSessions;
 use App\Http\Controllers\Api\V1\Account\PasskeysController;
@@ -12,6 +10,8 @@ use App\Http\Controllers\Api\V1\Account\TotpEnrollmentController;
 use App\Http\Controllers\Api\V1\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Api\V1\Account\UpdateAccountProfile;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Platform\Auth\PasskeyContext;
+use App\Platform\Auth\TotpContext;
 use Illuminate\Support\Facades\Route;
 
 if (TotpContext::enrollmentRoutesConfigured()) {

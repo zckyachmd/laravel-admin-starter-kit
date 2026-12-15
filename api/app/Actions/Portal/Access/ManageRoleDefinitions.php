@@ -2,11 +2,11 @@
 
 namespace App\Actions\Portal\Access;
 
-use App\Auth\Access\PermissionCatalog;
-use App\Auth\Access\PortalPermissions;
-use App\Auth\SensitiveActionProof;
 use App\Models\User;
-use App\Settings\SettingsCatalog;
+use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Settings\SettingsCatalog;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;

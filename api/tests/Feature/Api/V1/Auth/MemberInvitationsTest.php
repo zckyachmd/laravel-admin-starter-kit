@@ -4,7 +4,7 @@ namespace Tests\Feature\Api\V1\Auth;
 
 use App\Actions\Auth\SendMemberInvitation;
 use App\Models\User;
-use App\Settings\SettingsCatalog;
+use App\Platform\Settings\SettingsCatalog;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Foundation\Application;

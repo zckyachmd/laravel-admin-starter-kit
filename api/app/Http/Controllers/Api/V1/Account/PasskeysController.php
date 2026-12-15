@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Account;
 
 use App\Actions\Account\ManagePasskeys;
-use App\Auth\PasskeyContext;
 use App\Http\Requests\V1\Account\PasskeyRequest;
+use App\Platform\Auth\PasskeyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;

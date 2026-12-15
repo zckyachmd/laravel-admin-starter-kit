@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Auth\Access;
+namespace App\Platform\Auth\Access;
 
 use App\Models\User;
 use DomainException;

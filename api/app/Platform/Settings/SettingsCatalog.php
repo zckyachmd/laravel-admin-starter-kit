@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Settings;
+namespace App\Platform\Settings;
 
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;

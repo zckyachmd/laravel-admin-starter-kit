@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api\V1\Account;
 
 use App\Actions\Account\ManageTotpRecoveryCodes;
-use App\Auth\TotpContext;
+use App\Platform\Auth\TotpContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;

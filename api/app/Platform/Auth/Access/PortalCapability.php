@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Auth\Access;
+namespace App\Platform\Auth\Access;
 
 enum PortalCapability: string
 {

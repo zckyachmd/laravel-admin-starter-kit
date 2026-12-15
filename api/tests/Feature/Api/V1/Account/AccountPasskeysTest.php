@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Account;
 
-use App\Auth\PasskeyContext;
+use App\Platform\Auth\PasskeyContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Env;

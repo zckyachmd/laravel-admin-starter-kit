@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Account;
 
 use App\Actions\Account\ManageTotpEnrollment;
-use App\Auth\TotpContext;
 use App\Http\Requests\V1\Account\ManageTotpEnrollmentRequest;
+use App\Platform\Auth\TotpContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;

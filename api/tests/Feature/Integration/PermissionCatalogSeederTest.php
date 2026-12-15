@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Integration;
 
-use App\Auth\Access\PermissionCatalog;
 use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;

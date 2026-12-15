@@ -2,9 +2,9 @@
 
 namespace App\Actions\Auth;
 
-use App\Auth\PasskeyContext;
-use App\Auth\PasskeySignInContext;
 use App\Models\User;
+use App\Platform\Auth\PasskeyContext;
+use App\Platform\Auth\PasskeySignInContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;

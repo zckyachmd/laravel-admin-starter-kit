@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Console;
 
-use App\Auth\Access\PortalPermissions;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

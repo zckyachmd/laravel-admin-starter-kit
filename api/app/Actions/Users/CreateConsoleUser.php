@@ -2,9 +2,9 @@
 
 namespace App\Actions\Users;
 
-use App\Auth\Access\PortalPermissions;
-use App\Auth\SensitiveActionProof;
 use App\Models\User;
+use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\SensitiveActionProof;
 use App\Rules\BcryptPassword;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
