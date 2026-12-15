@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Actions\Portal\Access;
+
+use App\Auth\Access\PermissionCatalog;
+use App\Auth\Access\PortalPermissions;
+use App\Auth\Access\RoleDefinitionProof;
+use App\Models\User;
+use DomainException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use SensitiveParameter;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+final class ManageRoleDefinitions
+{
+    // Do not automatically delegate newly configured abilities. Portal access, diagnostics,
+    // system operations, and role management intentionally have no delegated entry here.
+    private const DELEGABLE = [
+        'account.manage-own', 'users.read', 'users.export', 'users.import',
+        'users.change-member-status', 'users.invite-member', 'access.read', 'activity.read',
+    ];
+
+    public function __construct(private PortalPermissions $portal, private RoleDefinitionProof $proof) {}
+
+    /** @return array{roles: list<array{id:int,name:string,permissions:list<string>,is_system:bool}>,permissions:list<string>,requires_totp:bool} */
+    public function catalog(User $actor): array
+    {
+        [$scope, $catalog, $delegable] = $this->authorize($actor);
+
+        return [
+            'roles' => Role::query()->where($scope)->where('guard_name', 'web')->with('permissions')
+                ->orderBy('name')->get()
+                ->map(fn (Role $role): array => $this->present($role, array_keys($catalog['roles'])))->values()->all(),
+            'permissions' => $delegable,
+            'requires_totp' => $this->proof->requiresAuthenticator($actor),
+        ];
+    }
+
+    /** @param list<string> $permissions
+     * @return array{id:int,name:string,permissions:list<string>,is_system:bool}
+     */
+    public function write(
+        int $actorId,
+        ?int $roleId,
+        string $name,
+        array $permissions,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $code,
+    ): array {
+        try {
+            $result = DB::transaction(function () use ($actorId, $roleId, $name, $permissions, $password, $code): array {
+                $actor = User::query()->lockForUpdate()->findOrFail($actorId);
+                // Serialize definition changes on the installation marker before inspecting name or permission state.
+                DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()->first(['id']);
+                [$scope, $catalog, $delegable] = $this->authorize($actor);
+                $systemNames = array_keys($catalog['roles']);
+
+                $this->proof->verify($actor, $password, $code);
+                if (array_diff($permissions, $delegable) !== []) {
+                    throw ValidationException::withMessages(['permissions' => __('role-definitions.unknown_permissions')]);
+                }
+
+                $role = $roleId === null ? new Role($scope + ['guard_name' => 'web'])
+                    : Role::query()->where($scope)->where('guard_name', 'web')->lockForUpdate()->findOrFail($roleId);
+                $previous = $role->exists ? $this->present($role, $systemNames) : null;
+                if ($previous !== null) {
+                    abort_if($previous['is_system'] || array_diff($previous['permissions'], $delegable) !== []
+                        || DB::table(config('permission.table_names.model_has_roles'))
+                            ->where(config('permission.column_names.role_pivot_key') ?? 'role_id', $roleId)->exists(),
+                        409, __('role-definitions.immutable'));
+                }
+
+                if (in_array($name, $systemNames, true) || Role::query()->where($scope)->where('guard_name', 'web')
+                    ->where('name', $name)->when($roleId !== null, fn ($query) => $query->where('id', '!=', $roleId))->exists()) {
+                    throw ValidationException::withMessages(['name' => __('role-definitions.name_taken')]);
+                }
+
+                $grants = Permission::query()->where('guard_name', 'web')->whereIn('name', $permissions)->get();
+                abort_unless($grants->count() === count($permissions), 503, __('role-definitions.unavailable'));
+
+                sort($permissions);
+                $nameChanged = $previous !== null && $previous['name'] !== $name;
+                $permissionsChanged = $previous === null || $previous['permissions'] !== $permissions;
+                if ($previous !== null && ! $nameChanged && ! $permissionsChanged) {
+                    return $previous;
+                }
+
+                $role->name = $name;
+                abort_unless($role->save(), 503, __('role-definitions.unavailable'));
+                $role->permissions()->sync($grants->modelKeys());
+                $audited = DB::table('portal_role_definition_audits')->insert([
+                    'actor_id' => $actor->id,
+                    'role_id' => $role->getKey(),
+                    'action' => $previous === null ? 'created' : 'updated',
+                    'old_permission_count' => $previous === null ? null : count($previous['permissions']),
+                    'new_permission_count' => count($permissions),
+                    'name_changed' => $nameChanged,
+                    'permissions_changed' => $permissionsChanged,
+                    'created_at' => now('UTC'),
+                ]);
+                abort_unless($audited, 503, __('role-definitions.unavailable'));
+
+                return $this->present($role->load('permissions'), $systemNames);
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => __('role-definitions.name_taken')]);
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $result;
+    }
+
+    /** @return array{array<string,int>,array{permissions:list<string>,roles:array<string,list<string>>},list<string>} */
+    private function authorize(User $actor): array
+    {
+        abort_unless(config('portal-role-definitions.enabled') === true && config('permission.enforce_portal_access') === true, 404);
+        $scope = $this->portal->roleDefinitionScope();
+        abort_unless($scope !== null, 404);
+        abort_unless($actor->requires_setup === false && $this->portal->allows($actor), 403);
+
+        try {
+            $catalog = PermissionCatalog::configured();
+        } catch (DomainException) {
+            abort(503, __('role-definitions.unavailable'));
+        }
+
+        $admin = Role::query()->where($scope)->where('guard_name', 'web')->where('name', 'admin')->with('permissions')->first();
+        $delegable = array_values(array_intersect(self::DELEGABLE, $catalog['permissions']));
+        abort_unless($admin !== null && array_diff($catalog['permissions'], $this->grants($admin)) === [],
+            503, __('role-definitions.unavailable'));
+
+        sort($delegable);
+
+        return [$scope, $catalog, $delegable];
+    }
+
+    /** @param list<string> $systemNames
+     * @return array{id:int,name:string,permissions:list<string>,is_system:bool}
+     */
+    private function present(Role $role, array $systemNames): array
+    {
+        return [
+            'id' => (int) $role->getKey(),
+            'name' => $role->name,
+            'permissions' => $this->grants($role),
+            'is_system' => in_array($role->name, $systemNames, true),
+        ];
+    }
+
+    /** @return list<string> */
+    private function grants(Role $role): array
+    {
+        $grants = $role->permissions->where('guard_name', 'web')->pluck('name')->values()->all();
+        sort($grants);
+
+        return $grants;
+    }
+}

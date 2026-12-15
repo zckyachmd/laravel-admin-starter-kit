@@ -19,6 +19,10 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             ->can(PortalCapability::ReadAccessCatalog->value)
             ->name('access-catalog');
 
+        if (config('portal-role-definitions.enabled') === true) {
+            Route::prefix('access')->name('access.')->group(__DIR__.'/api/v1/access.php');
+        }
+
         Route::get('/diagnostics', ReadDiagnostics::class)
             ->can(PortalCapability::ReadDiagnostics->value)
             ->name('diagnostics.show');

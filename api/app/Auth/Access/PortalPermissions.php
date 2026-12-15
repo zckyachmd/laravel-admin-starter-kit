@@ -47,6 +47,12 @@ final class PortalPermissions
         return $scope !== null && $this->adminRoleWithAccess($scope) !== null;
     }
 
+    /** @return array<string, int>|null */
+    public function roleDefinitionScope(): ?array
+    {
+        return $this->enforced() ? $this->readyScope() : null;
+    }
+
     public function verifyGrantTarget(User $user): void
     {
         if ($this->claim()?->permission_catalog_ready_at === null && ! $this->enforced()) {
