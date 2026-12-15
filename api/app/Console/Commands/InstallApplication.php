@@ -18,7 +18,7 @@ class InstallApplication extends Command implements Isolatable
         {--force : Run the installation in production}
         {--demo : Seed a disabled sample account in local or testing}';
 
-    protected $description = 'Migrate the database, seed application defaults, and provision the first admin';
+    protected $description = 'Install or update the database, catalogs, and first administrator';
 
     protected $isolated = true;
 
@@ -67,6 +67,7 @@ class InstallApplication extends Command implements Isolatable
         }
 
         $options = ['--force' => $force];
+        $this->info('1/4 Database migrations');
         $status = $this->call('migrate', $options);
         if ($status !== self::SUCCESS) {
             return $status;
@@ -79,6 +80,7 @@ class InstallApplication extends Command implements Isolatable
             return self::FAILURE;
         }
 
+        $this->info('2/4 Application and settings defaults');
         $status = $this->call('db:seed', $options);
         if ($status !== self::SUCCESS) {
             return $status;
@@ -89,13 +91,18 @@ class InstallApplication extends Command implements Isolatable
             return $status;
         }
 
+        $this->info('3/4 First administrator');
         $status = $this->call('user:manage', [...$options, '--first-admin' => true]);
         if ($status === self::SUCCESS && $demo) {
             $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);
         }
 
         if ($status === self::SUCCESS) {
-            return $this->call('db:seed', [...$options, '--class' => PermissionCatalogSeeder::class]);
+            $this->info('4/4 Access catalog');
+            $status = $this->call('db:seed', [...$options, '--class' => PermissionCatalogSeeder::class]);
+            if ($status === self::SUCCESS) {
+                $this->info('Installation complete. You can sign in to the Portal.');
+            }
         }
 
         return $status;

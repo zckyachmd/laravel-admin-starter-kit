@@ -80,6 +80,8 @@ Keep each catalog next to its owning feature. Catalog definitions have no enviro
 | Roles and permissions | [`PermissionCatalog.php`](app/Platform/Auth/Access/PermissionCatalog.php) | `Actions/Access/SyncAccessCatalog.php` | `php artisan sync:access` |
 | Portal setting defaults | [`settings-catalog.php`](app/Platform/Settings/settings-catalog.php) | `Actions/Settings/SyncSettingsCatalog.php` | `php artisan sync:settings` |
 
+After `app:install`, run `php artisan sync:catalogs` to sync both catalogs (access first, settings second). Use a targeted command above to sync just one. In production use `--force`. Each sync keeps existing data and commits separately; if a step fails, fix it and retry without resetting the database.
+
 ## Access catalog
 
 `PermissionCatalog` owns the built-in permission constants and default role templates. Add a built-in key once as a constant, then include it in `builtInPermissions()`. The Admin template receives every key as an explicit grant. To supply additional role templates, extend the catalog's `definitions()` and list explicit permission keys. Never rename a persisted permission solely by editing the catalog; use a reviewed migration.
