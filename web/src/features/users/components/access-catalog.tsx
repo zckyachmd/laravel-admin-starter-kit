@@ -2,17 +2,18 @@ import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 import type { AuthLocale } from '../../auth';
+import { RoleManagement } from './role-management';
 
 type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content']['application/json']['data'];
 
 const copy = {
   en: {
-    title: 'Role access', description: 'Enabled accounts only. Disabled accounts cannot sign in. This view does not change permissions.',
+    title: 'Role access', description: 'Built-in access rules for enabled accounts. Disabled accounts cannot sign in.',
     role: 'Role', admin: 'Admin', member: 'Member', signIn: 'Sign in', adminAccess: 'Use the admin portal',
     yes: 'Allowed', no: 'Not allowed', loading: 'Checking access…', failed: 'Could not load role access.', retry: 'Try again',
   },
   id: {
-    title: 'Akses peran', description: 'Hanya akun aktif. Akun nonaktif tidak dapat masuk. Tampilan ini tidak mengubah izin.',
+    title: 'Akses peran', description: 'Aturan akses bawaan untuk akun aktif. Akun nonaktif tidak dapat masuk.',
     role: 'Peran', admin: 'Admin', member: 'Anggota', signIn: 'Masuk', adminAccess: 'Menggunakan portal admin',
     yes: 'Diizinkan', no: 'Tidak diizinkan', loading: 'Memeriksa akses…', failed: 'Akses peran tidak dapat dimuat.', retry: 'Coba lagi',
   },
@@ -80,6 +81,7 @@ function AccessCatalogContent({ locale, expireSession }: { locale: AuthLocale; e
           ))}</tbody>
         </table>
       )}
+      <RoleManagement locale={locale} expireSession={expireSession} />
     </section>
   );
 }

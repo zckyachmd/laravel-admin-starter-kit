@@ -1,0 +1,30 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, test, vi } from 'vitest';
+import { RoleEditor, RoleList, RoleManagement } from './role-management';
+
+const system = { id: 1, name: 'Admin', permissions: ['users.view'], is_system: true };
+const custom = { id: 2, name: 'Staff reviewer', permissions: [], is_system: false };
+
+test('showing the access panel does not show add or edit before the server grants access', () => {
+  const markup = renderToStaticMarkup(<RoleManagement locale="id" expireSession={vi.fn()} />);
+  expect(markup).toContain('Memuat definisi peran');
+  expect(markup).not.toContain('Tambah peran khusus');
+});
+
+test('system definitions visibly read only; only custom definitions can be edited', () => {
+  const markup = renderToStaticMarkup(<RoleList roles={[system, custom]} locale="id" edit={vi.fn()} />);
+  expect(markup).toContain('Peran sistem · hanya baca');
+  expect(markup).toContain('aria-label="Edit: Staff reviewer"');
+  expect(markup).not.toContain('aria-label="Edit: Admin"');
+  expect(markup).not.toContain('Hapus');
+});
+
+test('editor asks for current password, and only shows TOTP field when required', () => {
+  const actions = { close: vi.fn(), expireSession: vi.fn(), onSaved: vi.fn() };
+  const regular = renderToStaticMarkup(<RoleEditor {...actions} role={custom} locale="en" catalog={{ roles: [custom], permissions: [] }} />);
+  expect(regular).toContain('Confirm your current password');
+  expect(regular).not.toContain('name="totp_code"');
+  const stepped = renderToStaticMarkup(<RoleEditor {...actions} locale="id" catalog={{ roles: [], permissions: ['users.view'], requires_totp: true }} />);
+  expect(stepped).toContain('Kode autentikator');
+  expect(stepped).toContain('name="totp_code"');
+});
