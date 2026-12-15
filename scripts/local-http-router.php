@@ -77,6 +77,8 @@ if (!is_string($path) || !preg_match('~\A'.preg_quote($prefix, '~').'/(?:'.$docu
 $entry = $public.'/portal-assets/index.html';
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
+header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow');
 if (!is_file($entry) || !is_readable($entry)) {
     http_response_code(503);
