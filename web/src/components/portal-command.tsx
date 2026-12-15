@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { portalHref } from '@/layouts/portal-navigation';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
+import { Kbd } from '@/components/ui/kbd';
 import { matchPortalCommands, type PortalCommandSection } from './portal-command-matches';
 import './portal-tools.css';
 
@@ -24,7 +25,6 @@ export function PortalCommand({ locale, sections, languageQuery }: {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const [apple] = useState(() => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform));
   const { matches, suggestions } = matchPortalCommands(sections, query, pathname + hash);
   const usingSuggestions = !matches.length && !!suggestions.length;
   const entries = usingSuggestions ? suggestions : matches;
@@ -57,7 +57,7 @@ export function PortalCommand({ locale, sections, languageQuery }: {
 
   return <Dialog open={open} onOpenChange={changeOpen}>
     <DialogTrigger type="button" className="portal-command-trigger" aria-label={t.command} aria-keyshortcuts="Meta+K Control+K">
-      <SearchIcon/><span>{t.command}</span><kbd>{apple ? '⌘ K' : 'Ctrl K'}</kbd>
+      <SearchIcon/><span>{t.command}</span><Kbd apple="⌘ K">Ctrl K</Kbd>
     </DialogTrigger>
     <DialogContent placement="responsive" lang={locale} onOpenAutoFocus={(event) => {
       event.preventDefault();
@@ -90,10 +90,10 @@ export function PortalCommand({ locale, sections, languageQuery }: {
       </Command>
       <footer className="portal-command-hints">
         <span className="portal-command-hint-group">
-          <span><kbd>↑ ↓</kbd>{t.move}</span>
-          <span><kbd>Enter</kbd>{t.open}</span>
+          <span><Kbd>↑ ↓</Kbd>{t.move}</span>
+          <span><Kbd>Enter</Kbd>{t.open}</span>
         </span>
-        <span><kbd>Esc</kbd>{t.close}</span>
+        <span><Kbd>Esc</Kbd>{t.close}</span>
       </footer>
     </DialogContent>
   </Dialog>;

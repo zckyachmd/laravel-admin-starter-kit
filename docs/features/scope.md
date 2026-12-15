@@ -30,3 +30,14 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 - Keep invite or reset mail limited to test transports until delivery settings have been explicitly configured. Do not expose account recovery, enrollment, MFA, or passkey controls before their end-to-end paths are verified.
 - Keep permission design explicit: use the existing administrator gate until a role and permission catalog has a product decision. Do not add open registration, expose account contacts in audit exports, or change who can enter the workspace as a side effect of design work.
 - Keep export/import and release evidence separate from visual parity. Record a verified restore into a disposable environment before considering production readiness. Visual parity is a later review against the [legacy UI reference](../design/portal-ui-review.md), using shared primitives and a single semantic palette.
+
+### Portal focus and fullscreen
+
+Inside a signed-in Portal, use the footer's Full screen control or the global
+shortcut Alt+Shift+K (⌥⇧K on Apple keyboards). The browser enters fullscreen and
+the Portal hides its navigation chrome; the current page and its data stay in place.
+The visible Exit full screen control, the same shortcut, or the browser's Escape
+restores navigation and focus. When browser policy prevents fullscreen, the Portal
+labels the chrome-only version as Focus mode. The app does not take over Escape while
+an input or dialog is active, though the browser may still exit native fullscreen.
+The mode isn't saved across reloads, does not lock the device, and does not change permissions.
