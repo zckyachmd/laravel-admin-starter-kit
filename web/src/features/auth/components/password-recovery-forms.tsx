@@ -113,7 +113,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   }
 
   return (
-    <div className="portal-auth" lang={locale}>
+    <div className="portal-auth portal-auth--design" lang={locale}>
       <a className="portal-auth-skip" href="#portal-recovery-content">{auth.skip}</a>
       <header className="portal-auth-header">
         <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>

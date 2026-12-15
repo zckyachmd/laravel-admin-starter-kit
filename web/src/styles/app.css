@@ -99,17 +99,17 @@ select.portal-input { background: var(--panel); }
 }
 
 /* Auth visual reference R15/R16, scoped to the guest/challenge shell. */
-.portal-auth-header, .portal-auth-footer { min-height: 3.75rem; }
-.portal-auth-content { padding-block: clamp(1.25rem, 4vw, 3rem); }
-.portal-auth-card { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 56rem); gap: clamp(1rem, 3vw, 1.75rem); background: none; border: 0; align-items: stretch; }
-.portal-auth-intro, .portal-auth-body { border: 1px solid var(--line); border-radius: 16px; padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
-.portal-auth-intro { min-height: 22rem; justify-content: end; background: linear-gradient(145deg,#19273b,#20334a); color: #f3f6ff; gap: .25rem; }
-.portal-auth-intro .portal-auth-motif { color: #c5d8ff; inset: -15% -16% auto auto; }
-.portal-auth-intro .portal-auth-eyebrow, .portal-auth-intro-note { color: #d9e4f4; }
-.portal-auth-intro .portal-auth-intro-note { margin-top: .125rem; padding-top: 0; }
-.portal-auth-body { align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--panel); }
-.portal-auth-body > .portal-title { font-size: clamp(1.35rem, 2.5vw, 1.9rem); }
-.portal-auth .portal-form { margin-top: 1rem; gap: .75rem; }
+.portal-auth--design .portal-auth-header, .portal-auth--design .portal-auth-footer { min-height: 3.75rem; }
+.portal-auth--design .portal-auth-content { padding-block: clamp(1.25rem, 4vw, 3rem); }
+.portal-auth--design .portal-auth-card { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 56rem); gap: clamp(1rem, 3vw, 1.75rem); background: none; border: 0; align-items: stretch; }
+.portal-auth--design .portal-auth-intro, .portal-auth--design .portal-auth-body { border: 1px solid var(--line); border-radius: 16px; padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
+.portal-auth--design .portal-auth-intro { min-height: 22rem; justify-content: end; background: linear-gradient(145deg,#19273b,#20334a); color: #f3f6ff; gap: .25rem; }
+.portal-auth--design .portal-auth-intro .portal-auth-motif { color: #c5d8ff; inset: -15% -16% auto auto; }
+.portal-auth--design .portal-auth-intro .portal-auth-eyebrow, .portal-auth--design .portal-auth-intro-note { color: #d9e4f4; }
+.portal-auth--design .portal-auth-intro .portal-auth-intro-note { margin-top: .125rem; padding-top: 0; }
+.portal-auth--design .portal-auth-body { align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--panel); }
+.portal-auth--design .portal-auth-body > .portal-title { font-size: clamp(1.35rem, 2.5vw, 1.9rem); }
+.portal-auth--design .portal-form { margin-top: 1rem; gap: .75rem; }
 .portal-input-group { display: flex; align-items: center; min-width: 0; border: 1px solid var(--control); border-radius: 12px; }
 .portal-input-group:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
 .portal-input-group[data-invalid] { border-color: var(--destructive); }
@@ -122,13 +122,13 @@ select.portal-input { background: var(--panel); }
 .portal-auth-header-controls { display: flex; align-items: center; gap: .375rem; }
 .portal-auth-theme { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
 @media (max-width: 720px) {
-  .portal-auth-card { grid-template-columns: minmax(0,1fr); }
-  .portal-auth-content { padding-block-start: 1.5rem; }
+  .portal-auth--design .portal-auth-card { grid-template-columns: minmax(0,1fr); }
+  .portal-auth--design .portal-auth-content { padding-block-start: 1.5rem; }
   .portal-input-group-action { width: 44px; height: 44px; }
 }
-.portal-auth:has(.portal-auth-theme[data-auth-theme="light"]) { color-scheme: light; }
-.portal-auth:has(.portal-auth-theme[data-auth-theme="dark"]) { color-scheme: dark; }
-.portal-auth { background: var(--canvas); color: var(--text); }
+.portal-auth--design:has(.portal-auth-theme[data-auth-theme="light"]) { color-scheme: light; }
+.portal-auth--design:has(.portal-auth-theme[data-auth-theme="dark"]) { color-scheme: dark; }
+.portal-auth--design { background: var(--canvas); color: var(--text); }
 .portal-auth--gate .portal-auth-card { display: block; width: min(100%,27rem); text-align: center; }
 .portal-auth--gate .portal-auth-intro { display: none; }
 .portal-auth--gate .portal-auth-body { min-height: 11rem; gap: .75rem; }

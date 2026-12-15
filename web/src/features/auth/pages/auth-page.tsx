@@ -33,7 +33,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
         : session.status === 'access-denied' ? copy.accessDeniedTitle : copy.session;
 
   return (
-    <div className={gate ? 'portal-auth portal-auth--gate' : 'portal-auth'} lang={locale}>
+    <div className={gate ? 'portal-auth portal-auth--design portal-auth--gate' : 'portal-auth portal-auth--design'} lang={locale}>
       <a className="portal-auth-skip" href="#portal-auth-content">{copy.skip}</a>
       <header className="portal-auth-header">
         <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>
