@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { alternativeLocale, localeNames, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
+import { AuthenticatorForm } from '../components/authenticator-form';
 import { showPasskeySignIn } from '../api/passkey-sign-in-api';
 import { workspacePaths } from '../../../app/portal-paths';
 import { useAuthSession, type SignedOutNotice } from '../hooks/use-auth-session';
@@ -18,9 +19,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
   const nextLocale = alternativeLocale(locale);
   const copy = authCopy[locale];
   const identifierId = useId();
-  const authenticatorId = useId();
   const passwordId = useId();
-  const [usingRecovery, setUsingRecovery] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const { session, workspace, busy, isPending, submitSignIn, submitPasskey, submitAuthenticator, submitSignOut,
     retry, clearAuthenticatorNotice, leaveAuthenticator } = useAuthSession(signedOutNotice);
@@ -30,17 +29,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
     if (isPending()) return;
     const fields = new FormData(event.currentTarget);
     setPasswordVisible(false);
-    setUsingRecovery(false);
     void submitSignIn(String(fields.get('identifier') ?? ''), String(fields.get('password') ?? ''));
-  }
-
-  function handleAuthenticator(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isPending() || session.status !== 'authenticator') return;
-    const form = event.currentTarget;
-    const code = String(new FormData(form).get('code') ?? '');
-    form.reset();
-    void submitAuthenticator(code, usingRecovery);
   }
 
   if (signedOutView && session.status === 'signed-out') return signedOutView(
@@ -71,7 +60,7 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
           <div className="portal-auth-body">
             <h1 id="portal-auth-title" className="portal-title">{session.status === 'signed-out' ? copy.signInTitle : session.status === 'authenticator' ? copy.authenticator : copy.session}</h1>
             {session.status === 'signed-out' && <p className="portal-muted">{copy.description}</p>}
-            {'notice' in session && session.notice && (session.notice === 'passwordChanged' || session.notice === 'authenticatorEnabled'
+            {session.status !== 'authenticator' && 'notice' in session && session.notice && (session.notice === 'passwordChanged' || session.notice === 'authenticatorEnabled'
               ? <p role="status">{copy[session.notice]}</p>
               : <p className="portal-error" role="alert">{copy[session.notice]}</p>)}
             {session.status === 'checking' && <p role="status">{copy.checking}</p>}
@@ -113,29 +102,9 @@ export function AuthPage({ locale = 'en', renderWorkspace, signedOutView, signed
               </Button>
             )}
             {session.status === 'authenticator' && (
-              <form method="post" className="portal-form" onSubmit={handleAuthenticator} aria-busy={busy}>
-                <p className="portal-muted" id={authenticatorId + '-hint'}>{usingRecovery ? copy.recoveryCodeDescription : copy.authenticatorDescription}</p>
-                <label className="portal-field" htmlFor={authenticatorId}>
-                  <span>{usingRecovery ? copy.recoveryCodeLabel : copy.authenticatorCode}</span>
-                  <input className={inputClass} key={String(usingRecovery)} id={authenticatorId} name="code" type="text"
-                    inputMode={usingRecovery ? 'text' : 'numeric'} spellCheck={false}
-                    autoComplete={usingRecovery ? 'off' : 'one-time-code'}
-                    pattern={usingRecovery ? '[A-Za-z0-9]{10}-[A-Za-z0-9]{10}' : '[0-9]{6}'}
-                    maxLength={usingRecovery ? 21 : 6} required disabled={busy}
-                    aria-describedby={authenticatorId + '-hint'} />
-                </label>
-                <button className={buttonClass + ' w-full'} type="submit" disabled={busy}>
-                  {busy ? copy.authenticatorVerifying : copy.authenticatorVerify}
-                </button>
-                {session.recoveryAvailable && (
-                  <button className="portal-secondary" type="button" disabled={busy} onClick={() => {
-                    setUsingRecovery(!usingRecovery);
-                    clearAuthenticatorNotice();
-                  }}>{usingRecovery ? copy.useAuthenticator : copy.useRecoveryCode}</button>
-                )}
-                <button className="portal-secondary" type="button" disabled={busy}
-                  onClick={leaveAuthenticator}>{copy.authenticatorBack}</button>
-              </form>
+              <AuthenticatorForm locale={locale} busy={busy} notice={session.notice} recoveryAvailable={session.recoveryAvailable}
+                onVerify={(code, recovery) => void submitAuthenticator(code, recovery)}
+                onChangeMethod={clearAuthenticatorNotice} onBack={leaveAuthenticator} />
             )}
             {session.status === 'signed-in' && (
               <>

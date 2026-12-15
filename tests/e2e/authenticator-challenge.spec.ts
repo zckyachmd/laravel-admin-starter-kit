@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test';
+
+test('challenge keeps six equal OTP slots and switches to a full-width recovery field', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/v1/auth/login', (request) => request.fulfill({
+    status: 200, json: { two_factor: true, recovery_code_available: true },
+  }));
+  await page.route('**/api/v1/auth/two-factor-challenge', async (request) => {
+    expect(request.request().postDataJSON()).toEqual({ code: '123456' });
+    await request.fulfill({ status: 422, json: { message: 'Invalid code' } });
+  });
+  await page.route('**/api/v1/auth/two-factor-recovery', async (request) => {
+    expect(request.request().postDataJSON()).toEqual({ recovery_code: 'aaaaaaaaaa-bbbbbbbbbb' });
+    await request.fulfill({ status: 422, json: { message: 'Invalid recovery code' } });
+  });
+
+  await page.goto('/portal/login?lang=id');
+  await page.locator('[name="identifier"]').fill('synthetic@example.test');
+  await page.locator('[name="password"]').fill('synthetic-password');
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+  const heading = page.getByRole('heading', { name: 'Verifikasi identitas' });
+  await expect(heading).toBeVisible();
+  const otp = page.getByLabel('Kode enam digit');
+  const verify = page.getByRole('button', { name: 'Verifikasi', exact: true });
+  await expect(otp).toBeFocused();
+  await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
+  const slots = otp.locator('+ [aria-hidden="true"] > span');
+  await expect(slots).toHaveCount(6);
+  const widths = await slots.evaluateAll((elements) => elements.map((node) => node.getBoundingClientRect().width));
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+  const codeBox = await otp.boundingBox();
+  expect(codeBox?.width).toEqual((await verify.boundingBox())?.width);
+
+  await otp.fill('123 456');
+  await expect(otp).toHaveValue('123456');
+  await verify.click();
+  await expect(page.getByRole('alert')).toHaveText('Kode tidak cocok. Masukkan kode terbaru.');
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  await expect(otp).toBeFocused();
+  const verifyY = (await verify.boundingBox())?.y;
+
+  await page.getByText('Kode cadangan', { exact: true }).click();
+  const recovery = page.getByRole('textbox', { name: 'Kode cadangan', exact: true });
+  await expect(recovery).toBeEmpty();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(await recovery.boundingBox()).toEqual(codeBox);
+  expect((await verify.boundingBox())?.y).toEqual(verifyY);
+
+  await recovery.fill('aaaaaaaaaa-bbbbbbbbbb');
+  await verify.click();
+  await expect(page.getByRole('alert')).toHaveText('Kode tidak cocok. Coba kode cadangan lain.');
+  await expect(recovery).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('radio', { name: 'Kode cadangan' })).toBeChecked();
+  await page.getByText('Kode 2FA', { exact: true }).click();
+  await expect(otp).toBeEmpty();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Kembali ke Masuk' }).click();
+  await expect(page.locator('[name="identifier"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/portal\/login\?lang=id$/);
+});
