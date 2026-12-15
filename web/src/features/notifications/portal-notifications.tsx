@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BellOffIcon, CheckIcon, KeyRoundIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,11 @@ import { notificationsCopy } from '@/locales/notifications';
 import type { Locale } from '@/locales';
 import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
 import { PortalPushControls, type PushConfiguration } from './portal-push-controls';
+import { useInboxRealtime } from './use-inbox-realtime';
 import './portal-notifications.css';
 
-export function PortalNotifications({ locale, reviewHref, onNavigate, feed, updateFeed, pushConfiguration, setPushConfiguration }: {
+export function PortalNotifications({ locale, reviewHref, onNavigate, feed, updateFeed, pushConfiguration, setPushConfiguration, identityId }: {
+  identityId: number;
   locale: Locale;
   reviewHref: string;
   onNavigate: () => void;
@@ -27,10 +29,15 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
   const write = useRef<AbortController>(null);
   const read = useRef<AbortController>(null);
 
-  function refresh() {
+  const dirty = useRef(false);
+
+  const refresh = useCallback(() => {
+    if (read.current || write.current) { dirty.current = true; return; }
     setError(undefined);
     setAttempt((previous) => previous + 1);
-  }
+  }, []);
+
+  useInboxRealtime(error === 'forbidden' ? undefined : identityId, refresh);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,7 +45,9 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
       void readNotifications(controller.signal).then((page) => {
-        if (!controller.signal.aborted && !write.current) updateFeed(() => page);
+        if (controller.signal.aborted) return;
+        if (write.current) dirty.current = true;
+        else updateFeed(() => page);
       }).catch((reason: unknown) => {
         if (controller.signal.aborted) return;
         const forbidden = reason instanceof ApiHttpError && [401, 403].includes(reason.status);
@@ -48,11 +57,19 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
           updateFeed(() => undefined);
           setPushConfiguration(undefined);
         }
+        if (forbidden) dirty.current = false;
         setError(forbidden ? 'forbidden' : 'failed');
+      }).finally(() => {
+        if (read.current !== controller) return;
+        read.current = null;
+        if (!controller.signal.aborted && dirty.current && !write.current) {
+          dirty.current = false;
+          refresh();
+        }
       });
     });
-    return () => controller.abort();
-  }, [attempt, updateFeed, setPushConfiguration]);
+    return () => { controller.abort(); if (read.current === controller) read.current = null; };
+  }, [attempt, updateFeed, setPushConfiguration, refresh]);
 
   useEffect(() => {
     window.addEventListener(portalConnectionRestoredEvent, refresh);
@@ -60,7 +77,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
       window.removeEventListener(portalConnectionRestoredEvent, refresh);
       write.current?.abort();
     };
-  }, []);
+  }, [refresh]);
 
   async function markRead(id: string) {
     if (write.current) return;
@@ -71,7 +88,11 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
     try {
       const updated = await markNotificationRead(id, controller.signal);
       if (controller.signal.aborted) return;
-      read.current?.abort();
+      if (read.current) {
+        read.current.abort();
+        read.current = null;
+        dirty.current = true;
+      }
       updateFeed((current) => {
         if (!current || !current.data.some((item) => item.id === id && !item.read_at)) return current;
         return {
@@ -83,7 +104,13 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, upda
       if (!controller.signal.aborted) setMarkFailed(true);
     } finally {
       if (write.current === controller) write.current = null;
-      if (!controller.signal.aborted) setPending(undefined);
+      if (!controller.signal.aborted) {
+        setPending(undefined);
+        if (dirty.current && !read.current) {
+          dirty.current = false;
+          refresh();
+        }
+      }
     }
   }
 

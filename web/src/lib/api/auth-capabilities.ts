@@ -3,14 +3,16 @@ import type { operations } from './generated/v1';
 
 type AuthCapabilities = operations['readAuthCapabilities']['responses'][200]['content']['application/json']['data'];
 
-let current: AuthCapabilities = {
+type InboxRealtime = { key: string; path: '/realtime' };
+
+let current: AuthCapabilities & { inbox_realtime?: InboxRealtime } = {
   portal_prefix: '',
   password_recovery: 'off',
   passkey_sign_in: false,
   member_invitation: false,
 };
 
-export function authCapabilities(): AuthCapabilities {
+export function authCapabilities(): typeof current {
   return current;
 }
 
@@ -29,5 +31,9 @@ export async function loadAuthCapabilities() {
     || (value.remember_session !== undefined && typeof value.remember_session !== 'boolean')) {
     throw new Error('Invalid authentication capabilities');
   }
-  current = value;
+  const realtime: unknown = 'inbox_realtime' in value ? value.inbox_realtime : undefined;
+  const inbox_realtime = realtime && typeof realtime === 'object' && 'key' in realtime && 'path' in realtime
+    && typeof realtime.key === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(realtime.key) && realtime.path === '/realtime'
+    ? { key: realtime.key, path: '/realtime' as const } : undefined;
+  current = { ...value, inbox_realtime };
 }

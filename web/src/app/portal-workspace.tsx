@@ -189,7 +189,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       accountItems={accountItems}
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
-      notifications={(close) => <PortalNotifications key={inboxScope} feed={inbox?.scope === inboxScope ? inbox.feed : undefined}
+      notifications={(close) => <PortalNotifications key={inboxScope} identityId={identity.id} feed={inbox?.scope === inboxScope ? inbox.feed : undefined}
         updateFeed={updateInbox} pushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
         setPushConfiguration={setPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery} onNavigate={close} />}
       alerts={<>
