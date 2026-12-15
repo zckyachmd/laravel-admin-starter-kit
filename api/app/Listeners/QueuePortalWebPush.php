@@ -13,9 +13,10 @@ final class QueuePortalWebPush
 {
     public function handle(PortalNotificationCreated $event): void
     {
-        if ($event->webPush && PortalNotificationType::tryFrom($event->type) !== null && WebPushConfiguration::vapid() !== null) {
+        $type = PortalNotificationType::tryFrom($event->type);
+        if ($event->webPush && $type !== null && WebPushConfiguration::vapid() !== null) {
             try {
-                SendPortalWebPush::dispatch($event->recipientId, now()->timestamp, $event->type);
+                SendPortalWebPush::dispatch($event->recipientId, now()->timestamp, $type);
             } catch (Throwable) {
                 // The inbox row already committed. Do not fail the public request or expose queue internals.
                 Log::warning('portal.web_push.queue_unavailable');

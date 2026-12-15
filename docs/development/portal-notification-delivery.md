@@ -32,6 +32,10 @@ sender. Chunking bounds memory, not transaction duration. Before allowing
 high-volume sends, use paged queued fan-out with a stable send key and an
 idempotent recipient record. Measure audience selection and inbox writes
 against representative data separately from queue delay and provider latency.
+A disposable SQLite run with team mode on measured 9, 63, and 303 queries for
+1, 10, and 50 recipients (delivery events faked). The per-recipient policy and
+inbox writes are still linear; do not treat those counts as production latency.
+Drain the Web Push queue and restart its worker when changing the job payload.
 
 Run `php artisan test --filter 'PortalNotificationDeliveryTest|PortalAccessRequestsTest|PortalWebPushTest|PortalRealtimeInboxTest|AccountPreferencesTest'`
 from `api/`. The tests use fixtures and do not send Web Push or Reverb traffic

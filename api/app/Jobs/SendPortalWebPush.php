@@ -5,7 +5,6 @@ namespace App\Jobs;
 use App\Actions\Account\GetAccountPreferences;
 use App\Models\User;
 use App\Models\WebPushSubscription;
-use App\Notifications\PortalAccessRequestSubmitted;
 use App\Platform\Notifications\PortalNotificationType;
 use App\Platform\Push\WebPushConfiguration;
 use App\Platform\Push\WebPushTransport;
@@ -23,25 +22,23 @@ final class SendPortalWebPush implements ShouldQueue
 
     public int $tries = 1;
 
-    // Default also covers jobs queued by a release before the kind was serialized.
-    public string $type = PortalAccessRequestSubmitted::TYPE;
-
-    public function __construct(public readonly int $recipientId, public readonly int $queuedAt, string $type = PortalAccessRequestSubmitted::TYPE)
-    {
-        $this->type = $type;
+    public function __construct(
+        public readonly int $recipientId,
+        public readonly int $queuedAt,
+        public readonly PortalNotificationType $type,
+    ) {
         $this->onQueue('web-push');
     }
 
     public function handle(WebPushTransport $transport): void
     {
         $vapid = WebPushConfiguration::vapid();
-        $type = PortalNotificationType::tryFrom($this->type);
-        if ($type === null || $vapid === null || now()->timestamp - $this->queuedAt > 300) {
+        if ($vapid === null || now()->timestamp - $this->queuedAt > 300) {
             return;
         }
 
         $recipient = User::query()->find($this->recipientId);
-        if ($recipient === null || Gate::forUser($recipient)->denies($type->permission())) {
+        if ($recipient === null || Gate::forUser($recipient)->denies($this->type->permission())) {
             return;
         }
 
@@ -49,7 +46,7 @@ final class SendPortalWebPush implements ShouldQueue
             return;
         }
 
-        $payload = json_encode($type->pushMessage(), JSON_THROW_ON_ERROR);
+        $payload = json_encode($this->type->pushMessage(), JSON_THROW_ON_ERROR);
 
         $started = hrtime(true);
         $counts = [
