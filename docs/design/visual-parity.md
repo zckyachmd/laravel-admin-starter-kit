@@ -66,3 +66,7 @@ Keep the inset desktop frame. Give the sidebar identity room for a localized sec
 ### Shared dialogs
 
 Use the shadcn-style Radix primitive in `web/src/components/ui/dialog.tsx` for new Portal dialogs. The shared content handles overlay, placement and motion; the header provides a labeled, centered close target. Search uses an upper desktop dialog and a bottom sheet on phones. The mobile account menu uses the same sheet primitive. Existing sensitive confirmation workflows are unchanged.
+
+### Desktop frame depth
+
+The active Chrome review found that Dashboard cards had a light shadow but the Settings panel was effectively flat. On desktop only (1024px and wider), the outer surround, workspace border, and content-cards use different tones and two restrained elevation layers. This applies to normal Portal panels and Dashboard cards, not dialogs or public auth. Mobile remains edge-to-edge.

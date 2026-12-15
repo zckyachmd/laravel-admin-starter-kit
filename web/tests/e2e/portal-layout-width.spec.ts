@@ -75,7 +75,10 @@ test('the Portal header and footer span the content area without overlapping the
     await expect(card).toHaveCSS('border-radius', '20px');
     const hasDesktopInset = width >= 1024;
     expect(workspace.y).toBe(hasDesktopInset ? 12 : 0);
-    if (width < 768) expect(workspace.width).toBe(width);
+    if (width < 768) {
+      expect(workspace.width).toBe(width);
+      await expect(page.locator('.portal-workspace-body')).toHaveCSS('box-shadow', 'none');
+    }
     const cardBoxes = await page.locator('.dashboard-overview-card').evaluateAll(
       (cards) => cards.map((element) => {
         const { width, top } = element.getBoundingClientRect();
@@ -85,6 +88,13 @@ test('the Portal header and footer span the content area without overlapping the
     expect(cardBoxes).toHaveLength(2);
     const [primary, companion] = cardBoxes;
     if (width === 1440) {
+      await expect(page.locator('.portal-workspace-body')).not.toHaveCSS('box-shadow', 'none');
+      await expect(card).not.toHaveCSS('box-shadow', 'none');
+      const surfaces = await page.locator('.portal-workspace').evaluate((shell) => {
+        const frame = shell.querySelector('.portal-workspace-body')!;
+        return [getComputedStyle(shell).backgroundColor, getComputedStyle(frame).backgroundColor];
+      });
+      expect(surfaces[0]).not.toBe(surfaces[1]);
       expect(primary!.width / companion!.width).toBeCloseTo(1.5, 1);
     }
     if (width <= 390) {
@@ -93,4 +103,11 @@ test('the Portal header and footer span the content area without overlapping the
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('link', { name: 'Portal settings', exact: true }).first().click();
+  const settings = page.getByRole('region', { name: 'Portal settings' });
+  await expect(settings).not.toHaveCSS('box-shadow', 'none');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(settings).toHaveCSS('box-shadow', 'none');
 });

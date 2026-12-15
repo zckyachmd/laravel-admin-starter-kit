@@ -140,14 +140,26 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
 }
 /* Keep the mobile shell edge-to-edge; desktop uses the legacy inset workspace frame. */
 @media (min-width: 1024px) {
-  .portal-workspace { --portal-sidebar-width: 232px; background: var(--portal-sidebar-panel); }
+  .portal-workspace {
+    --portal-sidebar-width: 232px;
+    --portal-surround: light-dark(#e9edf2, #101115);
+    --portal-frame-edge: light-dark(#cbd3df, #424650);
+    --portal-card-edge: light-dark(#d6dce5, #3b3f49);
+    --portal-card-shadow: 0 2px 4px light-dark(#20293812, #0004), 0 8px 18px light-dark(#20293812, #0003);
+    --portal-sidebar-panel: var(--portal-surround);
+    background: var(--portal-surround);
+  }
   .portal-sidebar { border-inline-end-color: transparent; }
   .portal-workspace-body {
-    margin: 12px 12px 12px 0;
-    border: 1px solid var(--line);
+    margin: 12px 12px 12px 2px;
+    border: 1px solid var(--portal-frame-edge);
     border-radius: 20px;
     background: var(--canvas);
-    box-shadow: 0 8px 24px light-dark(#20242914, #0004);
+    box-shadow: 0 2px 5px light-dark(#20293817, #0004), 0 12px 28px light-dark(#20293824, #0006);
+  }
+  .portal-content :is(.portal-panel:not(dialog), .dashboard-overview-card) {
+    border-color: var(--portal-card-edge);
+    box-shadow: var(--portal-card-shadow);
   }
   .portal-topbar { border-radius: 19px 19px 0 0; }
   .portal-footer { border-radius: 0 0 19px 19px; }
