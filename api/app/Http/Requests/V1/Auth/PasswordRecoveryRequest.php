@@ -22,7 +22,7 @@ class PasswordRecoveryRequest extends FormRequest
 
     public function rules(): array
     {
-        $rules = ['email' => ['bail', 'required', 'string', 'max:'.AccountEmail::MAX_LENGTH, AccountEmail::RFC]];
+        $rules = ['email' => ['bail', 'required', 'string', new AccountEmail(limitFirst: true)]];
         if (RequireRecoveryContext::preview()) {
             $rules['email'][] = 'ends_with:@example.test';
         }

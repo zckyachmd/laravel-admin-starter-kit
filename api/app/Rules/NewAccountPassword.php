@@ -4,12 +4,12 @@ namespace App\Rules;
 
 use Illuminate\Validation\Rules\Password;
 
-final class NewAccountPassword
+final class NewAccountPassword extends Password
 {
     public const MIN_LENGTH = 16;
 
-    public static function rule(): Password
+    public function __construct()
     {
-        return Password::min(self::MIN_LENGTH);
+        parent::__construct(self::MIN_LENGTH);
     }
 }

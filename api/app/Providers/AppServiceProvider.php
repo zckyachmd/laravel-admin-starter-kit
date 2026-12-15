@@ -51,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
             $app['hash'], $config['model'],
         ));
 
-        Password::defaults(NewAccountPassword::rule(...));
+        Password::defaults(fn (): Password => new NewAccountPassword);
 
         Gate::define('access-admin', fn (User $user): bool => app(PortalPermissions::class)->allows($user));
 
