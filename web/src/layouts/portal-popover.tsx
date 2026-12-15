@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { usePortalMobile } from './use-portal-mobile';
 import { Button } from '@/components/ui/button';
 
@@ -30,17 +30,14 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
     close();
   }
 
-  if (showSheet) return <Dialog.Root open={open} onOpenChange={(next) => next ? toggle() : close()}>
-    <Dialog.Trigger asChild><Button variant="ghost" className="portal-shell-icon" aria-label={label}>{icon}</Button></Dialog.Trigger>
-    <Dialog.Portal>
-      <Dialog.Overlay className="portal-tools-scrim"/>
-      <Dialog.Content className="portal-action-sheet">
-        <header><Dialog.Title>{label}</Dialog.Title><Dialog.Close aria-label={closeLabel ?? label} className="portal-command-icon">×</Dialog.Close></header>
-        <Dialog.Description className="sr-only">{label}</Dialog.Description>
-        {children(close)}
-      </Dialog.Content>
-    </Dialog.Portal>
-  </Dialog.Root>;
+  if (showSheet) return <Dialog open={open} onOpenChange={(next) => next ? toggle() : close()}>
+    <DialogTrigger asChild><Button variant="ghost" className="portal-shell-icon" aria-label={label}>{icon}</Button></DialogTrigger>
+    <DialogContent className="portal-action-sheet" placement="sheet">
+      <DialogHeader title={label} closeLabel={closeLabel ?? label} />
+      <DialogDescription className="sr-only">{label}</DialogDescription>
+      <div className="portal-action-sheet-body">{children(close)}</div>
+    </DialogContent>
+  </Dialog>;
   return (
     <div className="portal-popover" data-side={side} ref={root}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget) close(); }}

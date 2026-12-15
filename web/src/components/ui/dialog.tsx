@@ -1,0 +1,35 @@
+import type { ComponentProps, ReactNode } from 'react';
+import * as Primitive from '@radix-ui/react-dialog';
+import { XIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import './dialog.css';
+
+export const Dialog = Primitive.Root;
+export const DialogTrigger = Primitive.Trigger;
+export const DialogClose = Primitive.Close;
+export const DialogDescription = Primitive.Description;
+
+type DialogContentProps = ComponentProps<typeof Primitive.Content> & {
+  placement?: 'center' | 'responsive' | 'sheet';
+};
+
+export function DialogContent({ placement = 'center', className, ...props }: DialogContentProps) {
+  return (
+    <Primitive.Portal>
+      <Primitive.Overlay className="ui-dialog-overlay" />
+      <Primitive.Content data-slot="dialog-content" data-portal-overlay-open="" data-placement={placement}
+        className={cn('ui-dialog-content', className)} {...props} />
+    </Primitive.Portal>
+  );
+}
+
+export function DialogHeader({ title, closeLabel }: { title: ReactNode; closeLabel: string }) {
+  return (
+    <header className="ui-dialog-header" data-slot="dialog-header">
+      <Primitive.Title className="ui-dialog-title">{title}</Primitive.Title>
+      <DialogClose type="button" className="ui-dialog-icon" aria-label={closeLabel} data-slot="dialog-close">
+        <XIcon aria-hidden="true" />
+      </DialogClose>
+    </header>
+  );
+}

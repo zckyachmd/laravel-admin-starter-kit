@@ -62,3 +62,7 @@ The pinned legacy frame (b2cd686) separates the sidebar from an inset, rounded d
 ### Portal scale, motion, and footer
 
 Keep the inset desktop frame. Give the sidebar identity room for a localized second line and increase reading sizes and hit areas without changing the rail or permissions. The dashboard and overlays use short, non-looping transitions; reduced motion removes them. The footer shows the configured build version as noninteractive text (or an explicit unavailable state). Team switcher slots remain optional and are not wired to a default-team-only authorization model.
+
+### Shared dialogs
+
+Use the shadcn-style Radix primitive in `web/src/components/ui/dialog.tsx` for new Portal dialogs. The shared content handles overlay, placement and motion; the header provides a labeled, centered close target. Search uses an upper desktop dialog and a bottom sheet on phones. The mobile account menu uses the same sheet primitive. Existing sensitive confirmation workflows are unchanged.

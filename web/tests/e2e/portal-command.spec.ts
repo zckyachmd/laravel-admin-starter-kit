@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
 
@@ -11,6 +11,24 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/dashboard\?lang=en$/);
 }
 
+async function expectCenteredClose(dialog: Locator, label: string, size: number) {
+  const close = dialog.getByRole('button', { name: label, exact: true });
+  const measure = await close.evaluate((button) => {
+    const icon = button.querySelector('svg')!.getBoundingClientRect();
+    const target = button.getBoundingClientRect();
+    return {
+      width: target.width, height: target.height,
+      dx: icon.x + icon.width / 2 - (target.x + target.width / 2),
+      dy: icon.y + icon.height / 2 - (target.y + target.height / 2),
+    };
+  });
+  expect(measure.width).toBe(size);
+  expect(measure.height).toBe(size);
+  expect(measure.dx).toBeCloseTo(0, 0);
+  expect(measure.dy).toBeCloseTo(0, 0);
+  return close;
+}
+
 test('command opens by keyboard, shows a real breadcrumb, and recovers from no matches', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
@@ -20,6 +38,10 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   const dialog = page.getByRole('dialog', { name: 'Search commands' });
   const input = dialog.getByRole('combobox');
   await expect(input).toBeFocused();
+  const close = await expectCenteredClose(dialog, 'Close', 36);
+  const idleBackground = await close.evaluate((node) => getComputedStyle(node).backgroundColor);
+  await close.hover();
+  await expect(close).not.toHaveCSS('background-color', idleBackground);
   await input.fill('tagihan');
   await expect(dialog.getByText('No results for “tagihan”')).toBeVisible();
   await expect(dialog.getByText('Try opening')).toBeVisible();
@@ -50,7 +72,18 @@ test('mobile command fits, help reloads, and version is plain text', async ({ pa
   const rect = await search.boundingBox();
   expect(rect?.x).toBeGreaterThanOrEqual(0);
   expect(rect!.x + rect!.width).toBeLessThanOrEqual(320);
-  await search.getByRole('button', { name: 'Close' }).click();
+  await (await expectCenteredClose(search, 'Close', 44)).click();
+  await expect(search).toBeHidden();
+
+  const account = page.getByRole('button', { name: 'Account menu' });
+  await account.click();
+  const sheet = page.getByRole('dialog', { name: 'Account menu' });
+  await expect(sheet).toHaveAttribute('data-placement', 'sheet');
+  await page.keyboard.press('Control+k');
+  await expect(search).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(account).toBeFocused();
   await page.getByRole('link', { name: 'Help' }).click();
   await expect(page).toHaveURL(/\/help\?lang=en$/);
   await page.reload();
