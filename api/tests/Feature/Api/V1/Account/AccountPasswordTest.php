@@ -1,0 +1,162 @@
+<?php
+
+namespace Tests\Feature\Api\V1\Account;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class AccountPasswordTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PATH = '/api/v1/account/password';
+
+    private const CURRENT = '  fictional current  ';
+
+    private const REPLACEMENT = '  fictional replacement  ';
+
+    public function test_hash_shaped_password_is_hashed_and_remember_token_is_cleared(): void
+    {
+        $admin = $this->admin();
+        $replacement = Hash::make('fixture');
+
+        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload($replacement))->assertNoContent();
+
+        $admin->refresh();
+        $this->assertNotSame($replacement, $admin->password);
+        $this->assertTrue(Hash::check($replacement, $admin->password));
+        $this->assertNull($admin->remember_token);
+        $this->assertGuest('web');
+    }
+
+    #[DataProvider('invalidPayloads')]
+    public function test_invalid_password_change_preserves_hash_and_session(array $payload, string $field): void
+    {
+        $admin = $this->admin();
+        $hash = $admin->password;
+
+        $this->actingAs($admin, 'web')->putJson(self::PATH, $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors($field)
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertDontSee(self::CURRENT)->assertDontSee(self::REPLACEMENT)
+            ->assertSessionMissing('_old_input');
+
+        $this->assertSame($hash, $admin->refresh()->password);
+        $this->assertSame('fictional-remember-token', $admin->remember_token);
+        $this->assertAuthenticatedAs($admin, 'web');
+    }
+
+    public static function invalidPayloads(): array
+    {
+        return [
+            'missing' => [[], 'current_password'],
+            'unexpected' => [self::payload() + ['is_admin' => null], 'credentials'],
+            'wrong current' => [array_replace(self::payload(), ['current_password' => trim(self::CURRENT)]), 'current_password'],
+            'oversize current' => [array_replace(self::payload(), ['current_password' => str_repeat('a', 73)]), 'current_password'],
+            'NUL current' => [array_replace(self::payload(), ['current_password' => "bad\0current"]), 'current_password'],
+            'non-string current' => [array_replace(self::payload(), ['current_password' => 123]), 'current_password'],
+            'unchanged' => [self::payload(self::CURRENT), 'password'],
+            'short multibyte' => [self::payload(str_repeat('é', 15)), 'password'],
+            'oversize multibyte' => [self::payload(str_repeat('é', 37)), 'password'],
+            'NUL replacement' => [self::payload(self::REPLACEMENT."\0"), 'password'],
+            'non-string confirmation' => [array_replace(self::payload(), ['password_confirmation' => 123]), 'password_confirmation'],
+            'nested credentials' => [['credentials' => self::payload()], 'credentials'],
+            'confirmation' => [array_replace(self::payload(), ['password_confirmation' => trim(self::REPLACEMENT)]), 'password'],
+        ];
+    }
+
+    public function test_configured_minimum_applies_to_the_replacement_but_not_current_password(): void
+    {
+        config(['account.password_min_length' => 32]);
+        $admin = $this->admin();
+        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload())
+            ->assertUnprocessable()->assertJsonValidationErrors(['password', 'password_confirmation']);
+        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload(str_repeat('r', 32)))
+            ->assertNoContent();
+    }
+
+    public function test_bcrypt_accepts_exactly_72_utf8_bytes(): void
+    {
+        $admin = $this->admin();
+        $password = str_repeat('é', 36);
+
+        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload($password))
+            ->assertNoContent();
+
+        $this->assertTrue(Hash::check($password, $admin->fresh()->password));
+    }
+
+    public function test_only_json_body_supplies_credentials(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin, 'web')->put(self::PATH, self::payload())->assertUnprocessable();
+        $this->putJson(self::PATH.'?'.http_build_query(self::payload()), [])->assertUnprocessable();
+        $this->call('PUT', self::PATH, [], [], [], ['CONTENT_TYPE' => 'application/json'], '{')
+            ->assertUnprocessable();
+        $this->assertSame($admin->password, $admin->fresh()->password);
+    }
+
+    public function test_web_portal_access_and_persisted_access_are_required(): void
+    {
+        $this->putJson(self::PATH, self::payload())->assertUnauthorized();
+        $this->actingAs(User::factory()->create(), 'web')->putJson(self::PATH, self::payload())->assertForbidden();
+        $this->flushSession();
+        $this->actingAs($this->admin(['is_disabled' => true]), 'web')
+            ->putJson(self::PATH, self::payload())->assertForbidden();
+
+        $this->flushSession();
+        $admin = $this->admin();
+        User::query()->whereKey($admin->id)->update(['is_admin' => false]);
+        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload())->assertForbidden();
+        $this->assertSame($admin->password, $admin->fresh()->password);
+    }
+
+    public function test_stale_guard_password_cannot_overwrite_the_persisted_password(): void
+    {
+        $admin = $this->admin();
+        $hash = Hash::make('fictional concurrent password');
+        User::query()->whereKey($admin->id)->update(['password' => $hash]);
+
+        $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload())
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->assertSame($hash, $admin->fresh()->password);
+    }
+
+    public function test_failed_attempts_are_limited_per_admin(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin, 'web');
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->putJson(self::PATH, array_replace(self::payload(), ['current_password' => 'wrong']))
+                ->assertUnprocessable();
+        }
+
+        $this->putJson(self::PATH, self::payload())->assertTooManyRequests()
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertSame($admin->password, $admin->fresh()->password);
+
+        $this->flushSession();
+        $this->actingAs($this->admin(), 'web')->putJson(self::PATH, self::payload(str_repeat('é', 36)))
+            ->assertNoContent();
+    }
+
+    private function admin(array $attributes = []): User
+    {
+        return User::factory()->create($attributes + [
+            'is_admin' => true, 'password' => self::CURRENT, 'remember_token' => 'fictional-remember-token',
+        ]);
+    }
+
+    private static function payload(string $replacement = self::REPLACEMENT): array
+    {
+        return [
+            'current_password' => self::CURRENT,
+            'password' => $replacement,
+            'password_confirmation' => $replacement,
+        ];
+    }
+}
