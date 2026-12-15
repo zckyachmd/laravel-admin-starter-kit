@@ -34,3 +34,25 @@ An optional public landing can be build-time React prerendered later. Public com
 See [Authentication and access configuration](development/auth-configuration.md) for the boundaries between Laravel/vendor settings, app settings, validation, and catalogs.
 
 See [ADR 0003: Code semantics and ownership](adr/0003-code-semantics-and-boundaries.md) for naming, layer ownership, and review criteria.
+
+## Portal request and cache budget
+
+In a compiled-build Chrome fixture at 390 px with an empty HTTP cache,
+a signed-in Dashboard reload made nine same-origin requests: the document,
+five JS/CSS assets, and three GETs. Public capabilities and the router bundle
+start in parallel. The session response includes account preferences; older
+backends use a separate preferences GET. Health runs after the workspace is
+visible and does not gate entry. In the same run, navigating to Users fetched
+only its directory and access-request data, not startup again. This is not a
+physical iPhone or a Vite development-server measurement.
+
+Keep HTML, session and authorization responses, CSRF, and protected API
+payloads out of persistent caches. A signed-in workspace can retain its
+already-rendered view and inbox results in memory while disconnected, but it
+must revalidate on reconnect and must not replay writes. Initially offline
+sessions wait for connectivity instead of making an access decision.
+
+Use a compiled build for Wi-Fi preview performance checks. The next candidates
+are immutable caching for content-hashed public assets only and splitting
+features not used by the initial route. Keep the manifest and service worker
+revalidatable.
