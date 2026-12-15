@@ -786,9 +786,29 @@ export interface paths {
         };
         /**
          * List the latest redacted administrative events
-         * @description Bounded read-only overview of display-name changes and account status actions. No target identifiers, names, email addresses, credentials, or field values.
+         * @description Bounded read-only overview of display-name changes, account status actions, and directory exports. No target identifiers, names, email addresses, credentials, or field values.
          */
         get: operations["listPortalActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-trail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recent audited Web Push preference changes
+         * @description Requires the audit.read permission. Only allowlisted boolean changes are returned. Existing domain-specific audit histories remain separate.
+         */
+        get: operations["listPortalAuditTrail"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4180,7 +4200,7 @@ export interface operations {
                         data: {
                             actor_id: number;
                             /** @enum {string} */
-                            event: "display_name_changed" | "user_activated" | "user_deactivated";
+                            event: "display_name_changed" | "user_activated" | "user_deactivated" | "user_directory_exported";
                             /** Format: date-time */
                             occurred_at: string;
                         }[];
@@ -4195,6 +4215,54 @@ export interface operations {
                 content?: never;
             };
             /** @description Admin access denied or request from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPortalAuditTrail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 50 newest records with Cache-Control private, no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more: boolean;
+                        data: {
+                            actor_id: number;
+                            subject_user_id: number;
+                            /** @enum {string} */
+                            event: "web_push_preference_changed";
+                            /** @enum {string} */
+                            field: "web_push_enabled";
+                            before: boolean;
+                            after: boolean;
+                            /** Format: date-time */
+                            occurred_at: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Audit read permission denied or request from another origin */
             403: {
                 headers: {
                     [name: string]: unknown;
