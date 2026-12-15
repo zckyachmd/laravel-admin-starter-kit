@@ -1,0 +1,60 @@
+#!/usr/bin/env sh
+set -eu
+umask 077
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+cd "$root"
+for env_file in api/.env api/.env.testing; do
+    if [ -e "$env_file" ] || [ -L "$env_file" ]; then
+        printf 'The disposable fixture refuses %s.\n' "$env_file" >&2
+        exit 1
+    fi
+done
+: "${CROSS_APP_FIXTURE_PASSWORD:?Run via npm run test:contract or npm run test:e2e.}"
+
+scratch=$(mktemp -d)
+server_pid=
+trap 'if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || :; wait "$server_pid" 2>/dev/null || :; fi; rm -rf -- "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+mkdir -p "$scratch/storage/app/client" "$scratch/storage/framework/views" "$scratch/storage/logs" "$scratch/public/portal-assets"
+cp -R web/dist/assets "$scratch/public/portal-assets/"
+# Browser QA stays offline, including fonts.
+sed '/fonts.googleapis.com/d' web/dist/index.html > "$scratch/storage/app/client/index.html"
+touch "$scratch/database.sqlite"
+unset PHP_CLI_SERVER_WORKERS
+
+export CROSS_APP_ROOT="$root" CROSS_APP_SCRATCH="$scratch"
+export APP_KEY
+APP_KEY=$(php -r 'echo "base64:".base64_encode(random_bytes(32));')
+export APP_ENV=local APP_DEBUG=false APP_URL=http://127.0.0.1:18936 PORTAL_PREFIX=portal
+export DB_CONNECTION=sqlite DB_DATABASE="$scratch/database.sqlite" DB_URL=
+export SESSION_DRIVER=database SESSION_CONNECTION=sqlite SESSION_ENCRYPT=true SESSION_SECURE_COOKIE=false
+export CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array LOG_CHANNEL='"null"'
+export LARAVEL_STORAGE_PATH="$scratch/storage" APP_CONFIG_CACHE="$scratch/config.php" APP_ROUTES_CACHE="$scratch/routes.php"
+export APP_PACKAGES_CACHE="$scratch/packages.php" APP_SERVICES_CACHE="$scratch/services.php" APP_EVENTS_CACHE="$scratch/events.php"
+export AUTH_LOCAL_TOTP=false AUTH_LOCAL_TOTP_RECOVERY_CODES=false AUTH_TOTP_ENROLLMENT=false AUTH_TOTP_BACKUP_CODES=false
+export AUTH_PASSKEY_ENABLED=false AUTH_PASSKEY_SIGN_IN_ENABLED=false
+export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_INVITATIONS_ENABLED=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
+
+(
+    cd api
+    php artisan migrate --force --no-interaction
+    php -r '
+        require "vendor/autoload.php";
+        $app = require "bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        if (!app()->environment("local") || config("database.default") !== "sqlite"
+            || config("database.connections.sqlite.database") !== getenv("CROSS_APP_SCRATCH")."/database.sqlite") {
+            exit(1);
+        }
+        $admin = new App\Models\User([
+            "name" => "Browser Fixture Admin",
+            "email" => "browser-fixture@example.test",
+            "password" => getenv("CROSS_APP_FIXTURE_PASSWORD"),
+        ]);
+        $admin->is_admin = true;
+        exit($admin->save() ? 0 : 1);
+    '
+)
+php -d display_errors=0 -S 127.0.0.1:18936 -t "$scratch/public" "$root/tests/e2e/router.php" &
+server_pid=$!
+wait "$server_pid"

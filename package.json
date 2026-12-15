@@ -1,0 +1,12 @@
+{
+  "name": "laravel-admin-starter-kit-tests",
+  "private": true,
+  "scripts": {
+    "test:contract": "sh scripts/test-cross-app.sh --project=contract",
+    "test:e2e": "sh scripts/test-cross-app.sh --project=browser",
+    "test:integration": "sh scripts/test-cross-app.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

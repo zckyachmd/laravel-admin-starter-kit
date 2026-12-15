@@ -60,3 +60,22 @@ enabled. Verify a custom prefix against the Laravel-served build.
 References: [Laravel 13 controllers](https://laravel.com/php/docs/13.x/controllers#single-action-controllers),
 [CSRF](https://laravel.com/php/docs/13.x/csrf),
 [Fortify](https://laravel.com/php/docs/13.x/fortify).
+
+## Cross-app checks
+
+From a disposable checkout with the API and web dependencies already
+installed, run root `npm ci`, then:
+
+- `npm run test:integration` runs both suites with one build.
+- `npm run test:contract` exercises live public health and the guest
+  session error against the existing `contracts/openapi/v1.yaml` contract.
+- `npm run test:e2e` exercises the React sign-in, dashboard, sign-out and
+  redirect in installed Google Chrome without opening a personal profile.
+
+The tests build the frontend, start Laravel on IPv4 loopback port 18936,
+and create a throwaway SQLite database and one fictional administrator.
+They will not start when local API or Vite production environment files are present, send
+real email, or reuse an already-running server. Stop any unrelated service
+on that port independently or use a separate clean environment. No
+Playwright-managed browser download is required. Keep Laravel tests in
+`api/tests` and React component and feature tests beside their source.
