@@ -15,3 +15,7 @@ api/storage/app/client/index.html.tmp
 /test-results/
 
 !.env.compose.example
+
+# PHP core dumps may contain application memory.
+/api/core
+/api/core.*
