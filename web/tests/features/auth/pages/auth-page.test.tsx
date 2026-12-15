@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test } from 'vitest';
-import { AuthPage } from '@/features/auth/pages/auth-page';
+import { expect, test, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { AuthPage, AuthScreen, type AuthSession } from '@/features/auth/pages/auth-page';
 
 test.each([
   ['en', 'Checking your session…'],
@@ -8,7 +9,10 @@ test.each([
 ] as const)('shows an accessible session check before rendering credentials in %s', (locale, message) => {
   const markup = renderToStaticMarkup(<AuthPage locale={locale} onChangeLocale={() => undefined} />);
   expect(markup).toContain(`lang="${locale}"`);
-  expect(markup).toContain(`role="status">${message}</p>`);
+  expect(markup).toContain('role="status"');
+  expect(markup).toContain(`${message}</p>`);
+  expect(markup).toContain('aria-labelledby="portal-access-loading-title"');
+  expect(markup).not.toContain('<button');
   expect(markup).not.toContain('<form');
 });
 
@@ -16,7 +20,15 @@ test.each([
   ['en', 'Language: English', 'Skip to content'],
   ['id', 'Bahasa: Bahasa Indonesia', 'Lewati ke konten'],
 ] as const)('provides a keyboard entry and the other language in %s', (locale, language, skip) => {
-  const markup = renderToStaticMarkup(<AuthPage locale={locale} onChangeLocale={() => undefined} />);
+  const auth: AuthSession = {
+    session: { status: 'signed-out' }, workspace: undefined, busy: false, passkeyPhase: undefined,
+    isPending: () => false, submitSignIn: vi.fn(), submitPasskey: vi.fn(),
+    submitAuthenticator: vi.fn(), submitSignOut: vi.fn(),
+    retry: vi.fn(), clearAuthenticatorNotice: vi.fn(), leaveAuthenticator: vi.fn(),
+  };
+  const markup = renderToStaticMarkup(
+    <MemoryRouter><AuthScreen auth={auth} locale={locale} onChangeLocale={() => undefined} /></MemoryRouter>,
+  );
   expect(markup).toContain(`href="#portal-auth-content">${skip}</a>`);
   expect(markup).toContain('id="portal-auth-content" tabindex="-1"');
   expect(markup).toContain('aria-labelledby="portal-auth-title"');

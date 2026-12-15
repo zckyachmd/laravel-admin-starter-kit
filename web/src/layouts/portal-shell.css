@@ -217,7 +217,7 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
     --canvas: light-dark(#f8f7f3, #17181b);
     --panel: light-dark(#fffefa, #202125);
     --line: light-dark(#e9e6df, #36383f);
-    --portal-card-shadow: 0 2px 6px light-dark(#3029200b, #0003);
+    --portal-card-shadow: 0 1px 2px light-dark(#3029200e, #0003);
     --portal-heading-size: 2.125rem;
     --portal-sidebar-panel: var(--portal-surround);
     background: var(--portal-surround);
@@ -228,7 +228,7 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
     height: calc(100svh - 24px);
     border-radius: 20px;
     background: var(--canvas);
-    box-shadow: 0 0 0 1px light-dark(#3029200d, #fff1), 0 8px 24px light-dark(#3029201a, #0006);
+    box-shadow: none;
   }
   .portal-content :is(.portal-panel:not(dialog), .dashboard-overview-card) { box-shadow: var(--portal-card-shadow); }
   .portal-content .portal-panel:not(dialog) { padding: 20px; }
@@ -293,3 +293,14 @@ html:has(.portal-workspace:not([hidden])),
   scrollbar-color: light-dark(#788493, #858b99) transparent;
 }
 .portal-command-results { scrollbar-width: thin; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root.portal-rail-reveal:not(.portal-theme-reveal)::view-transition { pointer-events: none; }
+  :root.portal-rail-reveal:not(.portal-theme-reveal)::view-transition-group(root) { animation-duration: 175ms; }
+  :root.portal-rail-reveal:not(.portal-theme-reveal)::view-transition-old(root),
+  :root.portal-rail-reveal:not(.portal-theme-reveal)::view-transition-new(root) {
+    animation-duration: 175ms;
+    animation-timing-function: cubic-bezier(.2, 0, 0, 1);
+  }
+  :root.portal-rail-reveal .portal-sidebar :is(.portal-shell-brand-copy, .portal-nav-heading, .portal-nav-name) { animation: none; }
+}

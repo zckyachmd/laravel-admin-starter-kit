@@ -84,3 +84,7 @@ The legacy Chrome capture sets the reference: a warm neutral surround, a single 
 The collapsed navigation track must stay within 56 px even when the current page has submenus. Center the icon inside the rail, open the menu just outside it, and use compact selection styling in the flyout. The topbar bell is visible to match the accepted shell. It opens a themed panel or mobile sheet with explicit unavailable copy when no inbox is connected; do not show unread counts or sample events.
 
 The signed-in workspace publishes its localized page title through the shared route chrome. It uses the same locale as the breadcrumb (URL override, then saved account preference, then browser fallback). Guest titles continue to use the public locale.
+
+### Entry loading and desktop rail polish
+
+Show the dedicated session-loading view before access is established; this does not replace the access-denied, unavailable, or sign-in screens. Desktop rail toggles capture one before/after snapshot where supported, so the content layout commits once rather than animating grid width frame by frame. Reduced motion and browsers without snapshot transitions use the immediate layout change. The desktop frame uses tonal separation without an outer shadow; interior panel elevation remains deliberately light.

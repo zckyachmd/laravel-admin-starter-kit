@@ -112,10 +112,6 @@ select.portal-input { background: var(--panel); }
 .portal-auth--gate .portal-auth-body { min-height: 11rem; gap: .75rem; }
 .portal-auth--gate .portal-auth-body > :is(.portal-button,.portal-secondary) { align-self: center; }
 .portal-auth-status-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-inline: auto; border-radius: 12px; background: var(--canvas); color: var(--text); }
-.portal-auth-progress { width: min(10rem,100%); height: 4px; margin-inline: auto; background: var(--line); border-radius: 99px; overflow: hidden; }
-.portal-auth-progress::after { content: ""; display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--ring); animation: portal-auth-progress 1.3s ease-in-out infinite alternate; }
-@keyframes portal-auth-progress { from { transform: translateX(5%); } to { transform: translateX(140%); } }
-@media (prefers-reduced-motion: reduce) { .portal-auth-progress::after { animation: none; transform: translateX(70%); } }
 .portal-field-error { color: light-dark(#952d3b,#ff9ca8); font-size: .8125rem; font-weight: 500; }
 
 .portal-auth-back { display: inline-flex; justify-self: start; align-self: start; align-items: center; gap: .45rem; min-height: 44px; padding-inline: .375rem; border-radius: 8px; font-size: .875rem; font-weight: 650; }

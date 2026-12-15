@@ -28,8 +28,16 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await diagnostics.hover();
   await expect(diagnostics).not.toHaveCSS('background-color', idle);
   await expect(diagnostics).not.toHaveCSS('background-color', selected);
+  const railTransitions = await page.evaluateHandle(() => {
+    const original = document.startViewTransition.bind(document);
+    const calls = { count: 0 };
+    document.startViewTransition = (options) => { calls.count++; return original(options); };
+    return calls;
+  });
   await expand.press('Enter');
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
+  await expect.poll(() => railTransitions.evaluate((calls) => calls.count)).toBe(1);
+  await expect(page.locator('html')).not.toHaveClass(/portal-rail-reveal/);
   const railGroup = page.getByRole('button', { name: 'Users', exact: true });
   await railGroup.press('ArrowDown');
   await expect(page.getByRole('group', { name: 'Users' })).toBeVisible();
@@ -39,6 +47,9 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(workspace).toHaveCSS('transition-duration', '0s');
   await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeFocused();
+  await page.getByRole('button', { name: 'Expand sidebar' }).press('Enter');
+  await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '232px');
+  expect(await railTransitions.evaluate((calls) => calls.count)).toBe(1);
   await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.portal-footer')).toHaveCSS('min-height', '36px');
 

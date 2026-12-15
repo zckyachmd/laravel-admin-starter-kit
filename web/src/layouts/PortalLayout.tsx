@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router';
 import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
 import { LanguageFlag } from '@/components/language-flag';
@@ -133,6 +134,32 @@ export function PortalLayout({
   const openMenu = (menu: string) => setOpen(open === menu ? undefined : menu);
   const closeMenu = (menu: string) => setOpen((current) => current === menu ? undefined : current);
 
+  function toggleSidebar() {
+    const root = document.documentElement;
+    const commit = () => {
+      setCollapsed((wasCollapsed) => !wasCollapsed);
+      setOpen(undefined);
+    };
+    if (!document.startViewTransition || document.visibilityState === 'hidden'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || root.classList.contains('portal-theme-reveal') || root.classList.contains('portal-rail-reveal')) {
+      commit();
+      return;
+    }
+
+    root.classList.add('portal-rail-reveal');
+    const finish = () => root.classList.remove('portal-rail-reveal');
+    try {
+      const transition = document.startViewTransition(() => flushSync(commit));
+      void transition.ready.catch(() => {});
+      void transition.finished.then(finish, finish);
+    } catch {
+      finish();
+      commit();
+    }
+  }
+
+
   return (
     <>
       {loading && <p className="portal-content" role="status" lang={locale}>{t.loading}</p>}
@@ -147,7 +174,7 @@ export function PortalLayout({
           <header className="portal-topbar">
             <Button variant="ghost" className="portal-shell-icon portal-shell-desktop-toggle" aria-controls={id + '-sidebar'}
               aria-expanded={!collapsed} aria-label={collapsed ? t.expandSidebar : t.collapseSidebar}
-              title={collapsed ? t.expandSidebar : t.collapseSidebar} onClick={() => { setCollapsed(!collapsed); setOpen(undefined); }}>
+              title={collapsed ? t.expandSidebar : t.collapseSidebar} onClick={toggleSidebar}>
               <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></Icon>
             </Button>
             <Button variant="ghost" className="portal-shell-icon portal-shell-mobile-toggle" ref={drawerToggle}

@@ -1,3 +1,4 @@
+import { AccessLoadingScreen } from '../components/access-loading-screen';
 import { AuthHeader } from '../components/auth-header';
 import { AuthNotice } from '../components/auth-notice';
 import { Button } from '@/components/ui/button';
@@ -37,11 +38,11 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
 
   if (renderWorkspace && workspace) return renderWorkspace(workspace);
 
-  const gate = session.status === 'checking' || session.status === 'unavailable' || session.status === 'access-denied';
+  if (session.status === 'checking') return <AccessLoadingScreen locale={locale} />;
 
-  const title = session.status === 'checking' ? copy.checkingTitle
-      : session.status === 'unavailable' ? copy.checkFailedTitle
-        : session.status === 'access-denied' ? copy.accessDeniedTitle : copy.session;
+  const gate = session.status === 'unavailable' || session.status === 'access-denied';
+  const title = session.status === 'unavailable' ? copy.checkFailedTitle
+    : session.status === 'access-denied' ? copy.accessDeniedTitle : copy.session;
 
   return (
     <div className={gate ? 'portal-auth portal-auth--design portal-auth--gate' : 'portal-auth portal-auth--design'} lang={locale}>
@@ -72,10 +73,6 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
                   : 'notice' in session && session.notice && <AuthNotice tone={session.status === 'unavailable' ? 'warning' : 'destructive'}>{copy[session.notice]}</AuthNotice>}
               </>
             )}
-            {session.status === 'checking' && <>
-              <p role="status">{copy.checking}</p>
-              <div className="portal-auth-progress" aria-hidden="true" />
-            </>}
             {session.status === 'access-denied' && (
               <>
                 <AccessRequestPanel locale={locale} disabled={busy} recheckAccess={retry} />

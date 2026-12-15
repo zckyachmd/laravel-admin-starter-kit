@@ -1,0 +1,10 @@
+.portal-access-loading { display: grid; min-height: 100svh; place-items: center; padding: 20px; background: var(--canvas); }
+.portal-access-loading-card { width: min(100%, 24rem); padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
+.portal-access-loading-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-size: .875rem; font-weight: 650; }
+.portal-access-loading-card h1 { font-size: 1.5rem; line-height: 1.2; font-weight: 720; letter-spacing: -.03em; }
+.portal-access-loading-card p { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); font-size: .9rem; }
+.portal-access-loading-card svg { flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .portal-access-loading-card svg { animation: access-loader-spin 850ms linear infinite; }
+  @keyframes access-loader-spin { to { rotate: 360deg; } }
+}

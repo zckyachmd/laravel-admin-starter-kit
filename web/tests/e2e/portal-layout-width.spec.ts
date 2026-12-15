@@ -88,7 +88,7 @@ test('the Portal header and footer span the content area without overlapping the
     expect(cardBoxes).toHaveLength(2);
     const [primary, companion] = cardBoxes;
     if (width === 1440) {
-      await expect(page.locator('.portal-workspace-body')).not.toHaveCSS('box-shadow', 'none');
+      await expect(page.locator('.portal-workspace-body')).toHaveCSS('box-shadow', 'none');
       await expect(page.locator('.portal-workspace-body')).toHaveCSS('border-top-width', '0px');
       await expect(card).not.toHaveCSS('box-shadow', 'none');
       const surfaces = await page.locator('.portal-workspace').evaluate((shell) => {

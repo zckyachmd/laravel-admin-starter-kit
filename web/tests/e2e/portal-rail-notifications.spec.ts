@@ -12,6 +12,8 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'User Directory', exact: true }).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect(page.locator('.portal-workspace')).toHaveAttribute('data-collapsed', 'true');
+  await expect(page.locator('html')).not.toHaveClass(/portal-rail-reveal/);
 
   const rail = page.locator('.portal-sidebar');
   const users = rail.getByRole('button', { name: 'Users', exact: true });
