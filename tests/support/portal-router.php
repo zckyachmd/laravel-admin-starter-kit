@@ -13,4 +13,11 @@ foreach (getenv() as $key => $value) {
     }
 }
 
-require getenv('CROSS_APP_ROOT').'/api/public/index.php';
+// Do not fetch third-party fonts in the disposable browser suite.
+header("Content-Security-Policy: style-src 'self' 'unsafe-inline'; font-src 'self'");
+$api = getenv('CROSS_APP_ROOT').'/api';
+define('LARAVEL_START', microtime(true));
+require $api.'/vendor/autoload.php';
+$app = require $api.'/bootstrap/app.php';
+$app->usePublicPath($_SERVER['DOCUMENT_ROOT']);
+$app->handleRequest(Illuminate\Http\Request::capture());

@@ -22,10 +22,13 @@ use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
+use Tests\Support\BuildsPortalAssets;
 use Tests\TestCase;
 
 class PasswordRecoveryTest extends TestCase
 {
+    use BuildsPortalAssets;
+
     public function createApplication()
     {
         $app = require Application::inferBasePath().'/bootstrap/app.php';
@@ -44,8 +47,6 @@ class PasswordRecoveryTest extends TestCase
     {
         $directory = sys_get_temp_dir().'/recovery-preview-test-'.Str::random(16);
         mkdir($directory, 0700);
-        mkdir($directory.'/app', 0700);
-        mkdir($directory.'/app/client', 0700);
         mkdir($directory.'/logs', 0700);
         $database = $directory.'/test.recovery-preview.sqlite';
         touch($database);
@@ -53,6 +54,8 @@ class PasswordRecoveryTest extends TestCase
         try {
             $this->app->instance('env', 'local');
             $this->app->useStoragePath($directory);
+            $this->app->usePublicPath($directory.'/public');
+            $this->buildPortalFixture(public_path());
             config([
                 'app.url' => 'http://127.0.0.1',
                 'app.debug' => false,
@@ -82,11 +85,9 @@ class PasswordRecoveryTest extends TestCase
             $this->assertTrue($admin->hasEnabledTwoFactorAuthentication());
             $this->assertFalse(config('auth.totp.local_enrollment'));
 
-            file_put_contents($directory.'/app/client/index.html', '<main>Recovery preview test shell</main>');
-
             $this->guestRequest('GET', '/forgot-password')->assertNotFound();
             $this->guestRequest('GET', '/qa-portal/forgot-password')
-                ->assertOk()->assertSee('Recovery preview test shell')
+                ->assertOk()->assertSee('name="account-password-recovery" content="preview"', false)
                 ->assertHeader('Referrer-Policy', 'no-referrer');
 
             $bootstrap = $this->guestRequest('GET', '/api/v1/auth/csrf')->assertNoContent();
@@ -167,7 +168,7 @@ class PasswordRecoveryTest extends TestCase
     public function test_configured_https_login_entry_requests_and_redeems_using_named_fake_mailer(): void
     {
         $directory = sys_get_temp_dir().'/configured-recovery-'.Str::random(16);
-        mkdir($directory.'/app/client', 0700, true);
+        mkdir($directory, 0700);
         mkdir($directory.'/logs', 0700);
         $database = $directory.'/disposable.sqlite';
         touch($database);
@@ -176,6 +177,8 @@ class PasswordRecoveryTest extends TestCase
         try {
             $this->app->instance('env', 'production');
             $this->app->useStoragePath($directory);
+            $this->app->usePublicPath($directory.'/public');
+            $this->buildPortalFixture(public_path());
             config([
                 'app.url' => $origin,
                 'app.debug' => false,
@@ -194,9 +197,6 @@ class PasswordRecoveryTest extends TestCase
             $fake = new Mailer('trusted-recovery', app('view'), $transport);
             $fake->alwaysFrom('no-reply@example.invalid', 'Synthetic recovery QA');
             Mail::shouldReceive('mailer')->once()->with('trusted-recovery')->andReturn($fake);
-
-            file_put_contents($directory.'/app/client/index.html',
-                '<meta name="portal-prefix" content="portal"><meta name="account-password-recovery" content="off">');
 
             $this->requestAt($origin, 'GET', '/qa-portal/login')->assertOk()
                 ->assertSee('name="account-password-recovery" content="email"', false);

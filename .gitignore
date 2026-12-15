@@ -8,6 +8,7 @@ web/dist/
 api/public/portal-assets/
 *.sqlite*
 *.log
+# Ignore the legacy generated shell during upgrades; Laravel no longer serves it.
 api/storage/app/client/index.html
 api/storage/app/client/index.html.tmp
 /playwright-report/

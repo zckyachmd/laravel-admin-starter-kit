@@ -9,6 +9,7 @@ export default defineConfig(({ command }) => ({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: { include: ['tests/**/*.{test,spec}.{ts,tsx}'] },
   base: command === 'build' ? '/portal-assets/' : '/',
+  build: { manifest: 'manifest.json' },
   server: {
     host: '127.0.0.1',
     proxy: { '/api': 'http://127.0.0.1:19014' },

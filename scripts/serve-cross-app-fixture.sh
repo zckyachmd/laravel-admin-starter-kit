@@ -15,10 +15,8 @@ scratch=$(mktemp -d)
 server_pid=
 trap 'if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || :; wait "$server_pid" 2>/dev/null || :; fi; rm -rf -- "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
-mkdir -p "$scratch/storage/app/client" "$scratch/storage/framework/views" "$scratch/storage/logs" "$scratch/public/portal-assets"
-cp -R web/dist/assets "$scratch/public/portal-assets/"
-# Browser QA stays offline, including fonts.
-sed '/fonts.googleapis.com/d' web/dist/index.html > "$scratch/storage/app/client/index.html"
+mkdir -p "$scratch/storage/framework/views" "$scratch/storage/logs" "$scratch/public"
+sh scripts/publish-portal-assets.sh web/dist "$scratch/public/portal-assets"
 touch "$scratch/database.sqlite"
 unset PHP_CLI_SERVER_WORKERS
 

@@ -104,10 +104,14 @@ sign_in="$base/$portal_prefix/login"
 test "$(get -o /dev/null -w '%{http_code}' "$base/")" = 302
 test "$(get -L -o /dev/null -w '%{url_effective}' "$base/")" = "$sign_in"
 get --fail "$sign_in" -o "$scratch/shell.html"
-sed "s/name=\"portal-prefix\" content=\"portal\"/name=\"portal-prefix\" content=\"$portal_prefix\"/" web/dist/index.html >"$scratch/expected-shell.html"
-cmp "$scratch/shell.html" "$scratch/expected-shell.html"
-asset=$(sed -n 's/.*src="\(\/portal-assets\/assets\/[^"]*\.js\)".*/\1/p' "$scratch/shell.html")
+grep -Fq "name=\"portal-prefix\" content=\"$portal_prefix\"" "$scratch/shell.html"
+grep -Fq 'id="root"' "$scratch/shell.html"
+asset=$(php -r '
+    $manifest = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+    echo "/portal-assets/".$manifest["index.html"]["file"];
+' web/dist/manifest.json)
 test -n "$asset"
+grep -Fq "$asset" "$scratch/shell.html"
 get --fail "$base$asset" -o "$scratch/asset.js"
 cmp "$scratch/asset.js" "web/dist/${asset#/portal-assets/}"
 get --fail "$base/up" -o /dev/null

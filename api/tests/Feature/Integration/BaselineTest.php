@@ -6,10 +6,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Tests\Support\BuildsPortalAssets;
 use Tests\TestCase;
 
 class BaselineTest extends TestCase
 {
+    use BuildsPortalAssets;
     use RefreshDatabase;
 
     public function test_baseline_health_returns_only_public_safe_status(): void
@@ -61,18 +63,44 @@ class BaselineTest extends TestCase
 
     public function test_shell_recovers_with_503_when_assets_are_not_built(): void
     {
-        $this->withIsolatedStorage(fn () => $this->get('/portal/login')->assertServiceUnavailable());
+        $this->withIsolatedPublicPath(fn () => $this->get('/portal/login')->assertServiceUnavailable());
+    }
+
+    public function test_shell_requires_the_vite_entry_and_its_assets(): void
+    {
+        $this->withIsolatedPublicPath(function (): void {
+            $this->buildPortalFixture(public_path());
+            File::delete(public_path('portal-assets/assets/index-fixture.js'));
+            $this->get('/portal/login')->assertServiceUnavailable();
+            File::put(public_path('portal-assets/manifest.json'), '{"unrelated-entry": {}}');
+            $this->get('/portal/login')->assertServiceUnavailable();
+        });
+    }
+
+    public function test_shell_does_not_use_a_vite_hot_file(): void
+    {
+        $this->withIsolatedPublicPath(function (): void {
+            $this->buildPortalFixture(public_path());
+            File::put(public_path('hot'), 'http://vite.example.test:5173');
+            $this->get('/portal/login')->assertServiceUnavailable()
+                ->assertDontSee('vite.example.test');
+        });
     }
 
     public function test_built_shell_is_html_and_not_cacheable_or_indexable(): void
     {
-        $this->withIsolatedStorage(function (): void {
-            File::put(storage_path('app/client/index.html'), '<!doctype html><title>Baseline</title>');
+        $this->withIsolatedPublicPath(function (): void {
+            $this->buildPortalFixture(public_path());
 
             $this->get('/portal/login')->assertOk()
                 ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
                 ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
-                ->assertHeader('Cache-Control', 'no-store, private');
+                ->assertHeader('Cache-Control', 'no-store, private')
+                ->assertSee('name="portal-prefix" content="portal"', false)
+                ->assertSee('name="account-password-recovery" content="off"', false)
+                ->assertSee('name="passkey-sign-in" content="disabled"', false)
+                ->assertSee('src="/portal-assets/assets/index-fixture.js"', false)
+                ->assertSee('/portal-assets/assets/index-fixture.css');
         });
     }
 
@@ -87,8 +115,8 @@ class BaselineTest extends TestCase
         $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => true]))
             ->get('/portal/dashboard')->assertForbidden();
 
-        $this->withIsolatedStorage(function (): void {
-            File::put(storage_path('app/client/index.html'), '<!doctype html><title>Baseline</title>');
+        $this->withIsolatedPublicPath(function (): void {
+            $this->buildPortalFixture(public_path());
 
             $this->actingAs($this->createPortalAdmin())
                 ->get('/portal/dashboard')->assertOk()
@@ -104,25 +132,25 @@ class BaselineTest extends TestCase
         $this->actingAs(User::factory()->make(['is_admin' => true, 'is_disabled' => true]))
             ->get('/portal/users')->assertForbidden();
 
-        $this->withIsolatedStorage(function (): void {
-            File::put(storage_path('app/client/index.html'), '<!doctype html><title>Baseline</title>');
+        $this->withIsolatedPublicPath(function (): void {
+            $this->buildPortalFixture(public_path());
 
             $this->actingAs($this->createPortalAdmin())
                 ->get('/portal/users')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         });
     }
 
-    private function withIsolatedStorage(callable $check): void
+    private function withIsolatedPublicPath(callable $check): void
     {
-        $original = storage_path();
+        $original = public_path();
         $directory = sys_get_temp_dir().'/admin-kit-test-'.Str::uuid();
 
         try {
-            File::ensureDirectoryExists($directory.'/app/client');
-            $this->app->useStoragePath($directory);
+            File::ensureDirectoryExists($directory);
+            $this->app->usePublicPath($directory);
             $check();
         } finally {
-            $this->app->useStoragePath($original);
+            $this->app->usePublicPath($original);
             File::deleteDirectory($directory);
         }
     }
