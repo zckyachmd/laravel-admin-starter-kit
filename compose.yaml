@@ -4,6 +4,11 @@ services:
   api:
     image: ${PORTAL_API_IMAGE:-}
     pull_policy: always
+    logging: &bounded-json-logs
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     init: true
     ulimits:
       core: 0
@@ -11,6 +16,8 @@ services:
     environment: &api-environment
       APP_ENV: production
       APP_DEBUG: "false"
+      LOG_CHANNEL: stderr_json
+      LOG_LEVEL: info
       APP_KEY: ${APP_KEY:?Set APP_KEY in your Compose env file}
       APP_URL: ${APP_URL:?Set APP_URL in your Compose env file}
       PORTAL_PREFIX: ${PORTAL_PREFIX:-}
@@ -39,6 +46,7 @@ services:
       - storage:/var/www/starter/api/storage
 
   worker:
+    logging: *bounded-json-logs
     image: ${PORTAL_API_IMAGE:-}
     pull_policy: always
     init: true
@@ -56,6 +64,7 @@ services:
       - storage:/var/www/starter/api/storage
 
   web:
+    logging: *bounded-json-logs
     image: ${PORTAL_WEB_IMAGE:-}
     pull_policy: always
     restart: unless-stopped

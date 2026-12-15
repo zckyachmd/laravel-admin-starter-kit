@@ -38,7 +38,30 @@ final class ClientErrorReportTest extends TestCase
             'request_id' => $requestId,
             'actor_id' => $user->getAuthIdentifier(),
             ...self::EVENT,
+            'page_template' => null,
+            'error_message' => 'The browser received an API server error.',
         ]);
+    }
+
+    public function test_runtime_error_reports_use_the_configured_page_and_never_client_supplied_urls(): void
+    {
+        config(['portal.prefix' => 'workspace']);
+        Log::spy();
+        $this->actingAs($this->createPortalAdmin())->postJson(self::PATH, [
+            'event_id' => self::EVENT['event_id'],
+            'module' => 'dashboard',
+            'kind' => 'runtime_error',
+            'page_template' => '/private-user?token=secret',
+            'message' => 'untrusted message',
+        ])->assertNoContent();
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(
+            fn (string $event, array $context): bool => $event === 'portal.client.error'
+                && $context['module'] === 'dashboard'
+                && $context['page_template'] === '/workspace/dashboard'
+                && $context['error_message'] === 'Unexpected JavaScript runtime error.'
+                && ! array_key_exists('message', $context),
+        );
     }
 
     public function test_portal_access_and_real_same_origin_csrf_are_required(): void

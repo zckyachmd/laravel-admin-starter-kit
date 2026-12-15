@@ -15,6 +15,11 @@ for name in ("api", "web"):
     assert service["image"] == os.environ["PORTAL_" + name.upper() + "_IMAGE"], name
     assert "build" not in service, name
     assert service["pull_policy"] == "always", name
+for name in ("api", "worker", "web"):
+    assert services[name]["logging"]["driver"] == "json-file", name
+    assert services[name]["logging"]["options"] == {"max-size": "20m", "max-file": "5"}, name
+for name in ("api", "worker"):
+    assert services[name]["environment"]["LOG_CHANNEL"] == "stderr_json", name
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
 assert not services["database"].get("ports")
 '
@@ -31,12 +36,14 @@ import json, sys
 services = json.load(sys.stdin)["services"]
 for name, target in (("api", "php"), ("web", "node")):
     service = services[name]
-    assert service["image"] == "starter-compose-check-" + name, name
+    assert service["image"] == "starter-compose-check-" + name + ":dev", name
     assert service["pull_policy"] == "never", name
     assert service["build"]["dockerfile"] == "docker/Dockerfile", name
     assert service["build"]["target"] == target, name
     assert any(volume["type"] == "bind" for volume in service["volumes"]), name
 assert "--no-reload" in " ".join(services["api"]["command"])
+for name in ("api", "worker"):
+    assert services[name]["environment"]["LOG_CHANNEL"] == "stack", name
 assert "VITE_DEV_POLLING" in services["web"]["environment"]
 '
 printf '%s\n' "Compose prod (registry only) and dev (local builds and bind mounts) validated."

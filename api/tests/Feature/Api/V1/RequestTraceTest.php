@@ -50,9 +50,11 @@ final class RequestTraceTest extends TestCase
                     'request_id' => $edgeId,
                     'method' => 'GET',
                     'route' => 'unmatched',
+                    'route_template' => null,
                     'module' => 'api',
                     'status' => 404,
                     'duration_ms' => $context['duration_ms'] ?? null,
+                    'error_message' => 'Route or resource not found.',
                 ]
                 && is_int($context['duration_ms'])
                 && $context['duration_ms'] >= 40,
@@ -79,10 +81,12 @@ final class RequestTraceTest extends TestCase
             'request_id' => $id,
             'method' => 'GET',
             'route' => 'tests.trace.database_failure',
+            'route_template' => '/api/v1/database-log-fixture',
             'module' => 'api',
             'status' => 500,
             'duration_ms' => null,
             'exception_kind' => 'database',
+            'error_message' => 'Database operation failed: integrity constraint violation.',
             'sqlstate' => '23000',
         ]);
         $log->shouldHaveReceived('error')->once();
@@ -103,19 +107,55 @@ final class RequestTraceTest extends TestCase
             'request_id' => $id,
             'method' => 'GET',
             'route' => 'tests.trace.failure',
+            'route_template' => '/api/v1/trace-fixture/{marker}',
             'module' => 'api',
             'status' => 500,
             'duration_ms' => null,
             'exception_kind' => 'http',
+            'error_message' => 'API request terminated with a server error.',
         ]);
         $log->shouldHaveReceived('log')->once()->with('warning', 'portal.http.request', [
             'request_id' => $id,
             'method' => 'GET',
             'route' => 'tests.trace.failure',
+            'route_template' => '/api/v1/trace-fixture/{marker}',
             'module' => 'api',
             'status' => 500,
             'duration_ms' => null,
+            'error_message' => 'API request failed on the server.',
         ]);
+    }
+
+    public function test_production_log_channel_writes_parseable_json_without_raw_request_data(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'portal-log-');
+        $this->assertIsString($file);
+
+        try {
+            config([
+                'logging.default' => 'stderr_json',
+                'logging.channels.stderr_json.handler_with.stream' => $file,
+            ]);
+            Route::get('/api/v1/log-fixture/{user}', static function (): never {
+                throw new RuntimeException('private-exception-text');
+            })->name('api.v1.portal.users.log-fixture');
+
+            $response = $this->getJson('/api/v1/log-fixture/private-user?token=private-token')->assertInternalServerError();
+            $lines = file($file, FILE_IGNORE_NEW_LINES);
+            $this->assertIsArray($lines);
+            $this->assertCount(2, $lines);
+            foreach ($lines as $line) {
+                $this->assertStringNotContainsString('private-', $line);
+                $record = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+                $this->assertSame('/api/v1/log-fixture/{user}', $record['context']['route_template']);
+                $this->assertSame('users', $record['context']['module']);
+                $this->assertSame($response->headers->get('X-Request-ID'), $record['context']['request_id']);
+                $this->assertNotEmpty($record['datetime']);
+                $this->assertNotEmpty($record['context']['error_message']);
+            }
+        } finally {
+            unlink($file);
+        }
     }
 
     public function test_queue_context_carries_the_edge_id_and_clears_for_an_unrelated_job(): void
@@ -163,10 +203,12 @@ final class RequestTraceTest extends TestCase
             'request_id' => $response->headers->get('X-Request-ID'),
             'method' => 'POST',
             'route' => 'api.v1.portal.notifications.exception-fixture',
+            'route_template' => '/api/v1/exception-log-fixture/{marker}',
             'module' => 'notifications',
             'status' => 500,
             'duration_ms' => null,
             'exception_kind' => 'runtime',
+            'error_message' => 'API runtime operation failed.',
         ]);
         $log->shouldHaveReceived('error')->once();
     }

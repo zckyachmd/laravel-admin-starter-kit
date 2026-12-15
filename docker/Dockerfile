@@ -17,6 +17,7 @@ WORKDIR /var/www/starter/api
 FROM php AS api
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php/production.ini /usr/local/etc/php/conf.d/portal-production.ini
+COPY docker/php/production-fpm.conf /usr/local/etc/php-fpm.d/zz-portal.conf
 COPY api/composer.json api/composer.lock ./
 RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader
 COPY api/ ./

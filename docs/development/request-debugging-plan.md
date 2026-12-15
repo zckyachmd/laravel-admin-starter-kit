@@ -6,17 +6,16 @@ OpenTelemetry, ELK collector, or database error store is installed.
 ## Implemented: technical logs
 
 - API responses carry the trusted `X-Request-ID` and local request logs record
-  the method, route name, module, response status and duration. API 5xx
-  exception logs add a safe kind or SQLSTATE, not raw messages or SQL.
+  the method, route name, route template, module, status and duration. Error
+  records include a controlled explanation; API 5xx exceptions also add a
+  safe kind or SQLSTATE, not raw messages or SQL.
 - Laravel Context carries the request ID when dispatching a queue job and the
   next unrelated job does not inherit it.
 - Signed-in Portal runtime/render/rejection and API 5xx observations log
   `portal.client.error` with an `event_id`, module and kind. Correlated API
   observations also include status and `api_request_id`. The log timestamp
   is server-generated.
-- For future ELK ingestion, keep these fields separable and use the event
-  name as the schema. Treat request/event IDs as searchable identifiers,
-  not high-cardinality metric labels.
+- For ELK or OpenTelemetry Collector, see [production collection](../operations/client-error-telemetry.md#production-collection). Treat request/event IDs as searchable identifiers, not metric labels.
 
 ## Debugging and access
 

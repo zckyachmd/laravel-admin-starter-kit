@@ -14,6 +14,7 @@ services:
     command: [sh, -ec, "composer install --no-interaction && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload"]
     environment: &api-dev-environment
       APP_ENV: local
+      LOG_CHANNEL: stack
       # Ignore saved host caches and do not send external mail from development.
       APP_CONFIG_CACHE: /tmp/starter-config.php
       APP_ROUTES_CACHE: /tmp/starter-routes.php

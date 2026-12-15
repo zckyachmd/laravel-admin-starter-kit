@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\System;
 
 use App\Listeners\TraceApiRequest;
+use App\Platform\PortalPaths;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -30,6 +31,15 @@ final class ReportClientError
                 'request_id' => TraceApiRequest::requestId($request),
                 'actor_id' => $request->user()?->getAuthIdentifier(),
                 ...$event,
+                'page_template' => $event['kind'] !== 'api_server_error' && in_array($event['module'], ['dashboard', 'account', 'users', 'settings', 'diagnostics', 'help'], true)
+                    ? PortalPaths::path($event['module'])
+                    : null,
+                'error_message' => match ($event['kind']) {
+                    'render_error' => 'Portal screen failed to render.',
+                    'runtime_error' => 'Unexpected JavaScript runtime error.',
+                    'unhandled_rejection' => 'A browser operation failed without an error handler.',
+                    'api_server_error' => 'The browser received an API server error.',
+                },
             ]);
         } catch (Throwable) {
             // Client observability must not generate a secondary user-facing failure.
