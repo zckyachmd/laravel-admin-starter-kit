@@ -7,6 +7,7 @@ import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { startupCopy } from '@/locales/startup';
 import { workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
+import { RouteChrome } from './route-chrome';
 
 function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
   const isUsers = useMatch(workspacePaths.users);
@@ -69,19 +70,21 @@ function PortalEntry() {
 }
 
 export const router = createBrowserRouter([
-  { path: '/', element: <PortalEntry /> },
-  { path: workspacePaths.invitation, element: capabilities.member_invitation ? <InvitationEntry /> : <UnavailablePage /> },
-  { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
-  { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },
-  { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage /> },
-  {
-    element: <SessionEntry key="workspace" showWorkspace />,
-    children: [
-      { path: workspacePaths.dashboard, element: null },
-      { path: workspacePaths.users, element: null },
-      { path: workspacePaths.diagnostics, element: null },
-      { path: workspacePaths.settings, element: null },
-    ],
-  },
-  { path: '*', element: <UnavailablePage /> },
+  { element: <RouteChrome />, children: [
+    { path: '/', element: <PortalEntry /> },
+    { path: workspacePaths.invitation, element: capabilities.member_invitation ? <InvitationEntry /> : <UnavailablePage /> },
+    { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
+    { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },
+    { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage /> },
+    {
+      element: <SessionEntry key="workspace" showWorkspace />,
+      children: [
+        { path: workspacePaths.dashboard, element: null },
+        { path: workspacePaths.users, element: null },
+        { path: workspacePaths.diagnostics, element: null },
+        { path: workspacePaths.settings, element: null },
+      ],
+    },
+    { path: '*', element: <UnavailablePage /> },
+  ] },
 ]);

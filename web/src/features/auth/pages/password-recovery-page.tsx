@@ -21,7 +21,7 @@ export function PasswordRecoveryPage({ mode }: { mode: 'request' | 'reset' }) {
     }
   }, [mode]);
 
-  const goTo = (path: string) => navigate(path + (language ? `?lang=${language}` : ''), { replace: true });
+  const goTo = (path: string) => navigate(path + (language ? `?lang=${language}` : ''), { replace: true, viewTransition: true });
   const navigation = {
     locale,
     onBack: () => { void goTo(workspacePaths.login); },

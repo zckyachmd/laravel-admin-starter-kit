@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { InvitationPage } from '@/features/invitations/pages/invitation-page';
 import { UserInvitationActions } from '@/features/invitations/components/user-invitation-actions';
@@ -26,7 +27,7 @@ test.each([
 
 test('a fresh invitation has a new password form, portal sign-in link, and no rendered token', () => {
   const token = 'a'.repeat(64);
-  const markup = renderToStaticMarkup(<InvitationPage locale="id" token={token} clearToken={vi.fn()} />);
+  const markup = renderToStaticMarkup(<MemoryRouter><InvitationPage locale="id" token={token} clearToken={vi.fn()} /></MemoryRouter>);
   expect(markup).toContain('Konfirmasi kata sandi baru');
   expect(markup).toContain('autoComplete="new-password"');
   expect(markup).toContain(`href="${workspacePaths.login}?lang=id"`);
@@ -34,7 +35,7 @@ test('a fresh invitation has a new password form, portal sign-in link, and no re
 });
 
 test('a missing fragment only offers a route back to portal sign-in', () => {
-  const markup = renderToStaticMarkup(<InvitationPage locale="en" clearToken={vi.fn()} />);
+  const markup = renderToStaticMarkup(<MemoryRouter><InvitationPage locale="en" clearToken={vi.fn()} /></MemoryRouter>);
   expect(markup).toContain('missing or invalid');
   expect(markup).not.toContain('<form');
 });

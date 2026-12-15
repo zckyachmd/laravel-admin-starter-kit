@@ -1,0 +1,38 @@
+.portal-route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 2px;
+  background: var(--ring);
+  transform-origin: left;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.portal-route-progress[data-state="settled"] { animation: portal-route-settle 300ms ease-out; }
+.portal-route-progress[data-state="pending"] { animation: portal-route-pending 1s ease-out both; }
+
+@keyframes portal-route-settle {
+  0% { opacity: 1; transform: scaleX(.12); }
+  65% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes portal-route-pending {
+  from { opacity: 1; transform: scaleX(.12); }
+  to { opacity: 1; transform: scaleX(.78); }
+}
+
+:root:not(.portal-theme-reveal)::view-transition-old(root),
+:root:not(.portal-theme-reveal)::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-route-progress { animation: none !important; }
+  .portal-route-progress[data-state="pending"] { opacity: 1; }
+  :root:not(.portal-theme-reveal)::view-transition-old(root),
+  :root:not(.portal-theme-reveal)::view-transition-new(root) {
+    animation: none;
+  }
+}

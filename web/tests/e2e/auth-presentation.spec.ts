@@ -22,3 +22,18 @@ test('mobile login toggles password and theme without losing the form or submitt
   await expect(remember).not.toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('the password eye has no hover box and retains keyboard focus', async ({ page }) => {
+  await page.goto('/login?lang=en');
+  const password = page.getByLabel('Password', { exact: true });
+  const toggle = page.getByRole('button', { name: 'Show password', exact: true });
+  await toggle.hover();
+  await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(toggle).toHaveCSS('border-top-width', '0px');
+  await password.focus();
+  await page.keyboard.press('Tab');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Space');
+  await expect(password).toHaveAttribute('type', 'text');
+});

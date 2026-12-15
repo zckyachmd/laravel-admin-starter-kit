@@ -1,5 +1,6 @@
 import { ApiHttpError } from '@/lib/api/errors';
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { alternativeLocale, localeNames, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspacePaths } from '../../../app/portal-paths';
@@ -92,8 +93,8 @@ export function InvitationPage({ locale, token, clearToken, onChangeLocale }: {
               </form>
             </>}
           {message && <p className="portal-error" role="alert">{message}</p>}
-          <a className="portal-secondary mt-4 inline-flex items-center" href={link}
-            onClick={clearToken}>{auth.signIn}</a>
+          <Link viewTransition className="portal-secondary mt-4 inline-flex items-center" to={link}
+            onClick={clearToken}>{auth.signIn}</Link>
         </section>
       </main>
     </div>

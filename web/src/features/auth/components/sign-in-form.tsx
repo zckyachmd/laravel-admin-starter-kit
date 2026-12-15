@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { PasswordInput } from '@/components/shared/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -156,8 +157,8 @@ export function SignInForm({ locale, auth, notice }: {
                 </label>
               )}
               {recoveryAvailable && (
-                <a className="ms-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-                  href={workspacePaths.forgotPassword + `?lang=${locale}`}>{copy.forgotPassword}</a>
+                <Link viewTransition className="ms-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+                  to={workspacePaths.forgotPassword + `?lang=${locale}`}>{copy.forgotPassword}</Link>
               )}
             </div>
           )}

@@ -1,0 +1,42 @@
+import { useEffect } from 'react';
+import { Outlet, useLocation, useNavigation } from 'react-router';
+import { useAuthLocale } from '@/locales/auth-language';
+import { authCopy } from '@/locales/auth';
+import { diagnosticsTitle } from '@/locales/diagnostics';
+import { invitationCopy } from '@/locales/invitations';
+import { settingsTitle } from '@/locales/settings';
+import { startupCopy } from '@/locales/startup';
+import { workspaceCopy } from '@/locales/workspace';
+import { usersTitle } from '../features/users';
+import { workspacePaths } from './portal-paths';
+import './route-chrome.css';
+
+const appName = 'Laravel Portal Starter Kit';
+
+export function RouteChrome() {
+  const { pathname, search } = useLocation();
+  const navigation = useNavigation();
+  const locale = useAuthLocale(new URLSearchParams(search).get('lang'));
+  const path = pathname.replace(/\/$/, '') || '/';
+  const titles: Record<string, string> = {
+    '/': authCopy[locale].signIn,
+    [workspacePaths.login]: authCopy[locale].signIn,
+    [workspacePaths.forgotPassword]: locale === 'id' ? 'Lupa Kata Sandi' : 'Forgot Password',
+    [workspacePaths.resetPassword]: locale === 'id' ? 'Atur Ulang Kata Sandi' : 'Reset Password',
+    [workspacePaths.invitation]: invitationCopy[locale].title,
+    [workspacePaths.dashboard]: workspaceCopy[locale].dashboard,
+    [workspacePaths.users]: usersTitle[locale],
+    [workspacePaths.settings]: settingsTitle[locale],
+    [workspacePaths.diagnostics]: diagnosticsTitle[locale],
+  };
+  const title = (titles[path] ?? startupCopy[locale].pageUnavailable) + ' - ' + appName;
+  useEffect(() => { document.title = title; }, [title]);
+
+  const pending = navigation.state !== 'idle' && navigation.location?.pathname !== pathname;
+  // Search-only changes (e.g. changing language) keep both the page and bar mounted.
+  return <>
+    <div aria-hidden="true" key={pathname}
+      className="portal-route-progress" data-state={pending ? 'pending' : 'settled'} />
+    <Outlet />
+  </>;
+}
