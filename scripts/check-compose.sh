@@ -1,0 +1,41 @@
+#!/bin/sh
+# Validate rendered Compose configuration; does not build, pull or start anything.
+set -eu
+cd "$(dirname "$0")/.."
+export APP_KEY=qa-not-used APP_URL=http://localhost:19014
+export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
+export PORTAL_API_IMAGE=registry.example.test/starter-api:v1.2.3
+export PORTAL_WEB_IMAGE=registry.example.test/starter-web:v1.2.3
+
+docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --format json | python3 -c '
+import json, os, sys
+services = json.load(sys.stdin)["services"]
+for name in ("api", "web"):
+    service = services[name]
+    assert service["image"] == os.environ["PORTAL_" + name.upper() + "_IMAGE"], name
+    assert "build" not in service, name
+    assert service["pull_policy"] == "always", name
+assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
+assert not services["database"].get("ports")
+'
+
+for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE; do
+    if (unset "$image_var"; docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --quiet) >/dev/null 2>&1; then
+        echo "Production Compose must reject a missing $image_var." >&2
+        exit 1
+    fi
+done
+
+docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+for name, target in (("api", "php"), ("web", "node")):
+    service = services[name]
+    assert service["image"] == "starter-compose-check-" + name, name
+    assert service["pull_policy"] == "never", name
+    assert service["build"]["dockerfile"] == "docker/Dockerfile", name
+    assert service["build"]["target"] == target, name
+    assert any(volume["type"] == "bind" for volume in service["volumes"]), name
+assert "VITE_DEV_POLLING" in services["web"]["environment"]
+'
+printf '%s\n' "Compose prod (registry only) and dev (local builds and bind mounts) validated."

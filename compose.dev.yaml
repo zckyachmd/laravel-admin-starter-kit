@@ -1,6 +1,10 @@
 services:
   api:
+    image: ${COMPOSE_PROJECT_NAME}-api
+    pull_policy: never
     build:
+      context: .
+      dockerfile: docker/Dockerfile
       target: php
     restart: "no"
     working_dir: /var/www/starter/api
@@ -29,7 +33,11 @@ services:
       retries: 60
 
   web:
+    image: ${COMPOSE_PROJECT_NAME}-web
+    pull_policy: never
     build:
+      context: .
+      dockerfile: docker/Dockerfile
       target: node
     restart: "no"
     command: [sh, -ec, "npm ci && npm run dev -- --host 0.0.0.0 --port 8080 --strictPort"]

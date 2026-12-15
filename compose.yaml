@@ -1,9 +1,7 @@
 services:
   api:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-      target: api
+    image: ${PORTAL_API_IMAGE:-}
+    pull_policy: always
     init: true
     ulimits:
       core: 0
@@ -35,10 +33,8 @@ services:
       - storage:/var/www/starter/api/storage
 
   web:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-      target: web
+    image: ${PORTAL_WEB_IMAGE:-}
+    pull_policy: always
     restart: unless-stopped
     depends_on:
       api:

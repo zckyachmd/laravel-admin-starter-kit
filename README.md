@@ -44,5 +44,5 @@ UI and interaction decisions: [Visual parity](docs/design/visual-parity.md).
 
 ## Docker
 
-The default Compose file serves the production build. Local development uses an
-explicit override with Vite hot reload. See [Docker setup](docs/development/docker.md).
+The default Compose file pulls matching, prebuilt production images. Local
+development builds locally with an explicit Vite hot-reload override. See [Docker setup](docs/development/docker.md).

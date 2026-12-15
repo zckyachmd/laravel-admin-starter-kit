@@ -1,16 +1,17 @@
 # Docker Compose
 
-`compose.yaml` runs the production build: Nginx serves the compiled React Portal,
+`compose.yaml` runs prebuilt production images: Nginx serves the compiled React Portal,
 and Laravel serves only the API and health checks via PHP-FPM. Both share one
 origin. MySQL is not published. Only Nginx's HTTP port is bound to loopback.
 
 The shared image stages live in `docker/Dockerfile`, with service-specific
-configuration in `docker/php/` and `docker/nginx/`. Compose builds from the
-repository root in both modes, so the build can read `api/` and `web/`.
+configuration in `docker/php/` and `docker/nginx/`. The dev override and
+release workflow build from the repository root; production Compose has no
+build context and does not need the application source tree.
 
 ## Development (explicit override)
 
-Use Docker Desktop with Linux containers. On Windows, run these commands in
+Use a Docker engine with Linux containers and Docker Compose v2. On Windows, run these commands in
 Git Bash or WSL 2. A checkout inside the WSL filesystem usually gives better file
 watching than a Windows-mounted path. Use a distinct Compose project name from
 production so the volumes and database never overlap.
@@ -59,16 +60,36 @@ dependencies into its named volume. Rebuild only after image/extension
 changes. Database data survives restarts; do not use `down -v` unless you
 intend to delete it.
 
-## Production build
+## Production deployment
+
+The [publish workflow](../../.github/workflows/publish-containers.yml) builds
+the PHP API and Nginx + React images for Linux amd64 and arm64 and pushes both
+to GitHub Container Registry when a reviewed version tag (for example
+`v1.2.3`) is pushed. It uses the repository's workflow token. Ordinary pushes
+to `main` do not publish images. Publish a tag only after the [release gate](../operations/release.md)
+passes. Wait for the workflow to succeed for both images; there is no `latest`
+tag. The workflow summary prints the matching image digests.
 
 Copy the [root template](../../.env.example) to `.env.compose.prod` and set
-independent credentials. Set `APP_URL` to the canonical HTTPS origin and keep a durable copy
-of `APP_KEY`. Use the base file only:
+independent credentials. Set `PORTAL_API_IMAGE` and `PORTAL_WEB_IMAGE` to the
+two references from the **same release**. Prefer the digests in the workflow
+summary to mutable tags. Both are required for production, and may point to
+any trusted OCI registry. For a private package, authenticate Docker to the
+registry with read-only package access before starting; a public GHCR package
+can be pulled anonymously. Set `APP_URL` to the canonical HTTPS origin and
+keep a durable copy of `APP_KEY`. Use the base file only:
 
 ```sh
-docker compose --env-file .env.compose.prod -p starter-prod up -d --build
+docker compose --env-file .env.compose.prod -p starter-prod pull
+docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never
 docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:install --force
 ```
+
+The explicit pull verifies image availability before starting any containers;
+`up --pull never` then starts that already-pulled pair. Keep both prior digests
+for a compatible rollback. Use the same pair for any per-release smoke test.
+The production service definitions never build locally. The dev override
+uses locally built images and ignores the production image variables.
 
 For established installations, follow the [release runbook](../operations/release.md)
 for backed-up migrations and catalog synchronization. Never reset the database

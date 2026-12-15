@@ -15,8 +15,9 @@ Do not commit credentials or copy deployment secrets into the web directory.
 Copy the root template to a private env file, generate an application key,
 pick distinct database passwords, and set the browser-facing `APP_URL`. Use
 the [Docker setup](docker.md) for the exact startup and install commands.
-The default Compose file builds React for production. Add `compose.dev.yaml`
-explicitly to get Vite and hot reload. Do not share credentials, project names,
+The default Compose file requires `PORTAL_API_IMAGE` and `PORTAL_WEB_IMAGE`
+from the same production release. Add `compose.dev.yaml` explicitly to build
+locally with Vite and hot reload; dev ignores those two variables. Do not share credentials, project names,
 or volumes between development and production.
 
 ## Run Laravel and Vite separately
