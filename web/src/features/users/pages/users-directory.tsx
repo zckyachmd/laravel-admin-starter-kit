@@ -8,6 +8,7 @@ import { UserImportHistory } from '../components/user-import-history';
 import { UserImportPreview } from '../components/user-import-preview';
 import { AccessCatalog } from '../components/access-catalog';
 import { PortalActivity } from '../components/portal-activity';
+import { roleAssignmentLabel, RoleAssignmentDialog } from '../components/role-assignment';
 import { downloadUsersExport, listUsers, maxPage, maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from '../api/users-api';
 
 const copy = {
@@ -198,6 +199,8 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
   const [result, setResult] = useState<UsersPage | 'failed' | 'forbidden'>();
   const [selected, setSelected] = useState<User>();
   const [historyUser, setHistoryUser] = useState<User>();
+  const [roleUser, setRoleUser] = useState<User>();
+  const roleTrigger = useRef<HTMLButtonElement>(null);
   const historyId = useId();
   const historyTrigger = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -216,6 +219,7 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
     setResult(undefined);
     setSelected(undefined);
     setHistoryUser(undefined);
+    setRoleUser(undefined);
     const controller = new AbortController();
     listUsers({ q, status, page }, controller.signal).then((data) => {
       if (!controller.signal.aborted) setResult(data);
@@ -237,6 +241,8 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
     </>
   );
 
+  const canAssignRoles = (result?.meta as (UsersPage['meta'] & { custom_role_assignment_available?: boolean }) | undefined)
+    ?.custom_role_assignment_available === true;
   const current = result?.meta.current_page ?? page;
   const last = Math.min(result?.meta.last_page ?? 1, maxPage);
   const number = new Intl.NumberFormat(locale);
@@ -285,6 +291,13 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
                           setSelected(user);
                         }}>{user.is_disabled ? t.activate : t.deactivate}</button>
                     )}
+                    {canAssignRoles && !user.is_admin && !user.is_disabled && user.requires_setup !== true && (
+                      <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
+                        aria-haspopup="dialog" aria-label={`${roleAssignmentLabel[locale]} · ${user.name}`}
+                        onClick={(event) => { roleTrigger.current = event.currentTarget; setRoleUser(user); }}>
+                        {roleAssignmentLabel[locale]}
+                      </button>
+                    )}
                     <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button"
                       aria-expanded={historyUser?.id === user.id}
                       aria-controls={historyUser?.id === user.id ? historyId : undefined}
@@ -308,6 +321,8 @@ function DirectoryResults({ locale, q, status, page, expireSession, setPage, cha
             onClick={() => setPage(current + 1)}>{t.next}</button>
         </nav>
       )}
+      {roleUser && <RoleAssignmentDialog key={roleUser.id} user={roleUser} locale={locale} expireSession={expireSession}
+        close={() => { setRoleUser(undefined); roleTrigger.current?.focus(); }} />}
       {historyUser && (
         <StatusHistory key={historyUser.id} id={historyId} user={historyUser} locale={locale}
           expireSession={expireSession} close={() => {
