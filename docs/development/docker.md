@@ -33,6 +33,10 @@ Once Composer and Vite have started, run the installer (then open
 docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml exec api php artisan app:install
 ```
 
+The first install prompts for the initial admin in an interactive terminal;
+do not pass `-T`. If Git Bash reports that its input is not a TTY, use WSL 2
+for this command.
+
 Laravel reads the mounted source files on each request; Vite hot-reloads React
 and forwards `/api` to Laravel without changing the browser origin. The override
 uses named container volumes for dependencies and keeps MySQL data across
