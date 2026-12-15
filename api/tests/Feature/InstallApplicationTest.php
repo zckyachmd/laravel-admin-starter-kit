@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
 use RuntimeException;
@@ -53,6 +54,38 @@ class InstallApplicationTest extends TestCase
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame($admin->getAttributes(), User::query()->sole()->getAttributes());
         $this->assertDatabaseCount('first_admin_claims', 1);
+    }
+
+    public function test_default_install_persists_teams_mode_and_refuses_a_different_reinstall(): void
+    {
+        $this->assertTrue(config('permission.teams'));
+        $this->install()->assertSuccessful();
+        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => true]);
+
+        config(['permission.teams' => false]);
+        $this->artisan('app:install', ['--no-interaction' => true])
+            ->expectsOutputToContain('The installed permission.teams mode cannot be changed.')
+            ->assertFailed();
+        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => true]);
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_a_derived_app_can_override_static_mode_before_first_install(): void
+    {
+        config(['permission.teams' => false]);
+        $this->install()->assertSuccessful();
+        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
+        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => false]);
+    }
+
+    public function test_existing_install_records_its_config_without_changing_the_first_admin(): void
+    {
+        $this->install()->assertSuccessful();
+        $admin = User::query()->sole()->getAttributes();
+        DB::table('first_admin_claims')->where('id', 1)->update(['permission_teams' => null]);
+        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
+        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => true]);
+        $this->assertSame($admin, User::query()->sole()->getAttributes());
     }
 
     public function test_install_uses_the_configured_password_and_email_policy(): void

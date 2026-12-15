@@ -11,6 +11,7 @@ use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -50,15 +51,35 @@ class InstallApplication extends Command implements Isolatable
             return self::FAILURE;
         }
 
-        $options = ['--force' => $force];
-        foreach (['migrate', 'db:seed'] as $stage) {
-            $status = $this->call($stage, $options);
-            if ($status !== self::SUCCESS) {
-                return $status;
-            }
+        $teams = config('permission.teams');
+        if (! is_bool($teams)) {
+            $this->error('The application must configure permission.teams as a boolean before installation.');
+
+            return self::FAILURE;
+        }
+        if (Schema::hasColumn('first_admin_claims', 'permission_teams') && ! $this->checkPermissionMode($teams)) {
+            return self::FAILURE;
         }
 
-        $status = $this->provisionFirstAdmin();
+        $options = ['--force' => $force];
+        $status = $this->call('migrate', $options);
+        if ($status !== self::SUCCESS) {
+            return $status;
+        }
+
+        // Adopt the fixed configuration only when this is an existing pre-RBAC install.
+        DB::table('first_admin_claims')->where('id', 1)->whereNull('permission_teams')
+            ->update(['permission_teams' => $teams]);
+        if (! $this->checkPermissionMode($teams)) {
+            return self::FAILURE;
+        }
+
+        $status = $this->call('db:seed', $options);
+        if ($status !== self::SUCCESS) {
+            return $status;
+        }
+
+        $status = $this->provisionFirstAdmin($teams);
         if ($status === self::SUCCESS && $demo) {
             return $this->call('db:seed', ['--class' => DemoSeeder::class]);
         }
@@ -66,7 +87,19 @@ class InstallApplication extends Command implements Isolatable
         return $status;
     }
 
-    private function provisionFirstAdmin(): int
+    private function checkPermissionMode(bool $teams): bool
+    {
+        $saved = DB::table('first_admin_claims')->where('id', 1)->value('permission_teams');
+        if ($saved === null || in_array($saved, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {
+            return true;
+        }
+
+        $this->error('The installed permission.teams mode cannot be changed. Restore the original application configuration.');
+
+        return false;
+    }
+
+    private function provisionFirstAdmin(bool $teams): int
     {
         $hasUsers = User::query()->exists();
 
@@ -106,9 +139,9 @@ class InstallApplication extends Command implements Isolatable
             return self::FAILURE;
         }
 
-        $created = DB::transaction(function () use ($name, $email, $password): ?bool {
+        $created = DB::transaction(function () use ($name, $email, $password, $teams): ?bool {
             try {
-                DB::table('first_admin_claims')->insert(['id' => 1]);
+                DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
             } catch (UniqueConstraintViolationException) {
                 return false;
             }
@@ -128,6 +161,10 @@ class InstallApplication extends Command implements Isolatable
         if ($created === null) {
             $this->error('First-admin creation was cancelled.');
 
+            return self::FAILURE;
+        }
+
+        if (! $this->checkPermissionMode($teams)) {
             return self::FAILURE;
         }
 
