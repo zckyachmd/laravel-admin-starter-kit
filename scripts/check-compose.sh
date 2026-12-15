@@ -36,6 +36,7 @@ for name, target in (("api", "php"), ("web", "node")):
     assert service["build"]["dockerfile"] == "docker/Dockerfile", name
     assert service["build"]["target"] == target, name
     assert any(volume["type"] == "bind" for volume in service["volumes"]), name
+assert "--no-reload" in " ".join(services["api"]["command"])
 assert "VITE_DEV_POLLING" in services["web"]["environment"]
 '
 printf '%s\n' "Compose prod (registry only) and dev (local builds and bind mounts) validated."

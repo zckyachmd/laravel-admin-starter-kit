@@ -46,7 +46,9 @@ do not pass `-T`. If Git Bash reports that its input is not a TTY, use WSL 2
 for this command.
 
 Edit files in `api/` and `web/` on your host while the containers are running.
-Laravel sees PHP changes on the next request. Vite applies React Fast Refresh
+Laravel sees PHP changes on the next request. The server does not watch the host
+`api/.env`; Compose variables are authoritative. Recreate the API container
+after changing its Compose environment, not after changing PHP source. Vite applies React Fast Refresh
 for compatible component edits and reloads the page when necessary. The
 browser keeps using the same origin for `/api`. No Docker rebuild or container
 restart is needed for source edits.

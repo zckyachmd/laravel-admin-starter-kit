@@ -8,7 +8,8 @@ services:
       target: php
     restart: "no"
     working_dir: /var/www/starter/api
-    command: [sh, -ec, "composer install --no-interaction && php artisan serve --host=0.0.0.0 --port=8000"]
+    # Keep Compose environment variables even when the bind-mounted api/.env exists.
+    command: [sh, -ec, "composer install --no-interaction && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload"]
     environment:
       APP_ENV: local
       # Ignore saved host caches and do not send external mail from development.
