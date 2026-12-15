@@ -16,14 +16,25 @@ for (const width of [1440, 390]) {
     expect((await slot.boundingBox())?.height).toBe(0);
     await slot.evaluate(node => { node.setAttribute('data-same-slot', 'true'); });
 
+    async function openUsers() {
+      if (width < 768) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      const navigation = width < 768 ? page.getByRole('dialog', { name: 'Menu' }) : page.locator('.portal-sidebar');
+      const users = navigation.getByRole('button', { name: 'Users', exact: true });
+      if (await users.getAttribute('aria-expanded') !== 'true') await users.click();
+      await navigation.getByRole('link', { name: 'User Directory', exact: true }).click();
+    }
+
+    // Warm the Users page code before going offline; a cold chunk failure has its own regression.
+    const title = main.getByRole('heading', { name: 'User Directory', exact: true });
+    await openUsers();
+    await expect(title).toBeVisible();
+    await page.goBack();
+    await expect(main.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+
     await context.setOffline(true);
     await expect(slot.getByText('You’re offline.', { exact: false })).toBeVisible();
     await expect(slot).toHaveCSS('margin-block-end', '16px');
-    if (width < 768) await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    const navigation = width < 768 ? page.getByRole('dialog', { name: 'Menu' }) : page.locator('.portal-sidebar');
-    await navigation.getByRole('button', { name: 'Users', exact: true }).click();
-    await navigation.getByRole('link', { name: 'User Directory', exact: true }).click();
-    const title = main.getByRole('heading', { name: 'User Directory', exact: true });
+    await openUsers();
     await expect(title).toBeVisible();
     await expect(slot).toHaveAttribute('data-same-slot', 'true');
     await expect(slot.getByText('You’re offline.', { exact: false })).toBeVisible();
