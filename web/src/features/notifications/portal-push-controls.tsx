@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BellRingIcon, BellIcon } from 'lucide-react';
+import { BellIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/features/auth';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
@@ -138,19 +138,21 @@ export function PortalPushControls({ locale }: { locale: Locale }) {
   }
 
   const active = supported && !denied && configuration?.registered === true;
+  const canEnable = supported && configuration?.enabled && !configuration.registered && !denied;
   const status = !supported ? copy.pushUnsupported : denied ? copy.pushDenied : failed ? copy.pushFailed
-    : active ? copy.pushOn
     : !configuration ? copy.loading : configuration.enabled ? copy.pushOff : copy.pushUnavailable;
 
-  const PushIcon = active ? BellRingIcon : BellIcon;
+  if (active) return null;
+
   return <section className="portal-push-controls" aria-label={copy.push}>
-    <PushIcon size={16} aria-hidden="true" />
+    <BellIcon size={16} aria-hidden="true" />
     <div>
       <strong>{copy.push}</strong>
       <p role="status">{status}</p>
-      {active && <p>{copy.pushBrowserSettings}</p>}
-      {supported && configuration?.enabled && !configuration.registered && !denied &&
-        <Button variant="secondary" disabled={busy} onClick={() => void enable()}>{copy.enable}</Button>}
+      {canEnable &&
+        <Button variant="secondary" disabled={busy} aria-busy={busy} onClick={() => void enable()}>
+          {busy ? copy.enabling : copy.enable}
+        </Button>}
       {supported && failed && !configuration &&
         <Button variant="ghost" onClick={() => { setFailed(false); setRetry((value) => value + 1); }}>{copy.retry}</Button>}
     </div>

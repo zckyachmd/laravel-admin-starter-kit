@@ -66,14 +66,14 @@ test('device push offers opt-in only when not active', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const bell = page.getByRole('button', { name: 'Notifications', exact: true });
   await bell.click();
-  const controls = page.getByRole('region', { name: 'Push on this device' });
+  const controls = page.getByRole('region', { name: 'Device notifications' });
   await expect(controls.getByRole('button', { name: 'Enable push' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(controls).toBeHidden();
 
   registered = true;
+  const configurationRead = page.waitForResponse((response) => response.url().includes('/api/v1/push/config'));
   await bell.click();
-  await expect(controls.getByText('Push is active on this device.', { exact: true })).toBeVisible();
-  await expect(controls.getByText('Manage notification permission in your browser settings.', { exact: true })).toBeVisible();
-  await expect(controls.getByRole('button')).toHaveCount(0);
+  await configurationRead;
+  await expect(controls).toHaveCount(0);
 });
