@@ -61,7 +61,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
         if (open) focus();
         else { toggle(); requestAnimationFrame(focus); }
       }}>
-      <Button variant="ghost" ref={trigger} className="portal-shell-icon" aria-label={label} data-tooltip={!open && side === 'right' ? label : undefined}
+      <Button variant="ghost" ref={trigger} className={side === 'right' ? 'portal-nav-item portal-nav-rail-group' : 'portal-shell-icon'} aria-label={label} data-tooltip={!open && side === 'right' ? label : undefined}
         aria-expanded={open} aria-controls={id} data-active={active || undefined} onClick={toggle}>
         {icon}
       </Button>
