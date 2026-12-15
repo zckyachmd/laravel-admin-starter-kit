@@ -25,7 +25,7 @@ RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
 USER www-data
 
 FROM nginx:stable-alpine AS web
-COPY deploy/nginx/portal.conf /etc/nginx/portal-routes.conf
+COPY deploy/docker/portal-routes.conf /etc/nginx/portal-routes.conf
 COPY deploy/docker/site.conf /etc/nginx/conf.d/default.conf
 RUN sed -i '/fastcgi_pass/i\    fastcgi_param HTTPS $portal_https;' /etc/nginx/portal-routes.conf \
     && sed -i 's/127\.0\.0\.1:9000/api:9000/' /etc/nginx/portal-routes.conf
