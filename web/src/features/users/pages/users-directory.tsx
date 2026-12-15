@@ -14,8 +14,6 @@ import { maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from '.
 
 type User = UsersPage['data'][number];
 
-export const usersTitle = { en: copy.en.title, id: copy.id.title };
-
 export function UsersDirectory({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];
   const [search, setSearch] = useSearchParams();

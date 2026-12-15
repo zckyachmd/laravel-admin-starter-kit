@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { Workspace } from '@/app/portal-workspace';
@@ -44,14 +44,17 @@ test('proof dialog summarizes updates and asks for enrolled authenticator when r
   expect(html).toContain('name="totp_code"');
 });
 
-test('mounts settings on its authenticated workspace entry and preserves the locale', () => {
+test('mounts settings on its authenticated workspace entry and preserves the locale', async () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale: 'id', theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/settings?lang=id']}>
+  const stream = await renderToReadableStream(<MemoryRouter initialEntries={['/settings?lang=id']}>
     <Workspace identity={{ id: 1, name: 'Fixture', email: 'fixture@example.test' }} locale="id" page="settings" busy={false}
       signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
   </MemoryRouter>);
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
   expect(html).toContain('>Pengaturan portal</h1>');
   expect(html).toMatch(/<a aria-current="page"[^>]+href="\/settings\?lang=id"/);
   expect(html).toContain('Memuat pengaturan portal');

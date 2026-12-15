@@ -7,7 +7,7 @@ import { invitationCopy } from '@/locales/invitations';
 import { settingsTitle } from '@/locales/settings';
 import { startupCopy } from '@/locales/startup';
 import { workspaceCopy } from '@/locales/workspace';
-import { usersTitle } from '../features/users';
+import { usersTitle } from '@/locales/users';
 import { workspacePaths } from './portal-paths';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { Toaster } from '@/components/ui/sonner';

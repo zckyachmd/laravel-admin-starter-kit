@@ -1,1 +1,1 @@
-export { UsersDirectory, usersTitle } from './pages/users-directory';
+export { UsersDirectory } from './pages/users-directory';

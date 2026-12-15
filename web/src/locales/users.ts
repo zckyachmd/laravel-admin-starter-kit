@@ -201,3 +201,5 @@ export const userImportPreviewCopy = {
       `Batch #${batch} · ${counts.created} dibuat · ${counts.skipped} dilewati · ${counts.rejected} ditolak`,
   },
 };
+
+export const usersTitle = { en: usersDirectoryCopy.en.title, id: usersDirectoryCopy.id.title };

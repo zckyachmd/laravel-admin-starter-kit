@@ -125,3 +125,10 @@ Every signed-in page has the same alert slot before its title and page content.
 Workspace notices use the shared alert component there; field errors stay next
 to their controls. The connectivity live region remains mounted so changes are
 announced, but an empty slot takes up no space.
+
+### Deferred Portal pages
+
+Dashboard and signed-in chrome load together. Account, Users, and Portal
+Settings download their page code only on entry; a delayed local fallback does
+not displace the header, navigation, or alerts. Deep-link focus waits until
+the target page mounts. This does not defer session or permission checks.

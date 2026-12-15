@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { Workspace } from '@/app/portal-workspace';
@@ -6,16 +6,19 @@ import { usePreferences } from '@/features/account/hooks/use-preferences';
 
 vi.mock('@/features/account/hooks/use-preferences', { spy: true });
 
-test('renders the localized directory from URL filters inside the workspace', () => {
+test('renders the localized directory from URL filters inside the workspace', async () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale: 'id', theme: 'system' }, loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const markup = renderToStaticMarkup(
+  const stream = await renderToReadableStream(
     <MemoryRouter initialEntries={['/users?lang=id&q=Example&status=disabled&page=3']}>
       <Workspace identity={{ id: 1, name: 'Example Admin', email: 'admin@example.test' }} locale="id"
         page="users" busy={false} signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
     </MemoryRouter>,
   );
+
+  await stream.allReady;
+  const markup = await new Response(stream).text();
 
   expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/users\?lang=id"/);
   expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/dashboard/);

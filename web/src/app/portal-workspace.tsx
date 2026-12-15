@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ActivityIcon, CircleHelpIcon, HistoryIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import type { Preferences } from '@/features/account/api/preferences-api';
-import { usePreferences } from '../features/account';
+import { usePreferences } from '@/features/account/hooks/use-preferences';
 import type { Identity } from '../features/auth';
 import { DashboardPage } from '../features/dashboard';
-import { AccountPage, type AccountAction } from '@/features/account/pages/account-page';
+import type { AccountAction } from '@/features/account/pages/account-page';
 import { Diagnostics, diagnosticsTitle } from '../features/diagnostics';
-import { PortalSettingsPage } from '../features/settings';
-import { UsersDirectory, usersTitle } from '../features/users';
+
+import { usersTitle } from '@/locales/users';
 import { PortalLayout, PortalNavIcon, type PortalNavigationSection } from '../layouts/PortalLayout';
 import { parseLocale, type Locale } from '@/locales';
 import { settingsTitle } from '@/locales/settings';
@@ -32,6 +32,42 @@ import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceTitle } from './route-chrome';
+
+const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
+const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
+const PortalSettingsPage = lazy(() => import('@/features/settings/pages/portal-settings').then((module) => ({ default: module.PortalSettingsPage })));
+
+class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    const { locale, offline, children } = this.props;
+    if (!this.state.failed) return children;
+    const copy = startupCopy[locale];
+    return <Alert variant="warning">
+      <AlertDescription>{copy.pageLoadFailed}</AlertDescription>
+      {!offline && <AlertAction><Button variant="secondary" onClick={() => window.location.reload()}>{copy.retry}</Button></AlertAction>}
+    </Alert>;
+  }
+}
+
+function PortalSectionFocus({ hash, pathname }: { hash: string; pathname: string }) {
+  useEffect(() => {
+    const id = hash.slice(1);
+    if (!/^(account-(profile|appearance|security)|users-(roles|imports|activity))$/.test(id)) return;
+    const frame = requestAnimationFrame(() => {
+      const element = document.getElementById(id);
+      element?.focus({ preventScroll: true });
+      element?.scrollIntoView();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, pathname]);
+  return null;
+}
 
 type Action = AccountAction | 'logout';
 
@@ -62,17 +98,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const t = workspaceCopy[locale];
   const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
-
-  useEffect(() => {
-    const id = location.hash.slice(1);
-    if (loading || !/^(account-(profile|appearance|security)|users-(roles|imports|activity))$/.test(id)) return;
-    const frame = requestAnimationFrame(() => {
-      const element = document.getElementById(id);
-      element?.focus({ preventScroll: true });
-      element?.scrollIntoView();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [loading, location.hash, location.pathname]);
 
   function clearOverride() {
     const { pathname, search: currentSearch, hash, state } = currentLocation.current;
@@ -193,23 +218,28 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled}>
       {kiosk}
-      {page === 'help' ? <HelpPage locale={locale} links={[
-        workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
-      ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
-        <Diagnostics locale={locale} expireSession={expireSession} />
-      ) : page === 'users' ? (
-        <UsersDirectory locale={locale} expireSession={expireSession} />
-      ) : page === 'account' ? (
-        <AccountPage identity={identity} locale={locale} copy={t}
-          preferences={preferences} override={override} clearOverride={clearOverride} action={action}
-          controlsDisabled={controlsDisabled} runAction={runAction} updateIdentity={updateIdentity}
-          expireSession={expireSession} passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />
-      ) : (
-        <DashboardPage identity={identity} locale={locale}
-          links={{ users: workspacePaths.users + languageQuery, settings: workspacePaths.settings + languageQuery,
-            profile: portalHref(workspacePaths.account + '#account-profile', languageQuery),
-            security: portalHref(workspacePaths.account + '#account-security', languageQuery) }} />
-      )}
+      <PortalPageBoundary key={page} locale={locale} offline={connectivity.status === 'offline'}>
+        <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
+          <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
+          {page === 'help' ? <HelpPage locale={locale} links={[
+            workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
+          ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
+            <Diagnostics locale={locale} expireSession={expireSession} />
+          ) : page === 'users' ? (
+            <UsersDirectory locale={locale} expireSession={expireSession} />
+          ) : page === 'account' ? (
+            <AccountPage identity={identity} locale={locale} copy={t}
+              preferences={preferences} override={override} clearOverride={clearOverride} action={action}
+              controlsDisabled={controlsDisabled} runAction={runAction} updateIdentity={updateIdentity}
+              expireSession={expireSession} passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />
+          ) : (
+            <DashboardPage identity={identity} locale={locale}
+              links={{ users: workspacePaths.users + languageQuery, settings: workspacePaths.settings + languageQuery,
+                profile: portalHref(workspacePaths.account + '#account-profile', languageQuery),
+                security: portalHref(workspacePaths.account + '#account-security', languageQuery) }} />
+          )}
+        </Suspense>
+      </PortalPageBoundary>
     </PortalLayout>
   );
 }

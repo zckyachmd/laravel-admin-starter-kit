@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { PasswordPanel } from '@/features/account/components/password-panel';
@@ -19,12 +19,15 @@ test('composes the account panels with the current identity and a shared action 
   const identity = { id: 1, name: 'Saved Name', email: 'admin@example.test' };
   const updateIdentity = vi.fn();
   const passwordChanged = vi.fn();
-  const markup = renderToStaticMarkup(
+  const stream = await renderToReadableStream(
     <MemoryRouter initialEntries={['/account']}>
       <Workspace identity={identity} locale="en" busy={false}
         signOut={vi.fn()} updateIdentity={updateIdentity} expireSession={vi.fn()} passwordChanged={passwordChanged} page="account" />
     </MemoryRouter>,
   );
+
+  await stream.allReady;
+  const markup = await new Response(stream).text();
 
   expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/users"/);
   expect(markup).toContain('>Account</h1>');
