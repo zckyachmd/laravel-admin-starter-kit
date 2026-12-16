@@ -90,6 +90,10 @@
   }
   @keyframes app-toast-timeout { to { transform: scaleX(0); } }
 }
+@media (min-width: 601px) {
+  .app-toaster[data-sonner-toaster] { inline-size: 20rem; }
+  .app-toaster [data-sonner-toast][data-styled="true"] { max-inline-size: 100%; }
+}
 @media (max-width: 600px) {
   .app-toaster[data-sonner-toaster][data-x-position="center"] {
     margin-inline: auto;
