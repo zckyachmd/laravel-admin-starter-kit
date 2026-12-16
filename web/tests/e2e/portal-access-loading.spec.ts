@@ -210,7 +210,7 @@ test('dark mobile boot paints a single safe surface before the app bundle arrive
   });
   try {
     await page.goto('/dashboard?lang=id', { waitUntil: 'commit' });
-    const initial = page.getByRole('main', { name: 'Portal', exact: true });
+    const initial = page.getByRole('main', { name: 'Application', exact: true });
     await expect(initial).toBeVisible();
     await expect(initial).toHaveCSS('background-color', 'rgb(20, 21, 24)');
     await expect.poll(() => page.evaluate(() => performance.getEntriesByName('first-paint').length)).toBe(1);
