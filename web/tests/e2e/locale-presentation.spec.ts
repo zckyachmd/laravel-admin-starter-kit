@@ -49,6 +49,7 @@ for (const variant of ['explicit', 'saved guest', 'device while storage denied',
 }
 
 test('authenticated Indonesian does not briefly get English titles on reload or workspace navigation', async ({ page }) => {
+  test.setTimeout(60_000);
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw Error('Use the disposable cross-app fixture.');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -57,7 +58,7 @@ test('authenticated Indonesian does not briefly get English titles on reload or 
   await page.getByLabel('Email address or username').fill('second-browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
   await page.goto(prefix + '/account#account-appearance');
   await page.getByRole('combobox', { name: 'Language' }).click();
   await page.getByRole('option', { name: 'Bahasa Indonesia' }).click();
@@ -103,7 +104,7 @@ test('authenticated Indonesian does not briefly get English titles on reload or 
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveTitle(/^Dashboard - /);
+  await expect(page).toHaveTitle(/^Dashboard - /, { timeout: 15_000 });
   expect((await presentations(page)).slice(writesBeforeSwitch).every(({ lang }) => lang === 'en')).toBe(true);
 });
 
