@@ -1246,6 +1246,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user}/security-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read available administrative account-assistance actions
+         * @description Requires the application-scoped users.resend-verification permission; does not expose a mailbox or factor details.
+         */
+        get: operations["readUserSecurityRecovery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user}/security-recovery/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request verification for the target account's current mailbox
+         * @description Requires the application-scoped users.resend-verification permission and a same-origin secure session. Accepts no address. Queues the owner's ordinary verification flow and does not verify or change the address.
+         */
+        post: operations["resendUserEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user}/status": {
         parameters: {
             query?: never;
@@ -1748,7 +1792,7 @@ export interface components {
             actor_id: number;
             subject_user_id: number;
         };
-        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAccountTwoFactorDisabled"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
+        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAccountTwoFactorDisabled"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserEmailVerificationRequested"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
         PortalAuditWebPushChanged: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1798,6 +1842,17 @@ export interface components {
              * @enum {string}
              */
             event: "console_user_two_factor_reset";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+        };
+        PortalAuditUserEmailVerificationRequested: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "user_email_verification_requested";
             /** Format: date-time */
             occurred_at: string;
             actor_id: number;
@@ -7185,6 +7240,143 @@ export interface operations {
             };
             /** @description Account not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readUserSecurityRecovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available actions; factor reset is not offered by this API */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_resend_verification: boolean;
+                            /** @constant */
+                            can_disable_passkeys: false;
+                            /** @constant */
+                            can_disable_totp: false;
+                        };
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrative permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selected account not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resendUserEmailVerification: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Request durably queued, not necessarily delivered */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrative permission denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selected account not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account context changed or target no longer eligible */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request body contained fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many verification requests */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Safe email delivery unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

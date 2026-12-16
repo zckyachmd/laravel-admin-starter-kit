@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1\Audit;
 
+use App\Actions\Users\AssistUserEmailVerification;
 use App\Enums\UserStatusReason;
 use App\Models\AuditLog;
 use App\Platform\Activity\SettingsAudit;
@@ -28,6 +29,7 @@ final class AuditTrailEntry
         'portal_role_definition_created',
         'portal_role_definition_updated',
         'user_status_changed',
+        AssistUserEmailVerification::AUDIT_EVENT,
         'member_invitation.issued',
         'member_invitation.failed',
         'member_invitation.accepted',
@@ -69,6 +71,7 @@ final class AuditTrailEntry
                 ? $this->booleanDiff($entry, ['web_push_enabled']) : null,
             SettingsAudit::PORTAL_SETTING_CHANGED => $this->booleanDiff($entry, self::INSTANCE_SETTING_FIELDS),
             'admin_role_granted' => $this->booleanDiff($entry, ['is_admin']),
+            AssistUserEmailVerification::AUDIT_EVENT => $actor !== $subject && $entry->getAttribute('team_id') === null ? [] : null,
             'user_status_changed' => $this->userStatusDiff($entry, $mayReadUserStatusReason),
             'console_user_created' => $this->consoleCreation($entry, $actor),
             'console_user_two_factor_reset' => [],

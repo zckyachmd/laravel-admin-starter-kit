@@ -33,6 +33,7 @@ const labels: Record<string, readonly [string, string]> = {
   portal_role_assignment_changed: ['Role assignment changed', 'Penetapan peran diubah'],
   portal_role_definition_created: ['Role created', 'Peran dibuat'],
   portal_role_definition_updated: ['Role updated', 'Peran diperbarui'],
+  user_email_verification_requested: ['User email verification requested', 'Verifikasi email pengguna diminta'],
   user_status_changed: ['Account status changed', 'Status akun diubah'],
   'member_invitation.issued': ['Invitation issued', 'Undangan dibuat'],
   'member_invitation.failed': ['Invitation failed', 'Undangan gagal'],

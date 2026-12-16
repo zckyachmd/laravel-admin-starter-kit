@@ -18,6 +18,8 @@ class PermissionCatalog
 
     public const string CHANGE_MEMBER_STATUS = 'users.change-member-status';
 
+    public const string RESEND_USER_VERIFICATION = 'users.resend-verification';
+
     public const string INVITE_MEMBER = 'users.invite-member';
 
     public const string READ_ACCESS_CATALOG = 'access.read';
@@ -37,6 +39,7 @@ class PermissionCatalog
             self::READ_USERS,
             self::EXPORT_USERS,
             self::CHANGE_MEMBER_STATUS,
+            self::RESEND_USER_VERIFICATION,
             self::INVITE_MEMBER,
             self::READ_ACCESS_CATALOG,
             self::READ_ACTIVITY,

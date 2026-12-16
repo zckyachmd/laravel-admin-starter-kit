@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
 use App\Http\Controllers\Api\V1\Users\ReadUser;
 use App\Http\Controllers\Api\V1\Users\UpdateUserStatus;
+use App\Http\Controllers\Api\V1\Users\UserSecurityRecoveryController;
 use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -33,6 +34,16 @@ Route::patch('/{user}/status', UpdateUserStatus::class)
     ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:5,1,portal-user-status:'])
     ->can(PermissionCatalog::CHANGE_MEMBER_STATUS)
     ->name('status.update');
+
+Route::get('/{user}/security-recovery', [UserSecurityRecoveryController::class, 'show'])
+    ->where('user', '[1-9][0-9]{0,17}')
+    ->can(PermissionCatalog::RESEND_USER_VERIFICATION)
+    ->name('security-recovery.show');
+Route::post('/{user}/security-recovery/resend-verification', [UserSecurityRecoveryController::class, 'resend'])
+    ->where('user', '[1-9][0-9]{0,17}')
+    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,user-email-verification:'])
+    ->can(PermissionCatalog::RESEND_USER_VERIFICATION)
+    ->name('security-recovery.resend');
 
 if (config('auth.access.role_assignments_allowed') === true) {
     Route::get('/{user}/custom-roles', [RoleAssignmentsController::class, 'index'])
