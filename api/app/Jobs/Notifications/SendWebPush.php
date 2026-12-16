@@ -78,10 +78,7 @@ final class SendWebPush implements ShouldQueue
         $subscriptions = NotificationAlertDelivery::activeSubscriptions($recipient, $vapid['publicKey'])
             ->when($this->deferredSubscriptions !== [], fn ($query) => $query->whereKey($this->deferredSubscriptions))->limit(8)->get();
         foreach ($subscriptions as $subscription) {
-            if (! InboxScope::allows($recipient, $this->teamId, $this->type) || ! $preferences($recipient)['web_push_enabled']) {
-                break;
-            }
-            if (! NotificationAlertDelivery::claimPush($inbox, $this->notificationId, $subscription, $recipient, $vapid['publicKey'])) {
+            if (! NotificationAlertDelivery::claimPush($inbox, $this->notificationId, $subscription, $recipient, $vapid['publicKey'], $this->teamId, $this->type)) {
                 if ($this->deferredSubscriptions === [] && NotificationAlertDelivery::hasReservation($this->notificationId, $subscription)) {
                     $pending[] = $subscription->id;
                 }

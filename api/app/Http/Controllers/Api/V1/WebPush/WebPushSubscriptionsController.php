@@ -81,10 +81,14 @@ final class WebPushSubscriptionsController
 
     public function destroy(DeleteWebPushSubscriptionRequest $request): Response
     {
-        WebPushSubscription::query()
-            ->where('user_id', $request->user()?->getAuthIdentifier())
-            ->where('endpoint_hash', hash('sha256', $request->validated('endpoint')))
-            ->delete();
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+        $hash = hash('sha256', $request->validated('endpoint'));
+
+        DB::transaction(function () use ($actor, $hash): void {
+            User::query()->whereKey($actor->getKey())->lockForUpdate()->firstOrFail();
+            WebPushSubscription::query()->where('user_id', $actor->getKey())->where('endpoint_hash', $hash)->delete();
+        }, 3);
 
         return response()->noContent();
     }

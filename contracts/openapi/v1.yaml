@@ -74,6 +74,7 @@ paths:
       summary: Register the current administrator's opt-in browser device
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
         required: true
         content:
@@ -96,7 +97,7 @@ paths:
         '204': { description: Browser device registered without returning subscription material }
         '401': { description: Authentication required }
         '403': { description: Administrator authorization or origin check failed }
-        '409': { description: Device subscription cannot be used or device limit reached }
+        '409': { description: Account mismatch, unavailable device subscription, or device limit reached }
         '419': { description: Invalid or expired CSRF token }
         '422': { description: Invalid subscription data or unsupported browser endpoint }
         '429': { description: Too many attempts }
@@ -106,6 +107,7 @@ paths:
       summary: Remove only the current administrator's matching browser device
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
         required: true
         content:
@@ -118,6 +120,7 @@ paths:
                 endpoint: { type: string, maxLength: 2048, writeOnly: true }
       responses:
         '204': { description: Subscription removed or was not registered to this account }
+        '409': { description: Account mismatch }
         '401': { description: Authentication required }
         '403': { description: Administrator authorization or origin check failed }
         '419': { description: Invalid or expired CSRF token }

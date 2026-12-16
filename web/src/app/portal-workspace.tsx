@@ -222,7 +222,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       teamSwitcher={team}
       command={(mobile) => <CommandPalette locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} notificationScope={inbox.scope} onNotificationsOpen={inbox.opened}
-      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} onNavigate={close} />}
+      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} accountId={identity.id} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} onNavigate={close} />}
       alerts={<>
         {preferences.loadError && page !== 'account' && <Alert variant="warning">
           <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>

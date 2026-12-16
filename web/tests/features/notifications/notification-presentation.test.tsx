@@ -19,7 +19,7 @@ function panel(overrides: Partial<NotificationInbox> = {}, webPushEnabled = true
     scope: 'test-scope', feed, webPushConfiguration: undefined, setWebPushConfiguration: vi.fn(),
     error: undefined, markFailed: false, realtimeStatus: 'not-expected', refresh: vi.fn(), markRead: vi.fn(), readPage: vi.fn(), opened: vi.fn(), ...overrides,
   };
-  return renderToStaticMarkup(<MemoryRouter><NotificationMenu locale="id" inbox={inbox} webPushEnabled={webPushEnabled}
+  return renderToStaticMarkup(<MemoryRouter><NotificationMenu accountId={1} locale="id" inbox={inbox} webPushEnabled={webPushEnabled}
     reviewHref="/users?lang=id#users-access-requests" onNavigate={vi.fn()} /></MemoryRouter>);
 }
 
@@ -56,7 +56,7 @@ test('hides absent, server-disabled and already registered device states', () =>
     { enabled: false, public_key: null, registered: false },
     { enabled: true, public_key: 'synthetic-public-only', registered: true },
   ]) {
-    const markup = renderToStaticMarkup(<WebPushControls locale="en" configuration={configuration} setConfiguration={vi.fn()} />);
+    const markup = renderToStaticMarkup(<WebPushControls accountId={1} locale="en" configuration={configuration} setConfiguration={vi.fn()} />);
     expect(markup).toBe('');
   }
 });

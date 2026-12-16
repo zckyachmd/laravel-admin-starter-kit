@@ -2,6 +2,7 @@
 
 namespace App\Platform\Notifications;
 
+use App\Actions\Account\GetAccountPreferences;
 use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Platform\WebPush\WebPushConfiguration;
@@ -59,7 +60,7 @@ final class NotificationAlertDelivery
     }
 
     /** @param MorphMany<DatabaseNotification, User> $inbox */
-    public static function claimPush(MorphMany $inbox, string $id, WebPushSubscription $subscription, User $recipient, string $vapidPublicKey): bool
+    public static function claimPush(MorphMany $inbox, string $id, WebPushSubscription $subscription, User $recipient, string $vapidPublicKey, ?int $teamId, NotificationType $type): bool
     {
         // The registration may have been revoked or rotated since it was selected by the worker.
         $current = self::activeSubscriptions($recipient, $vapidPublicKey)
@@ -71,7 +72,14 @@ final class NotificationAlertDelivery
             ->select('notifications.id');
         $key = self::subscriptionKey($subscription->endpoint_hash);
 
-        return DB::transaction(function () use ($eligible, $key): bool {
+        return DB::transaction(function () use ($eligible, $key, $recipient, $teamId, $type): bool {
+            // Match the registration, removal, and preference-write lock order.
+            $currentRecipient = User::query()->whereKey($recipient->getKey())->lockForUpdate()->first();
+            if ($currentRecipient === null || ! InboxScope::allows($currentRecipient, $teamId, $type)
+                || ! app(GetAccountPreferences::class)($currentRecipient)['web_push_enabled']) {
+                return false;
+            }
+
             $deliveries = DB::table('notification_alert_deliveries');
             if ((clone $deliveries)->insertOrIgnoreUsing(['notification_id', 'recipient_key', 'channel'],
                 (clone $eligible)->selectRaw('? AS recipient_key, ? AS channel', [$key, 'push'])) === 1) {

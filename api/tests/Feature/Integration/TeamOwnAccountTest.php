@@ -38,9 +38,9 @@ final class TeamOwnAccountTest extends TestCase
             'expirationTime' => null,
             'user_id' => $admin->id,
             'keys' => ['p256dh' => VAPID::createVapidKeys()['publicKey'], 'auth' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=')],
-        ])->assertNoContent();
+        ], ['X-Expected-Account' => (string) $actor->id])->assertNoContent();
         $this->assertDatabaseHas('web_push_subscriptions', ['user_id' => $actor->id, 'endpoint_hash' => hash('sha256', $endpoint)]);
-        $this->deleteJson('/api/v1/push/subscriptions', ['endpoint' => $endpoint])->assertNoContent();
+        $this->deleteJson('/api/v1/push/subscriptions', ['endpoint' => $endpoint], ['X-Expected-Account' => (string) $actor->id])->assertNoContent();
         $this->assertDatabaseEmpty('web_push_subscriptions');
         $this->getJson('/api/v1/users')->assertForbidden();
         $this->getJson('/api/v1/notifications')->assertForbidden();

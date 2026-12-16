@@ -58,7 +58,8 @@ async function waitForActiveWorker(registration: ServiceWorkerRegistration) {
 
 export type WebPushConfiguration = Awaited<ReturnType<typeof readConfiguration>>;
 
-export function WebPushControls({ locale, configuration, setConfiguration }: {
+export function WebPushControls({ accountId, locale, configuration, setConfiguration }: {
+  accountId: number;
   locale: Locale;
   configuration?: WebPushConfiguration;
   setConfiguration: (value: WebPushConfiguration | undefined) => void;
@@ -137,7 +138,7 @@ export function WebPushControls({ locale, configuration, setConfiguration }: {
       const p256dh = browser.keys?.p256dh;
       const auth = browser.keys?.auth;
       if (!p256dh || !auth) throw new InvalidApiResponse();
-      const header = await csrfHeaders(controller.signal);
+      const header = { ...await csrfHeaders(controller.signal), 'X-Expected-Account': String(accountId) };
       const { response } = await api.POST('/api/v1/push/subscriptions', {
         body: { endpoint: subscription.endpoint, expirationTime: browser.expirationTime, keys: { p256dh, auth } },
         params: { header }, signal: controller.signal,

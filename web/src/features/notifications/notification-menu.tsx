@@ -44,7 +44,8 @@ function NotificationList({ children, count, endLabel, more }: {
   </div>;
 }
 
-export function NotificationMenu({ locale, reviewHref, onNavigate, inbox, webPushEnabled }: {
+export function NotificationMenu({ accountId, locale, reviewHref, onNavigate, inbox, webPushEnabled }: {
+  accountId: number;
   inbox: NotificationInbox;
   webPushEnabled: boolean;
   locale: Locale;
@@ -140,6 +141,6 @@ export function NotificationMenu({ locale, reviewHref, onNavigate, inbox, webPus
         </>}
       </>}
     </div>)}
-    {loaded && webPushEnabled && <WebPushControls locale={locale} configuration={webPushConfiguration} setConfiguration={setWebPushConfiguration} />}
+    {loaded && webPushEnabled && <WebPushControls accountId={accountId} locale={locale} configuration={webPushConfiguration} setConfiguration={setWebPushConfiguration} />}
   </div>;
 }

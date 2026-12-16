@@ -2341,6 +2341,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path?: never;
             cookie?: never;
@@ -2381,7 +2383,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Device subscription cannot be used or device limit reached */
+            /** @description Account mismatch */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2424,6 +2426,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path?: never;
             cookie?: never;
@@ -2452,6 +2456,13 @@ export interface operations {
             };
             /** @description Administrator authorization or origin check failed */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account mismatch */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

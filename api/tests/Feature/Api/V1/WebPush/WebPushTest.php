@@ -39,8 +39,8 @@ final class WebPushTest extends TestCase
     public function test_defaults_are_off_and_only_portal_accounts_can_read_config(): void
     {
         $this->getJson(self::CONFIG)->assertUnauthorized();
-        $this->actingAs(User::factory()->create())->getJson(self::CONFIG)->assertForbidden();
-        $this->actingAs($this->createPortalAdmin())->getJson(self::CONFIG)
+        $this->asPushAccount(User::factory()->create())->getJson(self::CONFIG)->assertForbidden();
+        $this->asPushAccount($this->createPortalAdmin())->getJson(self::CONFIG)
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => ['enabled' => false, 'public_key' => null, 'registered' => false]]);
         $this->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertServiceUnavailable();
@@ -55,7 +55,7 @@ final class WebPushTest extends TestCase
         $body = $this->subscription();
         $query = self::CONFIG.'?endpoint_hash='.hash('sha256', self::ENDPOINT);
 
-        $this->actingAs($owner)->getJson(self::CONFIG)
+        $this->asPushAccount($owner)->getJson(self::CONFIG)
             ->assertExactJson(['data' => ['enabled' => true, 'public_key' => $keys['publicKey'], 'registered' => false]]);
         $this->postJson(self::SUBSCRIPTIONS, $body + ['user_id' => $other->id])->assertNoContent();
         $this->postJson(self::SUBSCRIPTIONS, $body)->assertNoContent();
@@ -69,20 +69,20 @@ final class WebPushTest extends TestCase
         $this->assertNotSame($body['keys']['p256dh'], $stored->p256dh);
         $this->assertNotSame($body['keys']['auth'], $stored->auth);
 
-        $this->actingAs($other)->getJson($query)->assertJsonPath('data.registered', false);
+        $this->asPushAccount($other)->getJson($query)->assertJsonPath('data.registered', false);
         $this->postJson(self::SUBSCRIPTIONS, $body)->assertConflict();
         $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT])->assertNoContent();
         $this->assertDatabaseCount('web_push_subscriptions', 1);
 
         config(['web-push.enabled' => false]);
-        $this->actingAs($owner)->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT])->assertNoContent();
+        $this->asPushAccount($owner)->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT])->assertNoContent();
         $this->assertDatabaseEmpty('web_push_subscriptions');
     }
 
     public function test_push_contact_accepts_mailto_and_https_but_not_insecure_or_credential_urls(): void
     {
         $this->enablePush();
-        $this->actingAs($this->createPortalAdmin());
+        $this->asPushAccount($this->createPortalAdmin());
 
         foreach (['mailto:push-ops@example.test', 'https://portal.example.test/contact'] as $contact) {
             config(['web-push.subject' => $contact]);
@@ -100,7 +100,7 @@ final class WebPushTest extends TestCase
     public function test_opt_in_and_opt_out_require_valid_csrf_even_for_same_origin(): void
     {
         $this->enablePush();
-        $this->actingAs($this->createPortalAdmin());
+        $this->asPushAccount($this->createPortalAdmin());
         // Laravel skips CSRF in the testing environment; restore its real check here.
         $this->app->instance('env', 'local');
         $token = str_repeat('x', 40);
@@ -115,7 +115,7 @@ final class WebPushTest extends TestCase
     public function test_only_canonical_browser_push_endpoints_and_valid_keys_are_accepted(): void
     {
         $this->enablePush();
-        $this->actingAs($this->createPortalAdmin());
+        $this->asPushAccount($this->createPortalAdmin());
         foreach ([
             'http://fcm.googleapis.com/wp/token',
             'https://fcm.googleapis.com:443/wp/token',
@@ -176,7 +176,7 @@ final class WebPushTest extends TestCase
     {
         $this->enablePush();
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
 
         $delivered = [];
         $transport = $this->mock(WebPushTransport::class);
@@ -216,7 +216,7 @@ final class WebPushTest extends TestCase
     {
         $this->enablePush();
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
         $job = new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted);
 
         $preferences = ['locale' => 'en', 'theme' => 'system'];
@@ -244,9 +244,9 @@ final class WebPushTest extends TestCase
     {
         $this->enablePush();
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
         $other = $this->createPortalAdmin();
-        $this->actingAs($other)->postJson(self::SUBSCRIPTIONS, $this->subscription('https://fcm.googleapis.com/wp/other-token'))->assertNoContent();
+        $this->asPushAccount($other)->postJson(self::SUBSCRIPTIONS, $this->subscription('https://fcm.googleapis.com/wp/other-token'))->assertNoContent();
         config(['portal.prefix' => 'workspace']);
 
         $transport = $this->mock(WebPushTransport::class);
@@ -271,7 +271,7 @@ final class WebPushTest extends TestCase
     {
         $this->enablePush();
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
 
         $teamId = (int) DB::table('teams')->insertGetId(['slug' => 'private-team', 'name' => 'Private Team']);
         $role = Role::create(['team_id' => $teamId, 'name' => 'reviewer', 'guard_name' => 'web']);
@@ -308,7 +308,7 @@ final class WebPushTest extends TestCase
         $this->enablePush();
         $admin = $this->createPortalAdmin();
         foreach (range(1, 6) as $index) {
-            $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription(self::ENDPOINT.'-'.$index))->assertNoContent();
+            $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription(self::ENDPOINT.'-'.$index))->assertNoContent();
         }
 
         $transport = $this->mock(WebPushTransport::class);
@@ -336,7 +336,7 @@ final class WebPushTest extends TestCase
     {
         $this->enablePush();
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
 
         $transport = $this->mock(WebPushTransport::class);
         $transport->shouldNotReceive('send');
@@ -362,7 +362,7 @@ final class WebPushTest extends TestCase
         $admin = $this->createPortalAdmin();
         $other = User::factory()->create();
         $otherEndpoint = self::ENDPOINT.'-other-device';
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
         $this->postJson(self::SUBSCRIPTIONS, $this->subscription($otherEndpoint))->assertNoContent();
         $foreground = $this->makeNotification($admin);
         $foreign = $this->makeNotification($other);
@@ -405,13 +405,13 @@ final class WebPushTest extends TestCase
     {
         $this->enablePush();
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
         $otherEndpoint = self::ENDPOINT.'-other-device';
         $this->postJson(self::SUBSCRIPTIONS, $this->subscription($otherEndpoint))->assertNoContent();
         $other = $this->createPortalAdmin();
         $foreignEndpoint = self::ENDPOINT.'-other-account';
-        $this->actingAs($other)->postJson(self::SUBSCRIPTIONS, $this->subscription($foreignEndpoint))->assertNoContent();
-        $this->actingAs($admin);
+        $this->asPushAccount($other)->postJson(self::SUBSCRIPTIONS, $this->subscription($foreignEndpoint))->assertNoContent();
+        $this->asPushAccount($admin);
         $id = $this->makeNotification($admin);
         $withId = ['notification_ids' => [$id]];
         $installation = $withId + ['installation_id' => (string) Str::uuid()];
@@ -447,7 +447,7 @@ final class WebPushTest extends TestCase
         $this->enablePush();
         $admin = $this->createPortalAdmin();
         $otherEndpoint = self::ENDPOINT.'-other-device';
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
         $this->postJson(self::SUBSCRIPTIONS, $this->subscription($otherEndpoint))->assertNoContent();
         $id = $this->makeNotification($admin);
         $installation = ['installation_id' => (string) Str::uuid(), 'endpoint_hash' => hash('sha256', self::ENDPOINT),
@@ -476,7 +476,7 @@ final class WebPushTest extends TestCase
         $this->freezeTime();
         $this->enablePush();
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
         $id = $this->makeNotification($admin);
         $installation = ['installation_id' => (string) Str::uuid(), 'endpoint_hash' => hash('sha256', self::ENDPOINT)];
         $this->postJson(self::PRESENTATION, $installation + ['notification_ids' => [$id]])->assertOk()->assertJsonPath('data', [$id]);
@@ -501,7 +501,7 @@ final class WebPushTest extends TestCase
     {
         $this->enablePush();
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
         $this->postJson(self::SUBSCRIPTIONS, $this->subscription(self::ENDPOINT.'-other'))->assertNoContent();
         $id = $this->makeNotification($admin);
 
@@ -530,6 +530,28 @@ final class WebPushTest extends TestCase
     }
 
     /** @return array{publicKey: string, privateKey: string} */
+    private function asPushAccount(User $account): self
+    {
+        return $this->actingAs($account)->withHeader('X-Expected-Account', (string) $account->id);
+    }
+
+    public function test_subscription_writes_require_the_initiating_account(): void
+    {
+        $this->enablePush();
+        $account = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
+        $this->actingAs($account);
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertConflict();
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription(), ['X-Expected-Account' => (string) $other->id])->assertConflict();
+        $this->assertDatabaseEmpty('web_push_subscriptions');
+
+        $this->asPushAccount($account)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT], ['X-Expected-Account' => (string) $other->id])->assertConflict();
+        $this->assertDatabaseCount('web_push_subscriptions', 1);
+        $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT])->assertNoContent();
+        $this->assertDatabaseEmpty('web_push_subscriptions');
+    }
+
     private function writeInbox(string $dispatch, NotificationType $type, NotificationAudience $audience, bool $webPush = true): void
     {
         $this->app->call([new WriteNotificationInbox($dispatch, $type, $audience, $webPush), 'handle']);
