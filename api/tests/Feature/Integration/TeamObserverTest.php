@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature\Integration;
+
+use App\Http\Middleware\RequireXsrfToken;
+use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+use Tests\Support\FreshPermissionSchema;
+use Tests\TestCase;
+
+final class TeamObserverTest extends TestCase
+{
+    use FreshPermissionSchema;
+
+    public function createApplication()
+    {
+        $app = require Application::inferBasePath().'/bootstrap/app.php';
+        $app->afterBootstrapping(LoadConfiguration::class, static function ($app): void {
+            $app['config']->set([
+                'permission.teams' => true, 'auth.access.team_workspace_enabled' => true,
+                'auth.access.team_member_admission_allowed' => true,
+            ]);
+        });
+        $app->make(Kernel::class)->bootstrap();
+
+        return $app;
+    }
+
+    public function test_instance_admin_can_observe_the_directory_but_not_join_or_use_member_actions(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $resident = User::factory()->create();
+        $outsider = User::factory()->create();
+        $team = DB::table('teams')->insertGetId(['slug' => 'engineering', 'name' => 'Engineering']);
+        DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $resident->id]);
+        $path = "/api/v1/teams/{$team}";
+        $this->withoutMiddleware(RequireXsrfToken::class);
+
+        $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk()
+            ->assertJsonFragment(['id' => $team, 'name' => 'Engineering', 'read_only' => true]);
+        $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
+            ->assertJsonPath('data.active_team_read_only', true);
+        $this->getJson($path.'/users')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->id)
+            ->assertJsonMissing(['id' => $outsider->id]);
+
+        $this->assertDatabaseHas('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team, 'causer_id' => $admin->id]);
+        foreach (['/users/export', '/users/admission', '/roles', '/activity', '/audit-trail', '/notifications'] as $suffix) {
+            $this->getJson($path.$suffix)->assertNotFound();
+        }
+        $this->postJson($path.'/users/admissions', [])->assertNotFound();
+        $this->deleteJson($path.'/users/'.$resident->id)->assertNotFound();
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $admin->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $admin->id]);
+
+        $this->putJson('/api/v1/auth/team', ['team_id' => null])->assertOk()->assertJsonPath('data.active_team_id', null);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', null);
+        DB::table('teams')->where('id', $team)->update(['archived_at' => now()]);
+        $this->getJson($path.'/users')->assertNotFound();
+        $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertForbidden();
+
+        $this->actingAs($outsider)->getJson($path.'/users')->assertNotFound();
+    }
+
+    public function test_instance_observer_privilege_cannot_override_a_restricted_membership(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $team = DB::table('teams')->insertGetId(['slug' => 'limited', 'name' => 'Limited']);
+        DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $admin->id]);
+        $role = Role::create(['name' => 'portal-only', 'guard_name' => 'web', 'team_id' => $team]);
+        $role->givePermissionTo(PermissionCatalog::ACCESS);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $team, 'model_id' => $admin->id, 'model_type' => $admin->getMorphClass(), 'role_id' => $role->id,
+        ]);
+
+        $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk()
+            ->assertJsonFragment(['id' => $team, 'name' => 'Limited'])
+            ->assertJsonMissing(['id' => $team, 'name' => 'Limited', 'read_only' => true]);
+        $this->getJson("/api/v1/teams/{$team}/users")->assertForbidden();
+        $this->assertDatabaseMissing('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team]);
+    }
+}

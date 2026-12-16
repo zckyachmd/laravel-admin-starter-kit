@@ -2,7 +2,7 @@ import { csrfHeaders } from '@/features/auth';
 import { api } from '@/lib/api/client';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 
-export async function selectActiveTeam(teamId: number, signal: AbortSignal) {
+export async function selectActiveTeam(teamId: number | null, signal: AbortSignal) {
   const { data, response } = await api.PUT('/api/v1/auth/team', {
     body: { team_id: teamId }, signal, params: { header: await csrfHeaders(signal) },
   });

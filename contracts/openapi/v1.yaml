@@ -970,9 +970,15 @@ paths:
                         description: Server-validated selected team when scoped workspaces are enabled; never a grant.
                       teams:
                         type: array
-                        description: Active eligible team memberships when scoped workspaces are enabled.
+                        description: Eligible team memberships and explicitly authorized read-only teams when workspaces are enabled.
                         items:
                           $ref: '#/components/schemas/TeamIdentity'
+                      can_use_instance:
+                        type: boolean
+                        description: The session may switch to the application workspace with no team selected.
+                      active_team_read_only:
+                        type: boolean
+                        description: The selected team is open for read-only observation, not membership.
                       totp_enrollment:
                         type: string
                         enum: [available, enrolled, unavailable]
@@ -997,7 +1003,7 @@ paths:
   /api/v1/auth/team:
     put:
       operationId: selectActiveTeam
-      summary: Save the session’s preferred eligible team without signing in again
+      summary: Save the preferred team or return to the application workspace
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       requestBody:
@@ -1008,10 +1014,10 @@ paths:
               type: object
               required: [team_id]
               properties:
-                team_id: { type: integer, minimum: 1 }
+                team_id: { type: [integer, 'null'], minimum: 1 }
       responses:
         '200':
-          description: Verified team preference; explicit team routes still enforce membership per request
+          description: Verified team preference; explicit team routes still enforce membership or an approved read-only action per request
           content:
             application/json:
               schema:
@@ -1020,10 +1026,11 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [active_team_id, active_team_name]
+                    required: [active_team_id]
                     properties:
-                      active_team_id: { type: integer }
+                      active_team_id: { type: [integer, 'null'] }
                       active_team_name: { type: string }
+                      active_team_read_only: { type: boolean, const: true }
         '401':
           description: No authenticated session or session expired
         '403':
@@ -3245,6 +3252,7 @@ components:
       properties:
         id: { type: integer, minimum: 1 }
         name: { type: string }
+        read_only: { type: boolean, const: true }
     OwnAccessRequests:
       type: object
       required: [data]

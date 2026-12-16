@@ -12,12 +12,12 @@ import { selectActiveTeam } from '../api/team-session-api';
 const labels = {
   en: {
     title: 'Switch team', close: 'Close', help: 'Your account stays signed in. Access is checked separately for each team.',
-    none: 'No active team', active: 'Active team', unavailable: 'This team is no longer available. Refresh the page to check your access.',
+    instance: 'Application', readOnly: 'Read only', none: 'No active team', active: 'Active team', unavailable: 'This team is no longer available. Refresh the page to check your access.',
     failed: 'We couldn’t change teams. Try again.',
   },
   id: {
     title: 'Ganti tim', close: 'Tutup', help: 'Anda tetap masuk. Akses diperiksa terpisah untuk setiap tim.',
-    none: 'Belum ada tim aktif', active: 'Tim aktif', unavailable: 'Tim ini sudah tidak tersedia. Muat ulang halaman untuk memeriksa akses.',
+    instance: 'Aplikasi', readOnly: 'Hanya baca', none: 'Belum ada tim aktif', active: 'Tim aktif', unavailable: 'Tim ini sudah tidak tersedia. Muat ulang halaman untuk memeriksa akses.',
     failed: 'Tim belum berhasil diganti. Coba lagi.',
   },
 };
@@ -31,13 +31,13 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
 }) {
   const t = labels[locale];
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState<number>();
+  const [pending, setPending] = useState<number | null>();
   const [error, setError] = useState<'unavailable' | 'failed'>();
   const mutation = useRef<AbortController>(null);
   useEffect(() => () => mutation.current?.abort(), []);
 
-  async function choose(teamId: number) {
-    if (disabled || mutation.current || teamId === identity.active_team_id) return;
+  async function choose(teamId: number | null) {
+    if (disabled || mutation.current || teamId === (identity.active_team_id ?? null)) return;
     const controller = new AbortController();
     mutation.current = controller;
     setPending(teamId);
@@ -45,7 +45,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     try {
       const selected = await selectActiveTeam(teamId, controller.signal);
       if (controller.signal.aborted) return;
-      updateIdentity({ ...identity, ...selected });
+      updateIdentity({ ...identity, ...selected, active_team_name: selected.active_team_name, active_team_read_only: selected.active_team_read_only });
       setOpen(false);
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -60,7 +60,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     }
   }
 
-  const teamName = identity.active_team_name?.trim() || t.none;
+  const teamName = identity.active_team_name?.trim() || (identity.can_use_instance ? t.instance : t.none);
   const initials = teamName.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
 
   return <Dialog open={open} onOpenChange={(next) => {
@@ -80,18 +80,22 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
       <DialogDescription className="text-sm">{t.help}</DialogDescription>
       {error && <Alert variant="destructive"><AlertDescription>{t[error]}</AlertDescription></Alert>}
         <ul className="grid max-h-72 gap-1 overflow-y-auto" aria-busy={pending !== undefined}>
+          {identity.can_use_instance && <li>
+            <Button variant="secondary" className="w-full justify-start" disabled={identity.active_team_id == null || pending !== undefined || disabled}
+              aria-current={identity.active_team_id == null ? 'true' : undefined} onClick={() => void choose(null)}>{t.instance}</Button>
+          </li>}
           {identity.teams?.map((team) => {
             const active = team.id === identity.active_team_id;
             return <li key={team.id}>
               <Button variant="secondary" className="flex w-full justify-between gap-3 text-left" disabled={active || pending !== undefined || disabled}
                 aria-current={active ? 'true' : undefined} onClick={() => void choose(team.id)}>
                 <span className="min-w-0 wrap-anywhere">{team.name}</span>
-                {active && <span className="shrink-0 text-xs">{t.active}</span>}
+                {(team.read_only || active) && <span className="shrink-0 text-xs">{team.read_only ? t.readOnly : t.active}</span>}
               </Button>
             </li>;
           })}
         </ul>
-        {identity.active_team_id && <AccessRequestMonitor key={identity.active_team_id} teamId={identity.active_team_id}
+        {identity.active_team_id && !identity.active_team_read_only && <AccessRequestMonitor key={identity.active_team_id} teamId={identity.active_team_id}
           locale={locale} expireSession={expireSession} />}
     </DialogContent>
   </Dialog>;

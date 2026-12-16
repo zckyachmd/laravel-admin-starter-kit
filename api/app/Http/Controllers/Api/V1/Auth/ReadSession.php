@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\Auth\Access\TeamPermissions;
+use App\Platform\Auth\Access\TeamWorkspaceAccess;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Database\QueryException;
@@ -17,20 +17,25 @@ use Illuminate\Support\Facades\DB;
 
 class ReadSession extends Controller
 {
-    public function __invoke(Request $request, GetAccountPreferences $preferences, TeamPermissions $permissions): JsonResponse
+    public function __invoke(Request $request, GetAccountPreferences $preferences, TeamWorkspaceAccess $permissions): JsonResponse
     {
         /** @var User $user */
         $user = $request->user('web');
         $data = $user->only(['id', 'name', 'email']);
         if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
-            $teams = $permissions->eligibleTeams($user);
-            abort_if($teams === [] && ! $user->can('access-admin'), 403);
+            $teams = $permissions->choices($user);
+            $instance = $user->can('access-admin');
+            abort_if($teams === [] && ! $instance, 403);
             $preferred = $request->session()->get('active_team_id');
-            $active = collect($teams)->firstWhere('id', '===', $preferred) ?? ($teams[0] ?? null);
+            $memberDefault = collect($teams)->first(static fn (array $team): bool => ! isset($team['read_only']));
+            $active = $instance && $request->session()->exists('active_team_id') && $preferred === null
+                ? null : (collect($teams)->firstWhere('id', '===', $preferred) ?? $memberDefault);
             $data['teams'] = $teams;
+            $data['can_use_instance'] = $instance;
             $data['active_team_id'] = $active['id'] ?? null;
             if ($active !== null) {
                 $data['active_team_name'] = $active['name'];
+                $data['active_team_read_only'] = $active['read_only'] ?? false;
             }
         } elseif (config('permission.teams') === true) {
             $teamName = DB::table('teams')

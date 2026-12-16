@@ -484,7 +484,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save the session’s preferred eligible team without signing in again */
+        /** Save the preferred team or return to the application workspace */
         put: operations["selectActiveTeam"];
         post?: never;
         delete?: never;
@@ -1645,6 +1645,8 @@ export interface components {
         TeamIdentity: {
             id: number;
             name: string;
+            /** @constant */
+            read_only?: true;
         };
         OwnAccessRequests: {
             /** @description Instance request, or null when absent or submitting only to teams */
@@ -3554,8 +3556,12 @@ export interface operations {
                             active_team_name?: string;
                             /** @description Server-validated selected team when scoped workspaces are enabled; never a grant. */
                             active_team_id?: number | null;
-                            /** @description Active eligible team memberships when scoped workspaces are enabled. */
+                            /** @description Eligible team memberships and explicitly authorized read-only teams when workspaces are enabled. */
                             teams?: components["schemas"]["TeamIdentity"][];
+                            /** @description The session may switch to the application workspace with no team selected. */
+                            can_use_instance?: boolean;
+                            /** @description The selected team is open for read-only observation, not membership. */
+                            active_team_read_only?: boolean;
                             /**
                              * @description Present only when new enrollment is enabled and request prerequisites are met.
                              * @enum {string}
@@ -3604,12 +3610,12 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    team_id: number;
+                    team_id: number | null;
                 };
             };
         };
         responses: {
-            /** @description Verified team preference; explicit team routes still enforce membership per request */
+            /** @description Verified team preference; explicit team routes still enforce membership or an approved read-only action per request */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3617,8 +3623,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            active_team_id: number;
-                            active_team_name: string;
+                            active_team_id: number | null;
+                            active_team_name?: string;
+                            /** @constant */
+                            active_team_read_only?: true;
                         };
                     };
                 };

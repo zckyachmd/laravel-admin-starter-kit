@@ -89,7 +89,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: WorkspacePage;
 }) {
   useLayoutEffect(() => listenForClientErrors(page, identity.id), [identity.id, page]);
-  const inboxScope = JSON.stringify([identity.id, identity.active_team_id ?? identity.active_team_name]);
+  const teamReadOnly = identity.active_team_read_only === true;
+  const inboxScope = JSON.stringify([identity.id, identity.active_team_id ?? identity.active_team_name, teamReadOnly]);
   const [inbox, setInbox] = useState<{ scope: string; feed: NotificationPage }>();
   const updateInbox = useCallback((update: (current: NotificationPage | undefined) => NotificationPage | undefined) => {
     setInbox((current) => {
@@ -112,7 +113,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const t = workspaceCopy[locale];
   const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
-  const inboxState = useNotificationInbox({ identityId: identity.id, teamId: identity.active_team_id ?? undefined, enabled: !loading && !busy, updateFeed: updateInbox, setWebPushConfiguration });
+  const inboxState = useNotificationInbox({ identityId: identity.id, teamId: identity.active_team_id ?? undefined, enabled: !loading && !busy && !teamReadOnly, updateFeed: updateInbox, setWebPushConfiguration });
   const notificationFeed = inbox?.scope === inboxScope ? inbox.feed : undefined;
 
   function clearOverride() {
@@ -159,15 +160,15 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       name: tools.usersGroup,
       children: [
         { name: usersTitle[locale], path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
-        { name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> },
+        ...(teamReadOnly ? [] : [{ name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> }]),
       ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
-    }, {
+    }, ...teamReadOnly ? [] : [{
       name: activityCopy[locale].title,
       path: workspacePaths.activity,
       icon: <ActivityIcon aria-hidden="true" size={17} />,
-    }, {
+    }], {
       name: diagnosticsTitle[locale],
       path: workspacePaths.diagnostics,
       icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
@@ -211,7 +212,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : notificationFeed?.meta.unread_count} onNotificationsOpen={inboxState.opened}
-      notifications={(close) => <PortalNotifications key={inboxScope} feed={notificationFeed} inbox={inboxState} webPushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
+      notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inboxScope} feed={notificationFeed} inbox={inboxState} webPushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
         setWebPushConfiguration={setWebPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
       alerts={<>
         <PortalConnectivity locale={locale} {...connectivity} />
@@ -234,13 +235,13 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
         <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
-          {page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && connectivity.status === 'connected'} />}
-          {page === 'activity' ? <ActivityPage key={identity.active_team_id ?? "instance"} teamId={identity.active_team_id ?? undefined} locale={locale} expireSession={expireSession} /> : page === 'help' ? <HelpPage locale={locale} links={[
+          {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && connectivity.status === 'connected'} />}
+          {page === 'activity' ? (teamReadOnly ? <p className="ui-muted">{locale === 'id' ? 'Aktivitas tidak tersedia dalam akses hanya baca.' : 'Activity is unavailable in read-only access.'}</p> : <ActivityPage key={identity.active_team_id ?? "instance"} teamId={identity.active_team_id ?? undefined} locale={locale} expireSession={expireSession} />) : page === 'help' ? <HelpPage locale={locale} links={[
             workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
           ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <InstanceSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
             <Diagnostics locale={locale} expireSession={expireSession} />
           ) : page === 'users' ? (
-            (identity.active_team_id ? <TeamDirectory key={identity.active_team_id} teamId={identity.active_team_id}
+            (identity.active_team_id ? <TeamDirectory key={`${identity.active_team_id}:${teamReadOnly}`} teamId={identity.active_team_id} readOnly={teamReadOnly}
               teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />
               : <UsersDirectory locale={locale} expireSession={expireSession} />)
           ) : page === 'account' ? (

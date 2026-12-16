@@ -4,20 +4,25 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Http\Requests\V1\Users\ListTeamUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
+use App\Listeners\TraceApiRequest;
 use App\Models\Team;
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
+use App\Platform\Auth\Access\TeamWorkspaceAccess;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 final class ListTeamUsers
 {
-    public function __invoke(ListTeamUsersRequest $request, TeamPermissions $permissions): JsonResponse
+    public function __invoke(ListTeamUsersRequest $request, TeamPermissions $permissions, TeamWorkspaceAccess $workspace, AuditLogWriter $audit): JsonResponse
     {
         $team = $request->attributes->get(Team::class);
         abort_unless($team instanceof Team, 404);
         $actor = $request->user();
-        abort_unless($actor instanceof User && $permissions->allows($actor, $team->id, PermissionCatalog::READ_USERS), 403);
+        $observer = $request->attributes->get(TeamWorkspaceAccess::OBSERVER_ATTRIBUTE) === true;
+        abort_unless($actor instanceof User && ($observer ? $workspace->canObserve($actor) : $permissions->allows($actor, $team->id, PermissionCatalog::READ_USERS)), 403);
 
         $filters = $request->teamFilters();
 
@@ -29,6 +34,13 @@ final class ListTeamUsers
                 columns: ['id', 'name', 'email'],
                 page: (int) ($filters['page'] ?? 1),
             );
+
+        if ($observer) {
+            $connection = DB::connection();
+            $connection->transaction(fn () => $audit->record($connection, $actor->id, null, 'team_directory_observed',
+                'Application administrator read team directory',
+                properties: ['request_id' => TraceApiRequest::requestId($request)], teamId: $team->id));
+        }
 
         return response()->json([
             'data' => $users->getCollection()->map(UserDirectoryEntry::identity(...)),

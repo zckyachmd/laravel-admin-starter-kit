@@ -9,6 +9,6 @@ final class SelectTeamRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return ['team_id' => ['required', 'integer', 'min:1']];
+        return ['team_id' => ['present', 'nullable', 'integer', 'min:1']];
     }
 }
