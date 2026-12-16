@@ -614,6 +614,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the authenticated account's own normalized avatar
+         * @description Returns a private 256 × 256 PNG, or 404 for the initials fallback. Never returns the uploaded source or a public URL.
+         */
+        get: operations["readAccountAvatar"];
+        put?: never;
+        /**
+         * Replace the authenticated account's own avatar
+         * @description Maximum 768 KiB, 4096 px per side and 4,194,304 pixels. JPEG, PNG or WebP only. The server center-crops and re-encodes a 256 × 256 PNG, stripping source metadata. Crop and downsize larger selections in the client before upload.
+         */
+        post: operations["uploadAccountAvatar"];
+        /** Remove the authenticated account's own avatar */
+        delete: operations["deleteAccountAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/profile": {
         parameters: {
             query?: never;
@@ -1825,6 +1850,8 @@ export interface components {
         TeamRolePerPage: number;
         WorkspaceTeamId: number;
         PortalRoleAssignmentUser: number;
+        /** @description Account ID known to the current UI to guard against session changes. */
+        ExpectedAccount: string;
         /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
         SessionXsrfToken: string;
     };
@@ -4296,6 +4323,208 @@ export interface operations {
                 content?: never;
             };
             /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readAccountAvatar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Account ID known to the current UI to guard against session changes. */
+                "X-Expected-Account"?: components["parameters"]["ExpectedAccount"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Normalized PNG (private, no-store) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Own-account access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No avatar; show initials */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expected account does not match the session */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Avatar storage temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadAccountAvatar: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes. */
+                "X-Expected-Account"?: components["parameters"]["ExpectedAccount"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    avatar: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Avatar replaced; fetch the updated PNG */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Own-account access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expected account does not match the session */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request too large for the configured HTTP transport */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, unsupported or oversized image (field errors.avatar) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many avatar changes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Image processing or storage temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteAccountAvatar: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes. */
+                "X-Expected-Account"?: components["parameters"]["ExpectedAccount"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No avatar remains; repeated removal is safe */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Own-account access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expected account does not match the session */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many avatar changes */
             429: {
                 headers: {
                     [name: string]: unknown;

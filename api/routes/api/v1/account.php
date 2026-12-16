@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Account\AccountAvatarController;
 use App\Http\Controllers\Api\V1\Account\ChangeAccountPassword;
 use App\Http\Controllers\Api\V1\Account\ListAccountSessions;
 use App\Http\Controllers\Api\V1\Account\PasskeysController;
@@ -63,3 +64,10 @@ Route::get('/sessions', ListAccountSessions::class)->name('sessions.index');
 Route::post('/sessions/revoke', RevokeAccountSession::class)
     ->middleware([RequireXsrfToken::class, 'throttle:5,1,account-session-revoke:'])
     ->name('sessions.revoke');
+
+Route::get('/avatar', [AccountAvatarController::class, 'show'])->name('avatar.show');
+
+Route::middleware([RequireXsrfToken::class, 'throttle:8,1,account-avatar:'])->group(function (): void {
+    Route::post('/avatar', [AccountAvatarController::class, 'store'])->name('avatar.store');
+    Route::delete('/avatar', [AccountAvatarController::class, 'destroy'])->name('avatar.destroy');
+});

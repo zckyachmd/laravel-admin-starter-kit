@@ -1367,6 +1367,86 @@ paths:
           description: Password or credential not accepted
         '429':
           description: Too many attempts
+  /api/v1/account/avatar:
+    get:
+      operationId: readAccountAvatar
+      summary: Read the authenticated account's own normalized avatar
+      description: Returns a private 256 × 256 PNG, or 404 for the initials fallback. Never returns the uploaded source or a public URL.
+      parameters:
+        - $ref: '#/components/parameters/ExpectedAccount'
+      responses:
+        '200':
+          description: Normalized PNG (private, no-store)
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Own-account access denied
+        '404':
+          description: No avatar; show initials
+        '409':
+          description: Expected account does not match the session
+        '503':
+          description: Avatar storage temporarily unavailable
+    post:
+      operationId: uploadAccountAvatar
+      summary: Replace the authenticated account's own avatar
+      description: Maximum 768 KiB, 4096 px per side and 4,194,304 pixels. JPEG, PNG or WebP only. The server center-crops and re-encodes a 256 × 256 PNG, stripping source metadata. Crop and downsize larger selections in the client before upload.
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/ExpectedAccount'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar: { type: string, format: binary }
+            encoding:
+              avatar:
+                contentType: image/jpeg, image/png, image/webp
+      responses:
+        '204':
+          description: Avatar replaced; fetch the updated PNG
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Own-account access denied
+        '409':
+          description: Expected account does not match the session
+        '413':
+          description: Request too large for the configured HTTP transport
+        '419':
+          description: Missing or invalid CSRF token
+        '422':
+          description: Missing, invalid, unsupported or oversized image (field errors.avatar)
+        '429':
+          description: Too many avatar changes
+        '503':
+          description: Image processing or storage temporarily unavailable
+    delete:
+      operationId: deleteAccountAvatar
+      summary: Remove the authenticated account's own avatar
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/ExpectedAccount'
+      responses:
+        '204':
+          description: No avatar remains; repeated removal is safe
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Own-account access denied
+        '409':
+          description: Expected account does not match the session
+        '419':
+          description: Missing or invalid CSRF token
+        '429':
+          description: Too many avatar changes
   /api/v1/account/profile:
     patch:
       operationId: updateAccountProfile
@@ -2807,6 +2887,12 @@ components:
       in: path
       required: true
       schema: {type: integer, minimum: 1}
+    ExpectedAccount:
+      name: X-Expected-Account
+      in: header
+      required: false
+      description: Account ID known to the current UI to guard against session changes.
+      schema: { type: string }
     SessionXsrfToken:
       name: X-XSRF-TOKEN
       in: header

@@ -26,7 +26,7 @@ final class ModelMetadataTest extends TestCase
             'two_factor_recovery_codes' => 'fixture-recovery', 'two_factor_confirmed_at' => now()]);
         $this->assertTrue($user->is_admin);
         $this->assertSame([], array_intersect(
-            ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at'],
+            ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'avatar_key'],
             array_keys($user->toArray()),
         ));
         $this->assertSame('team_memberships', $user->teams()->getTable());
