@@ -7,7 +7,7 @@ export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_CONNECTION=pgsql DB_HOST=postgres.example.test DB_PORT=5432
 export APP_NAME=Laravel DB_DATABASE=starter DB_USERNAME=starter PORTAL_PORT=19014 PORTAL_DB_PORT=15432
 unset COMPOSE_PROFILES AUTH_TOTP_ENABLED AUTH_PASSKEY_ENABLED
-unset APP_LOCALE APP_FALLBACK_LOCALE SESSION_LIFETIME SESSION_EXPIRE_ON_CLOSE MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY
+unset APP_LOCALE APP_FALLBACK_LOCALE SESSION_LIFETIME SESSION_EXPIRE_ON_CLOSE MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY DB_SSLMODE DB_SSLROOTCERT
 unset TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
 unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
 # Saved production credentials must not activate or leak into a disabled stack.
@@ -42,6 +42,7 @@ for name in ("api", "worker"):
     assert env["DB_CONNECTION"] == env["SESSION_CONNECTION"] == "pgsql"
     assert env["DB_HOST"] == "postgres.example.test" and env["DB_PORT"] == "5432"
     assert env["DB_SSLMODE"] == "verify-full"
+    assert env["DB_SSLROOTCERT"] == "/etc/ssl/certs/ca-certificates.crt"
     assert "database" not in services[name].get("depends_on", {})
 assert "reverb" not in services
 for name in ("api", "worker"):

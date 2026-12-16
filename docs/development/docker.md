@@ -161,9 +161,9 @@ tests, not a remote production service in this deployment design.
 Sessions, cache and queues use the chosen production database by default.
 
 Use a dedicated database role and restrict the database network to app
-hosts. PostgreSQL defaults to `DB_SSLMODE=verify-full`; supply the provider
-hostname and trusted root CA, with `DB_SSLROOTCERT` as a readable in-container
-path when needed. For MySQL, configure the provider's TLS and set
+hosts. PostgreSQL defaults to `DB_SSLMODE=verify-full` with the system CA
+bundle. Use the provider hostname. Set `DB_SSLROOTCERT` to a readable
+in-container CA path if your provider uses its own root. For MySQL, configure the provider's TLS and set
 `MYSQL_ATTR_SSL_CA` to its readable in-container CA path. Never reuse the
 dev database or credentials.
 For a **fresh install only**, use the base file:
@@ -452,7 +452,7 @@ DB_DATABASE=starter
 DB_USERNAME=starter
 # Production defaults to verify-full.
 # DB_SSLMODE=verify-full
-# DB_SSLROOTCERT=
+# DB_SSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
 # MYSQL_ATTR_SSL_CA=
 ```
 
