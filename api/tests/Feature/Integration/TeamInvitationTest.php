@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Integration;
 
-use App\Actions\Auth\SendMemberInvitation;
 use App\Actions\Teams\ManageTeamInvitations;
+use App\Actions\Teams\SendTeamInvitation;
 use App\Jobs\Auth\DeliverTeamInvitation;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -97,11 +97,11 @@ final class TeamInvitationTest extends TestCase
         $service = app(ManageTeamInvitations::class);
         $service->invite($team, $issuer->id, $recipient->email, 'issue-test', self::PASSWORD, null);
         $job = $this->decryptJob(DB::table('jobs')->value('payload'));
-        $transport = new class implements SendMemberInvitation
+        $transport = new class implements SendTeamInvitation
         {
             public string $url = '';
 
-            public function handle(string $email, string $url, bool $team = false): string
+            public function handle(string $email, string $url): string
             {
                 $this->url = $url;
 
@@ -147,7 +147,7 @@ final class TeamInvitationTest extends TestCase
     {
         config([
             'permission.teams' => true, 'app.url' => 'http://localhost',
-            'auth.invitations.local_preview' => true, 'queue.default' => 'database',
+            'auth.team_invitations.local_preview' => true, 'queue.default' => 'database',
             'auth.access.team_workspace_enabled' => true, 'auth.access.team_member_admission_allowed' => true,
         ]);
         $this->migratePermissionSchema();

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Auth;
+namespace App\Actions\Teams;
 
 use Illuminate\Mail\Transport\LogTransport;
 use Monolog\Handler\StreamHandler;
@@ -10,9 +10,9 @@ use SensitiveParameter;
 use Symfony\Component\Mime\Email;
 use Throwable;
 
-final class SendLocalMemberInvitation implements SendMemberInvitation
+final class SendLocalTeamInvitation implements SendTeamInvitation
 {
-    public function handle(#[SensitiveParameter] string $email, #[SensitiveParameter] string $url, bool $team = false): string
+    public function handle(#[SensitiveParameter] string $email, #[SensitiveParameter] string $url): string
     {
         $path = storage_path('logs/member-invitation-preview-mail.log');
 
@@ -27,8 +27,8 @@ final class SendLocalMemberInvitation implements SendMemberInvitation
                 (new Email)
                     ->from('invitations@example.test')
                     ->to($email)
-                    ->subject($team ? 'Local team invitation preview' : 'Local account invitation preview')
-                    ->text($team ? 'Sign in to accept or decline this team invitation: '.$url : 'Set up your Member account: '.$url),
+                    ->subject('Local team invitation preview')
+                    ->text('Sign in to accept or decline this team invitation: '.$url),
             );
 
             return 'preview_log';

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
-use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireRecoveryContext;
 use App\Platform\Auth\PasskeySignInContext;
 use App\Platform\Auth\RecoveryAvailability;
@@ -26,7 +25,6 @@ final class ReadAuthCapabilities
             'portal_prefix' => PortalPaths::prefix(),
             'password_recovery' => $recovery,
             'passkey_sign_in' => PasskeySignInContext::available($request),
-            'member_invitation' => RequireInvitationContext::availableFor($request),
             'remember_session' => RememberedSession::available(),
             ...($realtime !== null ? ['inbox_realtime' => $realtime] : []),
         ]]);

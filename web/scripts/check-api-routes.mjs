@@ -75,7 +75,6 @@ const configuredOnly = new Set([
   'DELETE /api/v1/account/totp-enrollment',
   'POST /api/v1/account/totp-enrollment/confirm',
   'POST /api/v1/account/totp-recovery-codes',
-  'POST /api/v1/auth/accept-invitation',
   'POST /api/v1/auth/forgot-password',
   'POST /api/v1/auth/passkey-sign-in',
   'POST /api/v1/auth/passkey-sign-in-options',
@@ -84,7 +83,6 @@ const configuredOnly = new Set([
   'GET /api/v1/users/{user}/custom-roles',
   'PUT /api/v1/users/{user}/custom-roles/{role}',
   'DELETE /api/v1/users/{user}/custom-roles/{role}',
-  'POST /api/v1/users/{user}/invitation',
 ]);
 const flags = {
   TEAM_ACCESS_REQUESTS_ENABLED: 'true',
@@ -100,7 +98,7 @@ const flags = {
   ACCOUNT_PASSWORD_RECOVERY_ENABLED: 'true',
   ACCOUNT_PASSWORD_RECOVERY_DELIVERY: 'configured_mail',
   ACCOUNT_PASSWORD_RECOVERY_MAILER: 'smtp',
-  MEMBER_INVITATIONS_MAILER: 'smtp',
+  TEAM_INVITATIONS_MAILER: 'smtp',
   MAIL_MAILER: 'smtp',
   MAIL_HOST: 'smtp.example.test',
   MAIL_PORT: '587',

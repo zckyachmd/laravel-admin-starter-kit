@@ -173,15 +173,15 @@ class InstallApplicationTest extends TestCase
     public function test_install_syncs_catalog_defaults_and_reinstall_preserves_operator_choices(): void
     {
         $this->install()->assertSuccessful();
-        $this->assertSame(5, DB::table('settings')->where('group', '!=', '_installation')->count());
+        $this->assertSame(4, DB::table('settings')->where('group', '!=', '_installation')->count());
         InstanceSettings::set('role_definitions', false);
         DB::table('settings')->where('group', 'access')->where('name', 'role_assignments')->delete();
 
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame([
-            'team_invitations' => true, 'member_invitations' => true, 'team_direct_add' => false, 'role_definitions' => false, 'role_assignments' => true,
+            'team_invitations' => true, 'team_direct_add' => false, 'role_definitions' => false, 'role_assignments' => true,
         ], InstanceSettings::values());
-        $this->assertSame(5, DB::table('settings')->where('group', '!=', '_installation')->count());
+        $this->assertSame(4, DB::table('settings')->where('group', '!=', '_installation')->count());
     }
 
     public function test_reinstall_leaves_new_access_grants_for_explicit_catalog_sync(): void
@@ -204,11 +204,11 @@ class InstallApplicationTest extends TestCase
             ->expectsQuestion('Admin name', 'Fixture Admin')
             ->expectsQuestion('Admin email', $email)
             ->expectsQuestion('Admin username (optional)', '')
-            ->expectsQuestion('Admin password (at least 16 characters)', $password)
+            ->expectsQuestion('Admin password (at least 8 characters)', $password)
             ->expectsQuestion('Confirm admin password', $password);
 
         $attempt('not-a-valid-email', str_repeat('p', 16))->assertFailed();
-        $attempt('fixture-admin@example.test', str_repeat('p', 15))->assertFailed();
+        $attempt('fixture-admin@example.test', str_repeat('p', 7))->assertFailed();
         $this->assertDatabaseCount('users', 0);
 
         $attempt('fixture-admin@example.test', str_repeat('p', 16))->assertSuccessful();
@@ -341,7 +341,7 @@ class InstallApplicationTest extends TestCase
             ->expectsQuestion('Admin name', 'Test Admin')
             ->expectsQuestion('Admin email', 'admin@example.test')
             ->expectsQuestion('Admin username (optional)', $username)
-            ->expectsQuestion('Admin password (at least 16 characters)', 'disposable-test-passphrase')
+            ->expectsQuestion('Admin password (at least 8 characters)', 'disposable-test-passphrase')
             ->expectsQuestion('Confirm admin password', 'disposable-test-passphrase');
     }
 

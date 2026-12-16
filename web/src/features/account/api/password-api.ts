@@ -7,7 +7,7 @@ type PasswordChange = operations['changeAccountPassword']['requestBody']['conten
 
 export function passwordError({ current_password, password, password_confirmation }: PasswordChange) {
   if (!current_password) return 'currentRequired';
-  if ([...password].length < 16) return 'tooShort';
+  if ([...password].length < 8) return 'tooShort';
   if (new TextEncoder().encode(password).length > 72) return 'tooLong';
   if (password.includes('\0')) return 'invalidFormat';
   if (password === current_password) return 'unchanged';

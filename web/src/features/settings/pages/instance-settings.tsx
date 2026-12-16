@@ -7,7 +7,7 @@ import type { Locale } from '@/locales';
 import { readInstanceSettings, SettingsWriteError, updateInstanceSettings, type InstanceSettings } from '../api/settings-api';
 import { settingsCopy } from '@/locales/settings';
 
-export const switches = ['member_invitations', 'role_definitions', 'role_assignments', 'team_invitations', 'team_direct_add'] as const;
+export const switches = ['role_definitions', 'role_assignments', 'team_invitations', 'team_direct_add'] as const;
 type SettingKey = typeof switches[number];
 type Changes = Partial<Record<SettingKey, boolean>>;
 type PageError = 'failed' | 'forbidden' | 'unavailablePage';

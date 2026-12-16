@@ -128,7 +128,7 @@ final class ManageUsersTest extends TestCase
             ->expectsQuestion('Admin name', 'Fixture Admin')
             ->expectsQuestion('Admin email', 'admin@example.test')
             ->expectsQuestion('Admin username (optional)', '')
-            ->expectsQuestion('Admin password (at least 16 characters)', self::PASSWORD)
+            ->expectsQuestion('Admin password (at least 8 characters)', self::PASSWORD)
             ->expectsQuestion('Confirm admin password', self::PASSWORD);
     }
 
@@ -138,7 +138,7 @@ final class ManageUsersTest extends TestCase
             ->expectsQuestion('Member name', 'Fixture Member')
             ->expectsQuestion('Member email', $email)
             ->expectsQuestion('Member username (optional)', $username)
-            ->expectsQuestion('Member password (at least 16 characters)', self::MEMBER_PASSWORD)
+            ->expectsQuestion('Member password (at least 8 characters)', self::MEMBER_PASSWORD)
             ->expectsQuestion('Confirm member password', self::MEMBER_PASSWORD)
             ->expectsConfirmation("Confirm that portal requests are drained and create Member {$email}?", 'yes')
             ->expectsQuestion('Existing enabled Admin email', 'admin@example.test')

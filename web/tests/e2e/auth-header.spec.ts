@@ -35,7 +35,7 @@ test('the compact language disclosure works by keyboard without remounting sign-
 
 test('reset language changes keep hidden recovery context in memory, not navigation URLs', async ({ page }) => {
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-    json: { data: { portal_prefix: '', password_recovery: 'email', passkey_sign_in: false, member_invitation: false } },
+    json: { data: { portal_prefix: '', password_recovery: 'email', passkey_sign_in: false } },
   }));
   await page.route('**/api/v1/auth/reset-password', (route) => route.fulfill({ status: 204 }));
 

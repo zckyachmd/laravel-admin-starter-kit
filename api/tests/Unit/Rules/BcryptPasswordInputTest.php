@@ -11,7 +11,7 @@ final class BcryptPasswordInputTest extends TestCase
 {
     public function test_existing_password_inputs_do_not_inherit_new_account_length_policy(): void
     {
-        $input = ['password' => 'Short legacy'];
+        $input = ['password' => 'oldpwd'];
         $this->assertTrue(Validator::make($input, ['password' => BcryptPasswordInput::rules()])->passes());
         $this->assertFalse(Validator::make($input, ['password' => NewAccountPassword::inputRules()])->passes());
     }

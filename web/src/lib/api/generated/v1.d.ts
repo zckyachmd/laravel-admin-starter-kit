@@ -668,7 +668,7 @@ export interface paths {
         get?: never;
         /**
          * Change the signed-in administrator's password
-         * @description Verify the current password. The new password must differ, have at least 16 characters, fit in 72 UTF-8 bytes, and contain no NUL. On success this browser is signed out and previous sign-ins cannot be reused. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
+         * @description Verify the current password. The new password must differ, have at least 8 characters, fit in 72 UTF-8 bytes, and contain no NUL. On success this browser is signed out and previous sign-ins cannot be reused. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
          */
         put: operations["changeAccountPassword"];
         post?: never;
@@ -939,46 +939,6 @@ export interface paths {
         get: operations["exportPortalUsers"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{user}/invitation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Issue a one-use credential setup invitation for a pending Member
-         * @description Optional feature, disabled by default. Requires an enabled administrator and same-origin CSRF. The manual link channel does not send email. Only the link response includes the URL.
-         */
-        post: operations["issueMemberInvitation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/accept-invitation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set the pending Member's password and activate the account
-         * @description Optional feature, disabled by default. Requires a valid one-use invitation and same-origin CSRF. No login session is created and no role is changed.
-         */
-        post: operations["acceptMemberInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1463,7 +1423,7 @@ export interface components {
             actor_id: number;
             subject_user_id: null;
             /** @enum {string} */
-            field: "member_invitations" | "role_definitions" | "role_assignments" | "team_direct_add" | "team_invitations";
+            field: "role_definitions" | "role_assignments" | "team_direct_add" | "team_invitations";
             before: boolean;
             after: boolean;
         };
@@ -1772,7 +1732,6 @@ export interface components {
                 "application/json": {
                     data: {
                         settings: {
-                            member_invitations: components["schemas"]["PortalSetting"];
                             role_definitions: components["schemas"]["PortalSetting"];
                             role_assignments: components["schemas"]["PortalSetting"];
                             team_direct_add: components["schemas"]["PortalSetting"];
@@ -2223,7 +2182,6 @@ export interface operations {
             content: {
                 "application/json": {
                     settings: {
-                        member_invitations?: boolean;
                         role_definitions?: boolean;
                         role_assignments?: boolean;
                         team_direct_add?: boolean;
@@ -2314,7 +2272,6 @@ export interface operations {
                             /** @enum {string} */
                             password_recovery: "off" | "preview" | "email";
                             passkey_sign_in: boolean;
-                            member_invitation: boolean;
                             remember_session?: boolean;
                             inbox_realtime?: {
                                 key: string;
@@ -5359,10 +5316,6 @@ export interface operations {
                             total: number;
                             /** @description Present for an opted-in full Admin in a reconciled scope. */
                             custom_role_assignment_available?: boolean;
-                            /** @description Present and true only when this session can issue invitations. */
-                            invitation_available?: boolean;
-                            /** @description Whether invitation email is available in addition to the manual link. */
-                            invitation_email_available?: boolean;
                         };
                     };
                 };
@@ -5442,184 +5395,6 @@ export interface operations {
                         };
                     };
                 };
-            };
-        };
-    };
-    issueMemberInvitation: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
-                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
-            };
-            path: {
-                user: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @enum {string} */
-                    channel: "email" | "link";
-                };
-            };
-        };
-        responses: {
-            /** @description Invitation issued (private, no-store); a link is returned only for the link channel */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            /** Format: date-time */
-                            expires_at: string;
-                            /** Format: uri */
-                            url?: string;
-                            /**
-                             * @description Email delivery outcome. preview_log is not a delivered email.
-                             * @enum {string}
-                             */
-                            delivery?: "preview_log" | "email";
-                        };
-                    };
-                };
-            };
-            /** @description No valid authenticated session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Administrator access or origin check failed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Feature disabled or account unavailable */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Account is not pending credential setup */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description CSRF validation failed */
-            419: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid request */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Delivery or setup service unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    acceptMemberInvitation: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
-                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    token: string;
-                    password: string;
-                    password_confirmation: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Setup completed; the Member may now sign in */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Origin check failed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Feature disabled */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description A session is already active */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description CSRF validation failed */
-            419: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid or expired invitation (token error), invalid request, or password does not meet the configured policy */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Setup service unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

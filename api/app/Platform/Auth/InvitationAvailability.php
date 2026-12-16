@@ -2,7 +2,7 @@
 
 namespace App\Platform\Auth;
 
-use App\Platform\Settings\InstanceSettings;
+use Illuminate\Http\Request;
 use Illuminate\Support\ConfigurationUrlParser;
 use InvalidArgumentException;
 
@@ -10,7 +10,7 @@ final class InvitationAvailability
 {
     public static function preview(): bool
     {
-        return config('auth.invitations.local_preview') === true && app()->environment('local', 'testing');
+        return config('auth.team_invitations.local_preview') === true && app()->environment('local', 'testing');
     }
 
     public static function enabled(): bool
@@ -19,9 +19,17 @@ final class InvitationAvailability
             || (self::deliveryMailer() !== null && self::canonicalHttpsOrigin());
     }
 
-    public static function issuingEnabled(): bool
+    public static function availableFor(Request $request): bool
     {
-        return self::enabled() && InstanceSettings::values()['member_invitations'];
+        $origin = config('app.url');
+        if (! self::enabled() || config('app.debug') !== false || $request->getSchemeAndHttpHost() !== $origin) {
+            return false;
+        }
+
+        return ! self::preview() || (
+            preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?\z~D', $origin) === 1
+            && in_array($request->ip(), ['127.0.0.1', '::1'], true)
+        );
     }
 
     public static function deliveryMailer(): ?string
@@ -31,7 +39,7 @@ final class InvitationAvailability
             return null;
         }
 
-        $override = config('auth.invitations.mailer');
+        $override = config('auth.team_invitations.mailer');
         $name = $override ?? config('mail.default');
         if (! is_string($name) || $name === '' || str_contains($name, '.')) {
             return null;

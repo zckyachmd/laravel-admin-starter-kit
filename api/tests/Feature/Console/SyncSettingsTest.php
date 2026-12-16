@@ -21,15 +21,15 @@ final class SyncSettingsTest extends TestCase
         $this->artisan('migrate')->assertSuccessful();
         $this->assertDatabaseCount('settings', 0);
         $this->assertSame([
-            'team_invitations' => true, 'member_invitations' => true, 'team_direct_add' => false, 'role_definitions' => true, 'role_assignments' => true,
+            'team_invitations' => true, 'team_direct_add' => false, 'role_definitions' => true, 'role_assignments' => true,
         ], InstanceSettings::values());
 
-        InstanceSettings::set('member_invitations', false);
+        InstanceSettings::set('team_invitations', false);
         DB::table('settings')->insert(['group' => 'custom', 'name' => 'other-app-key', 'payload' => 'false']);
-        $this->artisan('sync:settings')->expectsOutputToContain('Added 4 missing instance settings')->assertSuccessful();
+        $this->artisan('sync:settings')->expectsOutputToContain('Added 3 missing instance settings')->assertSuccessful();
         $this->artisan('sync:settings')->expectsOutputToContain('Instance settings are up to date. No changes made.')->assertSuccessful();
         $this->assertSame([
-            'team_invitations' => true, 'member_invitations' => false, 'team_direct_add' => false, 'role_definitions' => true, 'role_assignments' => true,
+            'team_invitations' => false, 'team_direct_add' => false, 'role_definitions' => true, 'role_assignments' => true,
         ], InstanceSettings::values());
         $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('custom', 'other-app-key'));
     }
@@ -42,8 +42,8 @@ final class SyncSettingsTest extends TestCase
         $this->artisan('sync:settings')->expectsOutputToContain('production requires --force')->assertFailed();
         $this->assertDatabaseCount('settings', 0);
         $this->artisan('sync:settings', ['--force' => true])
-            ->expectsOutputToContain('Added 5 missing instance settings')->assertSuccessful();
-        $this->assertDatabaseCount('settings', 5);
+            ->expectsOutputToContain('Added 4 missing instance settings')->assertSuccessful();
+        $this->assertDatabaseCount('settings', 4);
     }
 
     public function test_allowlisted_write_is_atomic_and_joins_outer_transaction(): void
@@ -81,7 +81,7 @@ final class SyncSettingsTest extends TestCase
 
         $migration->up();
         $migration->up();
-        $this->assertFalse(InstanceSettings::values()['member_invitations']);
+        $this->assertArrayNotHasKey('member_invitations', InstanceSettings::values());
         $this->assertFalse(InstanceSettings::values()['role_definitions']);
         $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('legacy-portal', 'other-app-key'));
         $this->artisan('sync:settings')->expectsOutputToContain('Added 3 missing instance settings')->assertSuccessful();

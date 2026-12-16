@@ -106,7 +106,7 @@ test "$(get -o /dev/null -w '%{http_code}' "$base/")" = 302
 test "$(get -L -o /dev/null -w '%{url_effective}' "$base/")" = "$sign_in"
 get --fail "$sign_in" -o "$scratch/shell.html"
 grep -Fq 'id="root"' "$scratch/shell.html"
-test "$(get --fail "$base/api/v1/auth/capabilities")" = "{\"data\":{\"portal_prefix\":\"$portal_prefix\",\"password_recovery\":\"off\",\"passkey_sign_in\":false,\"member_invitation\":false,\"remember_session\":true}}"
+test "$(get --fail "$base/api/v1/auth/capabilities")" = "{\"data\":{\"portal_prefix\":\"$portal_prefix\",\"password_recovery\":\"off\",\"passkey_sign_in\":false,\"remember_session\":true}}"
 test "$(get -o /dev/null -w '%{http_code}' "$base$portal_mount/missing.js")" = 404
 test "$(get -o /dev/null -w '%{http_code}' "$base/portal-assets/assets/missing.js")" = 404
 asset=$(php -r '

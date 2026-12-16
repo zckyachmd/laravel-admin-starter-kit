@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function enableRecovery(page: Page, recovery: 'email' | 'preview') {
   // Exercise browser rendering and form behavior without sending email or altering fixture users.
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({ json: {
-    data: { portal_prefix: '', password_recovery: recovery, passkey_sign_in: false, member_invitation: false },
+    data: { portal_prefix: '', password_recovery: recovery, passkey_sign_in: false },
   } }));
 }
 

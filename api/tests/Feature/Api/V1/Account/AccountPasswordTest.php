@@ -60,7 +60,7 @@ class AccountPasswordTest extends TestCase
             'NUL current' => [array_replace(self::payload(), ['current_password' => "bad\0current"]), 'current_password'],
             'non-string current' => [array_replace(self::payload(), ['current_password' => 123]), 'current_password'],
             'unchanged' => [self::payload(self::CURRENT), 'password'],
-            'short multibyte' => [self::payload(str_repeat('é', 15)), 'password'],
+            'short multibyte' => [self::payload(str_repeat('é', 7)), 'password'],
             'oversize multibyte' => [self::payload(str_repeat('é', 37)), 'password'],
             'NUL replacement' => [self::payload(self::REPLACEMENT."\0"), 'password'],
             'non-string confirmation' => [array_replace(self::payload(), ['password_confirmation' => 123]), 'password_confirmation'],
@@ -75,9 +75,9 @@ class AccountPasswordTest extends TestCase
         $admin = $this->admin(['password' => $current]);
         $payload = ['current_password' => $current];
 
-        $this->actingAs($admin, 'web')->putJson(self::PATH, $payload + self::payload(str_repeat('r', 15)))
+        $this->actingAs($admin, 'web')->putJson(self::PATH, $payload + self::payload(str_repeat('r', 7)))
             ->assertUnprocessable()->assertJsonValidationErrors(['password', 'password_confirmation']);
-        $this->actingAs($admin, 'web')->putJson(self::PATH, $payload + self::payload(str_repeat('r', 16)))
+        $this->actingAs($admin, 'web')->putJson(self::PATH, $payload + self::payload(str_repeat('r', 8)))
             ->assertNoContent();
     }
 

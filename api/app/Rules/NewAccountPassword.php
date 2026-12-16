@@ -6,7 +6,7 @@ use Illuminate\Validation\Rules\Password;
 
 final class NewAccountPassword extends Password
 {
-    public const MIN_LENGTH = 16;
+    public const MIN_LENGTH = 8;
 
     /** @return list<string|BcryptPasswordInput|Password> */
     public static function inputRules(bool $confirmed = false): array

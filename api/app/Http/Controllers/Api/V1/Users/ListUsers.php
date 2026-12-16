@@ -3,11 +3,9 @@
 namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Access\ManageRoleAssignments;
-use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Requests\V1\Users\ListUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\User;
-use App\Platform\Auth\InvitationAvailability;
 use Illuminate\Http\JsonResponse;
 
 class ListUsers
@@ -34,10 +32,6 @@ class ListUsers
                 'per_page' => $users->perPage(),
                 'total' => $users->total(),
                 ...($roleAssignments->availableFor($request->user()) ? ['custom_role_assignment_available' => true] : []),
-                ...(RequireInvitationContext::availableFor($request) && InvitationAvailability::issuingEnabled() ? [
-                    'invitation_available' => true,
-                    'invitation_email_available' => InvitationAvailability::preview() || InvitationAvailability::deliveryMailer() !== null,
-                ] : []),
             ],
         ]);
     }

@@ -6,7 +6,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 $public = $_SERVER['DOCUMENT_ROOT'];
 $segment = (string) getenv('PORTAL_PREFIX');
 $prefix = $segment === '' ? '' : '/'.$segment;
-$documents = 'login|forgot-password|reset-password|accept-invitation|accept-team-invitation|dashboard|users|activity|settings|diagnostics|help|account';
+$documents = 'login|forgot-password|reset-password|accept-team-invitation|dashboard|users|activity|settings|diagnostics|help|account';
 
 if ($path === '/api' || (is_string($path) && str_starts_with($path, '/api/')) || $path === '/up') {
     $api = dirname(__DIR__).'/api';

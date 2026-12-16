@@ -2,7 +2,6 @@
 
 namespace App\Actions\Settings;
 
-use App\Http\Middleware\RequireInvitationContext;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Platform\Activity\SettingsAudit;
@@ -29,15 +28,14 @@ final readonly class ManageInstanceSettings
             && $this->permissions->allows($actor, PermissionCatalog::READ_ACCESS_CATALOG), 403);
     }
 
-    /** @return array{team_invitations: bool, member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
-    private function availability(Request $request): array
+    /** @return array{team_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
+    private function availability(): array
     {
         $reconciled = $this->permissions->roleDefinitionScope() !== null;
 
         return [
             'team_invitations' => $reconciled && config('permission.teams') === true
                 && config('auth.access.team_workspace_enabled') === true && config('auth.access.team_member_admission_allowed') === true,
-            'member_invitations' => RequireInvitationContext::availableFor($request),
             'team_direct_add' => $reconciled && config('permission.teams') === true
                 && config('auth.access.team_workspace_enabled') === true && config('auth.access.team_member_admission_allowed') === true,
             'role_definitions' => $reconciled && config('auth.access.role_definitions_allowed') === true,
@@ -48,11 +46,11 @@ final readonly class ManageInstanceSettings
     /**
      * @return array{settings: array<string, array{enabled: bool, available: bool}>, requires_totp: bool}
      */
-    public function read(User $actor, Request $request): array
+    public function read(User $actor): array
     {
         $this->authorize($actor);
         $settings = [];
-        $available = $this->availability($request);
+        $available = $this->availability();
         $values = InstanceSettings::values();
         foreach ($values as $key => $enabled) {
             $settings[$key] = [
@@ -76,7 +74,7 @@ final readonly class ManageInstanceSettings
             $actor = User::query()->lockForUpdate()->find($actorId);
             abort_if($actor === null, 403);
             $this->authorize($actor);
-            $available = $this->availability($request);
+            $available = $this->availability();
             foreach (array_keys($changes) as $key) {
                 abort_unless($available[$key] ?? false, 403);
             }

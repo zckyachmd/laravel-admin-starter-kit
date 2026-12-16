@@ -91,10 +91,10 @@ On a database already reconciled by `app:install`, run `php artisan sync:access`
 
 ## Instance Settings
 
-Open **Portal → Instance Settings** as an active administrator. The switches pause new invitations, role definition edits, or supplemental role assignments. They do not revoke already-issued invitations, rewrite existing role grants, or give non-admin accounts Portal access.
+Open **Portal → Instance Settings** as an active administrator. The switches control team invitations, direct team additions, role definition edits, or supplemental role assignments. Pausing invitations does not revoke unexpired links. These switches do not rewrite role grants or grant access.
 
 The [settings catalog](app/Platform/Settings/settings-catalog.php) defines each setting by
-Spatie group and key (for example, `onboarding.member_invitations`). Each entry has
+Spatie group and key (for example, `modules.team_invitations`). Each entry has
 only a boolean default. Use `instance-settings.<group>.<key>.name` and
 `instance-settings.<group>.<key>.description` for labels. Maintain both
 [English](lang/en/instance-settings.php) and [Indonesian](lang/id/instance-settings.php)
@@ -114,4 +114,4 @@ repository on the default application connection using its standard `settings`
 table. Portal writes must lock and audit settings in the same database
 transaction; a Redis or renamed-table setup is not supported.
 
-The page URL prefix stays in [`config/portal.php`](config/portal.php). Deployment flags, invitation mailer selection, and local preview settings live in [`config/auth.php`](config/auth.php), not the settings table. Role features require operator flags, off by default. Invitations become available with configured SMTP and the canonical HTTPS origin, or a supported explicit invitation mailer in auth configuration. The saved Portal switch can pause issuance without changing the deployment settings. Refresh normal config/route caches after changing operator flags. Changes made from the Portal take effect without rebuilding caches and record the actor and before/after values, never credentials.
+The page URL prefix stays in [`config/portal.php`](config/portal.php). Deployment flags, invitation mailer selection, and local preview settings live in [`config/auth.php`](config/auth.php), not the settings table. Role features require operator flags, off by default. Invitations become available with configured SMTP and the canonical HTTPS origin, or a supported explicit invitation mailer in auth configuration. The saved Portal switch can pause issuance, delivery and decisions without changing the deployment settings. Refresh normal config/route caches after changing operator flags. Changes made from the Portal take effect without rebuilding caches and record the actor and before/after values, never credentials.

@@ -105,13 +105,13 @@ class PasswordRecoveryTest extends TestCase
             $this->assertTrue(isset($link['token']));
             $this->assertTrue(! str_contains($issued->getContent(), $link['token']));
 
-            $ordinaryPassword = str_repeat('r', 15);
+            $ordinaryPassword = str_repeat('r', 7);
             $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, $link + [
                 'password' => $ordinaryPassword,
                 'password_confirmation' => $ordinaryPassword,
             ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
 
-            $password = str_repeat('r', 16);
+            $password = str_repeat('r', 8);
             $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, $link + [
                 'password' => $password,
                 'password_confirmation' => $password,

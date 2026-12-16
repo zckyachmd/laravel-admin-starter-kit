@@ -32,9 +32,9 @@
 
 ## Change password / Ganti kata sandi
 
-**EN**: Open **Security** in the dashboard. Enter your current password, a different new password, and its confirmation. Use at least 16 characters and no more than 72 UTF-8 bytes. After saving, sign in again with your new password on each device. This is not a forgotten-password flow.
+**EN**: Open **Security** in the dashboard. Enter your current password, a different new password, and its confirmation. Use at least 8 characters and no more than 72 UTF-8 bytes. After saving, sign in again with your new password on each device. This is not a forgotten-password flow.
 
-**ID**: Buka **Keamanan** di dasbor. Masukkan kata sandi lama, kata sandi baru yang berbeda, dan konfirmasinya. Gunakan minimal 16 karakter dan maksimal 72 byte UTF-8. Setelah menyimpan, masuk lagi dengan kata sandi baru di setiap perangkat. Ini bukan alur untuk lupa kata sandi.
+**ID**: Buka **Keamanan** di dasbor. Masukkan kata sandi lama, kata sandi baru yang berbeda, dan konfirmasinya. Gunakan minimal 8 karakter dan maksimal 72 byte UTF-8. Setelah menyimpan, masuk lagi dengan kata sandi baru di setiap perangkat. Ini bukan alur untuk lupa kata sandi.
 
 ## Recent sessions / Sesi terbaru
 
@@ -72,7 +72,7 @@
 
 ## Instance Settings / Pengaturan Instans
 
-**EN**: Open **Instance Settings** to pause new Member invitations, custom-role definitions, or custom-role assignments. Review changes and confirm using your current password and a fresh authenticator code if enrolled. A disabled switch means the deployment does not allow that feature. Pausing an option does not revoke earlier invites, assignments, or role grants.
+**EN**: Open **Instance Settings** to pause team invitations, direct team additions, custom-role definitions, or custom-role assignments. Review changes and confirm using your current password and a fresh authenticator code if enrolled. A disabled switch means the deployment does not allow that feature. Pausing an option does not revoke earlier invites, assignments, or role grants.
 
 **ID**: Buka **Pengaturan Instans** untuk menjeda pengiriman undangan baru, pengelolaan definisi peran khusus, atau penetapan peran khusus. Tinjau perubahan lalu konfirmasi dengan kata sandi saat ini dan kode autentikator yang baru jika sudah terdaftar. Switch yang tidak bisa diubah berarti fitur itu belum diizinkan oleh deployment. Menjeda fitur tidak membatalkan undangan, penetapan peran, atau izin yang sudah ada.
 

@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Auth;
 
-use App\Actions\Auth\SendMemberInvitation;
 use App\Actions\Teams\ManageTeamInvitations;
+use App\Actions\Teams\SendTeamInvitation;
 use App\Platform\PortalPaths;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,7 +28,7 @@ final class DeliverTeamInvitation implements ShouldBeEncrypted, ShouldQueue
         #[SensitiveParameter] private readonly string $token,
     ) {}
 
-    public function handle(ManageTeamInvitations $invitations, SendMemberInvitation $send): void
+    public function handle(ManageTeamInvitations $invitations, SendTeamInvitation $send): void
     {
         $origin = $invitations->deliveryOrigin($this->invitationId, $this->email, $this->token);
         if ($origin === null) {
@@ -36,7 +36,7 @@ final class DeliverTeamInvitation implements ShouldBeEncrypted, ShouldQueue
         }
 
         try {
-            $send->handle($this->email, $origin.PortalPaths::path('accept-team-invitation').'#token='.$this->token, team: true);
+            $send->handle($this->email, $origin.PortalPaths::path('accept-team-invitation').'#token='.$this->token);
         } catch (\Throwable) {
             // Never include an SMTP transaction, recipient, or link in queue failure details.
             throw new \RuntimeException('Team invitation delivery failed.');

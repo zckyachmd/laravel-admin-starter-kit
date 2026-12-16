@@ -5,9 +5,9 @@ namespace App\Providers;
 use App\Actions\Account\SendConfiguredRecoveryMessage;
 use App\Actions\Account\SendRecoveryLogMessage;
 use App\Actions\Account\SendRecoveryMessage;
-use App\Actions\Auth\SendConfiguredMemberInvitation;
-use App\Actions\Auth\SendLocalMemberInvitation;
-use App\Actions\Auth\SendMemberInvitation;
+use App\Actions\Teams\SendConfiguredTeamInvitation;
+use App\Actions\Teams\SendLocalTeamInvitation;
+use App\Actions\Teams\SendTeamInvitation;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
@@ -34,10 +34,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(SendTeamInvitation::class, fn (Application $app): SendTeamInvitation => InvitationAvailability::preview()
+            ? $app->make(SendLocalTeamInvitation::class)
+            : $app->make(SendConfiguredTeamInvitation::class));
         Fortify::ignoreRoutes();
-        $this->app->bind(SendMemberInvitation::class, fn (Application $app): SendMemberInvitation => InvitationAvailability::preview()
-            ? $app->make(SendLocalMemberInvitation::class)
-            : $app->make(SendConfiguredMemberInvitation::class));
         $this->app->bind(SendRecoveryMessage::class, fn (Application $app): SendRecoveryMessage => RecoveryAvailability::preview()
             ? $app->make(SendRecoveryLogMessage::class)
             : $app->make(SendConfiguredRecoveryMessage::class));

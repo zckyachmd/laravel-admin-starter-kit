@@ -69,6 +69,6 @@ final class StatusAndImportLegacyMigrationTest extends TestCase
         $this->assertFalse(Schema::hasTable('user_import_audits'));
         $this->assertDatabaseHas('users', ['id' => $user->id]);
         $this->assertDatabaseHas('audit_log', ['id' => $audit, 'event' => 'historical_import']);
-        $this->assertTrue(Schema::hasTable('member_invitations'));
+        $this->assertFalse(Schema::hasTable('member_invitations'));
     }
 }

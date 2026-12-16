@@ -8,7 +8,7 @@ type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
 type GeneratedUsersPage = ListUsers['responses'][200]['content']['application/json'];
 export type UsersPage = Omit<GeneratedUsersPage, 'data' | 'meta'> & {
   data: Array<GeneratedUsersPage['data'][number] & { requires_setup?: boolean }>;
-  meta: GeneratedUsersPage['meta'] & { invitation_available?: boolean };
+  meta: GeneratedUsersPage['meta'];
 };
 
 type ListStatusHistory = operations['listPortalUserStatusHistory'];

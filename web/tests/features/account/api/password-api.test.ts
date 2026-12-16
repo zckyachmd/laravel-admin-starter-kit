@@ -57,8 +57,8 @@ test.each([200, 401])('checks the session after a 419 (session %i)', async (stat
 });
 
 test.each([
-  ['😀'.repeat(15), 'tooShort'],
-  ['😀'.repeat(16), undefined],
+  ['😀'.repeat(7), 'tooShort'],
+  ['😀'.repeat(8), undefined],
   ['é'.repeat(36), undefined],
   ['é'.repeat(37), 'tooLong'],
   [body.password + '\0', 'invalidFormat'],

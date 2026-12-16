@@ -4,7 +4,6 @@ function createPaths(segment: string) {
     login: `${prefix}/login`,
     forgotPassword: `${prefix}/forgot-password`,
     resetPassword: `${prefix}/reset-password`,
-    invitation: `${prefix}/accept-invitation`,
     teamInvitation: `${prefix}/accept-team-invitation`,
     dashboard: `${prefix}/dashboard`,
     activity: `${prefix}/activity`,

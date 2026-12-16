@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Access\OwnAccessRequestController;
-use App\Http\Controllers\Api\V1\Auth\AcceptMemberInvitation;
 use App\Http\Controllers\Api\V1\Auth\CompleteTotp;
 use App\Http\Controllers\Api\V1\Auth\IssueCsrfCookie;
 use App\Http\Controllers\Api\V1\Auth\PasskeySignInController;
@@ -12,10 +11,8 @@ use App\Http\Controllers\Api\V1\Auth\ResetPassword;
 use App\Http\Controllers\Api\V1\Auth\SelectActiveTeam;
 use App\Http\Middleware\PrepareLoginRequest;
 use App\Http\Middleware\RememberPendingTotp;
-use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Middleware\RequireXsrfToken;
-use App\Platform\Auth\InvitationAvailability;
 use App\Platform\Auth\PasskeySignInContext;
 use App\Platform\Auth\RecoveryAvailability;
 use App\Platform\Auth\TotpContext;
@@ -68,10 +65,4 @@ if (RecoveryAvailability::enabled()) {
             Route::post('/forgot-password', RequestPasswordReset::class)->name('request');
             Route::post('/reset-password', ResetPassword::class)->name('reset');
         });
-}
-
-if (InvitationAvailability::enabled()) {
-    Route::post('/accept-invitation', AcceptMemberInvitation::class)
-        ->middleware([RequireInvitationContext::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-accept:'])
-        ->name('invitations.accept');
 }

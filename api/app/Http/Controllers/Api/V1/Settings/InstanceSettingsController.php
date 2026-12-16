@@ -13,7 +13,7 @@ final class InstanceSettingsController
 {
     public function show(Request $request, ManageInstanceSettings $settings): JsonResponse
     {
-        $data = $settings->read($request->user(), $request);
+        $data = $settings->read($request->user());
         foreach (InstanceSettings::catalog() as $group => $definitions) {
             foreach (array_keys($definitions) as $key) {
                 $translation = "instance-settings.{$group}.{$key}";

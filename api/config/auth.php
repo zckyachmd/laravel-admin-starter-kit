@@ -11,10 +11,10 @@ return [
         'queue_connection' => env('ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION', 'database'),
     ],
 
-    'invitations' => [
+    'team_invitations' => [
         // Default to the application's SMTP mailer; this optional override selects a named sender.
-        'mailer' => env('ACCOUNT_INVITATIONS_MAILER'),
-        'local_preview' => env('MEMBER_INVITATIONS_LOCAL_PREVIEW', false),
+        'mailer' => env('TEAM_INVITATIONS_MAILER'),
+        'local_preview' => env('TEAM_INVITATIONS_LOCAL_PREVIEW', false),
     ],
 
     // Local previews and deployed account changes have separate availability gates.

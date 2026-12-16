@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Api\V1\Teams;
 
 use App\Actions\Teams\AddTeamMember;
 use App\Actions\Teams\ManageTeamInvitations;
-use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Requests\V1\Teams\TeamInvitationProofRequest;
 use App\Http\Requests\V1\Teams\WriteTeamAdmissionRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\Team;
 use App\Models\User;
+use App\Platform\Auth\InvitationAvailability;
 use App\Platform\Auth\SensitiveActionProof;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ final readonly class TeamAdmissionController
         $team = $request->attributes->get(Team::class);
         abort_unless($team instanceof Team, 404);
         $actor = $this->actor($request);
-        $invite = RequireInvitationContext::availableFor($request) && $this->invitations->availableFor($actor, $team->id);
+        $invite = InvitationAvailability::availableFor($request) && $this->invitations->availableFor($actor, $team->id);
         $add = $this->members->availableFor($actor, $team->id);
 
         return response()->json(['data' => [
@@ -108,7 +108,7 @@ final readonly class TeamAdmissionController
 
     private function invitationOrigin(Request $request): void
     {
-        abort_unless(RequireInvitationContext::availableFor($request), 404);
+        abort_unless(InvitationAvailability::availableFor($request), 404);
         $this->origin($request);
     }
 }

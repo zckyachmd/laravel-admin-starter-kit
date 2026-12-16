@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Integration;
 
-use App\Actions\Auth\SendMemberInvitation;
+use App\Actions\Teams\SendTeamInvitation;
 use App\Jobs\Auth\DeliverTeamInvitation;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -11,6 +11,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -31,7 +32,7 @@ final class TeamAdmissionHttpTest extends TestCase
             $app['config']->set([
                 'app.url' => 'http://localhost', 'app.debug' => false, 'permission.teams' => true,
                 'auth.access.team_workspace_enabled' => true, 'auth.access.team_member_admission_allowed' => true,
-                'auth.invitations.local_preview' => true, 'queue.default' => 'database',
+                'auth.team_invitations.local_preview' => true, 'queue.default' => 'database',
             ]);
         });
         $app->make(Kernel::class)->bootstrap();
@@ -85,26 +86,25 @@ final class TeamAdmissionHttpTest extends TestCase
         $passwordBefore = $recipient->getAuthPassword();
         $accountCount = User::query()->count();
         $this->artisan('sync:settings')->assertSuccessful();
-        InstanceSettings::set('member_invitations', false);
         $this->actingAs($admin);
         $this->postJson('/api/v1/teams/'.$team.'/users/invitations', ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
         $operator = '/api/v1/team-administration/'.$team.'/invitations';
         $this->postJson($operator, ['email' => 'unknown@example.test', 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
         $this->postJson($operator, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
-        $messages = new class implements SendMemberInvitation
+        $messages = new class implements SendTeamInvitation
         {
             /** @var list<string> */
             public array $urls = [];
 
-            public function handle(string $email, string $url, bool $team = false): string
+            public function handle(string $email, string $url): string
             {
                 $this->urls[] = $url;
 
                 return 'test';
             }
         };
-        $this->instance(SendMemberInvitation::class, $messages);
+        $this->instance(SendTeamInvitation::class, $messages);
         $this->assertDatabaseCount('jobs', 2);
         $this->assertSame(2, DB::table('jobs')->where('queue', DeliverTeamInvitation::QUEUE)->count());
         for ($index = 0; $index < 2; $index++) {
@@ -135,7 +135,7 @@ final class TeamAdmissionHttpTest extends TestCase
             $this->assertDatabaseHas('audit_log', ['team_id' => $team, 'event' => 'team_invitation_declined', 'causer_id' => null, 'subject_id' => null]);
         }
         $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $recipient->id]);
-        $this->assertDatabaseCount('member_invitations', 0);
+        $this->assertFalse(Schema::hasTable('member_invitations'));
         $this->assertDatabaseCount('users', $accountCount);
         $actual = $recipient->refresh();
         $this->assertSame($passwordBefore, $actual->getAuthPassword());
@@ -157,19 +157,19 @@ final class TeamAdmissionHttpTest extends TestCase
         InstanceSettings::set('team_direct_add', true);
         $this->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', true);
 
-        $transport = new class implements SendMemberInvitation
+        $transport = new class implements SendTeamInvitation
         {
             /** @var list<string> */
             public array $urls = [];
 
-            public function handle(string $email, string $url, bool $team = false): string
+            public function handle(string $email, string $url): string
             {
                 $this->urls[] = $url;
 
                 return 'test';
             }
         };
-        $this->instance(SendMemberInvitation::class, $transport);
+        $this->instance(SendTeamInvitation::class, $transport);
         $runWorker = fn () => $this->artisan('queue:work', [
             'connection' => 'database', '--queue' => DeliverTeamInvitation::QUEUE,
             '--once' => true, '--sleep' => 0, '--force' => true,
@@ -184,7 +184,7 @@ final class TeamAdmissionHttpTest extends TestCase
 
         $this->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_invitations' => false]], self::ORIGIN)
             ->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', false)
-            ->assertJsonPath('data.settings.member_invitations.enabled', true);
+            ->assertJsonMissingPath('data.settings.member_invitations');
         $this->getJson('/api/v1/teams/'.$team.'/users/admission')->assertOk()
             ->assertJsonPath('data.can_invite', false)->assertJsonPath('data.can_add_directly', true);
         foreach ([$scoped, $operator] as $issue) {

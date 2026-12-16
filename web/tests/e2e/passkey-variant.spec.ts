@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('password remains the default and unconfigured controls leave no empty row', async ({ page }) => {
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-    json: { data: { portal_prefix: '', password_recovery: 'off', passkey_sign_in: false, member_invitation: false, remember_session: false } },
+    json: { data: { portal_prefix: '', password_recovery: 'off', passkey_sign_in: false, remember_session: false } },
   }));
   await page.goto('/login');
   const identifier = page.getByLabel('Email address or username');
@@ -29,7 +29,7 @@ test('passkey choice waits for a second action and cancelled verification falls 
     }) });
   });
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-    json: { data: { portal_prefix: '', password_recovery: 'off', passkey_sign_in: true, member_invitation: false } },
+    json: { data: { portal_prefix: '', password_recovery: 'off', passkey_sign_in: true } },
   }));
 
   let optionsRequests = 0;

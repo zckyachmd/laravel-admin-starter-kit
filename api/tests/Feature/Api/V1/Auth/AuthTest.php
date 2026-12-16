@@ -401,7 +401,7 @@ class AuthTest extends TestCase
             ->expectsQuestion('Admin name', 'Test Admin')
             ->expectsQuestion('Admin email', 'Admin@Example.Test')
             ->expectsQuestion('Admin username (optional)', '')
-            ->expectsQuestion('Admin password (at least 16 characters)', $password)
+            ->expectsQuestion('Admin password (at least 8 characters)', $password)
             ->expectsQuestion('Confirm admin password', $confirmation ?? $password);
     }
 

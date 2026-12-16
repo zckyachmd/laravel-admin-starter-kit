@@ -1,6 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet, useLocation, useMatch, useOutletContext, useSearchParams } from 'react-router';
 import { AuthPage, AuthScreen, PasswordRecoveryPage, useAuthSession, type AuthSession } from '../features/auth';
-import { InvitationPage, consumeInvitationLocation } from '../features/invitations';
+import { consumeInvitationLocation } from '../features/invitations';
 import { TeamInvitationPage } from '../features/invitations/pages/team-invitation-page';
 import { parseLocale, type Locale } from '@/locales';
 import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
@@ -55,18 +55,7 @@ function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
     renderWorkspace={(state) => <Workspace key={state.identity.id} {...state} locale={locale} page={page} />} />;
 }
 
-let initialInvitationToken: string | undefined;
 let initialTeamInvitationToken: string | undefined;
-
-function InvitationEntry() {
-  const [query, setQuery] = useSearchParams();
-  const locale = useAuthLocale(query.get('lang'));
-  return <InvitationPage locale={locale} token={initialInvitationToken}
-    clearToken={() => { initialInvitationToken = undefined; }} onChangeLocale={(lang) => {
-      rememberAuthLocale(lang);
-      setQuery({ lang }, { replace: true });
-    }} />;
-}
 
 function TeamInvitationEntry() {
   const [query, setQuery] = useSearchParams();
@@ -94,7 +83,6 @@ export function createPortalRouter() {
   const capabilities = authCapabilities();
   configurePortalPaths(capabilities.portal_prefix);
   // Strip recovery and invitation material before the router retains its initial location.
-  initialInvitationToken = consumeInvitationLocation(window.location, window.history);
   initialTeamInvitationToken = consumeInvitationLocation(window.location, window.history, workspacePaths.teamInvitation);
   if (capabilities.password_recovery === 'off' && window.location.pathname === workspacePaths.resetPassword && window.location.hash) {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
@@ -104,7 +92,6 @@ export function createPortalRouter() {
     { element: <RouteChrome />, children: [
       { path: '/', element: <PortalEntry /> },
       { path: workspacePaths.teamInvitation, element: <TeamInvitationEntry /> },
-      { path: workspacePaths.invitation, element: capabilities.member_invitation ? <InvitationEntry /> : <UnavailablePage /> },
       { element: <GuestSessionLayout />, children: [
         { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
         { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },

@@ -4,7 +4,6 @@ import { authCopy } from '@/locales/auth';
 import { usersDirectoryCopy as copy } from '@/locales/users';
 import { InlineConfirmation } from '@/components/inline-confirmation';
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
-import { UserInvitationActions } from '../../invitations';
 import { StatusHistory, statusHistoryLabel } from './status-history';
 import { roleAssignmentLabel, RoleAssignmentDialog } from './role-assignment';
 import { listUsers, maxPage, usersQuery, type UsersPage } from '../api/users-api';
@@ -97,11 +96,7 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
                   <td className="py-3 pr-2">{user.email}</td>
                   <td className="py-3 pr-2">{user.is_admin ? t.admin : t.member}</td>
                   <td className="py-3">
-                    {user.requires_setup === true
-                      ? <UserInvitationActions user={user} locale={locale} available={result.meta.invitation_available === true}
-                        emailAvailable={result.meta.invitation_email_available === true}
-                        disabled={blocked} expireSession={expireSession} />
-                      : <div>{user.is_disabled ? t.disabled : t.active}</div>}
+                    <div>{user.requires_setup ? t.setupRequired : user.is_disabled ? t.disabled : t.active}</div>
                     {!user.is_admin && user.requires_setup !== true && (
                       <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-expanded={selected?.id === user.id}

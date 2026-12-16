@@ -75,7 +75,6 @@ class BaselineTest extends TestCase
                 'portal_prefix' => 'workspace',
                 'password_recovery' => 'off',
                 'passkey_sign_in' => false,
-                'member_invitation' => false,
                 'remember_session' => config('session.driver') === 'database' && config('session.expire_on_close') === false,
             ]]);
         $this->assertNotContains('web', app('router')->getRoutes()

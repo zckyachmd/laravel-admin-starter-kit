@@ -1,7 +1,19 @@
 import { ApiHttpError } from '@/lib/api/errors';
-import { postInvitation } from './invitation-api';
+import { csrfHeaders } from '../../auth';
 
 export type TeamInvitationContext = { team_name: string; expires_at: string };
+
+async function postInvitation(path: string, body: { token: string }, signal: AbortSignal) {
+  return fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...await csrfHeaders(signal) },
+    body: JSON.stringify(body),
+    referrerPolicy: 'no-referrer',
+    cache: 'no-store',
+    signal,
+  });
+}
 
 export async function readTeamInvitation(token: string, signal: AbortSignal): Promise<TeamInvitationContext> {
   const response = await postInvitation('/api/v1/auth/team-invitations/context', { token }, signal);
