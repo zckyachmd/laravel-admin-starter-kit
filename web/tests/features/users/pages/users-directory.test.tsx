@@ -28,8 +28,8 @@ test('renders the localized directory from URL filters inside the workspace', as
   expect(markup).toContain('href="/activity?lang=id"');
   expect(markup).not.toContain('id="users-activity"');
   expect(markup).toContain('>Ekspor CSV</button>');
-  expect(markup).toContain('>Riwayat impor</summary>');
-  expect(markup).toContain('>Pratinjau CSV pengguna</button>');
+  expect(markup).not.toContain('>Riwayat impor</summary>');
+  expect(markup).not.toContain('>Pratinjau CSV pengguna</button>');
   expect(markup).not.toContain('>Validasi berkas</button>');
   expect(markup).toContain('role="search" aria-label="Daftar Pengguna"');
   expect(markup).toMatch(/<label[^>]*><span>Cari berdasarkan nama atau email<\/span><input[^>]*value="Example"/);
