@@ -4,7 +4,7 @@ export const dashboardCopy = {
   title: 'Dasbor', description: 'Ringkasan ruang kerja dan akun Anda.',
   shortcuts: 'Pintasan', shortcutsHint: 'Halaman yang tersedia untuk akun Anda.',
   account: 'Akun saya', accountHint: 'Profil dan akses masuk Anda.',
-  users: 'Daftar pengguna', usersHint: 'Akun, status, dan akses pengguna',
+  users: 'Pengguna', usersHint: 'Akun, status, dan akses pengguna',
   settings: settingsTitle, settingsHint: 'Akses dan preferensi aplikasi',
   profile: 'Profil', profileHint: 'Informasi pribadi',
   security: 'Keamanan', securityHint: 'Metode masuk dan perangkat',

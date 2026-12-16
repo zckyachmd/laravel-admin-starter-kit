@@ -58,17 +58,17 @@ test('protected history navigation uses the matched title without remounting the
   const drawer = page.locator('.portal-drawer');
   await expect(drawer).toBeVisible();
   await drawer.getByRole('button', { name: 'Pengguna' }).click();
-  await drawer.getByRole('link', { name: 'Daftar Pengguna', exact: true }).click();
+  await drawer.getByRole('link', { name: 'Pengguna', exact: true }).click();
 
-  await expect(page.getByRole('heading', { name: 'Daftar Pengguna', exact: true })).toBeVisible();
-  await expect(page).toHaveTitle('Daftar Pengguna - Laravel Portal Starter Kit');
+  await expect(page.getByRole('heading', { name: 'Pengguna', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Pengguna - Laravel Portal Starter Kit');
   await expect(drawer).not.toBeVisible();
   await expect(shell).toHaveAttribute('data-fixture-mounted', 'original');
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
   await expect(page).toHaveTitle('Dasbor - Laravel Portal Starter Kit');
   await page.goForward();
-  await expect(page.getByRole('heading', { name: 'Daftar Pengguna', exact: true })).toBeVisible();
-  await expect(page).toHaveTitle('Daftar Pengguna - Laravel Portal Starter Kit');
+  await expect(page.getByRole('heading', { name: 'Pengguna', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Pengguna - Laravel Portal Starter Kit');
   await expect(shell).toHaveAttribute('data-fixture-mounted', 'original');
 });

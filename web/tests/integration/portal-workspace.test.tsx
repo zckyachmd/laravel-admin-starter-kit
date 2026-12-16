@@ -86,7 +86,7 @@ test('provides a closed mobile menu and a localized landmark and current locatio
   const breadcrumb = markup.match(/<nav[^>]+aria-label="Lokasi halaman">.*?<\/nav>/)?.[0] ?? '';
   expect(breadcrumb).toMatch(/<a[^>]+href="\/dashboard\?lang=id"[^>]*>Dasbor<\/a>/);
   expect(breadcrumb).toContain('<span>Akses</span>');
-  expect(breadcrumb).toContain('aria-current="page" title="Daftar Pengguna">Daftar Pengguna</span>');
+  expect(breadcrumb).toContain('aria-current="page" title="Pengguna">Pengguna</span>');
   expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/users\?lang=id"/);
   expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/dashboard/);
 });

@@ -1,5 +1,5 @@
 export const usersDirectoryCopy = {
-  title: 'Daftar Pengguna', search: 'Cari berdasarkan nama atau email', status: 'Status', all: 'Semua status',
+  title: 'Pengguna', search: 'Cari berdasarkan nama atau email', status: 'Status', all: 'Semua status',
   export: 'Ekspor CSV', exporting: 'Menyiapkan CSV…', exportFailed: 'CSV tidak dapat diunduh.',
   exportLimit: 'Terlalu banyak pengguna. Persempit filter sebelum mengekspor.',
   apply: 'Terapkan filter', name: 'Nama', email: 'Email', role: 'Peran', admin: 'Admin', member: 'Anggota',

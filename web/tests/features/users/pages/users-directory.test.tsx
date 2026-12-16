@@ -17,7 +17,7 @@ test('renders the localized directory from URL filters inside the workspace', as
   expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/users\?lang=id"/);
   expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/dashboard/);
   expect(markup).toContain('href="/dashboard?lang=id"');
-  expect(markup).toContain('>Daftar Pengguna</h1>');
+  expect(markup).toContain('>Pengguna</h1>');
   expect(markup).not.toContain('>Akses peran</button>');
   expect(markup).toContain('href="/activity?lang=id"');
   expect(markup).not.toContain('id="users-activity"');
@@ -25,7 +25,7 @@ test('renders the localized directory from URL filters inside the workspace', as
   expect(markup).not.toContain('>Riwayat impor</summary>');
   expect(markup).not.toContain('>Pratinjau CSV pengguna</button>');
   expect(markup).not.toContain('>Validasi berkas</button>');
-  expect(markup).toContain('role="search" aria-label="Daftar Pengguna"');
+  expect(markup).toContain('role="search" aria-label="Pengguna"');
   expect(markup).toMatch(/<input[^>]*name="q"[^>]*value="Example"/);
   expect(markup).toContain('>Filter');
   expect(markup).toContain('role="status">Memuat pengguna…</p>');
