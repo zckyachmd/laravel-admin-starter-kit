@@ -25,10 +25,12 @@ final class ListAuditTrail
     {
         $userClass = (new User)->getMorphClass();
         $teamId = HistoryTeam::id($request);
+        $actor = $request->user();
         if ($teamId !== null) {
-            $actor = $request->user();
             abort_unless($actor instanceof User && $permissions->allows($actor, $teamId, PermissionCatalog::READ_AUDIT_TRAIL), 403);
         }
+        $mayReadUserStatusReason = $teamId === null && $actor instanceof User
+            && $actor->can(PermissionCatalog::READ_AUDIT_TRAIL) && $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $query = AuditLog::query()->where('team_id', $teamId)
             ->where('log_name', AuditLogWriter::LOG_NAME)
             ->whereIn('event', AuditTrailEntry::EVENTS)
@@ -54,7 +56,7 @@ final class ListAuditTrail
             }
             $processed++;
             $last = $entry;
-            $row = $projection->project($entry, $userClass);
+            $row = $projection->project($entry, $userClass, $mayReadUserStatusReason);
             if ($row === null) {
                 continue;
             }

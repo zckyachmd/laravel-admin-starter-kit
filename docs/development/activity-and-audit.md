@@ -98,7 +98,13 @@ does not yet have its own Portal screen.
 
 The Audit Trail 200 response discriminates cases by the `event` key.
 Settings and Web Push keep their existing boolean rows. Account and access
-changes return only their specified IDs, flags, and permission counts.
+changes return their specified IDs, flags, and permission counts. Only the
+application Audit Trail can include the recorded reason category and bounded
+plain-text detail for `user_status_changed`, and only if the viewer has both
+`audit.read` and `users.change-member-status`. Unavailable or malformed
+historical reasons are omitted. Team Audit Trail and Activity never include
+these fields. The status form instructs operators not to enter credentials or
+codes; arbitrary audit metadata is not projected.
 Invitation, access request, console provisioning, and reset events use
 their own small payloads instead of invented before/after values. A null
 actor represents initial provisioning, acceptance, or previously unavailable

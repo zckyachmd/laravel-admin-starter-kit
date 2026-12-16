@@ -28,3 +28,38 @@ test('opens the independently authorized audit trail by sidebar, command and dee
   await dialog.getByRole('combobox').fill('Jejak audit');
   await expect(dialog.getByRole('option', { name: /Jejak audit/ })).toHaveCount(1);
 });
+
+test('shows a recorded account status reason in authorized instance audit details', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(prefix + '/login?lang=en');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto(prefix + '/users?lang=en');
+  const row = page.getByRole('button', { name: 'Actions for Browser Fixture Member' });
+  const modal = page.getByRole('dialog');
+  const reason = 'Synthetic only <draft> ' + 'long-word-'.repeat(30).replaceAll('-', '');
+  // Always restore the disposable test row before exiting.
+  for (const action of ['Deactivate', 'Activate']) {
+    await row.click();
+    await page.getByRole('menuitem', { name: action, exact: true }).click();
+    await modal.getByLabel('Reason category').click();
+    await page.getByRole('option', { name: 'Account security', exact: true }).click();
+    await modal.getByRole('textbox', { name: 'Reason', exact: true }).fill(action === 'Deactivate' ? reason : 'Restoring disposable fixture.');
+    const updated = page.waitForResponse((response) => /\/api\/v1\/users\/\d+\/status$/.test(response.url()) && response.request().method() === 'PATCH');
+    await modal.getByRole('button', { name: action, exact: true }).click();
+    expect((await updated).status()).toBe(200);
+    await expect(modal).toHaveCount(0);
+  }
+
+  await page.goto(prefix + '/audit-trail?lang=id');
+  await expect(page.getByRole('heading', { name: 'Jejak audit' })).toBeVisible();
+  const detail = page.locator('details').filter({ hasText: reason });
+  await detail.locator('summary').click();
+  await expect(detail.getByText('Keamanan akun', { exact: true })).toBeVisible();
+  await expect(detail.getByText(reason, { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

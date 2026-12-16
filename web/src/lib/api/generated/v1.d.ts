@@ -1831,6 +1831,7 @@ export interface components {
             before: number;
             after: number;
         };
+        /** @description The reason pair is present only for valid recorded reasons in the application view and only for callers with both audit.read and users.change-member-status. Team responses never contain these fields. */
         PortalAuditUserStatusChanged: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1845,6 +1846,10 @@ export interface components {
             field: "is_disabled";
             before: boolean;
             after: boolean;
+            /** @enum {string} */
+            reason?: "policy" | "security" | "account_recovery" | "account_verification" | "administrative" | "other";
+            /** @description Validated plain-text reason. Omitted with reason when unavailable or unauthorized. */
+            reason_detail?: string;
         };
         /** @description Older records may lack an actor or channel. */
         PortalAuditInvitationIssuedOrFailed: {

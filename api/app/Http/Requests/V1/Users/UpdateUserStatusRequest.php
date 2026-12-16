@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Users;
 
+use App\Enums\UserStatusReason;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,8 +32,8 @@ class UpdateUserStatusRequest extends FormRequest
         return [
             'status' => ['required', 'array:is_disabled,reason,reason_detail'],
             'status.is_disabled' => ['required', 'boolean:strict'],
-            'status.reason' => ['required', Rule::in(['policy', 'security', 'account_recovery', 'account_verification', 'administrative', 'other'])],
-            'status.reason_detail' => ['required', 'string', 'max:500'],
+            'status.reason' => ['required', Rule::enum(UserStatusReason::class)],
+            'status.reason_detail' => ['required', 'string', 'max:'.UserStatusReason::DETAIL_LIMIT],
         ];
     }
 }

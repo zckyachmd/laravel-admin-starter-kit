@@ -3,6 +3,7 @@ import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
+import { directoryUi } from '@/locales/users';
 import { auditTrailCopy as copy, auditEventLabel, auditFieldLabel } from '@/locales/audit-trail';
 
 import { auditContinuation, listAuditTrail, type AuditPage } from './audit-trail-api';
@@ -17,6 +18,7 @@ export function AuditTrailPage(props: AuditTrailPageProps) {
 
 function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps) {
   const t = copy[locale];
+  const reasonCopy = directoryUi[locale];
   const [kind, setKind] = useState<'all' | 'changes' | 'lifecycle'>('all');
   const [result, setResult] = useState<AuditPage | 'failed' | 'forbidden'>();
   const [request, setRequest] = useState<{ attempt: number; cursor?: string }>({ attempt: 0 });
@@ -111,6 +113,11 @@ function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps
                 {'subject_user_id' in row && row.subject_user_id !== null && <div><dt className="inline font-medium">{t.subject}: </dt><dd className="inline">{row.subject_user_id}</dd></div>}
                 {'role_id' in row && <div><dt className="inline font-medium">{t.role}: </dt><dd className="inline">{row.role_id}</dd></div>}
                 {'before' in row && <div><dt className="inline font-medium">{t.change}: </dt><dd className="inline">{auditFieldLabel(row.field, locale) ?? t.change}: {displayValue(row.before)} → {displayValue(row.after)}</dd></div>}
+                {teamId === undefined && row.event === 'user_status_changed' && row.reason && row.reason_detail
+                  && Object.hasOwn(reasonCopy.reasons, row.reason) && <>
+                    <div><dt className="inline font-medium">{reasonCopy.reasonCategory}: </dt><dd className="inline">{reasonCopy.reasons[row.reason]}</dd></div>
+                    <div><dt className="font-medium">{reasonCopy.reason}</dt><dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{row.reason_detail}</dd></div>
+                  </>}
                 {'assigned' in row && <div>{row.assigned ? t.assigned : t.unassigned}</div>}
                 {'access_request_id' in row && <div><dt className="inline font-medium">{t.request}: </dt><dd className="inline">{row.access_request_id}</dd></div>}
               </dl>

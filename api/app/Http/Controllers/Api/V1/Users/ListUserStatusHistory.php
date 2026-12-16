@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
+use App\Enums\UserStatusReason;
 use App\Http\Requests\V1\Users\ListUserStatusHistoryRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -18,7 +19,7 @@ class ListUserStatusHistory
         $canReviewReasons = $request->user()->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $history = $target->getConnection()->table('audit_log as audit')
             ->leftJoin('users as actor', 'actor.id', '=', 'audit.causer_id')
-            ->where('audit.log_name', 'portal_audit')->where('audit.event', 'user_status_changed')
+            ->whereNull('audit.team_id')->where('audit.log_name', 'portal_audit')->where('audit.event', 'user_status_changed')
             ->where('audit.subject_type', $target->getMorphClass())->where('audit.subject_id', $targetId)
             ->orderByDesc('audit.created_at')->orderByDesc('audit.id')
             ->paginate(
@@ -32,13 +33,15 @@ class ListUserStatusHistory
         foreach ($history->items() as $record) {
             $changes = json_decode((string) $record->attribute_changes, true);
             $properties = $canReviewReasons ? json_decode((string) $record->properties, true) : null;
+            $reason = $canReviewReasons
+                ? UserStatusReason::published($properties['reason'] ?? null, $properties['reason_detail'] ?? null)
+                : null;
             $records[] = [
                 'id' => (int) $record->id,
                 'actor_name' => $record->actor_name,
                 'old_is_disabled' => (bool) $changes['old']['is_disabled'],
                 'new_is_disabled' => (bool) $changes['attributes']['is_disabled'],
-                ...($canReviewReasons ? ['reason' => $properties['reason'] ?? null,
-                    'reason_detail' => $properties['reason_detail'] ?? null] : []),
+                ...($canReviewReasons ? ($reason ?? ['reason' => null, 'reason_detail' => null]) : []),
                 'occurred_at' => Carbon::parse($record->created_at, 'UTC')->format('Y-m-d\TH:i:s\Z'),
             ];
         }

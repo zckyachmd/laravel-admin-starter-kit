@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1\Audit;
 
+use App\Enums\UserStatusReason;
 use App\Models\AuditLog;
 use App\Platform\Activity\SettingsAudit;
 
@@ -35,7 +36,7 @@ final class AuditTrailEntry
     ];
 
     /** @return array<string, mixed>|null */
-    public function project(AuditLog $entry, string $userClass): ?array
+    public function project(AuditLog $entry, string $userClass, bool $mayReadUserStatusReason = false): ?array
     {
         $event = $entry->event;
         if (in_array($event, self::TEAM_EVENTS, true) && filter_var($entry->getAttribute('team_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
@@ -68,7 +69,7 @@ final class AuditTrailEntry
                 ? $this->booleanDiff($entry, ['web_push_enabled']) : null,
             SettingsAudit::PORTAL_SETTING_CHANGED => $this->booleanDiff($entry, self::INSTANCE_SETTING_FIELDS),
             'admin_role_granted' => $this->booleanDiff($entry, ['is_admin']),
-            'user_status_changed' => $this->booleanDiff($entry, ['is_disabled']),
+            'user_status_changed' => $this->userStatusDiff($entry, $mayReadUserStatusReason),
             'console_user_created' => $this->consoleCreation($entry, $actor),
             'console_user_two_factor_reset' => [],
             'account_two_factor_disabled' => $actor === $subject ? [] : null,
@@ -128,6 +129,17 @@ final class AuditTrailEntry
         }
 
         return null;
+    }
+
+    /** @return array{field: string, before: bool, after: bool, reason?: string, reason_detail?: string}|null */
+    private function userStatusDiff(AuditLog $entry, bool $mayReadReason): ?array
+    {
+        $diff = $this->booleanDiff($entry, ['is_disabled']);
+        if ($diff === null || ! $mayReadReason || $entry->getAttribute('team_id') !== null) {
+            return $diff;
+        }
+
+        return $diff + (UserStatusReason::published($entry->getProperty('reason'), $entry->getProperty('reason_detail')) ?? []);
     }
 
     /** @return array{first_admin: bool}|null */

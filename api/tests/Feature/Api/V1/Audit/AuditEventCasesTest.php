@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Api\V1\Audit;
 
+use App\Http\Resources\V1\Audit\AuditTrailEntry;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 final class AuditEventCasesTest extends TestCase
@@ -93,6 +97,55 @@ final class AuditEventCasesTest extends TestCase
         $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => array_reverse($expected), 'has_more' => false]);
+    }
+
+    public function test_only_authorized_application_auditors_see_valid_status_reasons(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $target = User::factory()->create();
+        $diff = $this->difference('is_disabled', false, true);
+        $detail = str_repeat('é', 500);
+        $this->auditCase('user_status_changed', $admin->id, $target->id, [
+            'reason' => 'security', 'reason_detail' => $detail, 'request_id' => 'synthetic-private-marker',
+        ], $diff);
+        $this->auditCase('user_status_changed', $admin->id, $target->id, ['reason' => 'unrecognized', 'reason_detail' => 'redacted category'], $diff);
+        $this->auditCase('user_status_changed', $admin->id, $target->id, ['reason' => 'other', 'reason_detail' => str_repeat('x', 501)], $diff);
+        $this->auditCase('user_status_changed', $admin->id, $target->id, ['reason' => 'other', 'reason_detail' => "invalid\0text"], $diff);
+        $this->auditCase('admin_role_granted', $admin->id, $target->id, ['reason' => 'other', 'reason_detail' => 'different event'], $this->difference('is_admin', false, true));
+
+        $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()
+            ->assertJsonPath('data.4.reason', 'security')->assertJsonPath('data.4.reason_detail', $detail)
+            ->assertJsonMissingPath('data.0.reason')->assertJsonMissingPath('data.1.reason')
+            ->assertJsonMissingPath('data.2.reason')->assertJsonMissingPath('data.3.reason')
+            ->assertJsonMissingPath('data.4.request_id');
+        $this->getJson('/api/v1/users/status-history?user_id='.$target->id)->assertOk()
+            ->assertJsonPath('data.3.reason_detail', $detail)
+            ->assertJsonPath('data.0.reason_detail', null)->assertJsonPath('data.1.reason_detail', null)
+            ->assertJsonPath('data.2.reason_detail', null);
+        $this->getJson('/api/v1/activity')->assertOk()->assertDontSee('reason_detail')->assertDontSee($detail);
+
+        $permission = DB::table('permissions')->where('name', PermissionCatalog::CHANGE_MEMBER_STATUS)->value('id');
+        DB::table('role_has_permissions')->where('permission_id', $permission)->delete();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($admin->fresh())->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(5, 'data')
+            ->assertJsonPath('data.4.before', false)->assertJsonMissingPath('data.4.reason')
+            ->assertJsonMissingPath('data.4.reason_detail');
+        $this->getJson('/api/v1/users/status-history?user_id='.$target->id)->assertOk()
+            ->assertJsonMissingPath('data.3.reason')->assertJsonMissingPath('data.3.reason_detail');
+    }
+
+    public function test_a_team_scoped_projection_never_returns_account_reason_text(): void
+    {
+        $entry = $this->auditCase('user_status_changed', 901, 902, [
+            'reason' => 'other', 'reason_detail' => 'application only',
+        ], $this->difference('is_disabled', true, false));
+        $entry->setAttribute('team_id', 7);
+        $projected = app(AuditTrailEntry::class)->project($entry, (new User)->getMorphClass(), true);
+
+        $this->assertIsArray($projected);
+        $this->assertArrayNotHasKey('reason', $projected);
+        $this->assertArrayNotHasKey('reason_detail', $projected);
     }
 
     public function test_invalid_rows_do_not_leak_or_consume_the_fifty_visible_slots(): void
