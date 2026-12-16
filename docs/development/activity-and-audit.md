@@ -119,3 +119,23 @@ idempotently, verify counts and fields, retain transaction guarantees and
 business uniqueness, and cut over every reader and writer before scheduling
 any removal. Do not synthesize values that were never recorded. This
 inventory is based on code and migrations, not inspection of live rows.
+
+## Standard usage
+
+| | Activity | Audit Trail |
+| --- | --- | --- |
+| Add a new case | Define a stable action key in `PortalHistory`, then call its explicit method when the action is meaningful. A module visit can use the authenticated, CSRF-protected visit endpoint. | Define one audited case and allowlisted fields in `PortalAudit`, then call from the business transaction after validation and before commit. No generic browser write endpoint. Skip unchanged values. |
+| Read using the signed-in client's generated OpenAPI types | `GET /api/v1/activity?kind=all\|actions\|visits` with `activity.read`. Display name requires `users.read` too. | `GET /api/v1/audit-trail` with `audit.read`. Show subject only when present and render before/after according to the case. This endpoint does not return display names. |
+| Response | `{data, has_more}`, up to 50 latest rows for the selected filter; ISO 8601 UTC `occurred_at`. | Same envelope, bound and time format. Keep field/value DTOs case-specific. |
+
+Both reads are private and non-cacheable, return 401 for no session and 403
+for insufficient permission, and never expose the internal request ID or
+raw properties. Render local event labels and dates at the UI boundary.
+Treat `has_more` as a limit indicator, not a pagination cursor. The dedicated
+Activity menu consumes the first endpoint; Audit Trail has an API but
+does not yet have its own Portal screen.
+
+The paired integration test in `PortalSettingsTest` exercises a duplicate
+visit, CSV export, a settings change, and a Web Push preference change through
+the real HTTP endpoints with disposable users. It verifies exact output fields,
+separate storage, event order, UTC timestamps, and private cache headers.

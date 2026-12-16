@@ -90,6 +90,59 @@ final class PortalSettingsTest extends TestCase
         $this->assertDatabaseCount('activity_log', 0);
     }
 
+    public function test_activity_and_audit_share_a_bounded_read_contract_without_mixing_records(): void
+    {
+        $admin = $this->install();
+        $this->actingAs($admin);
+        $this->travelTo(now('UTC')->setDate(2026, 12, 16)->setTime(7, 0));
+        $this->postJson('/api/v1/activity/visits', ['module' => 'dashboard'])->assertNoContent();
+        $this->postJson('/api/v1/activity/visits', ['module' => 'dashboard'])->assertNoContent();
+        $this->travel(1)->seconds();
+        $this->get('/api/v1/users/export')->assertOk();
+        $this->travel(1)->seconds();
+        $this->patchJson(self::PATH, [
+            'settings' => ['role_definitions' => false], 'password' => self::PASSWORD,
+        ])->assertOk();
+        $this->travel(1)->seconds();
+        $this->putJson('/api/v1/account/preferences', [
+            'web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark',
+        ])->assertOk();
+
+        $this->assertDatabaseCount('activity_log', 2);
+        $this->assertDatabaseCount('audit_log', 2);
+        $this->assertDatabaseCount('portal_settings_audits', 0);
+
+        $this->getJson('/api/v1/activity?kind=actions')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson([
+                'data' => [[
+                    'actor_id' => $admin->id, 'actor_name' => $admin->name,
+                    'event' => 'user_directory_exported', 'occurred_at' => '2026-12-16T07:00:01Z',
+                ]],
+                'has_more' => false,
+            ]);
+        $this->getJson('/api/v1/activity?kind=visits')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson([
+                'data' => [[
+                    'actor_id' => $admin->id, 'actor_name' => $admin->name, 'event' => 'module_visited',
+                    'module' => 'dashboard', 'occurred_at' => '2026-12-16T07:00:00Z',
+                ]],
+                'has_more' => false,
+            ]);
+        $this->getJson('/api/v1/audit-trail')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson([
+                'data' => [[
+                    'actor_id' => $admin->id, 'subject_user_id' => $admin->id,
+                    'event' => 'web_push_preference_changed', 'field' => 'web_push_enabled',
+                    'before' => true, 'after' => false, 'occurred_at' => '2026-12-16T07:00:03Z',
+                ], [
+                    'actor_id' => $admin->id, 'subject_user_id' => null,
+                    'event' => 'portal_setting_changed', 'field' => 'role_definitions',
+                    'before' => true, 'after' => false, 'occurred_at' => '2026-12-16T07:00:02Z',
+                ]],
+                'has_more' => false,
+            ]);
+    }
+
     public function test_setting_mutation_rolls_back_when_audit_cannot_be_saved(): void
     {
         $admin = $this->install();
