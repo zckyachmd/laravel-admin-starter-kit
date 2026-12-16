@@ -5,6 +5,7 @@
   --portal-footer-row: 36px;
   --portal-sidebar-panel: color-mix(in srgb, var(--panel) 74%, var(--canvas));
   --portal-nav-hover: color-mix(in oklab, var(--portal-sidebar-panel), var(--text) 5%);
+  --portal-nav-current: color-mix(in oklab, var(--portal-sidebar-panel), var(--text) 4%);
   --portal-nav-selected: color-mix(in oklab, var(--portal-sidebar-panel), var(--text) 10%);
   display: grid;
   grid-template-columns: var(--portal-sidebar-width) minmax(0, 1fr);
@@ -15,7 +16,8 @@
 .portal-workspace-skip:not(:focus), .portal-shell-brand-label { position: absolute; clip-path: inset(50%); }
 .portal-workspace-skip:focus { position: absolute; z-index: 5; inset: .5rem auto auto .5rem; padding: .75rem; background: var(--panel); }
 
-.portal-sidebar { position: sticky; top: var(--portal-safe-top); height: var(--portal-safe-height); min-width: 0; display: flex; flex-direction: column; row-gap: 12px; border-inline-end: 1px solid var(--line); background: var(--portal-sidebar-panel); padding: 12px 10px; }
+/* The sticky rail owns a stacking context; keep its submenu above page content. */
+.portal-sidebar { position: sticky; z-index: 1; top: var(--portal-safe-top); height: var(--portal-safe-height); min-width: 0; display: flex; flex-direction: column; row-gap: 12px; border-inline-end: 1px solid var(--line); background: var(--portal-sidebar-panel); padding: 12px 10px; }
 .portal-shell-brand { display: flex; align-items: center; gap: 10px; min-height: 48px; min-width: 0; padding-inline: 4px; position: relative; }
 .portal-shell-brand-copy { display: grid; gap: 3px; min-width: 0; }
 .portal-shell-brand-copy strong { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .875rem; line-height: 1.21; letter-spacing: -.015em; }
@@ -65,21 +67,36 @@
   overflow-wrap: anywhere;
 }
 .portal-nav-item:hover { background: var(--portal-nav-hover); }
-.portal-nav-item[data-active] { background: var(--portal-nav-hover); }
-.portal-nav-item[aria-current], .portal-nav-item.portal-nav-rail-group[data-active] {
-  background: var(--portal-nav-selected);
-  font-weight: 750;
+.portal-nav-item[data-active] { font-weight: 700; }
+.portal-nav-rail-group[aria-expanded="true"] { background: var(--portal-nav-hover); }
+.portal-nav-item[aria-current="page"], .portal-rail-option[aria-current="page"] {
+  position: relative;
+  background: linear-gradient(90deg, var(--portal-nav-current), transparent 84%);
+  font-weight: 700;
 }
-.portal-nav-item[aria-current]::before,
-.portal-nav-item.portal-nav-rail-group[data-active]::before {
+.portal-nav-item[aria-current="page"]:hover, .portal-rail-option[aria-current="page"]:hover {
+  background: var(--portal-nav-hover);
+}
+.portal-nav-item[aria-current="page"]::before,
+.portal-rail-option[aria-current="page"]::before,
+.portal-nav-rail-group[data-active]::after {
   content: "";
   position: absolute;
-  inset-block: 24%;
-  inset-inline-start: 0;
-  width: 3px;
-  border-radius: 2px;
-  background: currentColor;
+  pointer-events: none;
+  inset-block: 0;
+  margin-block: auto;
+  inline-size: 2px;
+  block-size: 13px;
+  inset-inline-start: 4px;
+  border-radius: 999px;
+  background: var(--primary);
 }
+.portal-nav-rail-group[data-active]::after {
+  inline-size: 3px;
+  block-size: 3px;
+  inset-inline: auto 4px;
+}
+.portal-rail-option[aria-current="page"]::before { inset-inline-start: 2px; }
 .portal-sidebar .portal-nav-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .portal-nav-item svg { flex: none; }
 .portal-nav-item[aria-expanded]:not(.portal-nav-rail-group) svg:last-child { margin-inline-start: auto; width: 13px; }
@@ -172,7 +189,6 @@
   inset: auto;
   min-width: 164px;
 }
-.portal-rail-option[aria-current="page"] { background: var(--portal-nav-selected); font-weight: 700; }
 .portal-notification-trigger { position: relative; display: grid; place-items: center; }
 .portal-notification-badge {
   position: absolute; inset-block-start: -7px; inset-inline-start: 10px; min-inline-size: 16px; block-size: 16px;

@@ -68,7 +68,10 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   const idle = await diagnostics.evaluate((node) => getComputedStyle(node).backgroundColor);
   const selected = await dashboard.evaluate((node) => getComputedStyle(node).backgroundColor);
   expect(selected).not.toBe(idle);
-  expect(await dashboard.evaluate((node) => getComputedStyle(node, '::before').width)).toBe('3px');
+  expect(await dashboard.evaluate((node) => {
+    const marker = getComputedStyle(node, '::before');
+    return { width: marker.width, height: marker.height, inset: marker.insetInlineStart };
+  })).toEqual({ width: '2px', height: '13px', inset: '4px' });
   await diagnostics.hover();
   await expect(diagnostics).not.toHaveCSS('background-color', idle);
   await expect(diagnostics).not.toHaveCSS('background-color', selected);
