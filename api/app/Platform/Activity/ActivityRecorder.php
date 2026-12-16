@@ -3,7 +3,6 @@
 namespace App\Platform\Activity;
 
 use App\Models\User;
-use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\Cache;
 use LogicException;
 use Spatie\Activitylog\Models\Activity;
@@ -20,25 +19,15 @@ final class ActivityRecorder
 
     public const string MODULE_VISITED = 'module_visited';
 
-    public const array VISIT_CAPABILITIES = [
-        'dashboard' => null,
-        'users' => PermissionCatalog::READ_USERS,
-        'account' => PermissionCatalog::MANAGE_OWN_ACCOUNT,
-        'settings' => PermissionCatalog::READ_ACCESS_CATALOG,
-        'diagnostics' => PermissionCatalog::READ_DIAGNOSTICS,
-        'help' => null,
-    ];
-
-    /** @param key-of<self::VISIT_CAPABILITIES> $module */
-    public function moduleVisited(User $actor, string $module, string $requestId, ?int $teamId = null): void
+    public function moduleVisited(User $actor, VisitModule $module, string $requestId, ?int $teamId = null): void
     {
-        if (! Cache::add('portal-activity:visit:'.($teamId ?? 'instance').':'.$actor->getKey().':'.$module, true, 300)) {
+        if (! Cache::add('portal-activity:visit:'.($teamId ?? 'instance').':'.$actor->getKey().':'.$module->value, true, 300)) {
             return;
         }
 
         activity(self::ACTIVITY)
             ->causedBy($actor)
-            ->withProperties(['module' => $module, 'request_id' => $requestId])
+            ->withProperties(['module' => $module->value, 'request_id' => $requestId])
             ->tap(static fn (Activity $record) => $record->setAttribute('team_id', $teamId))
             ->event(self::MODULE_VISITED)
             ->log('Portal module visited');

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\V1\Activity;
 
-use App\Platform\Activity\ActivityRecorder;
+use App\Platform\Activity\VisitModule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +19,7 @@ final class RecordPortalVisitRequest extends FormRequest
     {
         return [
             'body' => ['required', 'array:module'],
-            'body.module' => ['required', 'string', Rule::in(array_keys(ActivityRecorder::VISIT_CAPABILITIES))],
+            'body.module' => ['required', 'string', Rule::enum(VisitModule::class)],
         ];
     }
 }

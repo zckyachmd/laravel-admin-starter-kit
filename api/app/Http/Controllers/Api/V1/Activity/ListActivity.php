@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Activity\HistoryTeam;
+use App\Platform\Activity\VisitModule;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -130,7 +131,7 @@ final class ListActivity
                 $event = $status ? 'user_deactivated' : 'user_activated';
             } else {
                 $module = $metadata['module'] ?? null;
-                if (! is_string($module) || ! array_key_exists($module, ActivityRecorder::VISIT_CAPABILITIES)) {
+                if (! is_string($module) || VisitModule::tryFrom($module) === null) {
                     return null;
                 }
             }
