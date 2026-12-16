@@ -13,12 +13,13 @@ test('admin reviews settings, respects the deployment ceiling, and verifies save
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole('heading', { name: 'Instance Settings', exact: true })).toBeVisible();
 
-  const invitations = page.getByRole('switch', { name: 'Member invitations', exact: true });
   const roles = page.getByRole('switch', { name: 'Custom role definitions', exact: true });
   const assignments = page.getByRole('switch', { name: 'Custom role assignments', exact: true });
-  await expect(invitations).toBeDisabled();
   await expect(roles).toBeChecked();
   await expect(assignments).toBeChecked();
+  // This Teams fixture does not enable team invitations at deployment.
+  await expect(page.getByRole('switch', { name: 'Team invitations', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Member invitations', exact: true })).toHaveCount(0);
 
   async function save() {
     await page.getByRole('button', { name: 'Review changes' }).click();
