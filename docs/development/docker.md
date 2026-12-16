@@ -228,8 +228,9 @@ local TOTP/passkeys and Web Push. Those development previews are off until
 explicitly configured; send real mail from a properly configured HTTPS
 deployment, not the dev override.
 Set the optional public release label through the API's `APP_VERSION` in
-either mode; the web image reads it from the API at runtime. The optional
-public Vite support address, by contrast, is set when building the web image.
+either mode; the web image reads it from the API at runtime. The optional public Vite
+support address is compiled into standalone builds; the stock Compose image
+does not accept it as a runtime environment variable.
 
 ### Optional production realtime
 

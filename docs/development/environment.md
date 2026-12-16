@@ -66,10 +66,11 @@ these settings from the web directory; values already exported in the shell
 take precedence. Restart Vite after changing an environment file.
 
 Proxy and polling settings are read only by the Vite development server.
-The optional public `VITE_SUPPORT_EMAIL` is baked into the frontend at build
-time; inject it when building the web image or bundle, not at deployment
-runtime. An empty value hides the support email. Do not put secrets in any
-`VITE_*` variable. Auth and realtime capabilities come from the API, as does
+The optional public `VITE_SUPPORT_EMAIL` is baked into the frontend when
+running the standalone web build. A blank value hides it. The stock Docker
+image does not accept this value at deployment runtime or as a build argument;
+derived images can supply it explicitly in their frontend build stage. Do
+not put secrets in any `VITE_*` variable. Auth and realtime capabilities come from the API, as does
 the optional public `APP_VERSION` release label. Set that label on the API
 deployment using a SemVer-shaped value up to 48 ASCII characters (e.g.
 `1.2.3` or `1.2.3-rc.1`); a blank or invalid value hides the label. For a production-style local check,
