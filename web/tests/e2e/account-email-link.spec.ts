@@ -1,22 +1,59 @@
 import { expect, test } from '@playwright/test';
 
-test('a signed-out mailbox proof is scrubbed before navigation and cannot auto-confirm', async ({ page }) => {
-  const token = 'e'.repeat(64);
-  let requests = 0;
-  await page.route('**/api/v1/account/email/**', async (route) => {
-    requests++;
-    await route.fulfill({ status: 500 });
+for (const state of ['guest', 'signed-in', 'wrong-account', 'malformed'] as const) {
+  test(`opening an email verification link verifies once after sign-in (${state})`, async ({ page }) => {
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw new Error('Run with the disposable cross-app fixture.');
+    const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
+    const token = 'e'.repeat(64);
+    const actualProof = state === 'malformed' ? 'not-a-proof' : token;
+    const email = state === 'wrong-account' ? 'second-browser-fixture@example.test' : 'browser-fixture@example.test';
+    let requests = 0;
+    let verified = false;
+    await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
+      email, status: verified ? 'verified' : 'unverified', pending_email: null, pending_expired: false, can_deliver: true,
+    } } }));
+    await page.route('**/api/v1/account/email/confirm', async (route) => {
+      requests++;
+      expect(route.request().method()).toBe('POST');
+      expect(route.request().headers()['x-expected-account']).toMatch(/^\d+$/);
+      expect(route.request().headers()['x-xsrf-token']).toBeTruthy();
+      expect(route.request().postDataJSON()).toEqual({ token });
+      verified = state !== 'wrong-account';
+      await route.fulfill(verified ? { status: 204 } : { status: 422, json: { message: 'Invalid proof' } });
+    });
+    async function login() {
+      await page.getByLabel('Email address or username').fill(email);
+      await page.getByLabel('Password', { exact: true }).fill(password!);
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    }
+    if (state !== 'guest') {
+      await page.goto(prefix + '/login?lang=en');
+      await login();
+      await expect(page).toHaveURL(/\/dashboard/);
+    }
+    await page.goto(`${prefix}/account?section=profile&lang=en#verify-email=${actualProof}`);
+    if (state === 'guest') {
+      await expect(page).toHaveURL(/\/login\?lang=en$/);
+      expect(requests).toBe(0);
+      await login();
+    }
+    await expect(page).toHaveURL(/\/account(?:\?|$)/);
+    const panel = page.getByRole('region', { name: 'Email address', exact: true });
+    await expect(panel.getByRole('alert')).toHaveText(
+      state === 'wrong-account' || state === 'malformed'
+        ? 'This link is invalid, expired, or for another account. Sign in with the account that requested it or request a new link.'
+        : 'Email verified.',
+    );
+    expect(page.url()).not.toContain('verify-email');
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state]))).not.toContain(actualProof);
+    await expect(page.getByRole('button', { name: 'Confirm email address' })).toHaveCount(0);
+    expect(requests).toBe(state === 'malformed' ? 0 : 1);
+    await page.reload();
+    await expect(panel.getByText(email, { exact: true })).toBeVisible();
+    expect(requests).toBe(state === 'malformed' ? 0 : 1);
   });
-  await page.goto(`/account?section=profile&lang=en#verify-email=${token}`);
-  await expect(page).toHaveURL(/\/account\?section=profile&lang=en$/);
-  await expect(page.getByRole('heading', { name: 'Confirm email address' })).toBeVisible();
-  await expect(page.getByText('Sign in with the original account', { exact: false })).toBeVisible();
-  expect(requests).toBe(0);
-  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/login\?lang=en$/);
-  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state]))).not.toContain(token);
-  expect(requests).toBe(0);
-});
+}
 
 test('the change-email dialog uses matching, visible fields on mobile', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

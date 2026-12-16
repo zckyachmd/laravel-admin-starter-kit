@@ -40,5 +40,11 @@ export function consumeAccountEmailFragment(path: string) {
   window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
 }
 
-export function accountEmailLink() { return { opened: linkOpened, token: proof }; }
-export function clearAccountEmailLink() { proof = undefined; linkOpened = false; }
+export function hasAccountEmailLink() { return linkOpened; }
+
+export function takeAccountEmailLink() {
+  const link = { opened: linkOpened, token: proof };
+  linkOpened = false;
+  proof = undefined;
+  return link;
+}

@@ -5,8 +5,8 @@ export const accountEmailCopy = {
   resend: 'Resend link', verify: 'Verify email', requested: 'Verification link requested.',
   unavailable: 'Email delivery is unavailable. No verification email can be sent right now.',
   failure: 'Could not finish the request. Check the address and password, then try again.',
-  invalid: 'This link is invalid, expired, or for another account. Request a fresh link.',
-  confirm: 'Confirm email address', proof: 'Verify the mailbox for this signed-in account.',
+  invalid: 'This link is invalid, expired, or for another account. Sign in with the account that requested it or request a new link.',
+  verifying: 'Verifying your email address…',
   done: 'Email verified.', loading: 'Checking email status…', retry: 'Try again',
   change: 'Change email', cancel: 'Cancel', close: 'Close', sending: 'Sending…',
   verifyHelp: 'Send a verification link to the email address on this account.',
@@ -14,5 +14,4 @@ export const accountEmailCopy = {
   addressError: 'Use a different email address that is available.',
   passwordError: 'Could not verify the password. Check it and try again.',
   limited: 'Too many attempts. Wait a minute before trying again.',
-  signIn: 'Sign in', reopen: 'Sign in with the original account, then reopen the verification link from your email.',
 } as const;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import { MailIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { PasswordInput } from '@/components/password-input';
@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { accountEmailCopy } from '@/locales/account-email';
-import { accountEmailLink, clearAccountEmailLink, readAccountEmail, writeAccountEmail } from '../api/account-email';
+import { hasAccountEmailLink, takeAccountEmailLink, readAccountEmail, writeAccountEmail } from '../api/account-email';
 
 export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified, onStatus }: {
   locale: Locale; accountId: number; sessionEmail: string; onVerified?: () => void; onStatus?: (verifiedEmail: string | undefined) => void;
 }) {
   const copy = accountEmailCopy[locale];
   const [identity, setIdentity] = useState<Awaited<ReturnType<typeof readAccountEmail>>>();
-  const [link, setLink] = useState(accountEmailLink);
+  const [verifying, setVerifying] = useState(hasAccountEmailLink);
   const [notice, setNotice] = useState<'done' | 'failure' | 'invalid' | 'unavailable' | 'limited'>();
   const [editor, setEditor] = useState<'change' | 'resend'>();
   const [fieldError, setFieldError] = useState<'email' | 'password'>();
@@ -56,8 +56,6 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
       await writeAccountEmail(action, accountId, body, controller.signal);
       if (controller.signal.aborted) return;
       if (action === 'confirm') {
-        clearAccountEmailLink();
-        setLink({ opened: false, token: undefined });
         onVerified?.();
         setNotice('done');
       } else {
@@ -68,15 +66,13 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
     } catch (error) {
       if (controller.signal.aborted) return;
       if (action === 'confirm' && error instanceof ApiHttpError && [401, 403, 409, 422].includes(error.status)) {
-        clearAccountEmailLink();
-        setLink({ opened: false, token: undefined });
         setNotice('invalid');
       } else if (action === 'request' && error instanceof ApiHttpError && [409, 422].includes(error.status)) {
         setFieldError(error.status === 409 ? 'email' : 'password');
       } else {
         const reason = error instanceof ApiHttpError && error.status === 503 ? 'unavailable'
           : error instanceof ApiHttpError && error.status === 429 ? 'limited' : 'failure';
-        if (action === 'confirm') setNotice(reason);
+        if (action === 'confirm') setNotice(reason === 'failure' ? 'unavailable' : reason);
         else setEditorError(reason);
       }
     } finally {
@@ -84,6 +80,25 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
       if (!controller.signal.aborted) setBusy(false);
     }
   }
+
+  const confirmLink = useEffectEvent(() => {
+    const link = takeAccountEmailLink();
+    if (!link.opened) { setVerifying(false); return; }
+    if (!link.token || !identity?.can_deliver) {
+      setNotice(link.token ? 'unavailable' : 'invalid');
+      setVerifying(false);
+      return;
+    }
+    void submit('confirm', { token: link.token }).finally(() => setVerifying(false));
+  });
+
+  useEffect(() => {
+    if (!identity || !verifying) return;
+    // StrictMode may replay mount effects. Claim the in-memory link only after
+    // the profile is mounted, and never reuse its token after an attempt.
+    const timer = window.setTimeout(() => confirmLink(), 0);
+    return () => window.clearTimeout(timer);
+  }, [identity, verifying]);
 
   function request(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,7 +110,7 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
     void submit('request', { email: String(fields.get('email') ?? ''), current_password: password });
   }
 
-  return <section className="account-email" aria-label={copy.label} aria-busy={busy}>
+  return <section className="account-email" aria-label={copy.label} aria-busy={busy || verifying}>
     <Dialog open={editor !== undefined} onOpenChange={(open) => {
       if (!open && !busy) { setEditor(undefined); setFieldError(undefined); setEditorError(undefined); }
     }}>
@@ -155,14 +170,10 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
             </>}
           </div>
         </DialogContent>
-        {link.opened && (link.token ? <Alert>
-            <AlertDescription className="space-y-2">
-              <p>{copy.proof}</p>
-              <Button disabled={busy || !identity.can_deliver} onClick={() => void submit('confirm', { token: link.token ?? '' })}>{busy ? copy.loading : copy.confirm}</Button>
-            </AlertDescription>
-          </Alert> : <Alert variant="destructive"><AlertDescription>{copy.invalid}</AlertDescription></Alert>)}
+
       </>}
     </Dialog>
+    {identity && verifying && <p role="status">{copy.verifying}</p>}
     {notice && <Alert variant={notice === 'done' ? 'success' : 'destructive'}>
       <AlertDescription>{copy[notice]}</AlertDescription></Alert>}
   </section>;
