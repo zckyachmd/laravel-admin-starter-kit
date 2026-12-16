@@ -44,8 +44,10 @@ cache). Cache resets or separate cache instances can permit repeats; cache
 or write failures may lose a visit. The browser does not replay offline
 visits or interrupt navigation when reporting fails.
 
-The Activity page reads only the redacted list: actor ID, timestamp, action,
-and module for visit rows. No request identifiers, URL, query, IP, session,
+The Activity page reads a redacted list: actor ID, timestamp, action, and
+module for visit rows. The [filter and actor-name contract](activity-filters.md)
+allows the current display name only with the additional `users.read`
+permission. No request identifiers, URL, query, IP, session,
 or client fingerprint are exposed there. This shows that a permitted
 workspace page was opened, not which records were viewed or how long the
 user spent there. The feed follows the existing Portal Admin scope,

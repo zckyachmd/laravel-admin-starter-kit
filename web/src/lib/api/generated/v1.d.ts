@@ -786,7 +786,7 @@ export interface paths {
         };
         /**
          * List the latest redacted administrative events
-         * @description Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. No target identifiers, names, email addresses, credentials, or field values.
+         * @description Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. Requires activity.read. No target identifiers, email addresses, credentials, or field values.
          */
         get: operations["listPortalActivity"];
         put?: never;
@@ -4209,7 +4209,10 @@ export interface operations {
     };
     listPortalActivity: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Match actions, visits, or both before applying the result limit. */
+                kind?: "all" | "actions" | "visits";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4226,6 +4229,8 @@ export interface operations {
                         has_more: boolean;
                         data: {
                             actor_id: number;
+                            /** @description Current display name for an enabled actor, only returned when the reader also has users.read. */
+                            actor_name?: string;
                             /** @enum {string} */
                             event: "display_name_changed" | "user_activated" | "user_deactivated" | "user_directory_exported" | "module_visited";
                             /** @description Present only for module visit events. */
@@ -4245,6 +4250,13 @@ export interface operations {
             };
             /** @description Admin access denied or request from another origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid activity kind */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
