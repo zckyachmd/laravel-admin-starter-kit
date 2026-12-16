@@ -89,6 +89,10 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   await signIn(page);
   await page.goto('/users?lang=en');
   await expect(page.getByRole('button', { name: 'Show details · Nara Lestari' })).toBeVisible();
+  const actionBounds = await page.getByRole('button', { name: 'Actions for Nara Lestari' }).boundingBox();
+  expect(actionBounds!.x + actionBounds!.width).toBeLessThanOrEqual(320);
+  const nameBounds = await page.getByText('Nara Lestari', { exact: true }).boundingBox();
+  expect(nameBounds!.width).toBeGreaterThan(90);
   await page.getByRole('button', { name: 'Show details · Nara Lestari' }).click();
   await expect(page.getByRole('button', { name: 'Hide details · Nara Lestari' })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByText('Design, Support')).toBeVisible();

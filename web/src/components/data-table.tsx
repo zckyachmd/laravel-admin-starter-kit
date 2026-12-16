@@ -42,25 +42,25 @@ export function DataTable<Row>({ label, rows, rowId, columns, details, onContext
   details?: (row: Row) => { id: string; content: ReactNode } | undefined;
   onContext?: (row: Row, anchor: HTMLButtonElement) => void;
 }) {
-  return <table className="data-table" aria-label={label}>
-    <thead><tr>
-      {columns.map((column) => <th key={column.id} scope="col" data-column={column.id}
+  return <table className="data-table" role="table" aria-label={label}>
+    <thead role="rowgroup"><tr role="row">
+      {columns.map((column) => <th key={column.id} scope="col" role="columnheader" data-column={column.id}
         data-compact-hidden={column.hideOnCompact || undefined} aria-sort={column.sort}>{column.label}</th>)}
     </tr></thead>
-    <tbody>
+    <tbody role="rowgroup">
       {rows.map((row) => {
         const detail = details?.(row);
         return <Fragment key={rowId(row)}>
-          <tr data-expanded={Boolean(detail) || undefined}
+          <tr role="row" data-expanded={Boolean(detail) || undefined}
             onContextMenu={onContext ? (event) => contextMenu(event, (anchor) => onContext(row, anchor)) : undefined}
             onKeyDown={onContext ? (event) => contextKey(event, (anchor) => onContext(row, anchor)) : undefined}>
             {columns.map((column) => {
               const Cell = column.scope === 'row' ? 'th' : 'td';
-              return <Cell key={column.id} data-column={column.id} scope={column.scope}
+              return <Cell key={column.id} role={column.scope === 'row' ? 'rowheader' : 'cell'} data-column={column.id} scope={column.scope}
                 data-compact-hidden={column.hideOnCompact || undefined}>{column.render(row)}</Cell>;
             })}
           </tr>
-          {detail && <tr className="data-table-expanded" id={detail.id}><td colSpan={columns.length}>{detail.content}</td></tr>}
+          {detail && <tr role="row" className="data-table-expanded" id={detail.id}><td role="cell" colSpan={columns.length}>{detail.content}</td></tr>}
         </Fragment>;
       })}
     </tbody>

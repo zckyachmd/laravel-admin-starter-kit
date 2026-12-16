@@ -71,7 +71,7 @@ export function UsersDirectory({ locale, expireSession, getPresence }: { locale:
       <p>{ui.audiences}</p>
       <dl className="users-metrics">
         {[[ui.total, stats?.total], [t.active, stats?.active], [t.disabled, stats?.disabled]].map(([label, value]) =>
-          <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? number.format(value) : <Skeleton aria-hidden="true" />}</dd></div>)}
+          <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? number.format(value) : result === undefined ? <Skeleton aria-hidden="true" /> : '—'}</dd></div>)}
       </dl>
     </div>
     <section className="users-panel">
