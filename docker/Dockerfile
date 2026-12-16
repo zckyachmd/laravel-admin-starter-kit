@@ -12,11 +12,11 @@ COPY --from=busybox:1.37.0-musl /bin/busybox /usr/local/bin/busybox
 RUN ln -s /usr/local/bin/busybox /usr/local/bin/unzip \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-        libjpeg62-turbo libpng16-16 libwebp7 \
-        libjpeg62-turbo-dev libpng-dev libwebp-dev \
+        libjpeg62-turbo libpng16-16 libwebp7 libpq5 \
+        libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install -j2 pdo_mysql pcntl gd \
-    && apt-get purge -y --auto-remove libjpeg62-turbo-dev libpng-dev libwebp-dev \
+    && docker-php-ext-install -j2 pdo_pgsql pcntl gd \
+    && apt-get purge -y --auto-remove libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /var/www/starter/api
 

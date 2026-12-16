@@ -4,8 +4,8 @@ set -eu
 cd "$(dirname "$0")/.."
 sh docker/tests/dev-dependencies.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
-export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
-export APP_NAME=Laravel DB_DATABASE=starter DB_USERNAME=starter PORTAL_PORT=19014 PORTAL_DB_PORT=13315
+export DB_PASSWORD=qa-not-used DB_HOST=postgres.example.test DB_PORT=5432
+export APP_NAME=Laravel DB_DATABASE=starter DB_USERNAME=starter PORTAL_PORT=19014 PORTAL_DB_PORT=15432
 unset COMPOSE_PROFILES AUTH_TOTP_ENABLED AUTH_PASSKEY_ENABLED
 unset APP_LOCALE APP_FALLBACK_LOCALE SESSION_LIFETIME SESSION_EXPIRE_ON_CLOSE MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY
 unset TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
@@ -36,7 +36,13 @@ for name in ("api", "worker"):
         assert services[name]["environment"][flag] == "false", flag
     assert not any(volume["target"].endswith("/storage/logs") for volume in services[name]["volumes"]), name
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
-assert not services["database"].get("ports")
+assert "database" not in services
+for name in ("api", "worker"):
+    env = services[name]["environment"]
+    assert env["DB_CONNECTION"] == env["SESSION_CONNECTION"] == "pgsql"
+    assert env["DB_HOST"] == "postgres.example.test" and env["DB_PORT"] == "5432"
+    assert env["DB_SSLMODE"] == "verify-full"
+    assert "database" not in services[name].get("depends_on", {})
 assert "reverb" not in services
 for name in ("api", "worker"):
     assert not services[name]["environment"]["PORTAL_REALTIME_ENABLED"], name
@@ -53,7 +59,7 @@ queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["comman
 assert queues.split(",") == ["portal-realtime", "password-recovery", "notifications", "default", "web-push", "team-invitations"], queues
 '
 
-for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE APP_NAME DB_DATABASE DB_USERNAME PORTAL_PORT; do
+for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE APP_NAME DB_HOST DB_PORT DB_DATABASE DB_USERNAME PORTAL_PORT; do
     if (unset "$image_var"; docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --quiet) >/dev/null 2>&1; then
         echo "Production Compose must reject a missing $image_var." >&2
         exit 1
@@ -75,6 +81,14 @@ for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")
     assert helper["source"].endswith("/docker/install-dev-dependencies.sh"), name
     assert f"install-dev-dependencies {manager}" in " ".join(service["command"]), name
 assert services["worker"]["depends_on"]["api"]["condition"] == "service_healthy"
+database = services["database"]
+assert database["image"] == "postgres:17-alpine"
+assert database["ports"][0]["host_ip"] == "127.0.0.1"
+assert database["ports"][0]["target"] == 5432
+assert database["volumes"][0]["source"] == "postgres_data"
+for name in ("api", "worker"):
+    assert services[name]["environment"]["DB_HOST"] == "database"
+    assert services[name]["environment"]["DB_SSLMODE"] == "disable"
 assert "--no-reload" in " ".join(services["api"]["command"])
 source_mounts = {}
 for name in ("api", "worker"):
@@ -201,6 +215,8 @@ for name in ("api", "worker"):
         assert env["SESSION_SECURE_COOKIE"] == "false"
         assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME"))
 for name in ("web", "database"):
+    if name not in services:
+        continue
     assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "WEB_PUSH_VAPID_PRIVATE_KEY", "APP_PREVIOUS_KEYS", "APP_NAME", "APP_VERSION"}.intersection(services[name].get("environment", {})), name
 ' "$mode"
     ); done
@@ -210,13 +226,13 @@ printf '%s\n' "Compose runtime feature and development isolation bindings valida
 
 # Validate the operator's copy, not just shell exports used for feature tests.
 (
-    unset APP_NAME APP_KEY APP_URL DB_DATABASE DB_USERNAME DB_PASSWORD DB_ROOT_PASSWORD PORTAL_PORT PORTAL_DB_PORT PORTAL_API_IMAGE PORTAL_WEB_IMAGE
+    unset APP_NAME APP_KEY APP_URL DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD PORTAL_PORT PORTAL_DB_PORT PORTAL_API_IMAGE PORTAL_WEB_IMAGE
     sample=$(mktemp)
     trap 'rm -f "$sample"' EXIT
     sed -e 's|^APP_KEY=$|APP_KEY=qa-not-used|' \
         -e 's|^APP_URL=$|APP_URL=https://starter.example.test|' \
         -e 's|^DB_PASSWORD=$|DB_PASSWORD=qa-not-used|' \
-        -e 's|^DB_ROOT_PASSWORD=$|DB_ROOT_PASSWORD=qa-root-not-used|' \
+        -e 's|^DB_HOST=database$|DB_HOST=postgres.example.test|' \
         -e 's|^PORTAL_API_IMAGE=$|PORTAL_API_IMAGE=registry.example.test/starter-api:v1.2.3|' \
         -e 's|^PORTAL_WEB_IMAGE=$|PORTAL_WEB_IMAGE=registry.example.test/starter-web:v1.2.3|' \
         .env.example > "$sample"
@@ -227,15 +243,17 @@ env = services["api"]["environment"]
 assert env == services["worker"]["environment"]
 assert env["APP_NAME"] == "Laravel" and env["APP_LOCALE"] == "en"
 assert env["SESSION_LIFETIME"] == "120" and env["SESSION_EXPIRE_ON_CLOSE"] == "false"
-assert env["DB_DATABASE"] == services["database"]["environment"]["MYSQL_DATABASE"] == "starter"
-assert env["DB_USERNAME"] == services["database"]["environment"]["MYSQL_USER"] == "starter"
+assert env["DB_DATABASE"] == env["DB_USERNAME"] == "starter"
+assert env["DB_HOST"] == "postgres.example.test" and "database" not in services
 assert services["web"]["ports"][0]["published"] == "19014"
 assert "VITE_DEV_POLLING" not in services["web"]["environment"]
 '
     APP_URL=http://localhost:19014 docker compose --env-file "$sample" -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
-assert services["database"]["ports"][0]["published"] == "13315"
+assert services["database"]["ports"][0]["published"] == "15432"
+assert services["api"]["environment"]["DB_DATABASE"] == services["database"]["environment"]["POSTGRES_DB"] == "starter"
+assert services["api"]["environment"]["DB_USERNAME"] == services["database"]["environment"]["POSTGRES_USER"] == "starter"
 assert services["web"]["environment"]["VITE_DEV_POLLING"] == "true"
 '
 )

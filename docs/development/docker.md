@@ -2,7 +2,8 @@
 
 `compose.yaml` runs prebuilt production images: Nginx serves the compiled React Portal,
 and Laravel serves only the API and health checks via PHP-FPM. Both share one
-origin. MySQL is not published. Only Nginx's HTTP port is bound to loopback.
+origin. Production uses an external PostgreSQL database; no database service
+or database volume is created there. Only Nginx's HTTP port is bound to loopback.
 
 The shared image stages live in `docker/Dockerfile`, with service-specific
 configuration in `docker/php/` and `docker/nginx/`. The dev override and
@@ -21,7 +22,7 @@ Keep service names stable:
 | `web` | Vite with hot reload in dev; Nginx and the built Portal in production |
 | `api` | Laravel API and migrations |
 | `worker` | Runs Laravel queues using the same API image |
-| `database` | MySQL with a project-scoped named volume |
+| `database` | Dev only: PostgreSQL 17 in a project-scoped named volume |
 
 Dev image tags are `<project>-api:dev` and `<project>-web:dev`. Production uses
 the configured registry images, without a local build. Existing deployments
@@ -43,7 +44,7 @@ docker run --rm php:8.4-cli-bookworm php -r 'echo "base64:".base64_encode(random
 
 Put the generated value in `APP_KEY` in `.env.compose.dev`, set
 `APP_URL=http://localhost:19014`, and choose distinct random values for
-`DB_PASSWORD` and `DB_ROOT_PASSWORD`. Keep that file private. If using another
+`DB_PASSWORD` for the local PostgreSQL role. Keep that file private. If using another
 port, change both `PORTAL_PORT` and `APP_URL`.
 
 ```sh
@@ -60,7 +61,7 @@ command is needed to read them:
 tail -F "api/storage/logs/laravel-$(date -u +%F).log"
 ```
 
-Keep local Laravel logs private. Vite startup and MySQL output are available
+Keep local Laravel logs private. Vite startup and PostgreSQL output are available
 via Compose `logs`. Client logs stay in browser diagnostics or the app's
 telemetry, not a synthetic Docker log file. Production continues to use
 bounded container JSON logs.
@@ -150,7 +151,14 @@ two references from the **same release**. Prefer immutable digests to mutable ta
 any trusted OCI registry. For a private package, authenticate Docker to the
 registry with read-only package access before starting; a public GHCR package
 can be pulled anonymously. Set `APP_URL` to the canonical HTTPS origin and
-keep a durable copy of `APP_KEY`. For a **fresh install only**, use the base file:
+keep a durable copy of `APP_KEY`. Provision an empty external PostgreSQL 17
+database; set its `DB_HOST` (not the dev service alias), `DB_PORT`,
+`DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`. Use a dedicated database role
+and restrict the database network to the app hosts. Production defaults to
+`DB_SSLMODE=verify-full`; use the provider hostname and its trusted root CA.
+Supply `DB_SSLROOTCERT` as a readable path inside API/worker when using a
+provider-specific CA. Never reuse the dev PostgreSQL instance or credentials.
+For a **fresh install only**, use the base file:
 
 ```sh
 docker compose --env-file .env.compose.prod -p starter-prod pull
@@ -164,13 +172,14 @@ for a compatible rollback. Use the same pair for any per-release smoke test.
 The production service definitions never build locally. The dev override
 uses locally built images and ignores the production image variables.
 
-For established installations, do not run the fresh-install `up` sequence against old storage. Follow the [release cutover](../operations/release.md#existing-installations-schema-and-worker-cutover) to pause producers, drain old jobs, and migrate before candidate workers or traffic start. Never reset the database
-or delete its volume to upgrade. Back up both named data volumes and the deployment
-key. Do not run separate dev/prod projects on the same host port.
+For established installations, do not run the fresh-install `up` sequence against old storage. Follow the [release cutover](../operations/release.md#existing-installations-schema-and-worker-cutover) to pause producers, drain old jobs, and migrate before candidate workers or traffic start. Never reset the database to upgrade. Back up the external PostgreSQL database,
+Laravel storage and the deployment key. An existing MySQL installation is not
+an in-place switch: leave its data/volume untouched and plan a separate
+verified export, conversion and cutover. Do not run separate dev/prod projects on the same host port.
 
 Put an HTTPS reverse proxy on the same host in front of the loopback HTTP port.
 Preserve the original Host and **overwrite** `X-Forwarded-Proto` with the
-connection scheme. Do not publish PHP-FPM or MySQL, or expose the loopback
+connection scheme. Do not publish PHP-FPM or PostgreSQL, or expose the loopback
 backend to untrusted clients. Production enables secure cookies and keeps
 `APP_DEBUG` off. The default Portal starts at `/login`. With a custom
 `PORTAL_PREFIX` in the Compose env file, mount a matching `portal-routes.conf` in the web
@@ -199,7 +208,7 @@ existing private env files before restarting. Keep the actual app name,
 database identity, ports and existing Compose project name; don't reset
 volumes or rotate credentials to match an example. If an old installation
 used the previous fallbacks, they were `Laravel`, `starter`, `starter`,
-`19014` and (dev only) `13315`.
+`19014` and (dev-only PostgreSQL) `15432`. The old MySQL port was `13315`.
 
 Locale and session preferences pass through when set and otherwise use
 Laravel defaults. Docker dev fixes polling internally. Secrets and optional
@@ -316,12 +325,11 @@ Then clear `COMPOSE_PROFILES` in the production env and recreate API/worker/web,
 following the same queue cutover procedure. Reverb credentials are not injected
 while the profile is disabled.
 
-## Inspect the development MySQL database
+## Inspect the development PostgreSQL database
 
-The dev override binds MySQL to loopback only, at `127.0.0.1:13315` by default
-(`PORTAL_DB_PORT`). Use the dev application database and credentials from the
-existing Compose environment. The default production Compose file does not
-publish MySQL. To apply a changed dev port, recreate only the database service
+The dev override binds PostgreSQL to loopback only, at `127.0.0.1:15432`
+by default (`PORTAL_DB_PORT`). Use the database and credentials from the private
+dev env file. Production Compose runs no database container. To apply a changed dev port, recreate only the database service
 with the same project, env file and Compose overrides; keep the data volume.
 
 ## Portal inbox worker
@@ -423,8 +431,14 @@ SESSION_LIFETIME=120
 SESSION_EXPIRE_ON_CLOSE=false
 # Blank means /login; a custom production prefix also needs matching Nginx routes.
 PORTAL_PREFIX=
+# PostgreSQL host and port are required. "database" is the dev Compose alias only.
+DB_HOST=database
+DB_PORT=5432
 DB_DATABASE=starter
 DB_USERNAME=starter
+# Production defaults to verify-full.
+# DB_SSLMODE=verify-full
+# DB_SSLROOTCERT=
 ```
 
 ### Installer defaults (both modes)
@@ -517,13 +531,13 @@ REVERB_APP_KEY=
 REVERB_APP_SECRET=
 ```
 
-### Development server, logging and MySQL inspection
+### Development server, logging and PostgreSQL inspection
 
 ```dotenv
-# Development override only: local build, host loopback MySQL and host-readable logs.
+# Development override only: local build, host loopback PostgreSQL and host-readable logs.
 DEV_LOG_LEVEL=info
 DEV_LOG_DAILY_DAYS=7
-PORTAL_DB_PORT=13315
+PORTAL_DB_PORT=15432
 ```
 
 ### Feature settings in development
