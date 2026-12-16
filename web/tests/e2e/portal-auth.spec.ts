@@ -50,7 +50,7 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
   await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'User Directory', exact: true }).click();
-  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Page location' }).getByRole('link', { name: 'Dashboard', exact: true }).click();
   await openProfile();
   await edit.click();
   await expect(username).toHaveValue('');
