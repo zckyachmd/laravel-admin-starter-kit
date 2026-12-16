@@ -3573,6 +3573,8 @@ export interface operations {
                             /** Format: email */
                             email: string;
                             username?: components["schemas"]["AccountUsername"];
+                            /** @description A private avatar is available to the signed-in account; the storage key is never exposed. */
+                            has_avatar?: boolean;
                             /** @description Display name of the active Portal team, present only in team-scoped installations. */
                             active_team_name?: string;
                             /** @description Server-validated selected team when scoped workspaces are enabled; never a grant. */

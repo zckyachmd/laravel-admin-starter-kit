@@ -174,3 +174,6 @@ select.ui-input { background: var(--panel); }
     background: linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat;
   }
 }
+
+.portal-avatar-photo { overflow: hidden; }
+.portal-avatar-photo img { width: 100%; height: 100%; object-fit: cover; }

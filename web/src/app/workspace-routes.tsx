@@ -32,8 +32,8 @@ function DashboardRoute() {
 
 function AccountRoute() {
   const { identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
-    updateIdentity, expireSession, passwordChanged, authenticatorEnabled } = useOutletContext<WorkspaceOutletContext>();
-  return <AccountPage identity={identity} locale={locale} copy={workspaceCopy[locale]}
+    updateIdentity, expireSession, passwordChanged, authenticatorEnabled, avatar, avatarChanged } = useOutletContext<WorkspaceOutletContext>();
+  return <AccountPage avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} copy={workspaceCopy[locale]}
     preferences={preferences} override={override} clearOverride={clearOverride} action={action}
     controlsDisabled={controlsDisabled || preferences.themeSaving || preferences.themeAnimating}
     runAction={runAction} updateIdentity={updateIdentity} expireSession={expireSession}

@@ -65,11 +65,11 @@ test('reveals the saved Portal appearance and preserves it on reload', async ({ 
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\?lang=en$/);
   await page.goto('/account?lang=en#account-appearance');
-  const save = page.getByRole('button', { name: 'Save theme' });
+  const save = page.getByRole('button', { name: 'Save preferences' });
   await expect(save).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'system');
   expect(await ripples()).toEqual([]);
-  await page.locator('select[name=theme]').selectOption('dark');
+  await page.locator('input[name=theme][value=dark] + span').click();
   await save.click();
   await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'dark');

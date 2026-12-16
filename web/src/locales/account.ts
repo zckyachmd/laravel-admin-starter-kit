@@ -1,6 +1,6 @@
 export const accountPasswordCopy = {
   en: {
-    heading: 'Security',
+    heading: 'Password',
     warning: 'Changing your password ends all existing sign-ins, including this one.',
     current: 'Current password',
     replacement: 'New password',
@@ -18,7 +18,7 @@ export const accountPasswordCopy = {
     saveFailed: 'We couldn’t confirm that your password changed.',
   },
   id: {
-    heading: 'Keamanan',
+    heading: 'Kata sandi',
     warning: 'Mengubah kata sandi akan mengakhiri semua sesi masuk, termasuk sesi ini.',
     current: 'Kata sandi saat ini',
     replacement: 'Kata sandi baru',
@@ -81,8 +81,8 @@ export const accountProfileCopy = {
 
 export const accountSessionsCopy = {
   en: {
-    heading: 'Recent sessions',
-    current: 'Current device · End this session with Sign out.',
+    heading: 'Devices and sessions',
+    current: 'Current session',
     unknown: 'Unknown browser',
     lastActive: 'Last active',
     loading: 'Loading sessions…',
@@ -102,8 +102,8 @@ export const accountSessionsCopy = {
     unavailable: 'Session management is unavailable with this server configuration.',
   },
   id: {
-    heading: 'Sesi terbaru',
-    current: 'Perangkat saat ini · Pilih Keluar untuk mengakhiri sesi ini.',
+    heading: 'Perangkat dan sesi',
+    current: 'Sesi ini',
     unknown: 'Peramban tidak dikenal',
     lastActive: 'Terakhir aktif',
     loading: 'Memuat sesi…',
@@ -169,3 +169,42 @@ export const totpRecoveryCopy = {
     invalid: 'Periksa kata sandi saat ini dan gunakan kode baru dari autentikator.',
   },
 };
+
+export const accountLayoutCopy = {
+  en: {
+    label: 'Account settings', profile: 'Profile', appearance: 'Preferences', security: 'Security', sessions: 'Sessions',
+    profileLabel: 'Personal profile', profileHint: 'The name that appears in your workspace.', editProfile: 'Edit profile',
+    managePhoto: 'Manage photo', addPhoto: 'Add photo', identity: 'Account identity', identityHint: 'Information used to sign in.',
+    related: 'Related settings', relatedHint: 'Manage how you sign in and how the workspace looks.',
+    securityHint: 'Password, authenticator and passkeys', preferencesHint: 'Language, appearance and time',
+    preferencesLabel: 'Account settings', preferencesTitle: 'Language, appearance and time', preferenceDescription: 'Choose how the workspace looks to you.',
+    localeDescription: 'Menus, labels and notifications.', themeDescription: 'Match the device or choose a fixed appearance.',
+    timezone: 'Time zone', timezoneDescription: 'Choose a fixed zone for all devices, or follow each device.',
+    deviceZone: 'Follow device', timePreview: 'Time preview', savePreferences: 'Save preferences', unsaved: 'Changes not yet saved.',
+    invalidZone: 'Select or enter a valid IANA time zone, such as Asia/Jakarta.',
+    close: 'Close', cancel: 'Cancel', unset: 'Not set', passwordAction: 'Change password', securityTitle: 'Sign-in methods', securityDescription: 'Manage the sign-in methods available to this account.',
+    sessionDescription: 'End sessions on devices you no longer use.',
+    photoHint: 'Choose or drop a JPEG, PNG or WebP. It will be cropped to a square.', photoFile: 'Choose a photo',
+    savePhoto: 'Save photo', deletePhoto: 'Remove photo', deletePhotoHint: 'Your initials will replace the photo. You can add a new one later.',
+    photoInvalid: 'Choose a valid JPEG, PNG or WebP image, up to 20 MB.', photoError: 'Could not change your photo. Try again.',
+    photoSaved: 'Profile photo saved.', photoDeleted: 'Profile photo removed.',
+  },
+  id: {
+    label: 'Pengaturan akun', profile: 'Profil', appearance: 'Preferensi', security: 'Keamanan', sessions: 'Sesi',
+    profileLabel: 'Profil pribadi', profileHint: 'Nama yang tampil di ruang kerja Anda.', editProfile: 'Edit profil',
+    managePhoto: 'Kelola foto', addPhoto: 'Tambah foto', identity: 'Identitas akun', identityHint: 'Informasi yang digunakan untuk masuk.',
+    related: 'Pengaturan terkait', relatedHint: 'Kelola cara masuk dan tampilan Anda.',
+    securityHint: 'Kata sandi, autentikator, dan passkey', preferencesHint: 'Bahasa, tampilan, dan waktu',
+    preferencesLabel: 'Setelan akun', preferencesTitle: 'Bahasa, tampilan, dan waktu', preferenceDescription: 'Atur cara ruang kerja tampil untuk Anda.',
+    localeDescription: 'Menu, label, dan pemberitahuan.', themeDescription: 'Ikuti tema perangkat atau pilih tampilan tetap.',
+    timezone: 'Zona waktu', timezoneDescription: 'Pilih zona tetap untuk semua perangkat, atau ikuti tiap perangkat.',
+    deviceZone: 'Ikuti perangkat', timePreview: 'Contoh tampilan waktu', savePreferences: 'Simpan preferensi', unsaved: 'Perubahan belum disimpan.',
+    invalidZone: 'Pilih atau masukkan zona waktu IANA yang valid, misalnya Asia/Jakarta.',
+    close: 'Tutup', cancel: 'Batal', unset: 'Belum diatur', passwordAction: 'Ubah kata sandi', securityTitle: 'Cara masuk', securityDescription: 'Kelola metode yang tersedia untuk akun ini.',
+    sessionDescription: 'Akhiri sesi yang sudah tidak Anda gunakan.',
+    photoHint: 'Pilih atau seret JPEG, PNG, atau WebP. Foto akan dipotong menjadi persegi.', photoFile: 'Pilih foto',
+    savePhoto: 'Simpan foto', deletePhoto: 'Hapus foto', deletePhotoHint: 'Inisial akan menggantikan foto. Anda bisa menambahkan foto baru nanti.',
+    photoInvalid: 'Pilih JPEG, PNG, atau WebP yang valid, maksimal 20 MB.', photoError: 'Foto tidak bisa diubah. Coba lagi.',
+    photoSaved: 'Foto profil tersimpan.', photoDeleted: 'Foto profil dihapus.',
+  },
+} as const;

@@ -1,3 +1,4 @@
+import { AccountAvatar } from '@/components/account-avatar';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
@@ -56,13 +57,13 @@ function readSidebarPreference(): boolean {
   catch { return false; }
 }
 
-export function PortalLayout({
+export function PortalLayout({ avatar,
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
   controlsDisabled, signingOut, signOut, children, alerts, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
   command, notifications, unreadNotifications, onNotificationsOpen, teamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
-  locale: Locale; loading: boolean; identity: { name: string; email: string };
+  avatar?: string; locale: Locale; loading: boolean; identity: { name: string; email: string };
   labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
   languageQuery: string; sectionTitle: string; currentTitle: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode; alerts?: ReactNode;
@@ -150,7 +151,7 @@ export function PortalLayout({
   }
 
   const notificationCopy = portalToolsCopy[locale];
-  const avatar = (identity.name.trim()[0] ?? identity.email[0] ?? 'P').toUpperCase();
+  const avatarView = <AccountAvatar name={identity.name} email={identity.email} src={avatar} locale={locale} />;
   const openMenu = (menu: string) => setOpen(open === menu ? undefined : menu);
   const closeMenu = (menu: string) => setOpen((current) => current === menu ? undefined : current);
 
@@ -242,11 +243,11 @@ export function PortalLayout({
                 </PortalPopover>
               </div>
               <div className="portal-shell-account-slot" ref={accountSlot}>
-                <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
+                <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={avatarView}
                   open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
                   {(close) => <>
                     <div className="portal-popover-account">
-                      <span className="portal-avatar" aria-hidden="true">{avatar}</span>
+                      {avatarView}
                       <div><strong>{identity.name}</strong><span>{identity.email}</span></div>
                     </div>
                     <div className="portal-account-actions">

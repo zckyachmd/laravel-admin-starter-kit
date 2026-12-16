@@ -1,4 +1,6 @@
 import { PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../index';
+import { Link, useLocation } from 'react-router';
+import { accountLayoutCopy } from '@/locales/account';
 import type { Identity } from '../../auth';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
@@ -9,9 +11,11 @@ export type AccountAction = 'profile' | 'password' | 'revoke' | 'preferences' | 
 
 export function AccountPage({
   identity, locale, copy: t, preferences, override, clearOverride, action, controlsDisabled,
-  runAction, updateIdentity, expireSession, passwordChanged, authenticatorEnabled,
+  runAction, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, avatar, avatarChanged,
 }: {
   identity: Identity;
+  avatar?: string;
+  avatarChanged: (hasAvatar: boolean) => void;
   locale: Locale;
   copy: { workspace: string };
   preferences: ReturnType<typeof usePreferences>;
@@ -25,36 +29,47 @@ export function AccountPage({
   passwordChanged: () => void;
   authenticatorEnabled?: () => void;
 }) {
+  const location = useLocation();
+  const sections = ['profile', 'appearance', 'security', 'sessions'] as const;
+  const section = sections.find((key) => location.hash === `#account-${key}`) ?? 'profile';
+  const labels = accountLayoutCopy[locale];
   const title = portalToolsCopy[locale].account;
   return (
     <div className="portal-account-page">
       <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{portalToolsCopy[locale].accountDescription}</p></header>
-      <section className="ui-panels portal-account-panels" aria-label={t.workspace}>
-        <div className="portal-account-anchor" id="account-profile" tabIndex={-1}>
-          <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
+      <nav className="account-tabs" aria-label={labels.label}>
+        {sections.map((key) => <Link key={key} to={{ pathname: location.pathname, search: location.search, hash: `#account-${key}` }}
+          preventScrollReset aria-current={section === key ? 'page' : undefined}>{labels[key]}</Link>)}
+      </nav>
+      <section className="portal-account-panels" aria-label={t.workspace}>
+        {section === 'profile' && <div className="portal-account-anchor" id="account-profile" tabIndex={-1}>
+          <ProfilePanel avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
             controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
-        </div>
-        <div className="portal-account-anchor" id="account-appearance" tabIndex={-1}>
+        </div>}
+        {section === 'appearance' && <div className="portal-account-anchor" id="account-appearance" tabIndex={-1}>
           <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
           controlsDisabled={controlsDisabled} runSave={(save) => runAction('preferences', save)} />
-        </div>
-        <div className="portal-account-anchor" id="account-security" tabIndex={-1}>
-          <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
-            controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
-        </div>
-        {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale}
-          controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
-          onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
-        {identity.totp_backup_codes === true && (
-          <TotpRecoveryPanel locale={locale} disabled={controlsDisabled} running={action === 'totp-backup'}
-            run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />
-        )}
-        {identity.passkeys_available === true && (
-          <PasskeyPanel locale={locale} disabled={controlsDisabled} running={action === 'passkeys'}
-            run={(run) => runAction('passkeys', run)} expireSession={expireSession} />
-        )}
-        <SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
-          revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} />
+        </div>}
+        {section === 'security' && <div className="portal-account-anchor account-security" id="account-security" tabIndex={-1}>
+          <div className="ui-panel account-signin-methods">
+            <header className="account-card-header"><h2>{labels.securityTitle}</h2><p>{labels.securityDescription}</p></header>
+            <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
+              controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
+          {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale}
+            controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
+            onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
+          {identity.totp_backup_codes === true && (
+            <TotpRecoveryPanel locale={locale} disabled={controlsDisabled} running={action === 'totp-backup'}
+              run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />
+          )}
+          {identity.passkeys_available === true && (
+            <PasskeyPanel locale={locale} disabled={controlsDisabled} running={action === 'passkeys'}
+              run={(run) => runAction('passkeys', run)} expireSession={expireSession} />
+          )}
+          </div>
+        </div>}
+        {section === 'sessions' && <div className="portal-account-anchor" id="account-sessions" tabIndex={-1}><SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
+          revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} /></div>}
       </section>
     </div>
   );

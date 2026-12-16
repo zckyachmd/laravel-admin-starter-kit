@@ -16,14 +16,16 @@ test('a guest signs in through the React portal and signing out restores access 
 
   async function openProfile() {
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();
-    await page.getByRole('link', { name: 'Profile', exact: true }).click();
+    await page.locator('.portal-popover-content', { has: page.getByRole('link', { name: 'Profile', exact: true }) }).getByRole('link', { name: 'Profile', exact: true }).click();
     await expect(page).toHaveURL(/\/account#account-profile$/);
   }
   await openProfile();
+  const edit = page.getByRole('button', { name: 'Edit profile' });
+  await edit.click();
   const username = page.getByLabel('Username (optional)', { exact: true });
   await username.fill('Browser.Admin');
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect(username).toHaveValue('browser.admin');
+  await expect(page.getByText('browser.admin', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
@@ -34,6 +36,7 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await openProfile();
+  await edit.click();
   await expect(username).toHaveValue('browser.admin');
 
   const unchanged = page.waitForRequest((request) =>
@@ -42,6 +45,7 @@ test('a guest signs in through the React portal and signing out restores access 
   expect((await unchanged).postDataJSON()).not.toHaveProperty('username');
   await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
 
+  await edit.click();
   await username.clear();
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
   await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
@@ -49,7 +53,9 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'User Directory', exact: true }).click();
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await openProfile();
+  await edit.click();
   await expect(username).toHaveValue('');
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();

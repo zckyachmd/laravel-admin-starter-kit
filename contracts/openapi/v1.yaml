@@ -965,6 +965,9 @@ paths:
                         format: email
                       username:
                         $ref: '#/components/schemas/AccountUsername'
+                      has_avatar:
+                        type: boolean
+                        description: A private avatar is available to the signed-in account; the storage key is never exposed.
                       active_team_name:
                         type: string
                         description: Display name of the active Portal team, present only in team-scoped installations.

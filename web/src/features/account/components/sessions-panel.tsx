@@ -1,7 +1,11 @@
-import { accountSessionsCopy as copy } from '@/locales/account';
+import { accountLayoutCopy, accountSessionsCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import { InlineConfirmation } from '@/components/inline-confirmation';
+import { Laptop, Smartphone } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
@@ -29,6 +33,9 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
   runRevoke: (revoke: () => Promise<void>) => Promise<void>;
 }) {
   const t = copy[locale];
+  const layout = accountLayoutCopy[locale];
+  const description = useId();
+  const cancel = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const title = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -67,7 +74,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
     setAttempt((value) => value + 1);
   }
 
-  function confirmRevoke(button: HTMLButtonElement) {
+  function confirmRevoke() {
     const token = selected?.session_token;
     if (blocked || needsRefresh || loadError || !token || selected.is_current) return;
     void runRevoke(async () => {
@@ -77,7 +84,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
         setSessions((rows) => rows?.filter((row) => row.session_token !== token));
         setSelected(undefined);
         setFeedback('ended');
-        if (document.activeElement === button) title.current?.focus();
+        requestAnimationFrame(() => title.current?.focus());
       } catch (error) {
         if (error instanceof ApiHttpError && error.status === 401) expireSession();
         else setFeedback(sessionError(error, 'revokeFailed'));
@@ -91,62 +98,53 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
       : t[error];
   }
 
-  return (
-    <section className="ui-panel" aria-labelledby={titleId}>
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id={titleId} ref={title} tabIndex={-1}>{t.heading}</h2>
-        <button className="ui-button-secondary" type="button" aria-disabled={blocked} onClick={refresh}>
-          {loadError ? t.retryList : t.refresh}
-        </button>
-      </header>
-      <p role="status">{loading ? t.loading : revoking ? t.revoking : feedback === 'ended' ? t.ended : ''}</p>
-      {loadError && <p className="ui-error" role="alert">{errorText(loadError)}</p>}
-      {sessions?.length === 0 && <p>{t.empty}</p>}
-      {!!sessions?.length && (
-        <ul role="list" className="mt-3 space-y-3">
-          {sessions.map((session) => {
-            const browser = session.device_label || t.unknown;
-            const isSelected = session === selected;
-            return (
-              <li key={session.session_token ?? "current"} className="border-t border-[var(--line)] pt-3">
-                <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
-                  <strong className="min-w-0 [overflow-wrap:anywhere]">{browser}</strong>
-                  {session.is_current && (
-                    <span className="rounded-full border border-[var(--line)] bg-[var(--canvas)] px-2 py-0.5 text-xs text-[var(--muted)]">
-                      {t.current}
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm">{t.lastActive}{' '}<time dateTime={session.last_active_at}>{dateTime.format(new Date(session.last_active_at))}</time></p>
-                {!session.is_current && session.session_token && (
-                  <button ref={isSelected ? trigger : undefined} className="ui-button-secondary mt-2" type="button"
-                    aria-label={`${t.revoke} · ${browser}`} aria-expanded={isSelected}
-                    disabled={blocked || !!loadError || needsRefresh}
-                    onClick={() => { setSelected(isSelected ? undefined : session); setFeedback(undefined); }}>
-                    {t.revoke}
-                  </button>
-                )}
-                {isSelected && (
-                  <InlineConfirmation prompt={t.confirm}>
-                    {feedback && feedback !== 'ended' && <p className="ui-error" role="alert">{errorText(feedback)}</p>}
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button className="ui-button-secondary" type="button" aria-disabled={controlsDisabled} onClick={() => {
-                        if (controlsDisabled) return;
-                        (needsRefresh ? title.current : trigger.current)?.focus();
-                        setSelected(undefined);
-                        if (!needsRefresh) setFeedback(undefined);
-                      }}>{t.cancel}</button>
-                      <button className="ui-button" type="button" aria-disabled={blocked || needsRefresh}
-                        onClick={(event) => confirmRevoke(event.currentTarget)}>{feedback && !needsRefresh ? t.retryRevoke : t.submit}</button>
-                    </div>
-                  </InlineConfirmation>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {!selected && needsRefresh && <p className="ui-error" role="alert">{errorText(feedback)}</p>}
-    </section>
-  );
+  return <section className="ui-panel account-sessions" aria-labelledby={titleId}>
+    <header className="account-card-header flex flex-wrap items-center justify-between gap-2">
+      <div><h2 id={titleId} ref={title} tabIndex={-1}>{t.heading}</h2><p className="ui-muted">{layout.sessionDescription}</p></div>
+      <Button variant="secondary" aria-disabled={blocked} onClick={refresh}>{loadError ? t.retryList : t.refresh}</Button>
+    </header>
+    <p className="sr-only" role="status">{loading ? t.loading : revoking ? t.revoking : feedback === 'ended' ? t.ended : ''}</p>
+    {loadError && <Alert variant="destructive"><AlertDescription>{errorText(loadError)}</AlertDescription></Alert>}
+    {!sessions && loading && <div aria-label={t.loading}>
+      {[0, 1, 2].map((row) => <div key={row} className="account-row"><Skeleton className="h-8 w-8" />
+        <div className="account-row-copy grid gap-1"><Skeleton className="h-3 w-28" /><Skeleton className="h-2 w-20" /></div>
+        {row !== 0 && <Skeleton className="h-8 w-20" />}</div>)}
+    </div>}
+    {sessions?.length === 0 && <p className="ui-muted">{t.empty}</p>}
+    {!!sessions?.length && <ul role="list">
+      {sessions.map((session) => {
+        const browser = session.device_label || t.unknown;
+        const DeviceIcon = /iphone|android|mobile|ipad/i.test(browser) ? Smartphone : Laptop;
+        return <li key={session.session_token ?? 'current'} className="account-row">
+          <span className="account-row-icon"><DeviceIcon aria-hidden="true" /></span>
+          <span className="account-row-copy"><strong>{browser}</strong>
+            <small>{t.lastActive}{' '}<time dateTime={session.last_active_at}>{dateTime.format(new Date(session.last_active_at))}</time></small></span>
+          {session.is_current ? <span className="shrink-0 text-xs font-semibold">{t.current}</span> : session.session_token &&
+            <Button className="account-danger" variant="secondary"
+              aria-label={`${t.revoke} · ${browser}`} disabled={blocked || !!loadError || needsRefresh}
+              onClick={(event) => { trigger.current = event.currentTarget; setSelected(session); setFeedback(undefined); }}>{t.revoke}</Button>}
+        </li>;
+      })}
+    </ul>}
+    <Dialog open={!!selected} onOpenChange={(open) => { if (!open && !revoking) setSelected(undefined); }}>
+      <DialogContent role="alertdialog" aria-describedby={description}
+        onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
+        onCloseAutoFocus={(event) => { event.preventDefault(); (trigger.current ?? title.current)?.focus(); }}>
+        <DialogHeader title={t.revoke} closeLabel={layout.close} />
+        <div className="account-dialog-body">
+          <DialogDescription id={description}>{t.confirm}</DialogDescription>
+          {selected?.device_label && <p className="mt-2 font-semibold">{selected.device_label}</p>}
+          {feedback && feedback !== 'ended' && <Alert variant="destructive" className="mt-2"><AlertDescription>{errorText(feedback)}</AlertDescription></Alert>}
+          <div className="account-dialog-footer">
+            <Button ref={cancel} variant="secondary" disabled={revoking} onClick={() => {
+              setSelected(undefined); if (!needsRefresh) setFeedback(undefined);
+            }}>{t.cancel}</Button>
+            <Button className="account-danger" variant="secondary" disabled={blocked || needsRefresh}
+              onClick={confirmRevoke}>{feedback && !needsRefresh ? t.retryRevoke : t.submit}</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+    {!selected && needsRefresh && <Alert variant="destructive"><AlertDescription>{errorText(feedback)}</AlertDescription></Alert>}
+  </section>;
 }

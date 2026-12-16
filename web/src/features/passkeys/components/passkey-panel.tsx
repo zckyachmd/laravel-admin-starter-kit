@@ -3,7 +3,11 @@ import { passkeysCopy as copy } from '@/locales/passkeys';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { InlineConfirmation } from '@/components/inline-confirmation';
+import { Fingerprint } from 'lucide-react';
+import { accountLayoutCopy } from '@/locales/account';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { browserSupportsPasskeys, enrollPasskey, listPasskeys, removePasskey, verifyPasskey, type AccountPasskey } from '../api/passkeys-api';
@@ -13,6 +17,9 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
   run: (request: () => Promise<void>) => Promise<void>; expireSession: () => void;
 }) {
   const t = copy[locale];
+  const common = accountLayoutCopy[locale];
+  const [open, setOpen] = useState(false);
+  const description = useId();
   const id = useId();
   const [keys, setKeys] = useState<AccountPasskey[]>();
   const [selected, setSelected] = useState<AccountPasskey>();
@@ -25,6 +32,7 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
+    if (!open) return;
     const controller = new AbortController();
     listPasskeys(controller.signal).then((data) => {
       if (!controller.signal.aborted) setKeys(data);
@@ -34,7 +42,7 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
       else unavailable();
     });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, open]);
 
   function execute(operation: (signal: AbortSignal) => Promise<void>, message: string, refresh: boolean) {
     if (disabled || request.current) return;
@@ -75,43 +83,52 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
     else if (supported) execute((signal) => enrollPasskey(String(data.get('name') ?? ''), password, signal), t.saved, true);
   }
 
-  return <section className="ui-panel" aria-labelledby={id} aria-busy={running}>
-    <h2 id={id}>{t.title}</h2>
-    <p>{t.description}</p>
-    {!supported && <p className="ui-muted">{t.unsupported}</p>}
-    {keys?.length ? <ul className="mt-3 grid gap-2">
-      {keys.map((key) => <li key={key.id} className="flex flex-wrap items-center justify-between gap-2">
-        <span className="wrap-anywhere">{key.name}</span>
-        <Button variant="secondary" disabled={disabled}
-          aria-label={`${t.remove} · ${key.name}`} onClick={() => setSelected(key)}>{t.remove}</Button>
-      </li>)}
-    </ul> : <p className="ui-muted">{keys ? t.empty : notice?.error ? '' : t.loading}</p>}
-    {supported && !!keys?.length && <Button variant="secondary" className="mt-3" disabled={disabled}
-      onClick={() => execute(verifyPasskey, t.verified, false)}>{t.verify}</Button>}
-
-    {selected ? <InlineConfirmation prompt={t.confirm(selected.name)}>
-      <form key={selected.id} method="post" className="ui-form" onSubmit={submit}>
-        <div className="ui-field"><label htmlFor="remove-passkey-password">{t.password}</label>
-          <PasswordInput id="remove-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" disabled={disabled} onClick={() => setSelected(undefined)}>{t.cancel}</Button>
-          <Button type="submit" disabled={disabled}>{t.remove}</Button>
-        </div>
-      </form>
-    </InlineConfirmation> : supported && keys && keys.length < 10 && (
-      <form method="post" className="ui-form" onSubmit={submit}>
-        <label className="ui-field"><span>{t.name}</span>
-          <input className="ui-input" name="name" type="text" maxLength={64} required disabled={disabled} />
-        </label>
-        <div className="ui-field"><label htmlFor="enroll-passkey-password">{t.password}</label>
-          <PasswordInput id="enroll-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
-        </div>
-        <Button type="submit" disabled={disabled}>{t.enroll}</Button>
-      </form>
-    )}
-    {running && <p className="ui-muted" role="status">{t.working}</p>}
-    {notice && <p className={notice.error ? 'ui-error' : 'ui-muted'}
-      role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
+  return <section className="ui-panel account-security-card" aria-labelledby={id}>
+    <div className="account-row">
+      <span className="account-row-icon"><Fingerprint aria-hidden="true" /></span>
+      <span className="account-row-copy"><strong id={id}>{t.title}</strong><small>{t.description}</small></span>
+      <Dialog open={open} onOpenChange={(value) => { if (!running) { setOpen(value); setSelected(undefined); } }}>
+        <DialogTrigger asChild><Button variant="secondary" disabled={disabled}>{t.manage}</Button></DialogTrigger>
+        <DialogContent aria-describedby={description}>
+          <DialogHeader title={t.title} closeLabel={common.close} />
+          <div className="account-dialog-body" aria-busy={running}>
+            <DialogDescription id={description}>{t.description}</DialogDescription>
+            {!supported && <Alert variant="warning"><AlertDescription>{t.unsupported}</AlertDescription></Alert>}
+            {keys?.length ? <ul className="mt-3">
+              {keys.map((key) => <li key={key.id} className="account-row">
+                <span className="account-row-icon"><Fingerprint aria-hidden="true" /></span>
+                <strong className="account-row-copy">{key.name}</strong>
+                <Button variant="secondary" className="account-danger" disabled={disabled}
+                  aria-label={`${t.remove} · ${key.name}`} onClick={() => setSelected(key)}>{t.remove}</Button>
+              </li>)}
+            </ul> : <p className="ui-muted mt-3">{keys ? t.empty : notice?.error ? '' : t.loading}</p>}
+            {!keys && !notice?.error && <Skeleton className="mt-2 h-8 w-full" />}
+            {supported && !!keys?.length && !selected && <Button variant="secondary" className="mt-2" disabled={disabled}
+              onClick={() => execute(verifyPasskey, t.verified, false)}>{t.verify}</Button>}
+            {selected ? <form key={selected.id} method="post" className="ui-form" onSubmit={submit}>
+              <strong>{t.confirm(selected.name)}</strong>
+              <div className="ui-field"><label htmlFor="remove-passkey-password">{t.password}</label>
+                <PasswordInput id="remove-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
+              </div>
+              <div className="account-dialog-footer">
+                <Button variant="secondary" disabled={disabled} onClick={() => setSelected(undefined)}>{t.cancel}</Button>
+                <Button type="submit" className="account-danger" variant="secondary" disabled={disabled}>{t.remove}</Button>
+              </div>
+            </form> : supported && keys && keys.length < 10 && <form method="post" className="ui-form" onSubmit={submit}>
+              <label className="ui-field"><span>{t.name}</span>
+                <input className="ui-input" name="name" type="text" maxLength={64} required disabled={disabled} />
+              </label>
+              <div className="ui-field"><label htmlFor="enroll-passkey-password">{t.password}</label>
+                <PasswordInput id="enroll-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
+              </div>
+              <div className="account-dialog-footer"><Button type="submit" disabled={disabled}>{t.enroll}</Button></div>
+            </form>}
+            {running && <p className="ui-muted" role="status">{t.working}</p>}
+            {notice && <Alert className="mt-2" variant={notice.error ? 'destructive' : 'success'} role={notice.error ? 'alert' : 'status'}>
+              <AlertDescription>{notice.message}</AlertDescription></Alert>}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
   </section>;
 }

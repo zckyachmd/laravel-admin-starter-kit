@@ -31,7 +31,7 @@ test('shows the daily dashboard across local midnight at desktop and mobile widt
   const profile = page.getByRole('link', { name: 'Profil Informasi pribadi' });
   await expect(profile).toHaveAttribute('href', '/account?lang=id#account-profile');
   await profile.click();
-  await expect(page.locator('#account-profile')).toContainText('Akun');
+  await expect(page.locator('#account-profile')).toContainText('Identitas akun');
 });
 
 test('saved time zone changes workspace displays without changing UTC event timestamps', async ({ page, context }) => {

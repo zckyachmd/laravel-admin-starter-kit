@@ -124,7 +124,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await page.goto('/account?lang=en#account-appearance');
   await expect(page).toHaveURL(/\/account\?lang=en#account-appearance$/);
   await page.locator('select[name=locale]').selectOption('id');
-  await page.getByRole('button', { name: 'Save language' }).click();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page).toHaveURL(/\/account#account-appearance$/);
   await page.getByRole('link', { name: 'Dasbor', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -162,17 +162,17 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
 
   // This suite shares a synthetic account across journeys; leave its defaults intact.
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/account');
+  await page.goto('/account#account-appearance');
   await page.locator('select[name=locale]').selectOption('en');
-  await page.getByRole('button', { name: 'Simpan bahasa' }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await page.getByRole('button', { name: 'Simpan preferensi' }).click();
+  await expect(page).toHaveURL(/\/account#account-appearance$/);
   await expect(page).toHaveTitle('Account - Laravel Portal Starter Kit');
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Instance Settings' })).toBeVisible();
   await expect(page).toHaveTitle('Instance Settings - Laravel Portal Starter Kit');
-  await page.goto('/account');
-  await page.locator('select[name=theme]').selectOption('system');
-  await page.getByRole('button', { name: 'Save theme' }).click();
+  await page.goto('/account#account-appearance');
+  await page.locator('input[name=theme][value=system] + span').click();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'system');
 });
 

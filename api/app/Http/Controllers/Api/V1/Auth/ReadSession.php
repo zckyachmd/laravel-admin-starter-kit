@@ -22,6 +22,9 @@ class ReadSession extends Controller
         /** @var User $user */
         $user = $request->user('web');
         $data = $user->only(['id', 'name', 'email']);
+        if ($user->avatar_key !== null && $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT)) {
+            $data['has_avatar'] = true;
+        }
         if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
             $teams = $permissions->choices($user);
             $instance = $user->can('access-admin');

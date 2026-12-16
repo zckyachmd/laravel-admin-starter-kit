@@ -1,6 +1,7 @@
 import { Component, Suspense, type ReactNode, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import type { Preferences } from '@/features/account/api/preferences-api';
+import { useAccountAvatar } from '@/features/account/hooks/use-account-avatar';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 import type { Identity } from '../features/auth';
 import type { AccountAction } from '@/features/account/pages/account-page';
@@ -55,7 +56,7 @@ class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; m
 function PortalSectionFocus({ hash, pathname }: { hash: string; pathname: string }) {
   useEffect(() => {
     const id = hash.slice(1);
-    if (!/^(account-(profile|appearance|security)|users-(roles|access-requests))$/.test(id)) return;
+    if (!/^(account-(profile|appearance|security|sessions)|users-(roles|access-requests))$/.test(id)) return;
     const frame = requestAnimationFrame(() => {
       const element = document.getElementById(id);
       element?.focus({ preventScroll: true });
@@ -76,6 +77,8 @@ export type WorkspaceOutletContext = Pick<WorkspaceProps, 'identity' | 'locale' 
   controlsDisabled: boolean;
   runAction: (action: AccountAction, run: () => Promise<void>) => Promise<void>;
   languageQuery: string;
+  avatar?: string;
+  avatarChanged: (hasAvatar: boolean) => void;
 };
 
 type WorkspaceProps = {
@@ -94,6 +97,11 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   useLayoutEffect(() => { currentLocation.current = location; }, [location]);
   const override = parseLocale(new URLSearchParams(location.search).get('lang'));
   const preferences = usePreferences(expireSession, initialPreferences);
+  const { avatar, refresh: refreshAvatar } = useAccountAvatar(identity.id, identity.has_avatar === true);
+  function avatarChanged(hasAvatar: boolean) {
+    updateIdentity({ ...identity, has_avatar: hasAvatar });
+    if (hasAvatar) refreshAvatar();
+  }
   const preferredZone = preferences.preferences?.timezone;
   const timeZone = useMemo(() => resolveDisplayTimeZone(preferredZone), [preferredZone]);
   const connectivity = usePortalConnectivity();
@@ -153,7 +161,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   </div>;
 
   return (
-    <DisplayTimeZone value={timeZone}><PortalLayout locale={locale} loading={loading} identity={identity} labels={t} sections={sections}
+    <DisplayTimeZone value={timeZone}><PortalLayout avatar={avatar} locale={locale} loading={loading} identity={identity} labels={t} sections={sections}
       languageQuery={languageQuery} sectionTitle={t[route.section]}
       accountItems={accountItems}
       teamSwitcher={team}
@@ -183,7 +191,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
           {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && connectivity.status === 'connected'} />}
           <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
-            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery } satisfies WorkspaceOutletContext} />
+            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, avatar, avatarChanged } satisfies WorkspaceOutletContext} />
         </Suspense>
       </PortalPageBoundary>
     </PortalLayout></DisplayTimeZone>

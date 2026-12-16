@@ -1,9 +1,12 @@
+import { LockKeyhole } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/password-input';
-import { accountPasswordCopy as securityCopy } from '@/locales/account';
+import { accountLayoutCopy, accountPasswordCopy as securityCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useId, useState, type FormEvent } from 'react';
-import { authError } from '../../auth';
+import { authError } from '@/features/auth/api/auth-api';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { changePassword, passwordError } from '../api/password-api';
@@ -16,6 +19,8 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
   runSave: (save: () => Promise<void>) => Promise<void>;
 }) {
   const security = securityCopy[locale];
+  const t = accountLayoutCopy[locale];
+  const [open, setOpen] = useState(false);
   const securityTitleId = useId();
   const securityHintId = useId();
   const passwordHintId = useId();
@@ -53,9 +58,16 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
   }
 
   return (
-    <section className="ui-panel" aria-labelledby={securityTitleId}>
-      <h2 id={securityTitleId}>{security.heading}</h2>
-      <p id={securityHintId}>{security.warning}</p>
+    <section className="ui-panel account-security-card" aria-labelledby={securityTitleId}>
+      <div className="account-row">
+        <span className="account-row-icon"><LockKeyhole aria-hidden="true" /></span>
+        <span className="account-row-copy"><strong id={securityTitleId}>{security.heading}</strong><small>{security.warning}</small></span>
+        <Dialog open={open} onOpenChange={(value) => { if (!changing) { setOpen(value); setRotationError(undefined); } }}>
+          <DialogTrigger asChild><Button variant="secondary" disabled={controlsDisabled}>{t.passwordAction}</Button></DialogTrigger>
+          <DialogContent aria-describedby={securityHintId}>
+            <DialogHeader title={t.passwordAction} closeLabel={t.close} />
+            <div className="account-dialog-body">
+              <DialogDescription id={securityHintId}>{security.warning}</DialogDescription>
       <form className="ui-form" method="post" onSubmit={submitPassword}
         onChange={() => setRotationError(undefined)} aria-describedby={securityHintId} aria-busy={changing} noValidate>
         <div className="ui-field">
@@ -74,15 +86,19 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
           <PasswordInput id="account-password-confirmation" locale={locale} name="password_confirmation" autoComplete="new-password"
             disabled={controlsDisabled} required />
         </div>
-        <Button type="submit" disabled={controlsDisabled}>
-          {changing ? security.submitting : security.submit}
-        </Button>
+        {rotationError && <Alert variant="destructive"><AlertDescription>{
+          rotationError === 'csrf' || rotationError === 'forbidden' || rotationError === 'limited'
+            ? authCopy[locale][rotationError]
+            : security[rotationError]}</AlertDescription></Alert>}
+        <div className="account-dialog-footer">
+          <Button variant="secondary" disabled={changing} onClick={() => setOpen(false)}>{t.cancel}</Button>
+          <Button type="submit" disabled={controlsDisabled}>{changing ? security.submitting : security.submit}</Button>
+        </div>
       </form>
-      {rotationError && <p className="ui-error" role="alert">{
-        rotationError === 'csrf' || rotationError === 'forbidden' || rotationError === 'limited'
-          ? authCopy[locale][rotationError]
-          : security[rotationError]
-      }</p>}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
     </section>
   );
 }
