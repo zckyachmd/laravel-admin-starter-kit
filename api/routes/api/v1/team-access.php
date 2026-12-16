@@ -5,7 +5,7 @@ use App\Http\Controllers\Api\V1\Users\ListTeamUsers;
 use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 
-// Mount only inside the validated Teams route group at coordinated cutover.
+// Mounted by the validated Teams route group.
 Route::get('/users', ListTeamUsers::class)->name('users.index');
 Route::get('/roles', [TeamAccessController::class, 'roles'])->name('roles.index');
 Route::get('/users/{user}/role-assignment', [TeamAccessController::class, 'assignments'])
