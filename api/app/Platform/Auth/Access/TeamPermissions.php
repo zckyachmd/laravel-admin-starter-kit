@@ -16,7 +16,7 @@ final class TeamPermissions
     }
 
     /**
-     * Evaluate one bounded batch in one query without changing Spatie's active team.
+     * Validate installation state once, then evaluate a bounded batch without changing Spatie's active team.
      *
      * @param  list<int>  $candidateIds
      * @return list<int>
@@ -28,13 +28,15 @@ final class TeamPermissions
             return [];
         }
 
+        $state = InstallationState::read();
+        if ($state?->permission_teams !== true || $state->permission_catalog_ready_at === null) {
+            return [];
+        }
+
         $accounts = DB::table('users')
             ->whereIn('users.id', $candidateIds)
             ->where('users.is_disabled', false)
             ->where('users.requires_setup', false)
-            ->whereExists(InstallationState::query()->where('locked', true)
-                ->where('payload->permission_teams', true)
-                ->whereNotNull('payload->permission_catalog_ready_at'))
             ->whereExists(fn (Builder $query): Builder => $query->from('portal_team_memberships as memberships')
                 ->join('portal_teams as teams', 'teams.id', '=', 'memberships.portal_team_id')
                 ->where('teams.id', $teamId)

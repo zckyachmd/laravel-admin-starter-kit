@@ -5,6 +5,7 @@ namespace Tests\Feature\Integration;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
+use App\Platform\Installation\InstallationState;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -51,7 +52,7 @@ final class TeamPermissionsTest extends TestCase
         DB::flushQueryLog();
         try {
             $this->assertSame([$account->id], $permissions->allowedAccountIds($design, $candidates, PermissionCatalog::EXPORT_USERS));
-            $this->assertCount(1, DB::getQueryLog());
+            $this->assertCount(2, DB::getQueryLog());
         } finally {
             DB::disableQueryLog();
         }
@@ -110,6 +111,16 @@ final class TeamPermissionsTest extends TestCase
 
         $this->clearInstallationReadiness();
         $this->assertFalse($permissions->allows($account, $design));
+
+        foreach ([1, ''] as $malformed) {
+            InstallationState::query()->update(['payload->permission_catalog_ready_at' => $malformed]);
+            $this->assertFalse($permissions->allows($account, $design));
+        }
+        InstallationState::query()->update(['payload->permission_teams' => 1, 'payload->permission_catalog_ready_at' => '2026-12-16 02:30:00']);
+        $this->assertFalse($permissions->allows($account, $design));
+        InstallationState::query()->update(['payload->permission_teams' => true, 'locked' => false]);
+        $this->assertFalse($permissions->allows($account, $design));
+
     }
 
     public function test_teams_disabled_does_not_query_team_tables(): void
