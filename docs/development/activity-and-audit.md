@@ -74,26 +74,26 @@ For future usage dashboards, see the [Portal Analytics implementation plan](port
 Activity rows keep locale-independent event and module keys; EN/ID labels
 and dates are rendered in Portal, not recorded as translated event text.
 
-## Existing tables: ownership and cleanup gate
+## Legacy ownership and cutover
 
-Adding `activity_log` did not replace domain history. Preserve the following sources:
-
-| Tables | Current responsibility |
+| Former source | Current destination |
 | --- | --- |
-| `account_profile_audits`, `user_status_audits` | Profile and user-status history; both feed Activity and user status additionally has its own endpoint. The profile source does not contain before/after values. |
-| `user_import_audits` | Import run identity and results read by Import History. |
-| `portal_role_definition_audits`, `portal_role_assignment_audits`, `user_role_audits` | Distinct role-definition, custom assignment, and operator role events. |
-| `portal_settings_audits` | Retained source of historical Portal setting changes. New writes go only to `audit_log`. |
-| `member_invitation_audits` | Invitation lifecycle, separate from Web Push and Portal Settings. |
-| `console_user_creation_audits`, `console_user_two_factor_reset_audits` | Operator account provisioning and recovery. |
-| `portal_access_request_audits` | Request lifecycle; its uniqueness and business request foreign-key rules are part of that workflow. |
+| `account_profile_audits` | New events in `activity_log`; old source retired without a backfill by explicit decision. |
+| `user_status_audits` | `audit_log`; Activity and status history project these events without duplicate writes. |
+| `user_import_audits` | Renamed to `user_import_runs`; batch IDs and results are business data. |
+| `portal_role_definition_audits`, `portal_role_assignment_audits`, `user_role_audits` | `audit_log`, with separate definitions, assignment, and operator Admin-grant events. |
+| `console_user_creation_audits`, `console_user_two_factor_reset_audits` | `audit_log`, without credentials or recovery codes. |
+| `member_invitation_audits`, `portal_access_request_audits` | `audit_log`; invitation and access-request workflow tables and pending-request uniqueness stay intact. |
+| `portal_settings_audits` | `audit_log`; automatic deletion only for an empty legacy source. |
 
-`portal_settings` (without `_audits`) is a separate cleanup candidate. The
-settings runtime uses Spatie's `settings` table; migration 000031 still
-copies legacy data, retains unrecognized keys, and supports rollback.
-Only drop the old table via a new migration after reconciling legacy and new
-keys on a representative upgrade, verifying backup/rollback and fresh
-install, and approving retention. Do not rewrite deployed migrations.
+Drain HTTP and CLI writers before applying migrations 000044–000049 and
+deploying the new writers together. Copied records use the source table and
+primary key as provenance. Cleanup verifies console creation values before
+dropping the source. Other populated sources may remain as inactive archives
+until their contents are independently reconciled. Forward-only drops
+require a verified backup for full rollback; do not restore old code against
+the new schema without a recovery plan. Technical telemetry and Laravel
+queue storage are outside this consolidation.
 
 ### Upgrade to a dedicated Audit Trail table
 
