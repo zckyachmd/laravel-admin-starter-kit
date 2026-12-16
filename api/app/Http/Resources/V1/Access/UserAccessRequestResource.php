@@ -2,13 +2,13 @@
 
 namespace App\Http\Resources\V1\Access;
 
-use App\Models\PortalAccessRequest;
+use App\Models\UserAccessRequest;
 use App\Models\User;
 
-final class PortalAccessRequestResource
+final class UserAccessRequestResource
 {
     /** @return array{id: int, status: 'pending'|'resolved', reason: string, requested_at: string, resolved_at: string|null, team_id?: int, team_name?: string|null} */
-    public static function own(PortalAccessRequest $request): array
+    public static function own(UserAccessRequest $request): array
     {
         return [
             'id' => $request->id,
@@ -20,7 +20,7 @@ final class PortalAccessRequestResource
         ];
     }
 
-    public static function forAdmin(PortalAccessRequest $request): array
+    public static function forAdmin(UserAccessRequest $request): array
     {
         $user = $request->user;
         abort_unless($user instanceof User, 500);

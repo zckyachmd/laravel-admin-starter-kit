@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1\Access;
 
-use App\Actions\Access\ManagePortalAccessRequests;
-use App\Http\Resources\V1\Access\PortalAccessRequestResource;
-use App\Models\PortalAccessRequest;
+use App\Actions\Access\ManageUserAccessRequests;
+use App\Http\Resources\V1\Access\UserAccessRequestResource;
+use App\Models\UserAccessRequest;
 use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -25,7 +25,7 @@ final class PortalAccessRequestsController
             $actor = $request->user();
             abort_unless($actor instanceof User && $permissions->allows($actor, $teamId, PermissionCatalog::CHANGE_MEMBER_STATUS), 403);
         }
-        $query = PortalAccessRequest::query()->where('team_id', $teamId)->with('user:id,name,email');
+        $query = UserAccessRequest::query()->where('team_id', $teamId)->with('user:id,name,email');
         if ($teamId !== null) {
             $query->with('team:id,name');
         }
@@ -37,7 +37,7 @@ final class PortalAccessRequestsController
         $page = $query->latest('id')->paginate(25);
 
         return response()->json([
-            'data' => $page->getCollection()->map(PortalAccessRequestResource::forAdmin(...))->all(),
+            'data' => $page->getCollection()->map(UserAccessRequestResource::forAdmin(...))->all(),
             'meta' => [
                 'current_page' => $page->currentPage(),
                 'last_page' => $page->lastPage(),
@@ -47,13 +47,13 @@ final class PortalAccessRequestsController
         ]);
     }
 
-    public function resolve(Request $request, ManagePortalAccessRequests $requests): JsonResponse
+    public function resolve(Request $request, ManageUserAccessRequests $requests): JsonResponse
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 401);
         $entry = $requests->resolve($actor->id, (int) $request->route('accessRequest'), $this->teamId($request));
 
-        return response()->json(['data' => PortalAccessRequestResource::forAdmin($entry)]);
+        return response()->json(['data' => UserAccessRequestResource::forAdmin($entry)]);
     }
 
     private function teamId(Request $request): ?int

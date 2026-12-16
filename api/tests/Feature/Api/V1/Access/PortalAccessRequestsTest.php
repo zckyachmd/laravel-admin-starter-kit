@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Api\V1\Access;
 
-use App\Actions\Access\ManagePortalAccessRequests;
+use App\Actions\Access\ManageUserAccessRequests;
 use App\Events\NotificationCreated;
 use App\Jobs\Notifications\WriteNotificationInbox;
-use App\Models\PortalAccessRequest;
+use App\Models\UserAccessRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -225,7 +225,7 @@ final class PortalAccessRequestsTest extends TestCase
 
         try {
             DB::transaction(function () use ($requester): void {
-                app(ManagePortalAccessRequests::class)->submit($requester, 'Private synthetic request.');
+                app(ManageUserAccessRequests::class)->submit($requester, 'Private synthetic request.');
                 $this->assertDatabaseEmpty('notifications');
                 $this->assertDatabaseCount('jobs', 1);
                 throw new \RuntimeException('Abort fixture transaction.');
@@ -257,9 +257,9 @@ final class PortalAccessRequestsTest extends TestCase
     {
         $member = $this->member();
         $fields = ['user_id' => $member->id, 'pending_user_id' => $member->id, 'reason' => 'Test', 'requested_at' => now()];
-        PortalAccessRequest::query()->insert($fields);
+        UserAccessRequest::query()->insert($fields);
         $this->expectException(UniqueConstraintViolationException::class);
-        PortalAccessRequest::query()->insert($fields);
+        UserAccessRequest::query()->insert($fields);
     }
 
     public function test_configured_team_requests_are_atomic_and_cannot_be_reviewed_across_scopes(): void

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Console;
 
-use App\Actions\Access\ManagePortalAccessRequests;
+use App\Actions\Access\ManageUserAccessRequests;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
@@ -110,7 +110,7 @@ final class ManageUsersTest extends TestCase
         $this->postJson('/api/v1/auth/access-request', ['reason' => 'Need team access for my work.', 'team_ids' => [$defaultTeam]])
             ->assertCreated()->assertJsonCount(1, 'team_requests');
         $this->assertDatabaseMissing('team_memberships', ['user_id' => $member->id]);
-        $this->assertSame('waiting_for_role', app(ManagePortalAccessRequests::class)->requestEligibility($existing));
+        $this->assertSame('waiting_for_role', app(ManageUserAccessRequests::class)->requestEligibility($existing));
     }
 
     public function test_first_admin_cmd_cannot_choose_a_mismatched_migrated_permission_schema(): void

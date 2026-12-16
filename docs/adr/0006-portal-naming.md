@@ -20,6 +20,8 @@ Queued Laravel job classes are serialized. To deploy renamed notification jobs, 
 
 ## File, folder and responsibility checks
 
+Use singular model names matching plural resource tables when Eloquent manages them, such as `UserAccessRequest` and `user_access_requests`. Preserve established vendor names such as Spatie Activitylog’s singular `activity_log`; `AuditLog` explicitly maps to `audit_log`. Tables maintained by Laravel, packages, pivot relations, or narrowly scoped query builders do not need empty model wrappers.
+
 - **Laravel:** use `PascalCase.php` for classes, matching the declared class and namespace. Group HTTP controllers/requests/resources and substantive actions by owning module; keep `FormRequest` validation, versioned response projection, and transactional domain work separate. Jobs use verb + operation; event names describe what happened; listeners use verb + follow-up. HTTP middleware handles request/response boundaries, not deployment rules also used by commands or workers.
 - **React:** follow the owning feature, keep component/types PascalCase in source and feature files kebab-case where the directory uses that convention. Use `auth-*` for public authentication chrome, `ui-*` for shared primitives, and `portal-*` only where a style or component belongs to the signed-in workspace. Keep translated product names in locales; names in generated schemas are transport contracts.
 - **Database:** plural snake_case resource tables; snake_case columns and explicit foreign keys. A physical rename requires a forward migration tested with existing rows, constraints and a fresh install. A label or PHP rename is not a reason to rewrite historical migration IDs, change a persisted event discriminator, or alias the old table.

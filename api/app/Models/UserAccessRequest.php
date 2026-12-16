@@ -16,11 +16,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $requested_at
  * @property Carbon|null $resolved_at
  */
-final class PortalAccessRequest extends Model
+final class UserAccessRequest extends Model
 {
     public $timestamps = false;
-
-    protected $table = 'user_access_requests';
 
     protected function casts(): array
     {

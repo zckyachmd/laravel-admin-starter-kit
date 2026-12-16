@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Integration;
 
-use App\Actions\Access\ManagePortalAccessRequests;
+use App\Actions\Access\ManageUserAccessRequests;
 use App\Models\User;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -20,7 +20,7 @@ final class NonTeamAccessRequestTest extends TestCase
         $this->createPortalAdmin();
         $account = User::factory()->create();
 
-        $requests = app(ManagePortalAccessRequests::class);
+        $requests = app(ManageUserAccessRequests::class);
         $this->assertFalse(Schema::hasTable('team_memberships'));
         $this->assertSame('eligible', $requests->requestEligibility($account));
 

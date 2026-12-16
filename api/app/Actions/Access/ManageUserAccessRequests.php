@@ -2,7 +2,7 @@
 
 namespace App\Actions\Access;
 
-use App\Models\PortalAccessRequest;
+use App\Models\UserAccessRequest;
 use App\Models\Team;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
@@ -17,7 +17,7 @@ use App\Platform\Notifications\SendNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
-final class ManagePortalAccessRequests
+final class ManageUserAccessRequests
 {
     public function __construct(
         private readonly SendNotification $notifications,
@@ -72,7 +72,7 @@ final class ManagePortalAccessRequests
     }
 
     /** @param list<int> $teamIds
-     * @return list<PortalAccessRequest>
+     * @return list<UserAccessRequest>
      */
     public function submit(User $user, string $reason, array $teamIds = []): array
     {
@@ -80,7 +80,7 @@ final class ManagePortalAccessRequests
         sort($teamIds);
         $userId = $user->id;
         $verifiedFingerprint = TotpContext::fingerprint($user);
-        $connection = (new PortalAccessRequest)->getConnection();
+        $connection = (new UserAccessRequest)->getConnection();
         try {
             return $connection->transaction(function () use ($connection, $userId, $reason, $teamIds, $verifiedFingerprint): array {
                 // Invitations and role writes also take team rows before account rows.
@@ -100,13 +100,13 @@ final class ManagePortalAccessRequests
                 }
 
                 $scopeKeys = $teamIds === [] ? [0] : $teamIds;
-                abort_if(PortalAccessRequest::query()->whereIn('scope_key', $scopeKeys)
+                abort_if(UserAccessRequest::query()->whereIn('scope_key', $scopeKeys)
                     ->where('pending_user_id', $userId)->exists(), 409);
                 $entries = [];
                 $now = now('UTC');
                 foreach ($scopeKeys as $scope) {
                     $teamId = $scope === 0 ? null : $scope;
-                    $entry = new PortalAccessRequest;
+                    $entry = new UserAccessRequest;
                     $entry->team_id = $teamId;
                     $entry->scope_key = $scope;
                     $entry->user_id = $userId;
@@ -135,11 +135,11 @@ final class ManagePortalAccessRequests
         }
     }
 
-    public function resolve(int $actorId, int $requestId, ?int $teamId = null): PortalAccessRequest
+    public function resolve(int $actorId, int $requestId, ?int $teamId = null): UserAccessRequest
     {
-        $connection = (new PortalAccessRequest)->getConnection();
+        $connection = (new UserAccessRequest)->getConnection();
 
-        return $connection->transaction(function () use ($connection, $actorId, $requestId, $teamId): PortalAccessRequest {
+        return $connection->transaction(function () use ($connection, $actorId, $requestId, $teamId): UserAccessRequest {
             $actor = User::query()->lockForUpdate()->find($actorId);
             if ($teamId !== null) {
                 Team::query()->active()->lockForUpdate()->findOrFail($teamId);
@@ -148,7 +148,7 @@ final class ManagePortalAccessRequests
                 ? $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS)
                 : $this->teamPermissions->allows($actor, $teamId, PermissionCatalog::CHANGE_MEMBER_STATUS)), 403);
 
-            $entry = PortalAccessRequest::query()->where('team_id', $teamId)->lockForUpdate()->findOrFail($requestId);
+            $entry = UserAccessRequest::query()->where('team_id', $teamId)->lockForUpdate()->findOrFail($requestId);
             abort_if($entry->pending_user_id === null, 409);
             $now = now('UTC');
             $entry->pending_user_id = null;

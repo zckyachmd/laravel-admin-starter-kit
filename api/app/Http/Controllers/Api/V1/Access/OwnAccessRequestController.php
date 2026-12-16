@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1\Access;
 
-use App\Actions\Access\ManagePortalAccessRequests;
-use App\Http\Resources\V1\Access\PortalAccessRequestResource;
-use App\Models\PortalAccessRequest;
+use App\Actions\Access\ManageUserAccessRequests;
+use App\Http\Resources\V1\Access\UserAccessRequestResource;
+use App\Models\UserAccessRequest;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 final class OwnAccessRequestController
 {
-    public function show(Request $request, ManagePortalAccessRequests $requests): JsonResponse
+    public function show(Request $request, ManageUserAccessRequests $requests): JsonResponse
     {
         $user = $this->account($request, $requests);
         $teamRequests = $requests->teamsAvailable();
@@ -23,21 +23,21 @@ final class OwnAccessRequestController
         }
         $eligibility = $showEligibility ? $requests->requestEligibility($user) : null;
         $canRequestInstance = ! $showEligibility || $requests->canRequestInstance($user);
-        $own = PortalAccessRequest::query()->where('user_id', $user->id);
+        $own = UserAccessRequest::query()->where('user_id', $user->id);
         $entry = $canRequestInstance ? (clone $own)->whereNull('team_id')->latest('id')->first() : null;
         $teams = $teamRequests
-            ? $own->whereIn('id', PortalAccessRequest::query()->selectRaw('MAX(id)')
+            ? $own->whereIn('id', UserAccessRequest::query()->selectRaw('MAX(id)')
                 ->where('user_id', $user->id)->whereNotNull('team_id')->groupBy('team_id'))
-                ->with('team:id,name')->latest('id')->limit(50)->get()->map(PortalAccessRequestResource::own(...))->all()
+                ->with('team:id,name')->latest('id')->limit(50)->get()->map(UserAccessRequestResource::own(...))->all()
             : [];
 
         return response()->json([
-            'data' => $entry === null ? null : PortalAccessRequestResource::own($entry),
+            'data' => $entry === null ? null : UserAccessRequestResource::own($entry),
             ...($showEligibility ? ['can_request_instance' => $canRequestInstance, 'request_eligibility' => $eligibility, 'team_requests' => $teams] : []),
         ]);
     }
 
-    public function store(Request $request, ManagePortalAccessRequests $requests): JsonResponse
+    public function store(Request $request, ManageUserAccessRequests $requests): JsonResponse
     {
         $user = $this->account($request, $requests);
         if ($request->input('team_ids', []) === []) {
@@ -52,11 +52,11 @@ final class OwnAccessRequestController
         $entries = $requests->submit($user, $input['reason'], $teamIds);
 
         return response()->json($teamIds === []
-            ? ['data' => PortalAccessRequestResource::own($entries[0])]
-            : ['data' => null, 'team_requests' => array_map(PortalAccessRequestResource::own(...), $entries)], 201);
+            ? ['data' => UserAccessRequestResource::own($entries[0])]
+            : ['data' => null, 'team_requests' => array_map(UserAccessRequestResource::own(...), $entries)], 201);
     }
 
-    public function teams(Request $request, ManagePortalAccessRequests $requests): JsonResponse
+    public function teams(Request $request, ManageUserAccessRequests $requests): JsonResponse
     {
         $account = $this->account($request, $requests);
         $input = $request->validate([
@@ -86,7 +86,7 @@ final class OwnAccessRequestController
         ]);
     }
 
-    private function account(Request $request, ManagePortalAccessRequests $requests): User
+    private function account(Request $request, ManageUserAccessRequests $requests): User
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
