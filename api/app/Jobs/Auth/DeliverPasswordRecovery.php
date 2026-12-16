@@ -3,7 +3,7 @@
 namespace App\Jobs\Auth;
 
 use App\Actions\Account\SendAccountRecoveryLink;
-use App\Http\Middleware\RequireRecoveryContext;
+use App\Platform\Auth\RecoveryAvailability;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -32,7 +32,7 @@ final class DeliverPasswordRecovery implements ShouldBeEncrypted, ShouldQueue
 
     public function handle(SendAccountRecoveryLink $send): void
     {
-        if ($this->expiresAt <= now()->timestamp || ! RequireRecoveryContext::configured()) {
+        if ($this->expiresAt <= now()->timestamp || ! RecoveryAvailability::configured()) {
             return;
         }
 

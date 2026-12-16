@@ -2,7 +2,7 @@
 
 namespace App\Actions\Account;
 
-use App\Http\Middleware\RequireRecoveryContext;
+use App\Platform\Auth\RecoveryAvailability;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
@@ -12,8 +12,8 @@ final class SendConfiguredRecoveryMessage implements SendRecoveryMessage
 {
     public function __invoke(#[SensitiveParameter] string $email, #[SensitiveParameter] string $link): void
     {
-        $mailer = RequireRecoveryContext::deliveryMailer();
-        if (! RequireRecoveryContext::configured() || $mailer === null) {
+        $mailer = RecoveryAvailability::deliveryMailer();
+        if (! RecoveryAvailability::configured() || $mailer === null) {
             throw new RuntimeException('Configured recovery mail is unavailable.');
         }
 

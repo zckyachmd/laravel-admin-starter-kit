@@ -8,12 +8,12 @@ use App\Actions\Account\SendRecoveryMessage;
 use App\Actions\Auth\SendConfiguredMemberInvitation;
 use App\Actions\Auth\SendLocalMemberInvitation;
 use App\Actions\Auth\SendMemberInvitation;
-use App\Http\Middleware\RequireInvitationContext;
-use App\Http\Middleware\RequireRecoveryContext;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\EnabledUserProvider;
+use App\Platform\Auth\InvitationAvailability;
+use App\Platform\Auth\RecoveryAvailability;
 use App\Rules\AccountEmail;
 use App\Rules\NewAccountPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -34,10 +34,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Fortify::ignoreRoutes();
-        $this->app->bind(SendMemberInvitation::class, fn (Application $app): SendMemberInvitation => RequireInvitationContext::preview()
+        $this->app->bind(SendMemberInvitation::class, fn (Application $app): SendMemberInvitation => InvitationAvailability::preview()
             ? $app->make(SendLocalMemberInvitation::class)
             : $app->make(SendConfiguredMemberInvitation::class));
-        $this->app->bind(SendRecoveryMessage::class, fn (Application $app): SendRecoveryMessage => RequireRecoveryContext::preview()
+        $this->app->bind(SendRecoveryMessage::class, fn (Application $app): SendRecoveryMessage => RecoveryAvailability::preview()
             ? $app->make(SendRecoveryLogMessage::class)
             : $app->make(SendConfiguredRecoveryMessage::class));
     }

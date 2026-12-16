@@ -14,7 +14,9 @@ use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Platform\Auth\InvitationAvailability;
 use App\Platform\Auth\PasskeySignInContext;
+use App\Platform\Auth\RecoveryAvailability;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -48,7 +50,7 @@ Route::middleware('auth:web')->group(function (): void {
         ->middleware([RequireXsrfToken::class, 'throttle:6,1,portal-access-request:'])->name('access-request.store');
 });
 
-if (RequireRecoveryContext::enabled()) {
+if (RecoveryAvailability::enabled()) {
     Route::middleware([RequireRecoveryContext::class, RequireXsrfToken::class, 'throttle:local-recovery'])
         ->name('recovery.')
         ->group(function (): void {
@@ -57,7 +59,7 @@ if (RequireRecoveryContext::enabled()) {
         });
 }
 
-if (RequireInvitationContext::enabled()) {
+if (InvitationAvailability::enabled()) {
     Route::post('/accept-invitation', AcceptMemberInvitation::class)
         ->middleware([RequireInvitationContext::class, RequireXsrfToken::class, 'throttle:8,1,member-invitations-accept:'])
         ->name('invitations.accept');

@@ -2,10 +2,10 @@
 
 namespace App\Actions\Auth;
 
-use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\InvitationAvailability;
 use App\Platform\PortalPaths;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
@@ -24,9 +24,9 @@ final class MemberInvitations
     /** @return array{expires_at: string, url?: string, delivery?: string} */
     public function issue(int $actorId, int $userId, string $channel, SendMemberInvitation $send): array
     {
-        abort_unless(RequireInvitationContext::issuingEnabled(), 404);
-        abort_if($channel === 'email' && ! RequireInvitationContext::preview()
-            && RequireInvitationContext::deliveryMailer() === null, 503, __('invitations.unavailable'));
+        abort_unless(InvitationAvailability::issuingEnabled(), 404);
+        abort_if($channel === 'email' && ! InvitationAvailability::preview()
+            && InvitationAvailability::deliveryMailer() === null, 503, __('invitations.unavailable'));
         $connection = (new User)->getConnection();
         $token = bin2hex(random_bytes(32));
         $digest = hash('sha256', $token);
@@ -77,7 +77,7 @@ final class MemberInvitations
 
     public function accept(#[SensitiveParameter] string $token, #[SensitiveParameter] string $password): void
     {
-        abort_unless(RequireInvitationContext::enabled(), 404);
+        abort_unless(InvitationAvailability::enabled(), 404);
         $connection = (new User)->getConnection();
         $digest = hash('sha256', $token);
 
@@ -115,7 +115,7 @@ final class MemberInvitations
     private function isPendingMember(User $user): bool
     {
         return ! $user->is_admin && $user->is_disabled && $user->requires_setup
-            && (! RequireInvitationContext::preview() || str_ends_with(strtolower($user->email), '@example.test'));
+            && (! InvitationAvailability::preview() || str_ends_with(strtolower($user->email), '@example.test'));
     }
 
     private function emailDigest(User $user): string

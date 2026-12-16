@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Actions\Account\SendAccountRecoveryLink;
-use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Requests\V1\Auth\PasswordRecoveryRequest;
 use App\Jobs\Auth\DeliverPasswordRecovery;
+use App\Platform\Auth\RecoveryAvailability;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -16,8 +16,8 @@ class RequestPasswordReset
     public function __invoke(PasswordRecoveryRequest $request, SendAccountRecoveryLink $send): JsonResponse
     {
         $email = $request->validated('email');
-        $preview = RequireRecoveryContext::preview();
-        $connection = RequireRecoveryContext::deliveryQueue();
+        $preview = RecoveryAvailability::preview();
+        $connection = RecoveryAvailability::deliveryQueue();
         abort_if(! $preview && $connection === null, 404);
 
         try {
