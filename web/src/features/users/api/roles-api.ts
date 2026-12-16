@@ -13,19 +13,26 @@ export class RoleWriteError extends ApiHttpError {
   }
 }
 
-export async function readRoles(signal: AbortSignal): Promise<RoleCatalog | null> {
-  const result = await api.GET('/api/v1/access/roles', { signal });
+export async function readRoles(signal: AbortSignal, teamId?: number, page = 1) {
+  const team = teamId === undefined ? undefined
+    : await api.GET('/api/v1/teams/{team}/roles', { signal, params: { path: { team: teamId }, query: { page } } });
+  const result = team ?? await api.GET('/api/v1/access/roles', { signal });
   if (result.response.status === 403 || result.response.status === 404) return null;
   if (result.response.status !== 200) throw new ApiHttpError(result.response.status);
   if (!result.data) throw new InvalidApiResponse();
-  return result.data.data;
+  return { catalog: result.data.data, lastPage: team?.data?.meta.last_page ?? 1 };
 }
 
-export async function saveRole(id: number | undefined, fields: RoleFields, signal: AbortSignal): Promise<RoleDefinition> {
+export async function saveRole(id: number | undefined, fields: RoleFields, signal: AbortSignal, teamId?: number): Promise<RoleDefinition> {
   const header = await csrfHeaders(signal);
-  const result = id === undefined
-    ? await api.POST('/api/v1/access/roles', { params: { header }, body: fields, signal })
-    : await api.PATCH('/api/v1/access/roles/{role}', { params: { path: { role: id }, header }, body: fields, signal });
+  const options = { body: fields, signal };
+  const result = teamId === undefined
+    ? id === undefined
+      ? await api.POST('/api/v1/access/roles', { ...options, params: { header } })
+      : await api.PATCH('/api/v1/access/roles/{role}', { ...options, params: { path: { role: id }, header } })
+    : id === undefined
+      ? await api.POST('/api/v1/teams/{team}/roles', { ...options, params: { path: { team: teamId }, header } })
+      : await api.PATCH('/api/v1/teams/{team}/roles/{role}', { ...options, params: { path: { team: teamId, role: id }, header } });
   const status = result.response.status;
   if (status === (id === undefined ? 201 : 200) && result.data) return result.data.data;
   if (status === 419 && !signal.aborted && await readSession(signal) === null) throw new ApiHttpError(401);

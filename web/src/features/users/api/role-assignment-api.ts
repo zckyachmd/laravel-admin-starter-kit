@@ -14,18 +14,24 @@ export class RoleAssignmentError extends ApiHttpError {
   }
 }
 
-export async function readRoleAssignments(user: number, signal: AbortSignal) {
-  const { response, data } = await api.GET('/api/v1/users/{user}/custom-roles', { params: { path: { user } }, signal });
+export async function readRoleAssignments(user: number, signal: AbortSignal, teamId?: number, page = 1) {
+  const team = teamId === undefined ? undefined
+    : await api.GET('/api/v1/teams/{team}/users/{user}/role-assignment', { params: { path: { team: teamId, user }, query: { page } }, signal });
+  const { response, data } = team ?? await api.GET('/api/v1/users/{user}/custom-roles', { params: { path: { user } }, signal });
   if (response.status !== 200 || !data) throw new RoleAssignmentError(response.status);
-  return data.data;
+  return { assignments: data.data, lastPage: team?.data?.meta.last_page ?? 1 };
 }
 
-export async function writeRoleAssignment(user: number, role: number, assigned: boolean, proof: Proof, signal: AbortSignal) {
+export async function writeRoleAssignment(user: number, role: number, assigned: boolean, proof: Proof, signal: AbortSignal, teamId?: number) {
   const headers = await csrfHeaders(signal);
   const options = { params: { path: { user, role }, header: headers }, body: proof, signal };
-  const { response, data, error } = assigned
-    ? await api.PUT('/api/v1/users/{user}/custom-roles/{role}', options)
-    : await api.DELETE('/api/v1/users/{user}/custom-roles/{role}', options);
+  const { response, data, error } = teamId !== undefined
+    ? await api.PUT('/api/v1/teams/{team}/users/{user}/role-assignment', {
+      params: { path: { team: teamId, user }, header: headers }, body: { password: proof.password, totp_code: proof.totp_code ?? undefined, role_id: role, assigned }, signal,
+    })
+    : assigned
+      ? await api.PUT('/api/v1/users/{user}/custom-roles/{role}', options)
+      : await api.DELETE('/api/v1/users/{user}/custom-roles/{role}', options);
   if (response.status === 200) {
     if (data?.data?.role_id !== role || data.data.assigned !== assigned) throw new InvalidApiResponse();
     return data.data;

@@ -40,6 +40,7 @@ import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-tele
 
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
 const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
+const TeamDirectory = lazy(() => import('@/features/teams/components/team-directory').then((module) => ({ default: module.TeamDirectory })));
 const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
 const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
 
@@ -234,13 +235,15 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
         <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
-          {page !== 'activity' && <ModuleVisit actor={identity.id} module={page} ready={!busy && connectivity.status === 'connected'} />}
-          {page === 'activity' ? <ActivityPage locale={locale} expireSession={expireSession} /> : page === 'help' ? <HelpPage locale={locale} links={[
+          {page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && connectivity.status === 'connected'} />}
+          {page === 'activity' ? <ActivityPage key={identity.active_team_id ?? "instance"} teamId={identity.active_team_id ?? undefined} locale={locale} expireSession={expireSession} /> : page === 'help' ? <HelpPage locale={locale} links={[
             workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
           ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <InstanceSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
             <Diagnostics locale={locale} expireSession={expireSession} />
           ) : page === 'users' ? (
-            <UsersDirectory locale={locale} expireSession={expireSession} />
+            (identity.active_team_id ? <TeamDirectory key={identity.active_team_id} teamId={identity.active_team_id}
+              teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />
+              : <UsersDirectory locale={locale} expireSession={expireSession} />)
           ) : page === 'account' ? (
             <AccountPage identity={identity} locale={locale} copy={t}
               preferences={preferences} override={override} clearOverride={clearOverride} action={action}

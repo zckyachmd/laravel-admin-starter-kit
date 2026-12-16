@@ -2729,7 +2729,7 @@ paths:
                     type: array
                     maxItems: 50
                     items:
-                      $ref: '#/components/schemas/PortalAuditTrailEntry'
+                      $ref: '#/components/schemas/TeamAuditTrailEntry'
         '401':
           description: No valid authenticated session
         '403':
@@ -2997,6 +2997,49 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    TeamAuditTrailEntry:
+      oneOf:
+        - $ref: '#/components/schemas/PortalAuditTrailEntry'
+        - $ref: '#/components/schemas/TeamAuditRoleDefinition'
+        - $ref: '#/components/schemas/TeamAuditRoleAssignment'
+        - $ref: '#/components/schemas/TeamAuditMemberRemoved'
+    TeamAuditRoleDefinition:
+      type: object
+      additionalProperties: false
+      required: [event, actor_id, role_id, name_changed, permissions_changed, field, before, after, occurred_at]
+      properties:
+        event: { type: string, enum: [team_role_created, team_role_updated] }
+        actor_id: { type: integer }
+        role_id: { type: integer }
+        name_changed: { type: boolean }
+        permissions_changed: { type: boolean }
+        field: { type: string, const: permission_count }
+        before: { type: [integer, 'null'] }
+        after: { type: integer }
+        occurred_at: { type: string, format: date-time }
+    TeamAuditRoleAssignment:
+      type: object
+      additionalProperties: false
+      required: [event, actor_id, subject_user_id, role_id, assigned, occurred_at]
+      properties:
+        event: { type: string, const: team_role_assignment_changed }
+        actor_id: { type: integer }
+        subject_user_id: { type: integer }
+        role_id: { type: integer }
+        assigned: { type: boolean }
+        occurred_at: { type: string, format: date-time }
+    TeamAuditMemberRemoved:
+      type: object
+      additionalProperties: false
+      required: [event, actor_id, subject_user_id, field, before, after, occurred_at]
+      properties:
+        event: { type: string, const: team_member_removed }
+        actor_id: { type: integer }
+        subject_user_id: { type: integer }
+        field: { type: string, const: member }
+        before: { type: boolean, const: true }
+        after: { type: boolean, const: false }
+        occurred_at: { type: string, format: date-time }
     PortalAuditTrailEntry:
       oneOf:
         - $ref: '#/components/schemas/PortalAuditWebPushChanged'

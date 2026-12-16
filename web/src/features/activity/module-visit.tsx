@@ -9,10 +9,11 @@ export type ActivityModule = Visit['module'];
 const recent = new Map<string, number>();
 const interval = 5 * 60 * 1000;
 
-export function trackModuleVisit(actor: number, module: ActivityModule, ready: boolean) {
+export function trackModuleVisit(actor: number, module: ActivityModule, ready: boolean, teamId?: number) {
   if (!ready || !navigator.onLine) return;
 
-  const key = `${actor}:${module}`;
+  const scopedTeam = module === 'dashboard' || module === 'users' ? teamId : undefined;
+  const key = `${actor}:${scopedTeam ?? 'instance'}:${module}`;
   const now = Date.now();
   for (const [entry, expiresAt] of recent) if (expiresAt <= now) recent.delete(entry);
   if (recent.has(key)) return;
@@ -28,17 +29,19 @@ export function trackModuleVisit(actor: number, module: ActivityModule, ready: b
   if (!xsrf) return;
 
   recent.set(key, now + interval);
-  void api.POST('/api/v1/activity/visits', {
-    body: { module },
-    params: { header: { 'X-XSRF-TOKEN': xsrf } },
-    redirect: 'error',
-    keepalive: true,
-  }).catch(() => {
+  const request = scopedTeam === undefined
+    ? api.POST('/api/v1/activity/visits', {
+      body: { module }, params: { header: { 'X-XSRF-TOKEN': xsrf } }, redirect: 'error', keepalive: true,
+    })
+    : api.POST('/api/v1/teams/{team}/activity/visits', {
+      body: { module }, params: { path: { team: scopedTeam }, header: { 'X-XSRF-TOKEN': xsrf } }, redirect: 'error', keepalive: true,
+    });
+  void request.catch(() => {
     // Best-effort; do not refresh authentication or change page state.
   });
 }
 
-export function ModuleVisit({ actor, module, ready }: { actor: number; module: ActivityModule; ready: boolean }) {
-  useEffect(() => trackModuleVisit(actor, module, ready), [actor, module, ready]);
+export function ModuleVisit({ actor, module, ready, teamId }: { actor: number; module: ActivityModule; ready: boolean; teamId?: number }) {
+  useEffect(() => trackModuleVisit(actor, module, ready, teamId), [actor, module, ready, teamId]);
   return null;
 }

@@ -98,7 +98,7 @@ test('a requester can submit to two teams and track each review independently', 
   const design = { ...pending, id: 31, team_id: 11, team_name: 'Design' };
   const support = { ...pending, id: 32, team_id: 12, team_name: 'Support' };
   const previous = { ...pending, id: 33, team_id: 13, team_name: 'Operations' };
-  let records = [previous];
+  let records: (Omit<typeof previous, 'resolved_at'> & { resolved_at: string | null })[] = [previous];
   let submitted = 0;
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
   await page.route('**/api/v1/auth/access-request/teams?*', (route) => route.fulfill({

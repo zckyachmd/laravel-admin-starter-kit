@@ -25,7 +25,7 @@ describe('role definition transport', () => {
   test('loads the granted catalog and authenticator requirement', async () => {
     const data = { roles: [], permissions: ['users.read'], requires_totp: true };
     vi.spyOn(api, 'GET').mockResolvedValue({ data: { data }, response: new Response() });
-    await expect(readRoles(new AbortController().signal)).resolves.toEqual(data);
+    await expect(readRoles(new AbortController().signal)).resolves.toEqual({ catalog: data, lastPage: 1 });
   });
 
   test('uses CSRF and the exact definition endpoint for custom role edits', async () => {

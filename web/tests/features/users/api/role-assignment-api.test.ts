@@ -33,7 +33,7 @@ test.each([401, 403, 404])('preserves server availability and session states (%i
 test('returns assigned and assignable separately from authenticator requirement', async () => {
   const data = { roles: [{ id: 2, name: 'reviewer', permissions: [], assigned: true, assignable: false }], requires_totp: true };
   response(Response.json({ data }));
-  await expect(readRoleAssignments(4, signal)).resolves.toEqual(data);
+  await expect(readRoleAssignments(4, signal)).resolves.toEqual({ assignments: data, lastPage: 1 });
 });
 
 test.each([true, false])('confirms authoritative assignment result and forwards proof for assigned=%s', async (assigned) => {

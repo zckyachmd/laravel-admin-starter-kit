@@ -24,7 +24,7 @@ function activityModule(item: ActivityRow) {
   return item.event === 'module_visited' ? item.module : legacyModules[item.event];
 }
 
-export function ActivityPage({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
+export function ActivityPage({ locale, expireSession, teamId }: { locale: Locale; expireSession: () => void; teamId?: number }) {
   const t = copy[locale];
   const [kind, setKind] = useState<ActivityKind>('all');
   const [result, setResult] = useState<Activity | 'failed' | 'forbidden'>();
@@ -34,7 +34,11 @@ export function ActivityPage({ locale, expireSession }: { locale: Locale; expire
 
   useEffect(() => {
     const controller = new AbortController();
-    api.GET('/api/v1/activity', { signal: controller.signal, params: { query: { kind } } }).then(({ response, data }) => {
+    const signal = controller.signal;
+    const query = { kind };
+    (teamId === undefined
+      ? api.GET('/api/v1/activity', { signal, params: { query } })
+      : api.GET('/api/v1/teams/{team}/activity', { signal, params: { path: { team: teamId }, query } })).then(({ response, data }) => {
       if (controller.signal.aborted) return;
       if (response.status === 401) expire();
       else if (response.status === 403) setResult('forbidden');
@@ -43,7 +47,7 @@ export function ActivityPage({ locale, expireSession }: { locale: Locale; expire
       if (!controller.signal.aborted) setResult('failed');
     });
     return () => controller.abort();
-  }, [attempt, kind]);
+  }, [attempt, kind, teamId]);
 
   return <>
     <h1 className="ui-title">{t.title}</h1>

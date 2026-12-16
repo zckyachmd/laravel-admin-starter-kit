@@ -6,10 +6,12 @@ import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
 import { readRoles, RoleWriteError, saveRole, type RoleDefinition, type RoleCatalog } from '../api/roles-api';
 
-export function RoleManagement({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
+export function RoleManagement({ locale, expireSession, teamId }: { locale: Locale; expireSession: () => void; teamId?: number }) {
   const t = text[locale];
   const [catalog, setCatalog] = useState<RoleCatalog | null | 'failed'>();
   const [attempt, setAttempt] = useState(0);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
   const [editor, setEditor] = useState<RoleDefinition | 'new'>();
   const [saved, setSaved] = useState(false);
   const heading = useId();
@@ -18,15 +20,23 @@ export function RoleManagement({ locale, expireSession }: { locale: Locale; expi
 
   useEffect(() => {
     const request = new AbortController();
-    readRoles(request.signal).then((result) => {
-      if (!request.signal.aborted) setCatalog(result);
+    readRoles(request.signal, teamId, page).then((result) => {
+      if (!request.signal.aborted) {
+        setCatalog(result?.catalog ?? null);
+        setLastPage(result?.lastPage ?? 1);
+      }
     }).catch((error: unknown) => {
       if (request.signal.aborted) return;
       if (error instanceof ApiHttpError && error.status === 401) expire();
       else setCatalog('failed');
     });
     return () => request.abort();
-  }, [attempt]);
+  }, [attempt, teamId, page]);
+
+  function navigate(next: number) {
+    setCatalog(undefined);
+    setPage(next);
+  }
 
   if (catalog === null) return null;
   if (!catalog) return <p role="status" className="mt-4 text-sm text-[var(--muted)]">{t.loading}</p>;
@@ -43,10 +53,15 @@ export function RoleManagement({ locale, expireSession }: { locale: Locale; expi
     {saved && <p role="status" className="mt-3">{t.success}</p>}
     {!catalog.roles.length && <p className="mt-3 text-sm text-[var(--muted)]">{t.empty}</p>}
     <RoleList locale={locale} roles={catalog.roles} edit={(role, element) => { trigger.current = element; setSaved(false); setEditor(role); }} />
-    {editor && <RoleEditor locale={locale} role={editor === 'new' ? undefined : editor} catalog={catalog} expireSession={expireSession}
+    {lastPage > 1 && <div className="mt-3 flex gap-2">
+      <Button variant="secondary" disabled={page <= 1} onClick={() => navigate(page - 1)}>{locale === 'id' ? 'Sebelumnya' : 'Previous'}</Button>
+      <Button variant="secondary" disabled={page >= lastPage} onClick={() => navigate(page + 1)}>{locale === 'id' ? 'Selanjutnya' : 'Next'}</Button>
+    </div>}
+    {editor && <RoleEditor teamId={teamId} locale={locale} role={editor === 'new' ? undefined : editor} catalog={catalog} expireSession={expireSession}
       close={() => { setEditor(undefined); trigger.current?.focus(); }}
       onSaved={(role) => {
-        setCatalog({ ...catalog, roles: editor === 'new' ? [...catalog.roles, role] : catalog.roles.map((item) => item.id === role.id ? role : item) });
+        if (teamId !== undefined) setAttempt((current) => current + 1);
+        else setCatalog({ ...catalog, roles: editor === 'new' ? [...catalog.roles, role] : catalog.roles.map((item) => item.id === role.id ? role : item) });
         setSaved(true);
         setEditor(undefined);
         trigger.current?.focus();
@@ -70,8 +85,8 @@ export function RoleList({ locale, roles, edit }: { locale: Locale; roles: RoleD
   );
 }
 
-export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession }: {
-  locale: Locale; role?: RoleDefinition; catalog: RoleCatalog; close: () => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
+export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession, teamId }: {
+  locale: Locale; role?: RoleDefinition; teamId?: number; catalog: RoleCatalog; close: () => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
 }) {
   const t = text[locale];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -102,7 +117,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
       const result = await saveRole(role?.id, {
         name: String(fields.get('name') ?? '').trim(), permissions: [...selected], password: String(fields.get('password') ?? ''),
         ...(totp ? { totp_code: String(fields.get('totp_code') ?? '') } : {}),
-      }, request.signal);
+      }, request.signal, teamId);
       if (!request.signal.aborted) onSaved(result);
     } catch (reason) {
       if (request.signal.aborted) return;
