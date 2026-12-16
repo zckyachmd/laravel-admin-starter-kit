@@ -46,11 +46,6 @@ final class ManageAccountEmail
         $this->enqueue($user->id, $requestId);
     }
 
-    public function startRegistration(User $user, string $requestId): void
-    {
-        $this->enqueue($user->id, $requestId, initial: true);
-    }
-
     public function resendRegistration(User $user, string $requestId): void
     {
         $this->enqueue($user->id, $requestId, initial: true, resendInitial: true);

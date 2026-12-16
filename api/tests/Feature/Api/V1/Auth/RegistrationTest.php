@@ -33,15 +33,17 @@ final class RegistrationTest extends TestCase
     public function test_registration_only_creates_a_roleless_account_and_verifies_the_original_mailbox(): void
     {
         config([
-            'auth.registration_enabled' => true, 'auth.account_email.enabled' => true, 'app.url' => self::ORIGIN,
-            'app.debug' => false, 'session.secure' => true, 'queue.default' => 'database', 'mail.default' => 'smtp',
-            'mail.mailers.smtp.host' => 'mail.example.test', 'mail.mailers.smtp.port' => 587,
+            'auth.registration_enabled' => true, 'auth.account_email.enabled' => false, 'app.url' => self::ORIGIN,
+            'app.debug' => false, 'session.secure' => true, 'queue.default' => 'sync', 'mail.default' => 'array',
         ]);
         Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
-        $this->assertNotNull(AccountEmailAvailability::configuredMailer());
-        $this->assertNotNull(AccountEmailAvailability::queueConnection());
-        $transport = new ArrayTransport;
-        Mail::mailer('smtp')->setSymfonyTransport($transport);
+        $this->assertNull(AccountEmailAvailability::configuredMailer());
+        $this->assertNull(AccountEmailAvailability::queueConnection());
+        $this->createPortalAdmin();
+        $this->getJson('http://portal.example.test/api/v1/auth/capabilities')->assertJsonMissingPath('data.registration');
+        config(['session.secure' => false]);
+        $this->getJson(self::API.'/capabilities')->assertJsonMissingPath('data.registration');
+        config(['session.secure' => true]);
         $response = $this->getJson(self::API.'/capabilities');
         $response->assertJsonPath('data.registration', true);
         $data = ['name' => 'Registration Fixture', 'email' => 'Fixture@example.test',
@@ -49,10 +51,11 @@ final class RegistrationTest extends TestCase
             'is_admin' => true, 'role' => 'super-admin'];
         $this->postJson(self::API.'/register', $data, ['Origin' => 'https://other.example.test'] + $this->headers())->assertForbidden();
         $this->postJson(self::API.'/register', array_replace($data, ['password_confirmation' => 'wrong']), $this->headers())->assertUnprocessable();
-        $this->postJson(self::API.'/register', $data, $this->headers())->assertAccepted();
-        $this->postJson(self::API.'/register', $data, $this->headers())->assertAccepted();
-        $this->assertDatabaseCount('users', 1);
-        $owner = User::query()->sole();
+        $accepted = $this->postJson(self::API.'/register', $data, $this->headers())->assertAccepted();
+        $duplicate = $this->postJson(self::API.'/register', $data, $this->headers())->assertAccepted();
+        $this->assertSame($accepted->getContent(), $duplicate->getContent());
+        $this->assertDatabaseCount('users', 2);
+        $owner = User::query()->where('email', 'fixture@example.test')->sole();
         $this->assertNull($owner->username);
         $this->assertSame('fixture@example.test', $owner->email);
         $this->assertTrue(Hash::check($data['password'], $owner->password));
@@ -60,9 +63,20 @@ final class RegistrationTest extends TestCase
         $this->assertFalse($owner->can('access-admin'));
         $this->assertCount(0, $owner->teams);
         $this->assertGuest();
-        $this->assertDatabaseCount('jobs', 1);
-        $stale = $this->deliveryToken($transport);
-        DB::table('account_email_verifications')->where('user_id', $owner->id)->update(['expires_at' => now()->subMinute()]);
+        $this->assertNull($owner->email_verified_at);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('account_email_verifications', 0);
+        $stale = str_repeat('a', 64);
+        DB::table('account_email_verifications')->insert([
+            'user_id' => $owner->id, 'email' => $owner->email, 'digest' => hash('sha256', $stale),
+            'identity_version' => hash('sha256', $owner->email."\0".$owner->password), 'expires_at' => now()->subMinute(),
+        ]);
+        config([
+            'auth.account_email.enabled' => true, 'queue.default' => 'database', 'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => 'mail.example.test', 'mail.mailers.smtp.port' => 587,
+        ]);
+        $transport = new ArrayTransport;
+        Mail::mailer('smtp')->setSymfonyTransport($transport);
         $confirm = self::API.'/registration-email/confirm';
         $this->postJson($confirm, ['token' => $stale], $this->headers())->assertUnauthorized();
         $this->postJson(self::API.'/login', ['email' => $owner->email, 'password' => $data['password']], $this->headers())
@@ -70,8 +84,9 @@ final class RegistrationTest extends TestCase
         $this->assertAuthenticatedAs($owner);
         $this->postJson($confirm, ['token' => $stale], $this->headers())->assertUnprocessable();
         $this->getJson(self::API.'/registration-email')->assertNoContent();
-        $this->postJson(self::API.'/access-request', ['reason' => 'Seeking access'], $this->headers())
-            ->assertForbidden()->assertJsonPath('message', 'Verify your email before requesting access.');
+        $this->postJson(self::API.'/access-request', ['reason' => 'Seeking access'], $this->headers())->assertCreated();
+        $this->assertNull($owner->refresh()->email_verified_at);
+        $this->assertFalse($owner->can('access-admin'));
         $this->postJson(self::API.'/registration-email/resend', [], $this->headers())->assertNoContent();
         $token = $this->deliveryToken($transport);
         $this->assertNotSame($stale, $token);

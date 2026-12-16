@@ -16,8 +16,6 @@ export function ResendRegistration({ locale, children }: { locale: Locale; child
     return () => controller.abort();
   }, []);
 
-  if (available === undefined) return null;
-  if (available === null) return children;
   async function resend() {
     setBusy(true);
     try {
@@ -27,8 +25,10 @@ export function ResendRegistration({ locale, children }: { locale: Locale; child
       toast.error(id ? 'Tautan belum bisa dikirim.' : 'Could not request a verification email.');
     } finally { setBusy(false); }
   }
-  return <div className="space-y-2"><p className="ui-muted">{id ? 'Verifikasi email sebelum meminta akses.' : 'Verify your email before requesting access.'}</p>
-    <Button variant="ghost" disabled={busy || available === 'unavailable'} onClick={() => void resend()}>
-    {id ? 'Kirim ulang email verifikasi' : 'Resend verification email'}
-  </Button></div>;
+  return <>
+    {children}
+    {available === 'available' && <Button variant="ghost" disabled={busy} onClick={() => void resend()}>
+      {id ? 'Kirim ulang email verifikasi (opsional)' : 'Resend verification email (optional)'}
+    </Button>}
+  </>;
 }

@@ -2,27 +2,25 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
-use App\Actions\Account\AccountEmailAvailability;
-use App\Actions\Account\ManageAccountEmail;
-use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Rules\AccountEmail;
 use App\Rules\NewAccountPassword;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 
 final class RegisterAccount
 {
     public static function available(Request $request): bool
     {
         return config('auth.registration_enabled') === true
-            && AccountEmailAvailability::deliveryMailer($request) !== null
-            && AccountEmailAvailability::queueConnection() !== null;
+            && config('session.secure') === true
+            && config('app.debug') === false
+            && $request->isSecure()
+            && $request->getSchemeAndHttpHost() === config('app.url');
     }
 
-    public function __invoke(Request $request, ManageAccountEmail $email): Response
+    public function __invoke(Request $request): Response
     {
         abort_unless(self::available($request), 404);
         abort_unless($request->isJson() && $request->header('Origin') === config('app.url'), 403);
@@ -34,11 +32,8 @@ final class RegisterAccount
         ]);
 
         try {
-            DB::transaction(function () use ($request, $data, $email): void {
-                $user = new User(['name' => $data['name'], 'email' => strtolower($data['email']), 'password' => $data['password']]);
-                $user->saveOrFail();
-                $email->startRegistration($user, TraceApiRequest::requestId($request));
-            });
+            $user = new User(['name' => $data['name'], 'email' => strtolower($data['email']), 'password' => $data['password']]);
+            $user->saveOrFail();
         } catch (UniqueConstraintViolationException) {
             // Do not reveal whether an address is already registered.
         }

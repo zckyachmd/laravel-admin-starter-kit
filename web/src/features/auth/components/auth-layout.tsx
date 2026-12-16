@@ -4,17 +4,19 @@ import { authCopy } from '@/locales/auth';
 import { AuthFooter } from './auth-footer';
 import { AuthHeader } from './auth-header';
 
-export function AuthLayout({ locale, onChangeLocale, busy, gate = false, children }: {
+export function AuthLayout({ locale, onChangeLocale, busy, gate = false, registrationComplete = false, children }: {
   locale: Locale;
   onChangeLocale: (locale: Locale) => void;
   busy: boolean;
   gate?: boolean;
+  registrationComplete?: boolean;
   children: ReactNode;
 }) {
   const copy = authCopy[locale];
 
   return (
-    <div className={gate ? 'auth auth--design auth--gate' : 'auth auth--design'} lang={locale}>
+    <div className={gate ? 'auth auth--design auth--gate' : 'auth auth--design'}
+      data-registration-complete={registrationComplete || undefined} lang={locale}>
       <a className="auth-skip" href="#auth-content">{copy.skip}</a>
       <AuthHeader locale={locale} onChangeLocale={onChangeLocale} disabled={busy} />
       <main className="auth-content" id="auth-content" tabIndex={-1}>

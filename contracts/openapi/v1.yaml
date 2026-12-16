@@ -888,6 +888,7 @@ paths:
     post:
       operationId: registerAccount
       summary: Request a new account without workspace access
+      description: Requires the canonical HTTPS origin and secure sessions. Does not send a verification email or require mailbox verification.
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       requestBody:
@@ -910,7 +911,6 @@ paths:
         '419': { description: Missing or invalid CSRF token }
         '422': { description: Input validation failed }
         '429': { description: Too many attempts }
-        '503': { description: Verification delivery is not available }
   /api/v1/auth/registration-email:
     get:
       operationId: readRegistrationEmailStatus

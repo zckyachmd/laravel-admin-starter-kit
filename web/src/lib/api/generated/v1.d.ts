@@ -431,7 +431,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request a new account without workspace access */
+        /**
+         * Request a new account without workspace access
+         * @description Requires the canonical HTTPS origin and secure sessions. Does not send a verification email or require mailbox verification.
+         */
         post: operations["registerAccount"];
         delete?: never;
         options?: never;
@@ -3744,13 +3747,6 @@ export interface operations {
             };
             /** @description Too many attempts */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Verification delivery is not available */
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };

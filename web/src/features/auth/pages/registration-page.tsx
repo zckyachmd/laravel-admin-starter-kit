@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { CircleCheck } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -20,7 +21,7 @@ export function RegistrationPage() {
   const [error, setError] = useState('');
   const id = locale === 'id';
   const login = workspacePaths.login + `?lang=${locale}`;
-  const title = done ? (id ? 'Periksa email Anda' : 'Check your email') : (id ? 'Buat akun' : 'Create an account');
+  const title = done ? (id ? 'Pendaftaran diterima' : 'Registration submitted') : (id ? 'Buat akun' : 'Create an account');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -46,17 +47,21 @@ export function RegistrationPage() {
   }
 
   return (
-    <AuthLayout locale={locale} busy={busy} onChangeLocale={(lang) => {
+    <AuthLayout locale={locale} busy={busy} registrationComplete={done} onChangeLocale={(lang) => {
       rememberAuthLocale(lang);
       setSearch({ lang }, { replace: true });
     }}>
       {!done && <AuthBackButton className="auth-back--top" disabled={busy} onClick={() => void navigate(login)}>{id ? 'Kembali ke masuk' : 'Back to sign in'}</AuthBackButton>}
-      <h1 className="ui-title" id="auth-title">{title}</h1>
-      {done ? <><p className="ui-muted" role="status">{id
-        ? 'Jika akun berhasil dibuat, tautan verifikasi akan masuk ke email Anda. Buka tautannya, lalu masuk.'
-        : 'If we created your account, you’ll get a verification email. Open the link, then sign in.'}</p>
-        <Link className="ui-button w-full" to={login}>{authCopy[locale].signIn}</Link></>
-      : <><p className="ui-muted">{id ? 'Verifikasi email, lalu minta akses ke ruang kerja.' : 'Verify your email, then request workspace access.'}</p>
+      {done ? <div className="auth-registration-result" role="status">
+        <div className="auth-recovery-result-heading">
+          <span className="auth-recovery-confirm-icon"><CircleCheck aria-hidden="true" size={20} /></span>
+          <h1 className="ui-title" id="auth-title">{title}</h1>
+        </div>
+        <p className="ui-muted">{id ? 'Masuk dengan email dan kata sandi Anda.' : 'Sign in with your email and password.'}</p>
+        <Link className="ui-button auth-registration-action" to={login}>{authCopy[locale].signIn}</Link>
+      </div>
+      : <><h1 className="ui-title" id="auth-title">{title}</h1>
+        <p className="ui-muted">{id ? 'Buat akun untuk masuk dan meminta akses.' : 'Create an account to sign in and request access.'}</p>
         {error && <AuthNotice tone="destructive">{error}</AuthNotice>}
         <form className="ui-form" method="post" onSubmit={(event) => void submit(event)} aria-busy={busy}>
           <Field><FieldLabel htmlFor="registration-name">{id ? 'Nama lengkap' : 'Full name'}</FieldLabel>
