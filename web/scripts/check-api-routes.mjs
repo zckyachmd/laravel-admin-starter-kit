@@ -41,7 +41,6 @@ const nativeCsrfMiddleware = 'Illuminate\\Foundation\\Http\\Middleware\\PreventR
 // These existing session writes use Laravel's native middleware without an additional strict guard.
 const nativeOnlyXsrf = new Set([
   'POST /api/v1/auth/login',
-  'POST /api/v1/auth/logout',
   'PATCH /api/v1/account/profile',
   'PUT /api/v1/account/password',
 ]);
