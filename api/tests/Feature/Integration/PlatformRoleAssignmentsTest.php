@@ -8,6 +8,7 @@ use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Installation\InstallationState;
 use DomainException;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -61,9 +62,12 @@ final class PlatformRoleAssignmentsTest extends TestCase
         config(['permission.teams' => $teams]);
         $this->migratePermissionSchema();
         Schema::drop(PlatformRoles::ASSIGNMENTS);
-        // In teams mode emulate an interruption after the first independently committed DDL.
-        if (! $teams) {
-            Schema::drop(PlatformRoles::ROLES);
+        // Reconstruct the first committed legacy DDL for its resume case.
+        if ($teams) {
+            Schema::create(PlatformRoles::ROLES, function (Blueprint $table): void {
+                $table->string('name', 32)->primary();
+                $table->foreignId('role_id')->unique()->constrained('roles')->restrictOnDelete();
+            });
         }
         InstallationState::create($teams);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
@@ -97,6 +101,18 @@ final class PlatformRoleAssignmentsTest extends TestCase
         $this->assertDatabaseCount(PlatformRoles::ASSIGNMENTS, 1);
         $this->assertDatabaseHas(PlatformRoles::ASSIGNMENTS, ['user_id' => $allowed->id]);
         $this->assertDatabaseMissing(PlatformRoles::ASSIGNMENTS, ['user_id' => $flagOnly->id]);
+        $limited = User::factory()->create();
+        $policy = app(PortalPermissions::class);
+        DB::transaction(fn () => $policy->grant($limited, PlatformRoles::APP_ADMIN));
+        $before = DB::table(PlatformRoles::ASSIGNMENTS)->orderBy('user_id')->get()->all();
+        $retire = require database_path('migrations/2026_12_16_000066_retire_platform_role_registry.php');
+        $retire->up();
+        $retire->up();
+        $this->assertEquals($before, DB::table(PlatformRoles::ASSIGNMENTS)->orderBy('user_id')->get()->all());
+        $this->assertFalse(Schema::hasTable(PlatformRoles::ROLES));
+        $this->assertTrue($policy->isSuperAdmin($allowed));
+        $this->assertTrue($policy->allows($limited, PermissionCatalog::READ_DIAGNOSTICS));
+        $this->assertFalse($policy->allows($limited, PermissionCatalog::READ_USERS));
         $this->assertDatabaseCount('model_has_roles', 4);
         if ($teams) {
             $this->assertDatabaseCount('team_memberships', 3);
@@ -119,7 +135,7 @@ final class PlatformRoleAssignmentsTest extends TestCase
         }
 
         $this->assertDatabaseHas(PlatformRoles::ASSIGNMENTS, ['user_id' => $admin->id]);
-        $this->assertDatabaseCount(PlatformRoles::ROLES, 2);
+        $this->assertFalse(Schema::hasTable(PlatformRoles::ROLES));
     }
 
     public static function modes(): array

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
+use App\Actions\Teams\ManageTeamAccess;
 use App\Http\Requests\V1\Users\ListTeamUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Listeners\TraceApiRequest;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 final class ListTeamUsers
 {
-    public function __invoke(ListTeamUsersRequest $request, TeamPermissions $permissions, TeamWorkspaceAccess $workspace, AuditLogWriter $audit): JsonResponse
+    public function __invoke(ListTeamUsersRequest $request, TeamPermissions $permissions, TeamWorkspaceAccess $workspace, AuditLogWriter $audit, ManageTeamAccess $access): JsonResponse
     {
         $team = $request->attributes->get(Team::class);
         abort_unless($team instanceof Team, 404);
@@ -49,6 +50,7 @@ final class ListTeamUsers
                 'last_page' => $users->lastPage(),
                 'per_page' => $users->perPage(),
                 'total' => $users->total(),
+                'can_manage_access' => ! $observer && $access->canAssignRoles($team, $actor),
             ],
         ]);
     }

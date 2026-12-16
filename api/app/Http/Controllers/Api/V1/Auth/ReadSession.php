@@ -28,8 +28,8 @@ class ReadSession extends Controller
             abort_if($teams === [] && ! $instance, 403);
             $preferred = $request->session()->get('active_team_id');
             $memberDefault = collect($teams)->first(static fn (array $team): bool => ! isset($team['read_only']));
-            $active = $instance && $request->session()->exists('active_team_id') && $preferred === null
-                ? null : (collect($teams)->firstWhere('id', '===', $preferred) ?? $memberDefault);
+            // Instance actors open Application unless their exact saved team is still available.
+            $active = collect($teams)->firstWhere('id', '===', $preferred) ?? ($instance ? null : $memberDefault);
             $data['teams'] = $teams;
             $data['can_use_instance'] = $instance;
             $data['active_team_id'] = $active['id'] ?? null;

@@ -6,6 +6,7 @@ use App\Actions\Access\ManageRoleAssignments;
 use App\Http\Requests\V1\Users\ListUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\User;
+use App\Platform\Auth\Access\PlatformRoles;
 use Illuminate\Http\JsonResponse;
 
 class ListUsers
@@ -19,9 +20,12 @@ class ListUsers
             page: (int) ($filters['page'] ?? 1),
         );
 
+        $platformRoles = PlatformRoles::namesForAccounts($users->getCollection()->modelKeys());
+
         return response()->json([
             'data' => $users->getCollection()->map(static fn (User $user): array => [
                 ...UserDirectoryEntry::identity($user),
+                'platform_role' => $platformRoles[$user->id] ?? null,
                 'is_admin' => $user->is_admin,
                 'is_disabled' => $user->is_disabled,
                 ...($user->requires_setup ? ['requires_setup' => true] : []),

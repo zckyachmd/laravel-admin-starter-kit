@@ -1987,7 +1987,7 @@ paths:
                     maxItems: 50
                     items:
                       type: object
-                      required: [id, name, email, is_admin, is_disabled]
+                      required: [id, name, email, is_admin, is_disabled, platform_role]
                       additionalProperties: false
                       properties:
                         id:
@@ -1997,6 +1997,10 @@ paths:
                         email:
                           type: string
                           format: email
+                        platform_role:
+                          type: [string, 'null']
+                          enum: [super-admin, app-admin, null]
+                          description: Explicit application role assignment, not a team role or legacy account flag.
                         is_admin:
                           type: boolean
                         is_disabled:
@@ -2461,7 +2465,17 @@ paths:
                         name: { type: string }
                         email: { type: string, format: email }
                   meta:
-                    $ref: '#/components/schemas/PageMeta'
+                    type: object
+                    required: [current_page, last_page, per_page, total, can_manage_access]
+                    additionalProperties: false
+                    properties:
+                      current_page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+                      can_manage_access:
+                        type: boolean
+                        description: Same team role assignment eligibility as the management endpoint; false for observers.
         '403': { description: Team directory permission required }
         '404': { description: Active team membership not found }
         '422': { description: Invalid filters or pagination }

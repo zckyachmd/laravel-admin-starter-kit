@@ -124,6 +124,7 @@ final class ManageRoleDefinitions
         abort_unless(config('auth.access.role_definitions_allowed') === true && InstanceSettings::values()['role_definitions'], 404);
         // With an active team workspace, role changes require an explicit team route and membership.
         abort_if(config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true, 404);
+        abort_if(config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true, 404);
         $scope = $this->portal->roleDefinitionScope();
         abort_unless($scope !== null, 404);
         abort_unless($actor->requires_setup === false && $this->portal->isSuperAdmin($actor), 403);

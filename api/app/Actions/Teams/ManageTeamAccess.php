@@ -19,6 +19,7 @@ use SensitiveParameter;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final readonly class ManageTeamAccess
 {
@@ -34,6 +35,17 @@ final readonly class ManageTeamAccess
         private AuditLogWriter $audit,
         private RemoveTeamMember $members,
     ) {}
+
+    public function canAssignRoles(Team $team, User $actor): bool
+    {
+        try {
+            $this->authorize($team, $actor, 'role_assignments');
+
+            return true;
+        } catch (HttpExceptionInterface) {
+            return false;
+        }
+    }
 
     /** @return array<string, mixed> */
     public function index(Team $team, User $actor, int $page, int $perPage, ?int $userId = null): array

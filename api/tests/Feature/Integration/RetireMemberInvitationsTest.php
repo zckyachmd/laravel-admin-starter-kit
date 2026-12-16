@@ -15,7 +15,7 @@ final class RetireMemberInvitationsTest extends TestCase
 
         $this->assertFalse(Schema::hasTable('member_invitations'));
         $this->assertTrue(Schema::hasTable('team_invitations'));
-        $this->assertTrue(Schema::hasTable('platform_roles'));
+        $this->assertFalse(Schema::hasTable('platform_roles'));
         $this->assertTrue(Schema::hasTable('platform_role_assignments'));
         $this->postJson('/api/v1/auth/accept-invitation', [])->assertNotFound();
         $this->postJson('/api/v1/users/1/invitation', [])->assertNotFound();

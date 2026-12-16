@@ -52,11 +52,14 @@ final class TeamObserverTest extends TestCase
         $this->withoutMiddleware(RequireXsrfToken::class);
 
         $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk()
-            ->assertJsonFragment(['id' => $team, 'name' => 'Engineering', 'read_only' => true]);
+            ->assertJsonFragment(['id' => $team, 'name' => 'Engineering', 'read_only' => true])
+            ->assertJsonPath('data.active_team_id', null);
         $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
             ->assertJsonPath('data.active_team_read_only', true);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $team);
         $this->getJson($path.'/users')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->id)
+            ->assertJsonPath('meta.can_manage_access', false)
             ->assertJsonMissing(['id' => $outsider->id]);
 
         $this->assertDatabaseHas('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team, 'causer_id' => $admin->id]);
@@ -73,7 +76,9 @@ final class TeamObserverTest extends TestCase
 
         $this->putJson('/api/v1/auth/team', ['team_id' => null])->assertOk()->assertJsonPath('data.active_team_id', null);
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', null);
+        $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk();
         DB::table('teams')->where('id', $team)->update(['archived_at' => now()]);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', null);
         $this->getJson($path.'/users')->assertNotFound();
         $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertForbidden();
 

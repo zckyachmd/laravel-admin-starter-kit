@@ -24,6 +24,7 @@ final class TeamAccessManagementTest extends TestCase
         $this->actingAs($admin);
         $designUrl = "/api/fixture/teams/{$design}";
         $supportUrl = "/api/fixture/teams/{$support}";
+        $this->getJson($designUrl.'/users')->assertOk()->assertJsonPath('meta.can_manage_access', true);
         $this->postJson($designUrl.'/roles', $this->rolePayload('editor', [PermissionCatalog::ACCESS]) + ['team_id' => $support])
             ->assertUnprocessable();
         $designRole = $this->postJson($designUrl.'/roles', $this->rolePayload('editor', [PermissionCatalog::ACCESS, PermissionCatalog::READ_USERS]))

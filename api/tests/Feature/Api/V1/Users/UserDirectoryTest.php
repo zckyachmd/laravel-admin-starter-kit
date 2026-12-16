@@ -55,9 +55,9 @@ class UserDirectoryTest extends TestCase
             ->assertOk()
             ->assertExactJson([
                 'data' => [
-                    ['id' => $first->id, 'name' => 'Alex', 'email' => 'first@example.test', 'is_admin' => false, 'is_disabled' => true],
-                    ['id' => $second->id, 'name' => 'Alex', 'email' => 'second@example.test', 'is_admin' => false, 'is_disabled' => false],
-                    ['id' => $admin->id, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'is_admin' => true, 'is_disabled' => false],
+                    ['id' => $first->id, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true],
+                    ['id' => $second->id, 'name' => 'Alex', 'email' => 'second@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false],
+                    ['id' => $admin->id, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false],
                 ],
                 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 3],
             ]);
