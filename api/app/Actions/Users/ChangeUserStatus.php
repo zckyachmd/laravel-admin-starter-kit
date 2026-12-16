@@ -32,10 +32,12 @@ final readonly class ChangeUserStatus
             $teams = $teamIds === [] ? collect() : Team::query()->whereKey($teamIds)
                 ->orderBy('id')->lockForUpdate()->get();
 
-            $actor = User::query()->lockForUpdate()->find($actorId);
+            $accounts = User::query()->whereKey([$actorId, $targetId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $actor = $accounts->get($actorId);
             abort_unless($actor?->can(PermissionCatalog::CHANGE_MEMBER_STATUS), 403);
 
-            $target = User::query()->lockForUpdate()->findOrFail($targetId);
+            $target = $accounts->get($targetId);
+            abort_if($target === null, 404);
             abort_if($targetId === $actorId || $target->is_admin || app(PortalPermissions::class)->hasPlatformRole($target), 409);
             abort_if(! $disabled && $target->requires_setup, 409, __('invitations.setup_required'));
 
