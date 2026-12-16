@@ -14,14 +14,26 @@ final class WebPushConfiguration
         // A synchronous or fall-back driver must not send during an HTTP request.
         $driver = config('queue.connections.'.config('queue.default').'.driver');
         if (config('web-push.enabled') !== true || ! in_array($driver, ['database', 'redis', 'sqs', 'beanstalkd'], true)
-            || ! is_string($subject) || ! str_starts_with($subject, 'mailto:')
-            || filter_var(substr($subject, 7), FILTER_VALIDATE_EMAIL) === false
+            || ! is_string($subject) || ! self::validSubject($subject)
             || ! is_string($public) || ! self::validKey($public, 65, point: true)
             || ! is_string($private) || ! self::validKey($private, 32)) {
             return null;
         }
 
         return ['subject' => $subject, 'publicKey' => $public, 'privateKey' => $private];
+    }
+
+    private static function validSubject(string $subject): bool
+    {
+        if (str_starts_with($subject, 'mailto:')) {
+            return filter_var(substr($subject, 7), FILTER_VALIDATE_EMAIL) !== false;
+        }
+
+        if (! str_starts_with($subject, 'https://') || filter_var($subject, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+
+        return parse_url($subject, PHP_URL_USER) === null && parse_url($subject, PHP_URL_PASS) === null;
     }
 
     public static function validKey(string $value, int $length, bool $point = false): bool

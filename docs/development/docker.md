@@ -213,7 +213,7 @@ Generate a P-256 VAPID pair in a private operator terminal, for example
 `php -r 'require "vendor/autoload.php"; print_r(Minishlink\WebPush\VAPID::createVapidKeys());'`
 from the API directory. Set `WEB_PUSH_VAPID_PUBLIC_KEY`,
 `WEB_PUSH_VAPID_PRIVATE_KEY` and `WEB_PUSH_VAPID_SUBJECT` (a monitored
-`mailto:` address on the operator’s real domain) in the private production env,
+`mailto:` address or a public HTTPS contact URL on the operator’s real domain) in the private production env,
 not in Git or the frontend. Apple can reject reserved development domains such
 as `.test`. Set `WEB_PUSH_ENABLED=true` and restart Compose's supervised `worker`, which already listens on `web-push`.
 For a separate Web Push process outside this Compose setup, use the **same API image and environment**:

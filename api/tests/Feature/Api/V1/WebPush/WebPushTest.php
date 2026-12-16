@@ -75,6 +75,24 @@ final class WebPushTest extends TestCase
         $this->assertDatabaseEmpty('web_push_subscriptions');
     }
 
+    public function test_push_contact_accepts_mailto_and_https_but_not_insecure_or_credential_urls(): void
+    {
+        $this->enablePush();
+        $this->actingAs($this->createPortalAdmin());
+
+        foreach (['mailto:push-ops@example.test', 'https://portal.example.test/contact'] as $contact) {
+            config(['web-push.subject' => $contact]);
+            $this->assertSame($contact, WebPushConfiguration::vapid()['subject'] ?? null);
+            $this->getJson(self::CONFIG)->assertOk()->assertJsonPath('data.enabled', true);
+        }
+
+        foreach (['mailto:broken', 'http://portal.example.test', 'https://', 'https://user:secret@portal.example.test'] as $contact) {
+            config(['web-push.subject' => $contact]);
+            $this->assertNull(WebPushConfiguration::vapid());
+            $this->getJson(self::CONFIG)->assertOk()->assertJsonPath('data.enabled', false);
+        }
+    }
+
     public function test_opt_in_and_opt_out_require_valid_csrf_even_for_same_origin(): void
     {
         $this->enablePush();
