@@ -6,8 +6,8 @@ origin. MySQL is not published. Only Nginx's HTTP port is bound to loopback.
 
 The shared image stages live in `docker/Dockerfile`, with service-specific
 configuration in `docker/php/` and `docker/nginx/`. The dev override and
-release workflow build from the repository root; production Compose has no
-build context and does not need the application source tree.
+external release pipeline build from the repository root; production Compose
+has no build context and does not need the application source tree.
 
 ## Names and environment boundaries
 

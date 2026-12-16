@@ -53,7 +53,8 @@ for name in ("api", "worker"):
     service = services[name]
     assert service["environment"]["LOG_CHANNEL"] == "stack", name
     assert service["environment"]["LOG_STACK"] == "daily", name
-    assert service["environment"]["ACCOUNT_INVITATIONS_MAILER"] == "", name
+    assert service["environment"]["MAIL_MAILER"] == "log", name
+    assert service["environment"]["TEAM_INVITATIONS_MAILER"] == "", name
     mount = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api/storage/logs")
     assert mount["type"] == "bind" and mount["bind"]["create_host_path"] is False, name
     assert mount["source"].endswith("/docker/dev-logs"), name
