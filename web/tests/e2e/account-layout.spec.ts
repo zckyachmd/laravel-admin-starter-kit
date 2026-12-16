@@ -23,7 +23,7 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   await addPhoto.getByRole('button', { name: 'Save photo' }).click();
   const manage = page.getByRole('button', { name: 'Manage photo' });
   await expect(manage).toBeVisible();
-  const topbarAvatar = page.locator('.portal-topbar .portal-avatar img');
+  const topbarAvatar = page.getByRole('button', { name: 'Account menu' }).locator('img');
   await expect(topbarAvatar).toBeVisible();
   await page.reload();
   await expect(topbarAvatar).toBeVisible();
