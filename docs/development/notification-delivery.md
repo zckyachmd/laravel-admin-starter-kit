@@ -6,8 +6,11 @@ Choose one audience with `NotificationAudience::global()`, `team($id)`,
 and enqueues a job in the same application database transaction.
 The `notifications` worker evaluates up to 100 candidates at a time, checks
 access in bulk, and writes the eligible inbox rows in a transaction with the
-next cursor and continuation job. Realtime and push events run only after a
-batch commits. There is no public broadcast endpoint or shared socket channel;
+next cursor, continuation job, and initial Web Push jobs for eligible inbox
+rows when push is enabled. The Web Push jobs use the same application
+database queue, are delayed to give the visible workspace time to claim the
+alert, and become visible to workers only after commit. Realtime invalidation
+is dispatched after commit. There is no public broadcast endpoint or shared socket channel;
 Reverb emits only an empty invalidation on each recipient's private channel.
 
 - Instance notifications retain the existing eligibility policy, not every
@@ -37,10 +40,13 @@ user ID for the dispatch; membership and permissions are evaluated at delivery
 time rather than captured by the request. If a batch permanently fails, use
 the failed-job record to investigate and retry the checkpoint. An inbox row
 is durable; realtime and Web Push are delivery hints, not guaranteed receipt.
+Once a worker claims a device alert it does not retry uncertain provider outcomes:
+a crash after the claim or a provider failure can still suppress that push.
 
 The worker intentionally uses the application database queue, not a remote
 queue connection: the initial job and each continuation must commit with their
-checkpoint. Compose runs `worker` separately from the API; on other deployments
+checkpoint. The database queue retry interval must exceed each worker job’s
+configured timeout (including 45 seconds for Web Push). Compose runs `worker` separately from the API; on other deployments
 supervise `php artisan queue:work database --queue=notifications --timeout=30`.
 Run migrations before traffic. Monitor backlog and oldest pending job age
 separately from external push latency. Drain and restart workers when changing

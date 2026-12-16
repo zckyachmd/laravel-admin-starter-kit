@@ -3,15 +3,18 @@
 namespace App\Platform\Notifications;
 
 use App\Events\NotificationCreated;
+use App\Jobs\Notifications\SendWebPush;
 use App\Jobs\Notifications\WriteNotificationInbox;
 use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
+use App\Platform\WebPush\WebPushConfiguration;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -76,6 +79,18 @@ final class WriteNotificationBatch
                     ];
                 }
                 DB::table('notifications')->insert($rows);
+                if ($job->webPush && WebPushConfiguration::vapid() !== null) {
+                    if ((int) config('queue.connections.database.retry_after') <= SendWebPush::TIMEOUT) {
+                        throw new RuntimeException('The Web Push queue retry interval must exceed the job timeout.');
+                    }
+
+                    // A committed inbox row must not depend on a later process dispatching its first push attempt.
+                    $availableAt = $now->copy()->addSeconds(4);
+                    $pushJobs = array_map(fn (array $row): SendWebPush => (new SendWebPush(
+                        $row['id'], $row['notifiable_id'], $now->timestamp, $job->type, $teamId,
+                    ))->delay($availableAt), $rows);
+                    Queue::connection('database')->bulk($pushJobs, '', SendWebPush::QUEUE);
+                }
                 foreach ($rows as $row) {
                     NotificationCreated::dispatch($row['id'], $row['notifiable_id'], $job->type->value, $job->webPush, $teamId);
                 }

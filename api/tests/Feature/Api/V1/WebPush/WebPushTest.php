@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Api\V1\WebPush;
 
-use App\Events\NotificationCreated;
 use App\Jobs\Notifications\SendWebPush;
+use App\Jobs\Notifications\WriteNotificationInbox;
 use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Notifications\NotificationAudience;
 use App\Platform\Notifications\NotificationType;
+use App\Platform\Notifications\SendNotification;
 use App\Platform\WebPush\WebPushConfiguration;
 use App\Platform\WebPush\WebPushEndpoint;
 use App\Platform\WebPush\WebPushTransport;
@@ -135,24 +137,43 @@ final class WebPushTest extends TestCase
         $this->assertDatabaseEmpty('web_push_subscriptions');
     }
 
-    public function test_matching_inbox_event_enqueues_only_with_async_configuration(): void
+    public function test_push_handover_commits_and_rolls_back_with_the_inbox_batch(): void
     {
-        Queue::fake();
         $recipient = $this->createPortalAdmin();
-        NotificationCreated::dispatch('fixture-notification-id', $recipient->id, 'portal_access_request_submitted');
-        Queue::assertNothingPushed();
+        $type = NotificationType::AccessRequestSubmitted;
+        $audience = NotificationAudience::user($recipient->id);
+        $sender = app(SendNotification::class);
+
+        $this->writeInbox($sender->send($type, $audience), $type, $audience);
+        $this->assertDatabaseMissing('jobs', ['queue' => SendWebPush::QUEUE]);
 
         $this->enablePush();
-        NotificationCreated::dispatch('fixture-other-id', $recipient->id, 'unhandled_type');
-        Queue::assertNothingPushed();
-        NotificationCreated::dispatch('fixture-notification-id', $recipient->id, 'portal_access_request_submitted');
-        Queue::assertPushedOn('web-push', SendWebPush::class,
-            fn (SendWebPush $job): bool => $job->recipientId === $recipient->id);
+        $this->writeInbox($sender->send($type, $audience, webPush: false), $type, $audience, webPush: false);
+        $this->assertDatabaseMissing('jobs', ['queue' => SendWebPush::QUEUE]);
+
+        $dispatch = $sender->send($type, $audience);
+        $this->freezeTime();
+        DB::beginTransaction();
+        try {
+            $this->writeInbox($dispatch, $type, $audience);
+            $this->assertSame(3, $recipient->notifications()->count());
+            $this->assertDatabaseHas('jobs', ['queue' => SendWebPush::QUEUE, 'available_at' => now()->timestamp + 4]);
+        } finally {
+            DB::rollBack();
+        }
+
+        $this->assertSame(2, $recipient->notifications()->count());
+        $this->assertDatabaseMissing('jobs', ['queue' => SendWebPush::QUEUE]);
+        $this->assertDatabaseHas('notification_dispatches', ['id' => $dispatch]);
+
+        $this->writeInbox($dispatch, $type, $audience);
+        $this->writeInbox($dispatch, $type, $audience);
+        $this->assertSame(3, $recipient->notifications()->count());
+        $this->assertSame(1, DB::table('jobs')->where('queue', SendWebPush::QUEUE)->count());
     }
 
     public function test_three_spaced_inbox_events_each_deliver_one_push_to_the_registered_device(): void
     {
-        Queue::fake();
         $this->enablePush();
         $admin = $this->createPortalAdmin();
         $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
@@ -176,11 +197,14 @@ final class WebPushTest extends TestCase
         foreach ([0, 20, 40] as $index => $offset) {
             $sentAt = $start->copy()->addSeconds($offset);
             $this->travelTo($sentAt);
-            NotificationCreated::dispatch($this->makeNotification($admin), $admin->id, 'portal_access_request_submitted');
+            $type = NotificationType::AccessRequestSubmitted;
+            $audience = NotificationAudience::user($admin->id);
+            $this->writeInbox(app(SendNotification::class)->send($type, $audience), $type, $audience);
 
-            Queue::assertPushedTimes(SendWebPush::class, $index + 1);
-            Queue::assertPushedOn('web-push', SendWebPush::class, fn (SendWebPush $job): bool => $job->queuedAt === $sentAt->timestamp);
-            $job = Queue::pushed(SendWebPush::class, fn (SendWebPush $job): bool => $job->queuedAt === $sentAt->timestamp)->sole();
+            $entry = DB::table('jobs')->where('queue', SendWebPush::QUEUE)->where('available_at', $sentAt->timestamp + 4)->sole();
+            $job = unserialize(json_decode($entry->payload, true, flags: JSON_THROW_ON_ERROR)['data']['command']);
+            $this->assertInstanceOf(SendWebPush::class, $job);
+            $this->assertSame($sentAt->timestamp, $job->queuedAt);
             $this->app->call([$job, 'handle']);
             $this->assertCount($index + 1, $delivered);
         }
@@ -506,6 +530,11 @@ final class WebPushTest extends TestCase
     }
 
     /** @return array{publicKey: string, privateKey: string} */
+    private function writeInbox(string $dispatch, NotificationType $type, NotificationAudience $audience, bool $webPush = true): void
+    {
+        $this->app->call([new WriteNotificationInbox($dispatch, $type, $audience, $webPush), 'handle']);
+    }
+
     private function enablePush(): array
     {
         $keys = VAPID::createVapidKeys();

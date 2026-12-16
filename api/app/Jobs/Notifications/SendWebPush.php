@@ -19,7 +19,11 @@ final class SendWebPush implements ShouldQueue
 {
     use Queueable;
 
-    public int $timeout = 45;
+    public const string QUEUE = 'web-push';
+
+    public const int TIMEOUT = 45;
+
+    public int $timeout = self::TIMEOUT;
 
     public int $tries = 1;
 
@@ -39,7 +43,7 @@ final class SendWebPush implements ShouldQueue
     ) {
         $this->teamId = $teamId;
         $this->deferredSubscriptions = $deferredSubscriptions;
-        $this->onQueue('web-push');
+        $this->onConnection('database')->onQueue(self::QUEUE)->beforeCommit();
     }
 
     public function handle(WebPushTransport $transport): void
