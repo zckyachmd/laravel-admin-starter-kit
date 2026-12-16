@@ -39,12 +39,10 @@ APP_KEY=$(php -r 'echo "base64:".base64_encode(random_bytes(32));')
 touch "$DB_DATABASE"
 
 composer --working-dir=api check-platform-reqs
-sh scripts/check-quality.sh php
+sh scripts/check-quality.sh
 (cd api && DB_DATABASE=:memory: php vendor/bin/phpunit)
-npm --prefix web run api:routes
+node web/scripts/check-api-routes.mjs
 npm --prefix web run test
-npm --prefix web run typecheck
-npm --prefix web run lint
 ./scripts/build-local.sh
 
 # Keep the HTTP profile closed without overriding PHPUnit fixture flags.
@@ -378,13 +376,8 @@ directory_request() {
 directory_request '' 1 25 2 disabled admin
 member_id=$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["data"][0]["id"];' "$scratch/response.json")
 admin_id=$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["data"][1]["id"];' "$scratch/response.json")
-directory_request '?q=%25' 1 25 1 disabled
-directory_request '?q=_' 1 25 1 disabled
-directory_request '?q=PROFILE-SMOKE%40' 1 25 1 admin
-directory_request '?status=disabled' 1 25 1 disabled
-directory_request '?status=active' 1 25 1 admin
-directory_request '?page=2&per_page=1' 2 1 2 admin
-printf 'Directory HTTP smoke passed for guest denial, admin entry, safe fields, search, status, pagination and private no-store caching.\n'
+# Laravel's UserDirectoryTest covers the full search, filter and pagination matrix.
+printf 'Directory HTTP smoke passed for guest denial, admin entry, safe fields and private no-store caching.\n'
 
 # Status operation follows the current OpenAPI contract.
 status_request() {
@@ -487,29 +480,9 @@ if ! php -r '
     printf 'Status history smoke received unexpected fields, transitions or pagination.\n' >&2
     exit 1
 fi
-account_request 200 "users/status-history?user_id=$admin_id"
-if ! php -r '
-    $response = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
-    exit(($response["data"] ?? null) === [] && ($response["meta"]["total"] ?? null) === 0 ? 0 : 1);
-' "$scratch/response.json" 2>/dev/null; then
-    printf 'Status history smoke expected no events for the admin account.\n' >&2
-    exit 1
-fi
-unknown_id=$((member_id + admin_id))
-account_request 404 "users/status-history?user_id=$unknown_id"
-account_request 422 'users/status-history?user_id=0'
-
-jar="$scratch/history-cookies"
-touch "$jar"
-account_request 401 "$history_path"
-account_request 204 auth/csrf
-csrf=$(csrf_header)
-printf '{"email":"%s","password":"%s"}' "$disabled_email" "$member_password" |
-    account_request 200 auth/login -X POST -H "$csrf" -H 'Content-Type: application/json' --data-binary @-
+# UserStatusHistoryTest covers the empty, missing, invalid, guest and non-admin paths.
 unset member_password
-account_request 403 "$history_path"
-jar=$first_jar
-printf 'Status history HTTP smoke passed for scoped history, safe fields, pagination, validation, missing target and access control.\n'
+printf 'Status history HTTP smoke passed for recorded transitions, scoped redacted fields and ordering.\n'
 
 preferences_request 200
 printf 'Preferences HTTP smoke passed for defaults, save and read after sign-in, validation, CSRF, guest denial and non-admin denial.\n'

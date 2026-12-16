@@ -8,7 +8,7 @@
 ## Static quality gate
 
 - From the repo root, `php api/vendor/bin/grumphp.phar run --config=api/grumphp.yml`
-  runs the PHP and web static checks. GrumPHP is an API dev dependency; Composer
+  runs the same PHP and web static checks as the full local gate. GrumPHP is an API dev dependency; Composer
   does not load its plugin or change local Git hooks during install.
 - PHP uses Pint in check-only mode and PHPStan with Larastan at level 5. The
   quality script boots analysis with disposable SQLite configuration, not the
