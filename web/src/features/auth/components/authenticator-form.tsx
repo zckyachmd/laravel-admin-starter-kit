@@ -28,10 +28,10 @@ export function AuthenticatorForm({
   const [code, setCode] = useState('');
   const recovery = recoveryAvailable && method === 'recovery';
   const invalid = notice === 'authenticatorInvalid' || notice === 'recoveryCodeInvalid';
-  useEffect(() => { input.current?.focus(); }, [recovery]);
+  useEffect(() => { if (recovery) input.current?.focus(); }, [recovery]);
   useEffect(() => {
-    if (invalid && !busy) input.current?.focus();
-  }, [invalid, busy]);
+    if (recovery && invalid && !busy) input.current?.focus();
+  }, [invalid, busy, recovery]);
 
   const fieldProps = {
     ref: input,

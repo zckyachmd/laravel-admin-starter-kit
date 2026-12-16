@@ -23,7 +23,7 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await expect(page.getByRole('radio')).toHaveCount(0);
   const otp = page.getByLabel('Kode enam digit');
   const verify = page.getByRole('button', { name: 'Verifikasi', exact: true });
-  await expect(otp).toBeFocused();
+  await expect(otp).not.toBeFocused();
   await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
   const slots = otp.locator('+ [aria-hidden="true"] > span');
   await expect(slots).toHaveCount(6);
@@ -49,7 +49,8 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   const codeBox = await otp.boundingBox();
 
   // Simulate a browser extension filling the real field.
-  await otp.scrollIntoViewIfNeeded();
+  await otp.click();
+  await expect(otp).toBeFocused();
   await otp.evaluate((element, code) => {
     const rect = element.getBoundingClientRect();
     if (getComputedStyle(element).opacity !== '1'
@@ -63,7 +64,7 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await verify.click();
   await expect(page.getByRole('alert')).toHaveText('Kode tidak cocok. Masukkan kode terbaru.');
   await expect(otp).toHaveAttribute('aria-invalid', 'true');
-  await expect(otp).toBeFocused();
+  await expect(otp).not.toBeFocused();
   const verifyY = (await verify.boundingBox())?.y;
 
   await page.getByRole('button', { name: 'Gunakan kode cadangan', exact: true }).click();
@@ -80,7 +81,7 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await expect(recovery).toHaveAttribute('aria-invalid', 'true');
   await expect(recovery).toBeFocused();
   await page.getByRole('button', { name: 'Gunakan kode 2FA', exact: true }).click();
-  await expect(otp).toBeFocused();
+  await expect(otp).not.toBeFocused();
   await expect(otp).toBeEmpty();
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: 'Kembali ke Masuk' }).click();
