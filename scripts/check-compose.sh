@@ -1,7 +1,8 @@
 #!/bin/sh
-# Validate rendered Compose configuration; does not build, pull or start anything.
+# Verify Compose configuration and the dev dependency helper without starting services.
 set -eu
 cd "$(dirname "$0")/.."
+sh docker/tests/dev-dependencies.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
 unset PORTAL_DEV_LOG_DIR TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Offline regression check for the dependency cache; no installed dependencies required.
 set -eu
-root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
+root="$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)"
 workspace="$(mktemp -d)"
 trap 'rm -rf "$workspace"' 0
 mkdir "$workspace/bin"
