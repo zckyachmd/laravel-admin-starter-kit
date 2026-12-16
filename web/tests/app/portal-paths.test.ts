@@ -5,6 +5,7 @@ it('uses the API-provided portal prefix for section links including sign-in and 
   configurePortalPaths('console');
   expect(workspacePaths).toEqual({
     login: '/console/login',
+    register: '/console/register',
     forgotPassword: '/console/forgot-password',
     resetPassword: '/console/reset-password',
     teamInvitation: '/console/accept-team-invitation',
@@ -22,6 +23,7 @@ it('uses root URLs when the API returns the default empty prefix', () => {
   configurePortalPaths('');
   expect(workspacePaths).toEqual({
     login: '/login',
+    register: '/register',
     forgotPassword: '/forgot-password',
     resetPassword: '/reset-password',
     teamInvitation: '/accept-team-invitation',

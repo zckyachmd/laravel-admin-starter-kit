@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Account\AccountEmailAvailability;
+use App\Http\Controllers\Api\V1\Auth\RegisterAccount;
 use App\Http\Middleware\TrustDevelopmentTls;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\RecoveryAvailability;
@@ -41,6 +42,8 @@ $warnIf(config('auth.recovery.enabled') === true && ! RecoveryAvailability::enab
 $warnIf(config('auth.account_email.enabled') === true
     && (AccountEmailAvailability::deliveryMailer($request) === null || AccountEmailAvailability::queueConnection() === null),
     'Email verification', 'use trusted loopback HTTPS and keep Mailpit and the database queue configured.');
+$warnIf(config('auth.registration_enabled') === true && ! RegisterAccount::available($request),
+    'Registration', 'use trusted loopback HTTPS and configure account email delivery and the database queue.');
 $warnIf(config('auth.passkeys.enabled') === true && ! PasskeyContext::available($request),
     'Passkeys', 'use a supported localhost origin and configure a separate AUTH_PASSKEY_USER_HANDLE_SECRET.');
 $warnIf(TotpContext::enrollmentRoutesConfigured() && ! TotpContext::canEnroll($request),

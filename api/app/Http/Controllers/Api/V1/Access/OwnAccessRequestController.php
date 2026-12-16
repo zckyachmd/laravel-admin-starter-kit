@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Access;
 
 use App\Actions\Access\ManageUserAccessRequests;
+use App\Actions\Account\ManageAccountEmail;
 use App\Http\Resources\V1\Access\UserAccessRequestResource;
 use App\Models\Team;
 use App\Models\User;
@@ -40,6 +41,7 @@ final class OwnAccessRequestController
     public function store(Request $request, ManageUserAccessRequests $requests): JsonResponse
     {
         $user = $this->account($request, $requests);
+        abort_if(app(ManageAccountEmail::class)->hasPendingInitialVerification($user), 403, __('auth.verify_registration_first'));
         if ($request->input('team_ids', []) === []) {
             $requests->authorizeRequester($user);
         }

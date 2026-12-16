@@ -1,6 +1,7 @@
 function createPaths(segment: string) {
   const prefix = segment ? `/${segment}` : '';
   return {
+    register: `${prefix}/register`,
     login: `${prefix}/login`,
     forgotPassword: `${prefix}/forgot-password`,
     resetPassword: `${prefix}/reset-password`,

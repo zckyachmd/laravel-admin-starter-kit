@@ -3,6 +3,9 @@
 use App\Models\User;
 
 return [
+    // AUTH_REGISTRATION_ENABLED: allow public account creation without granting workspace access.
+    'registration_enabled' => env('AUTH_REGISTRATION_ENABLED', false),
+
     // Mailbox proof does not change the login email until the signed-in owner confirms the link.
     'account_email' => [
         // ACCOUNT_EMAIL_VERIFICATION_ENABLED: opt in on canonical HTTPS, secure cookies, and debug off.

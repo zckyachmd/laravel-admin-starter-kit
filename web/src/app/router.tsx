@@ -1,4 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
+import { RegistrationPage } from '@/features/auth/pages/registration-page';
+import { consumeRegistrationFragment } from '@/features/auth/api/registration-api';
 import { AuthPage, AuthScreen, PasswordRecoveryPage, useAuthSession, type AuthSession } from '../features/auth';
 import { consumeInvitationLocation } from '../features/invitations';
 import { TeamInvitationPage } from '../features/invitations/pages/team-invitation-page';
@@ -86,6 +88,7 @@ export function createPortalRouter() {
   const capabilities = authCapabilities();
   configurePortalPaths(capabilities.portal_prefix);
   consumeAccountEmailFragment(workspacePaths.account);
+  consumeRegistrationFragment(workspacePaths.login);
   // Strip recovery and invitation material before the router retains its initial location.
   initialTeamInvitationToken = consumeInvitationLocation(window.location, window.history, workspacePaths.teamInvitation);
   if (capabilities.password_recovery === 'off' && window.location.pathname === workspacePaths.resetPassword && window.location.hash) {
@@ -100,6 +103,8 @@ export function createPortalRouter() {
       { path: workspacePaths.teamInvitation, element: <TeamInvitationEntry />,
         handle: { title: (locale: Locale) => teamInvitationCopy[locale].title } },
       { element: <GuestSessionLayout />, children: [
+        { path: workspacePaths.register, element: capabilities.registration === true ? <RegistrationPage /> : <UnavailablePage />,
+          handle: { title: (locale: Locale) => locale === 'id' ? 'Daftar' : 'Create account' } },
         { path: workspacePaths.login, element: <LoginEntry />, handle: signInTitle },
         { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage />,
           handle: { title: (locale: Locale) => locale === 'id' ? 'Lupa Kata Sandi' : 'Forgot Password' } },

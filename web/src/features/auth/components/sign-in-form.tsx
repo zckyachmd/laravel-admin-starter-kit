@@ -175,6 +175,8 @@ export function SignInForm({ locale, auth, notice }: {
               </Button>
             </>
           )}
+          {authCapabilities().registration === true && <Link viewTransition className="text-center text-sm font-semibold underline underline-offset-4"
+            to={workspacePaths.register + `?lang=${locale}`}>{locale === 'id' ? 'Buat akun' : 'Create an account'}</Link>}
         </form>
       )}
     </>

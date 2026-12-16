@@ -209,6 +209,9 @@ paths:
                       portal_prefix:
                         type: string
                         pattern: '^([a-z][a-z0-9-]*)?$'
+                      registration:
+                        type: boolean
+                        description: Public registration is available from the configured HTTPS origin.
                       password_recovery:
                         type: string
                         enum: [off, preview, email]
@@ -880,6 +883,81 @@ paths:
           description: Missing, invalid, or expired CSRF token
         '429':
           description: Too many attempts
+  /api/v1/auth/register:
+    post:
+      operationId: registerAccount
+      summary: Request a new account without workspace access
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, username, email, password, password_confirmation]
+              properties:
+                name: { type: string }
+                username: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                password_confirmation: { type: string, format: password }
+      responses:
+        '202': { description: Accepted without confirming whether the identity is available }
+        '403': { description: Origin is not permitted }
+        '404': { description: Registration is not available }
+        '409': { description: A sign-in session is already in progress or authenticated }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Input validation failed }
+        '429': { description: Too many attempts }
+        '503': { description: Verification delivery is not available }
+  /api/v1/auth/registration-email:
+    get:
+      operationId: readRegistrationEmailStatus
+      summary: Check whether the signed-in account can request another registration email
+      responses:
+        '204': { description: Resend is available }
+        '401': { description: Sign-in required }
+        '404': { description: No eligible registration email }
+        '503': { description: Delivery temporarily unavailable }
+        '429': { description: Too many attempts }
+  /api/v1/auth/registration-email/resend:
+    post:
+      operationId: resendRegistrationEmail
+      summary: Resend verification to the signed-in account's original email
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      responses:
+        '204': { description: Verification delivery queued }
+        '401': { description: Sign-in required }
+        '403': { description: Origin or account state does not allow verification }
+        '404': { description: No eligible registration email }
+        '419': { description: Missing or invalid CSRF token }
+        '429': { description: Too many attempts }
+        '503': { description: Email verification is not available }
+  /api/v1/auth/registration-email/confirm:
+    post:
+      operationId: confirmRegistrationEmail
+      summary: Verify the signed-in account's original registration email
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        '204': { description: Registration email verified }
+        '401': { description: Sign-in required }
+        '403': { description: Origin or account state does not allow verification }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Invalid, expired, or wrong-account proof }
+        '429': { description: Too many attempts }
+        '503': { description: Email verification is not available }
   /api/v1/auth/forgot-password:
     post:
       operationId: requestPasswordReset

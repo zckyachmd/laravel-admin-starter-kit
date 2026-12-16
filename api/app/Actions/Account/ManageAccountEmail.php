@@ -46,7 +46,23 @@ final class ManageAccountEmail
         $this->enqueue($user->id, $requestId);
     }
 
-    private function enqueue(int $userId, string $requestId, #[SensitiveParameter] ?string $email = null, #[SensitiveParameter] ?string $password = null): void
+    public function startRegistration(User $user, string $requestId): void
+    {
+        $this->enqueue($user->id, $requestId, initial: true);
+    }
+
+    public function resendRegistration(User $user, string $requestId): void
+    {
+        $this->enqueue($user->id, $requestId, initial: true, resendInitial: true);
+    }
+
+    public function hasPendingInitialVerification(User $user): bool
+    {
+        return $this->initialVerification($user) && $this->pending($user->id)
+            ->where('email', $user->email)->exists();
+    }
+
+    private function enqueue(int $userId, string $requestId, #[SensitiveParameter] ?string $email = null, #[SensitiveParameter] ?string $password = null, bool $initial = false, bool $resendInitial = false): void
     {
         $connection = AccountEmailAvailability::queueConnection();
         abort_if($connection === null, 503);
@@ -57,11 +73,13 @@ final class ManageAccountEmail
         $expiresAt = now('UTC')->addMinutes(30);
 
         try {
-            DB::transaction(function () use ($userId, $email, $password, $digest, $expiresAt, $connection, $token, $requestId): void {
-                $user = $this->lockEditableAccount($userId);
+            DB::transaction(function () use ($userId, $email, $password, $digest, $expiresAt, $connection, $token, $requestId, $initial, $resendInitial): void {
+                $user = $this->lockEditableAccount($userId, $initial);
                 $current = $this->pending($userId)->lockForUpdate()->first();
                 $version = $this->version($user);
                 $sameIdentity = $current !== null && hash_equals($current->identity_version, $version);
+
+                abort_if($resendInitial && ($current?->email !== $user->email), 404);
 
                 if ($email !== null) {
                     abort_unless($password !== null && Hash::check($password, $user->password), 422);
@@ -82,7 +100,7 @@ final class ManageAccountEmail
 
                 try {
                     // Encrypted and written through the same open DB transaction, never a post-commit dispatch.
-                    Bus::dispatch((new DeliverAccountEmailVerification($userId, $token, config('app.url'), $requestId))
+                    Bus::dispatch((new DeliverAccountEmailVerification($userId, $token, config('app.url'), $requestId, $initial))
                         ->onConnection($connection)->onQueue(DeliverAccountEmailVerification::QUEUE)->beforeCommit());
                 } catch (Throwable) {
                     abort(503);
@@ -100,7 +118,8 @@ final class ManageAccountEmail
             $candidate = $this->delivery($userId)->first();
             $pending = $this->pending($userId)->first();
 
-            if ($user === null || ! $this->editable($user) || $pending === null
+            if ($user === null || $pending === null || (! $this->editable($user)
+                    && ! ($this->initialVerification($user) && $pending->email === $user->email))
                 || ! hash_equals($pending->identity_version, $this->version($user))
                 || ! $this->proofMatches($candidate, $digest)
                 || User::query()->where('email', $pending->email)->whereKeyNot($userId)->exists()) {
@@ -129,13 +148,14 @@ final class ManageAccountEmail
         }, attempts: 3);
     }
 
-    public function confirm(User $actor, #[SensitiveParameter] string $token): void
+    public function confirm(User $actor, #[SensitiveParameter] string $token, bool $initial = false): void
     {
         try {
-            DB::transaction(function () use ($actor, $token): void {
-                $user = $this->lockEditableAccount($actor->id);
+            DB::transaction(function () use ($actor, $token, $initial): void {
+                $user = $this->lockEditableAccount($actor->id, $initial);
                 $pending = $this->pending($user->id)->lockForUpdate()->first();
                 $digest = hash('sha256', $token);
+                abort_if($initial && $pending?->email !== $user->email, 422);
                 abort_unless($pending !== null && hash_equals($pending->identity_version, $this->version($user))
                     && ($this->proofMatches($pending, $digest) || $this->proofMatches($this->delivery($user->id)->first(), $digest)), 422);
 
@@ -156,12 +176,17 @@ final class ManageAccountEmail
         }
     }
 
-    private function lockEditableAccount(int $userId): User
+    private function lockEditableAccount(int $userId, bool $initial = false): User
     {
         $user = User::query()->lockForUpdate()->findOrFail($userId);
-        abort_unless($this->editable($user), 403);
+        abort_unless($initial ? $this->initialVerification($user) : $this->editable($user), 403);
 
         return $user;
+    }
+
+    private function initialVerification(User $user): bool
+    {
+        return ! $user->is_disabled && ! $user->requires_setup && $user->email_verified_at === null;
     }
 
     private function editable(User $user): bool

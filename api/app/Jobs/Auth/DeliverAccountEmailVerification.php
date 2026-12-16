@@ -32,6 +32,7 @@ final class DeliverAccountEmailVerification implements ShouldBeEncrypted, Should
         #[SensitiveParameter] private readonly string $token,
         private readonly string $origin,
         private readonly string $requestId,
+        private readonly bool $initial = false,
     ) {}
 
     public function handle(ManageAccountEmail $email): void
@@ -47,7 +48,9 @@ final class DeliverAccountEmailVerification implements ShouldBeEncrypted, Should
                 return;
             }
 
-            $link = $this->origin.PortalPaths::path('account').'?section=profile#verify-email='.$this->token;
+            $link = $this->origin.($this->initial
+                ? PortalPaths::path('login').'#verify-registration='
+                : PortalPaths::path('account').'?section=profile#verify-email=').$this->token;
             $sent = TransactionalMessage::AccountEmail->send($mailer, $recipient, $link);
             $email->finishDelivery($this->userId, $digest, $sent !== null);
             $this->outcome($sent === null ? 'failed' : 'accepted');

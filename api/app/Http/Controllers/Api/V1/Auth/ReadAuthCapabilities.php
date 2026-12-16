@@ -30,6 +30,7 @@ final class ReadAuthCapabilities
             'portal_prefix' => PortalPaths::prefix(),
             'app_name' => config()->string('app.public_name'),
             'password_recovery' => $recovery,
+            ...(RegisterAccount::available($request) ? ['registration' => true] : []),
             'passkey_sign_in' => PasskeyContext::available($request),
             'remember_session' => RememberedSession::available(),
             ...($validVersion ? ['app_version' => $version] : []),

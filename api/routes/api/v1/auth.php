@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\Auth\IssueCsrfCookie;
 use App\Http\Controllers\Api\V1\Auth\PasskeySignInController;
 use App\Http\Controllers\Api\V1\Auth\ReadSession;
 use App\Http\Controllers\Api\V1\Auth\RedeemTotpRecoveryCode;
+use App\Http\Controllers\Api\V1\Auth\RegisterAccount;
+use App\Http\Controllers\Api\V1\Auth\RegistrationEmailController;
 use App\Http\Controllers\Api\V1\Auth\RequestPasswordReset;
 use App\Http\Controllers\Api\V1\Auth\ResetPassword;
 use App\Http\Controllers\Api\V1\Auth\SelectActiveTeam;
@@ -20,6 +22,16 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 Route::get('/csrf', IssueCsrfCookie::class)->name('csrf');
+if (config('auth.registration_enabled') === true) {
+    Route::post('/register', RegisterAccount::class)
+        ->middleware([RequireXsrfToken::class, 'throttle:5,1,account-registration:'])->block(10, 5)->name('register');
+}
+Route::get('/registration-email', [RegistrationEmailController::class, 'status'])
+    ->middleware(['auth:web', 'throttle:20,1,registration-status:'])->name('registration.status');
+Route::post('/registration-email/confirm', [RegistrationEmailController::class, 'confirm'])
+    ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:5,1,registration-confirm:'])->block(10, 5)->name('registration.confirm');
+Route::post('/registration-email/resend', [RegistrationEmailController::class, 'resend'])
+    ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:3,1,registration-resend:'])->block(10, 5)->name('registration.resend');
 if (PasskeyContext::enabled()) {
     Route::post('/passkey-sign-in-options', [PasskeySignInController::class, 'options'])
         ->middleware([RequireXsrfToken::class, 'throttle:8,1,passkey-sign-in:'])->block(10, 5)->name('passkeys.options');

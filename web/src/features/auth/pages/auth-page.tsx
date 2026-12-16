@@ -1,10 +1,13 @@
+import { ResendRegistration } from '../components/resend-registration';
+import { RegistrationVerification } from '../components/registration-verification';
+import { pendingRegistrationConfirmation, clearRegistrationConfirmation } from '../api/registration-api';
 import { AuthFooter } from '../components/auth-footer';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { AuthHeader } from '../components/auth-header';
 import { ConnectionStatusScreen } from '@/features/health/connection-status-screen';
 import { Button } from '@/components/ui/button';
 import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SparklesIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Locale } from '@/locales';
@@ -33,6 +36,7 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
   const copy = authCopy[locale];
   const { session, workspace, busy, submitAuthenticator, submitSignOut,
     retry, clearAuthenticatorNotice, leaveAuthenticator } = auth;
+  const [verificationClosed, closeVerification] = useState(false);
   const welcomed = useRef(false);
   const welcomeName = session.status === 'signed-in' && session.interactiveSignIn
     ? session.identity.name.trim().split(/\s+/u)[0] ?? '' : undefined;
@@ -52,6 +56,12 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
     session.notice === 'expired' || session.notice === 'passwordChanged' || session.notice === 'authenticatorEnabled' ? session.notice : undefined,
   );
 
+  if (!verificationClosed && pendingRegistrationConfirmation() && ['signed-in', 'access-denied'].includes(session.status)) {
+    return <RegistrationVerification locale={locale} onChangeLocale={onChangeLocale} onContinue={() => {
+      clearRegistrationConfirmation();
+      closeVerification(true);
+    }} />;
+  }
   if (workspace) return renderWorkspace(workspace);
 
   if (session.status === 'checking') return <AppLoadingScreen locale={locale} />;
@@ -93,7 +103,9 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
             )}
             {session.status === 'access-denied' && (
               <>
-                <AccessRequestPanel locale={locale} disabled={busy} recheckAccess={retry} />
+                <ResendRegistration locale={locale}>
+                  <AccessRequestPanel locale={locale} disabled={busy} recheckAccess={retry} />
+                </ResendRegistration>
                 <Button type="button" variant="secondary" className="mt-3" disabled={busy}
                   onClick={() => void submitSignOut()}>{copy.signOut}</Button>
               </>
