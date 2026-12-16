@@ -87,7 +87,7 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
       </div> : <Alert variant="destructive"><AlertDescription>{copy.invalid}</AlertDescription></Alert>)}
       {identity.status !== 'verified' && <Button variant="secondary" disabled={busy || !identity.can_deliver}
         onClick={() => void submit('resend')}>{identity.status === 'pending' ? copy.resend : copy.verify}</Button>}
-      <form className="ui-form" onSubmit={request}>
+      <form className="ui-form" method="post" onSubmit={request}>
         <label className="ui-field">{copy.newEmail}<input type="email" name="email" autoComplete="email" maxLength={254} required
           disabled={busy || !identity.can_deliver} /></label>
         <label className="ui-field">{copy.password}<PasswordInput locale={locale} name="current_password"
