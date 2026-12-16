@@ -207,6 +207,24 @@ final class MemberInvitationsTest extends TestCase
         $this->assertGuest('web');
     }
 
+    public function test_configured_invitation_rejects_legacy_global_mail_override_and_keeps_error_private(): void
+    {
+        $origin = $this->configuredOrigin();
+        config(['mail.driver' => 'smtp']);
+        $this->actingAs($this->createPortalAdmin(), 'web');
+        $member = $this->pending();
+        Mail::shouldReceive('mailer')->never();
+
+        $this->getJson($origin.'/api/v1/users')->assertOk()
+            ->assertJsonMissingPath('meta.invitation_available')
+            ->assertHeaderMissing('Referrer-Policy');
+        $this->postJson($origin.'/api/v1/users/'.$member->id.'/invitation', ['channel' => 'email'], $this->configuredHeaders($origin))
+            ->assertNotFound()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertDatabaseCount('member_invitations', 0);
+    }
+
     public function test_configured_email_uses_the_explicit_mailer_without_returning_a_url(): void
     {
         $origin = $this->configuredOrigin();

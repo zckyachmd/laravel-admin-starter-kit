@@ -42,6 +42,11 @@ class RequireInvitationContext
 
     public static function deliveryMailer(): ?string
     {
+        // Laravel's legacy global driver takes precedence over named configuration.
+        if (config('mail.driver')) {
+            return null;
+        }
+
         $override = config('auth.invitations.mailer');
         $name = $override ?? config('mail.default');
         if (! is_string($name) || $name === '' || str_contains($name, '.')) {
@@ -113,10 +118,6 @@ class RequireInvitationContext
             }
         }
 
-        $response = $next($request);
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-
-        return $response;
+        return $next($request);
     }
 }

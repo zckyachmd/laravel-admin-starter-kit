@@ -3,8 +3,8 @@
 namespace Tests\Feature\Api\V1\Audit;
 
 use App\Models\AuditLog;
-use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Activity\ActivityRecorder;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

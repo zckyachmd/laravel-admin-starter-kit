@@ -16,8 +16,16 @@ class ApplySessionApiPolicy
             abort(403, __('auth.origin'));
         }
 
-        $response = $next($request);
+        return self::protectResponse($request, $next($request));
+    }
+
+    public static function protectResponse(Request $request, Response $response): Response
+    {
         $response->headers->set('Cache-Control', 'private, no-store');
+
+        if ($request->routeIs('api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*', 'api.v1.auth.recovery.*')) {
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+        }
 
         return $response;
     }

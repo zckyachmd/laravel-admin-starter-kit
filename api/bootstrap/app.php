@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Middleware\ApplySessionCookieLifetime;
 use App\Http\Middleware\ApplySessionApiPolicy;
+use App\Http\Middleware\ApplySessionCookieLifetime;
 use App\Http\Middleware\CheckPasskeySignInSession;
 use App\Http\Middleware\TraceApiContext;
 use App\Listeners\TraceApiRequest;
@@ -49,12 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     TraceApiRequest::logFailure($request, $response->getStatusCode(), $exception);
                 }
 
-                $response->headers->set('Cache-Control', 'private, no-store');
-            }
-
-            if ($request->routeIs('api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*', 'api.v1.auth.recovery.*')) {
-                $response->headers->set('Cache-Control', 'private, no-store');
-                $response->headers->set('Referrer-Policy', 'no-referrer');
+                return ApplySessionApiPolicy::protectResponse($request, $response);
             }
 
             return $response;
