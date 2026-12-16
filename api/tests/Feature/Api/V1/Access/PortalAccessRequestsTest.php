@@ -284,6 +284,36 @@ final class PortalAccessRequestsTest extends TestCase
         $this->assertDatabaseHas('user_access_requests', ['user_id' => $member->id, 'team_id' => null]);
     }
 
+    public function test_team_search_reports_own_pending_status_beyond_the_history_limit(): void
+    {
+        config(['auth.access.team_requests_allowed' => true]);
+        Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
+        $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $requester = $this->member();
+        $other = $this->member();
+        $team = DB::table('teams')->insertGetId(['slug' => 'old-pending', 'name' => 'Old pending']);
+        $cookies = $this->login($requester);
+        $otherCookies = $this->login($other);
+        $this->browser('GET', self::OWN.'/teams?q=old', $cookies)->assertOk()->assertJsonPath('data.0.has_pending_request', false);
+
+        // A different session for the same account submits after the search.
+        $this->browser('POST', self::OWN, $this->login($requester), ['team_ids' => [$team], 'reason' => 'Pending request'])->assertCreated();
+        for ($index = 0; $index < 51; $index++) {
+            $newer = DB::table('teams')->insertGetId(['slug' => 'recent-'.$index, 'name' => 'Recent '.$index]);
+            UserAccessRequest::query()->insert([
+                'user_id' => $requester->id, 'team_id' => $newer, 'scope_key' => $newer,
+                'reason' => 'Recent resolved request', 'requested_at' => now(), 'resolved_at' => now(),
+            ]);
+        }
+        $history = $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonCount(50, 'team_requests');
+        $this->assertNotContains($team, array_column($history->json('team_requests'), 'team_id'));
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$team], 'reason' => 'Stale selection'])->assertConflict();
+        $this->browser('GET', self::OWN.'/teams?q=old', $cookies)->assertOk()
+            ->assertJsonPath('data', [['id' => $team, 'name' => 'Old pending', 'has_pending_request' => true]]);
+        $this->browser('GET', self::OWN.'/teams?q=old', $otherCookies)->assertOk()
+            ->assertJsonPath('data', [['id' => $team, 'name' => 'Old pending', 'has_pending_request' => false]]);
+    }
+
     public function test_configured_team_requests_are_atomic_and_cannot_be_reviewed_across_scopes(): void
     {
         config(['auth.access.team_requests_allowed' => true]);
@@ -305,7 +335,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('GET', self::OWN, $adminCookies)->assertOk()->assertJsonPath('can_request_instance', false)->assertJsonPath('can_request_team', false);
         $this->browser('GET', self::OWN.'/teams?q=ALPHA', $adminCookies)->assertOk()->assertJsonCount(0, 'data');
         $this->browser('GET', self::OWN.'/teams?q=ALPHA', $cookies)->assertOk()
-            ->assertJsonPath('data', [['id' => $first, 'name' => 'Alpha']]);
+            ->assertJsonPath('data', [['id' => $first, 'name' => 'Alpha', 'has_pending_request' => false]]);
         $this->browser('GET', self::OWN.'/teams?q=archive', $cookies)->assertOk()->assertJsonCount(0, 'data');
         $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$first, $archived], 'reason' => 'Denied'])
             ->assertUnprocessable()->assertJsonValidationErrors('team_ids');
@@ -375,7 +405,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonPath('request_eligibility', 'eligible')
             ->assertJsonPath('can_request_instance', true);
         $this->browser('GET', self::OWN.'/teams?q=beta', $cookies)->assertOk()
-            ->assertJsonPath('data', [['id' => $second, 'name' => 'Beta']]);
+            ->assertJsonPath('data', [['id' => $second, 'name' => 'Beta', 'has_pending_request' => false]]);
         $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second], 'reason' => 'Archived history only'])->assertCreated();
     }
 

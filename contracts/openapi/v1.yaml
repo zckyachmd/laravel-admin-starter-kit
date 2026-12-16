@@ -554,7 +554,15 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/TeamIdentity'
+                      type: object
+                      additionalProperties: false
+                      required: [id, name, has_pending_request]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        has_pending_request:
+                          type: boolean
+                          description: This account already has a pending request for the team.
                   meta:
                     $ref: '#/components/schemas/PageMeta'
         '401':

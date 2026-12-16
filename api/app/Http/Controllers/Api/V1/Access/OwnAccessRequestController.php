@@ -74,9 +74,17 @@ final class OwnAccessRequestController
             $query->whereRaw("LOWER(teams.name) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
         }
         $page = $query->orderBy('name')->orderBy('id')->paginate(25, ['id', 'name']);
+        $pendingTeams = $page->isEmpty() ? [] : UserAccessRequest::query()
+            ->where('pending_user_id', $account->id)
+            ->whereIn('team_id', $page->getCollection()->modelKeys())
+            ->pluck('team_id')->all();
 
         return response()->json([
-            'data' => $page->getCollection()->map(static fn (Team $team): array => ['id' => $team->id, 'name' => $team->name])->all(),
+            'data' => $page->getCollection()->map(static fn (Team $team): array => [
+                'id' => $team->id,
+                'name' => $team->name,
+                'has_pending_request' => in_array($team->id, $pendingTeams, true),
+            ])->all(),
             'meta' => [
                 'current_page' => $page->currentPage(),
                 'last_page' => $page->lastPage(),

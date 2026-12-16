@@ -30,8 +30,8 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
   const teamMode = records?.can_request_team === true;
   const accessConfigured = records?.request_eligibility === undefined || records.request_eligibility === 'eligible';
   const instanceAvailable = accessConfigured && !!records && records.can_request_instance !== false && records.data?.status !== 'pending';
-  const pending = new Set(records?.team_requests?.filter((item) => item.status === 'pending').map((item) => item.team_id));
-  const canSubmit = accessConfigured && ((selected.length > 0 && teamMode && !selected.some((team) => pending.has(team.id)))
+  const [pickerRevision, setPickerRevision] = useState(0);
+  const canSubmit = accessConfigured && ((selected.length > 0 && teamMode && !selected.some((team) => team.has_pending_request))
     || (selected.length === 0 && instanceAvailable));
   const [retry, setRetry] = useState(0);
   const retryAction = useRef(recheckAccess);
@@ -78,6 +78,7 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
       if (controller.signal.aborted) return;
       setReason('');
       setSelected([]);
+      setPickerRevision((value) => value + 1);
       setState((current) => {
         if (current.status !== 'ready') return current;
         const byTeam = new Map(current.requests.team_requests?.map((item) => [item.team_id, item]));
@@ -94,7 +95,10 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
       if (status === 409) {
         setSelected([]);
         if (!teamMode) setReason('');
-        if (teamMode) setFormError('pendingConflict');
+        if (teamMode) {
+          setFormError('pendingConflict');
+          setPickerRevision((value) => value + 1);
+        }
         setRetry((current) => current + 1);
       } else if (status === 422 && teamMode && selected.length > 0) {
         setFormError('unavailableTeams');
@@ -134,7 +138,7 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
             <p className="text-sm">{t.teamHelp}</p>
             {!teamPickerOpen
               ? <Button variant="secondary" onClick={() => setTeamPickerOpen(true)}>{t.chooseTeams}</Button>
-              : <TeamRequestPicker locale={locale} selected={selected} update={setSelected} pending={pending} disabled={disabled || busy} />}
+              : <TeamRequestPicker locale={locale} selected={selected} update={setSelected} revision={pickerRevision} disabled={disabled || busy} />}
             {selected.length === 0 && <p className="text-sm">{instanceAvailable ? t.noSelection : t.selectAtLeastOne}</p>}
           </fieldset>}
           <Field>

@@ -3062,7 +3062,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["TeamIdentity"][];
+                        data: {
+                            id: number;
+                            name: string;
+                            /** @description This account already has a pending request for the team. */
+                            has_pending_request: boolean;
+                        }[];
                         meta: components["schemas"]["PageMeta"];
                     };
                 };

@@ -110,7 +110,9 @@ test('a requester can submit to two teams and track each review independently', 
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
   await page.route('**/api/v1/auth/access-request/teams?*', (route) => route.fulfill({
     json: { data: [
-      { id: 11, name: 'Design' }, { id: 12, name: 'Support' }, { id: 13, name: 'Operations' },
+      ...[design, support, previous].map(({ team_id, team_name }) => ({
+        id: team_id, name: team_name, has_pending_request: records.some((record) => record.team_id === team_id && record.status === 'pending'),
+      })),
     ], meta: { current_page: 1, last_page: 1, per_page: 25, total: 3 } },
   }));
   await page.route('**/api/v1/auth/access-request', async (route) => {
@@ -138,4 +140,37 @@ test('a requester can submit to two teams and track each review independently', 
   await panel.getByRole('button', { name: 'Refresh status' }).click();
   await expect(panel.getByText('Design: Reviewed')).toBeVisible();
   await expect(panel.getByText('Support: Awaiting review')).toBeVisible();
+});
+
+test('a conflicting team request refreshes the chosen target without replaying a write', async ({ page }) => {
+  let posts = 0;
+  let teamReads = 0;
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
+  await page.route('**/api/v1/auth/access-request/teams?*', (route) => {
+    teamReads++;
+    return route.fulfill({ json: {
+      data: [{ id: 11, name: 'Design', has_pending_request: posts > 0 }],
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+    } });
+  });
+  await page.route('**/api/v1/auth/access-request', (route) => {
+    if (route.request().method() === 'POST') {
+      posts++;
+      expect(route.request().postDataJSON().team_ids).toEqual([11]);
+      return route.fulfill({ status: 409, json: { message: 'Already pending' } });
+    }
+    return route.fulfill({ json: { data: null, team_requests: [], can_request_instance: false, can_request_team: true } });
+  });
+  await page.goto('/login?lang=en');
+  const panel = page.getByRole('region', { name: 'Request Portal access' });
+  await panel.getByRole('button', { name: 'Choose teams' }).click();
+  await panel.getByRole('checkbox', { name: 'Design' }).check();
+  await panel.getByRole('textbox', { name: 'Why do you need access?' }).fill(pending.reason);
+  const send = panel.getByRole('button', { name: 'Send request' });
+  await send.click();
+  await expect(panel.getByRole('alert')).toBeVisible();
+  await expect(panel.getByRole('checkbox', { name: /Design/ })).toBeDisabled();
+  await expect(send).toBeDisabled();
+  expect(teamReads).toBe(2);
+  expect(posts).toBe(1);
 });

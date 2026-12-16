@@ -1,12 +1,12 @@
 import { csrfHeaders } from '@/lib/api/csrf';
 import { api } from '@/lib/api/client';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
-import type { components, operations } from '@/lib/api/generated/v1';
+import type { operations } from '@/lib/api/generated/v1';
 
 export type OwnRequestResponse = operations['readOwnAccessRequest']['responses'][200]['content']['application/json'];
 export type OwnAccessRequest = NonNullable<OwnRequestResponse['data']>;
-export type TeamTarget = components['schemas']['TeamIdentity'];
 export type TeamTargetPage = operations['listAccessRequestTeams']['responses'][200]['content']['application/json'];
+export type TeamTarget = TeamTargetPage['data'][number];
 export type AccessRequestStatus = OwnAccessRequest['status'];
 export type AccessRequestPage = operations['listAccessRequests']['responses'][200]['content']['application/json']
   | operations['listTeamAccessRequests']['responses'][200]['content']['application/json'];

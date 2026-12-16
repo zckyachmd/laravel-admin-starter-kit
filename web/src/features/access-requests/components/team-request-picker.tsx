@@ -8,29 +8,29 @@ import { listAccessRequestTeams, type TeamTarget, type TeamTargetPage } from '..
 
 export const maximumRequestedTeams = 10;
 
-export function TeamRequestPicker({ locale, selected, update, pending, disabled }: {
+export function TeamRequestPicker({ locale, selected, update, revision, disabled }: {
   locale: Locale;
   selected: TeamTarget[];
   update: (teams: TeamTarget[]) => void;
-  pending: ReadonlySet<number>;
+  revision: number;
   disabled: boolean;
 }) {
   const t = accessRequestCopy[locale];
   const id = useId();
   const [input, setInput] = useState('');
   const [request, setRequest] = useState({ query: '', page: 1, sequence: 0 });
-  const [result, setResult] = useState<{ sequence: number; page?: TeamTargetPage }>();
-  const current = result?.sequence === request.sequence ? result : undefined;
+  const [result, setResult] = useState<{ sequence: number; revision: number; page?: TeamTargetPage }>();
+  const current = result?.sequence === request.sequence && result.revision === revision ? result : undefined;
 
   useEffect(() => {
     const controller = new AbortController();
     listAccessRequestTeams(request.query, request.page, controller.signal).then((page) => {
-      if (!controller.signal.aborted) setResult({ sequence: request.sequence, page });
+      if (!controller.signal.aborted) setResult({ sequence: request.sequence, revision, page });
     }).catch(() => {
-      if (!controller.signal.aborted) setResult({ sequence: request.sequence });
+      if (!controller.signal.aborted) setResult({ sequence: request.sequence, revision });
     });
     return () => controller.abort();
-  }, [request]);
+  }, [request, revision]);
 
   function search(query: string, page = 1) {
     setRequest((previous) => ({ query: query.trim(), page, sequence: previous.sequence + 1 }));
@@ -38,7 +38,7 @@ export function TeamRequestPicker({ locale, selected, update, pending, disabled 
 
   function toggle(team: TeamTarget) {
     if (selected.some((entry) => entry.id === team.id)) update(selected.filter((entry) => entry.id !== team.id));
-    else if (selected.length < maximumRequestedTeams && !pending.has(team.id)) update([...selected, team]);
+    else if (selected.length < maximumRequestedTeams && !team.has_pending_request) update([...selected, team]);
   }
 
   return <div className="grid gap-3">
@@ -58,7 +58,7 @@ export function TeamRequestPicker({ locale, selected, update, pending, disabled 
       <ul className="grid max-h-48 gap-1 overflow-y-auto rounded-lg border p-2">
         {current.page.data.map((team) => {
           const checked = selected.some((entry) => entry.id === team.id);
-          const awaiting = pending.has(team.id);
+          const awaiting = team.has_pending_request;
           return <li key={team.id}>
             <label className="flex min-h-10 items-center gap-2 px-1">
               <Checkbox checked={checked} disabled={disabled || awaiting || (!checked && selected.length >= maximumRequestedTeams)} onChange={() => toggle(team)} />
