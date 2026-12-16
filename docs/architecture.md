@@ -54,7 +54,11 @@ Keep HTML, session and authorization responses, CSRF, and protected API
 payloads out of persistent caches. A signed-in workspace can retain its
 already-rendered view and inbox results in memory while disconnected, but it
 must revalidate on reconnect and must not replay writes. Initially offline
-sessions wait for connectivity instead of making an access decision.
+sessions wait for connectivity instead of making an access decision. The scoped
+service worker keeps one self-contained public offline page for previously
+controlled browsers. It handles eligible document navigations only when the
+network fails, not actual HTTP errors. It never stores app documents, API data,
+or queued writes. Push permission is independent of offline availability.
 
 Use a compiled build for Wi-Fi preview performance checks. Production Nginx
 makes content-hashed static builds immutable for one year; it does not extend

@@ -18,6 +18,20 @@ function portalInstallAssets() {
           request.url = '/sw.js';
           response.setHeader('Content-Type', 'application/javascript');
           response.setHeader('Cache-Control', 'no-cache');
+        } else if (/^\/(?:[a-z][a-z0-9-]*\/)?offline\.html$/.test(path)) {
+          if (!['GET', 'HEAD'].includes(request.method ?? '')) {
+            response.statusCode = 404;
+            response.end();
+            return;
+          }
+          request.url = '/offline.html';
+          response.setHeader('Content-Type', 'text/html; charset=UTF-8');
+          response.setHeader('Cache-Control', 'no-store');
+          response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+          response.setHeader('Referrer-Policy', 'no-referrer');
+          response.setHeader('X-Frame-Options', 'DENY');
+          response.setHeader('X-Content-Type-Options', 'nosniff');
+          response.setHeader('X-Robots-Tag', 'noindex, nofollow, nosnippet, noimageindex');
         } else if (/^\/portal-assets\/icons\/icon-(?:192|512)\.png$/.test(path)) {
           request.url = path.slice('/portal-assets'.length);
         }

@@ -38,6 +38,7 @@ if ($path === '/') {
 
 $portalMetadata = [
     $prefix.'/sw.js' => ['sw.js', 'application/javascript'],
+    $prefix.'/offline.html' => ['offline.html', 'text/html; charset=UTF-8'],
 ];
 if (is_string($path) && isset($portalMetadata[$path])) {
     [$filename, $contentType] = $portalMetadata[$path];
@@ -49,7 +50,16 @@ if (is_string($path) && isset($portalMetadata[$path])) {
     }
 
     header('Content-Type: '.$contentType);
-    header('Cache-Control: no-cache');
+    if ($filename === 'offline.html') {
+        header('Cache-Control: no-store');
+        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+        header('Referrer-Policy: no-referrer');
+        header('X-Frame-Options: DENY');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Robots-Tag: noindex, nofollow, nosnippet, noimageindex');
+    } else {
+        header('Cache-Control: no-cache');
+    }
     if ($method === 'GET') {
         readfile($asset);
     }

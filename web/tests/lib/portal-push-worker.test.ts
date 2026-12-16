@@ -33,7 +33,7 @@ function harness(scope: string) {
 
 it.each(['https://example.test/', 'https://example.test/portal/'])('handles only push and click in %s', async (scope) => {
   const worker = harness(scope);
-  expect([...worker.events.keys()]).toEqual(['push', 'notificationclick']);
+  expect([...worker.events.keys()]).toEqual(expect.arrayContaining(['push', 'notificationclick']));
 
   await worker.dispatch('push', { data: { json: () => ({ title: 'A new request', body: 'Open Portal.', url: new URL('users?unused=1#details', scope).href }) } });
   expect(worker.registration.showNotification).toHaveBeenCalledWith('A new request', {

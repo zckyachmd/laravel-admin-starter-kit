@@ -260,3 +260,10 @@ migration plan. The new files neither adopt an existing database nor carry an
 older upgrade path. If pointed at a previous installation, the first application
 table CREATE collides with `users`; stop and restore the paired release rather
 than dropping a table or marking migrations as applied.
+
+
+The Portal frontend release includes one public **offline.html** snapshot.
+Keep it at the same configured URL scope as **sw.js** (including a nonempty
+Portal prefix). If the static snapshot changes, bump the offline cache version
+in `web/public/sw.js` so previously installed workers replace the old page.
+The worker caches only this asset; do not add signed-in HTML or API responses.

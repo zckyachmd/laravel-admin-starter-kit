@@ -114,7 +114,7 @@ export function WebPushControls({ locale, configuration, setConfiguration }: {
       }
       const scope = currentScope();
       const worker = await waitForActiveWorker(await navigator.serviceWorker.register(
-        `${scope}sw.js`, { scope },
+        `${scope}sw.js`, { scope, updateViaCache: 'none' },
       ));
       controller.signal.throwIfAborted();
       const applicationServerKey = keyBytes(configuration.public_key);

@@ -1,4 +1,4 @@
-import { upgradeExistingPushWorker } from '@/features/notifications/push-worker';
+import { registerAppWorker } from '@/lib/app-worker';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
@@ -99,8 +99,8 @@ export function bootstrapApplication() {
       }
       const scope = segment ? `/${segment}/` : '/';
       manifest.href = `${scope}manifest.webmanifest`;
-      // Upgrade opted-in workers without blocking application startup.
-      void upgradeExistingPushWorker(scope).catch(() => {});
+      // Prepare the public offline screen without blocking application startup.
+      void registerAppWorker(scope).catch(() => {});
       const router = createPortalRouter();
       startupReady = true;
       window.removeEventListener('online', resumeStartup);

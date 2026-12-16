@@ -1,8 +1,107 @@
-/* global self, URL */
-// Online-only notification worker. All Portal HTML and APIs keep using the network.
+/* global self, URL, caches, fetch, Response */
+// Only known navigations get a network-failure fallback. Push is independent.
 const scope = new URL(self.registration.scope);
 const landing = new URL('dashboard', scope).href;
 const trustedTargets = new Set(['dashboard', 'users'].map((page) => new URL(page, scope).pathname));
+
+const knownPages = new Set([
+  'login', 'register', 'forgot-password', 'reset-password', 'accept-team-invitation',
+  'dashboard', 'users', 'activity', 'audit-trail', 'settings', 'diagnostics', 'help', 'account',
+]);
+const offlineUrl = new URL('offline.html', scope).href;
+const cachePrefix = `starter-offline:${scope.pathname}:`;
+const cacheName = cachePrefix + '1';
+const offlineMarker = '<meta name="starter-offline" content="public-v1">';
+const fallbackHeaders = {
+  'Content-Type': 'text/html; charset=UTF-8',
+  'Cache-Control': 'no-store',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow, nosnippet, noimageindex',
+};
+let warming;
+
+function warmOfflinePage() {
+  warming ??= (async () => {
+    const cache = await caches.open(cacheName);
+    if (await cache.match(offlineUrl)) return true;
+    const response = await fetch(offlineUrl, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+    if (response.status !== 200 || !response.headers.get('Content-Type')?.startsWith('text/html')) return;
+    const html = await response.text();
+    // An unexpected HTML gateway page is not our fixed public fallback.
+    if (!html.includes(offlineMarker)) return;
+    await cache.put(offlineUrl, new Response(html, { headers: fallbackHeaders }));
+    return true;
+  })().catch(() => {}).finally(() => { warming = undefined; });
+  return warming;
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(warmOfflinePage().then(() => self.skipWaiting()));
+});
+
+async function previousOfflineCaches() {
+  const keys = await caches.keys();
+  return keys.filter((key) => key.startsWith(cachePrefix) && key !== cacheName).reverse();
+}
+
+async function cleanPreviousOfflineCaches() {
+  // Keep the last public snapshot if an update came from a partial release.
+  try {
+    if (await (await caches.open(cacheName)).match(offlineUrl)) {
+      await Promise.all((await previousOfflineCaches()).map((key) => caches.delete(key)));
+    }
+  } catch { /* Offline storage may be unavailable. */ }
+}
+
+async function readPublicOfflinePage() {
+  const current = await (await caches.open(cacheName)).match(offlineUrl);
+  if (current) return current.text();
+  for (const key of await previousOfflineCaches()) {
+    const previous = await (await caches.open(key)).match(offlineUrl);
+    const html = await previous?.text();
+    if (html?.includes(offlineMarker)) return html;
+  }
+}
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(cleanPreviousOfflineCaches().then(() => self.clients.claim()));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'warm-offline-page') {
+    event.waitUntil(warmOfflinePage().then((ready) => ready ? cleanPreviousOfflineCaches() : undefined));
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET' || request.mode !== 'navigate' || request.destination !== 'document') return;
+  const url = new URL(request.url);
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  const page = url.pathname.slice(scope.pathname.length).replace(/\/$/, '');
+  if (!(scope.pathname === '/' && url.pathname === '/') && !knownPages.has(page)) return;
+
+  event.respondWith((async () => {
+    try {
+      return await fetch(request);
+    } catch (error) {
+      const fallback = await readPublicOfflinePage();
+      if (!fallback) throw error;
+      const language = url.searchParams.get('lang');
+      const locale = language === 'en' || language === 'id'
+        ? language : /^id(?:-|$)/i.test(self.navigator.language) ? 'id' : 'en';
+      const login = new URL('login', scope).pathname;
+      const html = fallback
+        .replace('<html lang="en">', `<html lang="${locale}">`)
+        .replaceAll('href="./login?', `href="${login}?`)
+        .replace('<title>Offline · Portal</title>', locale === 'id' ? '<title>Koneksi terputus · Portal</title>' : '<title>Offline · Portal</title>');
+      return new Response(html, { status: 503, headers: fallbackHeaders });
+    }
+  })());
+});
 
 function destination(value) {
   if (typeof value !== 'string' || value.length > 300) return landing;

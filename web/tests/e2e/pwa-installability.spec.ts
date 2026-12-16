@@ -93,7 +93,8 @@ test('publishes an installable standalone Portal with a scoped authenticated sta
       expect(appManifest.errors).toEqual([]);
       const install = await chrome.send('Page.getInstallabilityErrors');
       expect(install.installabilityErrors).toEqual([]);
-      expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+      await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(baseURL + prefix + '/sw.js');
+      expect(await page.evaluate(() => Notification.permission)).toBe('default');
 
       await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
       await page.getByLabel('Password', { exact: true }).fill(password);
