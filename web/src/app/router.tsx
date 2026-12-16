@@ -20,12 +20,13 @@ function GuestSessionLayout() {
 }
 
 function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
+  const isActivity = useMatch(workspacePaths.activity);
   const isUsers = useMatch(workspacePaths.users);
   const isDiagnostics = useMatch(workspacePaths.diagnostics);
   const isSettings = useMatch(workspacePaths.settings);
   const isAccount = useMatch(workspacePaths.account);
   const isHelp = useMatch(workspacePaths.help);
-  const page = isAccount ? 'account' : isHelp ? 'help' : isSettings ? 'settings' : isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
+  const page = isActivity ? 'activity' : isAccount ? 'account' : isHelp ? 'help' : isSettings ? 'settings' : isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const language = parseLocale(search.get('lang'));
@@ -100,6 +101,7 @@ export function createPortalRouter() {
         children: [
           { path: workspacePaths.dashboard, element: null },
           { path: workspacePaths.users, element: null },
+          { path: workspacePaths.activity, element: null },
           { path: workspacePaths.diagnostics, element: null },
           { path: workspacePaths.settings, element: null },
           { path: workspacePaths.account, element: null },

@@ -47,6 +47,7 @@ test('sends an authenticated same-origin report containing only a bounded runtim
 test('correlates API 5xx and never reports expected authentication or its own failure', () => {
   for (const status of [401, 403, 419, 422, 429]) apiResponse(status, '/api/v1/account');
   apiResponse(503, '/api/v1/client-errors');
+  apiResponse(503, '/api/v1/activity/visits');
   reportRuntimeError('dashboard', 'unhandled_rejection', new ApiHttpError(401));
   expect(fetchReport).not.toHaveBeenCalled();
   apiResponse(503, '/api/v1/notifications/{notification}/read');

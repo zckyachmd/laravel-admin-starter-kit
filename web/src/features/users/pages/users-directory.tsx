@@ -7,7 +7,6 @@ import { usersDirectoryCopy as copy } from '@/locales/users';
 import { UserImportHistory } from '../components/user-import-history';
 import { UserImportPreview } from '../components/user-import-preview';
 import { AccessCatalog } from '../components/access-catalog';
-import { PortalActivity } from '../components/portal-activity';
 import { DirectoryExport } from '../components/directory-export';
 import { DirectoryResults, type DirectoryFeedback } from '../components/directory-results';
 import { maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from '../api/users-api';
@@ -84,7 +83,6 @@ export function UsersDirectory({ locale, expireSession }: { locale: Locale; expi
       <div id="users-imports" tabIndex={-1}><UserImportHistory key={revision} locale={locale} expireSession={expireSession} /></div>
       <div id="users-access-requests" tabIndex={-1}><AccessRequestMonitor locale={locale} expireSession={expireSession} /></div>
       <div id="users-roles" tabIndex={-1}><AccessCatalog locale={locale} expireSession={expireSession} /></div>
-      <div id="users-activity" tabIndex={-1}><PortalActivity locale={locale} expireSession={expireSession} /></div>
       <section className="portal-panel mt-6">
         <form key={key} className="flex flex-wrap items-end gap-4" role="search" aria-label={t.title} onSubmit={apply}>
           <label className="portal-field min-w-0 flex-1 basis-56">

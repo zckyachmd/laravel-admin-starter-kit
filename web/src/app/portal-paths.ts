@@ -6,6 +6,7 @@ function createPaths(segment: string) {
     resetPassword: `${prefix}/reset-password`,
     invitation: `${prefix}/accept-invitation`,
     dashboard: `${prefix}/dashboard`,
+    activity: `${prefix}/activity`,
     users: `${prefix}/users`,
     settings: `${prefix}/settings`,
     account: `${prefix}/account`,

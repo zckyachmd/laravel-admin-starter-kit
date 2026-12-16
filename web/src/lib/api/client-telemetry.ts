@@ -40,7 +40,7 @@ export function reportRuntimeError(module: Module, kind: 'runtime_error' | 'rend
 
 export const clientTelemetryMiddleware: Middleware = {
   onResponse({ request, response, schemaPath }) {
-    if (!active || request.signal.aborted || response.status < 500 || response.status > 599 || schemaPath === endpoint) return;
+    if (!active || request.signal.aborted || response.status < 500 || response.status > 599 || schemaPath === endpoint || schemaPath === '/api/v1/activity/visits') return;
     const [, , , firstSegment] = schemaPath.split('/');
     const module = firstSegment === 'notifications' || firstSegment === 'push' ? 'notifications'
       : firstSegment === 'access' || firstSegment === 'access-requests' ? 'users'

@@ -33,13 +33,18 @@ import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceTitle } from './route-chrome';
+import { ModuleVisit, type ActivityModule } from '@/features/activity/module-visit';
+import { portalActivityCopy } from '@/locales/activity';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
+const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
 const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
 const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
 const PortalSettingsPage = lazy(() => import('@/features/settings/pages/portal-settings').then((module) => ({ default: module.PortalSettingsPage })));
 
-class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help' | 'account'; children: ReactNode }, { failed: boolean }> {
+type WorkspacePage = ActivityModule | 'activity';
+
+class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: WorkspacePage; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -47,7 +52,7 @@ class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; m
   }
 
   componentDidCatch(error: Error) {
-    reportRuntimeError(this.props.module, 'render_error', error);
+    reportRuntimeError(this.props.module === 'activity' ? 'portal' : this.props.module, 'render_error', error);
   }
 
   render() {
@@ -64,7 +69,7 @@ class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; m
 function PortalSectionFocus({ hash, pathname }: { hash: string; pathname: string }) {
   useEffect(() => {
     const id = hash.slice(1);
-    if (!/^(account-(profile|appearance|security)|users-(roles|imports|activity|access-requests))$/.test(id)) return;
+    if (!/^(account-(profile|appearance|security)|users-(roles|imports|access-requests))$/.test(id)) return;
     const frame = requestAnimationFrame(() => {
       const element = document.getElementById(id);
       element?.focus({ preventScroll: true });
@@ -79,9 +84,9 @@ type Action = AccountAction | 'logout';
 
 export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
   identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: 'dashboard' | 'users' | 'diagnostics' | 'settings' | 'help' | 'account';
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: WorkspacePage;
 }) {
-  useEffect(() => listenForClientErrors(page), [page]);
+  useEffect(() => listenForClientErrors(page === 'activity' ? 'portal' : page), [page]);
   const inboxScope = JSON.stringify([identity.id, identity.active_team_name]);
   const [inbox, setInbox] = useState<{ scope: string; feed: NotificationPage }>();
   const updateInbox = useCallback((update: (current: NotificationPage | undefined) => NotificationPage | undefined) => {
@@ -139,7 +144,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   const languageQuery = override ? `?lang=${override}` : '';
-  const currentTitle = page === 'account' ? tools.account : page === 'help' ? tools.help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
+  const currentTitle = page === 'activity' ? portalActivityCopy[locale].title : page === 'account' ? tools.account : page === 'help' ? tools.help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
   useWorkspaceTitle(currentTitle);
 
   const sections: PortalNavigationSection[] = [
@@ -154,10 +159,13 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         { name: usersTitle[locale], path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
         { name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> },
         { name: tools.history, path: workspacePaths.users + '#users-imports', icon: <HistoryIcon aria-hidden="true" size={17} /> },
-        { name: tools.activity, path: workspacePaths.users + '#users-activity', icon: <ActivityIcon aria-hidden="true" size={17} /> },
       ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
+    }, {
+      name: portalActivityCopy[locale].title,
+      path: workspacePaths.activity,
+      icon: <ActivityIcon aria-hidden="true" size={17} />,
     }, {
       name: diagnosticsTitle[locale],
       path: workspacePaths.diagnostics,
@@ -222,7 +230,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
         <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
-          {page === 'help' ? <HelpPage locale={locale} links={[
+          {page !== 'activity' && <ModuleVisit actor={identity.id} module={page} ready={!busy && connectivity.status === 'connected'} />}
+          {page === 'activity' ? <ActivityPage locale={locale} expireSession={expireSession} /> : page === 'help' ? <HelpPage locale={locale} links={[
             workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
           ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
             <Diagnostics locale={locale} expireSession={expireSession} />

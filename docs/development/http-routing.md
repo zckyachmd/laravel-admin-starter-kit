@@ -51,7 +51,7 @@ still require an authenticated, enabled admin; the internal route name group
 `api.v1.portal.*` is not a URL prefix. Old `/api/v1/admin/*` URLs are not aliases.
 Update OpenAPI and rebuild the frontend together when changing the API.
 
-Portal pages live at `/login`, `/dashboard`, `/users`
+Portal pages live at `/login`, `/dashboard`, `/users`, `/activity`
 and `/diagnostics` by default. The root URL temporarily redirects to
 sign-in. Unknown document routes do not fall back to the Portal. Future public
 pages can use other root URLs; set a prefix if they need the same paths.

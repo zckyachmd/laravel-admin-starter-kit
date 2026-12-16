@@ -50,23 +50,6 @@ export const accessCatalogCopy = {
   },
 };
 
-export const portalActivityCopy = {
-  en: {
-    title: 'Recent admin activity', description: 'Latest 50 supported events. Account details and changed values are not shown.',
-    actor: 'Actor', event: 'Activity', time: 'Time', account: 'Account',
-    display_name_changed: 'Updated display name', user_activated: 'Activated a user', user_deactivated: 'Deactivated a user', user_directory_exported: 'Exported user directory',
-    loading: 'Loading activity…', empty: 'No activity to show.', failed: 'Could not load activity.', retry: 'Try again',
-    limited: 'Older events are not shown in this overview.',
-  },
-  id: {
-    title: 'Aktivitas admin terbaru', description: 'Maksimal 50 aktivitas terakhir yang didukung. Rincian akun dan nilai yang berubah tidak ditampilkan.',
-    actor: 'Pelaku', event: 'Aktivitas', time: 'Waktu', account: 'Akun',
-    display_name_changed: 'Memperbarui nama tampilan', user_activated: 'Mengaktifkan pengguna', user_deactivated: 'Menonaktifkan pengguna', user_directory_exported: 'Mengekspor daftar pengguna',
-    loading: 'Memuat aktivitas…', empty: 'Belum ada aktivitas.', failed: 'Aktivitas tidak dapat dimuat.', retry: 'Coba lagi',
-    limited: 'Aktivitas yang lebih lama tidak ditampilkan di ringkasan ini.',
-  },
-};
-
 export const roleAssignmentCopy = {
   en: {
     title: 'Custom role', note: 'A custom role does not give this member access to the admin portal. A member can have one custom role.',
