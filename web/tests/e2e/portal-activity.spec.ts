@@ -97,3 +97,84 @@ test('committed Portal modules persist one visit each, independent of locale, ha
   }
   expect(visitRequests).toEqual(Object.keys(moduleLabels).map((module) => ({ module })));
 });
+
+test('Activity filters request the server and keep names, failures and empty states meaningful', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+
+  await page.goto('/login?lang=en');
+  const visit = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/activity/visits'
+    && response.request().postDataJSON()?.module === 'dashboard');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  expect((await visit).status()).toBe(204);
+
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
+  const filters = page.getByRole('group', { name: 'Filter activity' });
+  const table = page.getByRole('table', { name: 'Activity' });
+  await expect(table.getByRole('cell', { name: 'Browser Fixture Admin', exact: true }).first()).toBeVisible();
+
+  // Exercise the empty view deterministically; the suite fixture may already have legacy actions.
+  const actionFilter = /\/api\/v1\/activity\?kind=actions$/;
+  await page.route(actionFilter, (route) => route.fulfill({ status: 200, json: { data: [], has_more: false } }), { times: 1 });
+  const actions = page.waitForResponse((response) => actionFilter.test(response.url()));
+  await filters.getByRole('button', { name: 'Actions', exact: true }).click();
+  expect((await actions).status()).toBe(200);
+  await expect(table).toBeHidden();
+  await expect(page.getByText('No actions recorded yet.', { exact: true })).toBeVisible();
+  await expect(filters.getByRole('button', { name: 'Actions', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  expect((await page.request.get('/api/v1/users/export', { headers: { Accept: 'text/csv, application/json' } })).status()).toBe(200);
+  await filters.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(table.getByRole('rowheader', { name: 'Exported user directory', exact: true }).first()).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: 'Visited a module', exact: true }).first()).toBeVisible();
+  await filters.getByRole('button', { name: 'Actions', exact: true }).click();
+  await expect(table.getByRole('rowheader', { name: 'Exported user directory', exact: true }).first()).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: 'Visited a module', exact: true })).toHaveCount(0);
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const visitFilter = /\/api\/v1\/activity\?kind=visits$/;
+  let visitFailures = 0;
+  await page.route(visitFilter, async (route) => {
+    visitFailures++;
+    await held;
+    await route.fulfill({ status: 503, json: { message: 'Fixture failure' } });
+  });
+  try {
+    await filters.getByRole('button', { name: 'Visits', exact: true }).click();
+    await expect(page.getByText('Loading activity…', { exact: true })).toHaveCount(1);
+    await expect(table).toBeHidden();
+    release();
+    await expect(page.getByRole('alert').getByText('Could not load activity.', { exact: true })).toBeVisible();
+    expect(visitFailures).toBe(1);
+  } finally {
+    release();
+    await page.unroute(visitFilter);
+  }
+  const visits = page.waitForResponse((response) => visitFilter.test(response.url()));
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  expect((await visits).status()).toBe(200);
+  await expect(table.getByRole('rowheader', { name: 'Visited a module', exact: true }).first()).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: 'Exported user directory', exact: true })).toHaveCount(0);
+
+  await page.route(/\/api\/v1\/activity\?kind=all$/, (route) => route.fulfill({ status: 200, json: {
+    data: [{ actor_id: 412, event: 'module_visited', module: 'users', occurred_at: '2026-12-16T00:10:00Z' }],
+    has_more: false,
+  } }));
+  await page.goto('/activity?lang=id');
+  await expect(page.getByRole('group', { name: 'Filter aktivitas' }).getByRole('button', { name: 'Semua', exact: true }))
+    .toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('cell', { name: 'Akun #412', exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileRow = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Mengunjungi modul' }) });
+  await expect(mobileRow).toBeVisible();
+  expect(await mobileRow.evaluate((row) => {
+    const bounds = row.getBoundingClientRect();
+    const cells = Array.from(row.children, (cell) => cell.getBoundingClientRect());
+    return cells.length === 4 && bounds.right <= window.innerWidth
+      && cells.every((cell) => cell.width > 0 && cell.left >= bounds.left && cell.right <= bounds.right);
+  })).toBe(true);
+});
