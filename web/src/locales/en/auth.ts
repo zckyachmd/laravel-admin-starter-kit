@@ -17,7 +17,7 @@ export const authCopy = {
   authenticatorEnabled: 'Authenticator enabled. Sign in again with a new code.',
   passkeySignIn: 'Sign in with a passkey',
   passkeyDeviceTitle: 'Verify on your device',
-  passkeySignInFailed: 'Passkey verification didn’t finish. Try again or sign in with your password.',
+  passkeySignInFailed: 'Couldn’t sign in with a passkey. Try again, or use your password and an authenticator code if prompted.',
   passkeyDescription: 'Use a passkey you’ve already set up for this Portal.',
   passkeyContinue: 'Continue with passkey',
   passkeyRetry: 'Try passkey again',

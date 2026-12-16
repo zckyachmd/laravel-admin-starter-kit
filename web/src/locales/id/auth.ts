@@ -17,7 +17,7 @@ export const authCopy = {
   authenticatorEnabled: 'Autentikator aktif. Masuk kembali dengan kode baru.',
   passkeySignIn: 'Masuk dengan passkey',
   passkeyDeviceTitle: 'Verifikasi di perangkat Anda',
-  passkeySignInFailed: 'Verifikasi passkey belum selesai. Coba lagi atau masuk dengan kata sandi.',
+  passkeySignInFailed: 'Tidak bisa masuk dengan passkey. Coba lagi, atau masuk dengan kata sandi dan kode autentikator jika diminta.',
   passkeyDescription: 'Gunakan passkey yang sudah disiapkan untuk Portal ini.',
   passkeyContinue: 'Lanjutkan dengan passkey',
   passkeyRetry: 'Coba passkey lagi',

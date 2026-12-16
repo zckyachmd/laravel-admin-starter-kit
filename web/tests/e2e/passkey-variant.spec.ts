@@ -55,7 +55,7 @@ test('passkey choice waits for a second action and cancelled verification falls 
     releaseOptions();
     await expect(page.getByRole('status')).toHaveText('Waiting for your browser or device…');
     await page.evaluate(() => window.dispatchEvent(new Event('end-test-passkey')));
-    await expect(page.getByRole('alert')).toHaveText('Passkey verification didn’t finish. Try again or sign in with your password.');
+    await expect(page.getByRole('alert')).toHaveText('Couldn’t sign in with a passkey. Try again, or use your password and an authenticator code if prompted.');
     await expect(page.getByRole('button', { name: 'Try passkey again' })).toBeVisible();
 
     const back = page.getByRole('button', { name: 'Use password', exact: true });
