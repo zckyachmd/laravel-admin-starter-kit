@@ -124,7 +124,7 @@
 .totp-inline-actions button { min-height: 34px; }
 .totp-action-note { min-height: 1.2rem; }
 
-.totp-otp { position: relative; width: min(100%, 24rem); margin-inline: auto; }
+.totp-otp { position: relative; width: 100%; }
 .totp-otp input {
   position: absolute;
   inset: 0;
@@ -141,8 +141,8 @@
 .totp-otp-slots span {
   display: grid;
   place-items: center;
-  aspect-ratio: 5 / 6;
-  min-block-size: 48px;
+  aspect-ratio: 1;
+  min-block-size: 56px;
   background: var(--canvas);
   border: 1px solid var(--line);
   border-radius: 10px;

@@ -91,6 +91,18 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   await expect(dialog.getByText(secret, { exact: true })).toHaveCount(0);
 
   const input = dialog.getByLabel('Authenticator code');
+  const otp = dialog.locator('.totp-otp');
+  const slot = otp.locator('.totp-otp-slots span').first();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect.poll(async () => {
+      const box = (await otp.boundingBox())!;
+      const field = (await otp.locator('..').boundingBox())!;
+      const visibleSlot = (await slot.boundingBox())!;
+      return Math.abs(box.width - field.width) <= 1 && visibleSlot.height >= 56;
+    }).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 650 });
   await input.fill('111 111');
   await dialog.getByRole('button', { name: 'Verify code' }).click();
   await expect(dialog.getByRole('alert')).toContainText('That code didn’t match');
