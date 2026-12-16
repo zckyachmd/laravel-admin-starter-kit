@@ -14,8 +14,9 @@ export type DirectoryTeam = NonNullable<DirectoryUser['teams']>[number];
 type ListStatusHistory = operations['listPortalUserStatusHistory'];
 export type StatusHistoryPage = ListStatusHistory['responses'][200]['content']['application/json'];
 
-export const statusReasons = ['policy', 'security', 'account_recovery', 'account_verification', 'administrative', 'other'] as const;
-export type StatusReason = typeof statusReasons[number];
+export type StatusReason = operations['updatePortalUserStatus']['requestBody']['content']['application/json']['reason'];
+const reasonCatalog = { policy: true, security: true, account_recovery: true, account_verification: true, administrative: true, other: true } satisfies Record<StatusReason, true>;
+export const statusReasons = Object.keys(reasonCatalog) as StatusReason[];
 export const maxReasonLength = 500;
 export class InvalidStatusFields extends Error {
   constructor(readonly fields: Array<'status.reason' | 'status.reason_detail'>) { super('Invalid status reason'); }

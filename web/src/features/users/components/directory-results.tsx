@@ -125,9 +125,11 @@ export function DirectoryResults({ locale, query, result, expireSession, setQuer
         event.preventDefault(); restore(dialog.anchor);
       }}>
         <DialogHeader title={dialog.kind === 'history' ? statusHistoryLabel[locale] : ui.details} closeLabel={ui.close} />
-        <DialogDescription className="users-dialog-person"><strong>{dialog.user.name}</strong><span>{dialog.user.email}</span></DialogDescription>
-        {dialog.kind === 'details' ? <UserDetails user={dialog.user} locale={locale} labelled />
-          : <StatusHistory id={historyId} user={dialog.user} locale={locale} expireSession={expireSession} />}
+        <div className="users-dialog-body">
+          <DialogDescription className="users-dialog-person"><strong>{dialog.user.name}</strong><span>{dialog.user.email}</span></DialogDescription>
+          {dialog.kind === 'details' ? <UserDetails user={dialog.user} locale={locale} labelled />
+            : <StatusHistory id={historyId} user={dialog.user} locale={locale} expireSession={expireSession} />}
+        </div>
       </DialogContent>
     </Dialog>}
   </>;

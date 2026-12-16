@@ -47,18 +47,20 @@ export function DirectoryExport({ locale, query, expireSession, total }: {
     <DialogTrigger asChild><Button variant="secondary"><DownloadIcon size={16} aria-hidden="true" />{ui.export}</Button></DialogTrigger>
     <DialogContent className="users-dialog" placement="responsive">
       <DialogHeader title={ui.exportTitle} closeLabel={ui.close} />
-      <DialogDescription className="ui-muted">{ui.exportScope}
-        {total !== undefined && <span className="users-export-results"> · {ui.results(new Intl.NumberFormat(locale).format(total))}</span>}
-      </DialogDescription>
-      <div className="users-dialog-options">
-        <Button variant="secondary" disabled={Boolean(pending)} onClick={() => void download('csv')}>
-          <FileTextIcon size={16} aria-hidden="true" />{pending === 'csv' ? ui.downloading : ui.csv}
-        </Button>
-        <Button variant="secondary" disabled={Boolean(pending)} onClick={() => void download('xlsx')}>
-          <SheetIcon size={16} aria-hidden="true" />{pending === 'xlsx' ? ui.downloading : ui.xlsx}
-        </Button>
+      <div className="users-dialog-body">
+        <DialogDescription className="ui-muted">{ui.exportScope}
+          {total !== undefined && <span className="users-export-results"> · {ui.results(new Intl.NumberFormat(locale).format(total))}</span>}
+        </DialogDescription>
+        <div className="users-dialog-options">
+          <Button variant="secondary" disabled={Boolean(pending)} onClick={() => void download('csv')}>
+            <FileTextIcon size={16} aria-hidden="true" />{pending === 'csv' ? ui.downloading : ui.csv}
+          </Button>
+          <Button variant="secondary" disabled={Boolean(pending)} onClick={() => void download('xlsx')}>
+            <SheetIcon size={16} aria-hidden="true" />{pending === 'xlsx' ? ui.downloading : ui.xlsx}
+          </Button>
+        </div>
+        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       </div>
-      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
     </DialogContent>
   </Dialog>;
 }

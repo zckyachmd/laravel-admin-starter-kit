@@ -104,7 +104,8 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   await page.route('**/api/v1/users/78/status', (route) => {
     writes++;
     expect(route.request().postDataJSON()).toEqual({ is_disabled: true, reason: 'security', reason_detail: 'Synthetic reason only' });
-    return route.fulfill({ status: 409, json: { message: 'Synthetic conflict' } });
+    return writes === 1 ? route.fulfill({ status: 422, json: { errors: { 'status.reason_detail': ['Do not show raw API text'] } } })
+      : route.fulfill({ status: 409, json: { message: 'Synthetic conflict' } });
   });
   await page.getByRole('button', { name: 'Actions for Nara Lestari' }).click();
   await page.getByRole('menuitem', { name: 'Deactivate' }).click();
@@ -117,9 +118,43 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   await page.getByRole('option', { name: 'Account security' }).click();
   await modal.getByRole('textbox', { name: 'Reason', exact: true }).fill('Synthetic reason only');
   await modal.getByRole('button', { name: 'Deactivate' }).click();
+  await expect(modal.getByRole('textbox', { name: 'Reason', exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await expect(modal.getByText('Do not show raw API text')).toHaveCount(0);
+  await modal.getByRole('button', { name: 'Deactivate' }).click();
   await expect(modal.getByText('The account changed.', { exact: false })).toBeVisible();
   await expect(modal.getByRole('textbox', { name: 'Reason', exact: true })).toHaveValue('Synthetic reason only');
   await expect(modal.getByRole('button', { name: 'Deactivate' })).toBeDisabled();
-  expect(writes).toBe(1);
+  expect(writes).toBe(2);
   if (capture) await page.screenshot({ path: capture + '/users-mobile-conflict.png', animations: 'disabled' });
+});
+
+test('loads only the opened account history and shows recorded reasons and honest legacy entries', async ({ page }) => {
+  await mockDirectory(page, false);
+  await signIn(page);
+  let reads = 0;
+  await page.route('**/api/v1/users/status-history?*', (route) => {
+    reads++;
+    expect(new URL(route.request().url()).searchParams.get('user_id')).toBe(String(member.id));
+    return route.fulfill({ json: {
+      data: [
+        { id: 1, actor_name: 'Fixture Reviewer', old_is_disabled: false, new_is_disabled: true,
+          occurred_at: '2026-12-16T10:00:00Z', reason: 'security', reason_detail: 'Synthetic audit observation.' },
+        { id: 2, actor_name: null, old_is_disabled: true, new_is_disabled: false,
+          occurred_at: '2026-12-15T10:00:00Z', reason: null, reason_detail: null },
+      ],
+      meta: { current_page: 1, last_page: 1, total: 2, per_page: 25 },
+    } });
+  });
+  await page.goto('/users?lang=en');
+  await page.getByRole('button', { name: 'Actions for Nara Lestari' }).click();
+  expect(reads).toBe(0);
+  await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Status history' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Synthetic audit observation.')).toBeVisible();
+  await expect(dialog.getByText('Fixture Reviewer', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('Not recorded', { exact: true })).toHaveCount(2);
+  expect(reads).toBe(1);
+  const capture = process.env.USERS_R08_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: capture + '/users-history.png', animations: 'disabled' });
 });

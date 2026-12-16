@@ -64,6 +64,7 @@
 .users-pagination button { min-height: 40px; min-width: 32px; justify-content: center; padding-inline: .2rem; }
 .users-dialog { width: min(100% - 2rem, 31rem); }
 .users-detail-dialog { width: min(100% - 2rem, 37rem); }
+.users-dialog-body { display: grid; gap: .65rem; padding: .1rem var(--dialog-gutter) var(--dialog-gutter); min-width: 0; }
 .users-dialog-person { display: grid; gap: .15rem; margin: 0; overflow-wrap: anywhere; }
 .users-dialog-person span { color: var(--muted); }
 .users-dialog-options, .users-status-form { display: grid; gap: .65rem; }
@@ -106,3 +107,15 @@
 .users-history-list dl { margin-block-start: .5rem; }
 .users-history-skeleton { display: grid; gap: .5rem; }
 .users-history-skeleton [data-slot=skeleton] { height: 4.2rem; }
+
+@media (min-width: 768px) {
+  html:not([data-dialog-viewport]) .ui-dialog-content.users-dialog[data-placement=responsive] {
+    inset-block-start: 50%;
+    max-height: calc(100dvh - 24px);
+    width: min(31rem, calc(100vw - 24px));
+    transform: translate(-50%, -50%);
+  }
+  html:not([data-dialog-viewport]) .ui-dialog-content.users-detail-dialog[data-placement=responsive] {
+    width: min(37rem, calc(100vw - 24px));
+  }
+}
