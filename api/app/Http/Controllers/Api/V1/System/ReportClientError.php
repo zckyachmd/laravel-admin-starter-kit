@@ -13,7 +13,7 @@ use Throwable;
 
 final class ReportClientError
 {
-    private const array PAGES = ['dashboard', 'account', 'users', 'settings', 'diagnostics', 'help', 'activity'];
+    private const array PAGES = ['dashboard', 'account', 'users', 'settings', 'diagnostics', 'help', 'activity', 'audit'];
 
     public function __invoke(Request $request): Response
     {

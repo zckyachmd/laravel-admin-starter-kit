@@ -2207,7 +2207,7 @@ export interface operations {
                      * @description Optional allowlisted workspace page where an API failure was observed; never a URL.
                      * @enum {string}
                      */
-                    page?: "dashboard" | "account" | "users" | "settings" | "diagnostics" | "help" | "activity";
+                    page?: "dashboard" | "account" | "users" | "settings" | "diagnostics" | "help" | "activity" | "audit";
                     /** @enum {string} */
                     kind: "render_error" | "runtime_error" | "unhandled_rejection" | "api_server_error";
                     api_request_id?: string;

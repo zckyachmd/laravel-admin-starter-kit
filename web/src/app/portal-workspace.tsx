@@ -38,7 +38,7 @@ import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-tele
 import { workspaceNavigation } from './workspace-navigation';
 import type { WorkspaceRouteHandle } from './workspace-routes';
 
-class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: WorkspaceRouteHandle['module']; children: ReactNode }, { failed: boolean }> {
+class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: Parameters<typeof reportRuntimeError>[0]; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -96,7 +96,8 @@ type WorkspaceProps = {
 export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, recheckSession, passwordChanged, authenticatorEnabled, busy, sessionPaused = false, locale: fallbackLocale, notice }: WorkspaceProps) {
   const route = useMatches().at(-1)?.handle as WorkspaceRouteHandle;
   const page = route.module;
-  useLayoutEffect(() => listenForClientErrors(page, identity.id), [identity.id, page]);
+  const telemetryPage = page === 'auditTrail' ? 'audit' : page;
+  useLayoutEffect(() => listenForClientErrors(telemetryPage, identity.id), [identity.id, telemetryPage]);
   const teamReadOnly = identity.active_team_read_only === true;
   const location = useLocation();
   const navigate = useNavigate();
@@ -230,7 +231,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled || preferences.themeAnimating}>
       {kiosk}
-      <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
+      <PortalPageBoundary key={page} module={telemetryPage} locale={locale} offline={connectivity.status === 'offline'}>
         {routeUnavailable ? <><h1 className="ui-title">{currentTitle}</h1>
           <Alert className="mt-4" variant="warning"><AlertDescription>{authCopy[locale].forbidden}</AlertDescription></Alert></>
           : loading && routeLoading ? <WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>

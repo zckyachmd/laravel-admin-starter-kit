@@ -47,7 +47,7 @@ function apiModule(path: string): Report['module'] | undefined {
   const [segment, child, resource] = path.slice('/api/v1/'.length).split('/');
   switch (segment) {
     case 'push': return 'notifications';
-    case 'teams': return resource === 'notifications' ? 'notifications' : 'access';
+    case 'teams': return resource === 'notifications' ? 'notifications' : resource === 'audit-trail' ? 'audit' : 'access';
     case 'team-administration':
     case 'access-requests':
     case 'access-catalog': return 'access';
