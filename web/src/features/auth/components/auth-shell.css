@@ -110,17 +110,3 @@
   text-decoration: underline;
   text-underline-offset: .25em;
 }
-
-/* Keep the registration result in the shared auth frame without form-sized panels. */
-.auth--design[data-registration-complete] .auth-card { width: min(100%, 47rem); }
-.auth--design[data-registration-complete] .auth-intro { min-height: 15rem; }
-.auth-registration-result { display: grid; gap: .75rem; }
-.auth-registration-result .ui-muted { margin: 0; }
-.auth-registration-result .auth-registration-action {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  justify-self: center;
-  inline-size: min(100%, 12rem);
-  margin-block-start: .25rem;
-}

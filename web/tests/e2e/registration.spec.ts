@@ -15,7 +15,7 @@ test('public registration is not offered by default', async ({ page }) => {
   await page.goto('/register?lang=en');
   await expect(page.locator('form')).toHaveCount(0);
 });
-test('registration gives a compact localized sign-in next step on a narrow phone', async ({ page }) => {
+test('registration returns to localized sign-in with one toast on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await capabilities(page, true);
   await page.route('**/api/v1/auth/register', async (route) => {
@@ -35,17 +35,13 @@ test('registration gives a compact localized sign-in next step on a narrow phone
   await expect(page.getByRole('alert')).toContainText('Konfirmasi kata sandi tidak cocok.');
   await page.getByLabel('Konfirmasi kata sandi').fill('fixture-password');
   await page.getByRole('button', { name: 'Buat akun' }).click();
-  await expect(page.getByRole('heading', { name: 'Pendaftaran diterima' })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Masuk dengan email dan kata sandi Anda.');
+  await expect(page).toHaveURL(/\/login\?lang=id$/);
+  await expect(page.getByRole('heading', { name: 'Masuk ke akun', exact: true })).toBeVisible();
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Pendaftaran diterima' });
+  await expect(toast).toHaveCount(1);
+  await expect(toast).toContainText('Masuk dengan email dan kata sandi Anda.');
+  await expect(page.getByRole('heading', { name: 'Pendaftaran diterima' })).toHaveCount(0);
   await expect(page.getByText('Periksa email Anda')).toHaveCount(0);
-  const body = await page.locator('.auth-body').boundingBox();
-  const action = await page.getByRole('link', { name: 'Masuk' }).boundingBox();
-  expect(body).not.toBeNull();
-  expect(action).not.toBeNull();
-  if (body && action) {
-    expect(body.height).toBeLessThan(240);
-    expect(Math.abs(body.x + body.width / 2 - (action.x + action.width / 2))).toBeLessThan(2);
-  }
 });
 test('verification link is scrubbed and handed to the authenticated pre-access screen', async ({ page }) => {
   await capabilities(page, false);
