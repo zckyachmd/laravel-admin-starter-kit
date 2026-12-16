@@ -2285,6 +2285,11 @@ paths:
       operationId: listPortalAuditTrail
       summary: List recent allowlisted Audit Trail events
       description: Requires audit.read. Returns case-specific fields only; no user names, request correlation identifiers, secrets, or raw properties. The newest 50 visible records are ordered by timestamp and then insertion ID, both descending. A lifecycle event need not contain a value change.
+      parameters:
+        - name: cursor
+          in: query
+          description: Opaque continuation from the prior response in the same scope.
+          schema: { type: string, maxLength: 1024 }
       responses:
         '200':
           description: Up to 50 newest records with Cache-Control private, no-store
@@ -2295,6 +2300,9 @@ paths:
                 required: [data, has_more]
                 additionalProperties: false
                 properties:
+                  next_cursor:
+                    type: string
+                    description: Present when further rows can be scanned, even if this page contains no valid entries.
                   has_more:
                     type: boolean
                   data:
@@ -2306,6 +2314,8 @@ paths:
           description: No valid authenticated session
         '403':
           description: Audit read permission denied or request from another origin
+        '422':
+          description: Invalid audit cursor
   /api/v1/users:
     get:
       operationId: listPortalUsers
@@ -2813,6 +2823,10 @@ paths:
       description: Requires audit.read. Returns case-specific fields only; no user names, request correlation identifiers, secrets, or raw properties. The newest 50 visible records are ordered by timestamp and then insertion ID, both descending. A lifecycle event need not contain a value change.
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
+        - name: cursor
+          in: query
+          description: Opaque continuation from the prior response in the same team.
+          schema: { type: string, maxLength: 1024 }
       responses:
         '200':
           description: Up to 50 newest records with Cache-Control private, no-store
@@ -2823,6 +2837,9 @@ paths:
                 required: [data, has_more]
                 additionalProperties: false
                 properties:
+                  next_cursor:
+                    type: string
+                    description: Present when further rows can be scanned, even if this page contains no valid entries.
                   has_more:
                     type: boolean
                   data:
@@ -2834,6 +2851,8 @@ paths:
           description: No valid authenticated session
         '403':
           description: Audit read permission denied or request from another origin
+        '422':
+          description: Invalid audit cursor
 
   /api/v1/teams/{team}/users:
     get:

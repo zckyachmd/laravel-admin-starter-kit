@@ -6283,7 +6283,10 @@ export interface operations {
     };
     listPortalAuditTrail: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Opaque continuation from the prior response in the same scope. */
+                cursor?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6297,6 +6300,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Present when further rows can be scanned, even if this page contains no valid entries. */
+                        next_cursor?: string;
                         has_more: boolean;
                         data: components["schemas"]["PortalAuditTrailEntry"][];
                     };
@@ -6311,6 +6316,13 @@ export interface operations {
             };
             /** @description Audit read permission denied or request from another origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid audit cursor */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6976,7 +6988,10 @@ export interface operations {
     };
     listTeamAuditTrail: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Opaque continuation from the prior response in the same team. */
+                cursor?: string;
+            };
             header?: never;
             path: {
                 team: components["parameters"]["WorkspaceTeamId"];
@@ -6992,6 +7007,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Present when further rows can be scanned, even if this page contains no valid entries. */
+                        next_cursor?: string;
                         has_more: boolean;
                         data: components["schemas"]["TeamAuditTrailEntry"][];
                     };
@@ -7006,6 +7023,13 @@ export interface operations {
             };
             /** @description Audit read permission denied or request from another origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid audit cursor */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

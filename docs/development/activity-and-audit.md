@@ -167,3 +167,12 @@ The paired integration test in `InstanceSettingsTest` exercises a duplicate
 visit, CSV export, a settings change, and a Web Push preference change through
 the real HTTP endpoints with disposable users. It verifies exact output fields,
 separate storage, event order, UTC timestamps, and private cache headers.
+
+### Audit Trail pagination
+
+The instance and team Audit Trail endpoints return up to 50 projected records
+per request and scan no more than 250 source rows, plus one lookahead. Pass
+`next_cursor` as the query parameter `cursor` when `has_more` is true, including
+when malformed records caused an empty page. The opaque cursor belongs to the
+same instance or team scope and uses the timestamp and insertion ID as the
+continuation position. Authorization is checked again on every request.
