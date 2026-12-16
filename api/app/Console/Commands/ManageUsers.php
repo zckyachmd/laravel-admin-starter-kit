@@ -58,7 +58,7 @@ final class ManageUsers extends Command
 
             return self::FAILURE;
         }
-        if (! Schema::hasTable('console_user_creation_audits') || ! Schema::hasColumn('users', 'username')) {
+        if (! Schema::hasTable('audit_log') || ! Schema::hasColumn('users', 'username')) {
             $this->error('Migrate the application database before creating an account.');
 
             return self::FAILURE;

@@ -85,7 +85,7 @@ class InstallApplicationTest extends TestCase
             ->assertFailed();
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('first_admin_claims', 0);
-        $this->assertDatabaseCount('console_user_creation_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_default_install_persists_teams_mode_and_refuses_a_different_reinstall(): void

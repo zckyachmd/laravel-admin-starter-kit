@@ -23,8 +23,9 @@ final class ManageUsersTest extends TestCase
 
         $admin = User::query()->sole();
         $this->assertTrue($admin->is_admin);
-        $this->assertDatabaseHas('console_user_creation_audits', [
-            'actor_id' => null, 'user_id' => $admin->id, 'first_admin' => true,
+        $this->assertDatabaseHas('audit_log', [
+            'causer_id' => null, 'causer_type' => null, 'subject_id' => $admin->id,
+            'event' => 'console_user_created', 'properties->first_admin' => true,
         ]);
 
         // Recovery does not bypass a previous claim, even when the account has been removed.
@@ -33,7 +34,7 @@ final class ManageUsersTest extends TestCase
             ->expectsOutputToContain('already provisioned')->assertSuccessful();
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('first_admin_claims', 1);
-        $this->assertDatabaseCount('console_user_creation_audits', 1);
+        $this->assertDatabaseCount('audit_log', 1);
         $this->assertArrayNotHasKey('user:grant-admin', Artisan::all());
         $this->assertArrayNotHasKey('app:grant-admin', Artisan::all());
     }
@@ -58,8 +59,9 @@ final class ManageUsersTest extends TestCase
         $this->assertFalse($member->is_admin);
         $this->assertFalse($member->can('access-admin'));
         $this->assertDatabaseMissing('model_has_roles', ['model_id' => $member->id, 'model_type' => $member->getMorphClass()]);
-        $this->assertDatabaseHas('console_user_creation_audits', [
-            'actor_id' => $admin->id, 'user_id' => $member->id, 'first_admin' => false,
+        $this->assertDatabaseHas('audit_log', [
+            'causer_id' => $admin->id, 'subject_id' => $member->id,
+            'event' => 'console_user_created', 'properties->first_admin' => false,
         ]);
 
         $this->member(self::PASSWORD, 'member@example.test', 'different.member')
@@ -67,7 +69,7 @@ final class ManageUsersTest extends TestCase
         $this->member(self::PASSWORD, 'different@example.test', 'FIXTURE.MEMBER')
             ->expectsOutputToContain('That username is already in use.')->assertFailed();
         $this->assertDatabaseCount('users', 2);
-        $this->assertDatabaseCount('console_user_creation_audits', 2);
+        $this->assertDatabaseCount('audit_log', 2);
     }
 
     public function test_first_admin_cmd_cannot_choose_a_mismatched_migrated_permission_schema(): void

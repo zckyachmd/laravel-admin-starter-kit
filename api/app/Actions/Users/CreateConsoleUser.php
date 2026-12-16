@@ -3,6 +3,7 @@
 namespace App\Actions\Users;
 
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Rules\BcryptPasswordInput;
@@ -110,14 +111,8 @@ final class CreateConsoleUser
 
     private function audit(User $user, ?User $actor): void
     {
-        if (! DB::table('console_user_creation_audits')->insert([
-            'actor_id' => $actor?->id,
-            'user_id' => $user->id,
-            'first_admin' => $actor === null,
-            'created_at' => now('UTC'),
-        ])) {
-            throw new DomainException('The account creation audit could not be saved.');
-        }
+        app(AuditLogWriter::class)->record(DB::connection(), $actor?->id, $user->id,
+            'console_user_created', 'Console user created', properties: ['first_admin' => $actor === null]);
     }
 
     private function requireConsole(): void

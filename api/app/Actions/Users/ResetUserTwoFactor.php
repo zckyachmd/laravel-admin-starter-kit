@@ -3,6 +3,7 @@
 namespace App\Actions\Users;
 
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Rules\BcryptPasswordInput;
 use DomainException;
@@ -63,13 +64,8 @@ final class ResetUserTwoFactor
             $connection->table(config('session.table'))->where('user_id', $target->getKey())->delete();
             $connection->table('passkeys')->where('user_id', $target->getKey())->delete();
             $connection->table('password_reset_tokens')->where('email', $target->email)->delete();
-            if (! $connection->table('console_user_two_factor_reset_audits')->insert([
-                'actor_id' => $actor->getKey(),
-                'target_id' => $target->getKey(),
-                'created_at' => now('UTC'),
-            ])) {
-                throw new DomainException('The authenticator reset audit could not be saved.');
-            }
+            app(AuditLogWriter::class)->record($connection, $actor->id, $target->id,
+                'console_user_two_factor_reset', 'Console user two-factor authentication reset');
         });
     }
 }

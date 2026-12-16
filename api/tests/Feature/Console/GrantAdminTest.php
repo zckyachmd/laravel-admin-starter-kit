@@ -35,13 +35,13 @@ class GrantAdminTest extends TestCase
         $this->assertEmpty($target->getRememberToken());
         $this->assertDatabaseMissing('sessions', ['id' => $targetSession]);
         $this->assertDatabaseHas('sessions', ['id' => $actorSession]);
-        $this->assertDatabaseCount('user_role_audits', 1);
-        $this->assertDatabaseHas('user_role_audits', [
-            'actor_id' => $actor->id, 'target_id' => $target->id,
-            'old_is_admin' => false, 'new_is_admin' => true,
+        $this->assertDatabaseCount('audit_log', 1);
+        $this->assertDatabaseHas('audit_log', [
+            'causer_id' => $actor->id, 'subject_id' => $target->id, 'event' => 'admin_role_granted',
+            'attribute_changes->old->is_admin' => false, 'attribute_changes->attributes->is_admin' => true,
         ]);
         $this->grant($actor, $target)->assertFailed();
-        $this->assertDatabaseCount('user_role_audits', 1);
+        $this->assertDatabaseCount('audit_log', 1);
     }
 
     public function test_console_grant_updates_the_installed_spatie_snapshot_without_a_second_grant_path(): void
@@ -56,7 +56,7 @@ class GrantAdminTest extends TestCase
         $adminRole = DB::table('roles')->where('name', 'admin')->value('id');
         $this->assertDatabaseHas('model_has_roles', ['model_id' => $target->id, 'role_id' => $adminRole]);
         $this->assertSame(1, DB::table('model_has_roles')->where('model_id', $target->id)->count());
-        $this->assertDatabaseCount('user_role_audits', 1);
+        $this->assertDatabaseCount('audit_log', 1);
     }
 
     public function test_console_grant_requires_maintenance_and_interactive_confirmation(): void
@@ -73,7 +73,7 @@ class GrantAdminTest extends TestCase
             ->expectsConfirmation($this->confirmation($target), 'no')
             ->assertFailed();
         $this->assertFalse($target->refresh()->is_admin);
-        $this->assertDatabaseCount('user_role_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_console_grant_blocks_inactive_or_unfinished_members_and_unverified_admins(): void
@@ -92,7 +92,7 @@ class GrantAdminTest extends TestCase
         $this->grant($actor, $target)->assertFailed();
 
         $this->assertFalse($target->refresh()->is_admin);
-        $this->assertDatabaseCount('user_role_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_console_grant_accepts_native_totp_after_the_current_admin_password(): void
@@ -114,16 +114,16 @@ class GrantAdminTest extends TestCase
             ->expectsQuestion('Existing Admin authenticator code', 'invalid')
             ->expectsOutputToContain('six-digit authenticator code')->assertFailed();
         $this->assertFalse($target->refresh()->is_admin);
-        $this->assertDatabaseCount('user_role_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
 
         $this->grant($actor, $target)
             ->expectsQuestion('Existing Admin authenticator code', $authenticator->getCurrentOtp($secret))
             ->assertSuccessful();
         $this->assertTrue($target->refresh()->is_admin);
         $this->assertDatabaseMissing('sessions', ['id' => $targetSession]);
-        $this->assertDatabaseHas('user_role_audits', [
-            'actor_id' => $actor->id, 'target_id' => $target->id,
-            'old_is_admin' => false, 'new_is_admin' => true,
+        $this->assertDatabaseHas('audit_log', [
+            'causer_id' => $actor->id, 'subject_id' => $target->id, 'event' => 'admin_role_granted',
+            'attribute_changes->old->is_admin' => false, 'attribute_changes->attributes->is_admin' => true,
         ]);
     }
 
@@ -140,7 +140,7 @@ class GrantAdminTest extends TestCase
         $this->grant($actor, $target)->expectsOutputToContain('requires a shared database cache')->assertFailed();
 
         $this->assertFalse($target->refresh()->is_admin);
-        $this->assertDatabaseCount('user_role_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_console_grant_refuses_a_non_database_session_store(): void
@@ -151,7 +151,7 @@ class GrantAdminTest extends TestCase
 
         $this->grant($actor, $target)->assertFailed();
         $this->assertFalse($target->refresh()->is_admin);
-        $this->assertDatabaseCount('user_role_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_audit_write_failure_rolls_back_the_role_and_session_revocation(): void
@@ -162,7 +162,7 @@ class GrantAdminTest extends TestCase
 
         // Keep this failure inside the transaction on both SQLite and MySQL.
         DB::connection()->beforeExecuting(static function (string $query): void {
-            if (str_starts_with(strtolower($query), 'insert into') && str_contains($query, 'user_role_audits')) {
+            if (str_starts_with(strtolower($query), 'insert into') && str_contains($query, 'audit_log')) {
                 throw new RuntimeException('Synthetic role audit write interrupted.');
             }
         });

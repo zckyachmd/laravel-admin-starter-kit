@@ -35,7 +35,7 @@ final class ResetUserTwoFactorTest extends TestCase
         }
         $this->assertDatabaseHas('password_reset_tokens', ['email' => $actor->email]);
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $target->email]);
-        $this->assertDatabaseHas('console_user_two_factor_reset_audits', ['actor_id' => $actor->id, 'target_id' => $target->id]);
+        $this->assertDatabaseHas('audit_log', ['causer_id' => $actor->id, 'subject_id' => $target->id, 'event' => 'console_user_two_factor_reset']);
     }
 
     public function test_reset_requires_a_different_verified_enrolled_admin(): void
@@ -50,14 +50,14 @@ final class ResetUserTwoFactorTest extends TestCase
         $actor->forceFill(['two_factor_confirmed_at' => null])->saveOrFail();
         $this->reset($actor, $target, self::PASSWORD, $code)->assertFailed();
         $this->assertNotNull($target->fresh()->two_factor_confirmed_at);
-        $this->assertDatabaseCount('console_user_two_factor_reset_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_reset_and_session_revocation_roll_back_if_the_audit_write_fails(): void
     {
         [$actor, $target, $code] = $this->fixtures();
         DB::connection()->beforeExecuting(static function (string $query): void {
-            if (str_starts_with(strtolower($query), 'insert into') && str_contains($query, 'console_user_two_factor_reset_audits')) {
+            if (str_starts_with(strtolower($query), 'insert into') && str_contains($query, 'audit_log')) {
                 throw new RuntimeException('Synthetic reset audit failure.');
             }
         });

@@ -3,6 +3,7 @@
 namespace App\Actions\Auth;
 
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Rules\BcryptPasswordInput;
 use DomainException;
@@ -68,16 +69,8 @@ final class GrantAdminRole
             app(PortalPermissions::class)->syncAccountAccess($target);
 
             $connection->table(config('session.table'))->where('user_id', $target->getKey())->delete();
-            $inserted = $connection->table('user_role_audits')->insert([
-                'actor_id' => $actor->getKey(),
-                'target_id' => $target->getKey(),
-                'old_is_admin' => false,
-                'new_is_admin' => true,
-                'created_at' => now('UTC'),
-            ]);
-            if (! $inserted) {
-                throw new DomainException('The Admin grant audit could not be saved.');
-            }
+            app(AuditLogWriter::class)->record($connection, $actor->id, $target->id, 'admin_role_granted', 'Admin role granted',
+                ['old' => ['is_admin' => false], 'attributes' => ['is_admin' => true]]);
         }, attempts: 3);
     }
 
