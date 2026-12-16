@@ -72,3 +72,37 @@ test('saved time zone changes workspace displays without changing UTC event time
   await expect(eventTime).toContainText('02.00');
   await expect(eventTime).toHaveAttribute('datetime', timestamp);
 });
+
+test('keeps the clock clear of first names at desktop and mobile widths', async ({ page }) => {
+  const names = [
+    { full: 'Nadia', first: 'Nadia' },
+    { full: 'Nadia Putri Maharani Prameswari', first: 'Nadia' },
+    { full: 'W'.repeat(100), first: 'W'.repeat(100) },
+  ];
+  let currentName: string = names[0]!.full;
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({
+    json: {
+      data: { id: 9876, email: 'dashboard-fixture@example.test', name: currentName },
+      meta: { account_preferences: { locale: 'id', theme: 'system', timezone: 'Asia/Jakarta' } },
+    },
+  }));
+
+  for (const name of names) {
+    currentName = name.full;
+    await page.goto('/dashboard?lang=id');
+    const hero = page.locator('.dashboard-hero');
+    const title = hero.getByRole('heading', { name: new RegExp(`, ${name.first}\\.$`) });
+    await expect(title).toBeVisible();
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 850 });
+      const heading = await title.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].map(({ right }) => right);
+      });
+      const clock = await hero.locator('.dashboard-hero-clock').boundingBox();
+      expect(clock).not.toBeNull();
+      expect(Math.max(...heading)).toBeLessThanOrEqual(clock!.x);
+    }
+  }
+});

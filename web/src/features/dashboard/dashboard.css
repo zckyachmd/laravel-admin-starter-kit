@@ -45,6 +45,7 @@
   border-radius: 9px;
   background: var(--dashboard-clock-background);
 }
+.dashboard-hero-greeting { min-inline-size: 0; overflow-wrap: anywhere; }
 .dashboard-hero-greeting h2 { margin: 0; font-size: clamp(1.375rem, 2.6vw, 2.125rem); font-weight: 720; letter-spacing: -.035em; line-height: 1.2; }
 .dashboard-hero-greeting p { margin: 4px 0 0; color: var(--dashboard-hero-muted); font-size: .9375rem; line-height: 1.5; }
 .dashboard-hero-clock { text-align: end; font-variant-numeric: tabular-nums; min-width: 0; }
