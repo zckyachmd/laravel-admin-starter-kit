@@ -1,3 +1,27 @@
+@media (display-mode: standalone) {
+  #root:has(.portal-workspace) {
+    background: linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat;
+  }
+}
+
+/* Safari's small viewport stays short after its browser bars retract. The
+   signed-in mobile shell follows the visible viewport; the root still owns
+   both insets so neither edge control sits under the system UI. */
+@media (max-width: 1023px) {
+  #root:has(.portal-workspace) {
+    --portal-safe-height: calc(100dvh - var(--portal-safe-top) - var(--portal-safe-bottom));
+    background: linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat;
+  }
+}
+
+@media (max-width: 767px) {
+  .portal-workspace .portal-footer {
+    border-block-start-color: transparent;
+    background: linear-gradient(var(--line), var(--line)) center top /
+      calc(100% - 2 * var(--workspace-gutter)) 1px no-repeat var(--canvas);
+  }
+}
+
 .portal-workspace {
   --portal-expanded-sidebar-width: 208px;
   --portal-sidebar-width: var(--portal-expanded-sidebar-width);
@@ -151,14 +175,11 @@
 .portal-workspace[data-collapsed] .portal-sidebar .portal-popover { inline-size: 40px; }
 
 .portal-topbar { --portal-topbar-gutter: var(--workspace-gutter); display: flex; align-items: center; gap: 9px; min-height: 55px; padding: 5px var(--portal-topbar-gutter); border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
-.portal-breadcrumb { margin-inline-end: auto; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: .8125rem; }
-.portal-breadcrumb [aria-current] { color: var(--text); font-weight: 650; }
 .portal-shell-actions { display: flex; align-items: center; gap: 3px; min-width: 0; flex-shrink: 0; }
 .portal-shell-utilities { display: flex; align-items: center; gap: 3px; }
 .portal-shell-account-slot { flex: none; }
 @media (min-width: 1024px) {
   .portal-topbar { column-gap: 12px; }
-  .portal-breadcrumb { padding-inline-start: 12px; border-inline-start: 1px solid var(--line); }
   .portal-shell-actions { gap: 10px; }
   .portal-shell-account-slot { padding-inline-start: 10px; border-inline-start: 1px solid var(--line); }
 }
@@ -189,35 +210,11 @@
   inset: auto;
   min-width: 164px;
 }
-.portal-notification-trigger { position: relative; display: grid; place-items: center; }
-.portal-notification-badge {
-  position: absolute; inset-block-start: -7px; inset-inline-start: 10px; min-inline-size: 16px; block-size: 16px;
-  display: grid; place-items: center; padding-inline: 3px; border-radius: 999px; background: var(--primary);
-  color: var(--primary-foreground); box-shadow: 0 0 0 2px var(--panel); font-size: 10px; font-weight: 700;
-  font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap;
-}
-.portal-popover-content.portal-notifications-panel { width: min(340px, calc(100vw - 28px)); max-width: none; }
 .portal-popover-header {
   position: sticky; inset-block-start: -4px; z-index: 1;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 0 2px 0 8px; border-block-end: 1px solid var(--line); background: var(--panel); font-size: .875rem;
 }
-.ui-dialog-content.portal-notifications-panel { display: flex; flex-direction: column; block-size: min(25rem, 68dvh); overflow: hidden; }
-.portal-notifications-panel .ui-dialog-header { flex: none; border-block-end: 1px solid var(--line); }
-.portal-notifications-panel .portal-action-sheet-body { flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
-.portal-notifications-empty { display: flex; align-items: flex-start; gap: 10px; padding: 10px; }
-.portal-notifications-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: 32px;
-  block-size: 32px;
-  border-radius: 9px;
-  background: var(--canvas);
-  color: var(--muted);
-}
-.portal-notifications-empty strong { font-size: .875rem; }
-.portal-notifications-empty p { margin: 3px 0 0; font-size: .8125rem; color: var(--muted); line-height: 1.45; }
 .portal-popover-content[hidden] { display: none; }
 .portal-popover-heading { padding: 6px 8px; font-size: .6875rem; font-weight: 650; color: var(--muted); }
 .portal-signout-confirm { width: min(25rem, calc(100vw - 24px)); padding: 18px var(--dialog-gutter); }
@@ -243,8 +240,6 @@
   font-size: .75rem;
 }
 .portal-footer-copyright { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.portal-footer-actions { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.portal-footer-actions :is(a, button) { display: inline-flex; align-items: center; min-height: 34px; }
 
 .portal-drawer { position: fixed; inset: 0 auto 0 0; width: min(85vw, 320px); max-width: none; height: 100dvh; max-height: none; padding: 0; margin: 0; border: 0; color: var(--text); background: var(--portal-sidebar-panel); }
 .portal-drawer::backdrop { background: var(--drawer-backdrop); }
@@ -325,15 +320,11 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
   .portal-sidebar, .portal-shell-desktop-toggle { display: none; }
   .portal-shell-mobile-toggle { display: grid; }
   .portal-topbar { padding-block: 0; gap: 3px; }
-  .portal-breadcrumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .portal-breadcrumb > span:not([aria-current]) { display: none; }
-  .portal-breadcrumb { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .portal-shell-utilities { gap: 0; }
   .portal-shell-icon { inline-size: 44px; min-block-size: 44px; }
-  .portal-drawer .portal-nav-item, .portal-popover-option, .portal-footer-actions :is(a, button) { min-height: 44px; }
+  .portal-drawer .portal-nav-item, .portal-popover-option { min-height: 44px; }
   .portal-content { padding-block: 16px; }
   .portal-footer { column-gap: 9px; min-block-size: 44px; padding-inline-end: 6px; }
-  .portal-footer-actions { gap: 6px; }
 }
 @media (max-width: 360px) {
   .portal-topbar { --portal-topbar-gutter: 8px; }

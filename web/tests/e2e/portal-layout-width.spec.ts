@@ -74,6 +74,7 @@ test('the Portal header and footer span the content area without overlapping the
     sameBand(footer, band);
     const copyright = await box(page, '.portal-footer-copyright');
     const actions = await box(page, '.portal-footer-actions');
+    await expect(page.locator('.portal-footer-actions')).toHaveCSS('column-gap', '8px');
     expect(copyright.x + copyright.width).toBeLessThan(actions.x);
     expect(copyright.y + copyright.height / 2).toBeCloseTo(actions.y + actions.height / 2, 0);
     expect(footer.height).toBe(width < 768 ? 44 : 36);

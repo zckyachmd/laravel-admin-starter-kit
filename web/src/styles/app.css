@@ -30,30 +30,7 @@
 #root {
   padding: var(--portal-safe-top) var(--portal-safe-right) var(--portal-safe-bottom) var(--portal-safe-left);
 }
-@media (display-mode: standalone) {
-  html { -webkit-text-size-adjust: 100%; }
-  #root:has(.portal-workspace) {
-    background: linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat;
-  }
-}
-
-/* Safari's small viewport stays short after its browser bars retract. The
-   signed-in mobile shell follows the visible viewport; the root still owns
-   both insets so neither edge control sits under the system UI. */
-@media (max-width: 1023px) {
-  #root:has(.portal-workspace) {
-    --portal-safe-height: calc(100dvh - var(--portal-safe-top) - var(--portal-safe-bottom));
-    background: linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat;
-  }
-}
-
-@media (max-width: 767px) {
-  .portal-workspace .portal-footer {
-    border-block-start-color: transparent;
-    background: linear-gradient(var(--line), var(--line)) center top /
-      calc(100% - 2 * var(--workspace-gutter)) 1px no-repeat var(--canvas);
-  }
-}
+@media (display-mode: standalone) { html { -webkit-text-size-adjust: 100%; } }
 
 .portal-avatar-photo { overflow: hidden; }
 .portal-avatar-photo img { width: 100%; height: 100%; object-fit: cover; }

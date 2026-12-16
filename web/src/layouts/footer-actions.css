@@ -1,8 +1,4 @@
-.portal-footer-actions{display:inline-flex;align-items:center;gap:8px;color:var(--muted);min-width:0}
-@media(max-width:767px){
-  .portal-footer-actions a{min-height:44px;display:inline-grid;place-items:center}
-}
-
+.portal-footer-actions { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); white-space: nowrap; }
 .portal-footer-version { max-inline-size: 14ch; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .portal-footer-actions .portal-service-status { display: inline-grid; place-items: center start; inline-size: 19px; block-size: 24px; margin-inline-start: -4px; padding-inline-start: 2px; }
 @media (max-width: 767px) {

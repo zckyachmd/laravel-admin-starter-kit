@@ -1,0 +1,2 @@
+.account-page-skeleton { animation: account-skeleton-visible 1ms step-end 160ms both; }
+@keyframes account-skeleton-visible { from { visibility: hidden; } to { visibility: visible; } }

@@ -1,3 +1,4 @@
+import './account-page-skeleton.css';
 import { accountSectionFromHash, accountSections } from '../account-sections';
 import { Skeleton } from '@/components/ui/skeleton';
 
