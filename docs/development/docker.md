@@ -179,6 +179,12 @@ via a deployment-specific override (do not pass MySQL root credentials).
 Run a supervised `php artisan queue:work database` process from the same API
 image and environment, following the recovery and release runbooks.
 
+Production PHP uses OPcache without polling the source tree. Deploy code by
+replacing the image/container, not by editing or bind-mounting app code. CLI
+OPcache stays off, and the development PHP target retains Composer and normal
+file-change behavior. The production image contains GD runtime libraries, not
+their development headers or Composer.
+
 ### Optional authentication, access, and mail
 
 The [root environment template](../../.env.example) lists every Compose input.

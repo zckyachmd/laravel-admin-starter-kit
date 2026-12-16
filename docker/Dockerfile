@@ -7,27 +7,34 @@ RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM php:8.4-fpm-bookworm AS php
+FROM php:8.4-fpm-bookworm AS php-runtime
 COPY --from=busybox:1.37.0-musl /bin/busybox /usr/local/bin/busybox
 RUN ln -s /usr/local/bin/busybox /usr/local/bin/unzip \
     && apt-get update \
-    && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev \
+    && apt-get install -y --no-install-recommends \
+        libjpeg62-turbo libpng16-16 libwebp7 \
+        libjpeg62-turbo-dev libpng-dev libwebp-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
     && docker-php-ext-install -j2 pdo_mysql pcntl gd \
+    && apt-get purge -y --auto-remove libjpeg62-turbo-dev libpng-dev libwebp-dev \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/starter/api
 
-FROM php AS api
+FROM php-runtime AS php
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+FROM php-runtime AS api
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY --chmod=0644 docker/php/production.ini /usr/local/etc/php/conf.d/portal-production.ini
 COPY --chmod=0644 docker/php/production-fpm.conf /usr/local/etc/php-fpm.d/zz-portal.conf
 COPY api/composer.json api/composer.lock ./
-RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader
+RUN --mount=type=bind,from=composer:2,source=/usr/bin/composer,target=/usr/bin/composer \
+    composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader
 COPY api/ ./
 # Checkout source may have owner-only modes after local edits; keep code
 # root-owned and grant the runtime process read/traverse access only.
-RUN chmod -R a+rX app artisan bootstrap composer.json config database lang public routes \
+RUN --mount=type=bind,from=composer:2,source=/usr/bin/composer,target=/usr/bin/composer \
+    chmod -R a+rX app artisan bootstrap composer.json config database lang public routes \
     && composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
     && mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
         storage/framework/sessions storage/framework/views storage/logs \
