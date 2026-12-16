@@ -95,7 +95,7 @@ export function ChangeUserStatus({ user, accountId, locale, expireSession, close
           </Field>
           <div className="users-dialog-actions">
             <Button variant="secondary" ref={cancel} disabled={pending} onClick={close}>{copy.cancel}</Button>
-            {needsRefresh && <Button variant="secondary" onClick={() => { close(); refresh(); }}>{copy.retry}</Button>}
+            {needsRefresh && <Button variant="secondary" onClick={() => { close(); refresh(); }}>{ui.refreshAfterConflict}</Button>}
           <Button type="submit" className={!user.is_disabled ? 'users-destructive' : undefined} disabled={pending || Boolean(error)}>
               {pending ? copy.saving : action}
             </Button>

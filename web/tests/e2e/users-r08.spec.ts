@@ -128,7 +128,7 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   expect(writes).toBe(2);
   if (capture) await page.screenshot({ path: capture + '/users-mobile-conflict.png', animations: 'disabled' });
   const read = page.waitForResponse(/\/api\/v1\/users(?:\?.*)?$/);
-  await modal.getByRole('button', { name: 'Retry', exact: true }).click();
+  await modal.getByRole('button', { name: 'Refresh directory', exact: true }).click();
   await read;
   await expect(modal).toHaveCount(0);
   expect(writes).toBe(2);
