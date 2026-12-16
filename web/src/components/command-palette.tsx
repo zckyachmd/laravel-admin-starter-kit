@@ -86,6 +86,7 @@ export function CommandPalette({ locale, sections, languageQuery, mobile }: {
   const phone = usePortalMobile();
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  const routeOwnsFocus = useRef(false);
   const { matches, suggestions } = matchCommands(sections, query, pathname + hash);
   const usingSuggestions = !matches.length && !!suggestions.length;
   const entries = usingSuggestions ? suggestions : matches;
@@ -116,6 +117,7 @@ export function CommandPalette({ locale, sections, languageQuery, mobile }: {
   }, [open]);
 
   function go(path: string) {
+    routeOwnsFocus.current = path.includes('#') && path !== pathname + hash;
     changeOpen(false);
     void navigate(portalHref(path, languageQuery));
   }
@@ -131,6 +133,11 @@ export function CommandPalette({ locale, sections, languageQuery, mobile }: {
       </button>, mobile.container,
     )}
     <DialogContent className="portal-command-dialog" placement="responsive" lang={locale} onCloseAutoFocus={(event) => {
+      if (routeOwnsFocus.current) {
+        routeOwnsFocus.current = false;
+        event.preventDefault();
+        return;
+      }
       if (phone) {
         event.preventDefault();
         mobile.restoreFocus();
