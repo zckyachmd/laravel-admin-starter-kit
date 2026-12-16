@@ -156,6 +156,16 @@ class UserDirectoryTest extends TestCase
         $this->getJson(self::PATH.'?cursor=unused')->assertUnprocessable()->assertJsonValidationErrors('cursor');
     }
 
+    public function test_cursor_accepts_full_length_multilingual_names(): void
+    {
+        $admin = $this->createPortalAdmin();
+        User::factory()->count(11)->create(['name' => 'Fixture '.str_repeat('🌱', 247)]);
+        $url = self::PATH.'?pagination=cursor&per_page=10&q=Fixture';
+        $cursor = $this->actingAs($admin)->getJson($url)->assertOk()->json('meta.next_cursor');
+        $this->assertIsString($cursor);
+        $this->getJson($url.'&'.http_build_query(['cursor' => $cursor]))->assertOk()->assertJsonCount(1, 'data');
+    }
+
     public function test_cursor_is_bound_to_the_authorized_account(): void
     {
         $admin = $this->createPortalAdmin();

@@ -13,11 +13,11 @@ final readonly class UserDirectoryCursor
     /** @param list<int> $visibleTeams */
     public function __construct(private int $actorId, private array $filters, private array $visibleTeams) {}
 
-    private function context(): array
+    private function context(): string
     {
-        return ['users-directory:v1', $this->actorId, $this->visibleTeams,
+        return hash('sha256', json_encode(['users-directory:v1', $this->actorId, $this->visibleTeams,
             $this->filters['q'] ?? '', $this->filters['status'] ?? null, $this->filters['sort'] ?? 'name_asc',
-            isset($this->filters['team_id']) ? (int) $this->filters['team_id'] : null, (int) ($this->filters['per_page'] ?? 25)];
+            isset($this->filters['team_id']) ? (int) $this->filters['team_id'] : null, (int) ($this->filters['per_page'] ?? 25)], JSON_THROW_ON_ERROR));
     }
 
     public function encode(?Cursor $cursor, int $page): ?string
@@ -26,7 +26,9 @@ final readonly class UserDirectoryCursor
             return null;
         }
 
-        return Crypt::encryptString(json_encode([$this->context(), $cursor->encode(), $page], JSON_THROW_ON_ERROR));
+        return Crypt::encryptString(json_encode([
+            $this->context(), $cursor->parameter('name'), $cursor->parameter('id'), $cursor->pointsToNextItems(), $page,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
     /** @return array{Cursor, int} */
@@ -36,8 +38,8 @@ final readonly class UserDirectoryCursor
             $data = json_decode(Crypt::decryptString($token), true, 5, JSON_THROW_ON_ERROR);
             if (is_array($data) && ($data[0] ?? null) === $this->context()
                 && is_string($data[1] ?? null) && is_int($data[2] ?? null) && $data[2] > 0
-                && ($cursor = Cursor::fromEncoded($data[1])) !== null) {
-                return [$cursor, $data[2]];
+                && is_bool($data[3] ?? null) && is_int($data[4] ?? null) && $data[4] > 0) {
+                return [new Cursor(['name' => $data[1], 'id' => $data[2]], $data[3]), $data[4]];
             }
         } catch (DecryptException|JsonException) {
             // Do not expose whether the token is malformed or belongs to a different context.
