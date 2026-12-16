@@ -149,3 +149,8 @@ The browser sends a storage-change hint containing no account or session data;
 Laravel still decides whether the current cookie is signed in. This does not
 sync across different browser profiles or devices, and blocked browser storage
 falls back to the usual session checks.
+
+Logout and device subscription writes require the ID of the account that
+initiated the action in `X-Expected-Account`. A mismatch returns 409 without
+applying or replaying the action. A signed-in account denied workspace entry
+receives only its own ID from the session endpoint for this sign-out flow.

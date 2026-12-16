@@ -48,3 +48,22 @@ for (const cooldown of ['none', 'existing', 'first-check'] as const) {
     expect(await sibling.evaluate(() => performance.timeOrigin)).toBe(navigationStart);
   });
 }
+
+test('authenticated account denied workspace access can sign out without workspace details', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw Error('Use the disposable cross-app fixture.');
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-member@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  const denied = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/auth/session'
+    && response.status() === 403);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const result = await (await denied).json();
+  expect(result).toEqual({ account_id: expect.any(Number) });
+  const logout = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/auth/logout');
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  const confirmed = await logout;
+  expect(confirmed.status()).toBe(204);
+  expect(confirmed.request().headers()['x-expected-account']).toBe(String(result.account_id));
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+});

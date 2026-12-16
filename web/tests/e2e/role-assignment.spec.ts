@@ -123,7 +123,7 @@ test('a resumed tab reads the new session after switching accounts', async ({ pa
   const cookie = (await context.cookies()).find(({ name }) => name === 'XSRF-TOKEN');
   if (!cookie) throw new Error('Missing fixture CSRF cookie.');
   const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.value) };
-  expect((await otherTab.request.post('/api/v1/auth/logout', { headers })).status()).toBe(204);
+  expect((await otherTab.request.post('/api/v1/auth/logout', { headers: { ...headers, 'X-Expected-Account': String(original.id) } })).status()).toBe(204);
   await otherTab.goto('/login');
   await signIn(otherTab, 'second-browser-fixture@example.test');
 

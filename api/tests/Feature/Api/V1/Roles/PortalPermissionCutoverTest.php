@@ -104,8 +104,12 @@ final class PortalPermissionCutoverTest extends TestCase
         $payload = ['email' => $admin->email, 'password' => $password];
 
         $this->postJson('/api/v1/auth/login', $payload)->assertOk();
-        $this->getJson('/api/v1/auth/session')->assertForbidden();
-        $this->postJson('/api/v1/auth/logout')->assertNoContent();
+        $this->getJson('/api/v1/auth/session')->assertForbidden()->assertExactJson(['account_id' => $admin->id]);
+        $this->postJson('/api/v1/auth/logout')->assertConflict();
+        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => (string) ($admin->id + 1)])->assertConflict();
+        $this->getJson('/api/v1/auth/session')->assertForbidden()->assertJsonPath('account_id', $admin->id);
+        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => (string) $admin->id])->assertNoContent();
+        $this->getJson('/api/v1/auth/session')->assertUnauthorized();
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame($teams, InstallationState::read()?->permission_teams);
         $this->postJson('/api/v1/auth/login', $payload)->assertOk();

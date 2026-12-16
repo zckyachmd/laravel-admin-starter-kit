@@ -14,7 +14,7 @@ type Session =
   | { status: 'checking' }
   | { status: 'offline' }
   | { status: 'unavailable'; notice: Notice }
-  | { status: 'access-denied'; notice: Notice }
+  | { status: 'access-denied'; notice: Notice; accountId?: number }
   | { status: 'authenticator'; recoveryAvailable: boolean; notice?: Notice }
   | { status: 'signed-out'; notice?: Notice }
   | { status: 'signed-in'; identity: Identity; initialPreferences?: Preferences; notice?: Notice; interactiveSignIn?: true };
@@ -96,7 +96,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
         const notice = limited ? 'checkFailed' : authError(error, 'checkFailed');
         notBefore = retryAfterTime(error);
         setSession((current) => {
-          if (error instanceof PortalAccessDenied) return { status: 'access-denied', notice };
+          if (error instanceof PortalAccessDenied) return { status: 'access-denied', notice, accountId: error.accountId };
           if (current.status === 'signed-in' || current.status === 'authenticator' || (resumed && current.status === 'signed-out')) return current;
           return { status: 'unavailable', notice };
         });
@@ -177,7 +177,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     } catch (error) {
       if (!cooldown.isActive() || observeRateLimit(error)) return;
       const notice = authError(error, 'signInFailed');
-      setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'signed-out', notice });
+      setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice, accountId: error.accountId } : { status: 'signed-out', notice });
     } finally {
       pending.current = false;
       if (cooldown.isActive()) setBusy(false);
@@ -197,7 +197,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     } catch (error) {
       if (!cooldown.isActive() || observeRateLimit(error)) return;
       if (error instanceof PortalAccessDenied) {
-        setSession({ status: 'access-denied', notice: 'forbidden' });
+        setSession({ status: 'access-denied', notice: 'forbidden', accountId: error.accountId });
       } else {
         const unsupported = error instanceof DOMException && (error.name === 'NotSupportedError' || error.name === 'SecurityError');
         const unavailable = unsupported || (error instanceof ApiHttpError && error.status === 404);
@@ -228,7 +228,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       if (!cooldown.isActive() || observeRateLimit(error)) return;
       const status = error instanceof ApiHttpError ? error.status : undefined;
       if (error instanceof PortalAccessDenied) {
-        setSession({ status: 'access-denied', notice: 'forbidden' });
+        setSession({ status: 'access-denied', notice: 'forbidden', accountId: error.accountId });
       } else if (status === 401 || status === 404) {
         setSession({ status: 'signed-out', notice: 'authenticatorEnded' });
       } else {
@@ -263,13 +263,15 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   }
 
   async function submitSignOut(identity?: Identity) {
-    if (pending.current) return;
+    const accountId = identity?.id ?? (session.status === 'access-denied' ? session.accountId : undefined);
+    if (pending.current || accountId === undefined) return;
     pending.current = true;
     abortSessionRead.current();
     setBusy(true);
+    let revalidate = false;
     if (identity) setSession({ status: 'signed-in', identity });
     try {
-      await signOut();
+      await signOut(accountId);
       try {
         localStorage.setItem(logoutSignalKey, String(performance.timeOrigin + performance.now()));
       } catch {
@@ -279,11 +281,15 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       setSession({ status: 'signed-out' });
     } catch (error) {
       if (!cooldown.isActive() || observeRateLimit(error)) return;
+      revalidate = error instanceof ApiHttpError && error.status === 409;
       const notice = authError(error, 'signOutFailed');
-      setSession(identity ? { status: 'signed-in', identity, notice } : { status: 'access-denied', notice });
+      setSession(identity ? { status: 'signed-in', identity, notice } : { status: 'access-denied', notice, accountId });
     } finally {
       pending.current = false;
-      if (cooldown.isActive()) setBusy(false);
+      if (cooldown.isActive()) {
+        setBusy(false);
+        if (revalidate) recheckSession();
+      }
     }
   }
 

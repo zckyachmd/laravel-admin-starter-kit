@@ -8,7 +8,7 @@ export type IdentityPatch = Partial<Omit<Identity, 'id'>>;
 type Credentials = operations['signIn']['requestBody']['content']['application/json'];
 
 export class PortalAccessDenied extends ApiHttpError {
-  constructor() { super(403); }
+  constructor(public readonly accountId?: number) { super(403); }
 }
 
 export async function readSession(signal?: AbortSignal): Promise<Identity | null> {
@@ -34,11 +34,14 @@ export async function readAuthSessionState(signal?: AbortSignal, includePreferen
   const params = includePreferences ? { header: { Prefer: 'include-account-preferences' as const } } : undefined;
   const { response, data, error } = await api.GET('/api/v1/auth/session', { signal, params });
   if (response.status === 401) {
-    return error?.two_factor === true && typeof error.recovery_code_available === 'boolean'
+    return error && 'two_factor' in error && error.two_factor === true && typeof error.recovery_code_available === 'boolean'
       ? { twoFactor: true as const, recoveryAvailable: error.recovery_code_available }
       : null;
   }
-  if (response.status === 403) throw new PortalAccessDenied();
+  if (response.status === 403) {
+    const id = error && 'account_id' in error ? error.account_id : undefined;
+    throw new PortalAccessDenied(typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : undefined);
+  }
   if (response.status === 200) {
     if (!data) throw new InvalidApiResponse();
     return data;
@@ -84,7 +87,7 @@ export async function redeemRecoveryCode(recoveryCode: string) {
   return readSession();
 }
 
-export async function signOut() {
+export async function signOut(accountId: number) {
   let headers: Awaited<ReturnType<typeof csrfHeaders>>;
   try {
     headers = await csrfHeaders();
@@ -92,7 +95,7 @@ export async function signOut() {
     if (error instanceof ApiHttpError && error.status === 401) return;
     throw error;
   }
-  const { response } = await api.POST('/api/v1/auth/logout', { params: { header: headers } });
+  const { response } = await api.POST('/api/v1/auth/logout', { params: { header: { ...headers, 'X-Expected-Account': String(accountId) } } });
   if (response.status !== 204 && response.status !== 401) {
     throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   }

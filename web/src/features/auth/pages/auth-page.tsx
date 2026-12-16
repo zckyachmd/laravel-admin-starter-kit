@@ -101,7 +101,7 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
           <ResendRegistration locale={locale}>
             <AccessRequestPanel locale={locale} disabled={busy} recheckAccess={retry} />
           </ResendRegistration>
-          <Button type="button" variant="secondary" className="mt-3" disabled={busy}
+          <Button type="button" variant="secondary" className="mt-3" disabled={busy || session.accountId === undefined}
             onClick={() => void submitSignOut()}>{copy.signOut}</Button>
         </>
       )}

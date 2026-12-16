@@ -24,6 +24,11 @@ class ReadSession extends Controller
     {
         /** @var User $user */
         $user = $request->user('web');
+        $teamWorkspace = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
+        if (! $teamWorkspace && ! $user->can('access-admin')) {
+            // A denied but authenticated tab can bind logout without receiving the workspace identity.
+            return response()->json(['account_id' => (int) $user->getKey()], 403);
+        }
         $data = $user->only(['id', 'name', 'email']);
         if (ReverbTransport::capability($request) !== null) {
             $data['realtime_session_channel'] = 'private-'.SessionRealtime::channel($request->session()->getId());

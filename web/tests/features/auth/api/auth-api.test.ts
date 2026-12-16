@@ -86,9 +86,9 @@ test.each(['', 'XSRF-TOKEN=', 'XSRF-TOKEN=%XX'])('missing or malformed CSRF cook
 test.each([204, 401])('logout status %i leaves the user signed out', async (status) => {
   csrf('XSRF-TOKEN=rotated%3D');
   const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status }) });
-  await expect(signOut()).resolves.toBeUndefined();
+  await expect(signOut(42)).resolves.toBeUndefined();
   expect(post).toHaveBeenCalledWith('/api/v1/auth/logout', {
-    params: { header: { 'X-XSRF-TOKEN': 'rotated=' } },
+    params: { header: { 'X-XSRF-TOKEN': 'rotated=', 'X-Expected-Account': '42' } },
   });
 });
 
@@ -97,12 +97,12 @@ test('logout only retries 419 after another explicit attempt, with fresh CSRF', 
   const post = vi.spyOn(api, 'POST')
     .mockResolvedValueOnce({ response: new Response(null, { status: 419 }) })
     .mockResolvedValueOnce({ response: new Response(null, { status: 204 }) });
-  await expect(signOut()).rejects.toMatchObject({ status: 419 });
+  await expect(signOut(42)).rejects.toMatchObject({ status: 419 });
   expect(post).toHaveBeenCalledTimes(1);
   vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=fresh' });
-  await expect(signOut()).resolves.toBeUndefined();
+  await expect(signOut(42)).resolves.toBeUndefined();
   expect(get).toHaveBeenCalledTimes(2);
-  expect(post).toHaveBeenLastCalledWith('/api/v1/auth/logout', { params: { header: { 'X-XSRF-TOKEN': 'fresh' } } });
+  expect(post).toHaveBeenLastCalledWith('/api/v1/auth/logout', { params: { header: { 'X-XSRF-TOKEN': 'fresh', 'X-Expected-Account': '42' } } });
 });
 
 test('a native challenge response waits for the authenticator and does not read an authenticated session', async () => {

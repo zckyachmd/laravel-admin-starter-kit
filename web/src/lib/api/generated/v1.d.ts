@@ -4200,6 +4200,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path?: never;
             cookie?: never;
@@ -4222,6 +4224,13 @@ export interface operations {
             };
             /** @description Browser request is from another origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account mismatch; no session was invalidated */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4309,12 +4318,17 @@ export interface operations {
                     };
                 };
             };
-            /** @description Account disabled, admin access denied, or browser request from another origin */
+            /** @description Account disabled, admin access denied, or browser request from another origin. Only an authenticated account denied workspace access receives its own id for account-bound sign-out. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        account_id?: number;
+                        message?: string;
+                    };
+                };
             };
         };
     };

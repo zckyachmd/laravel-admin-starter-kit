@@ -1091,6 +1091,7 @@ paths:
     post:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       operationId: signOut
       summary: Invalidate the current session
       description: Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
@@ -1101,6 +1102,8 @@ paths:
           description: No authenticated session
         '403':
           description: Browser request is from another origin
+        '409':
+          description: Account mismatch; no session was invalidated
         '419':
           description: Missing, invalid, or expired CSRF token
   /api/v1/auth/session:
@@ -1192,7 +1195,14 @@ paths:
                   two_factor: { type: boolean, const: true }
                   recovery_code_available: { type: boolean }
         '403':
-          description: Account disabled, admin access denied, or browser request from another origin
+          description: Account disabled, admin access denied, or browser request from another origin. Only an authenticated account denied workspace access receives its own id for account-bound sign-out.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_id: { type: integer, minimum: 1 }
+                  message: { type: string }
   /api/v1/auth/session/broadcast-auth:
     post:
       operationId: authorizeSessionBroadcast

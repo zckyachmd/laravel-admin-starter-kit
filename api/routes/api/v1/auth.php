@@ -16,8 +16,8 @@ use App\Http\Controllers\Api\V1\Auth\SelectActiveTeam;
 use App\Http\Middleware\PrepareLoginRequest;
 use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\ReportPendingTotp;
-use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Middleware\RequireExpectedAccount;
+use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\RecoveryAvailability;
@@ -57,10 +57,10 @@ Route::post('/two-factor-recovery', RedeemTotpRecoveryCode::class)
     ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery:', 'throttle:auth-factor'])
     ->block(10, 5)
     ->name('totp.redeem');
-Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware(['auth:web', RequireXsrfToken::class, RequireExpectedAccount::class])->block(10, 5)->name('logout');
 $teamWorkspace = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
 Route::get('/session', ReadSession::class)
-    ->middleware([ReportPendingTotp::class, 'auth:web', ...($teamWorkspace ? [] : ['can:access-admin'])])
+    ->middleware([ReportPendingTotp::class, 'auth:web'])
     ->block(10, 5)->name('session');
 Route::post('/session/broadcast-auth', AuthorizeSessionBroadcast::class)
     ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:30,1,session-broadcast-auth:'])
