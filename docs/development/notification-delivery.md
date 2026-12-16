@@ -57,9 +57,9 @@ or failed retry referring to the legacy classes:
 
 | Legacy class | Replacement |
 | --- | --- |
-| `App\Jobs\WritePortalNotificationInbox` | `App\Jobs\WriteNotificationInbox` |
-| `App\Jobs\BroadcastPortalInboxChanged` | `App\Jobs\BroadcastInboxChanged` |
-| `App\Jobs\SendPortalWebPush` | `App\Jobs\SendWebPush` |
+| `App\Jobs\WritePortalNotificationInbox` | `App\Jobs\Notifications\WriteNotificationInbox` |
+| `App\Jobs\BroadcastPortalInboxChanged` | `App\Jobs\Notifications\BroadcastInboxChanged` |
+| `App\Jobs\SendPortalWebPush` | `App\Jobs\Notifications\SendWebPush` |
 | `App\Platform\Notifications\PortalNotificationType` | `App\Platform\Notifications\NotificationType` |
 
 The enum is serialized inside two of those jobs. The domain event and immediate

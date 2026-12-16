@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Listeners;
+namespace App\Listeners\Notifications;
 
 use App\Events\NotificationCreated;
-use App\Jobs\BroadcastInboxChanged;
+use App\Jobs\Notifications\BroadcastInboxChanged;
 use App\Platform\Notifications\NotificationType;
 use App\Platform\Notifications\RealtimeInbox;
 use Illuminate\Support\Facades\Log;

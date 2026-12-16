@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Jobs\Notifications;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;

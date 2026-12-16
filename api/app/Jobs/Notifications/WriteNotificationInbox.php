@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Jobs\Notifications;
 
 use App\Platform\Notifications\NotificationAudience;
 use App\Platform\Notifications\NotificationType;

@@ -3,7 +3,7 @@
 namespace App\Platform\Notifications;
 
 use App\Events\NotificationCreated;
-use App\Jobs\WriteNotificationInbox;
+use App\Jobs\Notifications\WriteNotificationInbox;
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Database\Eloquent\Builder;

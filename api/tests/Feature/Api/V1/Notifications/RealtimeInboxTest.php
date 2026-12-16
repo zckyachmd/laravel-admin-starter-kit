@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api\V1\Notifications;
 
 use App\Events\NotificationCreated;
-use App\Jobs\BroadcastInboxChanged;
+use App\Jobs\Notifications\BroadcastInboxChanged;
 use App\Models\User;
 use Illuminate\Broadcasting\Broadcasters\PusherBroadcaster;
 use Illuminate\Broadcasting\BroadcastManager;

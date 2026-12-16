@@ -2,7 +2,7 @@
 
 namespace App\Platform\Notifications;
 
-use App\Jobs\WriteNotificationInbox;
+use App\Jobs\Notifications\WriteNotificationInbox;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

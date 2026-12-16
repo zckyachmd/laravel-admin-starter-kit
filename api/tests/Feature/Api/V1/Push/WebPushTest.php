@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api\V1\Push;
 
 use App\Events\NotificationCreated;
-use App\Jobs\SendWebPush;
+use App\Jobs\Notifications\SendWebPush;
 use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Platform\Auth\Access\PermissionCatalog;

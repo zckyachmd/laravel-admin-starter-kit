@@ -4,7 +4,7 @@ namespace Tests\Feature\Api\V1\Access;
 
 use App\Actions\Access\ManagePortalAccessRequests;
 use App\Events\NotificationCreated;
-use App\Jobs\WriteNotificationInbox;
+use App\Jobs\Notifications\WriteNotificationInbox;
 use App\Models\PortalAccessRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;

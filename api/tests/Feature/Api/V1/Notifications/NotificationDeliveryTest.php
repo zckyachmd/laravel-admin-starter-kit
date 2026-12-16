@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api\V1\Notifications;
 
 use App\Events\NotificationCreated;
-use App\Jobs\WriteNotificationInbox;
+use App\Jobs\Notifications\WriteNotificationInbox;
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Installation\InstallationState;

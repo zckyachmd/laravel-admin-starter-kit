@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Listeners;
+namespace App\Listeners\Notifications;
 
 use App\Events\NotificationCreated;
-use App\Jobs\SendWebPush;
+use App\Jobs\Notifications\SendWebPush;
 use App\Platform\Notifications\NotificationType;
 use App\Platform\Push\WebPushConfiguration;
 use Illuminate\Support\Facades\Log;
