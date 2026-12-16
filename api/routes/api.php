@@ -27,7 +27,6 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         Route::post('/client-errors', ReportClientError::class)
             ->middleware([RequireXsrfToken::class, 'throttle:10,1,portal-client-errors:'])
             ->name('client-errors.store');
-        Route::prefix('push')->name('push.')->group(__DIR__.'/api/v1/push.php');
 
         Route::middleware('can:'.PermissionCatalog::CHANGE_MEMBER_STATUS)->group(function (): void {
             Route::post('/notifications/broadcast-auth', AuthorizeInboxBroadcast::class)
@@ -67,7 +66,10 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             });
     }
 
+    Route::prefix('push')->name('portal.push.')->middleware(['auth:web', 'can:subscribe-own-device'])
+        ->group(__DIR__.'/api/v1/push.php');
+
     Route::prefix('account')->name('account.')
-        ->middleware(['auth:web', 'can:access-admin', 'can:'.PermissionCatalog::MANAGE_OWN_ACCOUNT])
+        ->middleware(['auth:web', 'can:'.PermissionCatalog::MANAGE_OWN_ACCOUNT])
         ->group(__DIR__.'/api/v1/account.php');
 });

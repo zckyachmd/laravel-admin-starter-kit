@@ -11,6 +11,7 @@ use App\Actions\Auth\SendMemberInvitation;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\EnabledUserProvider;
 use App\Platform\Auth\InvitationAvailability;
 use App\Platform\Auth\RecoveryAvailability;
@@ -55,8 +56,13 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('access-admin', fn (User $user): bool => app(PortalPermissions::class)->allows($user));
 
+        Gate::define(PermissionCatalog::MANAGE_OWN_ACCOUNT, fn (User $user): bool => app(PortalPermissions::class)->allows($user, PermissionCatalog::MANAGE_OWN_ACCOUNT)
+            || (config('auth.access.team_workspace_enabled') === true
+                && app(TeamPermissions::class)->allowsInAnyTeam($user, PermissionCatalog::MANAGE_OWN_ACCOUNT)));
+        Gate::define('subscribe-own-device', fn (User $user): bool => $user->can('access-admin') || $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT));
+
         foreach (PermissionCatalog::builtInPermissions() as $capability) {
-            if ($capability !== PermissionCatalog::ACCESS) {
+            if (! in_array($capability, [PermissionCatalog::ACCESS, PermissionCatalog::MANAGE_OWN_ACCOUNT], true)) {
                 Gate::define($capability, fn (User $user): bool => app(PortalPermissions::class)->allows($user, $capability));
             }
         }

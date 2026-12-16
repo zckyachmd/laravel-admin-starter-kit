@@ -52,24 +52,39 @@ final class TeamPermissions
         return $accounts->orderBy('users.id')->pluck('users.id')->map(fn ($id): int => (int) $id)->all();
     }
 
+    public function allowsInAnyTeam(User $user, string $capability): bool
+    {
+        return $this->eligibleTeamQuery($user, $capability)?->exists() ?? false;
+    }
+
     /** @return list<array{id: int, name: string}> */
     public function eligibleTeams(User $user): array
     {
-        if (config('permission.teams') !== true || ! $user->exists) {
-            return [];
+        return $this->eligibleTeamQuery($user, PermissionCatalog::ACCESS)
+            ?->orderBy('teams.id')->get(['teams.id', 'teams.name'])
+            ->map(fn (object $team): array => ['id' => (int) $team->id, 'name' => (string) $team->name])->all() ?? [];
+    }
+
+    private function eligibleTeamQuery(User $user, string $capability): ?Builder
+    {
+        if (config('permission.teams') !== true || ! $user->exists
+            || ! in_array($capability, PermissionCatalog::configured()['permissions'], true)) {
+            return null;
         }
         $state = InstallationState::read();
         if ($state?->permission_teams !== true || $state->permission_catalog_ready_at === null) {
-            return [];
+            return null;
         }
 
-        return DB::table('teams')->join('team_memberships as memberships', 'memberships.team_id', '=', 'teams.id')
+        $query = DB::table('teams')->join('team_memberships as memberships', 'memberships.team_id', '=', 'teams.id')
             ->join('users', 'users.id', '=', 'memberships.user_id')
             ->where('users.id', $user->id)->where('users.is_disabled', false)->where('users.requires_setup', false)
-            ->whereNull('teams.archived_at')
-            ->whereExists(fn (Builder $query): Builder => $this->roleGrant($query, null, PermissionCatalog::ACCESS))
-            ->orderBy('teams.id')->get(['teams.id', 'teams.name'])
-            ->map(fn (object $team): array => ['id' => (int) $team->id, 'name' => (string) $team->name])->all();
+            ->whereNull('teams.archived_at');
+        foreach (array_unique([PermissionCatalog::ACCESS, $capability]) as $permission) {
+            $query->whereExists(fn (Builder $grant): Builder => $this->roleGrant($grant, null, $permission));
+        }
+
+        return $query;
     }
 
     /** @return EloquentBuilder<Team> */
@@ -83,7 +98,6 @@ final class TeamPermissions
     }
 
     private function roleGrant(Builder $query, ?int $teamId, string $permission, ?int $userId = null): Builder
-
     {
         $tables = config('permission.table_names');
         $columns = config('permission.column_names');
