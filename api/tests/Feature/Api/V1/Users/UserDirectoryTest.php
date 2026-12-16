@@ -57,9 +57,9 @@ class UserDirectoryTest extends TestCase
         $security = ['email_verified' => true, 'passkey_configured' => false, 'totp_configured' => false];
         $this->actingAs($admin, 'web')->getJson(self::PATH)->assertOk()->assertExactJson([
             'data' => [
-                ['id' => $first->id, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true, 'security' => $security],
-                ['id' => $second->id, 'name' => 'Alex', 'email' => 'second@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security],
-                ['id' => $admin->id, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false, 'security' => $security],
+                ['id' => $first->id, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true, 'security' => $security, 'status_revision' => 0],
+                ['id' => $second->id, 'name' => 'Alex', 'email' => 'second@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
+                ['id' => $admin->id, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
             ],
             'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 3, 'stats' => $stats, 'can_change_status' => true],
         ]);
@@ -115,7 +115,7 @@ class UserDirectoryTest extends TestCase
         ])->assertDontSee('synthetic-secret-redaction-fixture')->assertDontSee('Unreturned key label');
         PlatformRoles::registered()->where('name', 'super-admin')->sole()
             ->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
-        $this->getJson($url)->assertOk()->assertJsonMissingPath('data.0.security')
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('data.0.security')->assertJsonMissingPath('data.0.status_revision')
             ->assertJsonPath('meta.can_change_status', false);
     }
 

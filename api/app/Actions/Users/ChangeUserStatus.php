@@ -17,7 +17,7 @@ final readonly class ChangeUserStatus
 {
     public function __construct(private AuditLogWriter $audit, private TeamAdministratorGuard $teamAdministrators) {}
 
-    public function handle(int $actorId, int $targetId, bool $disabled, string $requestId, string $reason, string $detail): User
+    public function handle(int $actorId, int $targetId, bool $disabled, int $statusRevision, string $requestId, string $reason, string $detail): User
     {
         $connection = (new User)->getConnection();
 
@@ -27,7 +27,7 @@ final readonly class ChangeUserStatus
         // Discover outside the write transaction so the actor's permission read does not reuse a stale snapshot.
         $teamIds = $memberships?->pluck('team_id')->map(fn ($id): int => (int) $id)->all() ?? [];
 
-        return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled, $requestId, $reason, $detail, $memberships, $teamIds): User {
+        return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled, $statusRevision, $requestId, $reason, $detail, $memberships, $teamIds): User {
             // Team writers take team locks before changing users or grants. Use a single stable order.
             $teams = $teamIds === [] ? collect() : Team::query()->whereKey($teamIds)
                 ->orderBy('id')->lockForUpdate()->get();
@@ -46,6 +46,7 @@ final readonly class ChangeUserStatus
                 503,
             );
 
+            abort_unless($target->status_revision === $statusRevision, 409);
             $previous = $target->is_disabled;
             if ($previous === $disabled) {
                 return $target;
@@ -68,6 +69,7 @@ final readonly class ChangeUserStatus
             }
 
             $target->is_disabled = $disabled;
+            $target->status_revision++;
             $target->setRememberToken(null);
             abort_unless($target->save(), 500);
 

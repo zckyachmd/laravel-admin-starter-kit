@@ -51,6 +51,7 @@ class UserStatusTest extends TestCase
                 'email' => $target->email,
                 'is_admin' => false,
                 'is_disabled' => true,
+                'status_revision' => 1,
             ]]);
         $this->assertNull($target->refresh()->remember_token);
         $this->assertDatabaseMissing('sessions', ['user_id' => $target->id]);
@@ -75,14 +76,15 @@ class UserStatusTest extends TestCase
         $updatedAt = $target->updated_at;
         $this->travel(1)->seconds();
         $this->sessionRow($target, 't'); // A leftover row must be purged when the account is re-enabled.
-        $this->patchJson($path, $this->changeBody(true))->assertOk();
+        $this->patchJson($path, $this->changeBody(true, 1))->assertOk();
         $this->assertEquals($updatedAt, $target->refresh()->updated_at);
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
         Queue::assertCount(1);
         $this->assertDatabaseCount('audit_log', 1);
 
         $target->forceFill(['remember_token' => 'fixture-stale-token'])->save();
-        $this->patchJson($path, $this->changeBody(false))->assertOk()->assertJsonPath('data.is_disabled', false);
+        $this->patchJson($path, $this->changeBody(false, 1))->assertOk()->assertJsonPath('data.is_disabled', false)
+            ->assertJsonPath('data.status_revision', 2);
         $this->assertFalse($target->refresh()->is_disabled);
         $this->assertNull($target->remember_token);
         $this->assertDatabaseMissing('sessions', ['user_id' => $target->id]);
@@ -95,11 +97,31 @@ class UserStatusTest extends TestCase
             'created_at' => now()->toDateTimeString(),
         ]);
 
-        $this->patchJson($path, $this->changeBody(false))->assertOk();
+        $this->patchJson($path, $this->changeBody(false, 2))->assertOk();
         $this->assertDatabaseCount('audit_log', 2);
         $this->assertDatabaseHas('sessions', ['id' => str_repeat('a', 40), 'user_id' => $actor->id]);
         $this->assertDatabaseHas('sessions', ['id' => str_repeat('o', 40), 'user_id' => $other->id]);
         $this->assertSame('fixture-other-token', $other->refresh()->getRememberToken());
+    }
+
+    public function test_status_confirmation_requires_current_revision_and_intended_actor(): void
+    {
+        $actor = $this->signIn();
+        $target = User::factory()->create();
+        $path = $this->path($target->id);
+        $this->getJson('/api/v1/users?q='.urlencode($target->email))->assertOk()->assertJsonPath('data.0.status_revision', 0);
+        $this->patchJson($path, $this->changeBody(true), ['X-Expected-Account' => (string) $target->id])->assertConflict();
+        $this->assertDatabaseEmpty('audit_log');
+
+        $this->patchJson($path, $this->changeBody(true), ['X-Expected-Account' => (string) $actor->id])
+            ->assertOk()->assertJsonPath('data.status_revision', 1);
+        $this->patchJson($path, $this->changeBody(false, 1))->assertOk()->assertJsonPath('data.status_revision', 2);
+
+        // The status has cycled back to active, but the first confirmation remains stale.
+        $this->patchJson($path, $this->changeBody(true, 0))->assertConflict();
+        $this->assertFalse($target->refresh()->is_disabled);
+        $this->assertSame(2, $target->status_revision);
+        $this->assertDatabaseCount('audit_log', 2);
     }
 
     #[DataProvider('invalidBodies')]
@@ -278,9 +300,9 @@ class UserStatusTest extends TestCase
         return $admin;
     }
 
-    private function changeBody(bool $disabled): array
+    private function changeBody(bool $disabled, int $statusRevision = 0): array
     {
-        return ['is_disabled' => $disabled, 'reason' => 'policy', 'reason_detail' => 'Approved synthetic status change.'];
+        return ['is_disabled' => $disabled, 'status_revision' => $statusRevision, 'reason' => 'policy', 'reason_detail' => 'Approved synthetic status change.'];
     }
 
     private function path(int $id): string

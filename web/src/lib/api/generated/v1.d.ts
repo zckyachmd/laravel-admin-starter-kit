@@ -6861,6 +6861,8 @@ export interface operations {
                             };
                             is_admin: boolean;
                             is_disabled: boolean;
+                            /** @description Present for authorized status managers; echo this exact revision when confirming a change. */
+                            status_revision?: number;
                             /** @description Present and true for a pending imported account, even if invitation issuance is disabled. */
                             requires_setup?: boolean;
                         }[];
@@ -7071,6 +7073,7 @@ export interface operations {
             content: {
                 "application/json": {
                     is_disabled: boolean;
+                    status_revision: number;
                     /** @enum {string} */
                     reason: "policy" | "security" | "account_recovery" | "account_verification" | "administrative" | "other";
                     reason_detail: string;
@@ -7092,6 +7095,7 @@ export interface operations {
                             email: string;
                             is_admin: boolean;
                             is_disabled: boolean;
+                            status_revision: number;
                         };
                     };
                 };
@@ -7117,7 +7121,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Administrator account is protected or expected account is missing or mismatched */
+            /** @description Protected account, stale status revision, or missing or mismatched expected account */
             409: {
                 headers: {
                     [name: string]: unknown;

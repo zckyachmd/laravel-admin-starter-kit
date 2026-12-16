@@ -25,7 +25,7 @@ class ListUsers
         $canChangeStatus = $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $query->select(['id', 'name', 'email', 'is_admin', 'is_disabled', 'requires_setup']);
         if ($canChangeStatus) {
-            $query->selectRaw('CASE WHEN email_verified_at IS NULL THEN 0 ELSE 1 END AS email_verified')
+            $query->addSelect('status_revision')->selectRaw('CASE WHEN email_verified_at IS NULL THEN 0 ELSE 1 END AS email_verified')
                 ->selectRaw('CASE WHEN two_factor_secret IS NOT NULL AND two_factor_confirmed_at IS NOT NULL THEN 1 ELSE 0 END AS totp_configured')
                 ->withExists('passkeys');
         }
@@ -48,7 +48,7 @@ class ListUsers
                 'is_admin' => $user->is_admin,
                 'is_disabled' => $user->is_disabled,
                 ...($showTeams ? ['teams' => $user->teams->map(static fn (Team $team): array => ['id' => $team->id, 'name' => $team->name])->all()] : []),
-                ...($canChangeStatus ? ['security' => [
+                ...($canChangeStatus ? ['status_revision' => $user->status_revision, 'security' => [
                     'email_verified' => (bool) $user->getAttribute('email_verified'),
                     'passkey_configured' => (bool) $user->getAttribute('passkeys_exists'),
                     'totp_configured' => (bool) $user->getAttribute('totp_configured'),

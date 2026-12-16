@@ -61,6 +61,7 @@ class User extends Authenticatable implements PasskeyUser
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'is_disabled' => 'boolean',
+            'status_revision' => 'integer',
             'requires_setup' => 'boolean',
         ];
     }

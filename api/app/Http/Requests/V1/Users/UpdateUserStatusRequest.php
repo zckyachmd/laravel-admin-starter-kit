@@ -30,8 +30,9 @@ class UpdateUserStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', 'array:is_disabled,reason,reason_detail'],
+            'status' => ['required', 'array:is_disabled,reason,reason_detail,status_revision'],
             'status.is_disabled' => ['required', 'boolean:strict'],
+            'status.status_revision' => ['required', 'integer:strict', 'min:0', 'max:9007199254740991'],
             'status.reason' => ['required', Rule::enum(UserStatusReason::class)],
             'status.reason_detail' => ['required', 'string', 'max:'.UserStatusReason::DETAIL_LIMIT],
         ];
