@@ -5,7 +5,7 @@ namespace Tests\Feature\Api\V1\Auth;
 use App\Http\Middleware\ApplySessionCookieLifetime;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
-use Illuminate\Auth\Middleware\Authorize;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -158,7 +158,8 @@ class AuthTest extends TestCase
 
         $bootstrap = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
         $signedIn = $this->cookiesFrom($this->requestAuth('POST', '/login', $bootstrap, $credentials, $bootstrap['XSRF-TOKEN'])->assertOk());
-        $logout = $this->requestAuth('POST', '/logout', $signedIn, token: $signedIn['XSRF-TOKEN'])->assertNoContent();
+        $expectedAccount = User::query()->sole()->id;
+        $logout = $this->requestAuth('POST', '/logout', $signedIn, token: $signedIn['XSRF-TOKEN'], expectedAccount: $expectedAccount)->assertNoContent();
         $this->requestAuth('GET', '/session', $signedIn)->assertUnauthorized();
         $this->assertSame(0, $logout->getCookie(config('session.cookie'))->getExpiresTime());
         $signedOut = $this->cookiesFrom($logout);
@@ -180,7 +181,7 @@ class AuthTest extends TestCase
                 AuthenticateSession::class,
             ];
             if ($name === 'api.v1.auth.session') {
-                $ordered[] = Authorize::class.':access-admin';
+                $this->assertContains(Authenticate::class.':web', $stack);
             }
             $previous = -1;
             foreach ($ordered as $class) {
@@ -420,8 +421,9 @@ class AuthTest extends TestCase
         array $body = [],
         ?string $token = null,
         ?string $site = null,
+        ?int $expectedAccount = null,
     ): TestResponse {
-        return $this->requestBrowser($method, self::BASE.$path, $cookies, $body, $token, $site)
+        return $this->requestBrowser($method, self::BASE.$path, $cookies, $body, $token, $site, $expectedAccount)
             ->assertHeader('Cache-Control', 'no-store, private');
     }
 
@@ -432,6 +434,7 @@ class AuthTest extends TestCase
         array $body,
         ?string $token = null,
         ?string $site = null,
+        ?int $expectedAccount = null,
     ): TestResponse {
         Auth::forgetGuards();
         $this->app->forgetInstance('auth.driver');
@@ -448,6 +451,10 @@ class AuthTest extends TestCase
 
         if ($site !== null) {
             $headers['HTTP_SEC_FETCH_SITE'] = $site;
+        }
+
+        if ($expectedAccount !== null) {
+            $headers['HTTP_X_EXPECTED_ACCOUNT'] = (string) $expectedAccount;
         }
 
         return $this->call($method, $url, [], $cookies, [], $headers, json_encode($body));
