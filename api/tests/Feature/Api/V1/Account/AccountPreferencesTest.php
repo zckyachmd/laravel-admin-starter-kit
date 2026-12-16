@@ -152,10 +152,10 @@ class AccountPreferencesTest extends TestCase
     {
         $this->actingAsPreferencesAccount($this->createPortalAdmin());
 
-        $this->putJson(self::PATH.'?theme=dark', ['locale' => 'id'])
+        $this->putJson(self::PATH.'?theme=dark', [])
+            ->assertUnprocessable()->assertJsonValidationErrors('preferences');
+        $this->putJson(self::PATH, ['theme' => null])
             ->assertUnprocessable()->assertJsonValidationErrors('preferences.theme');
-        $this->putJson(self::PATH, ['theme' => 'system'])
-            ->assertUnprocessable()->assertJsonValidationErrors('preferences.locale');
         $this->putJson(self::PATH, ['locale' => 'fr', 'theme' => ['dark']])
             ->assertUnprocessable()->assertJsonValidationErrors(['preferences.locale', 'preferences.theme']);
         $this->putJson(self::PATH, self::PREFERENCES + ['user_id' => 2])
@@ -164,6 +164,19 @@ class AccountPreferencesTest extends TestCase
             ->assertUnprocessable()->assertJsonStructure(['message', 'errors']);
 
         $this->assertDatabaseEmpty('user_preferences');
+    }
+
+    public function test_independent_partial_writes_preserve_other_fields_and_seed_defaults_once(): void
+    {
+        $this->actingAsPreferencesAccount($this->createPortalAdmin());
+
+        $this->putJson(self::PATH.'?theme=dark', ['locale' => 'id'])->assertOk()
+            ->assertJsonPath('data.locale', 'id')->assertJsonPath('data.theme', 'system');
+        $this->putJson(self::PATH, ['theme' => 'dark'])->assertOk()
+            ->assertJsonPath('data.locale', 'id')->assertJsonPath('data.theme', 'dark');
+        $this->putJson(self::PATH, ['timezone' => 'Asia/Jakarta', 'web_push_enabled' => false])->assertOk()
+            ->assertJsonPath('data.locale', 'id')->assertJsonPath('data.theme', 'dark')
+            ->assertJsonPath('data.timezone', 'Asia/Jakarta')->assertJsonPath('data.web_push_enabled', false);
     }
 
     public function test_web_push_preference_accepts_only_json_booleans(): void

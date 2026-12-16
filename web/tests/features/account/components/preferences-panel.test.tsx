@@ -3,9 +3,9 @@ import { expect, test, vi } from 'vitest';
 import { PreferencesPanel } from '@/features/account/components/preferences-panel';
 
 const panelProps = { clearOverride: vi.fn(), controlsDisabled: false, runSave: vi.fn() };
-const actions = { themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), save: vi.fn(), retry: vi.fn() };
+const actions = { themeAnimating: false, themeSaving: false, coolingDown: false, selectTheme: vi.fn(), save: vi.fn(), retry: vi.fn() };
 
-test('shows localized and labeled controls with the explicit language and saved theme selected', () => {
+test('shows localized and labeled controls with the saved language and theme independent of the URL language', () => {
   const markup = renderToStaticMarkup(
     <PreferencesPanel {...panelProps} locale="id" override="id"
       state={{ ...actions, preferences: { locale: 'en', theme: 'dark' }, theme: 'dark', loadError: undefined }} />,
@@ -13,7 +13,7 @@ test('shows localized and labeled controls with the explicit language and saved 
   expect(markup).toContain('>Bahasa</strong>');
   expect(markup).toContain('data-slot="select-trigger"');
   expect(markup).toContain('role="combobox"');
-  expect(markup).toContain('>Bahasa Indonesia</span>');
+  expect(markup).toContain('>English</span>');
   expect(markup).toMatch(/type="radio"[^>]+checked=""[^>]+value="dark"|type="radio"[^>]+value="dark"[^>]+checked=""/);
   expect(markup).toContain('Simpan preferensi');
   expect(markup).toContain('Kurangi animasi');

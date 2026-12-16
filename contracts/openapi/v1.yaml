@@ -1960,14 +1960,14 @@ paths:
         - $ref: '#/components/parameters/SessionXsrfToken'
         - $ref: '#/components/parameters/RequiredExpectedAccount'
       operationId: updateAccountPreferences
-      summary: Replace the signed-in administrator's preferences
-      description: Send both preferences and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. The session identifies the only account that can be updated.
+      summary: Update the signed-in administrator's selected preferences
+      description: Send one or more changed fields and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Omitted fields retain their saved values. The session identifies the only account that can be updated.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AccountPreferences'
+              $ref: '#/components/schemas/UpdateAccountPreferences'
       responses:
         '200':
           $ref: '#/components/responses/AccountPreferences'
@@ -1983,6 +1983,10 @@ paths:
           description: Missing or invalid preference or unexpected field
         '429':
           description: Too many updates
+          headers:
+            Retry-After:
+              schema:
+                type: string
   /api/v1/account/password:
     put:
       parameters:
@@ -4105,6 +4109,15 @@ components:
           type: [string, 'null']
           maxLength: 64
           description: IANA time zone such as Asia/Jakarta, or null to follow the device. Omit when updating to preserve the stored value.
+    UpdateAccountPreferences:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        locale: { type: string, enum: [en, id] }
+        theme: { type: string, enum: [system, light, dark] }
+        web_push_enabled: { type: boolean }
+        timezone: { type: [string, 'null'], maxLength: 64 }
     StoredAccountPreferences:
       allOf:
         - $ref: '#/components/schemas/AccountPreferences'

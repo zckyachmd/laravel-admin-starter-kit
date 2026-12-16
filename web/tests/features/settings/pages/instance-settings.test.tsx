@@ -64,7 +64,7 @@ test('proof dialog summarizes updates and asks for enrolled authenticator when r
 
 test('mounts settings on its authenticated workspace entry and preserves the locale', async () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
-    preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
+    preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const stream = await renderToReadableStream(workspaceFixture('/settings?lang=id', { locale: 'id' }));
   await stream.allReady;

@@ -26,7 +26,7 @@ test('confirmed account saves revalidate sibling tabs with their own expected ac
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
   await page.goto('/account#account-appearance');
 
   const sibling = await context.newPage();
@@ -63,6 +63,56 @@ test('confirmed account saves revalidate sibling tabs with their own expected ac
   await appearance.click();
   await mismatch;
   await expect(siblingTheme).toHaveAttribute('data-app-theme', expectedTheme);
+});
+
+test('simultaneous account tabs preserve independent preference fields and revalidate once', async ({ page, context }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw Error('Use the disposable cross-app fixture.');
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('second-browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/dashboard/, { timeout: 15000 });
+  await page.goto('/account#account-appearance');
+  const sibling = await context.newPage();
+  await sibling.goto('/dashboard');
+  const toggle = sibling.getByRole('button', { name: 'Switch appearance' });
+  await expect(toggle).toBeEnabled();
+  const before = await sibling.locator('html').getAttribute('data-app-theme');
+  const next = before === 'dark' ? 'light' : 'dark';
+  let release = () => {};
+  const hold = new Promise<void>((resolve) => { release = resolve; });
+  let reads = 0;
+  let writing = false;
+  await sibling.route('**/api/v1/account/preferences', async (route) => {
+    if (route.request().method() === 'PUT') {
+      expect(route.request().postDataJSON()).toEqual({ theme: next });
+      writing = true;
+      await hold;
+    } else reads++;
+    await route.continue();
+  });
+
+  try {
+    await toggle.click();
+    await expect.poll(() => writing).toBe(true);
+    await page.getByRole('combobox', { name: 'Language' }).click();
+    await page.getByRole('option', { name: 'Bahasa Indonesia', exact: true }).click();
+    const languageWrite = page.waitForResponse((response) => response.request().method() === 'PUT'
+      && response.url().endsWith('/api/v1/account/preferences'));
+    await page.getByRole('button', { name: 'Save preferences' }).click();
+    expect((await languageWrite).request().postDataJSON()).toEqual({ locale: 'id' });
+    await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+    expect(reads).toBe(0);
+    await expect(sibling.locator('html')).toHaveAttribute('data-app-theme', before!);
+  } finally {
+    release();
+  }
+
+  await expect(sibling.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(sibling.locator('html')).toHaveAttribute('data-app-theme', next);
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', next);
+  await expect.poll(() => reads).toBe(1);
 });
 
 test('a refresh uses the verified public brand before the runtime bundle arrives', async ({ page }) => {

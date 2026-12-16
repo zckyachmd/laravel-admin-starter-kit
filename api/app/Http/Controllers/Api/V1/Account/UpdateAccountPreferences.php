@@ -30,7 +30,7 @@ class UpdateAccountPreferences extends Controller
             $before = $recordPushChange ? $readPreferences($user)['web_push_enabled'] : null;
 
             DB::table('user_preferences')->upsert(
-                ['user_id' => $user->id] + $preferences,
+                ['user_id' => $user->id] + $preferences + GetAccountPreferences::DEFAULTS,
                 ['user_id'],
                 array_keys($preferences),
             );

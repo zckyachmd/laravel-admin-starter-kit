@@ -5,6 +5,7 @@ import { api } from '../../../lib/api/client';
 import type { components } from '../../../lib/api/generated/v1';
 
 export type Preferences = components['schemas']['AccountPreferences'];
+export type PreferenceChanges = components['schemas']['UpdateAccountPreferences'];
 
 const endpoint = '/api/v1/account/preferences';
 
@@ -14,28 +15,23 @@ export async function readPreferences(expectedAccount: number, signal: AbortSign
     if (!data) throw new InvalidApiResponse();
     return data.data;
   }
-  throw new ApiHttpError(response.status);
+  throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
 }
 
 export async function savePreferences(
-  { locale, theme }: Pick<Preferences, 'locale' | 'theme'>,
+  changes: PreferenceChanges,
   expectedAccount: number,
   signal: AbortSignal,
-  { timezone, web_push_enabled }: Pick<Preferences, 'timezone' | 'web_push_enabled'> = {},
 ) {
   try {
     const headers = { ...await csrfHeaders(signal), 'X-Expected-Account': String(expectedAccount) };
     signal.throwIfAborted();
-    const { response, data } = await api.PUT(endpoint, { signal, params: { header: headers }, body: {
-      locale, theme,
-      ...(timezone === undefined ? {} : { timezone }),
-      ...(web_push_enabled === undefined ? {} : { web_push_enabled }),
-    } });
+    const { response, data } = await api.PUT(endpoint, { signal, params: { header: headers }, body: changes });
     if (response.status === 200) {
       if (!data) throw new InvalidApiResponse();
       return data.data;
     }
-    throw new ApiHttpError(response.status);
+    throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   } catch (error) {
     if (!signal.aborted && error instanceof ApiHttpError && error.status === 419 && await sessionConfirmedExpired(signal)) {
       throw new ApiHttpError(401);

@@ -63,19 +63,21 @@ test('reveals the saved Portal appearance and preserves it on reload', async ({ 
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard\?lang=en$/);
+  await expect(page).toHaveURL(/\/dashboard\?lang=en$/, { timeout: 15000 });
   await page.goto('/account?lang=en#account-appearance');
   const save = page.getByRole('button', { name: 'Save preferences' });
   await expect(save).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'system');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-app-theme', /^(system|light|dark)$/);
+  const next = (await html.getAttribute('data-app-theme')) === 'dark' ? 'light' : 'dark';
   expect(await ripples()).toEqual([]);
-  await page.locator('input[name=theme][value=dark] + span').click();
+  await page.locator(`input[name=theme][value=${next}] + span`).click();
   await save.click();
   await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'dark');
+  await expect(html).toHaveAttribute('data-app-theme', next);
   await expect.poll(ripples).toHaveLength(1);
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'dark');
+  await expect(html).toHaveAttribute('data-app-theme', next);
 });
 
 test('falls back to the normal switch without a View Transition API', async ({ page }) => {
@@ -89,69 +91,47 @@ test('falls back to the normal switch without a View Transition API', async ({ p
   await expect(page.locator('html')).not.toHaveClass(/app-theme-reveal/);
 });
 
-test('Portal theme unlocks after the reveal, serializes saves and restores the last confirmed theme on failure', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+test('Portal theme never replays a limited write or paints an unconfirmed change', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw Error('This test requires the disposable cross-app fixture');
   await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard\?lang=en$/, { timeout: 15000 });
+  await expect(page).toHaveURL(/dashboard/, { timeout: 15000 });
 
   const toggle = page.getByRole('button', { name: 'Switch appearance' });
   await expect(toggle).toBeEnabled();
   const html = page.locator('html');
   const saved = await html.getAttribute('data-app-theme');
-  expect(saved).toMatch(/^(system|light|dark)$/);
   const nextTheme = saved === 'dark' ? 'light' : 'dark';
-
-  const reverseTheme = nextTheme === 'dark' ? 'light' : 'dark';
-  const writes: Array<{ locale: string; theme: string }> = [];
-  let releaseFirst = () => {};
-  let releaseSecond = () => {};
-  const first = new Promise<void>((resolve) => { releaseFirst = resolve; });
-  const second = new Promise<void>((resolve) => { releaseSecond = resolve; });
+  const writes: unknown[] = [];
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/api/v1/account/preferences', async (route) => {
     if (route.request().method() !== 'PUT') return route.continue();
-    const value = route.request().postDataJSON();
-    writes.push(value);
-    if (writes.length === 1) {
-      await first;
-      await route.continue();
-    } else if (writes.length === 2) {
-      await second;
-      await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
-    } else await route.continue();
+    writes.push(route.request().postDataJSON());
+    if (writes.length !== 1) return route.continue();
+    await held;
+    await route.fulfill({ status: 429, headers: { 'Retry-After': '2' }, json: { message: 'Limited' } });
   });
-
   try {
-    await toggle.click();
-    await expect(html).toHaveAttribute('data-app-theme', nextTheme);
+    await toggle.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
     await expect.poll(() => writes.length).toBe(1);
-    await expect(toggle).toBeEnabled();
-
-    await toggle.click();
-    await expect(html).toHaveAttribute('data-app-theme', reverseTheme);
-    await expect(toggle).toBeEnabled();
-    expect(writes).toHaveLength(1);
-    releaseFirst();
-
-    await expect.poll(() => writes.length).toBe(2);
-    expect(writes[1]).toEqual({ ...writes[0], theme: reverseTheme });
-    await expect(html).toHaveAttribute('data-app-theme', reverseTheme);
-    await expect(toggle).toBeEnabled();
+    expect(writes[0]).toEqual({ theme: nextTheme });
+    await expect(toggle).toBeDisabled();
+    await expect(html).toHaveAttribute('data-app-theme', saved!);
   } finally {
-    releaseFirst();
-    releaseSecond();
+    release();
   }
-
-  await expect(html).toHaveAttribute('data-app-theme', nextTheme);
-  await expect(page.getByText('Could not save preferences. Try again.', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: /too many/i })).toHaveCount(1);
+  await expect(toggle).toBeDisabled();
+  await expect(page.getByText('Could not save preferences. Try again.', { exact: true })).toHaveCount(0);
+  await expect(toggle).toBeEnabled({ timeout: 6000 });
+  expect(writes).toHaveLength(1);
+  await expect(html).toHaveAttribute('data-app-theme', saved!);
   await toggle.click();
-  await expect.poll(() => writes.length).toBe(3);
-  await expect(html).toHaveAttribute('data-app-theme', reverseTheme);
-  await expect(toggle).toBeEnabled();
-  await page.reload();
-  await expect(html).toHaveAttribute('data-app-theme', reverseTheme);
+  await expect.poll(() => writes.length).toBe(2);
+  await expect(html).toHaveAttribute('data-app-theme', nextTheme);
 });

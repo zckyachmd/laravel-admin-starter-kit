@@ -45,10 +45,9 @@ test('an appearance change never overwrites the push preference or timezone from
   const current = { ...preferences, web_push_enabled: false, timezone: 'Asia/Jakarta' };
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({ response: new Response(), data: { data: current } });
 
-  const stale = { ...preferences, web_push_enabled: true, timezone: 'UTC' };
-  await expect(savePreferences(stale, accountId, signal)).resolves.toEqual(current);
+  await expect(savePreferences({ theme: 'dark' }, accountId, signal)).resolves.toEqual(current);
   expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, {
-    signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token', ...expected } }, body: preferences,
+    signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token', ...expected } }, body: { theme: 'dark' },
   });
 });
 
@@ -58,7 +57,7 @@ test.each(['Asia/Jakarta', null])('writes the timezone only when explicitly chan
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({
     response: new Response(), data: { data: { ...preferences, timezone } },
   });
-  await expect(savePreferences(preferences, accountId, signal, { timezone })).resolves.toMatchObject({ timezone });
+  await expect(savePreferences({ ...preferences, timezone }, accountId, signal)).resolves.toMatchObject({ timezone });
   expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, {
     signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token', ...expected } }, body: { ...preferences, timezone },
   });
@@ -72,7 +71,7 @@ test.each([false, true])('writes the explicit Web Push preference (%s)', async (
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({
     response: new Response(), data: { data: stored },
   });
-  await expect(savePreferences(preferences, accountId, signal, { web_push_enabled })).resolves.toEqual(stored);
+  await expect(savePreferences({ ...preferences, web_push_enabled }, accountId, signal)).resolves.toEqual(stored);
   expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, {
     signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token', ...expected } }, body: payload,
   });
@@ -84,6 +83,17 @@ test.each([401, 403, 409, 422, 500])('surfaces HTTP %i without replaying the wri
   await expect(savePreferences(preferences, accountId, new AbortController().signal)).rejects.toMatchObject({ status });
   expect(get).toHaveBeenCalledTimes(1);
   expect(write).toHaveBeenCalledTimes(1);
+});
+
+test('returns Retry-After without retrying a partial write', async () => {
+  const get = mockCsrf();
+  const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({
+    response: new Response(null, { status: 429, headers: { 'Retry-After': '3' } }),
+  });
+  await expect(savePreferences({ theme: 'dark' }, accountId, new AbortController().signal))
+    .rejects.toMatchObject({ status: 429, retryAfter: '3' });
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, expect.objectContaining({ body: { theme: 'dark' } }));
 });
 
 test.each([200, 401])('checks for expiry after a CSRF rejection (session %i)', async (status) => {

@@ -908,8 +908,8 @@ export interface paths {
          */
         get: operations["readAccountPreferences"];
         /**
-         * Replace the signed-in administrator's preferences
-         * @description Send both preferences and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. The session identifies the only account that can be updated.
+         * Update the signed-in administrator's selected preferences
+         * @description Send one or more changed fields and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Omitted fields retain their saved values. The session identifies the only account that can be updated.
          */
         put: operations["updateAccountPreferences"];
         post?: never;
@@ -2042,6 +2042,14 @@ export interface components {
             /** @description Account-level preference for Web Push, returned with preferences. Defaults to true for an unset account. Omitting this field when updating preferences preserves the current value; device opt-in and deployment readiness are still required. Does not disable the in-app inbox. */
             web_push_enabled?: boolean;
             /** @description IANA time zone such as Asia/Jakarta, or null to follow the device. Omit when updating to preserve the stored value. */
+            timezone?: string | null;
+        };
+        UpdateAccountPreferences: {
+            /** @enum {string} */
+            locale?: "en" | "id";
+            /** @enum {string} */
+            theme?: "system" | "light" | "dark";
+            web_push_enabled?: boolean;
             timezone?: string | null;
         };
         StoredAccountPreferences: components["schemas"]["AccountPreferences"] & {
@@ -5912,7 +5920,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AccountPreferences"];
+                "application/json": components["schemas"]["UpdateAccountPreferences"];
             };
         };
         responses: {
@@ -5955,6 +5963,7 @@ export interface operations {
             /** @description Too many updates */
             429: {
                 headers: {
+                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;

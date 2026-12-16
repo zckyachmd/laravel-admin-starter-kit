@@ -17,7 +17,7 @@ test('mounts only the active account section and guards duplicate actions', asyn
   const passwordChanged = vi.fn();
   async function render(hash = '') {
     vi.mocked(usePreferences).mockReturnValueOnce({
-      preferences: { locale: 'en', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false,
+      preferences: { locale: 'en', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false,
       selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
     });
     const stream = await renderToReadableStream(workspaceFixture('/account' + hash, { identity, updateIdentity, passwordChanged }));
@@ -65,7 +65,7 @@ test.each([
   ['/dashboard', 'id', 'id', ''],
 ] as const)('uses only a valid URL override for links from %s', (url, locale, display, query) => {
   vi.mocked(usePreferences).mockReturnValueOnce({
-    preferences: { locale, theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
+    preferences: { locale, theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const markup = renderToStaticMarkup(workspaceFixture(url));
   expect(markup).toContain(`class="portal-workspace" lang="${display}"`);
@@ -74,7 +74,7 @@ test.each([
 
 test('provides a closed mobile menu and a localized landmark and current location', () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
-    preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
+    preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const markup = renderToStaticMarkup(workspaceFixture('/users?lang=id'));
 

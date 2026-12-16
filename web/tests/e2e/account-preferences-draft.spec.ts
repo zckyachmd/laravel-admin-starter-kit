@@ -19,10 +19,11 @@ test('a topbar theme change preserves unsaved preferences and is not undone when
   await picker.getByRole('button', { name: 'Use this time zone' }).click();
   await expect(zone).toHaveText('Asia/Jakarta');
 
+  let stored = { locale: 'en', theme: 'system', timezone: null, web_push_enabled: true };
   await page.route('**/api/v1/account/preferences', async (route) => {
-    if (route.request().method() !== 'PUT') { await route.continue(); return; }
-    const values = route.request().postDataJSON() as { theme: string; locale: string; timezone?: string };
-    await route.fulfill({ json: { data: { theme: values.theme, locale: values.locale, timezone: values.timezone ?? null, web_push_enabled: true } } });
+    if (route.request().method() !== 'PUT') return route.continue();
+    stored = { ...stored, ...route.request().postDataJSON() };
+    await route.fulfill({ json: { data: stored } });
   });
   const theme = page.locator('button.portal-shell-theme');
   const updatedTheme = page.waitForResponse((response) => response.request().method() === 'PUT'
@@ -35,7 +36,7 @@ test('a topbar theme change preserves unsaved preferences and is not undone when
   const saved = page.waitForResponse((response) => response.request().method() === 'PUT'
     && response.url().endsWith('/api/v1/account/preferences'));
   await page.getByRole('button', { name: 'Save preferences' }).click();
-  expect((await saved).request().postDataJSON()).toMatchObject({ theme: 'dark', timezone: 'Asia/Jakarta' });
+  expect((await saved).request().postDataJSON()).toEqual({ timezone: 'Asia/Jakarta' });
   await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
   await expect(zone).toHaveText('Asia/Jakarta');
   await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'dark');

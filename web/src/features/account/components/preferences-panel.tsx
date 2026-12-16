@@ -44,15 +44,16 @@ export function PreferencesPanel({ state, ...props }: PanelProps) {
   </section>;
 }
 
-function PreferencesForm({ preferences, state, locale, override, clearOverride, controlsDisabled, runSave }: PanelProps & { preferences: Preferences }) {
+function PreferencesForm({ preferences, state, locale, clearOverride, controlsDisabled: disabled, runSave }: PanelProps & { preferences: Preferences }) {
   const t = copy[locale];
   const layout = accountLayoutCopy[locale];
+  const controlsDisabled = disabled || state.coolingDown;
   const [languageDraft, setLanguage] = useState<Preferences['locale']>();
   const [themeDraft, setTheme] = useState<Preferences['theme']>();
   const [pushDraft, setPush] = useState<boolean>();
   const [reduced, setReduced] = useState(reduceMotionOnDevice);
   const [zoneDraft, setZone] = useState<string>();
-  const language = languageDraft ?? override ?? preferences.locale;
+  const language = languageDraft ?? preferences.locale;
   const theme = themeDraft ?? preferences.theme;
   const push = pushDraft ?? preferences.web_push_enabled ?? true;
   const zone = zoneDraft ?? preferences.timezone ?? '';
@@ -68,7 +69,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const motionDescriptionId = useId();
   const error = feedback === 'saveFailed' || feedback === 'invalid' ? t[feedback] : feedback ? authCopy[locale][feedback] : undefined;
   const changed = language !== preferences.locale || theme !== preferences.theme || zone.trim() !== (preferences.timezone ?? '')
-    || push !== (preferences.web_push_enabled ?? true) || !!override;
+    || push !== (preferences.web_push_enabled ?? true);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,13 +80,18 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       setSaving(true);
       setFeedback(undefined);
       try {
-        const saved = await state.save({ locale: language, theme, timezone: zone.trim() || null, web_push_enabled: push }, clickOrigin);
+        const saved = await state.save({
+          ...(language !== preferences.locale ? { locale: language } : {}),
+          ...(themeDraft && themeDraft !== preferences.theme ? { theme: themeDraft } : {}),
+          ...(zoneDraft !== undefined && zone.trim() !== (preferences.timezone ?? '') ? { timezone: zone.trim() || null } : {}),
+          ...(pushDraft !== undefined && push !== (preferences.web_push_enabled ?? true) ? { web_push_enabled: push } : {}),
+        }, clickOrigin);
         if (saved) {
           setLanguage(undefined);
           setTheme(undefined);
           setPush(undefined);
           setZone(undefined);
-          clearOverride();
+          if (languageDraft !== undefined) clearOverride();
           toast.success(copy[saved.locale].saved, { id: 'account-preferences-saved' });
         }
       } catch (error) {
@@ -100,7 +106,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
     <div className="account-row"><span className="account-row-icon"><Globe aria-hidden="true" /></span>
       <span className="account-row-copy"><strong id={languageId}>{t.locale}</strong><small>{layout.localeDescription}</small></span>
       <Select name="locale" value={language} disabled={controlsDisabled}
-        onValueChange={(value) => { const next = parseLocale(value); if (next) setLanguage(next === (override ?? preferences.locale) ? undefined : next); }}>
+        onValueChange={(value) => { const next = parseLocale(value); if (next) setLanguage(next === preferences.locale ? undefined : next); }}>
         <SelectTrigger className="account-language-select" aria-labelledby={languageId}><SelectValue lang={language}>{localeNames[language]}</SelectValue></SelectTrigger>
         <SelectContent align="end"><SelectGroup>
           <SelectItem value="en" lang="en">{localeNames.en}</SelectItem>

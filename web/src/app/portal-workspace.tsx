@@ -238,7 +238,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         const theme = preferences.theme;
         const isDark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
-      } : undefined} preferencesDisabled={controlsDisabled || preferences.themeAnimating}>
+      } : undefined} preferencesDisabled={controlsDisabled || preferences.themeSaving || preferences.themeAnimating || preferences.coolingDown}>
       {kiosk}
       <PortalPageBoundary key={page} module={telemetryPage} locale={locale} offline={connectivity.status === 'offline'}>
         {routeUnavailable ? <><h1 className="ui-title">{currentTitle}</h1>

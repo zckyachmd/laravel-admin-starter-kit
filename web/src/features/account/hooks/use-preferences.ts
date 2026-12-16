@@ -1,12 +1,16 @@
+import { toast } from 'sonner';
+import { authCopy } from '@/locales/auth';
+import { readAuthLocale } from '@/locales/auth-language';
+import { retryAfterTime } from '@/lib/api/connection-retry';
 import { ApiHttpError } from '@/lib/api/errors';
 import { revealTheme, type ThemeOrigin } from '@/lib/theme-transition';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { authError } from '../../auth';
-import { readPreferences, savePreferences, type Preferences } from '../api/preferences-api';
+import { readPreferences, savePreferences, type PreferenceChanges, type Preferences } from '../api/preferences-api';
 
 const preferencesChangedKey = 'portal.account.preferences.changed';
 
-type ThemeSelection = { value: Preferences['theme']; onFailure: () => void; ready: boolean };
+const fallbackCooldown = 60_000;
 
 export function usePreferences(accountId: number, expireSession: () => void, initialPreferences?: Preferences, recheckSession?: () => void) {
   const onExpired = useRef(expireSession);
@@ -15,14 +19,13 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
   const [attempt, setAttempt] = useState(0);
   const [initial] = useState(initialPreferences);
   const [preferences, setPreferences] = useState<Preferences | undefined>(initial);
-  const [optimisticTheme, setOptimisticTheme] = useState<Preferences['theme']>();
   const [loadError, setLoadError] = useState<'checkFailed' | 'forbidden' | 'limited'>();
   const write = useRef<AbortController>(null);
   const confirmed = useRef(initial);
   const read = useRef<AbortController>(null);
   const pendingRefresh = useRef(false);
-  const queuedTheme = useRef<ThemeSelection | undefined>(undefined);
-  const animating = useRef(false);
+  const cooldownUntil = useRef(0);
+  const [cooldown, setCooldown] = useState(0);
   const [themeAnimating, setThemeAnimating] = useState(false);
   const [themeSaving, setThemeSaving] = useState(false);
 
@@ -32,7 +35,9 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
   }
 
   function confirmWrite(saved: Preferences) {
-    const changed = confirmed.current?.theme !== saved.theme || confirmed.current?.locale !== saved.locale;
+    const before = confirmed.current;
+    const changed = before?.theme !== saved.theme || before?.locale !== saved.locale
+      || before?.timezone !== saved.timezone || before?.web_push_enabled !== saved.web_push_enabled;
     confirm(saved);
     if (!changed) return;
     // Send invalidation only. A sibling must prove its own account on the API read.
@@ -103,11 +108,10 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
   }, [accountId, attempt, initial]);
 
   useLayoutEffect(() => () => {
-    queuedTheme.current = undefined;
     write.current?.abort();
   }, []);
 
-  const theme = optimisticTheme ?? preferences?.theme;
+  const theme = preferences?.theme;
   useLayoutEffect(() => {
     if (!theme) return;
     const root = document.documentElement;
@@ -119,98 +123,65 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
     };
   }, [theme]);
 
-  async function save(value: Preferences, origin?: ThemeOrigin) {
-    if (write.current) return;
-    const controller = beginWrite();
-    try {
-      const system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      const resolved = (theme: Preferences['theme'] | undefined) => theme === 'system' ? system : theme;
-      // Only appearance is optimistic; locale and all other saved preferences are server-confirmed.
-      const visual = origin && resolved(preferences?.theme) !== resolved(value.theme)
-        ? revealTheme(() => { if (!controller.signal.aborted) setOptimisticTheme(value.theme); }, origin)
-        : Promise.resolve();
-      // Keep the save parallel to the reveal. Wait for paint before reconciling, even on a fast failure.
-      const timezone = (value.timezone ?? null) === (confirmed.current?.timezone ?? null) ? undefined : value.timezone;
-      const web_push_enabled = (value.web_push_enabled ?? true) === (confirmed.current?.web_push_enabled ?? true)
-        ? undefined : value.web_push_enabled;
-      const [result] = await Promise.allSettled([savePreferences(value, accountId, controller.signal, { timezone, web_push_enabled }), visual]);
-      if (controller.signal.aborted) return;
-      if (result.status === 'rejected') throw result.reason;
+  useEffect(() => {
+    if (!cooldown) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      const remaining = cooldown - Date.now();
+      if (remaining <= 0) {
+        cooldownUntil.current = 0;
+        setCooldown(0);
+      } else timer = setTimeout(refresh, Math.min(remaining, 2_147_483_647));
+    }
+    refresh();
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
-      confirmWrite(result.value);
-      return result.value;
+  async function save(value: PreferenceChanges, origin?: ThemeOrigin) {
+    if (write.current || cooldownUntil.current > Date.now() || Object.keys(value).length === 0) return;
+    const controller = beginWrite();
+    setThemeSaving(true);
+    try {
+      const saved = await savePreferences(value, accountId, controller.signal);
+      if (controller.signal.aborted) return;
+
+      const system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      const resolved = (selected: Preferences['theme'] | undefined) => selected === 'system' ? system : selected;
+      if (origin && value.theme !== undefined && resolved(confirmed.current?.theme) !== resolved(saved.theme)) {
+        setThemeAnimating(true);
+        const apply = () => { if (!controller.signal.aborted) confirmWrite(saved); };
+        await revealTheme(apply, origin).catch(apply);
+      } else confirmWrite(saved);
+      if (!controller.signal.aborted) return saved;
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
-      else {
+      else if (error instanceof ApiHttpError && error.status === 429) {
+        const now = Date.now();
+        const deadline = retryAfterTime(error);
+        cooldownUntil.current = Number.isFinite(deadline) && deadline > now ? deadline : now + fallbackCooldown;
+        setCooldown(cooldownUntil.current);
+        const locale = readAuthLocale(new URLSearchParams(location.search).get('lang'));
+        toast.error(authCopy[locale].limited, { id: 'preferences-rate-limit' });
+      } else {
         if (error instanceof ApiHttpError && error.status === 409) onMismatch.current?.();
         throw error;
       }
     } finally {
       finishWrite(controller);
-      if (!controller.signal.aborted) setOptimisticTheme(undefined);
-    }
-  }
-
-  async function persistTheme() {
-    if (write.current || !queuedTheme.current?.ready) return;
-    const controller = beginWrite();
-    setThemeSaving(true);
-    try {
-      while (queuedTheme.current?.ready && confirmed.current && !controller.signal.aborted) {
-        const target: ThemeSelection = queuedTheme.current;
-        try {
-          if (confirmed.current.theme !== target.value) {
-            const saved = await savePreferences({ ...confirmed.current, theme: target.value }, accountId, controller.signal);
-            if (!controller.signal.aborted) confirmWrite(saved);
-          }
-        } catch (error) {
-          if (controller.signal.aborted) return;
-          if (error instanceof ApiHttpError && error.status === 401) {
-            queuedTheme.current = undefined;
-            setOptimisticTheme(undefined);
-            onExpired.current();
-            return;
-          }
-          if (error instanceof ApiHttpError && error.status === 409) {
-            queuedTheme.current = undefined;
-            setOptimisticTheme(undefined);
-            onMismatch.current?.();
-            target.onFailure();
-            return;
-          }
-          if (queuedTheme.current === target) target.onFailure();
-        }
-        // A newer click owns the paint; stale saves must not roll it back.
-        if (!controller.signal.aborted && queuedTheme.current === target) {
-          queuedTheme.current = undefined;
-          setOptimisticTheme(undefined);
-        }
+      if (!controller.signal.aborted) {
+        setThemeSaving(false);
+        setThemeAnimating(false);
       }
-    } finally {
-      finishWrite(controller);
-      if (!controller.signal.aborted) setThemeSaving(false);
     }
   }
 
   function selectTheme(value: Preferences['theme'], origin: ThemeOrigin, onFailure: () => void) {
-    if (animating.current || !confirmed.current || (write.current && !queuedTheme.current)) return;
-    animating.current = true;
-    setThemeAnimating(true);
-    const target = { value, onFailure, ready: false };
-    queuedTheme.current = target;
-    void revealTheme(() => {
-      if (queuedTheme.current !== target) return;
-      setOptimisticTheme(value);
-      target.ready = true;
-      queueMicrotask(() => void persistTheme());
-    }, origin).finally(() => {
-      animating.current = false;
-      setThemeAnimating(false);
-    });
+    if (!confirmed.current || confirmed.current.theme === value) return;
+    void save({ theme: value }, origin).catch(onFailure);
   }
 
-  return { preferences, theme, themeAnimating, themeSaving, selectTheme, loadError, save, retry: () => {
+  return { preferences, theme, themeAnimating, themeSaving, coolingDown: cooldown !== 0, selectTheme, loadError, save, retry: () => {
     setLoadError(undefined);
     setAttempt((value) => value + 1);
   } };

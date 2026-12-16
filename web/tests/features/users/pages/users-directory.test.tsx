@@ -7,7 +7,7 @@ vi.mock('@/features/account/hooks/use-preferences', { spy: true });
 
 test('renders the localized directory from URL filters inside the workspace', async () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
-    preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
+    preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
   const stream = await renderToReadableStream(workspaceFixture('/users?lang=id&q=Example&status=disabled&page=3', { locale: 'id' }));
 
