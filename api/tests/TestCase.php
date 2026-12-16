@@ -7,11 +7,34 @@ use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 use Spatie\Permission\Models\Role;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function refreshApplication(): void
+    {
+        parent::refreshApplication();
+        $default = $this->app['config']->get('database.default');
+        $config = (new ConfigurationUrlParser)->parseConfiguration(
+            $this->app['config']->get('database.connections.'.$default, []),
+        );
+        $disposable = match ($config['driver'] ?? null) {
+            'sqlite' => ($config['database'] ?? null) === ':memory:',
+            'mysql' => ($config['database'] ?? null) === 'admin_qa'
+                && in_array($config['host'] ?? null, ['127.0.0.1', 'localhost'], true),
+            default => false,
+        };
+
+        if (! $disposable) {
+            $this->app = null;
+
+            throw new LogicException('Refusing to run Laravel tests against a non-QA database. Use the documented QA command.');
+        }
+    }
+
     protected function clearInstallationReadiness(): void
     {
         InstallationState::query()->update(['payload->permission_catalog_ready_at' => null]);

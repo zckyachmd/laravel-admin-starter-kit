@@ -40,7 +40,7 @@ class UserExportTest extends TestCase
 
     public function test_csv_has_only_safe_display_fields_and_shares_directory_filters_and_order(): void
     {
-        $admin = $this->createPortalAdmin(['name' => 'Zoe']);
+        $admin = $this->createPortalAdmin(['name' => 'Zoe', 'email' => 'zoe@example.test', 'username' => 'zoe']);
         User::factory()->create(['name' => "Zz Éva, \"Example\"\nRow", 'email' => 'match%_!@example.test', 'is_disabled' => true]);
         User::factory()->create(['name' => 'Alex', 'email' => 'first@example.test', 'is_disabled' => true]);
         User::factory()->create(['name' => 'Alex', 'email' => 'second@example.test']);
