@@ -179,6 +179,37 @@ via a deployment-specific override (do not pass MySQL root credentials).
 Run a supervised `php artisan queue:work database` process from the same API
 image and environment, following the recovery and release runbooks.
 
+### Optional authentication, access, and mail
+
+The [root environment template](../../.env.example) lists every Compose input.
+Set Teams and role-management ceilings explicitly when the deployment needs
+them; instance settings cannot activate a feature denied by its ceiling.
+Production defaults to secure database sessions, database cache and queues,
+structured container logs, and no external mail. The fixed stores and worker
+connection are deliberately not generic overrides in this image.
+
+For a production auth rollout, keep `APP_URL` canonical HTTPS. Enable both
+`AUTH_TOTP_ENROLLMENT` and `AUTH_TOTP_BACKUP_CODES` for self-service enrollment.
+Passkeys require the exact origin, the hostname as RP ID and a separate
+persistent random user-handle secret. Passkey sign-in is a separate opt-in.
+
+For verification, password recovery, or Team invitation mail, set an SMTP DSN
+(`MAIL_URL`) or the SMTP host, port, scheme and credentials individually. An
+explicit named SMTP mailer lets account features send without changing the
+global mailer. Blank `TEAM_INVITATIONS_MAILER` falls back to `MAIL_MAILER` only
+when the configured default is valid SMTP. Set recovery delivery to
+`configured_mail`, not `local_log`. Use the same production env for API and
+worker; do not put mail credentials in the web image. Third-party provider
+adapters and non-default infrastructure require a derived image/configuration.
+
+Development ignores production credential inputs for mail, passkeys, old
+application keys, Web Push and Reverb. It uses separate `DEV_*` controls for
+local TOTP/passkeys and Web Push. Until configured, none are enabled; send real
+mail from a properly configured HTTPS deployment, not the dev override.
+Set the optional public release label through the API's `APP_VERSION` in
+either mode; the web image reads it from the API at runtime. The optional
+public Vite support address, by contrast, is set when building the web image.
+
 ### Optional production realtime
 
 Use the production `compose.yaml` and existing project name. To opt in, set

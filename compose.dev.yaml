@@ -16,7 +16,9 @@ services:
       APP_ENV: local
       LOG_CHANNEL: stack
       LOG_STACK: daily
-      LOG_DAILY_DAYS: "7"
+      LOG_DAILY_DAYS: ${DEV_LOG_DAILY_DAYS:-7}
+      LOG_LEVEL: ${DEV_LOG_LEVEL:-info}
+      APP_PREVIOUS_KEYS: ""
       # Ignore saved host caches and do not send external mail from development.
       APP_CONFIG_CACHE: /tmp/starter-config.php
       APP_ROUTES_CACHE: /tmp/starter-routes.php
@@ -24,6 +26,12 @@ services:
       APP_PACKAGES_CACHE: /tmp/starter-packages.php
       APP_SERVICES_CACHE: /tmp/starter-services.php
       MAIL_MAILER: log
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""
+      MAIL_HOST: ""
+      MAIL_URL: "null"
+      MAIL_SCHEME: "null"
+      MAIL_FROM_ADDRESS: hello@example.com
       TEAM_INVITATIONS_MAILER: ""
       # Dev uses separate, opt-in credentials; production values never flow here.
       WEB_PUSH_ENABLED: ${DEV_WEB_PUSH_ENABLED:-false}
@@ -31,6 +39,19 @@ services:
       WEB_PUSH_VAPID_PRIVATE_KEY: ${DEV_WEB_PUSH_VAPID_PRIVATE_KEY:-}
       WEB_PUSH_VAPID_SUBJECT: ${DEV_WEB_PUSH_VAPID_SUBJECT:-}
       ACCOUNT_PASSWORD_RECOVERY_ENABLED: "false"
+      ACCOUNT_PASSWORD_RECOVERY_DELIVERY: none
+      ACCOUNT_PASSWORD_RECOVERY_MAILER: ""
+      ACCOUNT_EMAIL_VERIFICATION_ENABLED: "false"
+      ACCOUNT_EMAIL_VERIFICATION_MAILER: ""
+      AUTH_TOTP_ENROLLMENT: "false"
+      AUTH_TOTP_BACKUP_CODES: "false"
+      AUTH_LOCAL_TOTP: ${DEV_AUTH_LOCAL_TOTP:-false}
+      AUTH_LOCAL_TOTP_RECOVERY_CODES: ${DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES:-false}
+      AUTH_PASSKEY_ENABLED: ${DEV_AUTH_PASSKEY_ENABLED:-false}
+      AUTH_PASSKEY_SIGN_IN_ENABLED: ${DEV_AUTH_PASSKEY_SIGN_IN_ENABLED:-false}
+      AUTH_PASSKEY_ORIGIN: ${DEV_AUTH_PASSKEY_ORIGIN:-}
+      AUTH_PASSKEY_RP_ID: ${DEV_AUTH_PASSKEY_RP_ID:-}
+      AUTH_PASSKEY_USER_HANDLE_SECRET: ${DEV_AUTH_PASSKEY_USER_HANDLE_SECRET:-}
       TEAM_INVITATIONS_LOCAL_PREVIEW: "false"
       SESSION_SECURE_COOKIE: "false"
       PORTAL_REALTIME_ENABLED: "false"

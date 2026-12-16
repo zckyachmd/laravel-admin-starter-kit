@@ -5,7 +5,8 @@ cd "$(dirname "$0")/.."
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
 unset PORTAL_DEV_LOG_DIR TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
-unset COMPOSE_PROFILES
+unset COMPOSE_PROFILES AUTH_TOTP_ENROLLMENT AUTH_TOTP_BACKUP_CODES AUTH_PASSKEY_ENABLED AUTH_PASSKEY_SIGN_IN_ENABLED
+unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED PORTAL_ROLE_DEFINITIONS_ENABLED PORTAL_ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
 # Saved production credentials must not activate or leak into a disabled stack.
 export REVERB_APP_ID=compose-check REVERB_APP_KEY=compose-check-public-key
 export REVERB_APP_SECRET=compose-check-private-placeholder-not-used
@@ -25,7 +26,10 @@ for name in ("api", "worker", "web"):
     assert services[name]["logging"]["options"] == {"max-size": "20m", "max-file": "5"}, name
 for name in ("api", "worker"):
     assert services[name]["environment"]["LOG_CHANNEL"] == "stderr_json", name
-    for flag in ("TEAM_WORKSPACE_ENABLED", "TEAM_ACCESS_REQUESTS_ENABLED", "TEAM_MEMBER_ADMISSION_ENABLED"):
+    for flag in ("TEAM_WORKSPACE_ENABLED", "TEAM_ACCESS_REQUESTS_ENABLED", "TEAM_MEMBER_ADMISSION_ENABLED",
+                 "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_SIGN_IN_ENABLED",
+                 "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED",
+                 "PORTAL_ROLE_DEFINITIONS_ENABLED", "PORTAL_ROLE_ASSIGNMENTS_ENABLED"):
         assert services[name]["environment"][flag] == "false", flag
     assert not any(volume["target"].endswith("/storage/logs") for volume in services[name]["volumes"]), name
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
@@ -35,6 +39,9 @@ for name in ("api", "worker"):
     assert not services[name]["environment"]["PORTAL_REALTIME_ENABLED"], name
     assert not any(services[name]["environment"][field] for field in ("REVERB_APP_ID", "REVERB_APP_KEY", "REVERB_APP_SECRET")), name
 assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
+assert not any(key.startswith("VITE_") for key in services["web"]["environment"])
+assert services["api"]["environment"]["MAIL_MAILER"] == "log"
+assert services["api"]["environment"]["MAIL_URL"] == "null"
 queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["command"] if arg.startswith("--queue="))
 assert "team-invitations" in queues.split(","), queues
 '
@@ -133,3 +140,56 @@ done
 PORTAL_REALTIME_COMPOSE_PROFILE=realtime PORTAL_REALTIME_ORIGIN=https://starter.example.test PORTAL_REALTIME_PUBLIC_KEY=compose-check-public-key sh docker/nginx/15-validate-realtime.sh
 
 printf '%s\n' "Compose production, development and optional production realtime validated."
+
+# The documented feature inputs are forwarded to the API and supervised worker
+# only. Development can exercise local auth without inheriting production
+# mail, old app keys or the production passkey secret.
+(
+    export APP_VERSION=1.4.0 APP_PREVIOUS_KEYS=qa-previous-key
+    export AUTH_TOTP_ENROLLMENT=true AUTH_TOTP_BACKUP_CODES=true
+    export AUTH_PASSKEY_ENABLED=true AUTH_PASSKEY_SIGN_IN_ENABLED=true AUTH_PASSKEY_ORIGIN=https://starter.example.test AUTH_PASSKEY_RP_ID=starter.example.test
+    export AUTH_PASSKEY_USER_HANDLE_SECRET=qa-prod-passkey-placeholder-not-used
+    export PORTAL_ROLE_DEFINITIONS_ENABLED=true PORTAL_ROLE_ASSIGNMENTS_ENABLED=true
+    export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true ACCOUNT_EMAIL_VERIFICATION_MAILER=smtp
+    export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true ACCOUNT_PASSWORD_RECOVERY_DELIVERY=configured_mail ACCOUNT_PASSWORD_RECOVERY_MAILER=smtp
+    export MAIL_MAILER=smtp MAIL_HOST=smtp.example.test MAIL_PORT=465 MAIL_SCHEME=smtps MAIL_USERNAME=qa-user MAIL_PASSWORD=qa-not-used-prod-mail
+    export DEV_AUTH_LOCAL_TOTP=true DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES=true
+    export DEV_AUTH_PASSKEY_ENABLED=true DEV_AUTH_PASSKEY_SIGN_IN_ENABLED=true DEV_AUTH_PASSKEY_ORIGIN=http://localhost:19014 DEV_AUTH_PASSKEY_RP_ID=localhost
+    export DEV_AUTH_PASSKEY_USER_HANDLE_SECRET=qa-dev-passkey-placeholder-not-used
+    for mode in prod dev; do
+        set -- -f compose.yaml
+        if [ "$mode" = dev ]; then set -- "$@" -f compose.dev.yaml; fi
+        docker compose --env-file /dev/null -p starter-compose-check "$@" config --format json | python3 -E -c '
+import json, os, sys
+services = json.load(sys.stdin)["services"]
+for name in ("api", "worker"):
+    env = services[name]["environment"]
+    assert env["APP_VERSION"] == "1.4.0"
+    assert env["PORTAL_ROLE_DEFINITIONS_ENABLED"] == env["PORTAL_ROLE_ASSIGNMENTS_ENABLED"] == "true"
+    assert env["SESSION_DRIVER"] == env["QUEUE_CONNECTION"] == "database"
+    if sys.argv[1] == "prod":
+        for key in ("APP_PREVIOUS_KEYS", "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES",
+                    "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_SIGN_IN_ENABLED", "AUTH_PASSKEY_ORIGIN", "AUTH_PASSKEY_RP_ID",
+                    "AUTH_PASSKEY_USER_HANDLE_SECRET", "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_EMAIL_VERIFICATION_MAILER",
+                    "ACCOUNT_PASSWORD_RECOVERY_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_DELIVERY", "ACCOUNT_PASSWORD_RECOVERY_MAILER",
+                    "MAIL_MAILER", "MAIL_HOST", "MAIL_PORT", "MAIL_SCHEME", "MAIL_USERNAME", "MAIL_PASSWORD"):
+            assert env[key] == os.environ[key], key
+        assert env["SESSION_SECURE_COOKIE"] == "true"
+        assert env["AUTH_LOCAL_TOTP"] == env["TEAM_INVITATIONS_LOCAL_PREVIEW"] == "false"
+    else:
+        for key in ("AUTH_LOCAL_TOTP", "AUTH_LOCAL_TOTP_RECOVERY_CODES", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_SIGN_IN_ENABLED",
+                    "AUTH_PASSKEY_ORIGIN", "AUTH_PASSKEY_RP_ID", "AUTH_PASSKEY_USER_HANDLE_SECRET"):
+            assert env[key] == os.environ["DEV_" + key], key
+        for key in ("AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED"):
+            assert env[key] == "false", key
+        assert env["MAIL_MAILER"] == "log"
+        assert env["MAIL_URL"] == "null"
+        assert env["SESSION_SECURE_COOKIE"] == "false"
+        assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME", "TEAM_INVITATIONS_MAILER"))
+for name in ("web", "database"):
+    assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "APP_PREVIOUS_KEYS", "APP_VERSION"}.intersection(services[name].get("environment", {})), name
+' "$mode"
+    done
+)
+
+printf '%s\n' "Compose runtime feature and development isolation bindings validated."
