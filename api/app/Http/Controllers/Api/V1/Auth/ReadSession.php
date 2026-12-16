@@ -25,7 +25,9 @@ class ReadSession extends Controller
         /** @var User $user */
         $user = $request->user('web');
         $teamWorkspace = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
-        if (! $teamWorkspace && ! $user->can('access-admin')) {
+        $access = ! $teamWorkspace && ! $user->can('access-admin')
+            ? null : $permissions->current($user, TeamSelectionCookie::read($request, $user));
+        if ($access === null) {
             // A denied but authenticated tab can bind logout without receiving the workspace identity.
             return response()->json(['account_id' => (int) $user->getKey()], 403);
         }
@@ -36,7 +38,7 @@ class ReadSession extends Controller
         if ($user->avatar_key !== null && $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT)) {
             $data['has_avatar'] = true;
         }
-        $data += $permissions->current($user, TeamSelectionCookie::read($request, $user));
+        $data += $access;
         $snapshot = $navigation->for($user, $data['active_team_id'] ?? null, ($data['active_team_read_only'] ?? false) === true);
         if ($snapshot !== null) {
             $data['navigation'] = $snapshot;

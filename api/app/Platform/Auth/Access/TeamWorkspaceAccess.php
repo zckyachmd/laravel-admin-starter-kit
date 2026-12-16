@@ -30,8 +30,8 @@ final readonly class TeamWorkspaceAccess
         return $member;
     }
 
-    /** @return array<string, mixed> */
-    public function current(User $user, mixed $preferred): array
+    /** @return array<string, mixed>|null */
+    public function current(User $user, mixed $preferred): ?array
     {
         if (config('permission.teams') !== true) {
             return [];
@@ -46,7 +46,9 @@ final readonly class TeamWorkspaceAccess
 
         $teams = $this->choices($user);
         $instance = $user->can('access-admin');
-        abort_if($teams === [] && ! $instance, 403);
+        if ($teams === [] && ! $instance) {
+            return null;
+        }
         $selected = collect($teams)->firstWhere('id', '===', $preferred);
         // For an instance actor, a stale choice returns to Application, not an arbitrary team.
         $selected ??= $instance ? null : collect($teams)->first(static fn (array $team): bool => ! isset($team['read_only']));

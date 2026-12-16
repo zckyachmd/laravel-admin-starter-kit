@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,21 @@ final class TeamOwnAccountTest extends TestCase
         $this->getJson('/api/v1/push/config')->assertOk();
     }
 
+    public function test_denied_team_workspace_discloses_only_the_current_id_for_logout(): void
+    {
+        $this->fixtures();
+        $unassigned = User::factory()->create(['is_admin' => false]);
+        $this->actingAs($unassigned);
+        $denied = $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
+            ->assertForbidden()->assertExactJson(['account_id' => $unassigned->id]);
+        $this->assertStringContainsString('no-store', (string) $denied->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', (string) $denied->headers->get('Cache-Control'));
+        $this->getJson('/api/v1/auth/session', ['Sec-Fetch-Site' => 'cross-site'])
+            ->assertForbidden()->assertJsonMissingPath('account_id');
+        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => (string) $unassigned->id])->assertNoContent();
+        $this->getJson('/api/v1/auth/session')->assertUnauthorized()->assertJsonMissingPath('account_id');
+    }
+
     public function test_grants_cannot_be_combined_across_teams_or_used_with_workspace_disabled(): void
     {
         [$actor, $design, $support, $admin] = $this->fixtures();
@@ -83,7 +99,7 @@ final class TeamOwnAccountTest extends TestCase
     {
         config(['permission.teams' => true, 'auth.access.team_workspace_enabled' => true, 'session.driver' => 'database']);
         $this->migratePermissionSchema();
-        Route::prefix('api/v1/auth')->middleware('web')->group(base_path('routes/api/v1/auth.php'));
+        Route::prefix('api/v1/auth')->middleware(['web', ApplySessionApiPolicy::class])->group(base_path('routes/api/v1/auth.php'));
         $admin = $this->createPortalAdmin();
         $actor = User::factory()->create(['is_admin' => false]);
         $design = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
