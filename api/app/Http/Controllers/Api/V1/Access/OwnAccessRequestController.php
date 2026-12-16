@@ -16,8 +16,7 @@ final class OwnAccessRequestController
     {
         $user = $this->account($request, $requests);
         $teamRequests = $requests->teamsAvailable();
-        $showEligibility = $teamRequests || (config('permission.teams') === true
-            && config('auth.access.team_workspace_enabled') === true);
+        $showEligibility = $requests->enforcesTeamEligibility();
         if (! $showEligibility) {
             $requests->authorizeRequester($user);
         }

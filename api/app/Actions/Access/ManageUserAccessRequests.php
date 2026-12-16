@@ -52,6 +52,12 @@ final class ManageUserAccessRequests
             && $state->permission_catalog_ready_at !== null;
     }
 
+    public function enforcesTeamEligibility(): bool
+    {
+        return $this->teamsAvailable() || (config('permission.teams') === true
+            && config('auth.access.team_workspace_enabled') === true);
+    }
+
     /** @return 'eligible'|'waiting_for_role'|'already_assigned' */
     public function requestEligibility(User $user): string
     {
@@ -59,7 +65,7 @@ final class ManageUserAccessRequests
             return 'already_assigned';
         }
 
-        if (config('permission.teams') !== true) {
+        if (! $this->enforcesTeamEligibility()) {
             return 'eligible';
         }
 

@@ -12,7 +12,7 @@ use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-final class PortalAccessRequestsController
+final class UserAccessRequestsController
 {
     public function index(Request $request, TeamPermissions $permissions): JsonResponse
     {

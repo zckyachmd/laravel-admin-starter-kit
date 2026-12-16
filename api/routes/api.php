@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\V1\Access\PortalAccessRequestsController;
+use App\Http\Controllers\Api\V1\Access\UserAccessRequestsController;
 use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
 use App\Http\Controllers\Api\V1\Notifications\AuthorizeInboxBroadcast;
 use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
@@ -38,8 +38,8 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
                 ->whereUuid('notification')->middleware([RequireXsrfToken::class, 'throttle:60,1,portal-notifications:'])
                 ->name('notifications.read');
 
-            Route::get('/access-requests', [PortalAccessRequestsController::class, 'index'])->name('access-requests.index');
-            Route::post('/access-requests/{accessRequest}/resolve', [PortalAccessRequestsController::class, 'resolve'])
+            Route::get('/access-requests', [UserAccessRequestsController::class, 'index'])->name('access-requests.index');
+            Route::post('/access-requests/{accessRequest}/resolve', [UserAccessRequestsController::class, 'resolve'])
                 ->where('accessRequest', '[1-9][0-9]{0,17}')
                 ->middleware([RequireXsrfToken::class, 'throttle:20,1,portal-access-resolve:'])->name('access-requests.resolve');
         });
@@ -74,8 +74,8 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         Route::prefix('teams/{team}/access-requests')->name('teams.access-requests.')
             ->where(['team' => '[1-9][0-9]{0,17}'])->middleware(['auth:web', ResolveTeamContext::class])
             ->group(function (): void {
-                Route::get('/', [PortalAccessRequestsController::class, 'index'])->name('index');
-                Route::post('/{accessRequest}/resolve', [PortalAccessRequestsController::class, 'resolve'])
+                Route::get('/', [UserAccessRequestsController::class, 'index'])->name('index');
+                Route::post('/{accessRequest}/resolve', [UserAccessRequestsController::class, 'resolve'])
                     ->where('accessRequest', '[1-9][0-9]{0,17}')
                     ->middleware([RequireXsrfToken::class, 'throttle:20,1,portal-access-resolve:'])->name('resolve');
             });
