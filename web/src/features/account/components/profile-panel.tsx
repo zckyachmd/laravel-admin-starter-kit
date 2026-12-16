@@ -1,5 +1,6 @@
 import { BadgeCheck, ChevronRight, ImagePlus, Mail, Pencil, Settings2, ShieldCheck, UserRound } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
+import { toast } from 'sonner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AccountAvatar } from '@/components/account-avatar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -27,7 +28,6 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
   const t = accountLayoutCopy[locale];
   const [edit, setEdit] = useState(false);
   const [photo, setPhoto] = useState(false);
-  const [photoStatus, setPhotoStatus] = useState<'photoSaved' | 'photoDeleted'>();
   const editTrigger = useRef<HTMLButtonElement>(null);
   const photoTrigger = useRef<HTMLButtonElement>(null);
   const editDescription = useId();
@@ -37,9 +37,9 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
   const [name, setName] = useState(identity.name);
   const [username, setUsername] = useState(identity.username ?? '');
   const [usernameEdited, setUsernameEdited] = useState(false);
-  const [feedback, setFeedback] = useState<'saved' | 'invalid' | 'csrf' | 'forbidden' | 'limited' | 'saveFailed'>();
+  const [feedback, setFeedback] = useState<'invalid' | 'csrf' | 'forbidden' | 'limited' | 'saveFailed'>();
   const error = feedback === 'invalid' || feedback === 'saveFailed' ? profile[feedback]
-    : feedback && feedback !== 'saved' ? authCopy[locale][feedback] : undefined;
+    : feedback ? authCopy[locale][feedback] : undefined;
 
   function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,8 +57,8 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
         setName(saved.name);
         setUsername(saved.username ?? '');
         setUsernameEdited(false);
-        setFeedback('saved');
         setEdit(false);
+        toast.success(profile.saved, { id: 'account-profile-saved' });
       } catch (error) {
         if (error instanceof ApiHttpError && (error.status === 401 || error.status === 409)) expireSession();
         else setFeedback(authError(error, 'saveFailed'));
@@ -82,15 +82,12 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
       </div>
       <div className="account-actions">
         <Button ref={editTrigger} className="account-hero-edit" variant="secondary" disabled={controlsDisabled} onClick={() => {
-          setName(identity.name); setUsername(identity.username ?? ''); setUsernameEdited(false); setFeedback(undefined); setPhotoStatus(undefined); setEdit(true);
+          setName(identity.name); setUsername(identity.username ?? ''); setUsernameEdited(false); setFeedback(undefined); setEdit(true);
         }}><Pencil size={15} aria-hidden="true" />{t.editProfile}</Button>
         <Button ref={photoTrigger} className="account-hero-photo" variant="secondary" disabled={controlsDisabled} onClick={() => setPhoto(true)}>
           <ImagePlus size={15} aria-hidden="true" />{identity.has_avatar ? t.managePhoto : t.addPhoto}</Button>
       </div>
     </div>
-    {(feedback === 'saved' || photoStatus) && <Alert variant="success" role="status"><AlertDescription>
-      {photoStatus ? t[photoStatus] : profile.saved}
-    </AlertDescription></Alert>}
     <div className="account-profile-details">
       <section className="ui-panel account-identity">
         <header className="account-card-header"><h2>{t.identity}</h2><p>{t.identityHint}</p></header>
@@ -137,7 +134,6 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
                 }} />
               <small id={usernameHelpId}>{profile.usernameHint}</small>
             </div>
-            <p className="account-dialog-note"><Mail aria-hidden="true" /><span>{identity.email} · {t.editEmailHint}</span></p>
             {error && <Alert id={nameErrorId} variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             <div className="account-dialog-footer">
               <Button variant="secondary" disabled={saving} onClick={() => setEdit(false)}>{t.cancel}</Button>
@@ -149,7 +145,9 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
     </Dialog>
     {photo && <AccountAvatarDialog avatar={avatar} name={identity.name} email={identity.email} hasAvatar={identity.has_avatar === true} accountId={identity.id} locale={locale} trigger={photoTrigger}
       onExpired={expireSession} close={() => setPhoto(false)} onChange={(hasAvatar) => {
-        avatarChanged(hasAvatar); setPhotoStatus(hasAvatar ? 'photoSaved' : 'photoDeleted'); setPhoto(false);
+        avatarChanged(hasAvatar);
+        setPhoto(false);
+        toast.success(hasAvatar ? t.photoSaved : t.photoDeleted, { id: 'account-profile-photo' });
       }} />}
   </div>;
 }

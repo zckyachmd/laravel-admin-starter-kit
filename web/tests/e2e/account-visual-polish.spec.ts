@@ -42,6 +42,39 @@ for (const width of [320, 1440]) {
       expect(relatedCard.height).toBe(identityCard.height);
     }
     if (capture) await page.screenshot({ path: `${capture}/profil-${width}.png`, animations: 'disabled' });
+    await page.getByRole('button', { name: 'Edit profil', exact: true }).click();
+    const editProfile = page.getByRole('dialog', { name: 'Edit profil' });
+    await expect(editProfile).toBeVisible();
+    await expect(editProfile.getByText(/browser-fixture@example\.test|Gunakan Ganti email/)).toHaveCount(0);
+    await editProfile.locator('input[name=name]').fill('Browser QA');
+    await editProfile.getByRole('button', { name: 'Simpan profil', exact: true }).click();
+    await expect(editProfile).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /^Browser QA\b/ })).toBeVisible();
+    await expect(page.locator('[data-sonner-toast]').getByText('Profil tersimpan.', { exact: true })).toBeVisible();
+    await expect(page.locator('.account-profile').getByText('Profil tersimpan.', { exact: true })).toHaveCount(0);
+    if (width === 1440) {
+      await page.getByRole('button', { name: 'Tambah foto', exact: true }).click();
+      const photoData = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#245340';
+        ctx.fillRect(0, 0, 256, 256);
+        return canvas.toDataURL('image/png').split(',')[1]!;
+      });
+      await page.getByLabel('Pilih foto', { exact: true }).setInputFiles({
+        name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(photoData, 'base64'),
+      });
+      await page.getByRole('button', { name: 'Simpan foto', exact: true }).click();
+      const toasts = page.locator('[data-sonner-toast]');
+      await expect(toasts.getByText('Foto profil tersimpan.', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Kelola foto', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Hapus foto', exact: true }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Hapus foto', exact: true }).click();
+      await expect(toasts.getByText('Foto profil dihapus.', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Tambah foto', exact: true })).toBeVisible();
+      await expect(page.locator('.account-profile').getByText(/Foto profil (tersimpan|dihapus)[.]/)).toHaveCount(0);
+    }
     await related.getByRole('link', { name: /^Preferensi/ }).click();
     const language = page.getByRole('combobox', { name: 'Bahasa', exact: true });
     await expect(language).toHaveAttribute('data-slot', 'select-trigger');
