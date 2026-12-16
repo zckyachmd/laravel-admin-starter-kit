@@ -25,14 +25,20 @@ final class SendWebPush implements ShouldQueue
 
     private ?int $teamId = null;
 
+    /** @var list<int> */
+    private array $deferredSubscriptions = [];
+
+    /** @param list<int> $deferredSubscriptions */
     public function __construct(
         public readonly string $notificationId,
         public readonly int $recipientId,
         public readonly int $queuedAt,
         public readonly NotificationType $type,
         ?int $teamId = null,
+        array $deferredSubscriptions = [],
     ) {
         $this->teamId = $teamId;
+        $this->deferredSubscriptions = $deferredSubscriptions;
         $this->onQueue('web-push');
     }
 
@@ -64,12 +70,18 @@ final class SendWebPush implements ShouldQueue
             'transport_unavailable' => 0,
         ];
         $inbox = $recipient->notifications()->where('type', $this->type->value)->where('team_id', $this->teamId);
-        $subscriptions = NotificationAlertDelivery::activeSubscriptions($recipient, $vapid['publicKey'])->limit(8)->get();
+        $pending = [];
+        $subscriptions = NotificationAlertDelivery::activeSubscriptions($recipient, $vapid['publicKey'])
+            ->when($this->deferredSubscriptions !== [], fn ($query) => $query->whereKey($this->deferredSubscriptions))->limit(8)->get();
         foreach ($subscriptions as $subscription) {
             if (! InboxScope::allows($recipient, $this->teamId, $this->type) || ! $preferences($recipient)['web_push_enabled']) {
                 break;
             }
             if (! NotificationAlertDelivery::claimPush($inbox, $this->notificationId, $subscription, $recipient, $vapid['publicKey'])) {
+                if ($this->deferredSubscriptions === [] && NotificationAlertDelivery::hasReservation($this->notificationId, $subscription)) {
+                    $pending[] = $subscription->id;
+                }
+
                 continue;
             }
             try {
@@ -91,6 +103,15 @@ final class SendWebPush implements ShouldQueue
             } catch (Throwable) {
                 // Provider errors may contain endpoint, auth material or response bodies.
                 $counts['transport_unavailable']++;
+            }
+        }
+
+        if ($pending !== []) {
+            try {
+                self::dispatch($this->notificationId, $this->recipientId, $this->queuedAt, $this->type, $this->teamId, $pending)
+                    ->delay(now()->addSeconds(NotificationAlertDelivery::FOREGROUND_LEASE_SECONDS + 1));
+            } catch (Throwable) {
+                Log::warning('portal.web_push.fallback_queue_unavailable');
             }
         }
 

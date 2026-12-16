@@ -30,14 +30,20 @@ for (const enabled of [false, true]) {
       })), meta: { unread_count: unread } } });
     });
     const presentationClaims: string[][] = [];
+    const presentationAcks: string[][] = [];
     const installationIds = new Set<string>();
     await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications\/presentation$/, (route) => {
-      const body = route.request().postDataJSON() as { notification_ids: string[]; installation_id: string };
+      const body = route.request().postDataJSON() as { notification_ids: string[]; installation_id: string; receipt?: string };
       expect(body.installation_id).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
       installationIds.add(body.installation_id);
       const ids = body.notification_ids;
+      if (body.receipt) {
+        expect(body.receipt).toBe('b'.repeat(64));
+        presentationAcks.push(ids);
+        return route.fulfill({ json: { data: ids } });
+      }
       presentationClaims.push(ids);
-      return route.fulfill({ json: { data: ids } });
+      return route.fulfill({ json: { data: ids, receipt: 'b'.repeat(64) } });
     });
     const sockets: WebSocketRoute[] = [];
     let subscribedChannel = '';
@@ -109,6 +115,7 @@ for (const enabled of [false, true]) {
       expect(presentationClaims.at(-1)).toEqual([`018f0000-0000-7000-8000-00000000000${round}`]);
       expect(installationIds.size).toBe(1);
       await expect(arrivals).toHaveCount(round);
+      await expect.poll(() => presentationAcks.length).toBe(round);
       await expect(root).toHaveAttribute('data-bell-motions', String(Math.min(round, 2)));
       if (round === 1) {
         const card = page.locator('[data-sonner-toast]').filter({ hasText: 'New Portal access request' });

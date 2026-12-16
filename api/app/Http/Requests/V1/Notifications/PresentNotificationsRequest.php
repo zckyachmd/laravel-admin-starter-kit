@@ -13,6 +13,7 @@ final class PresentNotificationsRequest extends FormRequest
             'notification_ids' => ['required', 'array', 'list', 'min:1', 'max:25'],
             'notification_ids.*' => ['required', 'uuid', 'distinct'],
             'installation_id' => ['required', 'uuid'],
+            'receipt' => ['sometimes', 'string', 'regex:/\A[0-9a-f]{64}\z/'],
             'endpoint_hash' => ['nullable', 'string', 'regex:/\A[0-9a-f]{64}\z/'],
         ];
     }

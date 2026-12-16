@@ -618,8 +618,8 @@ paths:
   /api/v1/notifications/presentation:
     post:
       operationId: presentNotifications
-      summary: Claim fresh unread notifications for one foreground alert per installation
-      description: Returns only notification IDs won by this installation. The claim does not suppress push to other devices or mark the inbox item read.
+      summary: Reserve or acknowledge foreground notifications for this installation
+      description: Returns IDs reserved or acknowledged on this installation. Only a timely display acknowledgment prevents Web Push for this device.
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       requestBody:
@@ -630,7 +630,7 @@ paths:
               $ref: '#/components/schemas/NotificationPresentationRequest'
       responses:
         '200':
-          description: IDs accepted for foreground presentation, without marking them read
+          description: IDs accepted for foreground reservation or display acknowledgment, without marking them read
           content:
             application/json:
               schema:
@@ -640,6 +640,10 @@ paths:
                   data:
                     type: array
                     items: { type: string, format: uuid }
+                  receipt:
+                    type: string
+                    pattern: '^[a-f0-9]{64}$'
+                    description: Opaque reservation receipt, present when at least one ID is reserved. Echo it after displaying the accepted IDs.
         '401':
           description: No authenticated session
         '403':
@@ -2665,7 +2669,7 @@ paths:
   /api/v1/teams/{team}/notifications/presentation:
     post:
       operationId: presentTeamNotifications
-      summary: Claim fresh unread team notifications for one foreground alert per installation
+      summary: Reserve or acknowledge team foreground notifications for this installation
       description: Returns only notification IDs won by this installation in the selected team. Other devices remain eligible for push.
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -2678,7 +2682,7 @@ paths:
               $ref: '#/components/schemas/NotificationPresentationRequest'
       responses:
         '200':
-          description: IDs accepted for foreground presentation, without marking them read
+          description: IDs accepted for foreground reservation or display acknowledgment, without marking them read
           content:
             application/json:
               schema:
@@ -2688,6 +2692,10 @@ paths:
                   data:
                     type: array
                     items: { type: string, format: uuid }
+                  receipt:
+                    type: string
+                    pattern: '^[a-f0-9]{64}$'
+                    description: Opaque reservation receipt, present when at least one ID is reserved. Echo it after displaying the accepted IDs.
         '401':
           description: No authenticated session
         '403':
@@ -3295,6 +3303,10 @@ components:
           type: string
           format: uuid
           description: Random ID scoped to the browser installation and shared by its tabs.
+        receipt:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Echo the reservation receipt only after rendering the corresponding foreground alert.
         endpoint_hash:
           type: [string, 'null']
           pattern: '^[a-f0-9]{64}$'

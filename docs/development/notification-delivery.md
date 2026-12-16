@@ -157,13 +157,19 @@ all devices; the inbox remains shared. A different team workspace does not
 get to claim the item. Sound for system notifications follows OS/browser
 settings. No Web Push is sent just to wake a visible client.
 
-The alert ledger records an exclusive routing decision, not proof of display.
-If focus changes or the tab closes after a foreground claim commits but
-before Sonner displays, the inbox still contains the notification; that
-installation may not get a toast or push. Provider timeouts are also ambiguous.
-Don't retry blindly or treat the ledger as a delivery receipt. A stronger
-alert-delivery guarantee requires an explicit lease/acknowledgment design and
-a test for blur/close between claim and display.
+A foreground reservation expires after four seconds. The browser acknowledges
+the reservation only after a paint opportunity while still focused; a late
+response, blur or closure before then leaves the reservation unacknowledged.
+When the first push worker is blocked by a reservation, it schedules one
+follow-up limited to those pending devices. After expiry the worker can take
+over the slot, still checking unread state, scope and the current push
+preference. Other devices can get their push without waiting. Inbox-only
+alerts and browser installations without push still use the same toast path.
+
+The inbox is authoritative; this is not exactly-once display. If a toast
+paints but the ACK is lost, a fallback push may also appear. A timeout from the
+push provider is likewise ambiguous and is not retried blindly. The ledger
+records routing, not proof that someone saw the alert.
 
 Enable private Reverb in production for prompt foreground delivery. Without
 Reverb, inbox refresh on opening or regaining focus remains available and
@@ -175,7 +181,9 @@ previous release before running the per-installation delivery migration. The
 account-wide alert column is replaced by a per-target delivery ledger; do not
 run old and new workers or clients against different contracts. Switch API,
 worker and web build together, then verify mixed foreground/background
-delivery and the push opt-out before reopening traffic.
+delivery and the push opt-out before reopening traffic. To roll back this lease
+migration, stop mixed-version workers and traffic first. The down migration
+removes unacknowledged reservations only; finalized routing rows remain.
 
 ### Foreground toast presentation
 

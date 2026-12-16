@@ -349,7 +349,11 @@ final class WebPushTest extends TestCase
         DB::table('notifications')->where('id', $read)->update(['read_at' => now()]);
 
         $installation = ['installation_id' => (string) Str::uuid(), 'endpoint_hash' => hash('sha256', self::ENDPOINT)];
-        $this->postJson(self::PRESENTATION, $installation + ['notification_ids' => [$foreground, $foreign, $team, $stale, $read]])
+        $receipt = $this->postJson(self::PRESENTATION, $installation + ['notification_ids' => [$foreground, $foreign, $team, $stale, $read]])
+            ->assertOk()->assertJsonPath('data', [$foreground])->json('receipt');
+        $this->postJson(self::PRESENTATION, $installation + ['notification_ids' => [$foreground], 'receipt' => str_repeat('0', 64)])
+            ->assertOk()->assertExactJson(['data' => []]);
+        $this->postJson(self::PRESENTATION, $installation + ['notification_ids' => [$foreground], 'receipt' => $receipt])
             ->assertOk()->assertExactJson(['data' => [$foreground]]);
         $this->postJson(self::PRESENTATION, ['installation_id' => (string) Str::uuid()] + $installation + ['notification_ids' => [$foreground]])
             ->assertOk()->assertExactJson(['data' => []]);
@@ -392,10 +396,10 @@ final class WebPushTest extends TestCase
         $this->postJson(self::PRESENTATION, $installation + ['endpoint_hash' => str_repeat('A', 64)])
             ->assertUnprocessable()->assertJsonValidationErrors('endpoint_hash');
         $this->postJson(self::PRESENTATION, $installation + ['endpoint_hash' => hash('sha256', $foreignEndpoint)])
-            ->assertOk()->assertExactJson(['data' => [$id]]);
+            ->assertOk()->assertJsonPath('data', [$id])->assertJsonStructure(['receipt']);
         $this->postJson(self::PRESENTATION, $installation + ['endpoint_hash' => null])->assertOk()->assertExactJson(['data' => []]);
         $this->postJson(self::PRESENTATION, $withId + ['installation_id' => (string) Str::uuid()])
-            ->assertOk()->assertExactJson(['data' => [$id]]);
+            ->assertOk()->assertJsonPath('data', [$id])->assertJsonStructure(['receipt']);
 
         $delivered = [];
         $transport = $this->mock(WebPushTransport::class);
@@ -410,6 +414,63 @@ final class WebPushTest extends TestCase
         $this->assertEqualsCanonicalizing([self::ENDPOINT, $otherEndpoint], $delivered);
         $this->assertDatabaseCount('notification_alert_deliveries', 4);
         $this->assertDatabaseHas('notifications', ['id' => $id, 'read_at' => null]);
+    }
+
+    public function test_unacknowledged_foreground_reservation_defers_only_its_device_and_never_retries_provider_delivery(): void
+    {
+        Queue::fake();
+        $this->freezeTime();
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $otherEndpoint = self::ENDPOINT.'-other-device';
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription($otherEndpoint))->assertNoContent();
+        $id = $this->makeNotification($admin);
+        $installation = ['installation_id' => (string) Str::uuid(), 'endpoint_hash' => hash('sha256', self::ENDPOINT),
+            'notification_ids' => [$id]];
+        $receipt = $this->postJson(self::PRESENTATION, $installation)->assertOk()->assertJsonPath('data', [$id])->json('receipt');
+
+        $transport = $this->mock(WebPushTransport::class);
+        $transport->shouldReceive('send')->once()->withArgs(fn (WebPushSubscription $subscription): bool => $subscription->endpoint === $otherEndpoint)->andReturn(201);
+        $transport->shouldReceive('send')->once()->withArgs(fn (WebPushSubscription $subscription): bool => $subscription->endpoint === self::ENDPOINT)->andReturn(201);
+        (new SendWebPush($id, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        $retry = Queue::pushed(SendWebPush::class)->sole();
+        $this->assertDatabaseHas('notification_alert_deliveries', ['notification_id' => $id, 'channel' => 'reserved']);
+
+        $this->travel(5)->seconds();
+        $this->postJson(self::PRESENTATION, $installation + ['receipt' => $receipt])->assertOk()->assertExactJson(['data' => []]);
+        $retry->handle($transport);
+        $retry->handle($transport);
+        Queue::assertPushedTimes(SendWebPush::class, 1);
+        $this->assertDatabaseMissing('notification_alert_deliveries', ['notification_id' => $id, 'channel' => 'reserved']);
+        $this->assertDatabaseCount('notification_alert_deliveries', 2);
+    }
+
+    public function test_preference_opt_out_before_fallback_skips_delivery_without_disabling_foreground(): void
+    {
+        Queue::fake();
+        $this->freezeTime();
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $id = $this->makeNotification($admin);
+        $installation = ['installation_id' => (string) Str::uuid(), 'endpoint_hash' => hash('sha256', self::ENDPOINT)];
+        $this->postJson(self::PRESENTATION, $installation + ['notification_ids' => [$id]])->assertOk()->assertJsonPath('data', [$id]);
+
+        $transport = $this->mock(WebPushTransport::class);
+        $transport->shouldNotReceive('send');
+        (new SendWebPush($id, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        $retry = Queue::pushed(SendWebPush::class)->sole();
+        $this->putJson('/api/v1/account/preferences', ['theme' => 'system', 'locale' => 'en', 'web_push_enabled' => false])->assertOk();
+        $this->travel(5)->seconds();
+        $retry->handle($transport);
+
+        $another = $this->makeNotification($admin);
+        $changed = $this->postJson(self::PRESENTATION, ['notification_ids' => [$another]] + $installation)
+            ->assertOk()->assertJsonPath('data', [$another])->json('receipt');
+        $this->postJson(self::PRESENTATION, ['notification_ids' => [$another], 'receipt' => $changed] + $installation)
+            ->assertOk()->assertExactJson(['data' => [$another]]);
+        $this->assertDatabaseHas('notification_alert_deliveries', ['notification_id' => $another, 'channel' => 'foreground']);
     }
 
     public function test_push_rechecks_registration_when_a_second_device_unsubscribes_during_delivery(): void

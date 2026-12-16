@@ -27,10 +27,11 @@ export async function markNotificationRead(id: string, signal: AbortSignal, team
 export async function presentNotifications(notificationIds: string[], signal: AbortSignal, teamId: number | undefined, canPresent: () => boolean) {
   const installation = await notificationInstallation();
   signal.throwIfAborted();
-  if (!canPresent()) return [];
+  if (!canPresent()) return;
   const header = await csrfHeaders(signal);
   signal.throwIfAborted();
-  if (!canPresent()) return [];
+  if (!canPresent()) return;
+
   const body = { notification_ids: notificationIds, ...installation };
   const { response, data } = teamId === undefined
     ? await api.POST('/api/v1/notifications/presentation', { params: { header }, signal, body })
@@ -39,7 +40,22 @@ export async function presentNotifications(notificationIds: string[], signal: Ab
     });
   if (!response.ok) throw new ApiHttpError(response.status);
   if (!data) throw new InvalidApiResponse();
-  return data.data;
+  const { data: ids, receipt } = data;
+  if (!ids.length) return;
+  if (!receipt) throw new InvalidApiResponse();
+
+  return { ids, acknowledge: async () => {
+    const confirmation = { ...installation, notification_ids: ids, receipt };
+    // Do not tie the ACK to the open pane: the toast may already be painted
+    // when a tab closes. keepalive is best effort, not a delivery guarantee.
+    if (teamId === undefined) {
+      await api.POST('/api/v1/notifications/presentation', { params: { header }, body: confirmation, keepalive: true });
+    } else {
+      await api.POST('/api/v1/teams/{team}/notifications/presentation', {
+        params: { path: { team: teamId }, header }, body: confirmation, keepalive: true,
+      });
+    }
+  } };
 }
 
 export type NotificationPage = Awaited<ReturnType<typeof readNotifications>>;

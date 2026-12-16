@@ -324,8 +324,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Claim fresh unread notifications for one foreground alert per installation
-         * @description Returns only notification IDs won by this installation. The claim does not suppress push to other devices or mark the inbox item read.
+         * Reserve or acknowledge foreground notifications for this installation
+         * @description Returns IDs reserved or acknowledged on this installation. Only a timely display acknowledgment prevents Web Push for this device.
          */
         post: operations["presentNotifications"];
         delete?: never;
@@ -1199,7 +1199,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Claim fresh unread team notifications for one foreground alert per installation
+         * Reserve or acknowledge team foreground notifications for this installation
          * @description Returns only notification IDs won by this installation in the selected team. Other devices remain eligible for push.
          */
         post: operations["presentTeamNotifications"];
@@ -1520,6 +1520,8 @@ export interface components {
              * @description Random ID scoped to the browser installation and shared by its tabs.
              */
             installation_id: string;
+            /** @description Echo the reservation receipt only after rendering the corresponding foreground alert. */
+            receipt?: string;
             /** @description SHA-256 of this browser's current push endpoint; only an active registration belonging to the signed-in account can be matched. */
             endpoint_hash?: string | null;
         };
@@ -3220,7 +3222,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description IDs accepted for foreground presentation, without marking them read */
+            /** @description IDs accepted for foreground reservation or display acknowledgment, without marking them read */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3228,6 +3230,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: string[];
+                        /** @description Opaque reservation receipt, present when at least one ID is reserved. Echo it after displaying the accepted IDs. */
+                        receipt?: string;
                     };
                 };
             };
@@ -6752,7 +6756,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description IDs accepted for foreground presentation, without marking them read */
+            /** @description IDs accepted for foreground reservation or display acknowledgment, without marking them read */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6760,6 +6764,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: string[];
+                        /** @description Opaque reservation receipt, present when at least one ID is reserved. Echo it after displaying the accepted IDs. */
+                        receipt?: string;
                     };
                 };
             };

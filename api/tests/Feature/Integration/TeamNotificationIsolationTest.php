@@ -63,8 +63,11 @@ final class TeamNotificationIsolationTest extends TestCase
         $supportId = DB::table('notifications')->where('team_id', $support)->value('id');
         $this->getJson($designUri)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $designId)->assertJsonPath('meta.unread_count', 1);
         $installation = ['installation_id' => (string) Str::uuid()];
-        $this->postJson("$designUri/presentation", $installation + ['notification_ids' => [$supportId, $designId]])
-            ->assertOk()->assertExactJson(['data' => [$designId]]);
+        $receipt = $this->postJson("$designUri/presentation", $installation + ['notification_ids' => [$supportId, $designId]])
+            ->assertOk()->assertJsonPath('data', [$designId])->assertJsonStructure(['receipt'])->json('receipt');
+        $confirmation = $installation + ['notification_ids' => [$designId], 'receipt' => $receipt];
+        $this->postJson("$supportUri/presentation", $confirmation)->assertOk()->assertExactJson(['data' => []]);
+        $this->postJson("$designUri/presentation", $confirmation)->assertOk()->assertExactJson(['data' => [$designId]]);
         $this->postJson("$designUri/presentation", $installation + ['notification_ids' => [$designId]])
             ->assertOk()->assertExactJson(['data' => []]);
         $this->postJson('/api/v1/notifications/presentation', $installation + ['notification_ids' => [$supportId]])

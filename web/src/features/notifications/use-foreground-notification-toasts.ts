@@ -1,7 +1,7 @@
 import { createElement, useEffect, useRef } from 'react';
 import { BellIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { showPortalToast } from '@/lib/portal-toast';
+import { dismissPortalToast, showPortalToast } from '@/lib/portal-toast';
 import type { Locale } from '@/locales';
 import { notificationsCopy } from '@/locales/notifications';
 import { presentNotifications, type NotificationPage } from './notifications-api';
@@ -14,11 +14,15 @@ function foreground() {
 export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number) {
   const navigate = useNavigate();
   const baseline = useRef<{ scope: string; newest: NotificationPage['data'][number] | undefined }>(undefined);
-  const lifetime = useRef<AbortController>(null);
+  const lifetime = useRef<{ controller: AbortController; toasts: Set<string | number> }>(null);
   useEffect(() => {
     const controller = new AbortController();
-    lifetime.current = controller;
-    return () => controller.abort();
+    const toasts = new Set<string | number>();
+    lifetime.current = { controller, toasts };
+    return () => {
+      controller.abort();
+      toasts.forEach((id) => dismissPortalToast(id));
+    };
   }, [scope]);
 
   useEffect(() => {
@@ -29,32 +33,77 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
     const previous = baseline.current;
     const newest = feed.data[0];
     baseline.current = { scope, newest };
-    const signal = lifetime.current?.signal;
-    if (previous?.scope !== scope || !signal || !foreground()) return;
+    const active = lifetime.current;
+    if (previous?.scope !== scope || !active || !foreground()) return;
+    const { signal } = active.controller;
 
     const watermark = previous.newest;
     const ids = feed.data.filter((item) => !item.read_at && (!watermark || item.created_at > watermark.created_at
       || (item.created_at === watermark.created_at && item.id > watermark.id))).map((item) => item.id);
     if (!ids.length) return;
 
-    void presentNotifications(ids, signal, teamId, foreground).then((accepted) => {
-      if (signal.aborted || !foreground() || !accepted.length) return;
+    const started = performance.now();
+    void presentNotifications(ids, signal, teamId, foreground).then((claim) => {
+      // The server lease is four seconds; leave room for second-resolution DB
+      // timestamps and paint. A late response must not create a second alert.
+      if (!claim || signal.aborted || !foreground() || performance.now() - started >= 2500) return;
+      const accepted = claim.ids;
+      const [first] = accepted;
+      if (!first) return;
+      const toastId = first;
       const copy = notificationsCopy[locale];
-      const visual = { id: accepted[0], icon: createElement(BellIcon, { size: 16, 'aria-hidden': true }), description: copy.inApp };
-      if (accepted.length > 1) {
-        showPortalToast(copy.newArrivals(accepted.length), { ...visual, bodyAction: { to: reviewHref } });
-        return;
+      let paintFrame: number | undefined;
+      function clearPaint() {
+        if (paintFrame !== undefined) window.cancelAnimationFrame(paintFrame);
+        paintFrame = undefined;
+        document.removeEventListener('visibilitychange', dismissBeforePaint);
+        window.removeEventListener('blur', dismissBeforePaint);
+        signal.removeEventListener('abort', dismissBeforePaint);
       }
-      showPortalToast(copy.accessRequest, {
-        ...visual,
-        action: {
-          label: copy.review,
-          onClick: () => {
-            if (signal.aborted) return;
-            if (accepted.length === 1 && accepted[0]) void markRead(accepted[0]);
-            void navigate(reviewHref);
+      function forgetToast() {
+        clearPaint();
+        active?.toasts.delete(toastId);
+      }
+      function dismissBeforePaint() {
+        forgetToast();
+        dismissPortalToast(toastId);
+      }
+      const visual = {
+        id: toastId, icon: createElement(BellIcon, { size: 16, 'aria-hidden': true }), description: copy.inApp,
+        onDismiss: forgetToast, onAutoClose: forgetToast,
+      };
+      if (accepted.length > 1) {
+        showPortalToast(copy.newArrivals(accepted.length), {
+          ...visual, bodyAction: { to: reviewHref, canActivate: () => !signal.aborted },
+        });
+      } else {
+        showPortalToast(copy.accessRequest, {
+          ...visual,
+          action: {
+            label: copy.review,
+            onClick: () => {
+              if (signal.aborted) return;
+              void markRead(toastId);
+              void navigate(reviewHref);
+            },
           },
-        },
+        });
+      }
+      active.toasts.add(toastId);
+      // Do not let a paused animation frame acknowledge a toast after a tab
+      // goes to the background, or after the server's short lease can expire.
+      document.addEventListener('visibilitychange', dismissBeforePaint);
+      window.addEventListener('blur', dismissBeforePaint);
+      signal.addEventListener('abort', dismissBeforePaint, { once: true });
+      paintFrame = requestAnimationFrame(() => {
+        paintFrame = requestAnimationFrame(() => {
+          if (signal.aborted || !foreground() || performance.now() - started >= 2500) {
+            dismissBeforePaint();
+            return;
+          }
+          clearPaint();
+          void claim.acknowledge().catch(() => undefined);
+        });
       });
     }).catch(() => {
       // An unreachable foreground claim must not prevent the background push fallback.

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 final class NotificationAlertDelivery
 {
+    public const int FOREGROUND_LEASE_SECONDS = 4;
+
     public static function foregroundKey(User $recipient, string $installationId, ?string $endpointHash): string
     {
         $vapid = $endpointHash === null ? null : WebPushConfiguration::vapid();
@@ -34,11 +36,26 @@ final class NotificationAlertDelivery
     }
 
     /** @param MorphMany<DatabaseNotification, User> $inbox */
-    public static function claimForeground(MorphMany $inbox, string $id, string $key): bool
+    public static function reserveForeground(MorphMany $inbox, string $id, string $key, string $receipt): bool
     {
         $inbox = (clone $inbox)->where('created_at', '>=', now()->subMinute());
 
-        return self::claim($inbox, $id, $key, 'foreground');
+        $eligible = (clone $inbox)->reorder()->whereKey($id)->whereNull('read_at')->getQuery()->toBase()
+            ->select('notifications.id')->selectRaw('? AS recipient_key, ? AS channel, ? AS receipt_hash, ? AS lease_expires_at',
+                [$key, 'reserved', hash('sha256', $receipt), now()->addSeconds(self::FOREGROUND_LEASE_SECONDS)]);
+
+        return DB::transaction(fn (): bool => DB::table('notification_alert_deliveries')
+            ->insertOrIgnoreUsing(['notification_id', 'recipient_key', 'channel', 'receipt_hash', 'lease_expires_at'], $eligible) === 1, 3);
+    }
+
+    /** @param MorphMany<DatabaseNotification, User> $inbox */
+    public static function acknowledgeForeground(MorphMany $inbox, string $id, string $key, string $receipt): bool
+    {
+        return DB::table('notification_alert_deliveries')
+            ->whereIn('notification_id', (clone $inbox)->reorder()->whereKey($id)->select('notifications.id')->toBase())
+            ->where('recipient_key', $key)->where('channel', 'reserved')
+            ->where('receipt_hash', hash('sha256', $receipt))->where('lease_expires_at', '>', now())
+            ->update(['channel' => 'foreground', 'receipt_hash' => null, 'lease_expires_at' => null]) === 1;
     }
 
     /** @param MorphMany<DatabaseNotification, User> $inbox */
@@ -50,7 +67,21 @@ final class NotificationAlertDelivery
             ->where('p256dh', $subscription->getRawOriginal('p256dh'))
             ->where('auth', $subscription->getRawOriginal('auth'));
 
-        return self::claim((clone $inbox)->whereExists($current->toBase()), $id, self::subscriptionKey($subscription->endpoint_hash), 'push');
+        $eligible = (clone $inbox)->whereExists($current->toBase())->reorder()->whereKey($id)->whereNull('read_at')->getQuery()->toBase()
+            ->select('notifications.id');
+        $key = self::subscriptionKey($subscription->endpoint_hash);
+
+        return DB::transaction(function () use ($eligible, $key): bool {
+            $deliveries = DB::table('notification_alert_deliveries');
+            if ((clone $deliveries)->insertOrIgnoreUsing(['notification_id', 'recipient_key', 'channel'],
+                (clone $eligible)->selectRaw('? AS recipient_key, ? AS channel', [$key, 'push'])) === 1) {
+                return true;
+            }
+
+            return $deliveries->whereIn('notification_id', $eligible)->where('recipient_key', $key)
+                ->where('channel', 'reserved')->where('lease_expires_at', '<=', now())
+                ->update(['channel' => 'push', 'receipt_hash' => null, 'lease_expires_at' => null]) === 1;
+        }, 3);
     }
 
     private static function subscriptionKey(string $endpointHash): string
@@ -58,14 +89,10 @@ final class NotificationAlertDelivery
         return hash('sha256', 'web-push:'.$endpointHash);
     }
 
-    /** @param MorphMany<DatabaseNotification, User> $inbox */
-    private static function claim(MorphMany $inbox, string $id, string $key, string $channel): bool
+    public static function hasReservation(string $notificationId, WebPushSubscription $subscription): bool
     {
-        $eligible = (clone $inbox)->reorder()->whereKey($id)->whereNull('read_at')->getQuery()->toBase()
-            ->select('notifications.id')->selectRaw('? AS recipient_key, ? AS channel', [$key, $channel]);
-
-        // The predicate and insert share one statement. The unique key is the decision for both channels.
-        return DB::transaction(fn (): bool => DB::table('notification_alert_deliveries')
-            ->insertOrIgnoreUsing(['notification_id', 'recipient_key', 'channel'], $eligible) === 1, 3);
+        return DB::table('notification_alert_deliveries')->where('notification_id', $notificationId)
+            ->where('recipient_key', self::subscriptionKey($subscription->endpoint_hash))
+            ->where('channel', 'reserved')->exists();
     }
 }

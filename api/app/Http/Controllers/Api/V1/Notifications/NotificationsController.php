@@ -41,18 +41,23 @@ final class NotificationsController
     {
         $scope = InboxScope::forRequest($request);
         $inbox = $this->scopedInbox($scope);
-        /** @var array{installation_id: string, endpoint_hash?: string|null, notification_ids: list<string>} $data */
+        /** @var array{installation_id: string, endpoint_hash?: string|null, notification_ids: list<string>, receipt?: string} $data */
         $data = $request->validated();
         $recipientKey = NotificationAlertDelivery::foregroundKey($scope->user, $data['installation_id'], $data['endpoint_hash'] ?? null);
 
+        $acknowledging = isset($data['receipt']);
+        $receipt = $data['receipt'] ?? bin2hex(random_bytes(32));
         $presented = [];
         foreach ($data['notification_ids'] as $id) {
-            if (NotificationAlertDelivery::claimForeground($inbox, $id, $recipientKey)) {
+            $accepted = $acknowledging
+                ? NotificationAlertDelivery::acknowledgeForeground($inbox, $id, $recipientKey, $receipt)
+                : NotificationAlertDelivery::reserveForeground($inbox, $id, $recipientKey, $receipt);
+            if ($accepted) {
                 $presented[] = $id;
             }
         }
 
-        return response()->json(['data' => $presented]);
+        return response()->json(['data' => $presented] + (! $acknowledging && $presented !== [] ? ['receipt' => $receipt] : []));
     }
 
     /** @return MorphMany<DatabaseNotification, User> */
