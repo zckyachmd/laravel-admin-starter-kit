@@ -73,7 +73,7 @@ test('reveals the saved Portal appearance and preserves it on reload', async ({ 
   expect(await ripples()).toEqual([]);
   await page.locator(`input[name=theme][value=${next}] + span`).click();
   await save.click();
-  await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(Preference saved|Preferensi tersimpan)\.$/)).toBeVisible();
   await expect(html).toHaveAttribute('data-app-theme', next);
   await expect.poll(ripples).toHaveLength(1);
   await page.reload();
