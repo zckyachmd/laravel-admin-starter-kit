@@ -8,6 +8,7 @@ use App\Http\Middleware\RequireXsrfToken;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Notifications\NotificationType;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');
