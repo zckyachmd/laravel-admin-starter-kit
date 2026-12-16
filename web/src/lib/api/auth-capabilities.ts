@@ -42,5 +42,5 @@ export async function loadAuthCapabilities() {
     && /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/.test(release)
     && release === release.trim() ? release : undefined;
   const { portal_prefix, password_recovery, passkey_sign_in, remember_session } = value;
-  current = { portal_prefix, app_name, password_recovery, passkey_sign_in, remember_session, realtime, app_version, registration: value.registration === true };
+  current = { portal_prefix, app_name, password_recovery, passkey_sign_in, remember_session, realtime, app_version, ...(value.registration === true ? { registration: true } : {}) };
 }

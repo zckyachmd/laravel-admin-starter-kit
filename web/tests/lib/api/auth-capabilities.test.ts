@@ -75,3 +75,10 @@ it.each([
   expect(authCapabilities().app_version).toBe(expected);
   expect(authCapabilities().portal_prefix).toBe('');
 });
+
+it.each([true, false, 'true'])('only offers registration for an explicit boolean true: %s', async (registration) => {
+  const { authCapabilities, loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
+  mockGet.mockResolvedValue({ response: new Response(), data: { data: { ...closed, registration } } });
+  await loadAuthCapabilities();
+  expect(authCapabilities().registration).toBe(registration === true ? true : undefined);
+});
