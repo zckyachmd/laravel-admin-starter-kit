@@ -61,7 +61,6 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await page.getByRole('option', { name: 'Design' }).click();
   await modal.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/team_id=14/);
-  await mockDirectory(page);
   for (const format of ['csv', 'xlsx'] as const) {
     await page.route('**/api/v1/users/export?*', (route) => {
       const url = new URL(route.request().url());
@@ -116,10 +115,10 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   expect(writes).toBe(0);
   await modal.getByLabel('Reason category').click();
   await page.getByRole('option', { name: 'Account security' }).click();
-  await modal.getByLabel('Reason', { exact: true }).fill('Synthetic reason only');
+  await modal.getByRole('textbox', { name: 'Reason', exact: true }).fill('Synthetic reason only');
   await modal.getByRole('button', { name: 'Deactivate' }).click();
   await expect(modal.getByText('The account changed.', { exact: false })).toBeVisible();
-  await expect(modal.getByLabel('Reason', { exact: true })).toHaveValue('Synthetic reason only');
+  await expect(modal.getByRole('textbox', { name: 'Reason', exact: true })).toHaveValue('Synthetic reason only');
   await expect(modal.getByRole('button', { name: 'Deactivate' })).toBeDisabled();
   expect(writes).toBe(1);
   if (capture) await page.screenshot({ path: capture + '/users-mobile-conflict.png', animations: 'disabled' });

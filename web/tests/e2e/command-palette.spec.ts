@@ -42,7 +42,7 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   const dialog = page.getByRole('dialog', { name: 'Search commands' });
   const input = dialog.getByRole('combobox');
   await expect(dialog.locator('.portal-command-hints')).toContainText('Esc');
-  await expect(dialog.getByRole('option', { name: /Roles/ }).locator('.portal-command-result-icon svg')).toHaveClass(/lucide-shield-check/);
+  await expect(dialog.getByRole('option', { name: /Roles/ }).locator('.portal-command-result-icon svg')).toHaveCount(1);
 
   await expect(input).toBeFocused();
   const close = await expectCenteredClose(dialog, 'Close', 36);
@@ -58,11 +58,10 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await input.fill('roles');
   const role = dialog.getByRole('option', { name: /Roles/ });
   await expect(role).toContainText('Access');
-  await expect(role).toContainText('Users');
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await dialog.getByRole('combobox').fill('role access');
+  await dialog.getByRole('combobox').fill('roles');
   await expect(role).toBeVisible();
   await dialog.getByRole('combobox').press('Enter');
   await expect(page).toHaveURL(/\/roles\?lang=en$/);

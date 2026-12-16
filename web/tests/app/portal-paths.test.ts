@@ -11,6 +11,9 @@ it('uses the API-provided portal prefix for section links including sign-in and 
     teamInvitation: '/console/accept-team-invitation',
     dashboard: '/console/dashboard',
     users: '/console/users',
+    roles: '/console/roles',
+    teams: '/console/teams',
+    accessRequests: '/console/access-requests',
     activity: '/console/activity',
     auditTrail: '/console/audit-trail',
 
@@ -31,6 +34,9 @@ it('uses root URLs when the API returns the default empty prefix', () => {
     teamInvitation: '/accept-team-invitation',
     dashboard: '/dashboard',
     users: '/users',
+    roles: '/roles',
+    teams: '/teams',
+    accessRequests: '/access-requests',
     activity: '/activity',
     auditTrail: '/audit-trail',
 

@@ -1,6 +1,6 @@
 import type { Identity } from '@/features/auth';
 import { accountSectionHash } from '@/features/account/account-sections';
-import { ActivityIcon, CircleHelpIcon, ClipboardListIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
+import { ActivityIcon, CircleHelpIcon, ClipboardListIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon } from 'lucide-react';
 import type { CommandSection } from '@/components/command-matches';
 import { PortalNavIcon, type PortalNavigationSection } from '@/layouts/portal-layout';
 import type { Locale } from '@/locales';
@@ -22,10 +22,10 @@ export function workspaceNavigation(locale: Locale, identity: Pick<Identity, 'ac
       icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     }] },
     { label: t.access, items: [
-      ...(access.users ? [{ name: workspacePages.users.title(locale), path: workspacePaths.users, icon: <UserRoundIcon aria-hidden="true" size={17} /> }] : []),
-      ...(access.roles ? [{ name: workspacePages.roles.title(locale), path: workspacePaths.roles, icon: <ShieldCheckIcon aria-hidden="true" size={17} /> }] : []),
-      ...(access.teams ? [{ name: workspacePages.teams.title(locale), path: workspacePaths.teams, icon: <UsersIcon aria-hidden="true" size={17} /> }] : []),
-      ...(access.accessRequests ? [{ name: workspacePages.accessRequests.title(locale), path: workspacePaths.accessRequests, icon: <ClipboardListIcon aria-hidden="true" size={17} /> }] : []),
+      ...(access.users ? [{ name: workspacePages.users.title(locale), path: workspacePaths.users, icon: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></> }] : []),
+      ...(access.roles ? [{ name: workspacePages.roles.title(locale), path: workspacePaths.roles, icon: <><path d="m12 3 7 3v5c0 4-2.7 7-7 10-4.3-3-7-6-7-10V6z"/><path d="m9 12 2 2 4-4"/></> }] : []),
+      ...(access.teams ? [{ name: workspacePages.teams.title(locale), path: workspacePaths.teams, icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></> }] : []),
+      ...(access.accessRequests ? [{ name: workspacePages.accessRequests.title(locale), path: workspacePaths.accessRequests, icon: <><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 4h6v3H9zm0 8h6m-6 4h6"/></> }] : []),
     ] },
     { label: t.monitoring, items: [...(!readOnly && activity === true ? [{
       name: workspacePages.activity.title(locale),

@@ -1,4 +1,5 @@
 import type { Identity } from '@/features/auth';
+import { TeamSwitcher } from '@/features/teams/components/team-switcher';
 import { accountSectionFromHash, accountSectionHash, accountSectionId } from '@/features/account/account-sections';
 import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
 import { accountLayoutCopy } from '@/locales/account';
@@ -28,7 +29,6 @@ const AccessCatalog = lazy(() => import('@/features/users/components/access-cata
 const InstanceRoleAssignments = lazy(() => import('@/features/users/components/instance-role-assignments').then((module) => ({ default: module.InstanceRoleAssignments })));
 const RoleManagement = lazy(() => import('@/features/users/components/role-management').then((module) => ({ default: module.RoleManagement })));
 const AccessRequestMonitor = lazy(() => import('@/features/access-requests/components/access-request-monitor').then((module) => ({ default: module.AccessRequestMonitor })));
-const TeamSwitcher = lazy(() => import('@/features/teams/components/team-switcher').then((module) => ({ default: module.TeamSwitcher })));
 const TeamDirectory = lazy(() => import('@/features/teams/pages/team-directory').then((module) => ({ default: module.TeamDirectory })));
 const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
 const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
