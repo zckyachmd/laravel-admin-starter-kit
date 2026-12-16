@@ -20,6 +20,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -259,6 +260,60 @@ final class PortalAccessRequestsTest extends TestCase
         PortalAccessRequest::query()->insert($fields);
         $this->expectException(UniqueConstraintViolationException::class);
         PortalAccessRequest::query()->insert($fields);
+    }
+
+    public function test_configured_team_requests_are_atomic_and_cannot_be_reviewed_across_scopes(): void
+    {
+        config(['auth.access.team_requests_allowed' => true]);
+        Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
+        $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $requester = $this->member();
+        $first = DB::table('teams')->insertGetId(['slug' => 'alpha', 'name' => 'Alpha']);
+        $second = DB::table('teams')->insertGetId(['slug' => 'beta', 'name' => 'Beta']);
+        $archived = DB::table('teams')->insertGetId(['slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
+        $teamRole = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $first]);
+        $teamRole->givePermissionTo(Permission::findByName(PermissionCatalog::ACCESS, 'web'),
+            Permission::findByName(PermissionCatalog::CHANGE_MEMBER_STATUS, 'web'));
+        DB::table('team_memberships')->insert(['team_id' => $first, 'user_id' => $admin->id]);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $first, 'role_id' => $teamRole->id, 'model_id' => $admin->id, 'model_type' => $admin->getMorphClass(),
+        ]);
+        $adminCookies = $this->login($admin);
+        $cookies = $this->login($requester);
+        $this->browser('GET', self::OWN, $adminCookies)->assertOk()->assertJsonPath('can_request_instance', false);
+        $this->browser('GET', self::OWN.'/teams?q=ALPHA', $adminCookies)->assertOk()->assertJsonCount(0, 'data');
+        $this->browser('GET', self::OWN.'/teams?q=ALPHA', $cookies)->assertOk()
+            ->assertJsonPath('data', [['id' => $first, 'name' => 'Alpha']]);
+        $this->browser('GET', self::OWN.'/teams?q=archive', $cookies)->assertOk()->assertJsonCount(0, 'data');
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$first, $archived], 'reason' => 'Denied'])
+            ->assertUnprocessable()->assertJsonValidationErrors('team_ids');
+        $this->assertDatabaseEmpty('portal_access_requests');
+
+        $created = $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second, $first], 'reason' => 'Two teams'])
+            ->assertCreated()->assertJsonPath('team_requests.0.team_id', $first)
+            ->assertJsonPath('team_requests.1.team_id', $second)->assertJsonPath('data', null);
+        $firstRequest = $created->json('team_requests.0.id');
+        $secondRequest = $created->json('team_requests.1.id');
+        $this->assertDatabaseEmpty('notification_dispatches');
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$first], 'reason' => 'Duplicate'])->assertConflict();
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [], 'reason' => 'Instance only'])->assertCreated();
+        $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonCount(2, 'team_requests')
+            ->assertJsonPath('data.reason', 'Instance only')->assertJsonPath('can_request_instance', true);
+        $this->browser('GET', self::ADMIN, $adminCookies)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.reason', 'Instance only');
+        $teamReview = "/api/v1/teams/{$first}/access-requests";
+        $this->browser('GET', $teamReview, $adminCookies)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $firstRequest);
+        $this->browser('GET', "/api/v1/teams/{$second}/access-requests", $adminCookies)->assertNotFound();
+        $this->browser('POST', $teamReview.'/'.$secondRequest.'/resolve', $adminCookies)->assertNotFound();
+        $this->browser('POST', self::ADMIN.'/'.$firstRequest.'/resolve', $adminCookies)->assertNotFound();
+        $this->browser('POST', $teamReview.'/'.$firstRequest.'/resolve', $adminCookies)->assertOk()
+            ->assertJsonPath('data.status', 'resolved');
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $first, 'user_id' => $requester->id]);
+
+        $this->browser('POST', self::OWN, $adminCookies, ['team_ids' => [$second], 'reason' => 'Another team'])
+            ->assertCreated()->assertJsonPath('team_requests.0.team_id', $second);
+        $this->browser('POST', self::OWN, $adminCookies, ['team_ids' => [], 'reason' => 'Already has Portal'])->assertForbidden();
     }
 
     private function member(array $attributes = []): User

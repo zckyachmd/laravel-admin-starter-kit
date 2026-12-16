@@ -2,8 +2,10 @@
 
 namespace App\Platform\Auth\Access;
 
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -65,12 +67,23 @@ final class TeamPermissions
             ->join('users', 'users.id', '=', 'memberships.user_id')
             ->where('users.id', $user->id)->where('users.is_disabled', false)->where('users.requires_setup', false)
             ->whereNull('teams.archived_at')
-            ->whereExists(fn (Builder $query): Builder => $this->roleGrant($query, 'teams.id', PermissionCatalog::ACCESS))
+            ->whereExists(fn (Builder $query): Builder => $this->roleGrant($query, null, PermissionCatalog::ACCESS))
             ->orderBy('teams.id')->get(['teams.id', 'teams.name'])
             ->map(fn (object $team): array => ['id' => (int) $team->id, 'name' => (string) $team->name])->all();
     }
 
-    private function roleGrant(Builder $query, int|string $teamId, string $permission): Builder
+    /** @return EloquentBuilder<Team> */
+    public function requestableTeams(User $user): EloquentBuilder
+    {
+        // Requestable means active, without both current membership and the access grant.
+        return Team::query()->active()->whereNotExists(fn (Builder $membership): Builder => $membership
+            ->from('team_memberships')->whereColumn('team_memberships.team_id', 'teams.id')
+            ->where('team_memberships.user_id', $user->id)
+            ->whereExists(fn (Builder $roles): Builder => $this->roleGrant($roles, null, PermissionCatalog::ACCESS, $user->id)));
+    }
+
+    private function roleGrant(Builder $query, ?int $teamId, string $permission, ?int $userId = null): Builder
+
     {
         $tables = config('permission.table_names');
         $columns = config('permission.column_names');
@@ -78,18 +91,22 @@ final class TeamPermissions
         $permissionKey = $columns['permission_pivot_key'] ?? 'permission_id';
         $teamKey = $columns['team_foreign_key'];
 
-        return $query->from($tables['model_has_roles'].' as assignments')
+        $grants = $query->from($tables['model_has_roles'].' as assignments')
             ->join($tables['roles'].' as roles', 'roles.id', '=', 'assignments.'.$roleKey)
             ->join($tables['role_has_permissions'].' as grants', 'grants.'.$roleKey, '=', 'roles.id')
             ->join($tables['permissions'].' as permissions', 'permissions.id', '=', 'grants.'.$permissionKey)
-            ->whereColumn('assignments.'.$columns['model_morph_key'], 'users.id')
             ->where('assignments.model_type', (new User)->getMorphClass())
-            ->whereColumn('roles.'.$teamKey, 'assignments.'.$teamKey)
-            ->when(is_int($teamId),
-                fn (Builder $assignments): Builder => $assignments->where('assignments.'.$teamKey, $teamId),
-                fn (Builder $assignments): Builder => $assignments->whereColumn('assignments.'.$teamKey, $teamId))
+            ->whereColumn('assignments.'.$teamKey, 'roles.'.$teamKey)
             ->where('roles.guard_name', 'web')
             ->where('permissions.guard_name', 'web')
             ->where('permissions.name', $permission);
+        if ($userId === null) {
+            $grants->whereColumn('assignments.'.$columns['model_morph_key'], 'users.id');
+        } else {
+            $grants->where('assignments.'.$columns['model_morph_key'], $userId);
+        }
+
+        return $teamId === null ? $grants->whereColumn('roles.'.$teamKey, 'teams.id')
+            : $grants->where('roles.'.$teamKey, $teamId);
     }
 }

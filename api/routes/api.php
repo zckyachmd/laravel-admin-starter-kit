@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Controllers\Api\V1\System\ReportClientError;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Http\Middleware\ResolveTeamContext;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +50,17 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
 
         Route::prefix('users')->name('users.')->group(__DIR__.'/api/v1/users.php');
     });
+
+    if (config('permission.teams') === true && config('auth.access.team_requests_allowed') === true) {
+        Route::prefix('teams/{team}/access-requests')->name('teams.access-requests.')
+            ->where(['team' => '[1-9][0-9]{0,17}'])->middleware(['auth:web', ResolveTeamContext::class])
+            ->group(function (): void {
+                Route::get('/', [PortalAccessRequestsController::class, 'index'])->name('index');
+                Route::post('/{accessRequest}/resolve', [PortalAccessRequestsController::class, 'resolve'])
+                    ->where('accessRequest', '[1-9][0-9]{0,17}')
+                    ->middleware([RequireXsrfToken::class, 'throttle:20,1,portal-access-resolve:'])->name('resolve');
+            });
+    }
 
     Route::prefix('account')->name('account.')
         ->middleware(['auth:web', 'can:access-admin', 'can:'.PermissionCatalog::MANAGE_OWN_ACCOUNT])

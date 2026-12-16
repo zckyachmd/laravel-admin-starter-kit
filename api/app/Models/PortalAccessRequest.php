@@ -8,6 +8,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $team_id
+ * @property int $scope_key
  * @property int $user_id
  * @property int|null $pending_user_id
  * @property string $reason
@@ -21,6 +23,12 @@ final class PortalAccessRequest extends Model
     protected function casts(): array
     {
         return ['requested_at' => 'datetime', 'resolved_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Team, $this> */
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class);
     }
 
     /** @return BelongsTo<User, $this> */

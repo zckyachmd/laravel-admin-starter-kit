@@ -3,73 +3,136 @@
 namespace App\Actions\Access;
 
 use App\Models\PortalAccessRequest;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\TotpContext;
+use App\Platform\Installation\InstallationState;
 use App\Platform\Notifications\NotificationAudience;
 use App\Platform\Notifications\NotificationType;
 use App\Platform\Notifications\SendNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Validation\ValidationException;
 
 final class ManagePortalAccessRequests
 {
     public function __construct(
         private readonly SendNotification $notifications,
         private readonly AuditLogWriter $auditLog,
+        private readonly TeamPermissions $teamPermissions,
     ) {}
 
     public function authorizeRequester(User $user): void
     {
-        abort_if($user->is_disabled || $user->requires_setup, 403);
+        $this->authorizeAccount($user);
         // A missing/degraded access catalog is not a confirmed policy denial.
         abort_unless(app(PortalPermissions::class)->adminRoleHasPortalAccess(), 503);
         abort_if($user->can('access-admin'), 403);
     }
 
-    public function submit(User $user, string $reason): PortalAccessRequest
+    public function canRequestInstance(User $user): bool
     {
+        return app(PortalPermissions::class)->adminRoleHasPortalAccess() && ! $user->can('access-admin');
+    }
+
+    public function authorizeAccount(User $user): void
+    {
+        abort_if($user->is_disabled || $user->requires_setup, 403);
+    }
+
+    public function teamsAvailable(): bool
+    {
+        $state = InstallationState::read();
+
+        return config('permission.teams') === true && config('auth.access.team_requests_allowed') === true
+            && $state?->permission_teams === true
+            && $state->permission_catalog_ready_at !== null;
+    }
+
+    public function belongsToScope(User $user, int $teamId): bool
+    {
+        return $this->teamPermissions->allows($user, $teamId);
+    }
+
+    /** @param list<int> $teamIds
+     * @return list<PortalAccessRequest>
+     */
+    public function submit(User $user, string $reason, array $teamIds = []): array
+    {
+        sort($teamIds);
         $userId = $user->id;
         $verifiedFingerprint = TotpContext::fingerprint($user);
         $connection = (new PortalAccessRequest)->getConnection();
         try {
-            return $connection->transaction(function () use ($connection, $userId, $reason, $verifiedFingerprint): PortalAccessRequest {
+            return $connection->transaction(function () use ($connection, $userId, $reason, $teamIds, $verifiedFingerprint): array {
                 $account = User::query()->lockForUpdate()->findOrFail($userId);
                 abort_unless(hash_equals($verifiedFingerprint, TotpContext::fingerprint($account)), 401);
-                $this->authorizeRequester($account);
+                $this->authorizeAccount($account);
+                $teams = collect();
+                if ($teamIds === []) {
+                    $this->authorizeRequester($account);
+                } else {
+                    abort_unless($this->teamsAvailable(), 404);
+                    $teams = Team::query()->active()->whereKey($teamIds)->orderBy('id')->lockForUpdate()->get();
+                    if ($teams->count() !== count($teamIds)
+                        || $teams->contains(fn (Team $team): bool => $this->belongsToScope($account, $team->id))) {
+                        throw ValidationException::withMessages(['team_ids' => 'One or more selected teams do not accept this access request.']);
+                    }
+                }
 
-                abort_if(PortalAccessRequest::query()->where('pending_user_id', $userId)->exists(), 409);
+                $scopeKeys = $teamIds === [] ? [0] : $teamIds;
+                abort_if(PortalAccessRequest::query()->whereIn('scope_key', $scopeKeys)
+                    ->where('pending_user_id', $userId)->exists(), 409);
+                $entries = [];
                 $now = now('UTC');
-                $entry = new PortalAccessRequest;
-                $entry->user_id = $userId;
-                $entry->pending_user_id = $userId;
-                $entry->reason = $reason;
-                $entry->requested_at = $now;
-                abort_unless($entry->save(), 500);
-                $this->auditLog->record(
-                    $connection, $userId, $userId, 'portal_access_request.submitted',
-                    'Portal access request submitted', properties: ['access_request_id' => $entry->id],
-                );
+                foreach ($scopeKeys as $scope) {
+                    $teamId = $scope === 0 ? null : $scope;
+                    $entry = new PortalAccessRequest;
+                    $entry->team_id = $teamId;
+                    $entry->scope_key = $scope;
+                    $entry->user_id = $userId;
+                    $entry->pending_user_id = $userId;
+                    $entry->reason = $reason;
+                    $entry->requested_at = $now;
+                    abort_unless($entry->save(), 500);
+                    if ($teamId !== null) {
+                        $entry->setRelation('team', $teams->firstWhere('id', $teamId));
+                    }
+                    $this->auditLog->record(
+                        $connection, $userId, $userId, 'portal_access_request.submitted', 'Portal access request submitted',
+                        properties: ['access_request_id' => $entry->id], teamId: $teamId,
+                    );
+                    $entries[] = $entry;
+                }
 
-                $this->notifications->send(NotificationType::AccessRequestSubmitted, NotificationAudience::global());
+                if ($teamIds === []) {
+                    $this->notifications->send(NotificationType::AccessRequestSubmitted, NotificationAudience::global());
+                }
 
-                return $entry;
+                return $entries;
             }, attempts: 3);
         } catch (UniqueConstraintViolationException) {
             abort(409);
         }
     }
 
-    public function resolve(int $actorId, int $requestId): PortalAccessRequest
+    public function resolve(int $actorId, int $requestId, ?int $teamId = null): PortalAccessRequest
     {
         $connection = (new PortalAccessRequest)->getConnection();
 
-        return $connection->transaction(function () use ($connection, $actorId, $requestId): PortalAccessRequest {
+        return $connection->transaction(function () use ($connection, $actorId, $requestId, $teamId): PortalAccessRequest {
             $actor = User::query()->lockForUpdate()->find($actorId);
-            abort_unless($actor?->can(PermissionCatalog::CHANGE_MEMBER_STATUS), 403);
+            if ($teamId !== null) {
+                Team::query()->active()->lockForUpdate()->findOrFail($teamId);
+            }
+            abort_unless($actor !== null && ($teamId === null
+                ? $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS)
+                : $this->teamPermissions->allows($actor, $teamId, PermissionCatalog::CHANGE_MEMBER_STATUS)), 403);
 
-            $entry = PortalAccessRequest::query()->lockForUpdate()->findOrFail($requestId);
+            $entry = PortalAccessRequest::query()->where('team_id', $teamId)->lockForUpdate()->findOrFail($requestId);
             abort_if($entry->pending_user_id === null, 409);
             $now = now('UTC');
             $entry->pending_user_id = null;
@@ -77,10 +140,10 @@ final class ManagePortalAccessRequests
             abort_unless($entry->save(), 500);
             $this->auditLog->record(
                 $connection, $actorId, $entry->user_id, 'portal_access_request.resolved',
-                'Portal access request resolved', properties: ['access_request_id' => $entry->id],
+                'Portal access request resolved', properties: ['access_request_id' => $entry->id], teamId: $teamId,
             );
 
-            return $entry->load('user:id,name,email');
+            return $entry->load($teamId === null ? ['user:id,name,email'] : ['user:id,name,email', 'team:id,name']);
         }, attempts: 3);
     }
 }

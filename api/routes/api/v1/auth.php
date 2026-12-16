@@ -53,6 +53,9 @@ if ($teamWorkspace) {
         ->block(10, 5)->name('team.select');
 }
 Route::middleware('auth:web')->group(function (): void {
+    if (config('permission.teams') === true && config('auth.access.team_requests_allowed') === true) {
+        Route::get('/access-request/teams', [OwnAccessRequestController::class, 'teams'])->name('access-request.teams');
+    }
     Route::get('/access-request', [OwnAccessRequestController::class, 'show'])->name('access-request.show');
     Route::post('/access-request', [OwnAccessRequestController::class, 'store'])
         ->middleware([RequireXsrfToken::class, 'throttle:6,1,portal-access-request:'])->name('access-request.store');
