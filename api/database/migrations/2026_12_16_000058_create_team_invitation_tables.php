@@ -8,15 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('team_user_import_runs', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('team_id')->constrained()->restrictOnDelete();
-            $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->unsignedSmallInteger('submitted');
-            $table->unsignedSmallInteger('rejected');
-            $table->timestamp('created_at');
-            $table->index(['team_id', 'id']);
-        });
+        if (config('permission.teams') !== true) {
+            return;
+        }
 
         Schema::create('team_invitations', function (Blueprint $table): void {
             $table->id();
@@ -34,6 +28,5 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('team_invitations');
-        Schema::dropIfExists('team_user_import_runs');
     }
 };

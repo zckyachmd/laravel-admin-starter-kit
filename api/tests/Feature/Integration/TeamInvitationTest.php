@@ -5,14 +5,17 @@ namespace Tests\Feature\Integration;
 use App\Actions\Auth\SendMemberInvitation;
 use App\Actions\Teams\ManageTeamInvitations;
 use App\Jobs\Auth\DeliverTeamInvitation;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Spatie\Activitylog\Actions\LogActivityAction;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
@@ -20,36 +23,36 @@ final class TeamInvitationTest extends TestCase
 {
     use FreshPermissionSchema;
 
-    public function test_import_is_opaque_and_database_jobs_hold_only_encrypted_proofs(): void
+    public function test_teams_off_does_not_create_invitation_storage(): void
+    {
+        config(['permission.teams' => false]);
+        $this->migratePermissionSchema();
+
+        $this->assertFalse(Schema::hasTable('teams'));
+        $this->assertFalse(Schema::hasTable('team_invitations'));
+        $this->assertFalse(Schema::hasTable('team_user_import_runs'));
+        $this->assertTrue(Schema::hasTable('user_import_runs'));
+    }
+
+    public function test_invite_is_opaque_and_database_jobs_hold_only_encrypted_proofs(): void
     {
         [$actor, $design, $support] = $this->setupTeams();
         $otherAccount = User::factory()->create(['email' => 'other@example.test']);
         DB::table('team_memberships')->insert(['team_id' => $support, 'user_id' => $otherAccount->id]);
         $service = app(ManageTeamInvitations::class);
-        $rows = [
-            ['line' => 2, 'data' => ['name' => 'Other team', 'email' => 'other@example.test'], 'errors' => []],
-            ['line' => 3, 'data' => ['name' => 'New account', 'email' => 'new@example.test'], 'errors' => []],
-            ['line' => 4, 'data' => null, 'errors' => ['invalid_email']],
-        ];
-        $result = $service->import($design, $actor->id, $rows);
+        $service->invite($design, $actor->id, 'other@example.test', 'issue-test-1');
+        $service->invite($design, $actor->id, 'new@example.test', 'issue-test-2');
 
-        $this->assertSame(['batch_id' => 1, 'submitted' => 2, 'rejected' => 1], $result);
         $this->assertDatabaseCount('users', 2);
         $this->assertDatabaseCount('team_memberships', 2);
-        $this->assertDatabaseHas('team_user_import_runs', ['team_id' => $design, 'submitted' => 2, 'rejected' => 1]);
+        $this->assertFalse(Schema::hasTable('team_user_import_runs'));
         $this->assertDatabaseCount('team_invitations', 2);
-        DB::table('team_user_import_runs')->insert([
-            'team_id' => $support, 'actor_id' => $otherAccount->id, 'submitted' => 100, 'rejected' => 1, 'created_at' => now('UTC'),
-        ]);
-        $history = $service->importHistory($design, $actor->id);
-        $this->assertCount(1, $history);
-        $this->assertSame(['id', 'submitted', 'rejected', 'created_at'], array_keys($history[0]));
-        $this->assertSame(2, $history[0]['submitted']);
-        try {
-            $service->importHistory($support, $actor->id);
-            $this->fail('Cross-team batch history must not be available.');
-        } catch (HttpException $error) {
-            $this->assertSame(403, $error->getStatusCode());
+        $this->assertDatabaseCount('audit_log', 2);
+        $audits = AuditLog::query()->where('event', 'team_invitation_issued')->orderBy('id')->get();
+        $this->assertCount(2, $audits);
+        foreach ($audits as $index => $audit) {
+            $this->assertNull($audit->subject_id);
+            $this->assertSame(['team_id' => $design, 'request_id' => 'issue-test-'.($index + 1)], $audit->properties->all());
         }
         $payloads = DB::table('jobs')->where('queue', DeliverTeamInvitation::QUEUE)->pluck('payload');
         $this->assertCount(2, $payloads);
@@ -59,9 +62,27 @@ final class TeamInvitationTest extends TestCase
             $this->assertInstanceOf(DeliverTeamInvitation::class, $this->decryptJob($payload));
         }
 
-        $service->invite($design, $actor->id, 'other@example.test');
+        $service->invite($design, $actor->id, 'other@example.test', 'issue-duplicate');
+        $this->assertDatabaseCount('audit_log', 2);
         $this->assertDatabaseCount('jobs', 2);
         $this->assertDatabaseCount('team_invitations', 2);
+    }
+
+    public function test_issue_rolls_back_proof_and_job_when_audit_cannot_be_saved(): void
+    {
+        [$issuer, $team] = $this->setupTeams();
+        $this->mock(LogActivityAction::class)->shouldReceive('execute')->once()->andReturn(new Activity);
+
+        try {
+            app(ManageTeamInvitations::class)->invite($team, $issuer->id, 'target@example.test', 'audit-failed');
+            $this->fail('Issuing without the required audit must fail.');
+        } catch (\LogicException $error) {
+            $this->assertSame('Team invitation issued audit record was not written.', $error->getMessage());
+        }
+
+        $this->assertDatabaseCount('team_invitations', 0);
+        $this->assertDatabaseCount('audit_log', 0);
+        $this->assertDatabaseCount('jobs', 0);
     }
 
     public function test_acceptance_requires_verified_matching_account_and_adds_only_membership(): void
@@ -71,7 +92,7 @@ final class TeamInvitationTest extends TestCase
         $different = User::factory()->create(['email' => 'separate@example.test']);
         DB::table('team_memberships')->insert(['team_id' => $other, 'user_id' => $recipient->id]);
         $service = app(ManageTeamInvitations::class);
-        $service->invite($team, $issuer->id, $recipient->email);
+        $service->invite($team, $issuer->id, $recipient->email, 'issue-test');
         $job = $this->decryptJob(DB::table('jobs')->value('payload'));
         $transport = new class implements SendMemberInvitation
         {
@@ -132,7 +153,7 @@ final class TeamInvitationTest extends TestCase
         $actor = User::factory()->create();
         DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $actor->id]);
         $role = Role::create(['team_id' => $team, 'name' => 'recruiter', 'guard_name' => 'web']);
-        foreach ([PermissionCatalog::ACCESS, PermissionCatalog::IMPORT_USERS, PermissionCatalog::INVITE_MEMBER] as $permission) {
+        foreach ([PermissionCatalog::ACCESS, PermissionCatalog::INVITE_MEMBER] as $permission) {
             $role->givePermissionTo(Permission::findOrCreate($permission, 'web'));
         }
         DB::table('model_has_roles')->insert([
