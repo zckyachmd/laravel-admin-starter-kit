@@ -17,19 +17,106 @@ Run QA locally or in your release system. Use the locked dependencies,
 static and contract checks, compiled Chromium and desktop WebKit smoke, and
 disposable PostgreSQL test/restore. These checks publish and deploy nothing.
 
-After QA, build both image targets from the same reviewed commit with
+After QA, build both image targets from the same reviewed, clean commit with
 `--build-arg RELEASE_REVISION=<full-reviewed-sha>`. No repository workflow
-publishes container images. The release system should record the exact
-immutable references and any external attestations. After pulling both,
-run the pairing gate locally with explicit reviewed values:
+publishes container images. Record the full revision, both immutable OCI image
+references, target platforms, and the independently approved signer and trust
+root for the release system. Obtain these expectations from the reviewed release
+record, not from the image, its labels, or the accompanying download.
+
+After cryptographic verification, pull the exact refs for the platform you intend
+to run, then double-check the installed pair locally:
 
 ```sh
-python3 scripts/check-release-images.py "$release_sha" "$api_image_digest_ref" "$web_image_digest_ref"
+python3 scripts/check-release-images.py "$release_sha" "$api_image_digest_ref" "$web_image_digest_ref" \
+  --platform "$deploy_platform"
 ```
 
-This checks installed image digest references, component and revision labels;
-it is not a signature or provenance verifier. Use a trusted registry and
-your normal signature/attestation policy.
+This offline Docker inspection checks only the requested refs, distinct digests,
+component/revision labels and the selected platform. Labels are self-reported
+and can be forged; a pass here is not a release approval.
+
+### Verify signed release evidence
+
+Require the chosen release system to publish signed [SLSA v1 build
+provenance](https://slsa.dev/spec/v1.2/build-provenance) and an in-toto SPDX or
+CycloneDX SBOM attestation for both exact image digests. Verify the cryptographic
+signature, approved identity or key, subject digest, expected predicate type and
+source repository/full reviewed revision. The signature must cover the
+attestation; a signed image plus a separate unsigned SBOM is not enough. Check
+that the verified provenance binds the expected builder/build type and the
+actual resolved source revision, and that the verified SBOM covers application
+and OS dependencies and passes the organization's advisory policy. A signature
+alone does not prove policy compliance or the absence of CVEs.
+
+Use the verifier for your release system. For example, [Cosign verifies in-toto
+attestations](https://docs.sigstore.dev/cosign/verifying/attestation/) using a
+pinned public key, or exact certificate identity and OIDC issuer. Require
+`--check-claims=true` and have the approved `--policy` bind the expected builder,
+build type, source URI and reviewed Git revision (`gitCommit` in resolved
+dependencies); verify the SBOM separately with its exact `--type` predicate URI.
+Do not disable claim, signature, transparency, or TLS checks. Provision a
+supported verifier and trusted key separately; these scripts install nothing.
+
+For a producer that already emits GitHub Artifact Attestations, the [GitHub CLI
+verifier](https://cli.github.com/manual/gh_attestation_verify) is another option,
+not a requirement. The example below verifies existing **local** bundles using a
+locally pinned trust root. For each component, the `blob` must contain the exact
+raw OCI manifest or index bytes for the reviewed digest (for an OCI layout, the
+matching `blobs/sha256/<digest>` file), not a reserialized JSON document, Docker
+tar archive, or image configuration. `source_repo`, `approved_signer_workflow`,
+`approved_signer_sha`, `release_sha`, `sbom_predicate` and `trusted_root` are
+operator-selected policy values, not values copied from the bundle. Verify both
+components or stop:
+
+```sh
+verify_release_evidence() (
+  set -eu
+  ref=$1 blob=$2 provenance_bundle=$3 sbom_bundle=$4
+  expected_digest=${ref##*@sha256:}
+  actual_digest=$(python3 -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$blob")
+  if [ "$expected_digest" != "$actual_digest" ] || [ "$ref" = "$expected_digest" ]; then
+    printf '%s\n' 'Local OCI blob does not match the reviewed image digest.' >&2
+    exit 1
+  fi
+  for evidence_type in provenance sbom; do
+    case "$evidence_type" in
+      provenance) predicate=https://slsa.dev/provenance/v1; bundle=$provenance_bundle ;;
+      sbom) predicate=$sbom_predicate; bundle=$sbom_bundle ;;
+    esac
+    gh attestation verify "$blob" --bundle "$bundle" --custom-trusted-root "$trusted_root" \
+      --repo "$source_repo" --source-digest "$release_sha" --signer-workflow "$approved_signer_workflow" \
+      --signer-digest "$approved_signer_sha" --predicate-type "$predicate"
+  done
+)
+
+verify_release_evidence "$api_image_digest_ref" "$api_blob" "$api_provenance_bundle" "$api_sbom_bundle" &&
+verify_release_evidence "$web_image_digest_ref" "$web_blob" "$web_provenance_bundle" "$web_sbom_bundle"
+```
+
+A signed OCI index is not proof that every child has an SBOM. Where the builder
+attests platform manifests rather than the index (or its SBOM is per platform),
+verify the signed index, confirm each approved child digest belongs to it, and
+repeat the provenance/SBOM check for every platform you deploy. Test the exact
+`linux/amd64` and `linux/arm64` platform images you claim to support. Run and
+record the verification result for each component/platform before staging; if
+the producer, root, signature, bundle, policy evidence or tested platform is
+missing, do not mark the release ready.
+
+### Base image pinning readiness
+
+Build bases and development tools still use version tags in places. Language
+lockfiles make dependency resolution repeatable but do not lock the base OS,
+package repositories, build timestamps, or network downloads. To pin, resolve
+the reviewed **manifest-list** digest from the official publisher for each exact
+tag, confirm the two target platform manifests are present, inspect dependency
+and OS changes, and update `FROM name:tag@sha256:…` in a reviewed change. Run the
+clean builds, advisory checks, and disposable staging smoke for both platforms
+before adopting the pins. Record the tested digests and schedule new digest
+reviews for security fixes rather than letting the pins freeze an obsolete OS.
+Do not infer byte-for-byte reproducibility from digest pinning; compare clean
+independent builds under controlled inputs if that is a requirement. See
+[Docker's image pinning guidance](https://docs.docker.com/build/building/best-practices/#pin-base-image-versions).
 
 ### Before routing production traffic
 
