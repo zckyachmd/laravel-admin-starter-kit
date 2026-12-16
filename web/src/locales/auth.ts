@@ -132,3 +132,8 @@ export const authCopy = {
     signOutFailed: 'Proses keluar tidak dapat diselesaikan. Coba lagi.',
   },
 };
+
+export const authWelcomeCopy = {
+  en: (name: string) => name ? `Welcome, ${name}.` : 'Welcome.',
+  id: (name: string) => name ? `Selamat datang, ${name}.` : 'Selamat datang.',
+};

@@ -3,9 +3,10 @@ import { AuthHeader } from '../components/auth-header';
 import { ConnectionStatusScreen } from '../components/connection-status-screen';
 import { Button } from '@/components/ui/button';
 import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import type { Locale } from '@/locales';
-import { authCopy } from '@/locales/auth';
+import { authCopy, authWelcomeCopy } from '@/locales/auth';
 import { AuthenticatorForm } from '../components/authenticator-form';
 import { SignInForm } from '../components/sign-in-form';
 import { useAuthSession, type SignedOutNotice } from '../hooks/use-auth-session';
@@ -30,6 +31,15 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
   const copy = authCopy[locale];
   const { session, workspace, busy, submitAuthenticator, submitSignOut,
     retry, clearAuthenticatorNotice, leaveAuthenticator } = auth;
+  const welcomed = useRef(false);
+  const welcomeName = session.status === 'signed-in' && session.interactiveSignIn
+    ? session.identity.name.trim().split(/\s+/u)[0] ?? '' : undefined;
+  useEffect(() => {
+    if (welcomeName === undefined) { welcomed.current = false; return; }
+    if (welcomed.current) return;
+    welcomed.current = true;
+    toast(authWelcomeCopy[locale](welcomeName), { id: 'interactive-sign-in-welcome' });
+  }, [locale, welcomeName]);
 
   if (signedOutView && session.status === 'signed-out') return signedOutView(
     session.notice === 'expired' || session.notice === 'passwordChanged' || session.notice === 'authenticatorEnabled' ? session.notice : undefined,

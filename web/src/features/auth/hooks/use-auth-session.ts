@@ -14,7 +14,7 @@ type Session =
   | { status: 'access-denied'; notice: Notice }
   | { status: 'authenticator'; recoveryAvailable: boolean; notice?: Notice }
   | { status: 'signed-out'; notice?: Notice }
-  | { status: 'signed-in'; identity: Identity; initialPreferences?: Preferences; notice?: Notice };
+  | { status: 'signed-in'; identity: Identity; initialPreferences?: Preferences; notice?: Notice; interactiveSignIn?: true };
 
 export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: string, includeInitialPreferences = false) {
   const [session, setSession] = useState<Session>({ status: 'checking' });
@@ -130,7 +130,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
         : { username: identifier.trim(), ...loginOptions });
       setSession(identity === 'authenticator-required' || identity === 'recovery-available'
         ? { status: 'authenticator', recoveryAvailable: identity === 'recovery-available' }
-        : identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'expired' });
+        : identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
       const notice = authError(error, 'signInFailed');
       setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'signed-out', notice });
@@ -147,7 +147,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     setSession({ status: 'signed-out' });
     try {
       const identity = await signInWithPasskey(setPasskeyPhase);
-      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'passkeySignInFailed' });
+      setSession(identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'passkeySignInFailed' });
     } catch (error) {
       if (error instanceof PortalAccessDenied) {
         setSession({ status: 'access-denied', notice: 'forbidden' });
@@ -172,7 +172,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     setSession({ status: 'authenticator', recoveryAvailable });
     try {
       const identity = await (usingRecovery ? redeemRecoveryCode(code) : completeAuthenticator(code));
-      setSession(identity ? { status: 'signed-in', identity } : { status: 'signed-out', notice: 'authenticatorEnded' });
+      setSession(identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'authenticatorEnded' });
     } catch (error) {
       const status = error instanceof ApiHttpError ? error.status : undefined;
       if (error instanceof PortalAccessDenied) {
