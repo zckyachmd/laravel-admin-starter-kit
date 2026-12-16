@@ -31,7 +31,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const from = query.get('from') ?? '';
   const back = new URLSearchParams(from);
   for (const key of Array.from(back.keys())) {
-    if (!['q', 'status', 'team_id', 'sort', 'page', 'per_page', 'lang'].includes(key)) back.delete(key);
+    if (!['q', 'status', 'team_id', 'sort', 'page', 'per_page', 'view', 'lang'].includes(key)) back.delete(key);
   }
   const language = query.get('lang');
   if (language === 'id' || language === 'en') back.set('lang', language);

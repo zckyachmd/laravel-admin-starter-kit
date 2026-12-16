@@ -68,9 +68,6 @@
 .users-security-labelled { display: flex; align-items: center; gap: .4rem; }
 .users-row-menu { width: min(44px, 100%); min-height: 44px; justify-content: center; padding: 0; }
 .users-row-expand { display: none; }
-.users-pagination, .users-pagination > div { display: flex; align-items: center; gap: .25rem; }
-.users-pagination { justify-content: space-between; padding: .2rem .65rem; min-height: 45px; font-size: .77rem; color: var(--muted); }
-.users-pagination button { min-height: 40px; min-width: 32px; justify-content: center; padding-inline: .2rem; }
 .users-dialog { width: min(100% - 2rem, 31rem); }
 .users-detail-dialog { width: min(100% - 2rem, 37rem); }
 .users-dialog-body { display: grid; gap: .65rem; padding: .1rem var(--dialog-gutter) var(--dialog-gutter); min-width: 0; }
@@ -106,7 +103,6 @@
   .users-row-expand[aria-expanded=false] svg { transform: rotate(-90deg); }
   .users-avatar { width: 1.95rem; height: 1.95rem; }
   .users-identity-label :is(strong, span:not(.users-status)) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .users-pagination { flex-wrap: wrap; min-block-size: 49px; }
 }
 @media (max-width: 600px) {
   .users-dialog-actions > button { flex: 1; }

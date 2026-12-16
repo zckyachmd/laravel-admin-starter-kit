@@ -5,12 +5,9 @@ import { csrfHeaders } from '@/lib/api/csrf';
 import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 
-import type { TablePageSize } from '@/components/data-table-pager';
-
 type ListUsers = operations['listPortalUsers'];
-export type UsersQuery = NonNullable<ListUsers['parameters']['query']> & { pagination?: 'page' | 'cursor'; cursor?: string; per_page?: TablePageSize };
-type UsersResult = ListUsers['responses'][200]['content']['application/json'];
-export type UsersPage = Omit<UsersResult, 'meta'> & { meta: UsersResult['meta'] & { next_cursor?: string | null; prev_cursor?: string | null } };
+export type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
+export type UsersPage = ListUsers['responses'][200]['content']['application/json'];
 export type DirectoryUser = UsersPage['data'][number];
 export type DirectoryTeam = NonNullable<DirectoryUser['teams']>[number];
 

@@ -35,8 +35,10 @@
   color: var(--muted);
   font-size: .8125rem;
 }
+.data-table-pager-summary,
 .data-table-pager-controls,
 .data-table-page-jump { display: flex; align-items: center; gap: .2rem; }
+.data-table-pager-summary { flex-wrap: wrap; gap: .6rem; }
 .data-table-page-size { min-height: 2.25rem; width: auto; margin-inline-end: .3rem; }
 .data-table-pager-controls > button:not([role='combobox']) { min-width: 2rem; padding-inline: .375rem; }
 .data-table-page-jump .ui-input { inline-size: 3.5rem; min-height: 2rem; text-align: center; padding-inline: .125rem; appearance: textfield; }

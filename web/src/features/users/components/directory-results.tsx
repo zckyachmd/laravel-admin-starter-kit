@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, UserCheckIcon, UserRoundIcon, UserXIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
@@ -9,13 +9,13 @@ import type { ComponentProps } from 'react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
 import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
-import { StatusHistory } from './status-history';
+import { useNavigate, useSearchParams } from 'react-router';
+import { userDetailHref, type UserDetailTab } from '../lib/user-detail-links';
 import { ChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
@@ -31,10 +31,11 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
   const ui = directoryUi[locale];
   const menuId = useId();
   const rowId = useId();
-  const historyId = useId();
+  const navigate = useNavigate();
+  const [search] = useSearchParams();
   const [expanded, setExpanded] = useState<number>();
   const [menu, setMenu] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; point?: MenuPoint }>();
-  const [dialog, setDialog] = useState<{ kind: 'details' | 'history' | 'status'; user: DirectoryUser; anchor: HTMLButtonElement }>();
+  const [dialog, setDialog] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
 
   if (result === undefined) return <>
     <p className="sr-only" role="status">{copy.loading}</p>
@@ -64,16 +65,24 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
   }
   function items(choice: NonNullable<typeof menu>): MenuAction[] {
     const { user, anchor } = choice;
-    const select = (kind: NonNullable<typeof dialog>['kind']) => () => setDialog({ kind, user, anchor });
+    const open = (tab: UserDetailTab) => () => {
+      void navigate(userDetailHref(user.id, tab, search.toString()));
+    };
     const values: MenuAction[] = [
-      { id: 'detail', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: select('details') },
-      { id: 'history', label: statusHistoryLabel[locale], icon: <HistoryIcon size={16} aria-hidden="true" />, select: select('history') },
+      { id: 'detail', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: open('summary') },
+      { id: 'history', label: statusHistoryLabel[locale], icon: <HistoryIcon size={16} aria-hidden="true" />, select: open('history') },
     ];
+    if (user.teams !== undefined) {
+      values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: open('access') });
+    }
+    if (user.security !== undefined) {
+      values.push({ id: 'security', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
+    }
     if (typeof result === 'object' && result.meta.can_change_status === true && Number.isSafeInteger(user.status_revision) && (user.status_revision ?? -1) >= 0
       && !user.is_admin && !user.platform_role && !user.requires_setup) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
       values.push({ id: 'status', label: user.is_disabled ? copy.activate : copy.deactivate,
-        icon: <Icon size={16} aria-hidden="true" />, destructive: !user.is_disabled, select: select('status') });
+        icon: <Icon size={16} aria-hidden="true" />, destructive: !user.is_disabled, select: () => setDialog({ user, anchor }) });
     }
     return values;
   }
@@ -117,23 +126,11 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
       if (focus) restore(menu.anchor);
       setMenu(undefined);
     }} />}
-    {dialog?.kind === 'status' && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
+    {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
         setDialog(undefined);
         toast.success(copy.saved);
         reload();
       }} />}
-    {dialog && dialog.kind !== 'status' && <Dialog open onOpenChange={(open) => { if (!open) setDialog(undefined); }}>
-      <DialogContent className="users-dialog users-detail-dialog" placement="responsive" onCloseAutoFocus={(event) => {
-        event.preventDefault(); restore(dialog.anchor);
-      }}>
-        <DialogHeader title={dialog.kind === 'history' ? statusHistoryLabel[locale] : ui.details} closeLabel={ui.close} />
-        <div className="users-dialog-body">
-          <DialogDescription className="users-dialog-person"><strong>{dialog.user.name}</strong><span>{dialog.user.email}</span></DialogDescription>
-          {dialog.kind === 'details' ? <UserDetails user={dialog.user} locale={locale} labelled />
-            : <StatusHistory id={historyId} user={dialog.user} locale={locale} expireSession={expireSession} />}
-        </div>
-      </DialogContent>
-    </Dialog>}
   </>;
 }

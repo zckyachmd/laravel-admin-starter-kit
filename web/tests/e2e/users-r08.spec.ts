@@ -27,6 +27,7 @@ async function mockDirectory(page: Page, canChange = true) {
 test('desktop uses one menu for ellipsis, context and keyboard; filters and both exports are consistent', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockDirectory(page);
+  await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
   await signIn(page);
   await page.goto('/users?lang=en');
   await expect(page.getByRole('columnheader')).toHaveCount(5);
@@ -38,16 +39,21 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(menu.getByRole('menuitem', { name: 'Status history' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(action).toBeFocused();
-  await page.getByRole('rowheader', { name: /Nara Lestari/ }).click({ button: 'right' });
+  const rowHeader = page.getByRole('rowheader', { name: /Nara Lestari/ });
+  const rowBounds = (await rowHeader.boundingBox())!;
+  await rowHeader.click({ button: 'right', position: { x: 15, y: 12 } });
   await expect(menu).toBeVisible();
+  expect(Math.abs((await menu.boundingBox())!.x - (rowBounds.x + 15))).toBeLessThan(2);
+  await expect(menu.getByRole('separator')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await action.press('Shift+F10');
   await menu.getByRole('menuitem', { name: 'View details' }).click();
-  let modal = page.getByRole('dialog');
-  await expect(modal.getByText('Design, Support')).toBeVisible();
-  await expect(modal.getByText('No passkey set up')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(action).toBeFocused();
+  await expect(page).toHaveURL(/\/users\/78/);
+  await expect(page.getByRole('heading', { name: member.name })).toBeVisible();
+  await page.getByRole('link', { name: 'Access', exact: true }).click();
+  await expect(page.getByText('Design', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /Back to/ }).click();
+  await expect(page).toHaveURL(/\/users\?lang=en$/);
   const adminAction = page.getByRole('button', { name: 'Actions for Fixture Admin' });
   await adminAction.click();
   await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toHaveCount(0);
@@ -56,7 +62,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(page).toHaveURL(/sort=name_desc/);
   await expect(page.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
   await page.getByRole('button', { name: /^Filter/ }).click();
-  modal = page.getByRole('dialog');
+  const modal = page.getByRole('dialog');
   await modal.getByLabel('Teams', { exact: true }).click();
   await page.getByRole('option', { name: 'Design' }).click();
   await modal.getByRole('button', { name: 'Apply filters' }).click();

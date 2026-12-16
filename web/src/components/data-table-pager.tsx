@@ -29,8 +29,8 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
   }
 
   return <nav className="data-table-pager" aria-label={copy.label}>
-    <span>{copy.range(format.format(first), format.format(end), format.format(total))}</span>
-    <div className="data-table-pager-controls">
+    <div className="data-table-pager-summary">
+      <span>{copy.range(format.format(first), format.format(end), format.format(total))}</span>
       <Select value={String(pageSize)} onValueChange={(size) => {
         const chosen = tablePageSizes.find((value) => String(value) === size);
         if (chosen) changeSize(chosen);
@@ -38,6 +38,8 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
         <SelectTrigger aria-label={copy.size} className="data-table-page-size"><SelectValue /></SelectTrigger>
         <SelectContent>{tablePageSizes.map((size) => <SelectItem key={size} value={String(size)}>{copy.sizeLabel(size)}</SelectItem>)}</SelectContent>
       </Select>
+    </div>
+    <div className="data-table-pager-controls">
       <Button type="button" variant="ghost" disabled={current <= 1} aria-label={copy.first} onClick={() => changePage(1)}><ChevronFirstIcon aria-hidden="true" size={16} /></Button>
       <Button type="button" variant="ghost" disabled={current <= 1} aria-label={copy.previous} onClick={() => changePage(current - 1)}><ChevronLeftIcon aria-hidden="true" size={16} /></Button>
       <form key={current} onSubmit={jump} className="data-table-page-jump">

@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
-import { directoryUi, usersDirectoryCopy } from '@/locales/users';
+import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { DirectoryExport } from '../components/directory-export';
 import { DirectoryFilters } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
@@ -17,12 +17,6 @@ import './users-directory.css';
 
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing';
 type Snapshot = { key: string; result: Result };
-const paging = {
-  en: { mode: 'Table mode', scroll: 'Load on scroll', pages: 'Pagination', more: 'Load more', loading: 'Loading more users…', retry: 'Try again', end: 'All results loaded', first: 'First page', last: 'Last page', size: 'Rows per page', suffix: '/page', jump: 'Go to page', of: 'of', clearQuery: 'Clear search' },
-  id: { mode: 'Mode tabel', scroll: 'Muat saat gulir', pages: 'Pagination', more: 'Muat lagi', loading: 'Memuat pengguna berikutnya…', retry: 'Coba lagi', end: 'Semua hasil telah dimuat', first: 'Halaman pertama', last: 'Halaman terakhir', size: 'Baris per halaman', suffix: '/hal', jump: 'Lompat ke halaman', of: 'dari', clearQuery: 'Hapus pencarian' },
-} as const;
-
-
 export function UsersDirectory({ accountId, locale, expireSession, getPresence }: { accountId: number; locale: Locale; expireSession: () => void; getPresence?: DirectoryPresence }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -30,7 +24,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence }
   const { q, status, page, sort, team_id } = usersQuery(search);
   const mode = search.get('view') === 'page' || (search.has('page') && !search.has('view')) ? 'page' : 'cursor';
   const pageSize = tablePageSizes.find((size) => String(size) === search.get('per_page')) ?? 25;
-  const labels = paging[locale];
+  const labels = directoryPagingCopy[locale];
   const title = useRef<HTMLHeadingElement>(null);
   const [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot>();
@@ -98,6 +92,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence }
       if (value === undefined || (name === 'page' && value === 1) || (name === 'sort' && value === 'name_asc')) params.delete(name);
       else params.set(name, String(value));
     }
+    if (mode === 'page' && !params.has('page') && !params.has('view')) params.set('view', 'page');
     if (params.toString() !== search.toString()) setSearch(params);
   }
   function changeTable(nextMode: 'page' | 'cursor', size: TablePageSize = pageSize) {

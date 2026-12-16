@@ -11,3 +11,4 @@ export const statusHistoryCopy = { en: en.statusHistoryCopy, id: id.statusHistor
 export const statusHistoryLabel = { en: en.statusHistoryLabel, id: id.statusHistoryLabel };
 export const usersTitle = { en: en.usersTitle, id: id.usersTitle };
 export const directoryUi = { en: en.directoryUi, id: id.directoryUi };
+export const directoryPagingCopy = { en: en.directoryPagingCopy, id: id.directoryPagingCopy };
