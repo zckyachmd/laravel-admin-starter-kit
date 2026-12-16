@@ -96,6 +96,13 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=
         ]);
         $secondAdmin->is_admin = true;
         if (!$secondAdmin->save()) exit(1);
+        $activityAdmin = new App\Models\User([
+            "name" => "Activity Browser Admin",
+            "email" => "activity-browser-fixture@example.test",
+            "password" => getenv("CROSS_APP_FIXTURE_PASSWORD"),
+        ]);
+        $activityAdmin->is_admin = true;
+        if (!$activityAdmin->save()) exit(1);
         $member = new App\Models\User([
             "name" => "Browser Fixture Member",
             "email" => "browser-member@example.test",

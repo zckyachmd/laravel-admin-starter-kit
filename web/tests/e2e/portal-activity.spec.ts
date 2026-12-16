@@ -26,7 +26,7 @@ test('committed Portal modules persist one visit each, independent of locale, ha
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   expect(visitRequests).toHaveLength(0);
   const dashboardVisit = waitForVisit('dashboard');
-  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=identifier]').fill('activity-browser-fixture@example.test');
   await page.locator('[name=password]').fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   expect((await dashboardVisit).status()).toBe(204);
@@ -89,7 +89,9 @@ test('committed Portal modules persist one visit each, independent of locale, ha
     const title = id ? 'Aktivitas' : 'Activity';
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
     const table = page.getByRole('table', { name: title, exact: true });
-    const visits = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: id ? 'Mengunjungi modul' : 'Visited a module', exact: true }) });
+    const visits = table.getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: id ? 'Mengunjungi modul' : 'Visited a module', exact: true }) })
+      .filter({ has: page.getByRole('cell', { name: 'Activity Browser Admin', exact: true }) });
     await expect(visits).toHaveCount(6);
     for (const labels of Object.values(moduleLabels)) {
       await expect(visits.filter({ has: page.getByRole('cell', { name: labels[id ? 1 : 0], exact: true }) })).toHaveCount(1);
