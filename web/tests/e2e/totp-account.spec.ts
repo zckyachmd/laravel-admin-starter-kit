@@ -134,10 +134,16 @@ test('desktop rotation uses password only and explains immediate invalidation', 
   const titleRect = (await heading.boundingBox())!;
   const statusRect = (await activeStatus.boundingBox())!;
   expect(Math.abs(titleRect.y + titleRect.height / 2 - statusRect.y - statusRect.height / 2)).toBeLessThan(1);
-  await expect(method.getByRole('button', { name: 'Regenerate backup codes' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Authenticator backup codes' })).toHaveCount(0);
-  const launch = page.getByRole('button', { name: 'Regenerate backup codes' });
-  await launch.click();
+  const launch = method.getByRole('button', { name: 'Manage 2FA' });
+  await expect(method.getByRole('button')).toHaveCount(1);
+  const passwordRow = page.getByRole('button', { name: 'Change password' }).locator('..');
+  const methodSize = (await method.boundingBox())!;
+  const passwordSize = (await passwordRow.boundingBox())!;
+  expect(Math.abs(methodSize.height - passwordSize.height)).toBeLessThan(2);
+  const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: `${capture}/totp-active-compact.png`, animations: 'disabled' });
+  await launch.press('Enter');
+  await page.getByRole('dialog', { name: 'Manage 2FA' }).getByRole('button', { name: 'Regenerate backup codes' }).press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('alert')).toContainText('Old codes will stop working immediately');
   await expect(dialog.getByLabel('Authenticator code')).toHaveCount(0);
@@ -147,7 +153,6 @@ test('desktop rotation uses password only and explains immediate invalidation', 
   await expect(dialog.locator('.totp-steps')).toHaveCount(0);
   await expect(dialog.getByRole('alert')).toContainText('Old codes no longer work');
   await expect(dialog.getByRole('list', { name: 'Save backup codes' }).getByRole('listitem')).toHaveCount(8);
-  const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
   if (capture) {
     await dialog.screenshot({ path: `${capture}/backup-codes-rotation.png`, animations: 'disabled' });
     const original = page.viewportSize()!;
@@ -169,7 +174,8 @@ test('desktop rotation uses password only and explains immediate invalidation', 
   await expect(page.getByText(codes[0]!, { exact: true })).toHaveCount(0);
 });
 
-test('turning off 2FA asks for the current password only and keeps Account open', async ({ page }) => {
+test('turning off 2FA asks for the current password only and keeps Account open on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
   await enterAccount(page, 'rotation');
   let requests = 0;
   await page.route('**/api/v1/account/totp', (route) => {
@@ -179,7 +185,15 @@ test('turning off 2FA asks for the current password only and keeps Account open'
     return route.fulfill({ status: 204 });
   });
   const method = page.getByRole('region', { name: 'Authenticator app' });
-  await method.getByRole('button', { name: 'Turn off 2FA' }).click();
+  const manage = method.getByRole('button', { name: 'Manage 2FA' });
+  await expect(method.getByRole('button')).toHaveCount(1);
+  await manage.click();
+  const options = page.getByRole('dialog', { name: 'Manage 2FA' });
+  await expect(options.getByRole('button', { name: 'Turn off 2FA' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(manage).toBeFocused();
+  await manage.click();
+  await options.getByRole('button', { name: 'Turn off 2FA' }).click();
   const dialog = page.getByRole('dialog', { name: 'Turn off 2FA' });
   await expect(dialog.getByLabel('Authenticator code')).toHaveCount(0);
   await dialog.getByLabel('Current password').fill('test-confirmation-password');

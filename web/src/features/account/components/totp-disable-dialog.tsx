@@ -11,22 +11,18 @@ import { disableTotp } from '../api/totp-enrollment-api';
 import { totpCopy } from './totp-copy';
 import { TotpAlert, TotpDialog } from './totp-shared';
 
-export function TotpDisableDialog({ locale, disabled, running, run, onDisabled, expireSession }: {
+export function TotpDisableDialog({ locale, disabled, running, run, onDisabled, expireSession, onClose }: {
   locale: Locale; disabled: boolean; running: boolean; run: (action: () => Promise<void>) => Promise<void>;
-  onDisabled: () => void; expireSession: () => void;
+  onDisabled: () => void; expireSession: () => void; onClose: () => void;
 }) {
   const copy = totpCopy[locale];
   const passwordId = useId();
   const request = useRef(false);
-  const [open, setOpen] = useState(false);
   const [failure, setFailure] = useState<'password' | 'other'>();
   const [message, setMessage] = useState('');
 
   function toggle(next: boolean) {
-    if (request.current || running) return;
-    setOpen(next);
-    setFailure(undefined);
-    setMessage('');
+    if (!next && !request.current && !running) onClose();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -41,12 +37,10 @@ export function TotpDisableDialog({ locale, disabled, running, run, onDisabled, 
       request.current = true;
       try {
         await disableTotp(password);
-        setOpen(false);
         onDisabled();
         toast.success(copy.disableSuccess, { id: 'authenticator-disabled' });
       } catch (error) {
         if (error instanceof ApiHttpError && error.status === 401) {
-          setOpen(false);
           expireSession();
           return;
         }
@@ -59,7 +53,7 @@ export function TotpDisableDialog({ locale, disabled, running, run, onDisabled, 
     });
   }
 
-  return <TotpDialog open={open} setOpen={toggle} trigger={copy.disable} disabled={disabled}
+  return <TotpDialog open setOpen={toggle} disabled={disabled}
     title={copy.disable} description={copy.disableDescription} locale={locale} busy={running}>
     <form method="post" onSubmit={submit} aria-busy={running}>
       <div className="totp-dialog-body">

@@ -242,7 +242,7 @@
   line-height: 1.3;
   white-space: normal;
 }
-.account-method-actions { display: grid; gap: .375rem; min-inline-size: 0; }
+.account-method-actions { min-inline-size: 0; }
 .account-method-heading {
   display: flex;
   flex-wrap: wrap;

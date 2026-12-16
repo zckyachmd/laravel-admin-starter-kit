@@ -1,4 +1,4 @@
-import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../index';
+import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, type usePreferences } from '../index';
 import { ArrowRight, Laptop, ShieldCheckIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -7,7 +7,7 @@ import { readSession, type Identity } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { PasskeyPanel } from '../../passkeys';
-import { TotpDisableDialog } from '../components/totp-disable-dialog';
+import { TotpManagement } from '../components/totp-management';
 import { AccountCardHeading } from '../components/account-card-heading';
 import './account-page.css';
 
@@ -78,13 +78,10 @@ export function AccountPage({
             {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale} account={backupAccount}
               controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
               onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession}
-              enrolledActions={<div className="account-method-actions">
-                {identity.totp_backup_codes === true && <TotpRecoveryPanel locale={locale}
-                  account={backupAccount} disabled={controlsDisabled} running={action === 'totp-backup'}
-                  run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />}
-                <TotpDisableDialog locale={locale} disabled={controlsDisabled} running={action === 'totp-disable'}
-                  run={(run) => runAction('totp-disable', run)} onDisabled={authenticatorDisabled} expireSession={expireSession} />
-              </div>} />}
+              enrolledActions={<TotpManagement account={backupAccount} locale={locale} disabled={controlsDisabled}
+                canRegenerate={identity.totp_backup_codes === true} recoveryBusy={action === 'totp-backup'} disableBusy={action === 'totp-disable'}
+                runRecovery={(run) => runAction('totp-backup', run)} runDisable={(run) => runAction('totp-disable', run)}
+                onDisabled={authenticatorDisabled} expireSession={expireSession} />} />}
             {identity.passkeys_available === true && (
               <PasskeyPanel locale={locale} disabled={controlsDisabled} running={action === 'passkeys'}
                 run={(run) => runAction('passkeys', run)} expireSession={expireSession} />

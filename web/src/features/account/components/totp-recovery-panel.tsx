@@ -11,13 +11,12 @@ import { BackupCodeActions, TotpAlert, TotpDialog } from './totp-shared';
 import type { BackupCodeAccount } from './totp-backup-file';
 import { totpCopy } from './totp-copy';
 
-export function TotpRecoveryPanel({ locale, disabled, running, run, expireSession, account }: {
+export function TotpRecoveryPanel({ locale, disabled, running, run, expireSession, account, onClose }: {
   locale: Locale; disabled: boolean; running: boolean; run: (save: () => Promise<void>) => Promise<void>;
-  expireSession: () => void; account: BackupCodeAccount;
+  expireSession: () => void; account: BackupCodeAccount; onClose: () => void;
 }) {
   const copy = totpCopy[locale];
   const id = useId();
-  const [open, setOpen] = useState(false);
   const [backup, setBackup] = useState<{ codes: string[]; issuedAt: Date }>();
   const [error, setError] = useState<string>();
   const request = useRef<AbortController | null>(null);
@@ -28,7 +27,6 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
       request.current?.abort();
       setBackup(undefined);
       setError(undefined);
-      setOpen(false);
     };
     window.addEventListener('pagehide', clear);
     return () => {
@@ -40,9 +38,7 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
   useEffect(() => { if (backup) results.current?.focus(); }, [backup]);
 
   function close(next: boolean) {
-    if (request.current || running) return;
-    setOpen(next);
-    if (!next) { setBackup(undefined); setError(undefined); }
+    if (!next && !request.current && !running) onClose();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -61,7 +57,6 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
       } catch (failure) {
         if (controller.signal.aborted) return;
         if (failure instanceof ApiHttpError && failure.status === 401) {
-          setOpen(false);
           expireSession();
         } else {
           const reason = authError(failure, 'checkFailed');
@@ -73,7 +68,7 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
     });
   }
 
-  return <TotpDialog open={open} setOpen={close} trigger={copy.rotateTitle} actionLabel={copy.rotateAction} disabled={disabled}
+  return <TotpDialog open setOpen={close} disabled={disabled}
       title={backup ? copy.backupTitle : copy.rotateTitle} description={backup ? copy.backupHelp : copy.rotateHelp} locale={locale} busy={running}>
       {backup ? <div className="totp-dialog-form" tabIndex={-1} ref={results}>
         <div className="totp-dialog-body">
