@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef } from 'react';
+import { createElement, useEffect, useEffectEvent, useRef } from 'react';
 import { BellIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { dismissAppToast, showAppToast } from '@/lib/app-toast';
@@ -13,6 +13,7 @@ function foreground() {
 
 export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number) {
   const navigate = useNavigate();
+  const currentCopy = useEffectEvent(() => notificationsCopy[locale]);
   const baseline = useRef<{ scope: string; newest: NotificationPage['data'][number] | undefined }>(undefined);
   const lifetime = useRef<{ controller: AbortController; toasts: Set<string | number> }>(null);
   useEffect(() => {
@@ -51,7 +52,7 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
       const [first] = accepted;
       if (!first) return;
       const toastId = first;
-      const copy = notificationsCopy[locale];
+      const copy = currentCopy();
       let paintFrame: number | undefined;
       function clearPaint() {
         if (paintFrame !== undefined) window.cancelAnimationFrame(paintFrame);
@@ -108,5 +109,5 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
     }).catch(() => {
       // An unreachable foreground claim must not prevent the background push fallback.
     });
-  }, [scope, feed, locale, markRead, navigate, reviewHref, teamId]);
+  }, [scope, feed, markRead, navigate, reviewHref, teamId]);
 }

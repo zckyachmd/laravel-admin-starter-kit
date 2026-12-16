@@ -6,12 +6,13 @@ import type { ConnectivityStatus } from './use-connectivity';
 
 const toastId = 'connectivity-status';
 
-export function useConnectivityToast(locale: Locale, status: ConnectivityStatus, retry: () => void) {
+export function useConnectivityToast(locale: Locale | undefined, status: ConnectivityStatus, retry: () => void) {
   const lastOfflineNotice = useRef<number | undefined>(undefined);
   const shown = useRef<'offline' | 'unreachable' | undefined>(undefined);
   const retryLatest = useEffectEvent(retry);
 
   useEffect(() => {
+    if (!locale) return;
     const copy = connectivityCopy[locale];
     let timer: ReturnType<typeof setTimeout> | undefined;
     if ((status === 'offline' || status === 'unreachable') && shown.current !== status) {

@@ -135,7 +135,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     connectivity.retry();
     if (sessionPaused) recheckSession?.();
   }
-  useConnectivityToast(locale, serviceStatus, retryConnection);
+  useConnectivityToast(resolvedLocale, serviceStatus, retryConnection);
   const connectionPaused = sessionPaused || connectivity.status === 'offline';
   const blocker = useBlocker(({ currentLocation, nextLocation }) => connectionPaused
     && currentLocation.pathname !== nextLocation.pathname);
