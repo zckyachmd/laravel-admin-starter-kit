@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Activity;
 use App\Http\Requests\V1\Activity\ListActivityRequest;
 use App\Models\User;
 use App\Platform\Activity\ActivityRecorder;
+use App\Platform\Activity\HistoryTeam;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -19,17 +20,18 @@ final class ListActivity
     public function __invoke(ListActivityRequest $request): JsonResponse
     {
         $connection = (new User)->getConnection();
+        $teamId = HistoryTeam::id($request);
         $kind = $request->validated('kind', 'all');
         $entries = [
-            ...($kind === 'visits' ? [] : $this->actions($connection)),
-            ...($kind === 'actions' ? [] : $this->visits($connection)),
+            ...($kind === 'visits' ? [] : $this->actions($connection, $teamId)),
+            ...($kind === 'actions' ? [] : $this->visits($connection, $teamId)),
         ];
 
         usort($entries, static fn (array $a, array $b): int => [$b['occurred_at'], $b['_source'], $b['_id']]
             <=> [$a['occurred_at'], $a['_source'], $a['_id']]);
 
         $page = array_slice($entries, 0, self::LIMIT);
-        $actorNames = $this->actorNames($page);
+        $actorNames = $teamId === null ? $this->actorNames($page) : [];
         $data = array_map(static fn (array $entry): array => [
             'actor_id' => $entry['actor_id'],
             'event' => $entry['event'],
@@ -63,12 +65,12 @@ final class ListActivity
     }
 
     /** @return list<ActivityEntry> */
-    private function actions(Connection $connection): array
+    private function actions(Connection $connection, ?int $teamId): array
     {
         $entries = [];
 
         // Project status changes from authoritative audit history without writing duplicate activity rows.
-        $status = $connection->table('audit_log')->where('log_name', 'portal_audit')->where('event', 'user_status_changed')
+        $status = $connection->table('audit_log')->where('team_id', $teamId)->where('log_name', 'portal_audit')->where('event', 'user_status_changed')
             ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
             ->orderByDesc('created_at')->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'attribute_changes', 'created_at']);
         foreach ($status as $entry) {
@@ -85,7 +87,7 @@ final class ListActivity
             'profile-update' => ActivityRecorder::ACCOUNT_PROFILE_UPDATED,
             'export' => ActivityRecorder::DIRECTORY_EXPORTED,
         ] as $source => $event) {
-            $rows = $connection->table('activity_log')
+            $rows = $connection->table('activity_log')->where('team_id', $teamId)
                 ->where('log_name', ActivityRecorder::ACTIVITY)->where('event', $event)
                 ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
                 ->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'created_at']);
@@ -99,10 +101,10 @@ final class ListActivity
     }
 
     /** @return list<ActivityEntry> */
-    private function visits(Connection $connection): array
+    private function visits(Connection $connection, ?int $teamId): array
     {
         $entries = [];
-        $visits = $connection->table('activity_log')
+        $visits = $connection->table('activity_log')->where('team_id', $teamId)
             ->where('log_name', ActivityRecorder::ACTIVITY)->where('event', ActivityRecorder::MODULE_VISITED)
             ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
             ->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'properties', 'created_at']);

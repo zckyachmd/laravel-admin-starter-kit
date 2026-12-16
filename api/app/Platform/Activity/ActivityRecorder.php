@@ -30,15 +30,16 @@ final class ActivityRecorder
     ];
 
     /** @param key-of<self::VISIT_CAPABILITIES> $module */
-    public function moduleVisited(User $actor, string $module, string $requestId): void
+    public function moduleVisited(User $actor, string $module, string $requestId, ?int $teamId = null): void
     {
-        if (! Cache::add('portal-activity:visit:'.$actor->getKey().':'.$module, true, 300)) {
+        if (! Cache::add('portal-activity:visit:'.($teamId ?? 'instance').':'.$actor->getKey().':'.$module, true, 300)) {
             return;
         }
 
         activity(self::ACTIVITY)
             ->causedBy($actor)
             ->withProperties(['module' => $module, 'request_id' => $requestId])
+            ->tap(static fn (Activity $record) => $record->setAttribute('team_id', $teamId))
             ->event(self::MODULE_VISITED)
             ->log('Portal module visited');
     }
@@ -56,11 +57,12 @@ final class ActivityRecorder
         }
     }
 
-    public function directoryExported(User $actor, string $requestId): void
+    public function directoryExported(User $actor, string $requestId, ?int $teamId = null): void
     {
         activity(self::ACTIVITY)
             ->causedBy($actor)
             ->withProperty('request_id', $requestId)
+            ->tap(static fn (Activity $record) => $record->setAttribute('team_id', $teamId))
             ->event(self::DIRECTORY_EXPORTED)
             ->log('User directory export prepared');
     }

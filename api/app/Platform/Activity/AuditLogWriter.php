@@ -28,6 +28,7 @@ final readonly class AuditLogWriter
         string $description,
         array $attributeChanges = [],
         array $properties = [],
+        ?int $teamId = null,
     ): AuditLog {
         if ($connection->transactionLevel() < 1) {
             throw new LogicException('Portal audit must be written inside the business transaction.');
@@ -38,6 +39,7 @@ final readonly class AuditLogWriter
         $record->setConnection($connection->getName());
         $record->fill([
             'log_name' => self::LOG_NAME,
+            'team_id' => $teamId,
             'event' => $event,
             'causer_type' => $actorId === null ? null : $userType,
             'causer_id' => $actorId,
