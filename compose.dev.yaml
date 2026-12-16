@@ -70,6 +70,13 @@ services:
     volumes:
       - ./api:/var/www/starter/api
       - vendor:/var/www/starter/api/vendor
+      - node_modules:/var/www/starter/web/node_modules:ro
+      - type: bind
+        source: ./contracts/openapi/v1.yaml
+        target: /var/www/starter/contracts/openapi/v1.yaml
+        read_only: true
+        bind:
+          create_host_path: false
       - type: bind
         source: ./docker/prepare-dev-api.php
         target: /usr/local/bin/prepare-dev-api.php

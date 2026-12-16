@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ApiDocumentation;
 use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Controllers\Api\V1\System\ReportClientError;
@@ -10,6 +11,12 @@ use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Notifications\NotificationType;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('docs')->name('api.docs.')->controller(ApiDocumentation::class)->group(function (): void {
+    Route::get('/', 'show')->name('show');
+    Route::get('/openapi.yaml', 'spec')->name('spec');
+    Route::get('/scalar.js', 'script')->name('script');
+});
 
 Route::get('/v1/health', HealthCheck::class)->name('api.v1.health');
 

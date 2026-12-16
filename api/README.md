@@ -112,3 +112,13 @@ table. Portal writes must lock and audit settings in the same database
 transaction; a Redis or renamed-table setup is not supported.
 
 The page URL prefix stays in [`config/portal.php`](config/portal.php). Deployment flags, invitation mailer selection, and local preview settings live in [`config/auth.php`](config/auth.php), not the settings table. Role features require operator flags, off by default. Invitations become available with configured SMTP and the canonical HTTPS origin, or a supported explicit invitation mailer in auth configuration. The saved Portal switch can pause issuance, delivery and decisions without changing the deployment settings. Refresh normal config/route caches after changing operator flags. Changes made from the Portal take effect without rebuilding caches and record the actor and before/after values, never credentials.
+
+### API reference (local only)
+
+Install frontend development dependencies with `npm ci --prefix web` and open
+`/api/docs` on the local app URL (the Vite proxy and Docker dev URL work too).
+`/api/docs/openapi.yaml` serves the repository’s canonical OpenAPI contract.
+The Scalar browser bundle uses the pinned dev dependency, not a CDN. This is a
+read-only reference: the request client, credential persistence and Scalar
+Agent are disabled. The docs make no browser API calls and return 404 outside
+the local environment. Do not expose the development server publicly.
