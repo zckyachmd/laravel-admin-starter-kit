@@ -34,6 +34,7 @@ final readonly class ManageTeamAccess
         private SensitiveActionProof $proof,
         private AuditLogWriter $audit,
         private RemoveTeamMember $members,
+        private TeamAdministratorGuard $administrators,
     ) {}
 
     public function canAssignRoles(Team $team, User $actor): bool
@@ -199,10 +200,7 @@ final readonly class ManageTeamAccess
             abort_unless(config('auth.access.'.$feature.'_allowed') === true && InstanceSettings::values()[$feature], 404);
         }
         abort_unless($this->permissions->allows($actor, $team->id, PermissionCatalog::READ_ACCESS_CATALOG), 403);
-        $admin = $this->roles($team)->where('name', 'admin')->first();
-        $required = PermissionCatalog::configured()['roles']['admin'];
-        abort_unless($admin !== null && array_diff($required, $this->grants($admin)) === []
-            && $this->assignments($team, $actor->id)->where($this->roleKey(), $admin->id)->exists(), 403);
+        abort_unless($this->administrators->holdsCompleteRole($team->id, $actor), 403);
     }
 
     /** @return Builder<Role> */

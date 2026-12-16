@@ -11,12 +11,12 @@ use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Settings\InstanceSettings;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
-use Spatie\Permission\Models\Role;
 
 final readonly class AddTeamMember
 {
     public function __construct(
         private TeamPermissions $permissions,
+        private TeamAdministratorGuard $administrators,
         private SensitiveActionProof $proof,
         private AuditLogWriter $audit,
     ) {}
@@ -30,7 +30,7 @@ final readonly class AddTeamMember
     {
         return config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true
             && config('auth.access.team_member_admission_allowed') === true && $actor->email_verified_at !== null
-            && $this->permissions->allows($actor, $teamId, PermissionCatalog::INVITE_MEMBER) && $this->isSystemAdmin($actor, $teamId);
+            && $this->permissions->allows($actor, $teamId, PermissionCatalog::INVITE_MEMBER) && $this->administrators->holdsCompleteRole($teamId, $actor);
     }
 
     public function execute(
@@ -85,22 +85,5 @@ final readonly class AddTeamMember
         DB::table('team_memberships')->insert($membership);
 
         return true;
-    }
-
-    private function isSystemAdmin(User $actor, int $teamId): bool
-    {
-        $teamKey = (string) config('permission.column_names.team_foreign_key');
-        $role = Role::query()->where($teamKey, $teamId)->where('name', 'admin')->where('guard_name', 'web')->first();
-        if ($role === null || array_diff(PermissionCatalog::configured()['roles']['admin'],
-            $role->permissions()->where('guard_name', 'web')->pluck('name')->all()) !== []) {
-            return false;
-        }
-
-        return DB::table(config('permission.table_names.model_has_roles'))->where([
-            $teamKey => $teamId,
-            config('permission.column_names.model_morph_key') => $actor->id,
-            config('permission.column_names.role_pivot_key') ?? 'role_id' => $role->id,
-            'model_type' => $actor->getMorphClass(),
-        ])->exists();
     }
 }

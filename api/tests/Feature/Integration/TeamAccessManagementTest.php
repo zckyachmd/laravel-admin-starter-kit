@@ -100,6 +100,16 @@ final class TeamAccessManagementTest extends TestCase
         $this->assertDatabaseMissing('roles', ['team_id' => $design, 'name' => 'unexpected']);
     }
 
+    public function test_incomplete_team_admin_cannot_manage_roles_in_that_team(): void
+    {
+        [$admin, , $design, $support] = $this->fixtures();
+        Role::query()->where('team_id', $design)->where('name', 'admin')->sole()
+            ->revokePermissionTo(PermissionCatalog::READ_DIAGNOSTICS);
+
+        $this->actingAs($admin)->getJson("/api/fixture/teams/{$design}/roles")->assertForbidden();
+        $this->getJson("/api/fixture/teams/{$support}/roles")->assertOk();
+    }
+
     /** @return array{User,User,int,int} */
     private function fixtures(): array
     {

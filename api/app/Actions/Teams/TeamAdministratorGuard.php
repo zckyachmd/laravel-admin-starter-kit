@@ -10,26 +10,31 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
-/** Call only inside a transaction with the affected team row already locked. */
 final class TeamAdministratorGuard
 {
+    public function holdsCompleteRole(int $teamId, User $actor): bool
+    {
+        $role = $this->adminRole($teamId);
+
+        return $role !== null && $this->hasCompleteGrants($role)
+            && $this->assignments($teamId, $role, $actor->getMorphClass())
+                ->where(config('permission.column_names.model_morph_key'), $actor->id)->exists();
+    }
+
+    /** Call inside a transaction with the affected team row locked. */
     public function hasSystemAdminRole(Team $team, int $userId): bool
     {
-        $role = $this->adminRole($team);
+        $role = $this->adminRole($team->id, lock: true);
 
-        return $role !== null && $this->assignments($team, $role)
+        return $role !== null && $this->assignments($team->id, $role, (new User)->getMorphClass())
             ->where(config('permission.column_names.model_morph_key'), $userId)->lockForUpdate()->first() !== null;
     }
 
+    /** Call inside a transaction with the affected team row locked. */
     public function requireReplacement(Team $team, int $excludedUserId): void
     {
-        $role = $this->adminRole($team);
-        $required = PermissionCatalog::configured()['roles']['admin'];
-        $permissionTable = config('permission.table_names.permissions');
-        $grants = $role?->permissions()->where($permissionTable.'.guard_name', 'web')
-            ->lockForUpdate()->pluck($permissionTable.'.name')->all() ?? [];
-
-        if ($role !== null && array_diff($required, $grants) === []) {
+        $role = $this->adminRole($team->id, lock: true);
+        if ($role !== null && $this->hasCompleteGrants($role, lock: true)) {
             $assignments = config('permission.table_names.model_has_roles');
             $columns = config('permission.column_names');
             // A locking join, not a consistent-read subquery, observes grants committed before we acquired the team lock.
@@ -50,19 +55,28 @@ final class TeamAdministratorGuard
         throw new DomainException('The team must retain an active Admin with the complete catalog.');
     }
 
-    private function adminRole(Team $team): ?Role
+    private function adminRole(int $teamId, bool $lock = false): ?Role
     {
-        return Role::query()->where(config('permission.column_names.team_foreign_key'), $team->getKey())
-            ->where('guard_name', 'web')->where('name', 'admin')->lockForUpdate()->first();
+        return Role::query()->where(config('permission.column_names.team_foreign_key'), $teamId)
+            ->where('guard_name', 'web')->where('name', 'admin')->when($lock, fn ($query) => $query->lockForUpdate())->first();
     }
 
-    private function assignments(Team $team, Role $role): Builder
+    private function hasCompleteGrants(Role $role, bool $lock = false): bool
+    {
+        $permissionTable = config('permission.table_names.permissions');
+        $grants = $role->permissions()->where($permissionTable.'.guard_name', 'web')
+            ->when($lock, fn ($query) => $query->lockForUpdate())->pluck($permissionTable.'.name')->all();
+
+        return array_diff(PermissionCatalog::configured()['roles']['admin'], $grants) === [];
+    }
+
+    private function assignments(int $teamId, Role $role, string $morph): Builder
     {
         $columns = config('permission.column_names');
 
         return DB::table(config('permission.table_names.model_has_roles'))
-            ->where($columns['team_foreign_key'], $team->getKey())
-            ->where('model_type', (new User)->getMorphClass())
+            ->where($columns['team_foreign_key'], $teamId)
+            ->where('model_type', $morph)
             ->where($columns['role_pivot_key'] ?? 'role_id', $role->getKey());
     }
 }
