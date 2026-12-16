@@ -4,8 +4,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
 import type { Locale } from '@/locales';
-import type { NotificationPage } from './notifications-api';
-import { WebPushControls, type WebPushConfiguration } from './web-push-controls';
+import { WebPushControls } from './web-push-controls';
 import type { NotificationInbox } from './use-notification-inbox';
 import './portal-notifications.css';
 
@@ -31,17 +30,14 @@ function NotificationList({ children, count, onEndChange }: { children: ReactNod
   return <ul ref={list} className="portal-notification-list" onScroll={measure}>{children}</ul>;
 }
 
-export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbox, webPushConfiguration, setWebPushConfiguration }: {
+export function PortalNotifications({ locale, reviewHref, onNavigate, inbox }: {
   inbox: NotificationInbox;
   locale: Locale;
   reviewHref: string;
   onNavigate: () => void;
-  feed?: NotificationPage;
-  webPushConfiguration?: WebPushConfiguration;
-  setWebPushConfiguration: (value: WebPushConfiguration | undefined) => void;
 }) {
   const copy = notificationsCopy[locale];
-  const { error, markFailed, refresh, markRead } = inbox;
+  const { error, markFailed, refresh, markRead, feed, webPushConfiguration, setWebPushConfiguration } = inbox;
   const tabId = useId();
   const [tab, setView] = useState<'all' | 'unread'>('all');
   const [atEnd, setAtEnd] = useState(false);

@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import type { Preferences } from '@/features/account/api/preferences-api';
@@ -25,8 +25,6 @@ import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
-import type { NotificationPage } from '@/features/notifications/notifications-api';
-import type { WebPushConfiguration } from '@/features/notifications/web-push-controls';
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox';
 import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
@@ -90,18 +88,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
 }) {
   useLayoutEffect(() => listenForClientErrors(page, identity.id), [identity.id, page]);
   const teamReadOnly = identity.active_team_read_only === true;
-  const inboxScope = JSON.stringify([identity.id, identity.active_team_id ?? identity.active_team_name, teamReadOnly]);
-  const [inbox, setInbox] = useState<{ scope: string; feed: NotificationPage }>();
-  const updateInbox = useCallback((update: (current: NotificationPage | undefined) => NotificationPage | undefined) => {
-    setInbox((current) => {
-      const feed = update(current?.scope === inboxScope ? current.feed : undefined);
-      return feed ? { scope: inboxScope, feed } : undefined;
-    });
-  }, [inboxScope]);
-  const [devicePush, setDevicePush] = useState<{ scope: string; configuration: WebPushConfiguration }>();
-  const setWebPushConfiguration = useCallback((configuration: WebPushConfiguration | undefined) => {
-    setDevicePush(configuration ? { scope: inboxScope, configuration } : undefined);
-  }, [inboxScope]);
   const location = useLocation();
   const navigate = useNavigate();
   const currentLocation = useRef(location);
@@ -113,8 +99,10 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const t = workspaceCopy[locale];
   const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
-  const inboxState = useNotificationInbox({ identityId: identity.id, teamId: identity.active_team_id ?? undefined, enabled: !loading && !busy && !teamReadOnly, updateFeed: updateInbox, setWebPushConfiguration });
-  const notificationFeed = inbox?.scope === inboxScope ? inbox.feed : undefined;
+  const inbox = useNotificationInbox({
+    identityId: identity.id, teamId: identity.active_team_id ?? undefined, teamName: identity.active_team_name,
+    readOnly: teamReadOnly, enabled: !loading && !busy && !teamReadOnly,
+  });
 
   function clearOverride() {
     const { pathname, search: currentSearch, hash, state } = currentLocation.current;
@@ -211,9 +199,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       accountItems={accountItems}
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
-      unreadNotifications={busy ? undefined : notificationFeed?.meta.unread_count} onNotificationsOpen={inboxState.opened}
-      notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inboxScope} feed={notificationFeed} inbox={inboxState} webPushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
-        setWebPushConfiguration={setWebPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
+      unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} onNotificationsOpen={inbox.opened}
+      notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inbox.scope} inbox={inbox} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
       alerts={<>
         <PortalConnectivity locale={locale} {...connectivity} />
         {preferences.loadError && page !== 'account' && <Alert variant="warning">
