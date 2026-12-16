@@ -6,6 +6,7 @@ use App\Actions\Teams\ManageTeamAccess;
 use App\Http\Requests\V1\Access\WriteRoleAssignmentRequest;
 use App\Http\Requests\V1\Access\WriteRoleDefinitionRequest;
 use App\Http\Requests\V1\Access\WriteTeamRoleAssignmentRequest;
+use App\Listeners\TraceApiRequest;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -43,7 +44,7 @@ final readonly class TeamAccessController
 
         return response()->json(['data' => $this->access->assign(
             $team, $actor->id, (int) $request->route('user'), $request->validated('role_id'), $request->validated('assigned'),
-            $request->validated('password'), $request->validated('totp_code'),
+            $request->validated('password'), $request->validated('totp_code'), TraceApiRequest::requestId($request),
         )]);
     }
 
@@ -51,7 +52,7 @@ final readonly class TeamAccessController
     {
         $this->checkOrigin($request);
         [$team, $actor] = $this->scope($request);
-        $this->access->removeMember($team, $actor->id, (int) $request->route('user'), $request->validated('password'), $request->validated('totp_code'));
+        $this->access->removeMember($team, $actor->id, (int) $request->route('user'), $request->validated('password'), $request->validated('totp_code'), TraceApiRequest::requestId($request));
 
         return response()->noContent();
     }
@@ -71,7 +72,7 @@ final readonly class TeamAccessController
 
         return response()->json(['data' => $this->access->writeRole(
             $team, $actor->id, $roleId, $request->validated('name'), $request->validated('permissions'),
-            $request->validated('password'), $request->validated('totp_code'),
+            $request->validated('password'), $request->validated('totp_code'), TraceApiRequest::requestId($request),
         )], $roleId === null ? 201 : 200);
     }
 

@@ -83,9 +83,9 @@ final readonly class ManageTeamAccess
     /** @param list<string> $grants
      * @return array{id:int,name:string,permissions:list<string>,is_system:bool}
      */
-    public function writeRole(Team $team, int $actorId, ?int $roleId, string $name, array $grants, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code): array
+    public function writeRole(Team $team, int $actorId, ?int $roleId, string $name, array $grants, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): array
     {
-        $entry = DB::transaction(function () use ($team, $actorId, $roleId, $name, $grants, $password, $code): array {
+        $entry = DB::transaction(function () use ($team, $actorId, $roleId, $name, $grants, $password, $code, $requestId): array {
             $team = $this->lockTeam($team);
             $actor = $this->lockedActor($team, $actorId, 'role_definitions');
             $system = array_keys(PermissionCatalog::configured()['roles']);
@@ -117,7 +117,7 @@ final readonly class ManageTeamAccess
             $role->permissions()->sync($permissionIds);
             $this->audit->record(DB::connection(), $actor->id, null, $previous === null ? 'team_role_created' : 'team_role_updated',
                 'Team role definition changed', ['old' => $previous ?? [], 'attributes' => ['name' => $name, 'permissions' => $grants]],
-                ['role_id' => $role->id], teamId: $team->id);
+                ['role_id' => $role->id] + ($requestId === null ? [] : ['request_id' => $requestId]), teamId: $team->id);
 
             return ['id' => (int) $role->id, 'name' => $name, 'permissions' => $grants, 'is_system' => false];
         });
@@ -128,9 +128,9 @@ final readonly class ManageTeamAccess
     }
 
     /** @return array{role_id:int,assigned:bool} */
-    public function assign(Team $team, int $actorId, int $userId, int $roleId, bool $assign, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code): array
+    public function assign(Team $team, int $actorId, int $userId, int $roleId, bool $assign, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): array
     {
-        return DB::transaction(function () use ($team, $actorId, $userId, $roleId, $assign, $password, $code): array {
+        return DB::transaction(function () use ($team, $actorId, $userId, $roleId, $assign, $password, $code, $requestId): array {
             $team = $this->lockTeam($team);
             $accounts = User::query()->whereKey([$actorId, $userId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $actor = $accounts->get($actorId);
@@ -153,16 +153,16 @@ final readonly class ManageTeamAccess
                 }
                 $this->audit->record(DB::connection(), $actor->id, $target->id, 'team_role_assignment_changed',
                     'Team role assignment changed', ['old' => ['assigned' => ! $assign], 'attributes' => ['assigned' => $assign]],
-                    ['role_id' => $roleId], teamId: $team->id);
+                    ['role_id' => $roleId] + ($requestId === null ? [] : ['request_id' => $requestId]), teamId: $team->id);
             }
 
             return ['role_id' => $roleId, 'assigned' => $assign];
         });
     }
 
-    public function removeMember(Team $team, int $actorId, int $userId, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code): void
+    public function removeMember(Team $team, int $actorId, int $userId, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): void
     {
-        DB::transaction(function () use ($team, $actorId, $userId, $password, $code): void {
+        DB::transaction(function () use ($team, $actorId, $userId, $password, $code, $requestId): void {
             $team = $this->lockTeam($team);
             $actor = $this->lockedActor($team, $actorId, null);
             $team->members()->whereKey($userId)->firstOrFail(['users.id']);
@@ -170,7 +170,8 @@ final readonly class ManageTeamAccess
             try {
                 if ($this->members->execute($team->id, $userId)) {
                     $this->audit->record(DB::connection(), $actor->id, $userId, 'team_member_removed', 'Team member removed',
-                        ['old' => ['member' => true], 'attributes' => ['member' => false]], teamId: $team->id);
+                        ['old' => ['member' => true], 'attributes' => ['member' => false]],
+                        properties: $requestId === null ? [] : ['request_id' => $requestId], teamId: $team->id);
                 }
             } catch (DomainException) {
                 abort(409, __('role-definitions.immutable'));

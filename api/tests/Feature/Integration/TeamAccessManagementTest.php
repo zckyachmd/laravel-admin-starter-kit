@@ -21,7 +21,8 @@ final class TeamAccessManagementTest extends TestCase
     public function test_role_definitions_and_assignments_are_scoped_and_require_proof(): void
     {
         [$admin, $member, $design, $support] = $this->fixtures();
-        $this->actingAs($admin);
+
+        $this->actingAs($admin)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
         $designUrl = "/api/fixture/teams/{$design}";
         $supportUrl = "/api/fixture/teams/{$support}";
         $this->getJson($designUrl.'/users')->assertOk()->assertJsonPath('meta.can_manage_access', true);
@@ -32,6 +33,8 @@ final class TeamAccessManagementTest extends TestCase
         $supportRole = $this->postJson($supportUrl.'/roles', $this->rolePayload('editor', [PermissionCatalog::ACCESS]))
             ->assertCreated()->json('data.id');
         $this->assertNotSame($designRole, $supportRole);
+        $this->assertDatabaseHas('audit_log', ['event' => 'team_role_created', 'team_id' => $design,
+            'properties->request_id' => str_repeat('a', 32)]);
         $this->getJson($designUrl.'/roles?per_page=1')->assertOk()->assertJsonCount(1, 'data.roles')->assertJsonPath('meta.total', 2);
         $this->patchJson($supportUrl."/roles/{$designRole}", $this->rolePayload('renamed', []))->assertNotFound();
         $this->patchJson($supportUrl."/roles/{$supportRole}", $this->rolePayload('editor', [PermissionCatalog::READ_DIAGNOSTICS]))
@@ -54,13 +57,18 @@ final class TeamAccessManagementTest extends TestCase
         $this->putJson($destination, ['role_id' => $designRole, 'assigned' => false, 'password' => self::PASSWORD])
             ->assertOk()->assertJsonPath('data.assigned', false);
         $this->assertFalse($resolver->allows($member, $design));
-        $this->assertDatabaseHas('audit_log', ['event' => 'team_role_assignment_changed', 'subject_id' => $member->id, 'team_id' => $design]);
+        $this->patchJson($designUrl."/roles/{$designRole}", $this->rolePayload('edited', []))->assertOk();
+        $this->assertDatabaseHas('audit_log', ['event' => 'team_role_updated', 'team_id' => $design,
+            'properties->request_id' => str_repeat('a', 32)]);
+        $this->assertDatabaseHas('audit_log', ['event' => 'team_role_assignment_changed', 'subject_id' => $member->id, 'team_id' => $design,
+            'properties->request_id' => str_repeat('a', 32)]);
     }
 
     public function test_team_admin_cannot_grant_system_role_or_remove_last_admin_and_member_removal_is_local(): void
     {
         [$admin, $member, $design, $support] = $this->fixtures();
-        $this->actingAs($admin);
+
+        $this->actingAs($admin)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
         $url = "/api/fixture/teams/{$design}";
         $role = Role::query()->where('team_id', $design)->where('name', 'admin')->sole();
 
@@ -72,7 +80,8 @@ final class TeamAccessManagementTest extends TestCase
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $design, 'user_id' => $member->id]);
         $this->assertDatabaseHas('team_memberships', ['team_id' => $support, 'user_id' => $member->id]);
         $this->assertDatabaseHas('users', ['id' => $member->id, 'is_disabled' => false]);
-        $this->assertDatabaseHas('audit_log', ['event' => 'team_member_removed', 'subject_id' => $member->id, 'team_id' => $design]);
+        $this->assertDatabaseHas('audit_log', ['event' => 'team_member_removed', 'subject_id' => $member->id, 'team_id' => $design,
+            'properties->request_id' => str_repeat('a', 32)]);
         $this->getJson($url."/users/{$member->id}/role-assignment")->assertNotFound();
     }
 
