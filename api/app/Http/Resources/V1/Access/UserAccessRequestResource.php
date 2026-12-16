@@ -2,8 +2,8 @@
 
 namespace App\Http\Resources\V1\Access;
 
-use App\Models\UserAccessRequest;
 use App\Models\User;
+use App\Models\UserAccessRequest;
 
 final class UserAccessRequestResource
 {

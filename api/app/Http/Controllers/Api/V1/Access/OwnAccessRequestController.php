@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api\V1\Access;
 
 use App\Actions\Access\ManageUserAccessRequests;
 use App\Http\Resources\V1\Access\UserAccessRequestResource;
-use App\Models\UserAccessRequest;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\UserAccessRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

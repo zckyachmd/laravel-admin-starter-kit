@@ -2,9 +2,9 @@
 
 namespace App\Actions\Access;
 
-use App\Models\UserAccessRequest;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\UserAccessRequest;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
