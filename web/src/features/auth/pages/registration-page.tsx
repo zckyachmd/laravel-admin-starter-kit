@@ -51,7 +51,7 @@ export function RegistrationPage() {
   const title = id ? 'Buat akun' : 'Create an account';
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || cooldown.coolingDown) return;
+    if (cooldown.isBlocked()) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     setError('');
@@ -60,6 +60,7 @@ export function RegistrationPage() {
       showFieldErrors(form, ['password_confirmation']);
       return;
     }
+    if (!cooldown.begin()) return;
     setInvalid([]);
     setBusy(true);
     try {
@@ -67,6 +68,7 @@ export function RegistrationPage() {
         name: get('name'), email: get('email'),
         password: get('password'), password_confirmation: get('password_confirmation'),
       });
+      if (!cooldown.isActive()) return;
       if (result.status === 202) {
         showAppToast(id ? 'Pendaftaran diterima' : 'Registration submitted', {
           id: 'registration-submitted',
@@ -79,7 +81,7 @@ export function RegistrationPage() {
         else setError(id ? 'Periksa format data dan kata sandi.' : 'Check your details and password.');
       }
     } catch (error) {
-      if (cooldown.observe(error)) return;
+      if (!cooldown.isActive() || cooldown.observe(error)) return;
       if (error instanceof ApiHttpError && error.status === 403) setError(authCopy[locale].forbidden);
       else if (error instanceof ApiHttpError && error.status === 419) setError(authCopy[locale].csrf);
       else if (error instanceof ApiHttpError && error.status === 404) {
@@ -87,7 +89,10 @@ export function RegistrationPage() {
       } else if (navigator.onLine === false) {
         setError(id ? 'Koneksi terputus. Sambungkan kembali, lalu coba lagi.' : 'You’re offline. Reconnect and try again.');
       } else setError(id ? 'Pendaftaran belum bisa diproses. Coba lagi nanti.' : 'Registration is temporarily unavailable. Try again later.');
-    } finally { setBusy(false); }
+    } finally {
+      cooldown.finish();
+      if (cooldown.isActive()) setBusy(false);
+    }
   }
 
   return (

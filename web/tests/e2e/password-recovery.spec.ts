@@ -113,7 +113,10 @@ test('recovery marks a 422 input inline but shows a 429 only in Sonner', async (
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
 
   await submit.click();
-  await expect(page.locator('[data-sonner-toast]')).toHaveText('Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.');
+  const toast = page.locator('[data-sonner-toast]');
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveText('Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.');
+  await page.screenshot({ path: test.info().outputPath('auth-rate-limit-id.png'), animations: 'disabled' });
   await expect(page.locator('main [role=alert]')).toHaveCount(0);
   await expect(email).not.toHaveAttribute('aria-invalid', 'true');
   await expect(email).toHaveValue('fixture@example.test');

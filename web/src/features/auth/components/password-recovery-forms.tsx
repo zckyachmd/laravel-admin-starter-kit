@@ -52,7 +52,6 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   const titleId = prefix + '-title';
   const statusId = prefix + '-status';
   const fieldErrorId = prefix + '-field-error';
-  const pending = useRef(false);
   const nextAction = useRef<HTMLButtonElement>(null);
   const emailField = useRef<HTMLInputElement>(null);
   const restarting = useRef(false);
@@ -90,7 +89,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!submit || pending.current || !showForm || cooldown.coolingDown) return;
+    if (!submit || !showForm || cooldown.isBlocked()) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     if (isReset) {
@@ -106,11 +105,12 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
       }
     }
 
-    pending.current = true;
+    if (!cooldown.begin()) return;
     setBusy(true);
     setError(undefined);
     try {
       const result = await submit(fields);
+      if (!cooldown.isActive()) return;
       if (result.status === 429) {
         cooldown.observe(new ApiHttpError(429, result.retryAfter));
         return;
@@ -127,11 +127,11 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
         else setError(failure);
       }
     } catch (failure) {
-      if (cooldown.observe(failure)) return;
+      if (!cooldown.isActive() || cooldown.observe(failure)) return;
       setError(recoveryError(undefined, mode));
     } finally {
-      pending.current = false;
-      setBusy(false);
+      cooldown.finish();
+      if (cooldown.isActive()) setBusy(false);
     }
   }
 
@@ -151,7 +151,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
           </div>}
           <div className="auth-body">
             {!complete && <AuthBackButton ref={invalidLink ? undefined : nextAction} className="auth-back--top" disabled={busy}
-              aria-describedby={unavailable ? statusId : undefined} onClick={() => { if (!pending.current) onBack(); }}>
+              aria-describedby={unavailable ? statusId : undefined} onClick={() => { if (!busy) onBack(); }}>
               {copy.back}
             </AuthBackButton>}
             {complete ? <div className="auth-recovery-result-heading">

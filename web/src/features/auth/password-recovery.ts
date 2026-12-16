@@ -26,7 +26,6 @@ export function recoveryError(status: number | undefined, mode: 'request' | 'res
     case 404: return 'unavailable';
     case 409: return 'activeSession';
     case 419: return 'csrf';
-    case 429: return 'limited';
     case 422: return mode === 'reset' ? 'invalidLink' : 'invalidEmail';
     default: return 'failed';
   }

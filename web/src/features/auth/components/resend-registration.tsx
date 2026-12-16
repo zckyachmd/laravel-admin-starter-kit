@@ -21,16 +21,20 @@ export function ResendRegistration({ locale, children }: { locale: Locale; child
   }, []);
 
   async function resend() {
-    if (busy || cooldown.coolingDown) return;
+    if (!cooldown.begin()) return;
     setBusy(true);
     try {
       await resendRegistration();
+      if (!cooldown.isActive()) return;
       toast.success(id ? 'Tautan verifikasi diminta.' : 'Verification email requested.');
     } catch (error) {
-      if (cooldown.observe(error)) return;
+      if (!cooldown.isActive() || cooldown.observe(error)) return;
       if (error instanceof ApiHttpError && error.status === 419) toast.error(authCopy[locale].csrf);
       else toast.error(id ? 'Tautan belum bisa dikirim.' : 'Could not request a verification email.');
-    } finally { setBusy(false); }
+    } finally {
+      cooldown.finish();
+      if (cooldown.isActive()) setBusy(false);
+    }
   }
   return <>
     {children}

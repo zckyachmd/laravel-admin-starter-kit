@@ -140,25 +140,47 @@ test('signup puts allowlisted request validation below the affected fields', asy
   await expect(password).toHaveAttribute('aria-invalid', 'true');
 });
 
-test('a signup rate limit follows Retry-After without replaying the form', async ({ page }) => {
+test('signup rejects overlapping submissions and a Retry-After cooldown without replay', async ({ page }) => {
   await capabilities(page, true);
   let attempts = 0;
-  await page.route('**/api/v1/auth/register', (route) => {
+  let release!: () => void;
+  const firstResponse = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/v1/auth/register', async (route) => {
     attempts++;
-    return route.fulfill({ status: 429, headers: { 'Retry-After': '2' } });
+    if (attempts === 1) {
+      await firstResponse;
+      return route.fulfill({ status: 429, headers: { 'Retry-After': '2' } });
+    }
+    return route.fulfill({ status: 422, json: { errors: { email: ['Invalid'] } } });
   });
   await page.goto('/register?lang=en');
   await page.getByLabel('Full name').fill('Fixture Name');
-  await page.getByLabel('Email', { exact: true }).fill('fixture@example.test');
+  const email = page.getByLabel('Email', { exact: true });
+  await email.fill('fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
   await page.getByLabel('Confirm password', { exact: true }).fill('fixture-only-password');
+  const form = page.locator('main form');
   const submit = page.getByRole('button', { name: 'Create an account', exact: true });
-  await submit.click();
-  await expect(page.locator('[data-sonner-toast]')).toContainText('Too many attempts. Wait a moment before trying again.');
+  await form.evaluate((element) => {
+    // Two submit events in one browser task, before React can commit its busy state.
+    for (let i = 0; i < 2; i++) element.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+  });
+  await expect.poll(() => attempts).toBe(1);
+  await expect(page.getByRole('button', { name: 'Creating account…' })).toBeDisabled();
+  await page.keyboard.press('Enter');
+  release();
+  const toast = page.locator('[data-sonner-toast]');
+  await expect(toast).toHaveCount(1);
+  await expect(toast).toHaveText('Too many attempts. Wait a moment before trying again.');
   await expect(page.locator('main [role=alert]')).toHaveCount(0);
   await expect(submit).toBeDisabled();
+  await form.dispatchEvent('submit', { bubbles: true, cancelable: true });
   await expect(submit).toBeEnabled();
   expect(attempts).toBe(1);
+  await expect(email).toHaveValue('fixture@example.test');
+  await submit.click();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  expect(attempts).toBe(2);
 });
 
 test('verification distinguishes temporary errors from an invalid proof without replaying it', async ({ page }) => {
@@ -202,4 +224,33 @@ test('sign in honors a same-origin rate limit and sets Fetch to reject redirects
   await expect(submit).toBeDisabled();
   await expect(submit).toBeEnabled();
   expect(attempts).toBe(1);
+});
+
+test('a late signup 429 cannot show a stale toast on the sign-in route', async ({ page }) => {
+  await capabilities(page, true);
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/v1/auth/register', async (route) => {
+    await waiting;
+    await route.fulfill({ status: 429, headers: { 'Retry-After': '2' } });
+  });
+  try {
+    await page.goto('/login?lang=id');
+    await page.getByRole('link', { name: 'Buat akun' }).click();
+    await page.getByLabel('Nama lengkap').fill('Fixture User');
+    await page.getByLabel('Email', { exact: true }).fill('demo@example.test');
+    await page.getByLabel('Kata sandi', { exact: true }).fill('fixture-password');
+    await page.getByLabel('Konfirmasi kata sandi').fill('fixture-password');
+    const started = page.waitForRequest('**/api/v1/auth/register');
+    await page.getByRole('button', { name: 'Buat akun' }).click();
+    await started;
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
+    const finished = page.waitForResponse('**/api/v1/auth/register');
+    release();
+    expect((await finished).status()).toBe(429);
+    // Check after the response has been processed and both paint opportunities passed.
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+  } finally { release(); }
 });

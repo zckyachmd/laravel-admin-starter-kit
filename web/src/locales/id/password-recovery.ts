@@ -30,6 +30,5 @@ export const recoveryCopy = {
   activeSession: 'Anda sudah masuk. Keluar sebelum menggunakan pemulihan kata sandi.',
   unavailable: 'Pemulihan kata sandi tidak tersedia.',
   csrf: 'Pemeriksaan keamanan kedaluwarsa atau tidak tersedia. Coba lagi.',
-  limited: 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.',
   failed: 'Permintaan tidak dapat diselesaikan. Coba lagi.',
 };

@@ -85,7 +85,7 @@ export function SignInForm({ locale, auth, notice }: {
     void auth.submitSignIn(login, password, rememberAvailable && data.get('remember') === 'on');
   }
 
-  const visibleNotice = notice === 'limited' ? notice : passkey ? (passkeyNotice && !dismissPasskeyNotice ? notice : undefined) : (passkeyNotice ? undefined : notice);
+  const visibleNotice = passkey ? (passkeyNotice && !dismissPasskeyNotice ? notice : undefined) : (passkeyNotice ? undefined : notice);
   const passkeyUnavailable = !passkeyAvailable || visibleNotice === 'passkeyUnavailable';
 
   return (
@@ -134,7 +134,7 @@ export function SignInForm({ locale, auth, notice }: {
           <Field>
             <FieldLabel htmlFor={identifierId}>{copy.identifier}</FieldLabel>
             <input className="ui-input" id={identifierId} name="identifier" type="text" autoCapitalize="none" spellCheck={false}
-              maxLength={254} autoComplete="username" required disabled={auth.busy} value={identifier}
+              maxLength={254} autoComplete="username" required readOnly={auth.busy} value={identifier}
               aria-invalid={error === 'identifier' || undefined}
               aria-describedby={error === 'identifier' ? identifierId + '-error' : undefined}
               onChange={(event) => {
@@ -146,7 +146,7 @@ export function SignInForm({ locale, auth, notice }: {
           <Field>
             <FieldLabel htmlFor={passwordId}>{copy.password}</FieldLabel>
             <PasswordInput id={passwordId} name="password" locale={locale}
-              autoComplete="current-password" required disabled={auth.busy} aria-invalid={error === 'password' || undefined}
+              autoComplete="current-password" required readOnly={auth.busy} aria-invalid={error === 'password' || undefined}
               aria-describedby={error === 'password' ? passwordId + '-error' : undefined}
               onChange={() => { if (error === 'password') setError(undefined); }} />
             {error === 'password' && <FieldError id={passwordId + '-error'}>{copy.passwordRequired}</FieldError>}

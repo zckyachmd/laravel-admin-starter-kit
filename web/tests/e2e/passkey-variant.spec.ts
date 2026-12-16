@@ -73,3 +73,32 @@ test('passkey choice waits for a second action and cancelled verification falls 
     releaseOptions();
   }
 });
+
+test('passkey options 429 shows one Sonner without requesting a device or retrying', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.credentials, 'get', { value: () => {
+      document.documentElement.dataset.unexpectedDevicePrompt = 'true';
+      throw new Error('Unexpected credential prompt after rate limit');
+    } });
+  });
+  await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
+    json: { data: { portal_prefix: '', password_recovery: 'off', passkey_sign_in: true } },
+  }));
+  let attempts = 0;
+  await page.route('**/api/v1/auth/passkey-sign-in-options', (route) => {
+    attempts++;
+    return route.fulfill({ status: 429, headers: { 'Retry-After': '1' } });
+  });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
+  const submit = page.getByRole('button', { name: 'Continue with passkey' });
+  await submit.click();
+  const toast = page.locator('[data-sonner-toast]');
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveText('Too many attempts. Wait a moment before trying again.');
+  await expect(page.locator('main [role=alert]')).toHaveCount(0);
+  await expect(submit).toBeDisabled();
+  await expect(submit).toBeEnabled();
+  expect(attempts).toBe(1);
+  await expect(page.locator('html')).not.toHaveAttribute('data-unexpected-device-prompt');
+});

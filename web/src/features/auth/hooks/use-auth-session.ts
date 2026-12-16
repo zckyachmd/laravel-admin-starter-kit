@@ -35,6 +35,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   const [passkeyPhase, setPasskeyPhase] = useState<PasskeySignInPhase>();
   const pending = useRef(false);
   const cooldown = useAuthCooldown();
+  const observeRateLimit = cooldown.observe;
 
   useEffect(() => {
     let controller: AbortController | undefined;
@@ -85,7 +86,8 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       }).catch((error: unknown) => {
         if (request.signal.aborted || pending.current) return;
         if (navigator.onLine === false && !(error instanceof ApiHttpError)) { markOffline(); return; }
-        const notice = authError(error, 'checkFailed');
+        const limited = observeRateLimit(error);
+        const notice = limited ? 'checkFailed' : authError(error, 'checkFailed');
         notBefore = retryAfterTime(error);
         setSession((current) => {
           if (error instanceof PortalAccessDenied) return { status: 'access-denied', notice };
@@ -93,7 +95,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
           return { status: 'unavailable', notice };
         });
         if (sessionStatus.current === 'signed-in') setSessionPaused(true);
-        if (canRetryConnection(error)) retryDelay = connectionRetryDelays[attempt];
+        if (!limited && canRetryConnection(error)) retryDelay = connectionRetryDelays[attempt];
       }).finally(() => {
         if (controller !== request || disposed) return;
         controller = undefined;
@@ -134,11 +136,12 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);
     };
-  }, [signedOutNotice, recheckPath, includeInitialPreferences]);
+  }, [signedOutNotice, recheckPath, includeInitialPreferences, observeRateLimit]);
 
   async function submitSignIn(identifier: string, password: string, remember = false) {
-    if (cooldown.coolingDown || pending.current) return;
+    if (cooldown.isBlocked() || pending.current) return;
     pending.current = true;
+    abortSessionRead.current();
     setBusy(true);
     setSession({ status: 'signed-out' });
     try {
@@ -146,29 +149,32 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       const identity = await signIn(identifier.includes('@')
         ? { email: identifier.trim(), ...loginOptions }
         : { username: identifier.trim(), ...loginOptions });
+      if (!cooldown.isActive()) return;
       setSession(identity === 'authenticator-required' || identity === 'recovery-available'
         ? { status: 'authenticator', recoveryAvailable: identity === 'recovery-available' }
         : identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
-      if (cooldown.observe(error)) return;
+      if (!cooldown.isActive() || observeRateLimit(error)) return;
       const notice = authError(error, 'signInFailed');
       setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'signed-out', notice });
     } finally {
       pending.current = false;
-      setBusy(false);
+      if (cooldown.isActive()) setBusy(false);
     }
   }
 
   async function submitPasskey() {
-    if (cooldown.coolingDown || pending.current || session.status !== 'signed-out' || !showPasskeySignIn()) return;
+    if (cooldown.isBlocked() || pending.current || session.status !== 'signed-out' || !showPasskeySignIn()) return;
     pending.current = true;
+    abortSessionRead.current();
     setBusy(true);
     setSession({ status: 'signed-out' });
     try {
-      const identity = await signInWithPasskey(setPasskeyPhase);
+      const identity = await signInWithPasskey((phase) => { if (cooldown.isActive()) setPasskeyPhase(phase); });
+      if (!cooldown.isActive()) return;
       setSession(identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'passkeySignInFailed' });
     } catch (error) {
-      if (cooldown.observe(error)) return;
+      if (!cooldown.isActive() || observeRateLimit(error)) return;
       if (error instanceof PortalAccessDenied) {
         setSession({ status: 'access-denied', notice: 'forbidden' });
       } else {
@@ -178,23 +184,27 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
           : error instanceof TypeError ? 'passkeyConnection' : 'passkeySignInFailed' });
       }
     } finally {
-      setPasskeyPhase(undefined);
       pending.current = false;
-      setBusy(false);
+      if (cooldown.isActive()) {
+        setPasskeyPhase(undefined);
+        setBusy(false);
+      }
     }
   }
 
   async function submitAuthenticator(code: string, usingRecovery: boolean) {
-    if (cooldown.coolingDown || pending.current || session.status !== 'authenticator') return;
+    if (cooldown.isBlocked() || pending.current || session.status !== 'authenticator') return;
     const recoveryAvailable = session.recoveryAvailable;
     pending.current = true;
+    abortSessionRead.current();
     setBusy(true);
     setSession({ status: 'authenticator', recoveryAvailable });
     try {
       const identity = await (usingRecovery ? redeemRecoveryCode(code) : completeAuthenticator(code));
+      if (!cooldown.isActive()) return;
       setSession(identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'authenticatorEnded' });
     } catch (error) {
-      if (cooldown.observe(error)) return;
+      if (!cooldown.isActive() || observeRateLimit(error)) return;
       const status = error instanceof ApiHttpError ? error.status : undefined;
       if (error instanceof PortalAccessDenied) {
         setSession({ status: 'access-denied', notice: 'forbidden' });
@@ -209,39 +219,45 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       }
     } finally {
       pending.current = false;
-      setBusy(false);
+      if (cooldown.isActive()) setBusy(false);
     }
   }
 
   async function leaveAuthenticator() {
     if (pending.current || session.status !== 'authenticator') return;
     pending.current = true;
+    abortSessionRead.current();
     setBusy(true);
     try {
       await cancelAuthenticator();
+      if (!cooldown.isActive()) return;
       setSession({ status: 'signed-out' });
     } catch (error) {
+      if (!cooldown.isActive() || observeRateLimit(error)) return;
       setSession({ ...session, notice: authError(error, 'authenticatorCancelFailed') });
     } finally {
       pending.current = false;
-      setBusy(false);
+      if (cooldown.isActive()) setBusy(false);
     }
   }
 
   async function submitSignOut(identity?: Identity) {
     if (pending.current) return;
     pending.current = true;
+    abortSessionRead.current();
     setBusy(true);
     if (identity) setSession({ status: 'signed-in', identity });
     try {
       await signOut();
+      if (!cooldown.isActive()) return;
       setSession({ status: 'signed-out' });
     } catch (error) {
+      if (!cooldown.isActive() || observeRateLimit(error)) return;
       const notice = authError(error, 'signOutFailed');
       setSession(identity ? { status: 'signed-in', identity, notice } : { status: 'access-denied', notice });
     } finally {
       pending.current = false;
-      setBusy(false);
+      if (cooldown.isActive()) setBusy(false);
     }
   }
 

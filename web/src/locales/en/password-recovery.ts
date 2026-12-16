@@ -30,6 +30,5 @@ export const recoveryCopy = {
   activeSession: 'You’re already signed in. Sign out before using password recovery.',
   unavailable: 'Password recovery is unavailable.',
   csrf: 'The security check expired or is unavailable. Try again.',
-  limited: 'Too many attempts. Wait a moment before trying again.',
   failed: 'We couldn’t complete the request. Try again.',
 };

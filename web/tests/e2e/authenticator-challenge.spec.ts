@@ -97,3 +97,40 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await expect(page.locator('[name="identifier"]')).toBeVisible();
   await expect(page).toHaveURL(/\/login\?lang=id$/);
 });
+
+for (const scenario of [
+  { path: 'two-factor-challenge', label: 'Kode enam digit', code: '123456' },
+  { path: 'two-factor-recovery', label: 'Kode cadangan', code: 'aaaaaaaaaa-bbbbbbbbbb' },
+]) {
+  test(`rate-limited ${scenario.path} retains input without an inline error or retry`, async ({ page }) => {
+    await page.route('**/api/v1/auth/login', (route) => route.fulfill({
+      json: { two_factor: true, recovery_code_available: true },
+    }));
+    let attempts = 0;
+    await page.route('**/api/v1/auth/' + scenario.path, (route) => {
+      attempts++;
+      return route.fulfill({ status: 429, headers: { 'Retry-After': '1' } });
+    });
+    await page.goto('/login?lang=id');
+    await page.locator('[name="identifier"]').fill('synthetic@example.test');
+    await page.locator('[name="password"]').fill('synthetic-password');
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+    if (scenario.path === 'two-factor-recovery') {
+      await page.getByRole('button', { name: 'Gunakan kode cadangan' }).click();
+    }
+    const input = page.getByLabel(scenario.label, { exact: true });
+    await input.fill(scenario.code);
+    await input.press('Enter');
+    const toast = page.locator('[data-sonner-toast]');
+    await expect(toast).toBeVisible();
+    await expect(toast).toHaveText('Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.');
+    await expect(page.locator('main [role=alert]')).toHaveCount(0);
+    await expect(input).toHaveValue(scenario.code);
+    await expect(input).toBeFocused();
+    const submit = page.getByRole('button', { name: 'Verifikasi', exact: true });
+    await expect(submit).toBeDisabled();
+    await input.press('Enter');
+    await expect(submit).toBeEnabled();
+    expect(attempts).toBe(1);
+  });
+}

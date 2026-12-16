@@ -40,7 +40,7 @@ export function AuthenticatorForm({
     name: 'code',
     value: code,
     required: true,
-    disabled: busy,
+    readOnly: busy,
     spellCheck: false,
     'aria-invalid': invalid || undefined,
     'aria-describedby': id + '-feedback',
@@ -57,7 +57,6 @@ export function AuthenticatorForm({
     event.preventDefault();
     if (busy || coolingDown) return;
     onVerify(code, recovery);
-    setCode('');
   }
 
   return (

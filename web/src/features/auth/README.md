@@ -50,3 +50,4 @@ URL override; within the workspace the previous title stays until the next
 route has a title ready. Error screens publish their own title. The offline
 document uses the public/browser language only, and no account language or
 identity is written to storage to produce a warmer boot.
+Authentication submissions wait for the current attempt to finish and honor the server’s `Retry-After` on rate limits. A request-wide 429 shows one Sonner toast without losing the current input; field validation stays inline. No form is submitted again automatically.
