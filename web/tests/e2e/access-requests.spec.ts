@@ -93,3 +93,42 @@ test('an admin can close a request without granting any access', async ({ page }
   await expect(panel.getByText(user.email)).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Mark reviewed' })).toHaveCount(0);
 });
+
+test('a requester can submit to two teams and track each review independently', async ({ page }) => {
+  const design = { ...pending, id: 31, team_id: 11, team_name: 'Design' };
+  const support = { ...pending, id: 32, team_id: 12, team_name: 'Support' };
+  const previous = { ...pending, id: 33, team_id: 13, team_name: 'Operations' };
+  let records = [previous];
+  let submitted = 0;
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
+  await page.route('**/api/v1/auth/access-request/teams?*', (route) => route.fulfill({
+    json: { data: [
+      { id: 11, name: 'Design' }, { id: 12, name: 'Support' }, { id: 13, name: 'Operations' },
+    ], meta: { current_page: 1, last_page: 1, per_page: 25, total: 3 } },
+  }));
+  await page.route('**/api/v1/auth/access-request', async (route) => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ reason: pending.reason, team_ids: [11, 12] });
+      submitted++;
+      records = [...records, design, support];
+      await route.fulfill({ status: 201, json: { data: null, team_requests: [design, support] } });
+    } else await route.fulfill({ json: { data: null, team_requests: records, can_request_instance: true } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login?lang=en');
+  const panel = page.getByRole('region', { name: 'Request Portal access' });
+  await panel.getByRole('button', { name: 'Choose teams' }).click();
+  await expect(panel.getByRole('checkbox', { name: /Operations/ })).toBeDisabled();
+  await panel.getByRole('checkbox', { name: 'Design', exact: true }).check();
+  await panel.getByRole('checkbox', { name: 'Support', exact: true }).check();
+  await panel.getByRole('textbox', { name: 'Why do you need access?' }).fill(pending.reason);
+  await panel.getByRole('button', { name: 'Send request' }).click();
+  await expect(panel.getByText('Design: Awaiting review')).toBeVisible();
+  await expect(panel.getByText('Support: Awaiting review')).toBeVisible();
+  await expect(panel.getByText('Operations: Awaiting review')).toBeVisible();
+  expect(submitted).toBe(1);
+  records = [previous, { ...design, status: resolved.status, resolved_at: resolved.resolved_at }, support];
+  await panel.getByRole('button', { name: 'Refresh status' }).click();
+  await expect(panel.getByText('Design: Reviewed')).toBeVisible();
+  await expect(panel.getByText('Support: Awaiting review')).toBeVisible();
+});
