@@ -7,7 +7,7 @@ for (const enabled of [false, true]) {
     await page.route('**/api/v1/auth/capabilities', async (route) => {
       const response = await route.fetch();
       const payload = await response.json();
-      await route.fulfill({ response, json: { data: { ...payload.data, inbox_realtime: enabled ? { key: 'test', path: '/realtime' } : null } } });
+      await route.fulfill({ response, json: { data: { ...payload.data, inbox_realtime: enabled ? { key: 'fixture_realtime_01', path: '/realtime' } : null } } });
     });
     let reads = 0;
     let unread = 0;
@@ -27,7 +27,7 @@ for (const enabled of [false, true]) {
       expect(body.channel_name).toMatch(/^private-portal\.inbox\.\d+$/);
       await route.fulfill({ json: { auth: 'test:signature' } });
     });
-    await page.routeWebSocket(/\/realtime\/app\/test\?/, (socket) => {
+    await page.routeWebSocket(/\/realtime\/app\/fixture_realtime_01\?/, (socket) => {
       sockets.push(socket);
       socket.onMessage((message) => {
         const event = JSON.parse(String(message));
@@ -118,3 +118,56 @@ test('unread count recovers before the panel opens when the Portal regains focus
   await expect(bell).toHaveAttribute('aria-expanded', 'false');
   expect(reads).toBe(beforeResume + 1);
 });
+
+for (const status of [401, 403]) {
+  test(`mark-read ${status} discards the feed even when the next GET fails`, async ({ page }) => {
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw new Error('Use the disposable cross-app fixture.');
+    let networkLost = false;
+    let rejectedReads = 0;
+    let allowNewFeed = false;
+    let marks = 0;
+    await page.route('**/api/v1/notifications', (route) => {
+      if (networkLost && !allowNewFeed) {
+        rejectedReads++;
+        return route.abort('failed');
+      }
+      return route.fulfill({ json: { data: [{
+        id: allowNewFeed ? 'new-fixture' : 'unread-fixture', type: 'portal_access_request_submitted',
+        created_at: '2026-12-15T15:00:00Z', read_at: null,
+      }], meta: { unread_count: 1 } } });
+    });
+    await page.route('**/api/v1/notifications/unread-fixture/read', (route) => {
+      expect(route.request().method()).toBe('PATCH');
+      marks++;
+      networkLost = true;
+      return route.fulfill({ status, json: { message: 'Access not available' } });
+    });
+    await page.goto('/login?lang=en');
+    await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+    await page.locator('[name=password]').fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+    const badge = bell.locator('.portal-notification-badge');
+    await expect(badge).toHaveText('1');
+    await bell.click();
+    const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
+    await inbox.getByRole('link', { name: /New Portal access request/ }).click();
+    await expect.poll(() => marks).toBe(1);
+    await expect(badge).toHaveCount(0);
+
+    await bell.click();
+    await expect.poll(() => rejectedReads).toBeGreaterThan(0);
+    await expect(inbox.getByText('Notifications are not available for this account.')).toBeVisible();
+    await expect(inbox.getByRole('link', { name: /New Portal access request/ })).toHaveCount(0);
+    await expect(inbox.getByRole('region', { name: 'Push Notifications' })).toHaveCount(0);
+    await expect(badge).toHaveCount(0);
+
+    // Only a successful authorized GET can repopulate the feed.
+    allowNewFeed = true;
+    await page.keyboard.press('Escape');
+    await bell.click();
+    await expect(inbox.getByRole('link', { name: /New Portal access request/ })).toBeVisible();
+    await expect(badge).toHaveText('1');
+  });
+}

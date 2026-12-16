@@ -37,3 +37,14 @@ it.each([
   await expect(loadAuthCapabilities()).rejects.toThrow('Invalid authentication capabilities');
   expect(authCapabilities()).toEqual(closed);
 });
+
+it.each([[15, false], [16, true], [64, true], [65, false]] as const)(
+  'follows the OpenAPI realtime key bounds for %i characters', async (length, supported) => {
+    const { authCapabilities, loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
+    const inbox_realtime = { key: 'a'.repeat(length), path: '/realtime' };
+    mockGet.mockResolvedValue({ response: new Response(), data: { data: { ...closed, inbox_realtime } } });
+
+    await loadAuthCapabilities();
+    expect(authCapabilities().inbox_realtime).toEqual(supported ? inbox_realtime : undefined);
+  },
+);

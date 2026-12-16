@@ -5,6 +5,10 @@ import { markNotificationRead, readNotifications, type NotificationPage } from '
 import type { WebPushConfiguration } from './web-push-controls';
 import { useInboxRealtime } from './use-inbox-realtime';
 
+function accessDenied(error: unknown) {
+  return error instanceof ApiHttpError && (error.status === 401 || error.status === 403);
+}
+
 export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, setWebPushConfiguration }: {
   identityId: number;
   teamId?: number;
@@ -19,13 +23,28 @@ export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, 
   const read = useRef<AbortController>(null);
 
   const dirty = useRef(false);
+  const denied = useRef(false);
   const queuedReads = useRef(new Set<string>());
 
   const refresh = useCallback(() => {
     if (read.current || write.current) { dirty.current = true; return; }
-    setError(undefined);
+    if (!denied.current) setError(undefined);
     setAttempt((previous) => previous + 1);
   }, []);
+
+  const forgetOnAccessDenied = useCallback(() => {
+    denied.current = true;
+    dirty.current = false;
+    read.current?.abort();
+    write.current?.abort();
+    read.current = null;
+    write.current = null;
+    queuedReads.current.clear();
+    updateFeed(() => undefined);
+    setWebPushConfiguration(undefined);
+    setMarkFailed(false);
+    setError('forbidden');
+  }, [updateFeed, setWebPushConfiguration]);
 
   const live = useInboxRealtime(error === 'forbidden' || !enabled ? undefined : identityId, refresh, teamId);
 
@@ -39,18 +58,12 @@ export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, 
         if (controller.signal.aborted) return;
         if (write.current) dirty.current = true;
         else updateFeed(() => page);
+        denied.current = false;
         setError(undefined);
       }).catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        const forbidden = reason instanceof ApiHttpError && [401, 403].includes(reason.status);
-        if (forbidden) {
-          write.current?.abort();
-          queuedReads.current.clear();
-          updateFeed(() => undefined);
-          setWebPushConfiguration(undefined);
-        }
-        if (forbidden) dirty.current = false;
-        setError(forbidden ? 'forbidden' : 'failed');
+        if (accessDenied(reason)) forgetOnAccessDenied();
+        else if (!denied.current) setError('failed');
       }).finally(() => {
         if (read.current !== controller) return;
         read.current = null;
@@ -61,7 +74,7 @@ export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, 
       });
     });
     return () => { controller.abort(); if (read.current === controller) read.current = null; };
-  }, [attempt, enabled, updateFeed, setWebPushConfiguration, refresh, teamId]);
+  }, [attempt, enabled, updateFeed, forgetOnAccessDenied, refresh, teamId]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -99,6 +112,7 @@ export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, 
   }, [updateFeed]);
 
   async function markRead(id: string) {
+    if (!enabled || denied.current) return;
     queuedReads.current.add(id);
     if (write.current) return;
     const controller = new AbortController();
@@ -123,12 +137,11 @@ export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, 
           });
         } catch (reason) {
           if (controller.signal.aborted) return;
-          setMarkFailed(true);
-          if (reason instanceof ApiHttpError && [401, 403].includes(reason.status)) {
-            queuedReads.current.clear();
-            dirty.current = true;
-            break;
+          if (accessDenied(reason)) {
+            forgetOnAccessDenied();
+            return;
           }
+          setMarkFailed(true);
         } finally {
           queuedReads.current.delete(next);
         }
