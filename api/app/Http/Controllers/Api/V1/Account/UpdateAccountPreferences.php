@@ -7,19 +7,19 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Account\UpdateAccountPreferencesRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
-use App\Platform\Activity\PortalHistory;
+use App\Platform\Activity\PortalAudit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 class UpdateAccountPreferences extends Controller
 {
-    public function __invoke(UpdateAccountPreferencesRequest $request, GetAccountPreferences $readPreferences, PortalHistory $history): JsonResponse
+    public function __invoke(UpdateAccountPreferencesRequest $request, GetAccountPreferences $readPreferences, PortalAudit $audit): JsonResponse
     {
         /** @var User $user */
         $user = $request->user('web');
         $preferences = $request->safe()->only(['preferences'])['preferences'];
 
-        DB::transaction(function () use ($user, $preferences, $readPreferences, $history): void {
+        DB::transaction(function () use ($user, $preferences, $readPreferences, $audit, $request): void {
             $recordPushChange = array_key_exists('web_push_enabled', $preferences);
             if ($recordPushChange) {
                 // Lock a row that always exists, even before a user has saved any preferences.
@@ -35,7 +35,7 @@ class UpdateAccountPreferences extends Controller
             );
 
             if ($before !== null) {
-                $history->webPushPreferenceChanged($user, $before, $preferences['web_push_enabled'], TraceApiRequest::requestId(request()));
+                $audit->webPushPreferenceChanged($user, $before, $preferences['web_push_enabled'], TraceApiRequest::requestId($request));
             }
         });
 

@@ -3,7 +3,9 @@
 namespace App\Actions\Settings;
 
 use App\Http\Middleware\RequireInvitationContext;
+use App\Listeners\TraceApiRequest;
 use App\Models\User;
+use App\Platform\Activity\PortalAudit;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
@@ -19,6 +21,7 @@ final readonly class ManagePortalSettings
         private PortalPermissions $permissions,
         private SensitiveActionProof $proof,
         private SyncSettingsCatalog $sync,
+        private PortalAudit $audit,
     ) {}
 
     private function authorize(User $actor): void
@@ -94,13 +97,7 @@ final readonly class ManagePortalSettings
                     continue;
                 }
                 PortalSettings::set($key, $enabled);
-                DB::table('portal_settings_audits')->insert([
-                    'actor_id' => $actorId,
-                    'setting' => $key,
-                    'previous' => $before[$key],
-                    'current' => $enabled,
-                    'created_at' => now('UTC'),
-                ]);
+                $this->audit->portalSettingChanged($actor, $key, $before[$key], $enabled, TraceApiRequest::requestId($request));
             }
         });
     }

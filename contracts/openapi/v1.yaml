@@ -1736,8 +1736,8 @@ paths:
   /api/v1/audit-trail:
     get:
       operationId: listPortalAuditTrail
-      summary: List recent audited Web Push preference changes
-      description: Requires the audit.read permission. Only allowlisted boolean changes are returned. Existing domain-specific audit histories remain separate.
+      summary: List recent audited Web Push preference and Portal setting changes
+      description: Requires the audit.read permission. Only allowlisted boolean changes are returned. Other domain-specific audit histories remain separate.
       responses:
         '200':
           description: Up to 50 newest records with Cache-Control private, no-store
@@ -1761,13 +1761,14 @@ paths:
                         actor_id:
                           type: integer
                         subject_user_id:
-                          type: integer
+                          type: [integer, 'null']
+                          description: Null for application-wide setting changes.
                         event:
                           type: string
-                          enum: [web_push_preference_changed]
+                          enum: [web_push_preference_changed, portal_setting_changed]
                         field:
                           type: string
-                          enum: [web_push_enabled]
+                          enum: [web_push_enabled, member_invitations, role_definitions, role_assignments]
                         before:
                           type: boolean
                         after:

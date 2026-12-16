@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Api\V1\Portal;
 
+use App\Models\AuditLog;
+use App\Platform\Activity\PortalAudit;
 use App\Platform\Activity\PortalHistory;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,12 +31,13 @@ final class PortalAuditTrailTest extends TestCase
         $preferences = ['web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark'];
         $auditResponse = $this->putJson('/api/v1/account/preferences', $preferences)->assertOk();
         $this->putJson('/api/v1/account/preferences', $preferences)->assertOk();
-        $this->assertDatabaseCount('activity_log', 2);
+        $this->assertDatabaseCount('activity_log', 1);
+        $this->assertDatabaseCount('audit_log', 1);
         $export = Activity::query()->where('log_name', PortalHistory::ACTIVITY)->sole();
         $this->assertSame(['request_id' => $exportResponse->headers->get('X-Request-ID')], $export->properties?->all());
         $this->assertNotSame('synthetic-untrusted-id', $export->getProperty('request_id'));
         $this->assertEmpty($export->attribute_changes);
-        $audit = Activity::query()->where('log_name', PortalHistory::AUDIT)->sole();
+        $audit = AuditLog::query()->where('log_name', PortalAudit::LOG_NAME)->sole();
         $this->assertSame(['request_id' => $auditResponse->headers->get('X-Request-ID')], $audit->properties?->all());
         $this->assertSame(['old' => ['web_push_enabled' => true], 'attributes' => ['web_push_enabled' => false]], $audit->attribute_changes?->all());
 
@@ -85,5 +88,6 @@ final class PortalAuditTrailTest extends TestCase
 
         $this->assertDatabaseMissing('account_preferences', ['user_id' => $admin->id, 'web_push_enabled' => false]);
         $this->assertDatabaseCount('activity_log', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 }

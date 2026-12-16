@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\Api\V1\Portal;
 
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Platform\Activity\PortalAudit;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use LogicException;
+use Spatie\Activitylog\Actions\LogActivityAction;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 final class PortalSettingsTest extends TestCase
@@ -58,15 +63,50 @@ final class PortalSettingsTest extends TestCase
         $this->patchJson(self::PATH, array_replace($form, ['password' => 'wrong']))->assertUnprocessable()
             ->assertJsonValidationErrors('password');
         $this->assertDatabaseCount('portal_settings_audits', 0);
-        $this->patchJson(self::PATH, $form)->assertOk()->assertJsonPath('data.settings.role_definitions.enabled', false);
+        $saved = $this->patchJson(self::PATH, $form)->assertOk()->assertJsonPath('data.settings.role_definitions.enabled', false);
         $this->getJson('/api/v1/access/roles')->assertNotFound();
         $this->patchJson(self::PATH, $form)->assertOk();
         $this->artisan('sync:settings')->assertSuccessful();
         $this->getJson(self::PATH)->assertJsonPath('data.settings.role_definitions.enabled', false);
-        $this->assertDatabaseCount('portal_settings_audits', 1);
-        $this->assertDatabaseHas('portal_settings_audits', [
-            'actor_id' => $admin->id, 'setting' => 'role_definitions', 'previous' => true, 'current' => false,
-        ]);
+        $this->assertDatabaseCount('portal_settings_audits', 0);
+        $this->assertDatabaseCount('activity_log', 0);
+        $audit = AuditLog::query()->where('event', PortalAudit::PORTAL_SETTING_CHANGED)->sole();
+        $this->assertSame(['request_id' => $saved->headers->get('X-Request-ID')], $audit->properties?->all());
+        $this->assertSame(['old' => ['role_definitions' => true], 'attributes' => ['role_definitions' => false]], $audit->attribute_changes?->all());
+        $this->getJson('/api/v1/audit-trail')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor_id', $admin->id)
+            ->assertJsonPath('data.0.subject_user_id', null)->assertJsonPath('data.0.event', 'portal_setting_changed')
+            ->assertJsonPath('data.0.field', 'role_definitions')
+            ->assertJsonPath('data.0.before', true)->assertJsonPath('data.0.after', false)
+            ->assertJsonMissingPath('data.0.request_id');
+        $this->getJson('/api/v1/activity')->assertOk()->assertJsonCount(0, 'data');
+
+        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => false, 'locale' => 'en', 'theme' => 'system'])
+            ->assertOk();
+        $this->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.event', 'web_push_preference_changed')
+            ->assertJsonPath('data.0.subject_user_id', $admin->id)
+            ->assertJsonPath('data.1.event', 'portal_setting_changed');
+        $this->assertDatabaseCount('activity_log', 0);
+    }
+
+    public function test_setting_mutation_rolls_back_when_audit_cannot_be_saved(): void
+    {
+        $admin = $this->install();
+        $this->mock(LogActivityAction::class)->shouldReceive('execute')->once()->andReturn(new Activity);
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($admin)->patchJson(self::PATH, [
+                'settings' => ['role_definitions' => false], 'password' => self::PASSWORD,
+            ]);
+            $this->fail('Settings change must not succeed without its audit record.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Portal setting audit record was not written.', $exception->getMessage());
+        }
+
+        $this->getJson(self::PATH)->assertOk()->assertJsonPath('data.settings.role_definitions.enabled', true);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_mutation_checks_csrf_origin_and_authenticator_without_downgrading_proof(): void
