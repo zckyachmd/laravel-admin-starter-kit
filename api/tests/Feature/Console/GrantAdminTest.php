@@ -63,6 +63,7 @@ class GrantAdminTest extends TestCase
     {
         $this->maintenance();
         [$actor, $target] = $this->accounts();
+        $target->forceFill(['password' => 'disposable-account-member-password'])->save();
         DB::table('team_memberships')->where('user_id', $target->id)->delete();
         $this->artisan('user:manage', ['operation' => 'assign-role', '--platform-role' => 'app-admin'])
             ->expectsQuestion('Existing enabled Admin email', $actor->email)
