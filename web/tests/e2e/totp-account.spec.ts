@@ -93,6 +93,13 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   const input = dialog.getByLabel('Authenticator code');
   const otp = dialog.locator('.totp-otp');
   const slot = otp.locator('.totp-otp-slots span').first();
+  expect(await otp.locator('.totp-otp-slots').evaluate((element) => {
+    const slots = [...element.children].map((cell) => cell.getBoundingClientRect());
+    return getComputedStyle(element, '::before').content === '"-"'
+      && slots.length === 6
+      && slots[2].y === slots[3].y
+      && slots[3].left - slots[2].right > slots[1].left - slots[0].right;
+  })).toBe(true);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 720 });
     await expect.poll(async () => {

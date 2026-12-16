@@ -77,7 +77,7 @@ export function AuthenticatorForm({
                 type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
                 onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
             )}
-            <div className={cn('grid w-full grid-cols-6 gap-1.5 sm:gap-2', recovery && 'invisible')} aria-hidden="true">
+            <div className={cn('grid w-full grid-cols-[repeat(3,minmax(0,1fr))_auto_repeat(3,minmax(0,1fr))] gap-1.5 before:col-start-4 before:row-start-1 before:self-center before:text-[var(--muted)] before:content-["-"] sm:gap-2', recovery && 'invisible')} aria-hidden="true">
               {Array.from({ length: 6 }, (_, index) => (
                 <span key={index} className={cn(
                   'grid h-[clamp(52px,8vw,60px)] min-w-0 place-items-center rounded-lg border text-xl tabular-nums',

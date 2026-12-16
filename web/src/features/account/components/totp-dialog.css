@@ -135,8 +135,14 @@
 }
 .totp-otp-slots {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto repeat(3, minmax(0, 1fr));
   gap: clamp(5px, 2vw, 9px);
+}
+.totp-otp-slots::before {
+  content: "-";
+  grid-area: 1 / 4;
+  align-self: center;
+  color: var(--muted);
 }
 .totp-otp-slots span {
   display: grid;

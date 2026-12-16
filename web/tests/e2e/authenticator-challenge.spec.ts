@@ -27,6 +27,13 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
   const slots = otp.locator('+ [aria-hidden="true"] > span');
   await expect(slots).toHaveCount(6);
+  expect(await otp.locator('+ [aria-hidden="true"]').evaluate((element) => {
+    const slots = [...element.children].map((cell) => cell.getBoundingClientRect());
+    return getComputedStyle(element, '::before').content === '"-"'
+      && slots.length === 6
+      && slots[2].y === slots[3].y
+      && slots[3].left - slots[2].right > slots[1].left - slots[0].right;
+  })).toBe(true);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await expect.poll(async () => {
