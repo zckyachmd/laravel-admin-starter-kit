@@ -6,7 +6,7 @@ test('Dashboard does not fetch heavy page chunks; slow page navigation keeps the
   let loads = 0;
   let release = () => {};
   const hold = new Promise<void>((resolve) => { release = resolve; });
-  await page.route(/\/assets\/(?:users-directory|account-page|portal-settings)-[^/]+\.js$/, async (route) => {
+  await page.route(/\/assets\/(?:users-directory|account-page|instance-settings)-[^/]+\.js$/, async (route) => {
     loads++;
     await hold;
     await route.continue();
@@ -33,8 +33,8 @@ test('Dashboard does not fetch heavy page chunks; slow page navigation keeps the
     await page.goto('/users?lang=en#users-roles');
     await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeVisible();
     await expect(page.locator('#users-roles')).toBeFocused();
-    await page.route(/\/assets\/portal-settings-[^/]+\.js$/, (route) => route.abort());
-    await page.getByRole('link', { name: 'Portal settings', exact: true }).click();
+    await page.route(/\/assets\/instance-settings-[^/]+\.js$/, (route) => route.abort());
+    await page.getByRole('link', { name: 'Instance Settings', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'This page could not load.' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
   } finally {

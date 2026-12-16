@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } fr
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import type { Locale } from '@/locales';
-import { readPortalSettings, SettingsWriteError, updatePortalSettings, type PortalSettings } from '../api/settings-api';
+import { readInstanceSettings, SettingsWriteError, updateInstanceSettings, type InstanceSettings } from '../api/settings-api';
 import { settingsCopy } from '@/locales/settings';
 
 export const switches = ['member_invitations', 'role_definitions', 'role_assignments'] as const;
@@ -13,16 +13,16 @@ type Changes = Partial<Record<SettingKey, boolean>>;
 type PageError = 'failed' | 'forbidden' | 'unavailablePage';
 type WriteError = 'writeFailed' | 'forbidden' | 'unavailablePage' | 'stale' | 'badPassword' | 'badTotp' | 'conflict';
 
-export function changedSettings(settings: PortalSettings['settings'], draft: Changes): Changes {
+export function changedSettings(settings: InstanceSettings['settings'], draft: Changes): Changes {
   return Object.fromEntries(switches.flatMap((key) => {
     const value = draft[key];
     return settings[key].available && value !== undefined && settings[key].enabled !== value ? [[key, value]] : [];
   }));
 }
 
-export function PortalSettingsPage({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
+export function InstanceSettingsPage({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = settingsCopy[locale];
-  const [data, setData] = useState<PortalSettings>();
+  const [data, setData] = useState<InstanceSettings>();
   const [draft, setDraft] = useState<Changes>({});
   const [error, setError] = useState<PageError>();
   const [attempt, setAttempt] = useState(0);
@@ -33,7 +33,7 @@ export function PortalSettingsPage({ locale, expireSession }: { locale: Locale; 
 
   useEffect(() => {
     const controller = new AbortController();
-    readPortalSettings(controller.signal).then((result) => {
+    readInstanceSettings(controller.signal).then((result) => {
       if (!controller.signal.aborted) setData(result);
     }).catch((reason: unknown) => {
       if (controller.signal.aborted) return;
@@ -79,7 +79,7 @@ export function PortalSettingsPage({ locale, expireSession }: { locale: Locale; 
 }
 
 export function SettingsSwitches({ settings, draft, locale, change }: {
-  settings: PortalSettings['settings']; draft: Changes; locale: Locale; change: (name: SettingKey, enabled: boolean) => void;
+  settings: InstanceSettings['settings']; draft: Changes; locale: Locale; change: (name: SettingKey, enabled: boolean) => void;
 }) {
   const t = settingsCopy[locale];
   const id = useId();
@@ -99,8 +99,8 @@ export function SettingsSwitches({ settings, draft, locale, change }: {
 }
 
 export function SettingsProofDialog({ locale, settings, changes, requiresTotp, close, reload, expireSession, onSaved }: {
-  locale: Locale; settings: PortalSettings['settings']; changes: Changes; requiresTotp: boolean; close: () => void; reload: () => void;
-  expireSession: () => void; onSaved: (settings: PortalSettings) => void;
+  locale: Locale; settings: InstanceSettings['settings']; changes: Changes; requiresTotp: boolean; close: () => void; reload: () => void;
+  expireSession: () => void; onSaved: (settings: InstanceSettings) => void;
 }) {
   const t = settingsCopy[locale];
   const element = useRef<HTMLDialogElement>(null);
@@ -132,7 +132,7 @@ export function SettingsProofDialog({ locale, settings, changes, requiresTotp, c
     setSaving(true);
     setError(undefined);
     try {
-      const saved = await updatePortalSettings({ settings: changes, password: String(fields.get('password') ?? ''),
+      const saved = await updateInstanceSettings({ settings: changes, password: String(fields.get('password') ?? ''),
         ...(needsTotp ? { totp_code: String(fields.get('totp_code') ?? '') } : {}) }, request.signal);
       if (!request.signal.aborted) onSaved(saved);
     } catch (reason) {

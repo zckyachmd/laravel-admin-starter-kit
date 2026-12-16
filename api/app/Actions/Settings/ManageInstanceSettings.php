@@ -9,12 +9,12 @@ use App\Platform\Activity\SettingsAudit;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
-use App\Platform\Settings\PortalSettings;
+use App\Platform\Settings\InstanceSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
 
-final readonly class ManagePortalSettings
+final readonly class ManageInstanceSettings
 {
     public function __construct(
         private PortalPermissions $permissions,
@@ -49,7 +49,7 @@ final readonly class ManagePortalSettings
         $this->authorize($actor);
         $settings = [];
         $available = $this->availability($request);
-        $values = PortalSettings::values();
+        $values = InstanceSettings::values();
         foreach ($values as $key => $enabled) {
             $settings[$key] = [
                 'enabled' => $available[$key] && $enabled,
@@ -81,13 +81,13 @@ final readonly class ManagePortalSettings
 
             // Serialize edits to the stored keys and take the audited prior values from those reads.
             ($this->sync)();
-            $before = PortalSettings::lockValues(array_keys($changes));
+            $before = InstanceSettings::lockValues(array_keys($changes));
 
             foreach ($changes as $key => $enabled) {
                 if ($before[$key] === $enabled) {
                     continue;
                 }
-                PortalSettings::set($key, $enabled);
+                InstanceSettings::set($key, $enabled);
                 $this->audit->portalSettingChanged($actor, $key, $before[$key], $enabled, TraceApiRequest::requestId($request));
             }
         });

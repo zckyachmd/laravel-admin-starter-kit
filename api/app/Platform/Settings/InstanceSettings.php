@@ -7,7 +7,7 @@ use InvalidArgumentException;
 use Spatie\LaravelSettings\SettingsRepositories\SettingsRepository;
 use UnexpectedValueException;
 
-final class PortalSettings
+final class InstanceSettings
 {
     /** @return array<string, array<string, bool>> */
     public static function catalog(): array

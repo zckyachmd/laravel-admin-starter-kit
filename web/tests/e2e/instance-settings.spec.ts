@@ -9,9 +9,9 @@ test('admin reviews settings, respects the deployment ceiling, and verifies save
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Portal settings' }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Instance Settings' }).click();
   await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByRole('heading', { name: 'Portal settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Instance Settings', exact: true })).toBeVisible();
 
   const invitations = page.getByRole('switch', { name: 'Member invitations', exact: true });
   const roles = page.getByRole('switch', { name: 'Custom role definitions', exact: true });
@@ -33,7 +33,7 @@ test('admin reviews settings, respects the deployment ceiling, and verifies save
     await expect(passwordInput).toHaveAttribute('type', 'password');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByText('Portal settings saved.')).toBeVisible();
+    await expect(page.getByText('Settings saved.')).toBeVisible();
   }
 
   await assignments.uncheck();

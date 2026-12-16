@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { readSession } from '@/features/auth';
-import { readPortalSettings, updatePortalSettings } from '@/features/settings/api/settings-api';
+import { readInstanceSettings, updateInstanceSettings } from '@/features/settings/api/settings-api';
 
 vi.mock('@/features/auth', async (original) => ({
   ...await original<typeof import('@/features/auth')>(),
@@ -33,13 +33,13 @@ function mock(reply: Response) {
 
 test.each([401, 403, 404])('preserves the distinct read status (%i)', async (status) => {
   mock(new Response(null, { status }));
-  await expect(readPortalSettings(signal)).rejects.toMatchObject({ status });
+  await expect(readInstanceSettings(signal)).rejects.toMatchObject({ status });
 });
 
 test('saves through the typed settings endpoint and returns only authoritative data', async () => {
   const data = { requires_totp: true, settings };
   const fetch = mock(Response.json({ data }));
-  await expect(updatePortalSettings({ ...proof, totp_code: '123456' }, signal)).resolves.toEqual(data);
+  await expect(updateInstanceSettings({ ...proof, totp_code: '123456' }, signal)).resolves.toEqual(data);
   const request = fetch.mock.calls[0]?.[0] as Request;
   expect(new URL(request.url).pathname).toBe('/api/v1/settings');
   expect(request.method).toBe('PATCH');
@@ -50,11 +50,11 @@ test('saves through the typed settings endpoint and returns only authoritative d
 test.each([401, 419])('never retries a settings mutation on CSRF expiry (%i)', async (status) => {
   const fetch = mock(new Response(null, { status: 419 }));
   vi.mocked(readSession).mockResolvedValue(status === 401 ? null : { id: 2, name: 'Fixture', email: 'fixture@example.test' });
-  await expect(updatePortalSettings(proof, signal)).rejects.toMatchObject({ status });
+  await expect(updateInstanceSettings(proof, signal)).rejects.toMatchObject({ status });
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test('recognizes authenticator proof errors without displaying arbitrary response messages', async () => {
   mock(Response.json({ errors: { totp_code: ['Rejected.'] } }, { status: 422 }));
-  await expect(updatePortalSettings(proof, signal)).rejects.toMatchObject({ status: 422, field: 'totp_code' });
+  await expect(updateInstanceSettings(proof, signal)).rejects.toMatchObject({ status: 422, field: 'totp_code' });
 });

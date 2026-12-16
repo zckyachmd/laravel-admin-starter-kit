@@ -2,7 +2,7 @@
 
 namespace App\Actions\Settings;
 
-use App\Platform\Settings\PortalSettings;
+use App\Platform\Settings\InstanceSettings;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Spatie\LaravelSettings\SettingsRepositories\SettingsRepository;
@@ -14,7 +14,7 @@ final class SyncSettingsCatalog
         return DB::transaction(function (): int {
             $repository = app(SettingsRepository::class);
             $added = 0;
-            foreach (PortalSettings::catalog() as $group => $definitions) {
+            foreach (InstanceSettings::catalog() as $group => $definitions) {
                 $stored = $repository->getPropertiesInGroup($group);
                 foreach ($definitions as $key => $default) {
                     if (array_key_exists($key, $stored)) {

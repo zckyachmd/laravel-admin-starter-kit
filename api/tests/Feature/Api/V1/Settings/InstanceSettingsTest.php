@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Api\V1\Portal;
+namespace Tests\Feature\Api\V1\Settings;
 
 use App\Models\AuditLog;
 use App\Models\User;
@@ -16,7 +16,7 @@ use Spatie\Activitylog\Actions\LogActivityAction;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
-final class PortalSettingsTest extends TestCase
+final class InstanceSettingsTest extends TestCase
 {
     private const PATH = '/api/v1/settings';
 

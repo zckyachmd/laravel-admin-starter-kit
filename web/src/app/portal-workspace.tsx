@@ -40,7 +40,7 @@ import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-tele
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
 const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
 const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
-const PortalSettingsPage = lazy(() => import('@/features/settings/pages/portal-settings').then((module) => ({ default: module.PortalSettingsPage })));
+const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
 
 type WorkspacePage = ActivityModule | 'activity';
 
@@ -233,7 +233,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
           {page !== 'activity' && <ModuleVisit actor={identity.id} module={page} ready={!busy && connectivity.status === 'connected'} />}
           {page === 'activity' ? <ActivityPage locale={locale} expireSession={expireSession} /> : page === 'help' ? <HelpPage locale={locale} links={[
             workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
-          ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <PortalSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
+          ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <InstanceSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
             <Diagnostics locale={locale} expireSession={expireSession} />
           ) : page === 'users' ? (
             <UsersDirectory locale={locale} expireSession={expireSession} />

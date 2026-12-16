@@ -3,7 +3,7 @@ import { csrfHeaders, readSession } from '@/features/auth';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
 
-export type PortalSettings = operations['readPortalSettings']['responses'][200]['content']['application/json']['data'];
+export type InstanceSettings = operations['readPortalSettings']['responses'][200]['content']['application/json']['data'];
 type UpdateSettings = operations['updatePortalSettings']['requestBody']['content']['application/json'];
 
 export class SettingsWriteError extends ApiHttpError {
@@ -12,14 +12,14 @@ export class SettingsWriteError extends ApiHttpError {
   }
 }
 
-export async function readPortalSettings(signal: AbortSignal): Promise<PortalSettings> {
+export async function readInstanceSettings(signal: AbortSignal): Promise<InstanceSettings> {
   const { response, data } = await api.GET('/api/v1/settings', { signal });
   if (response.status !== 200) throw new ApiHttpError(response.status);
   if (!data) throw new InvalidApiResponse();
   return data.data;
 }
 
-export async function updatePortalSettings(body: UpdateSettings, signal: AbortSignal): Promise<PortalSettings> {
+export async function updateInstanceSettings(body: UpdateSettings, signal: AbortSignal): Promise<InstanceSettings> {
   try {
     const header = await csrfHeaders(signal);
     const { response, data, error } = await api.PATCH('/api/v1/settings', { params: { header }, body, signal });

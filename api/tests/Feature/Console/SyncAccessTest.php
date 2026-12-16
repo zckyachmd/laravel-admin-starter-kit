@@ -5,7 +5,7 @@ namespace Tests\Feature\Console;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
-use App\Platform\Settings\PortalSettings;
+use App\Platform\Settings\InstanceSettings;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -119,7 +119,7 @@ final class SyncAccessTest extends TestCase
         $source = $this->installedCatalog(true);
         $source->addPermission('reports.read');
         $this->artisan('sync:settings')->assertSuccessful();
-        PortalSettings::set('role_definitions', false);
+        InstanceSettings::set('role_definitions', false);
         DB::table('settings')->where('group', 'access')->where('name', 'role_assignments')->delete();
 
         $this->artisan('sync:catalogs')
@@ -128,7 +128,7 @@ final class SyncAccessTest extends TestCase
             ->assertSuccessful();
 
         $this->assertDatabaseHas('permissions', ['name' => 'reports.read']);
-        $this->assertFalse(PortalSettings::values()['role_definitions']);
+        $this->assertFalse(InstanceSettings::values()['role_definitions']);
         $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
         $this->artisan('sync:catalogs')->expectsOutputToContain('Permissions added: 0')
             ->expectsOutputToContain('Added 0 missing portal setting(s)')->assertSuccessful();

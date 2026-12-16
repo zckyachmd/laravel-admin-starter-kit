@@ -57,7 +57,7 @@ test('mobile keyboard keeps command input, results and close control above the o
   await expectInViewport(search, 96, 302);
   await expectInViewport(input, 96, 302);
   await expectInViewport(search.getByRole('button', { name: 'Close', exact: true }), 96, 302);
-  await input.fill('Portal settings');
+  await input.fill('Instance Settings');
   await expectInViewport(search.getByRole('option').first(), 96, 302);
   await expect.poll(() => search.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   await page.keyboard.press('Escape');

@@ -89,15 +89,15 @@ After `app:install`, run `php artisan sync:catalogs` to sync both catalogs (acce
 
 On a database already reconciled by `app:install`, run `php artisan sync:access` to add new permission names, their reserved Admin grants, and missing role templates. It leaves user assignments and existing custom roles unchanged. In production, the deployment operator must pass `--force` after validating the update on a disposable database. See the [access catalog runbook](../docs/adr/0002-spatie-rbac-proposal.md#standalone-additive-catalog-synchronization).
 
-## Portal settings
+## Instance Settings
 
 Open **Portal → Settings** as an active administrator. The switches pause new invitations, role definition edits, or supplemental role assignments. They do not revoke already-issued invitations, rewrite existing role grants, or give non-admin accounts Portal access.
 
 The [settings catalog](app/Platform/Settings/settings-catalog.php) defines each setting by
 Spatie group and key (for example, `onboarding.member_invitations`). Each entry has
-only a boolean default. Use `portal-settings.<group>.<key>.name` and
-`portal-settings.<group>.<key>.description` for labels. Maintain both
-[English](lang/en/portal-settings.php) and [Indonesian](lang/id/portal-settings.php)
+only a boolean default. Use `instance-settings.<group>.<key>.name` and
+`instance-settings.<group>.<key>.description` for labels. Maintain both
+[English](lang/en/instance-settings.php) and [Indonesian](lang/id/instance-settings.php)
 labels. The Portal API keeps the existing flat keys and returns localized labels
 for React to render. Treat group and key as stable storage identifiers.
 

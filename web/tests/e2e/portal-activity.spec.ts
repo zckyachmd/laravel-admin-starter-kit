@@ -58,7 +58,7 @@ test('committed Portal modules persist one visit each, independent of locale, ha
   await expect(page.locator('#account-profile')).toBeFocused();
 
   const settingsVisit = waitForVisit('settings');
-  await page.getByRole('link', { name: 'Portal settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Instance Settings', exact: true }).click();
   expect((await settingsVisit).status()).toBe(204);
 
   const diagnosticsVisit = waitForVisit('diagnostics');

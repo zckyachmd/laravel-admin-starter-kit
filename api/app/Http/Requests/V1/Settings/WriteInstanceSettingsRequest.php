@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Requests\V1\Portal;
+namespace App\Http\Requests\V1\Settings;
 
 use App\Rules\BcryptPasswordInput;
 use Illuminate\Foundation\Http\FormRequest;
 
-final class WritePortalSettingsRequest extends FormRequest
+final class WriteInstanceSettingsRequest extends FormRequest
 {
     public function validationData(): array
     {

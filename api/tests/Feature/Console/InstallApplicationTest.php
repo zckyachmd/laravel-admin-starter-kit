@@ -5,7 +5,7 @@ namespace Tests\Feature\Console;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
-use App\Platform\Settings\PortalSettings;
+use App\Platform\Settings\InstanceSettings;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Support\Facades\Artisan;
@@ -156,13 +156,13 @@ class InstallApplicationTest extends TestCase
     {
         $this->install()->assertSuccessful();
         $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
-        PortalSettings::set('role_definitions', false);
+        InstanceSettings::set('role_definitions', false);
         DB::table('settings')->where('group', 'access')->where('name', 'role_assignments')->delete();
 
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame([
             'member_invitations' => true, 'role_definitions' => false, 'role_assignments' => true,
-        ], PortalSettings::values());
+        ], InstanceSettings::values());
         $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
     }
 

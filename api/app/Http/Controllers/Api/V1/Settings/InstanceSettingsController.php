@@ -1,22 +1,22 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Portal;
+namespace App\Http\Controllers\Api\V1\Settings;
 
-use App\Actions\Settings\ManagePortalSettings;
-use App\Http\Requests\V1\Portal\WritePortalSettingsRequest;
-use App\Platform\Settings\PortalSettings;
+use App\Actions\Settings\ManageInstanceSettings;
+use App\Http\Requests\V1\Settings\WriteInstanceSettingsRequest;
+use App\Platform\Settings\InstanceSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Lang;
 
-final class PortalSettingsController
+final class InstanceSettingsController
 {
-    public function show(Request $request, ManagePortalSettings $settings): JsonResponse
+    public function show(Request $request, ManageInstanceSettings $settings): JsonResponse
     {
         $data = $settings->read($request->user(), $request);
-        foreach (PortalSettings::catalog() as $group => $definitions) {
+        foreach (InstanceSettings::catalog() as $group => $definitions) {
             foreach (array_keys($definitions) as $key) {
-                $translation = "portal-settings.{$group}.{$key}";
+                $translation = "instance-settings.{$group}.{$key}";
                 $label = static fn (string $locale): array => [
                     'name' => Lang::string($translation.'.name', [], $locale, fallback: false),
                     'description' => Lang::string($translation.'.description', [], $locale, fallback: false),
@@ -28,7 +28,7 @@ final class PortalSettingsController
         return response()->json(['data' => $data]);
     }
 
-    public function update(WritePortalSettingsRequest $request, ManagePortalSettings $settings): JsonResponse
+    public function update(WriteInstanceSettingsRequest $request, ManageInstanceSettings $settings): JsonResponse
     {
         $origin = $request->header('Origin');
         abort_if($origin !== null && $origin !== $request->getSchemeAndHttpHost(), 403);

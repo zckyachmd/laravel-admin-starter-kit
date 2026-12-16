@@ -163,7 +163,7 @@ the limit indicator is based on the next valid visible row. Raw properties
 and technical request IDs never enter these payloads. An
 `access_request_id` is a business record ID, not a correlation token.
 
-The paired integration test in `PortalSettingsTest` exercises a duplicate
+The paired integration test in `InstanceSettingsTest` exercises a duplicate
 visit, CSV export, a settings change, and a Web Push preference change through
 the real HTTP endpoints with disposable users. It verifies exact output fields,
 separate storage, event order, UTC timestamps, and private cache headers.

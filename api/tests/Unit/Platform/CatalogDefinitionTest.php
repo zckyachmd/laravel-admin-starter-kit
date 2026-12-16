@@ -3,7 +3,7 @@
 namespace Tests\Unit\Platform;
 
 use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\Settings\PortalSettings;
+use App\Platform\Settings\InstanceSettings;
 use Tests\TestCase;
 
 final class CatalogDefinitionTest extends TestCase
@@ -25,13 +25,13 @@ final class CatalogDefinitionTest extends TestCase
 
     public function test_settings_groups_and_translation_keys_keep_the_existing_api_names(): void
     {
-        $catalog = PortalSettings::catalog();
+        $catalog = InstanceSettings::catalog();
         $this->assertSame(['onboarding', 'access'], array_keys($catalog));
         foreach ($catalog as $group => $definitions) {
             foreach (array_keys($definitions) as $key) {
                 foreach (['en', 'id'] as $locale) {
                     foreach (['name', 'description'] as $field) {
-                        $this->assertTrue(app('translator')->hasForLocale("portal-settings.{$group}.{$key}.{$field}", $locale));
+                        $this->assertTrue(app('translator')->hasForLocale("instance-settings.{$group}.{$key}.{$field}", $locale));
                     }
                 }
             }
@@ -41,6 +41,6 @@ final class CatalogDefinitionTest extends TestCase
             'member_invitations' => true,
             'role_definitions' => true,
             'role_assignments' => true,
-        ], PortalSettings::defaults());
+        ], InstanceSettings::defaults());
     }
 }

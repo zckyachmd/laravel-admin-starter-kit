@@ -168,8 +168,8 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(page).toHaveURL(/\/account$/);
   await expect(page).toHaveTitle('Account - Laravel Portal Starter Kit');
   await page.goto('/settings');
-  await expect(page.getByRole('heading', { name: 'Portal settings' })).toBeVisible();
-  await expect(page).toHaveTitle('Portal settings - Laravel Portal Starter Kit');
+  await expect(page.getByRole('heading', { name: 'Instance Settings' })).toBeVisible();
+  await expect(page).toHaveTitle('Instance Settings - Laravel Portal Starter Kit');
   await page.goto('/account');
   await page.locator('select[name=theme]').selectOption('system');
   await page.getByRole('button', { name: 'Save theme' }).click();

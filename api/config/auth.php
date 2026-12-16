@@ -34,7 +34,7 @@ return [
         'user_handle_secret' => env('AUTH_PASSKEY_USER_HANDLE_SECRET'),
     ],
 
-    // Deployment ceilings; Portal settings can pause a feature, not override a denied ceiling.
+    // Deployment ceilings; Instance Settings can pause a feature, not override a denied ceiling.
     'access' => [
         'role_definitions_allowed' => env('PORTAL_ROLE_DEFINITIONS_ENABLED', false),
         'role_assignments_allowed' => env('PORTAL_ROLE_ASSIGNMENTS_ENABLED', false),

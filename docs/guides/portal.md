@@ -76,11 +76,11 @@
 
 **ID**: Di **Daftar Pengguna → Akses peran**, Admin adalah satu-satunya peran bawaan. Akun non-admin yang aktif bisa masuk, tetapi tidak bisa membuka Portal. Jika diizinkan oleh deployment, peran khusus bisa dibuat dan ditetapkan tanpa memberikan akses Portal. Perubahan peran terpisah dari status akun.
 
-## Portal settings / Pengaturan Portal
+## Instance Settings / Pengaturan Instans
 
-**EN**: Open **Portal settings** to pause new Member invitations, custom-role definitions, or custom-role assignments. Review changes and confirm using your current password and a fresh authenticator code if enrolled. A disabled switch means the deployment does not allow that feature. Pausing an option does not revoke earlier invites, assignments, or role grants.
+**EN**: Open **Instance Settings** to pause new Member invitations, custom-role definitions, or custom-role assignments. Review changes and confirm using your current password and a fresh authenticator code if enrolled. A disabled switch means the deployment does not allow that feature. Pausing an option does not revoke earlier invites, assignments, or role grants.
 
-**ID**: Buka **Pengaturan Portal** untuk menjeda pengiriman undangan baru, pengelolaan definisi peran khusus, atau penetapan peran khusus. Tinjau perubahan lalu konfirmasi dengan kata sandi saat ini dan kode autentikator yang baru jika sudah terdaftar. Switch yang tidak bisa diubah berarti fitur itu belum diizinkan oleh deployment. Menjeda fitur tidak membatalkan undangan, penetapan peran, atau izin yang sudah ada.
+**ID**: Buka **Pengaturan Instans** untuk menjeda pengiriman undangan baru, pengelolaan definisi peran khusus, atau penetapan peran khusus. Tinjau perubahan lalu konfirmasi dengan kata sandi saat ini dan kode autentikator yang baru jika sudah terdaftar. Switch yang tidak bisa diubah berarti fitur itu belum diizinkan oleh deployment. Menjeda fitur tidak membatalkan undangan, penetapan peran, atau izin yang sudah ada.
 
 ## Diagnostics / Diagnostik
 

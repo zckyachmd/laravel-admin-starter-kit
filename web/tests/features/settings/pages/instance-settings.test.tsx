@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { Workspace } from '@/app/portal-workspace';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 
-import { changedSettings, SettingsProofDialog, SettingsSwitches } from '@/features/settings/pages/portal-settings';
+import { changedSettings, SettingsProofDialog, SettingsSwitches } from '@/features/settings/pages/instance-settings';
 
 vi.mock('@/features/account/hooks/use-preferences', { spy: true });
 
@@ -55,7 +55,7 @@ test('mounts settings on its authenticated workspace entry and preserves the loc
   await stream.allReady;
   const html = await new Response(stream).text();
 
-  expect(html).toContain('>Pengaturan portal</h1>');
+  expect(html).toContain('>Pengaturan Instans</h1>');
   expect(html).toMatch(/<a aria-current="page"[^>]+href="\/settings\?lang=id"/);
-  expect(html).toContain('Memuat pengaturan portal');
+  expect(html).toContain('Memuat pengaturan instans');
 });

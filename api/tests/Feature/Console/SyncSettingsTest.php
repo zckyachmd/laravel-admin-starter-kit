@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Console;
 
-use App\Platform\Settings\PortalSettings;
+use App\Platform\Settings\InstanceSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -22,15 +22,15 @@ final class SyncSettingsTest extends TestCase
         $this->assertDatabaseCount('settings', 0);
         $this->assertSame([
             'member_invitations' => true, 'role_definitions' => true, 'role_assignments' => true,
-        ], PortalSettings::values());
+        ], InstanceSettings::values());
 
-        PortalSettings::set('member_invitations', false);
+        InstanceSettings::set('member_invitations', false);
         DB::table('settings')->insert(['group' => 'custom', 'name' => 'other-app-key', 'payload' => 'false']);
         $this->artisan('sync:settings')->expectsOutputToContain('Added 2 missing portal setting(s)')->assertSuccessful();
         $this->artisan('sync:settings')->expectsOutputToContain('Added 0 missing portal setting(s)')->assertSuccessful();
         $this->assertSame([
             'member_invitations' => false, 'role_definitions' => true, 'role_assignments' => true,
-        ], PortalSettings::values());
+        ], InstanceSettings::values());
         $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('custom', 'other-app-key'));
     }
 
@@ -49,18 +49,18 @@ final class SyncSettingsTest extends TestCase
     public function test_allowlisted_write_is_atomic_and_joins_outer_transaction(): void
     {
         $this->artisan('migrate')->assertSuccessful();
-        PortalSettings::set('role_assignments', false);
+        InstanceSettings::set('role_assignments', false);
 
         DB::beginTransaction();
-        PortalSettings::set('role_assignments', true);
-        $this->assertTrue(PortalSettings::values()['role_assignments']);
+        InstanceSettings::set('role_assignments', true);
+        $this->assertTrue(InstanceSettings::values()['role_assignments']);
         DB::rollBack();
 
-        $this->assertFalse(PortalSettings::values()['role_assignments']);
+        $this->assertFalse(InstanceSettings::values()['role_assignments']);
         $this->assertDatabaseCount('settings', 1);
 
         try {
-            PortalSettings::set('unregistered', true);
+            InstanceSettings::set('unregistered', true);
             $this->fail('Only catalog keys are writable.');
         } catch (InvalidArgumentException) {
             $this->assertDatabaseCount('settings', 1);
@@ -77,16 +77,16 @@ final class SyncSettingsTest extends TestCase
             ['key' => 'role_definitions', 'value' => true],
             ['key' => 'other-app-key', 'value' => false],
         ]);
-        PortalSettings::set('role_definitions', false);
+        InstanceSettings::set('role_definitions', false);
 
         $migration->up();
         $migration->up();
-        $this->assertFalse(PortalSettings::values()['member_invitations']);
-        $this->assertFalse(PortalSettings::values()['role_definitions']);
+        $this->assertFalse(InstanceSettings::values()['member_invitations']);
+        $this->assertFalse(InstanceSettings::values()['role_definitions']);
         $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('legacy-portal', 'other-app-key'));
         $this->artisan('sync:settings')->expectsOutputToContain('Added 1 missing portal setting(s)')->assertSuccessful();
 
-        PortalSettings::set('role_assignments', false);
+        InstanceSettings::set('role_assignments', false);
         $migration->down();
         $this->assertDatabaseHas('portal_settings', ['key' => 'role_definitions', 'value' => false]);
         $this->assertDatabaseHas('portal_settings', ['key' => 'other-app-key', 'value' => false]);
@@ -95,7 +95,7 @@ final class SyncSettingsTest extends TestCase
         $schema->down();
         $schema->up();
         $migration->up();
-        $this->assertFalse(PortalSettings::values()['role_assignments']);
+        $this->assertFalse(InstanceSettings::values()['role_assignments']);
         $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('legacy-portal', 'other-app-key'));
     }
 
@@ -104,6 +104,6 @@ final class SyncSettingsTest extends TestCase
         $this->assertFalse(Schema::hasTable('settings'));
 
         $this->expectException(QueryException::class);
-        PortalSettings::values();
+        InstanceSettings::values();
     }
 }

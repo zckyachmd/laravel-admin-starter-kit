@@ -112,9 +112,9 @@ test('the Portal header and footer span the content area without overlapping the
   }
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: 'Portal settings', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Instance Settings', exact: true }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '31.875px');
-  const settings = page.getByRole('region', { name: 'Portal settings' });
+  const settings = page.getByRole('region', { name: 'Instance Settings' });
   await expect(settings).not.toHaveCSS('box-shadow', 'none');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(settings).toHaveCSS('box-shadow', 'none');

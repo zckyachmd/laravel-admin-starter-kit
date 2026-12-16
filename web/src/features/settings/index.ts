@@ -1,1 +1,1 @@
-export { PortalSettingsPage } from './pages/portal-settings';
+export { InstanceSettingsPage } from './pages/instance-settings';
