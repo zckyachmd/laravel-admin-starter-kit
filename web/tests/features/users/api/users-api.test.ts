@@ -75,15 +75,15 @@ test.each([true, false])('submits is_disabled=%s once with the browser CSRF head
   const get = csrfCookie();
   const patch = vi.spyOn(api, 'PATCH').mockResolvedValue({
     response: new Response(null),
-    data: { data: { ...member, is_disabled: isDisabled } },
+    data: { data: { ...member, is_disabled: isDisabled, status_revision: 4 } },
   });
 
-  await updateUserStatus(member.id, isDisabled, 'security', 'Synthetic change');
+  await updateUserStatus(member.id, isDisabled, 'security', 'Synthetic change', 7, 3);
 
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
   expect(patch).toHaveBeenCalledExactlyOnceWith('/api/v1/users/{user}/status', {
-    params: { path: { user: member.id }, header: { 'X-XSRF-TOKEN': 'example+token' } },
-    body: { is_disabled: isDisabled, reason: 'security', reason_detail: 'Synthetic change' },
+    params: { path: { user: member.id }, header: { 'X-XSRF-TOKEN': 'example+token', 'X-Expected-Account': '7' } },
+    body: { is_disabled: isDisabled, reason: 'security', reason_detail: 'Synthetic change', status_revision: 3 },
   });
 });
 
@@ -91,7 +91,7 @@ test.each([401, 403, 404, 409, 422, 429, 503, 500])('surfaces HTTP %i without re
   const get = csrfCookie();
   const patch = vi.spyOn(api, 'PATCH').mockResolvedValue({ response: new Response(null, { status }), error: undefined });
 
-  await expect(updateUserStatus(member.id, true, 'security', 'Synthetic change')).rejects.toMatchObject({ status });
+  await expect(updateUserStatus(member.id, true, 'security', 'Synthetic change', 7, 3)).rejects.toMatchObject({ status });
   expect(get).toHaveBeenCalledTimes(1);
   expect(patch).toHaveBeenCalledTimes(1);
 });
@@ -101,7 +101,7 @@ test('checks the session after a CSRF rejection without replaying the write', as
     .mockResolvedValueOnce({ response: new Response(null, { status: 401 }) });
   const patch = vi.spyOn(api, 'PATCH').mockResolvedValue({ response: new Response(null, { status: 419 }), error: undefined });
 
-  await expect(updateUserStatus(member.id, true, 'security', 'Synthetic change')).rejects.toMatchObject({ status: 401 });
+  await expect(updateUserStatus(member.id, true, 'security', 'Synthetic change', 7, 3)).rejects.toMatchObject({ status: 401 });
   expect(get).toHaveBeenNthCalledWith(2, '/api/v1/auth/session', { signal: undefined });
   expect(patch).toHaveBeenCalledTimes(1);
 });
@@ -115,7 +115,7 @@ test('requires a CSRF cookie before attempting the write', async () => {
   vi.stubGlobal('document', { cookie: '' });
   const patch = vi.spyOn(api, 'PATCH');
 
-  await expect(updateUserStatus(member.id, true, 'security', 'Synthetic change')).rejects.toMatchObject({ status: 419 });
+  await expect(updateUserStatus(member.id, true, 'security', 'Synthetic change', 7, 3)).rejects.toMatchObject({ status: 419 });
   expect(patch).not.toHaveBeenCalled();
 });
 
@@ -142,4 +142,16 @@ test('does not treat a success status with the wrong content type as CSV', async
   })));
 
   await expect(downloadUsersExport({}, new AbortController().signal)).rejects.toBeInstanceOf(InvalidApiResponse);
+});
+
+test('closing the dialog while CSRF is in flight never sends the stale status change', async () => {
+  const controller = new AbortController();
+  csrfCookie().mockImplementationOnce(async () => {
+    controller.abort();
+    return { response: new Response(null, { status: 204 }) };
+  });
+  const patch = vi.spyOn(api, 'PATCH');
+  await expect(updateUserStatus(member.id, true, 'security', 'Synthetic change', 7, 3, controller.signal))
+    .rejects.toMatchObject({ name: 'AbortError' });
+  expect(patch).not.toHaveBeenCalled();
 });

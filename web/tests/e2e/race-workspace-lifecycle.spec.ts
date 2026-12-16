@@ -42,7 +42,7 @@ test('a delayed session snapshot does not restore an older account name', async 
   try {
     await expect.poll(() => held).toBe(true);
     await page.getByRole('button', { name: 'Edit profile' }).click();
-    await page.getByLabel('Full name', { exact: true }).fill('Updated Fixture Name');
+    await page.getByLabel('Display name', { exact: true }).fill('Updated Fixture Name');
     await page.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.getByRole('heading', { name: 'Updated Fixture Name' })).toBeVisible();
     const completed = page.waitForResponse('**/api/v1/auth/session');

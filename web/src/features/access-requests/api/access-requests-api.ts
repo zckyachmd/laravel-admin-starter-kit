@@ -46,8 +46,9 @@ export async function listAccessRequests(status: AccessRequestStatus, page: numb
   return data;
 }
 
-export async function resolveAccessRequest(accessRequest: number, signal: AbortSignal, teamId?: number) {
-  const header = await csrfHeaders(signal);
+export async function resolveAccessRequest(accessRequest: number, expectedAccount: number, signal: AbortSignal, teamId?: number) {
+  const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(expectedAccount) };
+  signal.throwIfAborted();
   const { response } = teamId === undefined
     ? await api.POST('/api/v1/access-requests/{accessRequest}/resolve', { signal, params: { path: { accessRequest }, header } })
     : await api.POST('/api/v1/teams/{team}/access-requests/{accessRequest}/resolve', {

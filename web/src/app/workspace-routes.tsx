@@ -70,8 +70,8 @@ const accessTitles = {
 } satisfies Record<Locale, Record<string, string>>;
 
 function UsersRoute() {
-  const { locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
-  return <UsersDirectory locale={locale} expireSession={expireSession} />;
+  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  return <UsersDirectory accountId={identity.id} locale={locale} expireSession={expireSession} />;
 }
 
 function TeamsRoute() {
@@ -99,7 +99,7 @@ function AccessRequestsRoute() {
   const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
   const teamId = identity.active_team_id ?? undefined;
   return <><h1 className="ui-title">{accessTitles[locale].accessRequests}</h1>
-    <AccessRequestMonitor key={teamId ?? 'instance'} teamId={teamId} locale={locale} expireSession={expireSession} /></>;
+    <AccessRequestMonitor key={teamId ?? 'instance'} accountId={identity.id} teamId={teamId} locale={locale} expireSession={expireSession} /></>;
 }
 
 function ActivityRoute() {

@@ -16,7 +16,7 @@ import './users-directory.css';
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing';
 type Snapshot = { key: string; result: Result };
 
-export function UsersDirectory({ locale, expireSession, getPresence }: { locale: Locale; expireSession: () => void; getPresence?: DirectoryPresence }) {
+export function UsersDirectory({ accountId, locale, expireSession, getPresence }: { accountId: number; locale: Locale; expireSession: () => void; getPresence?: DirectoryPresence }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const [search, setSearch] = useSearchParams();
@@ -95,7 +95,7 @@ export function UsersDirectory({ locale, expireSession, getPresence }: { locale:
           {team && <Button variant="ghost" onClick={() => navigate({ team_id: undefined, page: 1 })}>{team.name}<XIcon size={12} aria-hidden="true" /></Button>}
         </div>
       </div>
-      <DirectoryResults key={key} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
+      <DirectoryResults key={key} accountId={accountId} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
         setQuery={navigate} reload={reload} getPresence={getPresence} restoreDirectoryFocus={() => title.current?.focus()} />
     </section>
   </div>;

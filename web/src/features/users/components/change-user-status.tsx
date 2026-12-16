@@ -1,5 +1,5 @@
 import { TriangleAlertIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
@@ -10,8 +10,8 @@ import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { type DirectoryUser, InvalidStatusFields, maxReasonLength, statusReasons, type StatusReason, updateUserStatus } from '../api/users-api';
 
-export function ChangeUserStatus({ user, locale, expireSession, close, saved, restoreFocus }: {
-  user: DirectoryUser; locale: Locale; expireSession: () => void; close: () => void; saved: () => void; restoreFocus: () => void;
+export function ChangeUserStatus({ user, accountId, locale, expireSession, close, saved, restoreFocus, refresh }: {
+  user: DirectoryUser; accountId: number; refresh: () => void; locale: Locale; expireSession: () => void; close: () => void; saved: () => void; restoreFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -20,39 +20,45 @@ export function ChangeUserStatus({ user, locale, expireSession, close, saved, re
   const [invalid, setInvalid] = useState<{ reason?: boolean; detail?: boolean }>({});
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
-  const working = useRef(false);
+  const working = useRef<AbortController>(null);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  useLayoutEffect(() => () => { working.current?.abort(); working.current = null; }, [accountId, user.id, user.status_revision]);
   const cancel = useRef<HTMLButtonElement>(null);
   const reasonField = useRef<HTMLButtonElement>(null);
   const detailField = useRef<HTMLTextAreaElement>(null);
   const action = user.is_disabled ? copy.activate : copy.deactivate;
 
   async function submit() {
-    if (working.current || error) return;
+    const revision = user.status_revision;
+    if (working.current || error || revision === undefined || !Number.isSafeInteger(revision) || revision < 0) return;
     if (!reason || !detail.trim()) {
       setInvalid({ reason: !reason, detail: !detail.trim() });
       (reason ? detailField : reasonField).current?.focus();
       return;
     }
-    working.current = true;
+    const controller = new AbortController();
+    working.current = controller;
     setPending(true);
     setInvalid({});
     try {
-      await updateUserStatus(user.id, !user.is_disabled, reason, detail.trim());
-      saved();
+      await updateUserStatus(user.id, !user.is_disabled, reason, detail.trim(), accountId, revision, controller.signal);
+      if (!controller.signal.aborted) saved();
     } catch (cause) {
+      if (controller.signal.aborted) return;
       if (cause instanceof InvalidStatusFields) {
         const category = cause.fields.includes('status.reason');
         setInvalid({ reason: category, detail: cause.fields.includes('status.reason_detail') });
-        requestAnimationFrame(() => (category ? reasonField : detailField).current?.focus());
+        requestAnimationFrame(() => { if (!controller.signal.aborted) (category ? reasonField : detailField).current?.focus(); });
       } else {
         const status = cause instanceof ApiHttpError ? cause.status : undefined;
+        if (status === 409 || status === 404) setNeedsRefresh(true);
         if (status === 401) expireSession();
         else setError(status === 403 ? ui.changeForbidden : status === 409 || status === 404 ? ui.changeConflict
           : status === 419 ? ui.changeExpired : status === 503 ? copy.unavailable : ui.changeUncertain);
       }
     } finally {
-      working.current = false;
-      setPending(false);
+      if (working.current === controller) working.current = null;
+      if (!controller.signal.aborted) setPending(false);
     }
   }
 
@@ -89,7 +95,8 @@ export function ChangeUserStatus({ user, locale, expireSession, close, saved, re
           </Field>
           <div className="users-dialog-actions">
             <Button variant="secondary" ref={cancel} disabled={pending} onClick={close}>{copy.cancel}</Button>
-            <Button type="submit" className={!user.is_disabled ? 'users-destructive' : undefined} disabled={pending || Boolean(error)}>
+            {needsRefresh && <Button variant="secondary" onClick={() => { close(); refresh(); }}>{copy.retry}</Button>}
+          <Button type="submit" className={!user.is_disabled ? 'users-destructive' : undefined} disabled={pending || Boolean(error)}>
               {pending ? copy.saving : action}
             </Button>
           </div>

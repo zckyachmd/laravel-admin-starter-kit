@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const member = {
-  id: 78, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, platform_role: null, is_disabled: false,
+  id: 78, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, platform_role: null, is_disabled: false, status_revision: 3,
   teams: [{ id: 14, name: 'Design' }, { id: 21, name: 'Support' }],
   security: { email_verified: true, passkey_configured: false, totp_configured: true },
 };
@@ -103,7 +103,8 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   let writes = 0;
   await page.route('**/api/v1/users/78/status', (route) => {
     writes++;
-    expect(route.request().postDataJSON()).toEqual({ is_disabled: true, reason: 'security', reason_detail: 'Synthetic reason only' });
+    expect(route.request().headers()['x-expected-account']).toMatch(/^\d+$/);
+    expect(route.request().postDataJSON()).toEqual({ is_disabled: true, reason: 'security', reason_detail: 'Synthetic reason only', status_revision: 3 });
     return writes === 1 ? route.fulfill({ status: 422, json: { errors: { 'status.reason_detail': ['Do not show raw API text'] } } })
       : route.fulfill({ status: 409, json: { message: 'Synthetic conflict' } });
   });

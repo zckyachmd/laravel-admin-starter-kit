@@ -63,16 +63,17 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     setPending(teamId);
     if (failureToast.current !== undefined) toast.dismiss(failureToast.current);
     try {
-      const selected = await selectActiveTeam(teamId, controller.signal);
+      const selected = await selectActiveTeam(teamId, identity.id, controller.signal);
       if (controller.signal.aborted) return;
-      updateIdentity(selected);
+      updateIdentity({ active_team_id: selected.active_team_id, active_team_name: selected.active_team_name,
+        active_team_read_only: selected.active_team_read_only, navigation: selected.navigation });
       drawer()?.close();
       setOpen(false);
       toast.success(t.changed, { description: selected.active_team_name ?? t.instance });
     } catch (cause) {
       if (controller.signal.aborted) return;
       const status = cause instanceof ApiHttpError ? cause.status : undefined;
-      if (status === 401) expireSession();
+      if (status === 401 || status === 409) expireSession();
       else {
         const retryable = status !== 403 && status !== 404;
         failureToast.current = toast.error(t.failed, {

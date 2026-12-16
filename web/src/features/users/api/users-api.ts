@@ -8,7 +8,8 @@ import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 type ListUsers = operations['listPortalUsers'];
 export type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
 export type UsersPage = ListUsers['responses'][200]['content']['application/json'];
-export type DirectoryUser = UsersPage['data'][number];
+type DirectoryUserContract = UsersPage['data'][number];
+export type DirectoryUser = DirectoryUserContract & { status_revision?: number };
 export type DirectoryTeam = NonNullable<DirectoryUser['teams']>[number];
 
 type ListStatusHistory = operations['listPortalUserStatusHistory'];
@@ -62,12 +63,14 @@ export async function listStatusHistory(userId: number, page: number, signal: Ab
   return data;
 }
 
-export async function updateUserStatus(id: number, isDisabled: boolean, reason: StatusReason, reasonDetail: string) {
+export async function updateUserStatus(id: number, isDisabled: boolean, reason: StatusReason, reasonDetail: string, expectedAccount: number, statusRevision: number, signal?: AbortSignal) {
   try {
-    const body = { is_disabled: isDisabled, reason, reason_detail: reasonDetail };
+    const body = { is_disabled: isDisabled, reason, reason_detail: reasonDetail, status_revision: statusRevision };
+    const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(expectedAccount) };
+    signal?.throwIfAborted();
     const { response, data, error } = await api.PATCH('/api/v1/users/{user}/status', {
-      params: { path: { user: id }, header: await csrfHeaders() },
-      body,
+      params: { path: { user: id }, header },
+      body, ...(signal ? { signal } : {}),
     });
     if (response.status === 422) {
       const fields = validationErrorFields(error, ['status.reason', 'status.reason_detail'] as const);
@@ -76,7 +79,7 @@ export async function updateUserStatus(id: number, isDisabled: boolean, reason: 
     if (response.status !== 200) throw new ApiHttpError(response.status);
     if (!data) throw new InvalidApiResponse();
   } catch (error) {
-    if (error instanceof ApiHttpError && error.status === 419 && await sessionConfirmedExpired()) {
+    if (error instanceof ApiHttpError && error.status === 419 && !signal?.aborted && await sessionConfirmedExpired(signal)) {
       throw new ApiHttpError(401);
     }
     throw error;

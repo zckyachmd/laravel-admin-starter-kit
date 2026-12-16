@@ -17,8 +17,8 @@ import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPrese
 
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ locale, query, result, expireSession, setQuery, reload, getPresence, restoreDirectoryFocus }: {
-  locale: Locale; query: UsersQuery; result: Result; expireSession: () => void; setQuery: (query: UsersQuery) => void;
+export function DirectoryResults({ accountId, locale, query, result, expireSession, setQuery, reload, getPresence, restoreDirectoryFocus }: {
+  accountId: number; locale: Locale; query: UsersQuery; result: Result; expireSession: () => void; setQuery: (query: UsersQuery) => void;
   reload: () => void; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
@@ -65,7 +65,8 @@ export function DirectoryResults({ locale, query, result, expireSession, setQuer
       { id: 'detail', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: select('details') },
       { id: 'history', label: statusHistoryLabel[locale], icon: <HistoryIcon size={16} aria-hidden="true" />, select: select('history') },
     ];
-    if (typeof result === 'object' && result.meta.can_change_status === true && !user.is_admin && !user.platform_role && !user.requires_setup) {
+    if (typeof result === 'object' && result.meta.can_change_status === true && Number.isSafeInteger(user.status_revision) && (user.status_revision ?? -1) >= 0
+      && !user.is_admin && !user.platform_role && !user.requires_setup) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
       values.push({ id: 'status', label: user.is_disabled ? copy.activate : copy.deactivate,
         icon: <Icon size={16} aria-hidden="true" />, separator: true, destructive: !user.is_disabled, select: select('status') });
@@ -114,7 +115,7 @@ export function DirectoryResults({ locale, query, result, expireSession, setQuer
       if (focus) restore(menu.anchor);
       setMenu(undefined);
     }} />}
-    {dialog?.kind === 'status' && <ChangeUserStatus user={dialog.user} locale={locale} expireSession={expireSession}
+    {dialog?.kind === 'status' && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
         setDialog(undefined);
         toast.success(copy.saved);

@@ -15,8 +15,8 @@ type Result = {
 };
 type Selection = { status: AccessRequestStatus; page: number };
 
-export function AccessRequestMonitor({ locale, expireSession, teamId }: {
-  locale: Locale; expireSession: () => void; teamId?: number;
+export function AccessRequestMonitor({ accountId, locale, expireSession, teamId }: {
+  accountId: number; locale: Locale; expireSession: () => void; teamId?: number;
 }) {
   const timeZone = useDisplayTimeZone();
   const t = accessRequestCopy[locale];
@@ -82,7 +82,7 @@ export function AccessRequestMonitor({ locale, expireSession, teamId }: {
     setConfirm(undefined);
     setFeedback(undefined);
     try {
-      await resolveAccessRequest(id, controller.signal, teamId);
+      await resolveAccessRequest(id, accountId, controller.signal, teamId);
       if (controller.signal.aborted) return;
       setReload((current) => current + 1);
       setFeedback('saved');

@@ -119,7 +119,6 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
       window.removeEventListener('focus', recheckAfterResume);
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', recheckAfterResume);
-      write.current?.abort();
     };
   }, [enabled, refresh, scope]);
 
