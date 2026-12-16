@@ -69,6 +69,12 @@ const accessTitles = {
   id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', selectTeam: 'Gunakan pengalih ruang kerja untuk memilih tim.' },
 } satisfies Record<Locale, Record<string, string>>;
 
+const UserDetail = lazy(() => import('@/features/users/pages/user-detail').then((m) => ({ default: m.UserDetail })));
+function UserDetailRoute() {
+  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  return <UserDetail accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
+}
+
 function UsersRoute() {
   const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
   return <UsersDirectory accountId={identity.id} locale={locale} expireSession={expireSession} />;
@@ -167,8 +173,12 @@ export const workspacePages = {
 };
 
 export function createWorkspaceRoutes(): RouteObject[] {
-  return (Object.keys(workspacePages) as (keyof typeof workspacePages)[]).map((module) => {
+  const routes: RouteObject[] = (Object.keys(workspacePages) as (keyof typeof workspacePages)[]).map((module) => {
     const { Component, ...metadata } = workspacePages[module];
     return { path: workspacePaths[module], Component, handle: { module, ...metadata } satisfies WorkspaceRouteHandle };
   });
+  routes.push({ path: workspacePaths.users + '/:userId', Component: UserDetailRoute,
+    handle: { ...routes.find((route) => route.path === workspacePaths.users)!.handle,
+      title: (locale: Locale) => locale === 'id' ? 'Detail pengguna' : 'User details' } });
+  return routes;
 }
