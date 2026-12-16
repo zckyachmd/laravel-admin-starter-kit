@@ -13,7 +13,7 @@ test('a failed startup asset offers manual reload and does not loop or replace t
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   expect(assets).toBe(1);
   await page.getByRole('button', { name: 'Muat ulang halaman' }).click();
-  await expect(page.getByRole('heading', { name: 'Masuk', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Masuk', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/login\?lang=id$/);
   expect(assets).toBe(2);
 });
