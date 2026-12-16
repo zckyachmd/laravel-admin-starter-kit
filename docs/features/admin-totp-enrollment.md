@@ -39,7 +39,7 @@ The isolated Fortify HTTP-kernel challenge at `8849619` also passed on Docker My
 
 ### Opt-in local sign-in preview
 
-Use `AUTH_TOTP_ENROLLMENT=true` for local enrollment or `AUTH_TOTP_BACKUP_CODES=true` for local backup-code testing. Use a disposable database, a loopback URL and a direct loopback connection; do not send fixture secrets, authenticator codes, or QR codes to logs or screenshots. A confirmed account still receives a sign-in challenge even when enrollment is off.
+Use `AUTH_TOTP_ENABLED=true` for local setup and backup-code management. Use a disposable database, a loopback URL and a direct loopback connection; do not send fixture secrets, authenticator codes, or QR codes to logs or screenshots. A confirmed account still receives a sign-in challenge even when enrollment is off.
 
 After the password is accepted for an enrolled admin, Fortify returns `two_factor: true` without granting an authenticated session. The draft renews the pending session ID, caps the challenge window at three minutes, and attaches a keyed fingerprint of the user's password/factor state to the server-side pending session. Submission requires the current first-party browser session and CSRF token. The completion request accepts a six-digit string, rechecks current enablement/admin authorization and enrollment, then delegates authenticator verification and authenticated session establishment to native Fortify. The login and challenge routes use session locking in the local pilot; the challenge is also rate limited. After successful verification, pending state is cleared, and React reads the authenticated identity from the server. The form does not store codes outside transient memory, and clears the input on submission. A rejected code can be retried until the time window or request limit runs out. Back returns to the sign-in form; pending server state expires automatically or is superseded by the next password attempt. Returning to a fresh session requires entering the password again.
 
@@ -89,12 +89,15 @@ Both switches default to false and are evaluated independently from enforcement 
 
 | Setting | Purpose |
 | --- | --- |
-| `AUTH_TOTP_BACKUP_CODES=true` | Allows enrolled admins to generate and redeem backup codes in staging/production. Does not create or remove an authenticator. |
-| `AUTH_TOTP_ENROLLMENT=true` | Allows new authenticator enrollments in staging/production, only while the backup-code switch is also enabled. |
+| `AUTH_TOTP_ENABLED=true` | Allows authenticator setup, removal and backup-code rotation. Setup always issues backup codes and requires acknowledgement before activation. |
 
-A deployed request must use the exact canonical HTTPS `APP_URL` (scheme and host only), `APP_DEBUG=false`, `SESSION_DRIVER=database`, `SESSION_SECURE_COOKIE=true`, and the same database connection as users. Use a shared database or Redis cache for session locks and rate limits, and a stable application key across workers. Provision the database/session/cache tables and enable HTTPS before toggling either setting. Configure the trusted HTTPS proxy correctly if one terminates TLS. Rebuild config and route caches in the target environment, then restart all app workers. Do not copy local caches into a release. Confirm that the first enrolled admins create and securely save backup codes before relying on the feature. Establish a verified, audited operational recovery procedure if both factors are lost; there is no operator bypass here.
+A deployed request must use the exact canonical HTTPS `APP_URL` (scheme and host only), `APP_DEBUG=false`, `SESSION_DRIVER=database`, `SESSION_SECURE_COOKIE=true`, and the same database connection as users. Use a shared database or Redis cache for session locks and rate limits, and a stable application key across workers. Provision the database/session/cache tables and enable HTTPS before enabling self-service. Configure the trusted HTTPS proxy correctly if one terminates TLS. Rebuild config and route caches in the target environment, then restart all app workers. Do not copy local caches into a release. Confirm that the first enrolled admins create and securely save backup codes before relying on the feature. Establish a verified, audited operational recovery procedure if both factors are lost; there is no operator bypass here.
 
-The local flow reads the same two switches, but requires loopback. Disabling enrollment does not disable confirmed factors. Do not disable backup redemption as a normal rollout rollback after users have enrolled; leaving it enabled allows existing backup codes to remain usable while enrollment is paused.
+The local flow uses the same switch and still requires loopback. Turning it off
+pauses self-service changes only. Confirmed authenticators remain mandatory at
+sign-in, and users can still redeem previously issued backup codes under the
+same HTTPS or loopback request guards. Older enrolled accounts without codes
+continue to use their authenticator; no codes are created at sign-in.
 
 The authenticated session response advertises these capabilities as `totp_enrollment` and `totp_backup_codes`. The sign-in challenge separately advertises `recovery_code_available` after password verification. Do not infer capabilities from client settings or environment labels.
 

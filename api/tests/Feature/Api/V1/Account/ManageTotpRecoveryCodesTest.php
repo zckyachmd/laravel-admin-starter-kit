@@ -16,7 +16,7 @@ class ManageTotpRecoveryCodesTest extends TestCase
 
     public function test_rotation_returns_new_codes_once_and_a_pending_challenge_consumes_exactly_one(): void
     {
-        config(['auth.totp.backup_codes' => true]);
+        config(['auth.totp.enabled' => true]);
         $password = 'synthetic-recovery-code-passphrase';
         $admin = $this->createPortalAdmin(['password' => $password]);
         app(EnableTwoFactorAuthentication::class)($admin);

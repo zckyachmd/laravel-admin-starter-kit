@@ -49,7 +49,7 @@ export SESSION_DRIVER=database SESSION_CONNECTION=sqlite SESSION_ENCRYPT=true SE
 export CACHE_STORE=array QUEUE_CONNECTION=sync MAIL_MAILER=array LOG_CHANNEL='"null"'
 export LARAVEL_STORAGE_PATH="$scratch/storage" APP_CONFIG_CACHE="$scratch/config.php" APP_ROUTES_CACHE="$scratch/routes.php"
 export APP_PACKAGES_CACHE="$scratch/packages.php" APP_SERVICES_CACHE="$scratch/services.php" APP_EVENTS_CACHE="$scratch/events.php"
-export AUTH_TOTP_ENROLLMENT=false AUTH_TOTP_BACKUP_CODES=false
+export AUTH_TOTP_ENABLED=false
 export AUTH_PASSKEY_ENABLED=false
 export TEAM_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
 

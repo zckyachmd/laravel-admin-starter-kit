@@ -38,7 +38,7 @@ final class RememberPendingTotp
                 'remember_session' => $remember,
             ]);
 
-            if ($response instanceof JsonResponse && TotpContext::canUseBackupCodes($request) && $user->recoveryCodes() !== []) {
+            if ($response instanceof JsonResponse && TotpContext::canRedeemBackupCode($request) && $user->recoveryCodes() !== []) {
                 $response->setData(['two_factor' => true, 'recovery_code_available' => true]);
             }
         } elseif ($request->user() !== null) {

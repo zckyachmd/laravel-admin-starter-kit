@@ -16,7 +16,6 @@ use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\RecoveryAvailability;
-use App\Platform\Auth\TotpContext;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
@@ -35,12 +34,10 @@ Route::post('/two-factor-challenge', CompleteTotp::class)
     ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp:'])
     ->block(10, 5)
     ->name('totp.complete');
-if (TotpContext::backupCodeRoutesConfigured()) {
-    Route::post('/two-factor-recovery', RedeemTotpRecoveryCode::class)
-        ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery:'])
-        ->block(10, 5)
-        ->name('totp.redeem');
-}
+Route::post('/two-factor-recovery', RedeemTotpRecoveryCode::class)
+    ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery:'])
+    ->block(10, 5)
+    ->name('totp.redeem');
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
 $teamWorkspace = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
 Route::get('/session', ReadSession::class)

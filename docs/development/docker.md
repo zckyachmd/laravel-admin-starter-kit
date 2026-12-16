@@ -213,8 +213,8 @@ Production defaults to secure database sessions, database cache and queues,
 structured container logs, and no external mail. The fixed stores and worker
 connection are deliberately not generic overrides in this image.
 
-For a production auth rollout, keep `APP_URL` canonical HTTPS. Enable both
-`AUTH_TOTP_ENROLLMENT` and `AUTH_TOTP_BACKUP_CODES` for self-service enrollment.
+For a production auth rollout, keep `APP_URL` canonical HTTPS. Set
+`AUTH_TOTP_ENABLED=true` for authenticator setup and backup-code management.
 Set `AUTH_PASSKEY_ENABLED=true` to enable both passkey management and sign-in.
 The exact origin and RP hostname come from `APP_URL`; configure a separate persistent
 `AUTH_PASSKEY_USER_HANDLE_SECRET`.
@@ -239,10 +239,8 @@ local Laravel/Vite setup or an isolated HTTPS deployment for TOTP QA instead
 of trusting a wider address range.
 
 **Private env cutover:** rename former `DEV_AUTH_PASSKEY_*` and
-`DEV_WEB_PUSH_*` keys by removing `DEV_`. Rename `DEV_AUTH_LOCAL_TOTP` or
-`AUTH_LOCAL_TOTP` to `AUTH_TOTP_ENROLLMENT`, and rename
-`DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES` or `AUTH_LOCAL_TOTP_RECOVERY_CODES` to
-`AUTH_TOTP_BACKUP_CODES`. Review each env file separately; do not copy
+`DEV_WEB_PUSH_*` keys by removing `DEV_`. Replace retired TOTP enrollment and
+backup-code settings with the single `AUTH_TOTP_ENABLED` key. Review each env file separately; do not copy
 production values into dev. The old names are not read.
 
 Set the optional public release label through the API's `APP_VERSION` in
@@ -455,8 +453,7 @@ LOG_LEVEL=info
 
 ```dotenv
 # Production authentication. TOTP enrollment requires backup codes as well.
-AUTH_TOTP_ENROLLMENT=false
-AUTH_TOTP_BACKUP_CODES=false
+AUTH_TOTP_ENABLED=false
 AUTH_PASSKEY_ENABLED=false
 # APP_URL supplies the exact HTTPS origin and its lowercase hostname supplies the RP ID.
 # Stable private random secret, distinct from APP_KEY.

@@ -26,10 +26,9 @@ return [
 
     // One opt-in per capability; request checks enforce each environment's origin policy.
     'totp' => [
-        // AUTH_TOTP_ENROLLMENT: self-service enrollment and disablement; hosted enrollment also requires backup codes.
-        'enrollment' => env('AUTH_TOTP_ENROLLMENT', false),
-        // AUTH_TOTP_BACKUP_CODES: backup-code rotation and redemption; local loopback or a secure deployment.
-        'backup_codes' => env('AUTH_TOTP_BACKUP_CODES', false),
+        // AUTH_TOTP_ENABLED: self-service setup, removal, and backup-code rotation.
+        // Existing authenticators and issued backup codes work even when disabled.
+        'enabled' => env('AUTH_TOTP_ENABLED', false),
     ],
 
     // Application passkey controls; vendor package configuration is separate.

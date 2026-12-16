@@ -30,9 +30,7 @@ if (TotpContext::enrollmentRoutesConfigured()) {
             Route::post('/confirm', [TotpEnrollmentController::class, 'confirm'])->block(10, 5)->name('confirm');
             Route::delete('/', [TotpEnrollmentController::class, 'destroy'])->block(10, 5)->name('cancel');
         });
-}
 
-if (TotpContext::backupCodeRoutesConfigured()) {
     Route::post('/totp-recovery-codes', RotateTotpRecoveryCodes::class)
         ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery-rotate:'])
         ->block(10, 5)

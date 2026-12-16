@@ -5,9 +5,9 @@ cd "$(dirname "$0")/.."
 sh docker/tests/dev-dependencies.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
+unset COMPOSE_PROFILES AUTH_TOTP_ENABLED AUTH_PASSKEY_ENABLED
 unset APP_NAME MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY
 unset TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
-unset COMPOSE_PROFILES AUTH_TOTP_ENROLLMENT AUTH_TOTP_BACKUP_CODES AUTH_PASSKEY_ENABLED
 unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
 # Saved production credentials must not activate or leak into a disabled stack.
 export REVERB_APP_ID=compose-check REVERB_APP_KEY=compose-check-public-key
@@ -29,7 +29,7 @@ for name in ("api", "worker", "web"):
 for name in ("api", "worker"):
     assert services[name]["environment"]["LOG_CHANNEL"] == "stderr_json", name
     for flag in ("TEAM_WORKSPACE_ENABLED", "TEAM_ACCESS_REQUESTS_ENABLED", "TEAM_MEMBER_ADMISSION_ENABLED",
-                 "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "AUTH_PASSKEY_ENABLED",
+                 "AUTH_TOTP_ENABLED", "AUTH_PASSKEY_ENABLED",
                  "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED",
                  "ROLE_DEFINITIONS_ENABLED", "ROLE_ASSIGNMENTS_ENABLED"):
         assert services[name]["environment"][flag] == "false", flag
@@ -159,7 +159,7 @@ printf '%s\n' "Compose production, development and optional production realtime 
 # names. Dev still never receives external mail or old application keys.
 (
     export APP_NAME="Fixture Workspace" APP_VERSION=1.4.0 APP_PREVIOUS_KEYS=qa-previous-key
-    export AUTH_TOTP_ENROLLMENT=true AUTH_TOTP_BACKUP_CODES=true
+    export AUTH_TOTP_ENABLED=true
     export AUTH_PASSKEY_ENABLED=true
     export AUTH_PASSKEY_USER_HANDLE_SECRET=qa-prod-passkey-placeholder-not-used
     export ROLE_DEFINITIONS_ENABLED=true ROLE_ASSIGNMENTS_ENABLED=true
@@ -179,12 +179,12 @@ for name in ("api", "worker"):
     assert env["APP_NAME"] == "Fixture Workspace" and env["APP_VERSION"] == "1.4.0"
     assert env["ROLE_DEFINITIONS_ENABLED"] == env["ROLE_ASSIGNMENTS_ENABLED"] == "true"
     assert env["SESSION_DRIVER"] == env["QUEUE_CONNECTION"] == "database"
-    for key in ("AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_USER_HANDLE_SECRET",
+    for key in ("AUTH_TOTP_ENABLED", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_USER_HANDLE_SECRET",
                 "WEB_PUSH_ENABLED", "WEB_PUSH_VAPID_PUBLIC_KEY", "WEB_PUSH_VAPID_PRIVATE_KEY"):
         assert env[key] == os.environ[key], key
     assert env["TEAM_INVITATIONS_LOCAL_PREVIEW"] == "false"
     if sys.argv[1] == "prod":
-        for key in ("APP_PREVIOUS_KEYS", "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES",
+        for key in ("APP_PREVIOUS_KEYS", "AUTH_TOTP_ENABLED",
                     "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_USER_HANDLE_SECRET",
                     "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED",
                     "MAIL_MAILER", "MAIL_HOST", "MAIL_PORT", "MAIL_SCHEME", "MAIL_USERNAME", "MAIL_PASSWORD"):

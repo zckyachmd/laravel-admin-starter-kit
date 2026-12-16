@@ -13,7 +13,7 @@ final class RotateTotpRecoveryCodes
 {
     public function __invoke(Request $request, ManageTotpRecoveryCodes $codes): JsonResponse
     {
-        abort_unless(TotpContext::canUseBackupCodes($request), 404);
+        abort_unless(TotpContext::canEnroll($request), 404);
 
         $body = $request->isJson() ? $request->json()->all() : [];
         $data = Validator::make(array_replace($body, ['payload' => $body]), [

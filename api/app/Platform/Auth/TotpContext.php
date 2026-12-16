@@ -11,13 +11,7 @@ final class TotpContext
 
     public static function enrollmentRoutesConfigured(): bool
     {
-        return config('auth.totp.enrollment') === true
-            && (app()->environment('local', 'testing') || config('auth.totp.backup_codes') === true);
-    }
-
-    public static function backupCodeRoutesConfigured(): bool
-    {
-        return config('auth.totp.backup_codes') === true;
+        return config('auth.totp.enabled') === true;
     }
 
     public static function enrollmentEnabled(): bool
@@ -25,21 +19,16 @@ final class TotpContext
         return self::enrollmentRoutesConfigured() && (app()->environment('local', 'testing') || self::deployment());
     }
 
-    public static function backupCodesEnabled(): bool
-    {
-        return self::backupCodeRoutesConfigured() && (app()->environment('local', 'testing') || self::deployment());
-    }
-
     public static function canEnroll(Request $request): bool
     {
-        return self::enrollmentEnabled()
-            && (self::deployment() ? self::allowsDeploymentRequest($request) : self::allowsLocalRequest($request));
+        return self::enrollmentEnabled() && self::canRedeemBackupCode($request);
     }
 
-    public static function canUseBackupCodes(Request $request): bool
+    public static function canRedeemBackupCode(Request $request): bool
     {
-        return self::backupCodesEnabled()
-            && (self::deployment() ? self::allowsDeploymentRequest($request) : self::allowsLocalRequest($request));
+        // Existing recovery codes remain valid even when self-service management is off.
+        return self::deployment() ? self::allowsDeploymentRequest($request)
+            : (app()->environment('local', 'testing') && self::allowsLocalRequest($request));
     }
 
     private static function allowsLocalRequest(Request $request): bool

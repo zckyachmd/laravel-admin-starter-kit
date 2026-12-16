@@ -19,7 +19,7 @@ final class ManageTotpRecoveryCodes
     /** @return list<string> */
     public function rotate(User $admin, #[SensitiveParameter] string $password): array
     {
-        abort_unless(TotpContext::backupCodesEnabled(), 404);
+        abort_unless(TotpContext::enrollmentEnabled(), 404);
 
         return $admin->getConnection()->transaction(function () use ($admin, $password): array {
             $account = User::query()->lockForUpdate()->findOrFail($admin->getAuthIdentifier());
@@ -45,7 +45,6 @@ final class ManageTotpRecoveryCodes
      */
     public function consume(Session $session, #[SensitiveParameter] string $recoveryCode): ?User
     {
-        abort_unless(TotpContext::backupCodesEnabled(), 404);
         $pending = $session->get('auth.totp');
         $id = $session->get('login.id');
         if (! is_int($id) || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
