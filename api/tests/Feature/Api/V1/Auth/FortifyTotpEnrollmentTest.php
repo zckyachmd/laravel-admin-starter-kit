@@ -318,6 +318,35 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->browserAuth('POST', '/login', $guest, $credentials)->assertOk()->assertExactJson(['two_factor' => false]);
     }
 
+    public function test_password_confirmed_factor_methods_share_one_account_attempt_budget(): void
+    {
+        $this->app->instance('env', 'local');
+        config(['app.debug' => false, 'session.driver' => 'database', 'session.secure' => true, 'cache.default' => 'database']);
+        $password = 'synthetic-factor-test-password';
+        $user = $this->createPortalAdmin(['password' => $password]);
+        app(EnableTwoFactorAuthentication::class)($user);
+        $secret = Fortify::currentEncrypter()->decrypt($user->refresh()->two_factor_secret);
+        $user->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+        $pending = $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
+            'email' => $user->email, 'password' => $password,
+        ])->assertOk()->assertJsonPath('two_factor', true));
+
+        $this->browserAuth('POST', '/two-factor-challenge', $pending, [])->assertUnprocessable();
+        $this->browserAuth('POST', '/two-factor-recovery', $pending, [])->assertUnprocessable();
+        $this->browserAuth('POST', '/two-factor-challenge', $pending, [])->assertUnprocessable();
+        $this->browserAuth('POST', '/two-factor-recovery', $pending, [])->assertUnprocessable();
+        $this->browserAuth('POST', '/two-factor-challenge', $pending, [])->assertUnprocessable();
+        $this->browserAuth('POST', '/two-factor-recovery', $pending, [])
+            ->assertTooManyRequests()->assertHeader('Retry-After');
+
+        $this->travel(61)->seconds();
+        $authenticated = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $pending, [
+            'code' => (new Google2FA)->getCurrentOtp($secret),
+        ])->assertNoContent());
+        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $user->id);
+    }
+
     public function test_confirmed_factor_remains_required_when_enrollment_is_off(): void
     {
         $this->assertFalse(config('auth.totp.enabled'));

@@ -60,6 +60,17 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
+        RateLimiter::for('auth-factor', static function (Request $request) {
+            $account = $request->session()->get('login.id');
+            $expiresAt = $request->session()->get('auth.totp.expires_at');
+            if ($request->user() !== null || ! is_int($account) || ! is_int($expiresAt) || $expiresAt <= now()->timestamp) {
+                return Limit::none();
+            }
+
+            // Both methods finish the same password-confirmed login and share its existing attempt budget.
+            return Limit::perMinute(5)->by((string) $account);
+        });
+
         RateLimiter::for('local-recovery', function (Request $request): array {
             $email = $request->json('email');
             $email = is_string($email) && strlen($email) <= AccountEmail::MAX_LENGTH ? strtolower(trim($email)) : '';

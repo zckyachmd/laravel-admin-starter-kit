@@ -58,6 +58,14 @@ and optionally requires a matching confirmation. HTTP Form Requests and
 Artisan callers share these bundles. Normalization, route-specific fields,
 and business validation stay with their use cases.
 
+## Authenticator attempt budget
+
+TOTP and backup-code verification share the existing five-per-minute budget
+for the account identified by the password-confirmed session. Choosing the other
+method does not reset the budget. The existing route limits still apply before
+factor verification; the account budget does not rely on a client-supplied ID
+or IP address. Keep the rate-limit cache shared by all API processes.
+
 ## Remember me
 
 The optional checkbox is unchecked by default. It persists the same revocable

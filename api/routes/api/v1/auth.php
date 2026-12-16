@@ -43,11 +43,11 @@ Route::post('/login', [AuthenticatedSessionController::class, 'store'])
     ->block(10, 5)
     ->name('login');
 Route::post('/two-factor-challenge', CompleteTotp::class)
-    ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp:'])
+    ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp:', 'throttle:auth-factor'])
     ->block(10, 5)
     ->name('totp.complete');
 Route::post('/two-factor-recovery', RedeemTotpRecoveryCode::class)
-    ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery:'])
+    ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-recovery:', 'throttle:auth-factor'])
     ->block(10, 5)
     ->name('totp.redeem');
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
