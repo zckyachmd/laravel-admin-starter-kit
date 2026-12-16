@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Access\ManageRoleAssignments;
 use App\Actions\Users\UserDirectory;
+use App\Actions\Users\UserDirectoryCursor;
 use App\Http\Requests\V1\Users\ListUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
-use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
@@ -23,44 +23,42 @@ class ListUsers
         $teamIds = array_column($teams, 'id');
         $showTeams = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
         $canChangeStatus = $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
-        $query->select(['id', 'name', 'email', 'is_admin', 'is_disabled', 'requires_setup']);
-        if ($canChangeStatus) {
-            $query->addSelect('status_revision')->selectRaw('CASE WHEN email_verified_at IS NULL THEN 0 ELSE 1 END AS email_verified')
-                ->selectRaw('CASE WHEN two_factor_secret IS NOT NULL AND two_factor_confirmed_at IS NOT NULL THEN 1 ELSE 0 END AS totp_configured')
-                ->withExists('passkeys');
-        }
-        if ($showTeams) {
-            $query->with(['teams' => fn ($relation) => $relation->active()->whereKey($teamIds)
-                ->orderBy('teams.name')->orderBy('teams.id')->select(['teams.id', 'teams.name'])]);
-        }
+        $directory->project($query, $showTeams ? $teamIds : null, $canChangeStatus);
 
-        $users = $query->paginate(
-            perPage: (int) ($filters['per_page'] ?? 25),
-            page: (int) ($filters['page'] ?? 1),
-        );
-
-        $platformRoles = PlatformRoles::namesForAccounts($users->getCollection()->modelKeys());
-
-        return response()->json([
-            'data' => $users->getCollection()->map(static fn (User $user): array => [
-                ...UserDirectoryEntry::identity($user),
-                'platform_role' => $platformRoles[$user->id] ?? null,
-                'is_admin' => $user->is_admin,
-                'is_disabled' => $user->is_disabled,
-                ...($showTeams ? ['teams' => $user->teams->map(static fn (Team $team): array => ['id' => $team->id, 'name' => $team->name])->all()] : []),
-                ...($canChangeStatus ? ['status_revision' => $user->status_revision, 'security' => [
-                    'email_verified' => (bool) $user->getAttribute('email_verified'),
-                    'passkey_configured' => (bool) $user->getAttribute('passkeys_exists'),
-                    'totp_configured' => (bool) $user->getAttribute('totp_configured'),
-                ]] : []),
-                ...($user->requires_setup ? ['requires_setup' => true] : []),
-            ]),
-            'meta' => [
+        $perPage = (int) ($filters['per_page'] ?? 25);
+        $stats = $directory->stats();
+        if (($filters['pagination'] ?? null) === 'cursor') {
+            $cursorCodec = new UserDirectoryCursor($actor->id, $filters, $teamIds);
+            [$cursor, $currentPage] = isset($filters['cursor']) ? $cursorCodec->decode($filters['cursor']) : [null, 1];
+            $total = ($filters['q'] ?? '') === '' && ! isset($filters['status']) && ! isset($filters['team_id'])
+                ? $stats['total']
+                : (clone $query)->toBase()->getCountForPagination();
+            $users = $query->cursorPaginate(perPage: $perPage, cursor: $cursor);
+            $pagination = [
+                'current_page' => $currentPage,
+                'last_page' => max(1, (int) ceil($total / $perPage)),
+                'per_page' => $perPage,
+                'total' => $total,
+                'next_cursor' => $cursorCodec->encode($users->nextCursor(), $currentPage + 1),
+                'prev_cursor' => $cursorCodec->encode($users->previousCursor(), $currentPage - 1),
+            ];
+        } else {
+            $users = $query->paginate(perPage: $perPage, page: (int) ($filters['page'] ?? 1));
+            $pagination = [
                 'current_page' => $users->currentPage(),
                 'last_page' => $users->lastPage(),
                 'per_page' => $users->perPage(),
                 'total' => $users->total(),
-                'stats' => $directory->stats(),
+            ];
+        }
+
+        $platformRoles = PlatformRoles::namesForAccounts($users->getCollection()->modelKeys());
+
+        return response()->json([
+            'data' => $users->getCollection()->map(static fn (User $user): array => UserDirectoryEntry::listing($user, $platformRoles[$user->id] ?? null, $showTeams, $canChangeStatus)),
+            'meta' => [
+                ...$pagination,
+                'stats' => $stats,
                 'can_change_status' => $canChangeStatus,
                 ...($showTeams ? ['teams' => $teams] : []),
                 ...($roleAssignments->availableFor($request->user()) ? ['custom_role_assignment_available' => true] : []),

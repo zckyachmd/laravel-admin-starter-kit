@@ -119,6 +119,74 @@ class UserDirectoryTest extends TestCase
             ->assertJsonPath('meta.can_change_status', false);
     }
 
+    public function test_seek_pages_use_stable_order_and_return_only_the_filtered_slice(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $accounts = User::factory()->count(13)->create(['name' => 'Directory fixture A']);
+        $other = User::factory()->count(10)->create(['name' => 'Directory fixture Z']);
+        User::factory()->create(['name' => 'Directory fixture disabled', 'is_disabled' => true]);
+        $this->actingAs($admin);
+
+        foreach (['name_asc', 'name_desc'] as $sort) {
+            $query = ['pagination' => 'cursor', 'per_page' => 10, 'q' => 'Directory fixture',
+                'status' => 'active', 'sort' => $sort];
+            $page = fn (array $extra = []) => $this->getJson(self::PATH.'?'.http_build_query($extra + $query));
+            $expected = ($sort === 'name_asc' ? $accounts->concat($other) : $other->concat($accounts))->modelKeys();
+            $first = $page()->assertOk()->assertJsonPath('meta.total', 23)->assertJsonPath('meta.stats.total', 25)
+                ->assertJsonPath('meta.prev_cursor', null)->assertJsonPath('meta.current_page', 1);
+            $this->assertSame(array_slice($expected, 0, 10), array_column($first->json('data'), 'id'));
+            $cursor = $first->json('meta.next_cursor');
+            $this->assertIsString($cursor);
+            $second = $page(['cursor' => $cursor])->assertOk()->assertJsonPath('meta.current_page', 2);
+            $this->assertSame(array_slice($expected, 10, 10), array_column($second->json('data'), 'id'));
+            $third = $page(['cursor' => $second->json('meta.next_cursor')])->assertOk()
+                ->assertJsonPath('meta.current_page', 3)->assertJsonPath('meta.next_cursor', null);
+            $this->assertSame(array_slice($expected, 20), array_column($third->json('data'), 'id'));
+            $back = $page(['cursor' => $second->json('meta.prev_cursor')])->assertOk()->assertJsonPath('meta.prev_cursor', null);
+            $this->assertSame(array_slice($expected, 0, 10), array_column($back->json('data'), 'id'));
+
+            foreach ([['q' => 'Another filter'], ['per_page' => 50], ['status' => 'disabled'], ['page' => 2]] as $changes) {
+                $page($changes + ['cursor' => $cursor])->assertUnprocessable();
+            }
+            $page(['cursor' => 'malformed-token'])->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        }
+
+        $this->getJson(self::PATH.'?pagination=cursor')->assertOk()->assertJsonPath('meta.per_page', 25);
+        $this->getJson(self::PATH.'?pagination=cursor&per_page=5')->assertUnprocessable()->assertJsonValidationErrors('per_page');
+        $this->getJson(self::PATH.'?cursor=unused')->assertUnprocessable()->assertJsonValidationErrors('cursor');
+    }
+
+    public function test_cursor_is_bound_to_the_authorized_account(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $secondAdmin = $this->createPortalAdmin();
+        User::factory()->count(11)->create();
+        $url = self::PATH.'?pagination=cursor&per_page=10';
+        $token = $this->actingAs($admin)->getJson($url)->assertOk()->json('meta.next_cursor');
+        $this->assertIsString($token);
+        $this->actingAs($secondAdmin)->getJson($url.'&'.http_build_query(['cursor' => $token]))
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+    }
+
+    public function test_detail_projection_requires_directory_permission_and_exposes_only_known_fields(): void
+    {
+        $target = User::factory()->create(['username' => 'directory-fixture']);
+        $path = self::PATH.'/'.$target->id;
+        $this->getJson($path)->assertUnauthorized();
+        $this->actingAs($target)->getJson($path)->assertForbidden();
+
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->getJson($path)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('data.username', 'directory-fixture')
+            ->assertJsonPath('data.status_revision', 0)
+            ->assertJsonMissingPath('data.password')->assertJsonMissingPath('data.two_factor_secret');
+        $this->getJson(self::PATH.'/999999999')->assertNotFound();
+
+        PlatformRoles::registered()->where('name', 'super-admin')->sole()
+            ->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
+        $this->getJson($path)->assertOk()->assertJsonMissingPath('data.security')->assertJsonMissingPath('data.status_revision');
+    }
+
     #[DataProvider('invalidQueryParameters')]
     public function test_invalid_parameters_return_json_validation_errors(array $query, string $field): void
     {

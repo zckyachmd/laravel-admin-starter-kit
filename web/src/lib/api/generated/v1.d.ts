@@ -1226,6 +1226,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one account in the application directory
+         * @description Uses the same authorization, membership visibility, and security indicator access as the Users list.
+         */
+        get: operations["readPortalUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user}/status": {
         parameters: {
             query?: never;
@@ -1604,6 +1624,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UserDirectoryAccount: {
+            id: number;
+            name: string;
+            /** Format: email */
+            email: string;
+            /**
+             * @description Explicit application role assignment, not a team role or legacy account flag.
+             * @enum {string|null}
+             */
+            platform_role: "super-admin" | "app-admin" | null;
+            teams?: components["schemas"]["UserDirectoryTeam"][];
+            security?: {
+                email_verified: boolean;
+                passkey_configured: boolean;
+                totp_configured: boolean;
+            };
+            is_admin: boolean;
+            is_disabled: boolean;
+            /** @description Present for authorized status managers; echo this exact revision when confirming a change. */
+            status_revision?: number;
+            /** @description Present and true for a pending imported account, even if invitation issuance is disabled. */
+            requires_setup?: boolean;
+            /** @description Present only on the individual account detail response. */
+            username?: string | null;
+        };
         UserDirectoryTeam: {
             id: number;
             name: string;
@@ -6887,7 +6932,12 @@ export interface operations {
                 /** @description Filter accounts by an active team the caller is authorized to see; does not switch data scope. */
                 team_id?: number;
                 sort?: "name_asc" | "name_desc";
+                /** @description Cursor mode seeks through the same filtered account directory. Omission keeps numbered pagination. */
+                pagination?: "page" | "cursor";
+                /** @description Opaque continuation for cursor mode only. Reset it when the filters, authorization context, or page size change. */
+                cursor?: string;
                 page?: number;
+                /** @description Cursor mode allows 10, 25, or 50. Numbered mode preserves 1–50 compatibility. */
                 per_page?: number;
             };
             header?: never;
@@ -6903,34 +6953,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            id: number;
-                            name: string;
-                            /** Format: email */
-                            email: string;
-                            /**
-                             * @description Explicit application role assignment, not a team role or legacy account flag.
-                             * @enum {string|null}
-                             */
-                            platform_role: "super-admin" | "app-admin" | null;
-                            teams?: components["schemas"]["UserDirectoryTeam"][];
-                            security?: {
-                                email_verified: boolean;
-                                passkey_configured: boolean;
-                                totp_configured: boolean;
-                            };
-                            is_admin: boolean;
-                            is_disabled: boolean;
-                            /** @description Present for authorized status managers; echo this exact revision when confirming a change. */
-                            status_revision?: number;
-                            /** @description Present and true for a pending imported account, even if invitation issuance is disabled. */
-                            requires_setup?: boolean;
-                        }[];
+                        data: components["schemas"]["UserDirectoryAccount"][];
                         meta: {
                             current_page: number;
                             last_page: number;
                             per_page: number;
                             total: number;
+                            /** @description Present in cursor mode; null when no next slice is available. */
+                            next_cursor?: string | null;
+                            /** @description Present in cursor mode; null when no previous slice is available. */
+                            prev_cursor?: string | null;
                             stats: {
                                 total: number;
                                 active: number;
@@ -7108,6 +7140,51 @@ export interface operations {
             };
             /** @description Invalid user_id or page parameter */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readPortalUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized directory account profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserDirectoryAccount"] & unknown;
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User directory access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

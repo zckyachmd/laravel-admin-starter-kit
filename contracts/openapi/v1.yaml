@@ -2540,6 +2540,19 @@ paths:
             type: string
             enum: [name_asc, name_desc]
             default: name_asc
+        - name: pagination
+          in: query
+          description: Cursor mode seeks through the same filtered account directory. Omission keeps numbered pagination.
+          schema:
+            type: string
+            enum: [page, cursor]
+            default: page
+        - name: cursor
+          in: query
+          description: Opaque continuation for cursor mode only. Reset it when the filters, authorization context, or page size change.
+          schema:
+            type: string
+            maxLength: 4096
         - name: page
           in: query
           required: false
@@ -2551,6 +2564,7 @@ paths:
         - name: per_page
           in: query
           required: false
+          description: Cursor mode allows 10, 25, or 50. Numbered mode preserves 1–50 compatibility.
           schema:
             type: integer
             minimum: 1
@@ -2570,45 +2584,7 @@ paths:
                     type: array
                     maxItems: 50
                     items:
-                      type: object
-                      required: [id, name, email, is_admin, is_disabled, platform_role]
-                      additionalProperties: false
-                      properties:
-                        id:
-                          type: integer
-                        name:
-                          type: string
-                        email:
-                          type: string
-                          format: email
-                        platform_role:
-                          type: [string, 'null']
-                          enum: [super-admin, app-admin, null]
-                          description: Explicit application role assignment, not a team role or legacy account flag.
-                        teams:
-                          type: array
-                          items:
-                            $ref: '#/components/schemas/UserDirectoryTeam'
-                        security:
-                          type: object
-                          additionalProperties: false
-                          required: [email_verified, passkey_configured, totp_configured]
-                          properties:
-                            email_verified: { type: boolean }
-                            passkey_configured: { type: boolean }
-                            totp_configured: { type: boolean }
-                        is_admin:
-                          type: boolean
-                        is_disabled:
-                          type: boolean
-                        status_revision:
-                          type: integer
-                          minimum: 0
-                          maximum: 9007199254740991
-                          description: Present for authorized status managers; echo this exact revision when confirming a change.
-                        requires_setup:
-                          type: boolean
-                          description: Present and true for a pending imported account, even if invitation issuance is disabled.
+                      $ref: '#/components/schemas/UserDirectoryAccount'
                   meta:
                     type: object
                     required: [current_page, last_page, per_page, total, stats, can_change_status]
@@ -2622,6 +2598,12 @@ paths:
                         type: integer
                       total:
                         type: integer
+                      next_cursor:
+                        type: [string, 'null']
+                        description: Present in cursor mode; null when no next slice is available.
+                      prev_cursor:
+                        type: [string, 'null']
+                        description: Present in cursor mode; null when no previous slice is available.
                       stats:
                         type: object
                         additionalProperties: false
@@ -2806,6 +2788,33 @@ paths:
           description: Selected account not found
         '422':
           description: Invalid user_id or page parameter
+  /api/v1/users/{user}:
+    get:
+      operationId: readPortalUser
+      summary: Read one account in the application directory
+      description: Uses the same authorization, membership visibility, and security indicator access as the Users list.
+      parameters:
+        - name: user
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Authorized directory account profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/UserDirectoryAccount'
+                      - required: [username]
+        '401': { description: No authenticated session }
+        '403': { description: User directory access denied }
+        '404': { description: Account not found }
   /api/v1/users/{user}/status:
     patch:
       operationId: updatePortalUserStatus
@@ -3614,6 +3623,49 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    UserDirectoryAccount:
+      type: object
+      required: [id, name, email, is_admin, is_disabled, platform_role]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        platform_role:
+          type: [string, 'null']
+          enum: [super-admin, app-admin, null]
+          description: Explicit application role assignment, not a team role or legacy account flag.
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserDirectoryTeam'
+        security:
+          type: object
+          additionalProperties: false
+          required: [email_verified, passkey_configured, totp_configured]
+          properties:
+            email_verified: { type: boolean }
+            passkey_configured: { type: boolean }
+            totp_configured: { type: boolean }
+        is_admin:
+          type: boolean
+        is_disabled:
+          type: boolean
+        status_revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Present for authorized status managers; echo this exact revision when confirming a change.
+        requires_setup:
+          type: boolean
+          description: Present and true for a pending imported account, even if invitation issuance is disabled.
+        username:
+          type: [string, 'null']
+          description: Present only on the individual account detail response.
     UserDirectoryTeam:
       type: object
       required: [id, name]

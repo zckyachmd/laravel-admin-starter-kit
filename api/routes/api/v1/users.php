@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Access\RoleAssignmentsController;
 use App\Http\Controllers\Api\V1\Users\ExportUsers;
 use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
+use App\Http\Controllers\Api\V1\Users\ReadUser;
 use App\Http\Controllers\Api\V1\Users\UpdateUserStatus;
 use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireXsrfToken;
@@ -21,6 +22,11 @@ Route::get('/export', ExportUsers::class)
 Route::get('/status-history', ListUserStatusHistory::class)
     ->can(PermissionCatalog::READ_USERS)
     ->name('status-history.index');
+
+Route::get('/{user}', ReadUser::class)
+    ->where('user', '[1-9][0-9]{0,17}')
+    ->can(PermissionCatalog::READ_USERS)
+    ->name('show');
 
 Route::patch('/{user}/status', UpdateUserStatus::class)
     ->where('user', '[1-9][0-9]*')
