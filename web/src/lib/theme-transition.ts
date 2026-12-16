@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom';
 import '@/styles/theme-transition.css';
+import { prefersReducedMotion } from './motion-preference';
 
 export type ThemeOrigin = { x: number; y: number };
 
@@ -19,7 +20,7 @@ export async function revealTheme(update: () => void, origin?: ThemeOrigin): Pro
     return;
   }
   const start = document.startViewTransition;
-  if (!start || document.visibilityState === 'hidden' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (!start || document.visibilityState === 'hidden' || prefersReducedMotion()) {
     update();
     return;
   }

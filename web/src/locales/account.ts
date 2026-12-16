@@ -39,12 +39,16 @@ export const accountPasswordCopy = {
 
 export const accountPreferencesCopy = {
   en: {
+    reduceMotion: 'Reduce motion',
+    reduceMotionHint: 'Applies immediately on this device. When off, motion follows your system settings.',
     heading: 'Preferences', loading: 'Loading preferences…', checkFailed: 'We couldn’t load your preferences.',
     retry: 'Retry loading preferences', locale: 'Language', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
     saving: 'Saving…', saved: 'Preference saved.',
     invalid: 'Choose a supported language and theme.', saveFailed: 'We couldn’t confirm your preference was saved. Try again.',
   },
   id: {
+    reduceMotion: 'Kurangi animasi',
+    reduceMotionHint: 'Langsung berlaku di perangkat ini. Saat nonaktif, animasi mengikuti pengaturan sistem.',
     heading: 'Preferensi', loading: 'Memuat preferensi…', checkFailed: 'Preferensi Anda tidak dapat dimuat.',
     retry: 'Coba muat preferensi lagi', locale: 'Bahasa', theme: 'Tema', system: 'Sistem', light: 'Terang', dark: 'Gelap',
     saving: 'Menyimpan…', saved: 'Preferensi tersimpan.',

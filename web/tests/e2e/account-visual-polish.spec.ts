@@ -123,5 +123,27 @@ for (const width of [320, 1440]) {
       await expect(card.getByText('Preferensi tersimpan.', { exact: true })).toHaveCount(0);
       await expect(card.getByText('Perubahan belum disimpan.', { exact: true })).toHaveCount(0);
     }
+    await tabs.getByRole('link', { name: 'Preferensi' }).click();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const motion = page.getByRole('switch', { name: 'Kurangi animasi' });
+    const dot = page.locator('.portal-service-status[data-service-status=connected] .portal-service-dot');
+    const heartbeat = () => dot.evaluate((element) => getComputedStyle(element, '::after').animationName);
+    await expect(motion).not.toBeChecked();
+    await expect.poll(heartbeat).toBe('portal-service-heartbeat');
+    const save = card.getByRole('button', { name: 'Simpan preferensi' });
+    const saveDisabled = await save.isDisabled();
+    await motion.press('Space');
+    await expect(motion).toBeChecked();
+    await expect.poll(heartbeat).toBe('none');
+    expect(await save.isDisabled()).toBe(saveDisabled);
+    await page.reload();
+    await expect(motion).toBeChecked();
+    await expect.poll(heartbeat).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await motion.press('Space');
+    await expect(motion).not.toBeChecked();
+    await expect.poll(heartbeat).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect.poll(heartbeat).toBe('portal-service-heartbeat');
   });
 }

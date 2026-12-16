@@ -16,6 +16,8 @@ test('shows localized and labeled controls with the explicit language and saved 
   expect(markup).toContain('>Bahasa Indonesia</span>');
   expect(markup).toMatch(/type="radio"[^>]+checked=""[^>]+value="dark"|type="radio"[^>]+value="dark"[^>]+checked=""/);
   expect(markup).toContain('Simpan preferensi');
+  expect(markup).toContain('Kurangi animasi');
+  expect(markup).toContain('role="switch"');
   expect(markup).toContain('Ikuti perangkat');
 });
 

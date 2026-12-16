@@ -45,14 +45,18 @@
         to { opacity: 0; transform: scaleX(1); }
       }
 
+      :root[data-reduce-motion] #root:is([data-portal-boot="loading"], :has(.portal-access-loading))::before {
+        transform: scaleX(.35);
+        animation: portal-boot-indicator-static 1ms step-end 200ms forwards;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         #root:is([data-portal-boot="loading"], :has(.portal-access-loading))::before {
           transform: scaleX(.35);
           animation: portal-boot-indicator-static 1ms step-end 200ms forwards;
         }
-
-        @keyframes portal-boot-indicator-static { to { opacity: 1; } }
       }
+      @keyframes portal-boot-indicator-static { to { opacity: 1; } }
     </style>
     <noscript><style>#root { display: none; }</style></noscript>
     <title>Laravel Portal Starter Kit</title>

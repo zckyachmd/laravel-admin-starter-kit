@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '@/lib/motion-preference';
 import { AccountAvatar } from '@/components/account-avatar';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
@@ -163,7 +164,7 @@ export function PortalLayout({ avatar,
   }, [collapsed, railMoving]);
 
   function toggleSidebar() {
-    setRailMoving(window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)').matches);
+    setRailMoving(!prefersReducedMotion() && window.matchMedia('(min-width: 768px)').matches);
     const next = !collapsed;
     setCollapsed(next);
     try { window.localStorage.setItem(sidebarPreferenceKey, String(next)); }

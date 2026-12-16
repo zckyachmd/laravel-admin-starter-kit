@@ -1,6 +1,8 @@
-import { Globe, Settings2, Sun, Timer } from 'lucide-react';
+import { Activity, Globe, Settings2, Sun, Timer } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { reduceMotionOnDevice, setReduceMotionOnDevice } from '@/lib/motion-preference';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AccountPendingRows } from './account-page-skeleton';
@@ -47,6 +49,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const layout = accountLayoutCopy[locale];
   const [language, setLanguage] = useState(override ?? preferences.locale);
   const [theme, setTheme] = useState(preferences.theme);
+  const [reduced, setReduced] = useState(reduceMotionOnDevice);
   const [zone, setZone] = useState(preferences.timezone ?? '');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<ReturnType<typeof authError<'saveFailed'>>>();
@@ -54,6 +57,8 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const languageId = useId();
   const themeId = useId();
   const errorId = useId();
+  const motionId = useId();
+  const motionDescriptionId = useId();
   const error = feedback === 'saveFailed' || feedback === 'invalid' ? t[feedback] : feedback ? authCopy[locale][feedback] : undefined;
   const changed = language !== preferences.locale || theme !== preferences.theme || zone.trim() !== (preferences.timezone ?? '') || !!override;
 
@@ -102,6 +107,15 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       <span className="account-row-copy"><strong>{layout.timezone}</strong><small>{layout.timezoneDescription}</small></span>
       <AccountTimeZonePicker locale={locale} value={zone} disabled={controlsDisabled} onChange={setZone} />
     </div>
+    <label className="account-row">
+      <span className="account-row-icon"><Activity aria-hidden="true" /></span>
+      <span className="account-row-copy"><strong id={motionId}>{t.reduceMotion}</strong><small id={motionDescriptionId}>{t.reduceMotionHint}</small></span>
+      <Switch checked={reduced} aria-labelledby={motionId} aria-describedby={motionDescriptionId} onChange={(event) => {
+        const next = event.target.checked;
+        setReduceMotionOnDevice(next);
+        setReduced(next);
+      }} />
+    </label>
     {error && <Alert variant="destructive" id={errorId}><AlertDescription>{error}</AlertDescription></Alert>}
     <div className="account-dialog-footer">{changed &&
       <p className="mr-auto self-center text-sm ui-muted" role="status">{layout.unsaved}</p>}

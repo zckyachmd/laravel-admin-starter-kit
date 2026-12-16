@@ -9,6 +9,7 @@ import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryA
 import type { Locale } from '@/locales';
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import './styles/app.css';
+import { prefersReducedMotion, restoreMotionPreference } from '@/lib/motion-preference';
 import { observeDialogViewport } from '@/components/ui/dialog-viewport';
 import '@/components/ui/dialog.css';
 
@@ -26,7 +27,7 @@ function trackFirstView(container: HTMLElement) {
     observer.disconnect();
 
     const bar = getComputedStyle(container, '::before');
-    if (Number(bar.opacity) === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (Number(bar.opacity) === 0 || prefersReducedMotion()) {
       container.dataset.portalBoot = 'ready';
       return;
     }
@@ -115,6 +116,7 @@ function resumeStartup() {
 
 // The external font is optional and must not block the document's first paint.
 document.getElementById('portal-typeface')?.setAttribute('media', 'all');
+restoreMotionPreference();
 observeDialogViewport();
 trackFirstView(root);
 window.addEventListener('online', resumeStartup);

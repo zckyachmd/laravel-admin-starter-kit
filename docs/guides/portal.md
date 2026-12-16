@@ -26,9 +26,9 @@
 
 ## Preferences / Preferensi
 
-**EN**: While signed in as an administrator, use **Preferences** to save the workspace language and theme for your own account. The defaults are English and **System**, which follows your device’s light or dark setting. An explicit `?lang=en` or `?lang=id` in the URL takes priority over the saved language for that page. Saving a workspace language leaves the visitor sign-in language unchanged.
+**EN**: While signed in as an administrator, use **Preferences** to save the workspace language and theme for your own account. The defaults are English and **System**, which follows your device’s light or dark setting. An explicit `?lang=en` or `?lang=id` in the URL takes priority over the saved language for that page. Saving a workspace language leaves the visitor sign-in language unchanged. **Reduce motion** takes effect immediately on this browser or installed app; switching it off restores the device setting.
 
-**ID**: Setelah masuk sebagai admin, gunakan **Preferensi** untuk menyimpan bahasa dan tema ruang kerja akun sendiri. Setelan awalnya adalah bahasa Inggris dan tema **Sistem**, yang mengikuti setelan terang atau gelap perangkat. Parameter `?lang=en` atau `?lang=id` di URL mengutamakan bahasa tersebut pada halaman itu. Menyimpan bahasa ruang kerja tidak mengubah bahasa halaman masuk bagi pengunjung.
+**ID**: Setelah masuk sebagai admin, gunakan **Preferensi** untuk menyimpan bahasa dan tema ruang kerja akun sendiri. Setelan awalnya adalah bahasa Inggris dan tema **Sistem**, yang mengikuti setelan terang atau gelap perangkat. Parameter `?lang=en` atau `?lang=id` di URL mengutamakan bahasa tersebut pada halaman itu. Menyimpan bahasa ruang kerja tidak mengubah bahasa halaman masuk bagi pengunjung. **Kurangi animasi** langsung berlaku di browser atau aplikasi terpasang ini; jika dimatikan, animasi kembali mengikuti perangkat.
 
 ## Change password / Ganti kata sandi
 

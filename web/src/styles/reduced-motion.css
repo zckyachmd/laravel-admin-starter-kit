@@ -1,0 +1,26 @@
+/* Keep loading indicators visible; suppress decorative movement only. */
+:root[data-reduce-motion] :is(
+  .portal-route-progress, .portal-popover-content, .portal-drawer,
+  .team-switch-panel, .dashboard-hero, .dashboard-overview,
+  .ui-dialog-overlay, .ui-dialog-content, .auth-language-options,
+  .auth-theme[data-auth-theme] svg
+) { animation: none !important; }
+
+:root[data-reduce-motion] .portal-service-dot::after,
+:root[data-reduce-motion] .portal-drawer::backdrop { animation: none !important; }
+
+:root[data-reduce-motion]::view-transition-group(root),
+:root[data-reduce-motion]::view-transition-old(root),
+:root[data-reduce-motion]::view-transition-new(root) { animation: none !important; }
+
+:root[data-reduce-motion] .portal-route-progress[data-state="pending"] { opacity: 1; }
+
+:root[data-reduce-motion] :is(
+  .portal-workspace[data-rail-moving], .portal-drawer, .portal-sidebar .portal-nav-groups,
+  .portal-sidebar .portal-nav-heading, .portal-sidebar .portal-nav-item svg,
+  .portal-sidebar .portal-shell-brand-copy, .portal-sidebar .portal-nav-name, .portal-sidebar .portal-nav-chevron,
+  .dashboard-overview-chevron
+) { transition: none !important; }
+
+:root[data-reduce-motion] .portal-drawer::backdrop { transition: none !important; }
+:root[data-reduce-motion] .portal-toaster [data-sonner-toast] { transition-duration: 1ms !important; }
