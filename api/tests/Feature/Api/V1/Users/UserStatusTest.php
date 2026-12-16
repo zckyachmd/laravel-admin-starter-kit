@@ -134,7 +134,7 @@ class UserStatusTest extends TestCase
         $this->patchJson($path, $body, ['Sec-Fetch-Site' => 'cross-site'])->assertForbidden();
         $this->patchJson($path, $body, ['Origin' => 'https://other.example'])->assertForbidden();
 
-        DB::table('users')->where('id', $actor->id)->update(['is_admin' => false]);
+        DB::table('platform_role_assignments')->where('user_id', $actor->id)->delete();
         $this->patchJson($path, $body)->assertForbidden();
         $this->assertFalse($target->refresh()->is_disabled);
         $this->assertDatabaseCount('audit_log', 0);

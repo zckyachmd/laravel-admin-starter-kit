@@ -6,6 +6,7 @@ use App\Actions\Auth\GrantAdminRole;
 use App\Actions\Users\CreateConsoleUser;
 use App\Actions\Users\ResetUserTwoFactor;
 use App\Models\User;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Installation\InstallationState;
 use App\Platform\Installation\InstallerTerminal;
@@ -28,6 +29,7 @@ final class ManageUsers extends Command
         {operation=create : create, assign-role, or reset-2fa}
         {--first-admin : Claim the initial Admin on a fresh installation}
         {--password-stdin : Read one initial Admin password from redirected standard input}
+        {--platform-role= : Platform role to assign (super-admin or app-admin)}
         {--force : Allow this command in production}';
 
     protected $description = 'Manage user accounts from the authorized deployment console';
@@ -47,6 +49,11 @@ final class ManageUsers extends Command
         }
         if ($this->option('password-stdin') && ($operation !== 'create' || ! $this->option('first-admin'))) {
             $this->error('--password-stdin is only available for first-admin setup.');
+
+            return self::FAILURE;
+        }
+        if ($operation !== 'assign-role' && $this->option('platform-role') !== null) {
+            $this->error('--platform-role is only available with assign-role.');
 
             return self::FAILURE;
         }
@@ -205,6 +212,13 @@ final class ManageUsers extends Command
 
     private function assignRole(GrantAdminRole $grant): int
     {
+        $role = $this->option('platform-role') ?? PlatformRoles::SUPER_ADMIN;
+        if (! in_array($role, [PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN], true)) {
+            $this->error('Choose super-admin or app-admin.');
+
+            return self::FAILURE;
+        }
+
         if (! $this->input->isInteractive()) {
             $this->error('This command requires an interactive deployment console.');
 
@@ -228,7 +242,8 @@ final class ManageUsers extends Command
             return self::FAILURE;
         }
 
-        if (! $this->confirm("Confirm that portal requests are drained and grant Admin to {$target}? Their sessions will end.")) {
+        $label = $role === PlatformRoles::APP_ADMIN ? 'App Admin' : 'Admin';
+        if (! $this->confirm("Confirm that portal requests are drained and grant {$label} to {$target}? Their sessions will end.")) {
             $this->info('Admin grant canceled.');
 
             return self::FAILURE;
@@ -253,7 +268,7 @@ final class ManageUsers extends Command
                 $code = $answer;
             }
 
-            $grant($actor, $target, $password, $code);
+            $grant($actor, $target, $password, $code, $role);
         } catch (DomainException $exception) {
             $this->error($exception->getMessage());
 

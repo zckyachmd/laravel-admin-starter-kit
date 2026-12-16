@@ -60,7 +60,8 @@ final class NotificationDeliveryTest extends TestCase
                 $this->assertSame(1, $second->notifications()->count());
             }
         } else {
-            $this->assertSame(2, $this->deliver($subject, NotificationAudience::role($adminRole)));
+            $platformRole = (int) Role::query()->where('name', 'super-admin')->sole()->id;
+            $this->assertSame(2, $this->deliver($subject, NotificationAudience::role($platformRole)));
             try {
                 $this->deliver($subject, NotificationAudience::team(1));
                 $this->fail('The teams-disabled mode must reject team audiences.');
@@ -109,7 +110,7 @@ final class NotificationDeliveryTest extends TestCase
         $this->assertDatabaseCount('jobs', 1);
 
         $late = User::factory()->create(['is_admin' => true]);
-        DB::transaction(fn () => app(PortalPermissions::class)->syncAccountAccess($late));
+        DB::transaction(fn () => app(PortalPermissions::class)->grant($late));
         $this->processNextInboxJob();
         $this->assertDatabaseCount('notifications', 101);
         $this->assertSame(0, $late->notifications()->count());

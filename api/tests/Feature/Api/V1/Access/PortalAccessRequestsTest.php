@@ -152,7 +152,7 @@ final class PortalAccessRequestsTest extends TestCase
         }
         $this->browser('POST', self::OWN, $memberCookies, ['reason' => 'Wait.'])->assertTooManyRequests();
 
-        Role::query()->where('name', 'admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
+        Role::query()->where('name', 'super-admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $this->browser('GET', '/api/v1/auth/session', $adminCookies)->assertOk();
         $this->browser('GET', self::ADMIN, $adminCookies)->assertForbidden();
         $this->browser('POST', self::ADMIN.'/'.$id.'/resolve', $adminCookies)->assertForbidden();
@@ -167,8 +167,8 @@ final class PortalAccessRequestsTest extends TestCase
         $this->createPortalAdmin(['requires_setup' => true]);
         User::factory()->create(['is_admin' => true]); // No reconciled Spatie role.
         if (config('permission.teams') === true) {
-            $outsideTeam = $this->createPortalAdmin();
-            DB::table('team_memberships')->where('user_id', $outsideTeam->id)->delete();
+            $outsideTeam = User::factory()->create();
+            DB::table('team_memberships')->insert(['user_id' => $outsideTeam->id, 'team_id' => DB::table('teams')->where('slug', 'default')->value('id')]);
         }
         $requester = $this->member();
         $reviewerCookies = $this->login($reviewer);
@@ -209,7 +209,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('GET', $inbox, $secondCookies)->assertJsonPath('meta.unread_count', 1);
         $this->assertFalse($requester->fresh()->can('access-admin'));
 
-        Role::query()->where('name', 'admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
+        Role::query()->where('name', 'super-admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $this->browser('GET', '/api/v1/auth/session', $reviewerCookies)->assertOk();
         $this->browser('GET', $inbox, $reviewerCookies)->assertForbidden();
         $this->browser('PATCH', $read, $reviewerCookies)->assertForbidden();

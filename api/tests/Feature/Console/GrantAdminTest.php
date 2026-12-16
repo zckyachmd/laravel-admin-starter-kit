@@ -53,9 +53,9 @@ class GrantAdminTest extends TestCase
         $this->grant($actor, $target)->assertSuccessful();
 
         $this->assertTrue($target->refresh()->can('access-admin'));
-        $adminRole = DB::table('roles')->where('name', 'admin')->value('id');
-        $this->assertDatabaseHas('model_has_roles', ['model_id' => $target->id, 'role_id' => $adminRole]);
-        $this->assertSame(1, DB::table('model_has_roles')->where('model_id', $target->id)->count());
+        $adminRole = DB::table('roles')->where('name', 'super-admin')->value('id');
+        $this->assertDatabaseHas('platform_role_assignments', ['user_id' => $target->id, 'role_id' => $adminRole]);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $target->id]);
         $this->assertDatabaseCount('audit_log', 1);
     }
 

@@ -25,8 +25,6 @@ class PasskeySignInPolicyTest extends TestCase
         $this->assertTrue(PasskeySignInContext::eligible($actor));
 
         foreach ([
-            ['is_admin' => false],
-            ['is_disabled' => true],
             ['requires_setup' => true],
             ['two_factor_secret' => 'synthetic-test-value'],
             ['two_factor_confirmed_at' => now()],

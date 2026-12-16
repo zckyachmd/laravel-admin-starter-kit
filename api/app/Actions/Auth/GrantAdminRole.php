@@ -4,6 +4,7 @@ namespace App\Actions\Auth;
 
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Rules\BcryptPasswordInput;
 use DomainException;
@@ -46,13 +47,13 @@ final class GrantAdminRole
             throw new DomainException('Admin grants require database sessions on the application connection.');
         }
 
-        $connection->transaction(function () use ($connection, $actorEmail, $targetEmail, $password, $code): void {
+        $connection->transaction(function () use ($connection, $actorEmail, $targetEmail, $password, $code, $role): void {
             $accounts = User::query()->whereIn('email', [$actorEmail, $targetEmail])
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('email');
             $actor = $this->verifyActor($accounts->get($actorEmail), $password);
 
             $target = $accounts->get($targetEmail);
-            if ($target === null || $target->is($actor) || $target->is_admin || $target->is_disabled
+            if ($target === null || $target->is($actor) || $target->is_disabled
                 || $target->requires_setup !== false || ! $target->getAuthPassword()) {
                 throw new DomainException('The target must be a different, enabled Member who completed account setup.');
             }
@@ -66,11 +67,11 @@ final class GrantAdminRole
                 throw new DomainException('The Admin grant could not be saved.');
             }
 
-            app(PortalPermissions::class)->syncAccountAccess($target);
+            app(PortalPermissions::class)->grant($target, $role);
 
             $connection->table(config('session.table'))->where('user_id', $target->getKey())->delete();
             app(AuditLogWriter::class)->record($connection, $actor->id, $target->id, 'admin_role_granted', 'Admin role granted',
-                ['old' => ['is_admin' => false], 'attributes' => ['is_admin' => true]]);
+                ['old' => ['is_admin' => false], 'attributes' => ['is_admin' => true]], ['platform_role' => $role]);
         }, attempts: 3);
     }
 
@@ -83,7 +84,7 @@ final class GrantAdminRole
 
     private function verifyActor(?User $actor, #[\SensitiveParameter] string $password): User
     {
-        if ($actor === null || ! $actor->can('access-admin') || $actor->requires_setup !== false
+        if ($actor === null || ! app(PortalPermissions::class)->isSuperAdmin($actor) || $actor->requires_setup !== false
             || Validator::make(['password' => $password], [
                 'password' => BcryptPasswordInput::rules(),
             ])->fails()

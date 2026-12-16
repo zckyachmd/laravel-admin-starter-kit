@@ -6,6 +6,8 @@ use DomainException;
 
 class PermissionCatalog
 {
+    public const string OBSERVE_TEAMS = 'teams.observe';
+
     public const string ACCESS = 'portal.access';
 
     public const string MANAGE_OWN_ACCOUNT = 'account.manage-own';
@@ -59,7 +61,9 @@ class PermissionCatalog
         $roles = $definition['roles'] ?? null;
 
         if (! self::isNameList($permissions) || ! in_array(self::ACCESS, $permissions, true)
-            || ! is_array($roles) || ! isset($roles['admin']) || array_key_exists('member', $roles)) {
+            || in_array(self::OBSERVE_TEAMS, $permissions, true)
+            || ! is_array($roles) || ! isset($roles['admin'])
+            || array_intersect(['member', PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN], array_keys($roles)) !== []) {
             throw new DomainException('The portal catalog requires named permissions and the reserved Admin template, with no Member role.');
         }
 

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Installation\InstallationDefaults;
 use App\Platform\Installation\InstallationState;
@@ -99,6 +100,7 @@ final class PermissionCatalogSeeder extends Seeder
                         ]);
                     }
                 }
+                PlatformRoles::initializeFromLegacy($teams);
                 InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
 
                 // Readiness and effective admission must commit together.

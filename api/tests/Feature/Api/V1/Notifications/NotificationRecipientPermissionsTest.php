@@ -42,7 +42,7 @@ final class NotificationRecipientPermissionsTest extends TestCase
         $ids = $accounts->pluck('id')->all();
         $capability = PermissionCatalog::CHANGE_MEMBER_STATUS;
         $expected = $accounts->filter(fn (User $account): bool => $permissions->allows($account, $capability))->pluck('id')->all();
-        $this->assertCount($teams ? 13 : 14, $expected);
+        $this->assertCount(15, $expected);
 
         DB::flushQueryLog();
         DB::enableQueryLog();

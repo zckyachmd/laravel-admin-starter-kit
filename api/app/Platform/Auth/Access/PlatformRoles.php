@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Platform\Auth\Access;
+
+use App\Models\User;
+use DomainException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+final class PlatformRoles
+{
+    public const SUPER_ADMIN = 'super-admin';
+
+    public const APP_ADMIN = 'app-admin';
+
+    public const ROLES = 'platform_roles';
+
+    public const ASSIGNMENTS = 'platform_role_assignments';
+
+    /** @return list<string> */
+    public static function grants(string $role): array
+    {
+        return match ($role) {
+            self::SUPER_ADMIN => [...PermissionCatalog::configured()['permissions'], PermissionCatalog::OBSERVE_TEAMS],
+            self::APP_ADMIN => [
+                PermissionCatalog::ACCESS, PermissionCatalog::MANAGE_OWN_ACCOUNT,
+                PermissionCatalog::OBSERVE_TEAMS, PermissionCatalog::READ_DIAGNOSTICS,
+            ],
+            default => throw new DomainException('Unknown platform role.'),
+        };
+    }
+
+    /** @return Builder<Role> */
+    public static function registered(): Builder
+    {
+        $roles = Role::query()->where('guard_name', 'web')->whereExists(fn ($registry) => $registry
+            ->from(self::ROLES)->whereColumn(self::ROLES.'.role_id', config('permission.table_names.roles').'.id')
+            ->whereColumn(self::ROLES.'.name', config('permission.table_names.roles').'.name')
+            ->whereIn(self::ROLES.'.name', [self::SUPER_ADMIN, self::APP_ADMIN]));
+
+        if (config('permission.teams') === true) {
+            $roles->whereNull(config('permission.column_names.team_foreign_key'));
+        }
+
+        return $roles;
+    }
+
+    /** Must be serialized by the installation lifecycle. */
+    public static function initialize(bool $teams): void
+    {
+        $scope = $teams ? [config('permission.column_names.team_foreign_key') => null] : [];
+        foreach ([self::SUPER_ADMIN, self::APP_ADMIN] as $name) {
+            if (Role::query()->where($scope)->where(['name' => $name, 'guard_name' => 'web'])->exists()) {
+                throw new DomainException('A reserved platform role already exists without trusted registration.');
+            }
+            $role = Role::query()->create($scope + ['name' => $name, 'guard_name' => 'web']);
+            DB::table(self::ROLES)->insert(['name' => $name, 'role_id' => $role->getKey()]);
+            $ids = collect(self::grants($name))
+                ->map(fn (string $grant) => Permission::findOrCreate($grant, 'web')->getKey())->all();
+            $role->permissions()->sync($ids);
+        }
+    }
+
+    /** Copy only the old admission predicate, never the Admin flag alone. */
+    public static function initializeFromLegacy(bool $teams): void
+    {
+        $scope = [];
+        $teamId = null;
+        if ($teams) {
+            $teamId = DB::table('teams')->where('slug', 'default')->value('id');
+            if ($teamId === null) {
+                throw new DomainException('The installed default team is missing.');
+            }
+            $scope[config('permission.column_names.team_foreign_key')] = $teamId;
+        }
+
+        $role = Role::query()->where($scope)->where(['name' => 'admin', 'guard_name' => 'web'])->first();
+        $oldGrants = $role?->permissions()->where(config('permission.table_names.permissions').'.guard_name', 'web')
+            ->pluck('name')->all() ?? [];
+        $expected = PermissionCatalog::configured()['roles']['admin'];
+        if ($role === null || array_diff($expected, $oldGrants) !== [] || array_diff($oldGrants, $expected) !== []) {
+            throw new DomainException('The old Admin role must have its exact complete catalog before platform access is migrated.');
+        }
+
+        $modelKey = config('permission.column_names.model_morph_key');
+        $roleKey = config('permission.column_names.role_pivot_key') ?? 'role_id';
+        $wrapped = DB::connection()->getQueryGrammar()->wrap($roleKey);
+        $assignments = DB::table(config('permission.table_names.model_has_roles'))->where($scope)
+            ->where('model_type', (new User)->getMorphClass())->select($modelKey)->groupBy($modelKey)
+            ->havingRaw('COUNT(*) = 1')->havingRaw('MAX('.$wrapped.') = ?', [$role->id]);
+        $accounts = DB::table('users')->where('is_admin', true)->where('is_disabled', false)->where('requires_setup', false)
+            ->whereIn('id', $assignments);
+        if ($teamId !== null) {
+            $accounts->whereIn('id', DB::table('team_memberships')->where('team_id', $teamId)->select('user_id'));
+        }
+        if (! (clone $accounts)->whereNotNull('password')->where('password', '!=', '')->exists()) {
+            throw new DomainException('Platform access must retain an enabled Super Admin with a password.');
+        }
+
+        self::initialize($teams);
+        $superRole = self::registered()->where('name', self::SUPER_ADMIN)->sole();
+        DB::table(self::ASSIGNMENTS)->insertUsing(['user_id', 'role_id'], $accounts->select('id')
+            ->selectRaw('? as role_id', [$superRole->id]));
+    }
+}

@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Account;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -111,7 +112,7 @@ class AccountPasswordTest extends TestCase
 
         $this->flushSession();
         $admin = $this->admin();
-        User::query()->whereKey($admin->id)->update(['is_admin' => false]);
+        DB::table('platform_role_assignments')->where('user_id', $admin->id)->delete();
         $this->actingAs($admin, 'web')->putJson(self::PATH, self::payload())->assertForbidden();
         $this->assertSame($admin->password, $admin->fresh()->password);
     }

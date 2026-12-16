@@ -2,6 +2,7 @@
 
 namespace App\Platform\Notifications;
 
+use App\Platform\Auth\Access\PlatformRoles;
 use DomainException;
 
 final readonly class NotificationAudience
@@ -37,7 +38,8 @@ final readonly class NotificationAudience
         if ($this->teamId !== null && (! $teams || $this->teamId < 1)) {
             throw new DomainException('A team audience requires an installed team scope.');
         }
-        if ($this->kind === 'role' && $teams && $this->teamId === null) {
+        if ($this->kind === 'role' && $teams && $this->teamId === null
+            && ! PlatformRoles::registered()->whereKey($this->id)->exists()) {
             throw new DomainException('A role audience requires an explicit team in teams mode.');
         }
     }

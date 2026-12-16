@@ -6,6 +6,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Settings\InstanceSettings;
@@ -84,7 +85,7 @@ final readonly class ManageTeamAccess
             sort($grants);
             $this->proof->verify($actor, $password, $code);
 
-            if ($name === 'member' || in_array($name, $system, true) || $this->roles($team)->where('name', $name)
+            if (in_array($name, ['member', PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN], true) || in_array($name, $system, true) || $this->roles($team)->where('name', $name)
                 ->when($roleId !== null, fn ($query) => $query->whereKeyNot($roleId))->exists()) {
                 throw ValidationException::withMessages(['name' => __('role-definitions.name_taken')]);
             }

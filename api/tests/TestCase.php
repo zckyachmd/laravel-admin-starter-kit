@@ -8,6 +8,7 @@ use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -27,7 +28,20 @@ abstract class TestCase extends BaseTestCase
         if (InstallationState::read()?->permission_catalog_ready_at === null) {
             app(PermissionCatalogSeeder::class)->run();
         } else {
-            DB::transaction(fn () => app(PortalPermissions::class)->syncAccountAccess($user));
+            DB::transaction(function () use ($user): void {
+                $access = app(PortalPermissions::class);
+                if (! $user->is_disabled && ! $user->requires_setup) {
+                    $access->grant($user);
+                }
+                $access->syncAccountAccess($user);
+                if (config('permission.teams') === true) {
+                    $scope = $access->roleDefinitionScope();
+                    $role = Role::query()->where($scope)->where(['guard_name' => 'web', 'name' => 'admin'])->sole();
+                    DB::table(config('permission.table_names.model_has_roles'))->insert($scope + [
+                        'role_id' => $role->id, 'model_id' => $user->id, 'model_type' => $user->getMorphClass(),
+                    ]);
+                }
+            });
         }
 
         return $user;

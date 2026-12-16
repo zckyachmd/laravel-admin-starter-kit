@@ -4,6 +4,7 @@ namespace App\Actions\Users;
 
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
+use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Rules\BcryptPasswordInput;
 use DomainException;
@@ -35,7 +36,7 @@ final class ResetUserTwoFactor
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('email');
             $actor = $accounts->get($actorEmail);
             $target = $accounts->get($targetEmail);
-            if ($actor === null || $actor->requires_setup !== false || ! $actor->can('access-admin')
+            if ($actor === null || $actor->requires_setup !== false || ! app(PortalPermissions::class)->isSuperAdmin($actor)
                 || ! is_string($actor->two_factor_secret) || $actor->two_factor_secret === ''
                 || $actor->two_factor_confirmed_at === null
                 || Validator::make(['password' => $password], [

@@ -306,7 +306,7 @@ final class WebPushTest extends TestCase
         (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
 
         config(['queue.default' => 'database']);
-        Role::query()->where('name', 'admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
+        Role::query()->where('name', 'super-admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
         (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $this->assertDatabaseCount('web_push_subscriptions', 1);
     }

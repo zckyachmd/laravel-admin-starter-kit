@@ -43,14 +43,17 @@ final class PortalPermissionCutoverTest extends TestCase
 
         if ($teams) {
             DB::table('team_memberships')->where('user_id', $admin->id)->delete();
-            $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertForbidden();
+            $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk();
             $this->seed(PermissionCatalogSeeder::class);
-            $this->getJson('/api/v1/auth/session')->assertForbidden();
+            $this->assertDatabaseMissing('team_memberships', ['user_id' => $admin->id]);
+            $this->getJson('/api/v1/auth/session')->assertOk();
             DB::table('team_memberships')->insert(['team_id' => DB::table('teams')->value('id'), 'user_id' => $admin->id]);
         }
 
         DB::table('model_has_roles')->where('model_id', $admin->id)->delete();
-        $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertForbidden();
+        $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk();
+        DB::table('platform_role_assignments')->where('user_id', $admin->id)->delete();
+        $this->getJson('/api/v1/auth/session')->assertForbidden();
         $this->seed(PermissionCatalogSeeder::class);
         $this->getJson('/api/v1/auth/session')->assertForbidden();
 

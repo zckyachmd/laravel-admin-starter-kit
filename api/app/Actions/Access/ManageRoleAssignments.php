@@ -5,6 +5,7 @@ namespace App\Actions\Access;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Installation\InstallationState;
@@ -105,7 +106,7 @@ final class ManageRoleAssignments
         abort_unless(config('auth.access.role_assignments_allowed') === true && InstanceSettings::values()['role_assignments'], 404);
         $scope = $this->portal->roleDefinitionScope();
         abort_unless($scope !== null, 404);
-        abort_unless($actor->requires_setup === false && $this->portal->allows($actor), 403);
+        abort_unless($actor->requires_setup === false && $this->portal->isSuperAdmin($actor), 403);
 
         try {
             $catalog = PermissionCatalog::configured();
@@ -143,7 +144,7 @@ final class ManageRoleAssignments
     /** @return \Illuminate\Database\Eloquent\Builder<Role> */
     private function roles(array $scope): \Illuminate\Database\Eloquent\Builder
     {
-        return Role::query()->where($scope)->where('guard_name', 'web');
+        return Role::query()->where($scope)->where('guard_name', 'web')->whereNotIn('name', [PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN]);
     }
 
     /** @return list<string> */

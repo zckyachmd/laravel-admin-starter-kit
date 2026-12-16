@@ -6,6 +6,7 @@ use App\Events\NotificationCreated;
 use App\Jobs\Notifications\WriteNotificationInbox;
 use App\Models\Team;
 use App\Models\User;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Database\Eloquent\Builder;
@@ -96,7 +97,7 @@ final class WriteNotificationBatch
     private function candidates(NotificationAudience $audience, bool $teams): Builder
     {
         $users = User::query()
-            ->when($audience->teamId === null, fn (Builder $query) => $query->where('is_admin', true))
+            ->when($audience->teamId === null, fn (Builder $query) => $query->whereIn('id', DB::table(PlatformRoles::ASSIGNMENTS)->select('user_id')))
             ->where('is_disabled', false)->where('requires_setup', false)
             ->select('id');
 
@@ -109,6 +110,10 @@ final class WriteNotificationBatch
         }
 
         if ($audience->kind === 'role') {
+            if ($audience->teamId === null) {
+                return $users->whereIn('id', DB::table(PlatformRoles::ASSIGNMENTS)
+                    ->whereIn('role_id', PlatformRoles::registered()->whereKey($audience->id)->select('id'))->select('user_id'));
+            }
             $names = config('permission.table_names');
             $columns = config('permission.column_names');
             $pivot = DB::table($names['model_has_roles'].' as assignment')

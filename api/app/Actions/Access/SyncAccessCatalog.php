@@ -3,6 +3,7 @@
 namespace App\Actions\Access;
 
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,20 @@ final class SyncAccessCatalog
                 throw new DomainException('Reserved Admin grants differ from the catalog beyond additive new permissions; no grants were changed.');
             }
 
+            $super = PlatformRoles::registered()->where('name', PlatformRoles::SUPER_ADMIN)->lockForUpdate()->first();
+            $limited = PlatformRoles::registered()->where('name', PlatformRoles::APP_ADMIN)->lockForUpdate()->first();
+            if ($super === null || $limited === null) {
+                throw new DomainException('The platform roles must be initialized before syncing grants.');
+            }
+            $full = PlatformRoles::grants(PlatformRoles::SUPER_ADMIN);
+            $limitedGrants = PlatformRoles::grants(PlatformRoles::APP_ADMIN);
+            $platformAdditions = array_diff($full, $this->grants($super));
+            if (array_diff($this->grants($super), $full) !== [] || array_diff($platformAdditions, $newPermissions) !== []
+                || array_diff($this->grants($limited), $limitedGrants) !== []
+                || array_diff($limitedGrants, $this->grants($limited)) !== []) {
+                throw new DomainException('Platform grants differ from the catalog beyond additive new permissions; no grants were changed.');
+            }
+
             // Existing named templates could already be assigned or pre-date their catalog declaration.
             // A name match alone is therefore never ownership or permission to overwrite.
             foreach ($roles as $name => $role) {
@@ -89,6 +104,10 @@ final class SyncAccessCatalog
             }
             if ($adminAdditions !== []) {
                 $admin->permissions()->syncWithoutDetaching($storedPermissions->only($adminAdditions)->pluck('id')->all());
+            }
+
+            if ($platformAdditions !== []) {
+                $super->permissions()->syncWithoutDetaching($storedPermissions->only($platformAdditions)->pluck('id')->all());
             }
 
             $templatesAdded = 0;

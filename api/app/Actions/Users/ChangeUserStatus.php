@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PortalPermissions;
 use DomainException;
 use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Support\Facades\Session;
@@ -34,7 +35,7 @@ final readonly class ChangeUserStatus
             abort_unless($actor?->can(PermissionCatalog::CHANGE_MEMBER_STATUS), 403);
 
             $target = User::query()->lockForUpdate()->findOrFail($targetId);
-            abort_if($target->is_admin, 409);
+            abort_if($target->is_admin || app(PortalPermissions::class)->hasPlatformRole($target), 409);
             abort_if(! $disabled && $target->requires_setup, 409, __('invitations.setup_required'));
 
             abort_unless(

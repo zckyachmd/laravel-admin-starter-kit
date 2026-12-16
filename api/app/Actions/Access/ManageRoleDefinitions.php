@@ -5,6 +5,7 @@ namespace App\Actions\Access;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Installation\InstallationState;
@@ -35,7 +36,7 @@ final class ManageRoleDefinitions
         [$scope, $catalog, $delegable] = $this->authorize($actor);
 
         return [
-            'roles' => Role::query()->where($scope)->where('guard_name', 'web')->with('permissions')
+            'roles' => Role::query()->where($scope)->where('guard_name', 'web')->whereNotIn('name', [PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN])->with('permissions')
                 ->orderBy('name')->get()
                 ->map(fn (Role $role): array => $this->present($role, array_keys($catalog['roles'])))->values()->all(),
             'permissions' => $delegable,
@@ -68,7 +69,7 @@ final class ManageRoleDefinitions
                 }
 
                 $role = $roleId === null ? new Role($scope + ['guard_name' => 'web'])
-                    : Role::query()->where($scope)->where('guard_name', 'web')->lockForUpdate()->findOrFail($roleId);
+                    : Role::query()->where($scope)->where('guard_name', 'web')->whereNotIn('name', [PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN])->lockForUpdate()->findOrFail($roleId);
                 $previous = $role->exists ? $this->present($role, $systemNames) : null;
                 if ($previous !== null) {
                     abort_if($previous['is_system'] || array_diff($previous['permissions'], $delegable) !== []
@@ -77,7 +78,7 @@ final class ManageRoleDefinitions
                         409, __('role-definitions.immutable'));
                 }
 
-                if ($name === 'member' || in_array($name, $systemNames, true) || Role::query()->where($scope)->where('guard_name', 'web')
+                if (in_array($name, ['member', PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN], true) || in_array($name, $systemNames, true) || Role::query()->where($scope)->where('guard_name', 'web')
                     ->where('name', $name)->when($roleId !== null, fn ($query) => $query->where('id', '!=', $roleId))->exists()) {
                     throw ValidationException::withMessages(['name' => __('role-definitions.name_taken')]);
                 }
@@ -123,7 +124,7 @@ final class ManageRoleDefinitions
         abort_unless(config('auth.access.role_definitions_allowed') === true && InstanceSettings::values()['role_definitions'], 404);
         $scope = $this->portal->roleDefinitionScope();
         abort_unless($scope !== null, 404);
-        abort_unless($actor->requires_setup === false && $this->portal->allows($actor), 403);
+        abort_unless($actor->requires_setup === false && $this->portal->isSuperAdmin($actor), 403);
 
         try {
             $catalog = PermissionCatalog::configured();
