@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'wait' }); });
+
 const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 const enrollmentId = '3dbbb35a-a7ce-43eb-9313-c39be103b05b';
 const codes = Array.from({ length: 8 }, (_, index) => 'demoonly00-demo00000' + index);
@@ -126,7 +128,12 @@ test('desktop rotation uses password only and explains immediate invalidation', 
     await route.fulfill({ status: 200, json: { data: { codes } } });
   });
   const method = page.getByRole('region', { name: 'Authenticator app' });
-  await expect(method.locator('.account-method-status')).toHaveText('Active');
+  const heading = method.getByRole('heading', { name: 'Authenticator app' });
+  const activeStatus = method.locator('.account-method-status');
+  await expect(activeStatus).toHaveText('Active');
+  const titleRect = (await heading.boundingBox())!;
+  const statusRect = (await activeStatus.boundingBox())!;
+  expect(Math.abs(titleRect.y + titleRect.height / 2 - statusRect.y - statusRect.height / 2)).toBeLessThan(1);
   await expect(method.getByRole('button', { name: 'Regenerate backup codes' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Authenticator backup codes' })).toHaveCount(0);
   const launch = page.getByRole('button', { name: 'Regenerate backup codes' });

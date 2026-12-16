@@ -3,15 +3,14 @@ import { MailIcon } from 'lucide-react';
 import { PasswordInput } from '@/components/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
-import { AccountPendingRows } from './account-page-skeleton';
 import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { accountEmailCopy } from '@/locales/account-email';
 import { accountEmailLink, clearAccountEmailLink, readAccountEmail, writeAccountEmail } from '../api/account-email';
 
-export function AccountEmailPanel({ locale, accountId, onVerified, onStatus }: {
-  locale: Locale; accountId: number; onVerified?: () => void; onStatus?: (verifiedEmail: string | undefined) => void;
+export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified, onStatus }: {
+  locale: Locale; accountId: number; sessionEmail: string; onVerified?: () => void; onStatus?: (verifiedEmail: string | undefined) => void;
 }) {
   const copy = accountEmailCopy[locale];
   const [identity, setIdentity] = useState<Awaited<ReturnType<typeof readAccountEmail>>>();
@@ -93,35 +92,35 @@ export function AccountEmailPanel({ locale, accountId, onVerified, onStatus }: {
   }
 
   return <section className="account-email" aria-label={copy.label} aria-busy={busy}>
-    {!identity ? (loadFailed
-      ? <div><Alert variant="destructive"><AlertDescription>{copy.failure}</AlertDescription></Alert>
-        <Button variant="secondary" onClick={() => { setLoadFailed(false); setAttempt((n) => n + 1); }}>{copy.retry}</Button></div>
-      : <div><span role="status" className="sr-only">{copy.loading}</span><AccountPendingRows count={1} actions={false} /></div>) : <>
-      <Dialog open={editor !== undefined} onOpenChange={(open) => {
-        if (!open && !busy) { setEditor(undefined); setFieldError(undefined); setEditorError(undefined); }
-      }}>
-        <div className="account-row account-email-row">
-          <span className="account-row-icon"><MailIcon aria-hidden="true" /></span>
-          <span className="account-row-copy">
-            <strong>{copy.label}</strong>
-            <small className="account-email-address">{identity.email}</small>
-          </span>
-          {identity.can_deliver && <div className="account-actions account-email-actions">
-            <DialogTrigger asChild>
-              <Button variant="secondary" disabled={busy} onClick={() => setEditor('change')}>{copy.change}</Button>
-            </DialogTrigger>
-            {identity.status !== 'verified' && <Button variant="secondary" disabled={busy} onClick={() => setEditor('resend')}>
-              {identity.status === 'pending' ? copy.resend : copy.verify}
-            </Button>}
-          </div>}
-        </div>
+    <Dialog open={editor !== undefined} onOpenChange={(open) => {
+      if (!open && !busy) { setEditor(undefined); setFieldError(undefined); setEditorError(undefined); }
+    }}>
+      <div className="account-row account-email-row">
+        <span className="account-row-icon"><MailIcon aria-hidden="true" /></span>
+        <span className="account-row-copy">
+          <strong>{copy.label}</strong>
+          <small className="account-email-address">{identity?.email ?? sessionEmail}</small>
+        </span>
+        {identity?.can_deliver && <div className="account-actions account-email-actions">
+          <DialogTrigger asChild>
+            <Button variant="secondary" disabled={busy} onClick={() => setEditor('change')}>{copy.change}</Button>
+          </DialogTrigger>
+          {identity.status !== 'verified' && <Button variant="secondary" disabled={busy} onClick={() => setEditor('resend')}>
+            {identity.status === 'pending' ? copy.resend : copy.verify}
+          </Button>}
+        </div>}
+      </div>
+      {!identity ? (loadFailed
+        ? <div><Alert variant="destructive"><AlertDescription>{copy.failure}</AlertDescription></Alert>
+          <Button variant="secondary" onClick={() => { setLoadFailed(false); setAttempt((n) => n + 1); }}>{copy.retry}</Button></div>
+        : <span role="status" className="sr-only">{copy.loading}</span>) : <>
         {identity.pending_email && <Alert>
           <AlertDescription>
             <span className="block break-all">{copy.pendingAddress} <strong>{identity.pending_email}</strong></span>
             <span>{copy.help}</span>
           </AlertDescription>
         </Alert>}
-          <DialogContent placement="responsive" className="account-email-dialog">
+        <DialogContent placement="responsive" className="account-email-dialog">
           <DialogHeader title={editor === 'change' ? copy.change : identity.pending_email ? copy.pending : copy.verify} closeLabel={copy.cancel} />
           <div className="account-dialog-body">
             <DialogDescription className="ui-muted">
@@ -157,14 +156,14 @@ export function AccountEmailPanel({ locale, accountId, onVerified, onStatus }: {
             </>}
           </div>
         </DialogContent>
-      </Dialog>
-      {link.opened && (link.token ? <Alert>
-        <AlertDescription className="space-y-2">
-          <p>{copy.proof}</p>
-          <Button disabled={busy || !identity.can_deliver} onClick={() => void submit('confirm', { token: link.token ?? '' })}>{busy ? copy.loading : copy.confirm}</Button>
-        </AlertDescription>
-      </Alert> : <Alert variant="destructive"><AlertDescription>{copy.invalid}</AlertDescription></Alert>)}
-    </>}
+        {link.opened && (link.token ? <Alert>
+            <AlertDescription className="space-y-2">
+              <p>{copy.proof}</p>
+              <Button disabled={busy || !identity.can_deliver} onClick={() => void submit('confirm', { token: link.token ?? '' })}>{busy ? copy.loading : copy.confirm}</Button>
+            </AlertDescription>
+          </Alert> : <Alert variant="destructive"><AlertDescription>{copy.invalid}</AlertDescription></Alert>)}
+      </>}
+    </Dialog>
     {notice && <Alert variant={notice === 'sent' || notice === 'done' ? 'success' : 'destructive'}>
       <AlertDescription>{copy[notice]}</AlertDescription></Alert>}
   </section>;

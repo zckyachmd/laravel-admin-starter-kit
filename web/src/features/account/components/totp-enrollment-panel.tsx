@@ -220,9 +220,11 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
   return <section className="account-row account-authenticator-row" aria-labelledby={id}>
     <span className="account-row-icon"><ShieldCheckIcon aria-hidden="true" /></span>
     <div className="account-row-copy">
-      <h3 id={id} className="font-semibold">{t.title}</h3>
+      <div className="account-method-heading">
+        <h3 id={id} className="font-semibold">{t.title}</h3>
+        {status === 'enrolled' && <span className="account-method-status"><CheckIcon size={12} aria-hidden="true" />{copy.active}</span>}
+      </div>
       <small>{status === 'enrolled' ? t.enabled : status === 'available' ? t.description : t.unavailable}</small>
-      {status === 'enrolled' && <span className="account-method-status"><CheckIcon size={14} aria-hidden="true" />{copy.active}</span>}
     </div>
     {status === 'enrolled' && enrolledActions}
     {status === 'available' && <TotpDialog primary open={open} setOpen={close} trigger={copy.setup} actionLabel={copy.setupAction} disabled={disabled}

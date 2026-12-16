@@ -243,14 +243,20 @@
   white-space: normal;
 }
 .account-method-actions { display: grid; gap: .375rem; min-inline-size: 0; }
+.account-method-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: .5rem;
+}
 .account-method-status {
   display: inline-flex;
-  gap: .35rem;
+  gap: .2rem;
   align-items: center;
-  margin-block-start: .2rem;
   color: var(--alert-success-text);
-  font-size: .8125rem;
+  font-size: .75rem;
   font-weight: 650;
+  white-space: nowrap;
 }
 .account-method-status svg { flex: none; }
 .account-session-link {

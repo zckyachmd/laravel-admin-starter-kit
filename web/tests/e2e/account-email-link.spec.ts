@@ -23,15 +23,30 @@ test('the change-email dialog uses matching, visible fields on mobile', async ({
   if (!password) throw new Error('Run with the disposable cross-app fixture.');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
-    email: 'browser-fixture@example.test', status: 'unverified', pending_email: null, pending_expired: false, can_deliver: true,
-  } } }));
+  let releaseEmail: () => void = () => {};
+  const checkEmail = new Promise<void>((resolve) => { releaseEmail = resolve; });
+  await page.route('**/api/v1/account/email', async (route) => {
+    await checkEmail;
+    await route.fulfill({ json: { data: {
+      email: 'browser-fixture@example.test', status: 'unverified', pending_email: null, pending_expired: false, can_deliver: true,
+    } } });
+  });
   await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
-  await page.goto('/account?lang=en#account-profile');
+  await page.goto('/account?lang=en#account-appearance');
+  try {
+    await page.getByRole('navigation', { name: 'Account settings' }).getByRole('link', { name: 'Profile' }).click();
+    const emailSection = page.locator('.account-email');
+    await expect(emailSection.getByText('browser-fixture@example.test', { exact: true })).toBeVisible();
+    await expect(emailSection.getByRole('status')).toHaveText('Checking email status…');
+    await expect(emailSection.locator('[data-slot=skeleton]')).toHaveCount(0);
+    await expect(emailSection.getByRole('button', { name: 'Change email' })).toHaveCount(0);
+  } finally {
+    releaseEmail();
+  }
   await expect(page.locator('.account-email-row').getByRole('button', { name: 'Verify email' })).toBeVisible();
   await expect(page.locator('.account-profile-intro').getByRole('img')).toHaveCount(0);
   await expect(page.locator('.account-email-row').getByText('Unverified', { exact: true })).toHaveCount(0);

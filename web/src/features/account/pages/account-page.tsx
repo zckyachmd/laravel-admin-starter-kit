@@ -64,7 +64,7 @@ export function AccountPage({
         {section === 'profile' && <div className="portal-account-anchor" id="account-profile" tabIndex={-1}>
           <ProfilePanel avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
             controlsDisabled={controlsDisabled} saving={action === 'profile'} emailVerified={verifiedEmail === identity.email} runSave={(save) => runAction('profile', save)}
-            email={<AccountEmailPanel key={identity.id} accountId={identity.id} locale={locale} onVerified={refreshAccountIdentity} onStatus={setVerifiedEmail} />} />
+            email={<AccountEmailPanel key={identity.id} accountId={identity.id} sessionEmail={identity.email} locale={locale} onVerified={refreshAccountIdentity} onStatus={setVerifiedEmail} />} />
         </div>}
         {section === 'appearance' && <div className="portal-account-anchor" id="account-appearance" tabIndex={-1}>
           <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
