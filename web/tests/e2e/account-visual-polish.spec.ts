@@ -19,15 +19,22 @@ for (const width of [320, 1440]) {
     const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
     await expect(page.getByText('browser-fixture@example.test', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(page.getByText(/Pengiriman email tidak tersedia/)).toHaveCount(0);
-    const address = page.locator('.account-email-row .account-row-copy');
-    await expect(address.getByText('Terverifikasi', { exact: true })).toBeVisible();
+    const badge = page.getByRole('img', { name: 'Alamat email terverifikasi' });
+    await expect(badge).toBeVisible();
+    await expect(page.locator('.account-profile-intro')).not.toContainText('Profil pribadi');
+    await badge.focus();
+    await expect(page.getByRole('tooltip')).toHaveText('Alamat email terverifikasi');
+    await page.keyboard.press('Escape');
     await expect(page.locator('.account-email-actions').getByRole('button', { name: 'Ganti email' })).toBeVisible();
     const related = page.locator('.account-related');
     await expect(related.getByRole('heading', { name: 'Pengaturan terkait' })).toBeVisible();
     const identityCard = (await page.locator('.account-identity').boundingBox())!;
     const relatedCard = (await related.boundingBox())!;
     if (width < 500) expect(relatedCard.y).toBeGreaterThan(identityCard.y);
-    else expect(relatedCard.y).toBe(identityCard.y);
+    else {
+      expect(relatedCard.y).toBe(identityCard.y);
+      expect(relatedCard.height).toBe(identityCard.height);
+    }
     if (capture) await page.screenshot({ path: `${capture}/profil-${width}.png`, animations: 'disabled' });
     await related.getByRole('link', { name: /^Preferensi/ }).click();
     const language = page.getByRole('combobox', { name: 'Bahasa', exact: true });

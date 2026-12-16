@@ -1,5 +1,6 @@
-import { ChevronRight, ImagePlus, Mail, Pencil, Settings2, ShieldCheck, UserRound } from 'lucide-react';
+import { BadgeCheck, ChevronRight, ImagePlus, Mail, Pencil, Settings2, ShieldCheck, UserRound } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AccountAvatar } from '@/components/account-avatar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -13,8 +14,8 @@ import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { updateProfile } from '../api/profile-api';
 
-export function ProfilePanel({ identity, locale, updateIdentity, expireSession, controlsDisabled, saving, runSave, avatar, avatarChanged, email }: {
-  avatar?: string; avatarChanged: (hasAvatar: boolean) => void; email?: ReactNode;
+export function ProfilePanel({ identity, locale, updateIdentity, expireSession, controlsDisabled, saving, runSave, avatar, avatarChanged, email, emailVerified }: {
+  avatar?: string; avatarChanged: (hasAvatar: boolean) => void; email?: ReactNode; emailVerified?: boolean;
   identity: Identity; updateIdentity: (identity: Identity) => void; saving: boolean;
   locale: Locale;
   expireSession: () => void;
@@ -68,8 +69,17 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
   return <div className="account-profile">
     <div className="account-profile-hero">
       <AccountAvatar name={identity.name} email={identity.email} src={avatar} locale={locale} />
-      <div className="account-profile-intro"><p className="account-eyebrow">{t.profileLabel}</p>
-        <h2>{identity.name}</h2><p>{t.profileHint}</p></div>
+      <div className="account-profile-intro">
+        <h2>{identity.name}{emailVerified && <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild><span className="account-profile-verified" role="img" tabIndex={0} aria-label={t.emailVerified}>
+              <BadgeCheck aria-hidden="true" />
+            </span></TooltipTrigger>
+            <TooltipContent>{t.emailVerified}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>}</h2>
+        <p>{t.profileHint}</p>
+      </div>
       <div className="account-actions">
         <Button ref={editTrigger} className="account-hero-edit" variant="secondary" disabled={controlsDisabled} onClick={() => {
           setName(identity.name); setUsername(identity.username ?? ''); setUsernameEdited(false); setFeedback(undefined); setPhotoStatus(undefined); setEdit(true);

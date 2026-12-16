@@ -151,29 +151,10 @@ export const totpEnrollmentCopy = {
   },
 };
 
-export const totpRecoveryCopy = {
-  en: {
-    title: 'Authenticator backup codes',
-    description: 'Use backup codes when your authenticator isn’t available.',
-    password: 'Current password', code: 'Fresh authenticator code', generate: 'Generate new backup codes',
-    generating: 'Generating…', save: 'Save these codes somewhere private. Each code works once and this list cannot be retrieved later.',
-    acknowledge: 'I saved my backup codes', failed: 'We couldn’t confirm your codes. Use your authenticator and try again with a new code.',
-    invalid: 'Check your current password and enter a fresh authenticator code.',
-  },
-  id: {
-    title: 'Kode cadangan autentikator',
-    description: 'Gunakan saat aplikasi autentikator tidak tersedia.',
-    password: 'Kata sandi saat ini', code: 'Kode baru dari autentikator', generate: 'Buat kode cadangan baru',
-    generating: 'Membuat…', save: 'Simpan kode ini di tempat yang aman. Setiap kode hanya bisa dipakai sekali dan daftar ini tidak bisa dibuka kembali.',
-    acknowledge: 'Saya sudah menyimpan kode', failed: 'Kode belum dapat dikonfirmasi. Gunakan autentikator dan coba lagi dengan kode baru.',
-    invalid: 'Periksa kata sandi saat ini dan gunakan kode baru dari autentikator.',
-  },
-};
-
 export const accountLayoutCopy = {
   en: {
     label: 'Account settings', profile: 'Profile', appearance: 'Preferences', security: 'Security', sessions: 'Sessions',
-    profileLabel: 'Personal profile', profileHint: 'The name that appears in your workspace.', editProfile: 'Edit profile', editEmailHint: 'Use Change email to update this address.',
+    emailVerified: 'Email address verified', profileHint: 'The name that appears in your workspace.', editProfile: 'Edit profile', editEmailHint: 'Use Change email to update this address.',
     managePhoto: 'Manage photo', addPhoto: 'Add photo', identity: 'Account identity', identityHint: 'The email and username you can use to sign in.',
     relatedTitle: 'Related settings', relatedHint: 'Manage sign-in and appearance.', relatedSecurity: 'Password, authenticator, and passkeys', relatedPreferences: 'Language, theme, and time zone',
     reviewSessions: 'Review signed-in devices',
@@ -197,7 +178,7 @@ export const accountLayoutCopy = {
   },
   id: {
     label: 'Pengaturan akun', profile: 'Profil', appearance: 'Preferensi', security: 'Keamanan', sessions: 'Sesi',
-    profileLabel: 'Profil pribadi', profileHint: 'Nama yang tampil di ruang kerja Anda.', editProfile: 'Edit profil', editEmailHint: 'Gunakan Ganti email untuk mengubah alamat ini.',
+    emailVerified: 'Alamat email terverifikasi', profileHint: 'Nama yang tampil di ruang kerja Anda.', editProfile: 'Edit profil', editEmailHint: 'Gunakan Ganti email untuk mengubah alamat ini.',
     managePhoto: 'Kelola foto', addPhoto: 'Tambah foto', identity: 'Identitas akun', identityHint: 'Email dan nama pengguna yang bisa dipakai untuk masuk.',
     relatedTitle: 'Pengaturan terkait', relatedHint: 'Kelola cara masuk dan tampilan akun.', relatedSecurity: 'Kata sandi, autentikator, dan passkey', relatedPreferences: 'Bahasa, tema, dan zona waktu',
     reviewSessions: 'Periksa perangkat yang masih masuk',

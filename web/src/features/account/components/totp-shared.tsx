@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { AlertCircleIcon, ShieldCheckIcon } from 'lucide-react';
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
+import { createBackupCodeFile, type BackupCodeAccount } from './totp-backup-file';
 import { totpCopy } from './totp-copy';
 import './totp-dialog.css';
 
@@ -63,10 +65,11 @@ export function downloadTotpFile(url: string, name: string) {
   try { anchor.click(); } finally { anchor.remove(); }
 }
 
-export function BackupCodeActions({ codes, locale, disabled, onSaved }: {
-  codes: string[]; locale: Locale; disabled: boolean; onSaved?: () => void;
+export function BackupCodeActions({ codes, account, issuedAt, locale, disabled, onSaved }: {
+  codes: string[]; account: BackupCodeAccount; issuedAt: Date; locale: Locale; disabled: boolean; onSaved?: () => void;
 }) {
   const copy = totpCopy[locale];
+  const timeZone = useDisplayTimeZone();
   const [notice, setNotice] = useState<'copied' | 'downloaded' | 'copyError' | 'downloadError'>();
   const [copying, setCopying] = useState(false);
 
@@ -86,8 +89,9 @@ export function BackupCodeActions({ codes, locale, disabled, onSaved }: {
 
   function download() {
     try {
-      const url = URL.createObjectURL(new Blob([codes.join('\n') + '\n'], { type: 'text/plain' }));
-      try { downloadTotpFile(url, 'backup-codes.txt'); } finally { window.setTimeout(() => URL.revokeObjectURL(url), 30000); }
+      const { content, filename } = createBackupCodeFile({ account, codes, issuedAt, locale, timeZone });
+      const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+      try { downloadTotpFile(url, filename); } finally { window.setTimeout(() => URL.revokeObjectURL(url), 30000); }
       setNotice('downloaded');
       onSaved?.();
     } catch {

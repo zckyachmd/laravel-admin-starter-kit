@@ -124,7 +124,7 @@
 .totp-inline-actions button { min-height: 34px; }
 .totp-action-note { min-height: 1.2rem; }
 
-.totp-otp { position: relative; }
+.totp-otp { position: relative; width: min(100%, 24rem); margin-inline: auto; }
 .totp-otp input {
   position: absolute;
   inset: 0;
@@ -136,16 +136,17 @@
 .totp-otp-slots {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 5px;
+  gap: clamp(5px, 2vw, 9px);
 }
 .totp-otp-slots span {
   display: grid;
   place-items: center;
-  min-height: 42px;
+  aspect-ratio: 5 / 6;
+  min-block-size: 48px;
   background: var(--canvas);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  font-size: 1.125rem;
+  border-radius: 10px;
+  font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
 .totp-otp input[aria-invalid="true"] ~ .totp-otp-slots span { border-color: var(--destructive); }

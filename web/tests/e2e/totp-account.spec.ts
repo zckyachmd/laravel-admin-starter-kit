@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
@@ -60,7 +61,10 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   await dialog.getByLabel('Current password').fill('test-draft-password');
   await dialog.getByRole('button', { name: 'Continue' }).click();
   const qr = dialog.getByRole('img', { name: 'Authenticator setup QR code' });
-  await expect(qr).toHaveAttribute('src', /^data:image\/gif;base64,/);
+  await expect(qr).toHaveAttribute('src', /^data:image\/png;base64,iVBOR/);
+  const [qrDownload] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download QR' }).click()]);
+  expect(qrDownload.suggestedFilename()).toBe('authenticator-setup.png');
+  expect((await readFile((await qrDownload.path())!)).subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
   const normal = (await qr.boundingBox())!.width;
   await dialog.getByRole('button', { name: 'Enlarge QR' }).click();
   expect((await qr.boundingBox())!.width).toBeGreaterThan(normal);
@@ -94,7 +98,9 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   const activate = dialog.getByRole('button', { name: 'Activate 2FA' });
   await expect(activate).toBeDisabled();
   await expect(dialog.getByText(secret, { exact: true })).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Copy codes' }).click();
+  const [backupDownload] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download .txt' }).click()]);
+  expect(backupDownload.suggestedFilename()).toMatch(/^backup-codes-\d{4}-\d{2}-\d{2}\.txt$/);
+  expect(await readFile((await backupDownload.path())!, 'utf8')).toMatch(/Account: .*browser-fixture@example\.test/);
   await expect(activate).toBeEnabled();
   expect(commits).toBe(0);
   await activate.click();
@@ -111,7 +117,10 @@ test('desktop rotation uses password only and explains immediate invalidation', 
     expect(route.request().postDataJSON()).toEqual({ password: 'test-rotation-password' });
     await route.fulfill({ status: 200, json: { data: { codes } } });
   });
-  await expect(page.locator('.account-method-status')).toHaveText('Active');
+  const method = page.getByRole('region', { name: 'Authenticator app' });
+  await expect(method.locator('.account-method-status')).toHaveText('Active');
+  await expect(method.getByRole('button', { name: 'Regenerate backup codes' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Authenticator backup codes' })).toHaveCount(0);
   const launch = page.getByRole('button', { name: 'Regenerate backup codes' });
   await launch.click();
   const dialog = page.getByRole('dialog');
@@ -121,6 +130,10 @@ test('desktop rotation uses password only and explains immediate invalidation', 
   await dialog.getByRole('button', { name: 'Create new codes' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Old codes no longer work');
   await expect(dialog.getByText(codes[0]!, { exact: true })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download .txt' }).click()]);
+  const content = await readFile((await download.path())!, 'utf8');
+  expect(content).toContain('browser-fixture@example.test');
+  expect(content).toContain('Generated on:');
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(launch).toBeFocused();
   await expect(page.getByText(codes[0]!, { exact: true })).toHaveCount(0);

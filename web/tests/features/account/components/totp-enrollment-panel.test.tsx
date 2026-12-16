@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { TotpEnrollmentPanel } from '@/features/account/components/totp-enrollment-panel';
-import { createTotpQr } from '@/features/account/components/totp-local-qr';
+import { createBackupCodeFile } from '@/features/account/components/totp-backup-file';
 
 const props = {
+  account: { name: 'Test Account', email: 'test@example.test' },
   controlsDisabled: false, running: false, run: vi.fn(),
   onEnrolled: vi.fn(), expireSession: vi.fn(),
 };
@@ -25,9 +26,12 @@ test('an enrolled account displays status without an enrollment trigger', () => 
   expect(markup).not.toContain('Set up authenticator');
 });
 
-test('local provisioning creates a data image and does not include the key in its URL', () => {
-  const qr = createTotpQr('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'portal.example.test', 'demo@example.test');
-  expect(qr).toMatch(/^data:image\/gif;base64,R0lG/);
-  expect(qr).not.toContain('GEZDGNBV');
-  expect(qr).not.toContain('example.test');
+test('backup download identifies the account and original generation time', () => {
+  const codes = ['demoonly00-demo000000'];
+  const file = createBackupCodeFile({ account: { name: 'Test Account', email: 'test@example.test' },
+    codes, issuedAt: new Date('2026-12-16T06:15:00Z'), locale: 'id', timeZone: 'Asia/Jakarta' });
+  expect(file.filename).toBe('backup-codes-2026-12-16.txt');
+  expect(file.content).toContain('Akun: Test Account · test@example.test');
+  expect(file.content).toMatch(/Dibuat pada: 16 Desember 2026.*13[.:]15/);
+  expect(file.content).toContain(codes[0]);
 });

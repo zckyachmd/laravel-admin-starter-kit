@@ -1,8 +1,6 @@
-import { KeyRoundIcon } from 'lucide-react';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { totpRecoveryCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { authError } from '../../auth';
@@ -10,17 +8,17 @@ import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { rotateTotpRecoveryCodes } from '../api/totp-recovery-api';
 import { BackupCodeActions, TotpAlert, TotpDialog } from './totp-shared';
+import type { BackupCodeAccount } from './totp-backup-file';
 import { totpCopy } from './totp-copy';
 
-export function TotpRecoveryPanel({ locale, disabled, running, run, expireSession }: {
+export function TotpRecoveryPanel({ locale, disabled, running, run, expireSession, account }: {
   locale: Locale; disabled: boolean; running: boolean; run: (save: () => Promise<void>) => Promise<void>;
-  expireSession: () => void;
+  expireSession: () => void; account: BackupCodeAccount;
 }) {
-  const t = totpRecoveryCopy[locale];
   const copy = totpCopy[locale];
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [codes, setCodes] = useState<string[]>();
+  const [backup, setBackup] = useState<{ codes: string[]; issuedAt: Date }>();
   const [error, setError] = useState<string>();
   const request = useRef<AbortController | null>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -28,7 +26,7 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
   useEffect(() => {
     const clear = () => {
       request.current?.abort();
-      setCodes(undefined);
+      setBackup(undefined);
       setError(undefined);
       setOpen(false);
     };
@@ -39,12 +37,12 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
     };
   }, []);
 
-  useEffect(() => { if (codes) results.current?.focus(); }, [codes]);
+  useEffect(() => { if (backup) results.current?.focus(); }, [backup]);
 
   function close(next: boolean) {
     if (request.current || running) return;
     setOpen(next);
-    if (!next) { setCodes(undefined); setError(undefined); }
+    if (!next) { setBackup(undefined); setError(undefined); }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -59,7 +57,7 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
       request.current = controller;
       try {
         const next = await rotateTotpRecoveryCodes(password, controller.signal);
-        if (!controller.signal.aborted) setCodes(next);
+        if (!controller.signal.aborted) setBackup({ codes: next, issuedAt: new Date() });
       } catch (failure) {
         if (controller.signal.aborted) return;
         if (failure instanceof ApiHttpError && failure.status === 401) {
@@ -75,18 +73,12 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
     });
   }
 
-  return <section className="account-row account-authenticator-row" aria-labelledby={id}>
-    <span className="account-row-icon"><KeyRoundIcon aria-hidden="true" /></span>
-    <div className="account-row-copy">
-      <h3 id={id} className="font-semibold">{t.title}</h3>
-      <small>{t.description}</small>
-    </div>
-    <TotpDialog open={open} setOpen={close} trigger={copy.rotateTitle} disabled={disabled}
-      title={codes ? copy.rotatedTitle : copy.rotateTitle} description={codes ? copy.rotatedHelp : copy.rotateHelp} locale={locale} busy={running}>
-      {codes ? <div className="totp-dialog-form" tabIndex={-1} ref={results}>
+  return <TotpDialog open={open} setOpen={close} trigger={copy.rotateTitle} actionLabel={copy.rotateAction} disabled={disabled}
+      title={backup ? copy.rotatedTitle : copy.rotateTitle} description={backup ? copy.rotatedHelp : copy.rotateHelp} locale={locale} busy={running}>
+      {backup ? <div className="totp-dialog-form" tabIndex={-1} ref={results}>
         <div className="totp-dialog-body">
           <TotpAlert title={copy.oldInvalid} success>{copy.oldInvalidHelp}</TotpAlert>
-          <BackupCodeActions codes={codes} locale={locale} disabled={disabled} />
+          <BackupCodeActions {...backup} account={account} locale={locale} disabled={disabled} />
         </div>
         <footer className="totp-dialog-actions"><Button onClick={() => close(false)}>{copy.done}</Button></footer>
       </div> : <form method="post" onSubmit={submit} aria-busy={running}>
@@ -103,6 +95,5 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
           <Button type="submit" disabled={disabled}>{copy.rotate}</Button>
         </footer>
       </form>}
-    </TotpDialog>
-  </section>;
+    </TotpDialog>;
 }

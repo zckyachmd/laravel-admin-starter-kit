@@ -1,5 +1,6 @@
 import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../index';
 import { ArrowRight, Laptop, ShieldCheckIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { accountLayoutCopy } from '@/locales/account';
 import { readSession, type Identity } from '../../auth/api/auth-api';
@@ -32,10 +33,12 @@ export function AccountPage({
   authenticatorEnabled?: () => void;
 }) {
   const location = useLocation();
+  const [verifiedEmail, setVerifiedEmail] = useState<string>();
   const sections = ['profile', 'appearance', 'security', 'sessions'] as const;
   const section = sections.find((key) => location.hash === `#account-${key}`) ?? 'profile';
   const labels = accountLayoutCopy[locale];
   const title = portalToolsCopy[locale].account;
+  const backupAccount = { name: identity.name, email: identity.email };
 
   function refreshEmailIdentity() {
     void readSession().then((current) => {
@@ -52,8 +55,8 @@ export function AccountPage({
       <section className="portal-account-panels" aria-label={t.workspace}>
         {section === 'profile' && <div className="portal-account-anchor" id="account-profile" tabIndex={-1}>
           <ProfilePanel avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
-            controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)}
-            email={<AccountEmailPanel key={identity.id} accountId={identity.id} locale={locale} onVerified={refreshEmailIdentity} />} />
+            controlsDisabled={controlsDisabled} saving={action === 'profile'} emailVerified={verifiedEmail === identity.email} runSave={(save) => runAction('profile', save)}
+            email={<AccountEmailPanel key={identity.id} accountId={identity.id} locale={locale} onVerified={refreshEmailIdentity} onStatus={setVerifiedEmail} />} />
         </div>}
         {section === 'appearance' && <div className="portal-account-anchor" id="account-appearance" tabIndex={-1}>
           <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
@@ -64,13 +67,12 @@ export function AccountPage({
             <AccountCardHeading icon={ShieldCheckIcon} title={labels.securityTitle} description={labels.securityDescription} />
             <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
               controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
-            {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale} accountLabel={identity.email}
+            {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale} account={backupAccount}
               controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
-              onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
-            {identity.totp_backup_codes === true && (
-              <TotpRecoveryPanel locale={locale} disabled={controlsDisabled} running={action === 'totp-backup'}
-                run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />
-            )}
+              onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession}
+              recoveryAction={identity.totp_backup_codes === true && <TotpRecoveryPanel locale={locale}
+                account={backupAccount} disabled={controlsDisabled} running={action === 'totp-backup'}
+                run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />} />}
             {identity.passkeys_available === true && (
               <PasskeyPanel locale={locale} disabled={controlsDisabled} running={action === 'passkeys'}
                 run={(run) => runAction('passkeys', run)} expireSession={expireSession} />

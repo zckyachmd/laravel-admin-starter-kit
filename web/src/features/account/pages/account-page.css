@@ -15,8 +15,17 @@
 .account-profile-hero .portal-avatar { width: 58px; height: 58px; flex-basis: 58px; border-radius: 15px; font-size: 1.125rem; }
 .account-profile-intro { min-width: 0; flex: 1 1 12rem; }
 .account-profile-intro h2 { font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 750; overflow-wrap: anywhere; margin: 0; }
+.account-profile-verified {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: .4em;
+  vertical-align: -.14em;
+  color: var(--dashboard-hero-foreground);
+}
+.account-profile-verified svg { width: .8em; height: .8em; }
+.account-profile-verified:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
 .account-profile-intro p { color: var(--dashboard-hero-muted); font-size: .875rem; }
-.account-eyebrow { font-size: .68rem; text-transform: uppercase; font-weight: 750; letter-spacing: .12em; }
 .account-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .account-profile-hero .account-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .account-card-header { margin-block-end: 10px; }
@@ -154,7 +163,6 @@
   box-shadow: var(--shadow-hero-compact);
 }
 .account-profile-hero .portal-avatar { background: var(--auth-hero-muted); color: var(--account-hero-action-text); }
-.account-profile-intro .account-eyebrow { color: var(--dashboard-hero-label); }
 .account-identity, .account-related, .account-preferences, .account-signin-methods, .account-sessions {
   padding: clamp(.875rem, 2vw, 1.25rem);
 }
@@ -216,7 +224,7 @@
 .account-session-link:hover > span { text-decoration: underline; text-underline-offset: .2em; }
 :is(.account-related-link, .account-session-link):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (min-width: 1050px) {
-  .account-profile-details { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .account-profile-details { align-items: stretch; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 }
 
 .account-email .account-email-status {
@@ -226,8 +234,6 @@
   margin-block-start: .15rem;
   font-size: .75rem;
 }
-.account-email-status svg { flex: none; }
-.account-email .account-email-status[data-verified="true"] { color: var(--alert-success-text); }
 .account-email-row { align-items: start; }
 .account-email-actions { align-self: center; }
 .account-signin-methods > .account-row {
@@ -247,7 +253,7 @@
   display: inline-flex;
   gap: .35rem;
   align-items: center;
-  justify-self: center;
+  margin-block-start: .2rem;
   color: var(--alert-success-text);
   font-size: .8125rem;
   font-weight: 650;

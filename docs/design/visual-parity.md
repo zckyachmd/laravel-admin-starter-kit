@@ -149,3 +149,5 @@ the target page mounts. This does not defer session or permission checks.
 ## Account cards
 
 Profile retains its hero with separate identity and related-settings cards. Security lists sign-in methods in one card, with aligned actions and a shortcut to sessions. Preferences, Security, and Sessions share a card header and row rhythm. Preferences keeps the timezone choice without a static clock preview. Email verification is address metadata, separate from email actions. The authenticator setup key is selectable in step 2, with a copy action beside it and a way back to the QR when available.
+
+The Profile hero exposes confirmed email status with a verification icon and keyboard-accessible tooltip beside the name. The authenticator row contains the active state and backup-code action. Setup creates a local PNG QR; downloaded backup codes record the account and generation time.

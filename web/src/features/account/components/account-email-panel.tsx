@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CircleCheck, MailIcon } from 'lucide-react';
+import { MailIcon } from 'lucide-react';
 import { PasswordInput } from '@/components/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
@@ -10,8 +10,8 @@ import type { Locale } from '@/locales';
 import { accountEmailCopy } from '@/locales/account-email';
 import { accountEmailLink, clearAccountEmailLink, readAccountEmail, writeAccountEmail } from '../api/account-email';
 
-export function AccountEmailPanel({ locale, accountId, onVerified }: {
-  locale: Locale; accountId: number; onVerified?: () => void;
+export function AccountEmailPanel({ locale, accountId, onVerified, onStatus }: {
+  locale: Locale; accountId: number; onVerified?: () => void; onStatus?: (verifiedEmail: string | undefined) => void;
 }) {
   const copy = accountEmailCopy[locale];
   const [identity, setIdentity] = useState<Awaited<ReturnType<typeof readAccountEmail>>>();
@@ -28,12 +28,18 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
   useEffect(() => {
     const controller = new AbortController();
     void readAccountEmail(controller.signal).then((data) => {
-      if (!controller.signal.aborted) setIdentity(data);
+      if (!controller.signal.aborted) {
+        setIdentity(data);
+        onStatus?.(data.status === 'verified' ? data.email : undefined);
+      }
     }).catch(() => {
-      if (!controller.signal.aborted) setLoadFailed(true);
+      if (!controller.signal.aborted) {
+        setLoadFailed(true);
+        onStatus?.(undefined);
+      }
     });
     return () => controller.abort();
-  }, [accountId, attempt]);
+  }, [accountId, attempt, onStatus]);
 
   useEffect(() => () => { writing.current?.abort(); }, []);
 
@@ -99,10 +105,9 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
           <span className="account-row-copy">
             <strong>{copy.label}</strong>
             <small className="account-email-address">{identity.email}</small>
-            <small className="account-email-status" data-verified={identity.status === 'verified'}>
-              {identity.status === 'verified' && <CircleCheck size={13} aria-hidden="true" />}
+            {identity.status !== 'verified' && <small className="account-email-status">
               {identity.pending_expired ? copy.expired : copy[identity.status]}
-            </small>
+            </small>}
           </span>
           {identity.can_deliver && <div className="account-actions account-email-actions">
             <DialogTrigger asChild>
