@@ -121,15 +121,21 @@ also have exactly one ID. Direct Laravel calls generate their own ID. Caller
 `X-Request-ID` values are ignored; do not expose PHP-FPM or populate
 `PORTAL_REQUEST_ID` from public headers at a different gateway.
 
-Search the web and API logs for that exact ID:
+Search for that ID in the log sink for the running mode:
 
 ```sh
-docker compose logs web | grep -F '<request-id>'
-docker compose exec api grep -F '<request-id>' storage/logs/laravel.log
+# Docker production: use the env file and project name used at startup.
+docker compose --env-file .env.compose.prod -p starter-prod logs web api | grep -F '<request-id>'
+# Docker development: Laravel's daily logs are already available on the host.
+grep -F '<request-id>' api/storage/logs/laravel-*.log
 ```
 
-Use the actual Laravel log sink if the deployment does not use that file. Edge
-events (`portal.http.edge`) include status and duration in seconds; Laravel
+Authenticated client reports of API 5xx failures carry a module, page, status
+and the originating request ID when valid. Look for the originating ID in
+`api_request_id`; the reporting request has its own `request_id`. Client
+diagnostics don't send request bodies, raw URLs, tokens or stack traces.
+
+Edge events (`portal.http.edge`) include status and duration in seconds; Laravel
 events (`portal.http.request`) include a stable route name or template, status and duration
 in milliseconds. An edge error may have no app event. Successful probes
 (`/up`, `/api/v1/health`) return the header but skip access records. Neither event

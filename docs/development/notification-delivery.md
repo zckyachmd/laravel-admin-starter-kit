@@ -106,7 +106,7 @@ With the development stack already running, verify from the existing API
 container:
 
 ```sh
-docker compose -f compose.yaml -f compose.dev.yaml exec api composer test:notifications
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml exec api composer test:notifications
 ```
 
 Use the same Compose project name and env file as its startup command. The
