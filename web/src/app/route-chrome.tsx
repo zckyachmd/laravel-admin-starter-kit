@@ -1,10 +1,20 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Outlet, useLocation, useMatches, useNavigation, useNavigationType } from 'react-router';
 import { useAuthLocale } from '@/locales/auth-language';
 import type { Locale } from '@/locales';
 import { startupCopy } from '@/locales/startup';
 import { Toaster } from '@/components/ui/sonner';
 import './route-chrome.css';
+
+const toastPhoneViewport = '(max-width: 600px)';
+function watchToastViewport(onChange: () => void) {
+  const media = window.matchMedia(toastPhoneViewport);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+function readToastViewport() {
+  return window.matchMedia(toastPhoneViewport).matches;
+}
 
 const appName = 'Laravel Portal Starter Kit';
 type WorkspaceTitle = { locationKey: string; title: string };
@@ -42,6 +52,7 @@ export function RouteChrome() {
   if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: navigationType !== 'REPLACE' });
   const navigation = useNavigation();
   const locale = useAuthLocale(new URLSearchParams(search).get('lang'));
+  const phone = useSyncExternalStore(watchToastViewport, readToastViewport, () => false);
   const route = useMatches().at(-1)?.handle as { title?: (locale: Locale) => string } | undefined;
   const pageTitle = workspaceTitle?.locationKey === key ? workspaceTitle.title
     : route?.title?.(locale) ?? startupCopy[locale].pageUnavailable;
@@ -58,7 +69,13 @@ export function RouteChrome() {
     <WorkspaceTitleContext value={setWorkspaceTitle}>
       <WorkspacePendingContext value={setWorkspacePending}><Outlet /></WorkspacePendingContext>
     </WorkspaceTitleContext>
-    <Toaster toastOptions={{ closeButtonAriaLabel: locale === 'id' ? 'Tutup pesan' : 'Dismiss message' }} offset={{ right: 20, bottom: 54 }}
-      mobileOffset={{ left: 12, right: 12, bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))' }} />
+    <Toaster position={phone ? 'bottom-center' : 'bottom-right'}
+      toastOptions={{ closeButtonAriaLabel: locale === 'id' ? 'Tutup pesan' : 'Dismiss message' }}
+      offset={{ right: 20, bottom: 54 }}
+      mobileOffset={{
+        bottom: 'calc(16px + var(--portal-safe-bottom))',
+        left: 'calc(14px + var(--portal-safe-left))',
+        right: 'calc(14px + var(--portal-safe-right))',
+      }} />
   </>;
 }

@@ -66,12 +66,25 @@
   @keyframes portal-toast-timeout { to { transform: scaleX(0); } }
 }
 @media (max-width: 600px) {
-  .portal-toaster[data-sonner-toaster][data-x-position="right"] {
-    left: auto;
-    right: max(12px, var(--mobile-offset-right));
-    width: min(20rem, calc(100% - var(--mobile-offset-left) - var(--mobile-offset-right)));
+  .portal-toaster[data-sonner-toaster][data-x-position="center"] {
+    margin-inline: auto;
+    inline-size: min(22rem, calc(100% - var(--mobile-offset-left) - var(--mobile-offset-right)));
   }
-  .portal-toaster[data-x-position="right"] [data-sonner-toast] { width: 100%; }
+  .portal-toaster[data-x-position="center"] [data-sonner-toast] { inline-size: 100%; }
+  .portal-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"] {
+    padding: .625rem .75rem;
+  }
+  .portal-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"] [data-content] {
+    overflow-wrap: anywhere;
+  }
+  .portal-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"] [data-action] {
+    min-block-size: 32px;
+  }
+  .portal-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"] [data-close-button]::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .portal-toaster [data-sonner-toast] { transition-duration: 1ms; }

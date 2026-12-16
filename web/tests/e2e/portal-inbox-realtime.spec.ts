@@ -117,6 +117,33 @@ for (const enabled of [false, true]) {
       }
     }
 
+    const desktopViewport = page.viewportSize()!;
+    const toaster = page.locator('[data-sonner-toaster]');
+    await expect(toaster).toHaveAttribute('data-x-position', 'right');
+    await expect(toaster).toHaveAttribute('data-y-position', 'bottom');
+    await expect(toaster).toHaveCSS('right', '20px');
+    await expect(toaster).toHaveCSS('bottom', '54px');
+
+    const safeBottom = await page.addStyleTag({ content: ':root { --portal-safe-bottom: 34px !important; }' });
+    for (const width of [320, 390, 600]) {
+      await page.setViewportSize({ width, height: 650 });
+      await expect(toaster).toHaveAttribute('data-x-position', 'center');
+      await expect(toaster).toHaveAttribute('data-y-position', 'bottom');
+      await expect(toaster).toHaveCSS('bottom', '50px');
+      const topbar = (await page.locator('.portal-topbar').boundingBox())!;
+      const frame = (await toaster.boundingBox())!;
+      expect(frame.y).toBeGreaterThan(topbar.y + topbar.height);
+      expect(frame.width).toBeLessThanOrEqual(352);
+      expect(frame.x).toBeGreaterThanOrEqual(14);
+      expect(frame.x + frame.width).toBeLessThanOrEqual(width - 14);
+      expect(frame.x + frame.width / 2).toBeCloseTo(width / 2, 0);
+      await expect(arrivals).toHaveCount(3);
+    }
+    await safeBottom.evaluate((node) => node.remove());
+    await page.setViewportSize(desktopViewport);
+    await expect(toaster).toHaveAttribute('data-x-position', 'right');
+    await expect(toaster).toHaveAttribute('data-y-position', 'bottom');
+
     // A hidden tab updates the bell but must not claim a foreground alert.
     await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }));
     unread = 4;
