@@ -4,7 +4,12 @@ set -eu
 origin=${PORTAL_REALTIME_ORIGIN:-}
 key=${PORTAL_REALTIME_PUBLIC_KEY:-}
 
-[ -z "$origin" ] && [ -z "$key" ] && exit 0
+case "${PORTAL_REALTIME_COMPOSE_PROFILE:-}" in
+    ""|realtime) ;;
+    *) echo "Set COMPOSE_PROFILES to realtime or leave it empty." >&2; exit 1 ;;
+esac
+
+[ -z "$origin" ] && [ -z "$key" ] && [ -z "${PORTAL_REALTIME_COMPOSE_PROFILE:-}" ] && exit 0
 
 # Validate before inserting values into Nginx configuration. Never echo them.
 case "$origin$key" in

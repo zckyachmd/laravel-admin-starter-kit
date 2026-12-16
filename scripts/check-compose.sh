@@ -5,10 +5,14 @@ cd "$(dirname "$0")/.."
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
 unset PORTAL_DEV_LOG_DIR TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
+unset COMPOSE_PROFILES
+# Saved production credentials must not activate or leak into a disabled stack.
+export REVERB_APP_ID=compose-check REVERB_APP_KEY=compose-check-public-key
+export REVERB_APP_SECRET=compose-check-private-placeholder-not-used
 export PORTAL_API_IMAGE=registry.example.test/starter-api:v1.2.3
 export PORTAL_WEB_IMAGE=registry.example.test/starter-web:v1.2.3
 
-docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --format json | python3 -c '
+docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --format json | python3 -E -c '
 import json, os, sys
 services = json.load(sys.stdin)["services"]
 for name in ("api", "web"):
@@ -27,7 +31,10 @@ for name in ("api", "worker"):
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
 assert not services["database"].get("ports")
 assert "reverb" not in services
-assert "PORTAL_REALTIME_ENABLED" not in services["api"]["environment"]
+for name in ("api", "worker"):
+    assert not services[name]["environment"]["PORTAL_REALTIME_ENABLED"], name
+    assert not any(services[name]["environment"][field] for field in ("REVERB_APP_ID", "REVERB_APP_KEY", "REVERB_APP_SECRET")), name
+assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
 queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["command"] if arg.startswith("--queue="))
 assert "team-invitations" in queues.split(","), queues
 '
@@ -39,7 +46,7 @@ for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE; do
     fi
 done
 
-docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -c '
+COMPOSE_PROFILES=realtime docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
 for name, target in (("api", "php"), ("web", "node")):
@@ -63,10 +70,13 @@ for name in ("api", "worker"):
     log_mounts[name] = mount["source"]
 assert log_mounts["api"] == log_mounts["worker"]
 assert "VITE_DEV_POLLING" in services["web"]["environment"]
+assert "reverb" not in services
+assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
+for name in ("api", "worker"):
+    assert services[name]["environment"]["PORTAL_REALTIME_ENABLED"] == "false", name
+    assert not any(services[name]["environment"][field] for field in ("REVERB_APP_ID", "REVERB_APP_KEY", "REVERB_APP_SECRET")), name
 '
-export REVERB_APP_ID=compose-check REVERB_APP_KEY=compose-check-public-key
-export REVERB_APP_SECRET=compose-check-private-placeholder-not-used
-APP_URL=https://starter.example.test:8443 docker compose --env-file /dev/null -p starter-compose-check     -f compose.yaml -f compose.realtime.yaml config --format json | python3 -c '
+COMPOSE_PROFILES=realtime APP_URL=https://starter.example.test:8443 docker compose --env-file /dev/null -p starter-compose-check     -f compose.yaml config --format json | python3 -E -c '
 import json, os, sys
 config = json.load(sys.stdin)
 services = config["services"]
@@ -92,11 +102,34 @@ assert web["PORTAL_REALTIME_PUBLIC_KEY"] == os.environ["REVERB_APP_KEY"]
 assert not {"APP_KEY", "REVERB_APP_SECRET", "REVERB_APP_ID"}.intersection(web)
 '
 
-for missing in REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET; do
-    if (unset "$missing"; docker compose --env-file /dev/null -p starter-compose-check         -f compose.yaml -f compose.realtime.yaml config --quiet) >/dev/null 2>&1; then
-        echo "Realtime Compose must reject a missing $missing." >&2
+# Rendered commands and nginx startup guard must fail closed if the CLI
+# profile is used by itself, or the env profile/credentials are incomplete.
+docker compose --env-file /dev/null -p starter-compose-check --profile realtime -f compose.yaml config --format json | python3 -E -c '
+import json, subprocess, sys
+service = json.load(sys.stdin)["services"]["reverb"]
+command = [arg.replace("$$", "$") for arg in service["command"]]
+config = service["environment"]
+assert subprocess.run(command, env=config, capture_output=True).returncode == 1
+configured = {
+    **config,
+    "PORTAL_REALTIME_COMPOSE_PROFILE": "realtime",
+    "REVERB_APP_ID": "demo",
+    "REVERB_APP_KEY": "0123456789abcdef",
+    "REVERB_APP_SECRET": "x" * 32,
+}
+for missing in ("REVERB_APP_ID", "REVERB_APP_KEY", "REVERB_APP_SECRET"):
+    env = {**configured, missing: ""}
+    assert subprocess.run(command, env=env, capture_output=True).returncode == 1, missing
+for profile in ("realtime,typo", "typo"):
+    env = {**configured, "PORTAL_REALTIME_COMPOSE_PROFILE": profile}
+    assert subprocess.run(command, env=env, capture_output=True).returncode == 1, profile
+'
+for profile in realtime realtime,typo; do
+    if PORTAL_REALTIME_COMPOSE_PROFILE="$profile" PORTAL_REALTIME_ORIGIN=https://starter.example.test PORTAL_REALTIME_PUBLIC_KEY= sh docker/nginx/15-validate-realtime.sh >/dev/null 2>&1; then
+        echo "Invalid realtime gateway setup was accepted." >&2
         exit 1
     fi
 done
+PORTAL_REALTIME_COMPOSE_PROFILE=realtime PORTAL_REALTIME_ORIGIN=https://starter.example.test PORTAL_REALTIME_PUBLIC_KEY=compose-check-public-key sh docker/nginx/15-validate-realtime.sh
 
-printf '%s\n' "Compose production, development and private realtime overlay validated."
+printf '%s\n' "Compose production, development and optional production realtime validated."

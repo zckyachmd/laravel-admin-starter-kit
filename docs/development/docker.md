@@ -31,7 +31,7 @@ service names are also the internal DNS names.
 
 ## Development (explicit override)
 
-Use a Docker engine with Linux containers and Docker Compose v2. On Windows, run these commands in
+Use a Docker engine with Linux containers and Docker Compose v2.24.4 or later. On Windows, run these commands in
 Git Bash or WSL 2. A checkout inside the WSL filesystem usually gives better file
 watching than a Windows-mounted path. Use a distinct Compose project name from
 production so the volumes and database never overlap.
@@ -181,27 +181,28 @@ image and environment, following the recovery and release runbooks.
 
 ### Optional production realtime
 
-Use the realtime overlay with the same private environment and existing Compose
-project name. Nothing changes for deployments started with only
-`compose.yaml` or the dev override. Realtime is independent of Web Push.
+Use the production `compose.yaml` and existing project name. To opt in, set
+`COMPOSE_PROFILES=realtime` in the private production env file, using that exact
+value (no lists). The CLI flag `--profile realtime` alone is not sufficient
+because it does not configure the API, worker, or web gateway. The development
+override does not run Reverb. Realtime is independent of Web Push.
 
 Set `APP_URL` to the exact canonical HTTPS origin with no trailing slash
 (`https://portal.example.test:8443` if the public TLS port is not 443).
 Set a unique `REVERB_APP_ID` (1–64 URL-safe characters), a public
 `REVERB_APP_KEY` (16–64 URL-safe characters), and a random
 `REVERB_APP_SECRET` (at least 32 characters). Keep the secret out of browser
-assets and logs. The override gives it to API, worker and Reverb, not Nginx.
+assets and logs. Compose gives it to API, worker and Reverb, not Nginx.
 Pull the matched image pair including the new production gateway configuration:
 
 ```sh
-docker compose --env-file .env.compose.prod -p starter-prod \
-  -f compose.yaml -f compose.realtime.yaml pull
+docker compose --env-file .env.compose.prod -p starter-prod pull
 ```
 
 For an existing deployment, drain queues and migrate first using the
 [release cutover](../operations/release.md#existing-installations-schema-and-worker-cutover).
-Use `-f compose.yaml -f compose.realtime.yaml` consistently for rollout and
-maintenance. This overlay runs one Reverb process from the same API image;
+Use the same production env file consistently for rollout and
+maintenance. The profile runs one Reverb process from the same API image;
 Reverb has no published port and only joins the internal realtime network.
 The API and queue worker publish internally. HTTP and other queue jobs can
 start when Reverb is unavailable. This single-instance service has bounded
@@ -228,9 +229,13 @@ to both its inbox and session channel on one socket, and a notification and
 session-revocation event reach their intended clients. Check that a foreign or
 missing Origin, a broken upgrade, a wrong key and `/apps/…` get no upgrade.
 Confirm ordinary HTTP behavior with realtime disabled, and use separate
-checks for Web Push. To disable realtime without removing data, stop the
-overlay's Reverb service and recreate API/worker/web using only the base
-Compose file, following the same queue cutover procedure.
+checks for Web Push. To disable realtime without removing data, stop and remove only the Reverb
+container while the profile is still active
+(`docker compose --env-file .env.compose.prod -p starter-prod rm -sf reverb`); it
+has no data volume.
+Then clear `COMPOSE_PROFILES` in the production env and recreate API/worker/web,
+following the same queue cutover procedure. Reverb credentials are not injected
+while the profile is disabled.
 
 ## Inspect the development MySQL database
 

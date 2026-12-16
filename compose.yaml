@@ -1,5 +1,13 @@
 name: starter-prod
 
+# The production realtime profile also gates injection of Reverb credentials.
+x-realtime-app: &realtime-app
+  PORTAL_REALTIME_ENABLED: ${COMPOSE_PROFILES:+true}
+  PORTAL_REALTIME_ORIGIN: ${COMPOSE_PROFILES:+${APP_URL}}
+  REVERB_APP_ID: ${COMPOSE_PROFILES:+${REVERB_APP_ID}}
+  REVERB_APP_KEY: ${COMPOSE_PROFILES:+${REVERB_APP_KEY}}
+  REVERB_APP_SECRET: ${COMPOSE_PROFILES:+${REVERB_APP_SECRET}}
+
 services:
   api:
     image: ${PORTAL_API_IMAGE:-}
@@ -14,6 +22,8 @@ services:
       core: 0
     restart: unless-stopped
     environment: &api-environment
+      <<: *realtime-app
+      REVERB_HOST: reverb
       APP_ENV: production
       APP_DEBUG: "false"
       LOG_CHANNEL: stderr_json
@@ -56,6 +66,7 @@ services:
         condition: service_healthy
     volumes:
       - storage:/var/www/starter/api/storage
+    networks: [default, realtime]
 
   worker:
     logging: *bounded-json-logs
@@ -74,6 +85,7 @@ services:
         condition: service_healthy
     volumes:
       - storage:/var/www/starter/api/storage
+    networks: [default, realtime]
 
   web:
     logging: *bounded-json-logs
@@ -83,6 +95,11 @@ services:
     depends_on:
       api:
         condition: service_started
+    environment:
+      PORTAL_REALTIME_COMPOSE_PROFILE: ${COMPOSE_PROFILES:-}
+      PORTAL_REALTIME_ORIGIN: ${COMPOSE_PROFILES:+${APP_URL}}
+      PORTAL_REALTIME_PUBLIC_KEY: ${COMPOSE_PROFILES:+${REVERB_APP_KEY}}
+    networks: [default, realtime]
     ports:
       - "127.0.0.1:${PORTAL_PORT:-19014}:8080"
 
@@ -102,6 +119,58 @@ services:
       start_period: 15s
     volumes:
       - database:/var/lib/mysql
+
+  reverb:
+    image: ${PORTAL_API_IMAGE:-}
+    profiles: [realtime]
+    pull_policy: always
+    init: true
+    ulimits:
+      core: 0
+    restart: unless-stopped
+    stop_grace_period: 15s
+    mem_limit: 256m
+    pids_limit: 64
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command:
+      - sh
+      - -ec
+      - |
+        if [ "$$PORTAL_REALTIME_COMPOSE_PROFILE" != realtime ] ||
+           [ "$${#REVERB_APP_ID}" -lt 1 ] || [ "$${#REVERB_APP_ID}" -gt 64 ] ||
+           [ "$${#REVERB_APP_KEY}" -lt 16 ] || [ "$${#REVERB_APP_KEY}" -gt 64 ] ||
+           [ "$${#REVERB_APP_SECRET}" -lt 32 ]; then
+          echo "Configure the production realtime profile and its Reverb credentials." >&2
+          exit 1
+        fi
+        case "$$REVERB_APP_ID$$REVERB_APP_KEY" in *[!A-Za-z0-9_-]*) exit 1;; esac
+        exec php artisan reverb:start
+    environment:
+      <<: *realtime-app
+      PORTAL_REALTIME_COMPOSE_PROFILE: ${COMPOSE_PROFILES:-}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Set APP_KEY in your Compose env file}
+      LOG_CHANNEL: stderr_json
+      LOG_LEVEL: info
+      REVERB_SERVER_HOST: "0.0.0.0"
+    networks: [realtime]
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 18080) === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+networks:
+  realtime:
+    internal: true
 
 volumes:
   database:
