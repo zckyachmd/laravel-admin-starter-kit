@@ -108,7 +108,7 @@ final class PlatformRoles
             ->pluck('name')->all() ?? [];
         $expected = PermissionCatalog::configured()['roles']['admin'];
         if ($role === null || array_diff($expected, $oldGrants) !== [] || array_diff($oldGrants, $expected) !== []) {
-            throw new DomainException('The old Admin role must have its exact complete catalog before platform access is migrated.');
+            throw new DomainException('The provisioned Admin role must have its full permission catalog before platform access can be initialized.');
         }
 
         $modelKey = config('permission.column_names.model_morph_key');
@@ -142,7 +142,7 @@ final class PlatformRoles
     {
         $roles = self::registered()->with('permissions')->get()->keyBy('name');
         if ($roles->count() !== 2) {
-            throw new DomainException('A partially populated platform role registry requires operator recovery.');
+            throw new DomainException('Incomplete platform roles require operator recovery.');
         }
         foreach ([self::SUPER_ADMIN, self::APP_ADMIN] as $name) {
             $role = $roles->get($name);
@@ -159,7 +159,7 @@ final class PlatformRoles
         if ((clone $stored)->where('role_id', '!=', $superRole->id)->exists()
             || (clone $stored)->whereNotIn('user_id', (clone $accounts)->select('id'))->exists()
             || (clone $accounts)->whereNotIn('id', (clone $stored)->select('user_id'))->exists()) {
-            throw new DomainException('Populated platform assignments do not match the pre-cutover admission rules; no rows were changed.');
+            throw new DomainException('Existing platform assignments do not match the provisioned administrator accounts; no rows were changed.');
         }
     }
 }
