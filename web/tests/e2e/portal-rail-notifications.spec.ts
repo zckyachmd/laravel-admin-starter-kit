@@ -23,7 +23,8 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
   const users = rail.getByRole('button', { name: 'Users', exact: true });
   const railBounds = (await rail.boundingBox())!;
   const icons = rail.locator('.portal-nav-item > svg');
-  expect(await icons.count()).toBe(4);
+  await expect(rail.getByRole('link', { name: 'Activity', exact: true })).toBeVisible();
+  await expect(icons).toHaveCount(5);
   const iconRows: number[] = [];
   for (const icon of await icons.all()) {
     const bounds = (await icon.boundingBox())!;
