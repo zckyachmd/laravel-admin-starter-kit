@@ -2,7 +2,7 @@ import type { Locale } from '@/locales';
 import type { ConnectivityStatus } from '@/features/health/use-portal-connectivity';
 import type { RealtimeStatus } from '@/lib/realtime/use-realtime';
 import { connectivityCopy } from '@/locales/connectivity';
-import { portalToolsCopy } from '@/locales/portal-tools';
+import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import './footer-actions.css';
 
@@ -12,7 +12,7 @@ export function FooterActions({ locale, status, realtime = 'not-expected', versi
   realtime?: RealtimeStatus;
   version?: string;
 }) {
-  const t = portalToolsCopy[locale];
+  const t = workspaceToolsCopy[locale];
   const copy = connectivityCopy[locale];
   const expectsRealtime = realtime !== 'not-expected';
   const combined = status === 'unreachable' || (status === 'connected' && realtime === 'unavailable') ? 'degraded'

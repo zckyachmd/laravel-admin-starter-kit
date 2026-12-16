@@ -1,6 +1,6 @@
 import { settingsTitle } from './settings';
 
-export const portalToolsCopy = {
+export const workspaceToolsCopy = {
   command: 'Search commands', commandHint: 'Find a Portal page or menu section.', query: 'Search page names',
   placeholder: 'Search pages…', clear: 'Clear search', close: 'Close', pages: 'Pages', suggestions: 'Try opening',
   noMatches: (query: string) => `No results for “${query}”`, noPages: 'There are no pages to open.',

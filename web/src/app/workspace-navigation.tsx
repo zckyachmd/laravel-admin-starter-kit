@@ -2,14 +2,14 @@ import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIc
 import type { CommandSection } from '@/components/command-matches';
 import { PortalNavIcon, type PortalNavigationSection } from '@/layouts/portal-layout';
 import type { Locale } from '@/locales';
-import { portalToolsCopy } from '@/locales/portal-tools';
+import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { workspaceCopy } from '@/locales/workspace';
 import { workspacePaths } from './portal-paths';
 import { workspacePages } from './workspace-routes';
 
 export function workspaceNavigation(locale: Locale, teamReadOnly: boolean) {
   const t = workspaceCopy[locale];
-  const tools = portalToolsCopy[locale];
+  const tools = workspaceToolsCopy[locale];
   const sections: PortalNavigationSection[] = [
     { label: t.workspace, items: [{
       name: workspacePages.dashboard.title(locale),

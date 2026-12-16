@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { portalHref } from '@/layouts/portal-navigation';
 import { usePortalMobile } from '@/layouts/use-portal-mobile';
 import type { Locale } from '@/locales';
-import { portalToolsCopy } from '@/locales/portal-tools';
+import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { Kbd } from '@/components/ui/kbd';
 import { matchCommands, type CommandSection } from './command-matches';
 import './command-palette.css';
@@ -79,7 +79,7 @@ export function CommandPalette({ locale, sections, languageQuery, mobile }: {
   languageQuery: string;
   mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void };
 }) {
-  const t = portalToolsCopy[locale];
+  const t = workspaceToolsCopy[locale];
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const [open, setOpen] = useState(false);

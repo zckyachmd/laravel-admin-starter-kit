@@ -1,6 +1,6 @@
 import { settingsTitle } from './settings';
 
-export const portalToolsCopy = {
+export const workspaceToolsCopy = {
   command: 'Cari perintah', commandHint: 'Cari halaman atau bagian menu Portal.', query: 'Cari nama halaman',
   placeholder: 'Cari halaman…', clear: 'Hapus pencarian', close: 'Tutup', pages: 'Halaman', suggestions: 'Coba buka',
   noMatches: (query: string) => `Tidak ada hasil untuk “${query}”`, noPages: 'Tidak ada halaman yang bisa dibuka.',

@@ -5,7 +5,7 @@ import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
 import { HelpPage } from '@/features/help/help-page';
 import type { ActivityModule } from '@/features/activity/module-visit';
 import { activityCopy } from '@/locales/activity';
-import { portalToolsCopy } from '@/locales/portal-tools';
+import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { settingsTitle } from '@/locales/settings';
 import { usersTitle } from '@/locales/users';
 import { workspaceCopy } from '@/locales/workspace';
@@ -88,8 +88,8 @@ export const workspacePages = {
   activity: { title: (locale) => activityCopy[locale].title, section: 'administration', Component: ActivityRoute },
   diagnostics: { title: (locale) => diagnosticsTitle[locale], section: 'administration', Component: DiagnosticsRoute },
   settings: { title: (locale) => settingsTitle[locale], section: 'administration', Component: SettingsRoute },
-  account: { title: (locale) => portalToolsCopy[locale].account, section: 'workspace', Component: AccountRoute },
-  help: { title: (locale) => portalToolsCopy[locale].help, section: 'workspace', Component: HelpRoute },
+  account: { title: (locale) => workspaceToolsCopy[locale].account, section: 'workspace', Component: AccountRoute },
+  help: { title: (locale) => workspaceToolsCopy[locale].help, section: 'workspace', Component: HelpRoute },
 } satisfies Record<WorkspaceRouteHandle['module'], Omit<WorkspaceRouteHandle, 'module'> & Pick<RouteObject, 'Component'>>;
 
 export function createWorkspaceRoutes(): RouteObject[] {

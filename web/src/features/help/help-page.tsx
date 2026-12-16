@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { Locale } from '@/locales';
-import { portalToolsCopy } from '@/locales/portal-tools';
+import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { Kbd } from '@/components/ui/kbd';
 import './help-page.css';
 
 export function HelpPage({ locale, links }: { locale: Locale; links: readonly string[] }) {
-  const t = portalToolsCopy[locale];
+  const t = workspaceToolsCopy[locale];
   const [query, setQuery] = useState('');
   const search = query.toLocaleLowerCase(locale).trim();
   // The operator may publish an organizational address; dev does not ship a fake contact.

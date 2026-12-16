@@ -6,7 +6,7 @@ import { accountSectionFromHash, accountSections } from '../account-sections';
 import { accountLayoutCopy } from '@/locales/account';
 import { readSession, type Identity } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
-import { portalToolsCopy } from '@/locales/portal-tools';
+import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { PasskeyPanel } from '../../passkeys';
 import { TotpManagement } from '../components/totp-management';
 import { AccountCardHeading } from '../components/account-card-heading';
@@ -39,7 +39,7 @@ export function AccountPage({
   const [verifiedEmail, setVerifiedEmail] = useState<string>();
   const section = accountSectionFromHash(location.hash) ?? 'profile';
   const labels = accountLayoutCopy[locale];
-  const title = portalToolsCopy[locale].account;
+  const title = workspaceToolsCopy[locale].account;
   const backupAccount = { name: identity.name, email: identity.email };
 
   function refreshAccountIdentity() {
@@ -55,7 +55,7 @@ export function AccountPage({
 
   return (
     <div className="portal-account-page">
-      <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{portalToolsCopy[locale].accountDescription}</p></header>
+      <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{workspaceToolsCopy[locale].accountDescription}</p></header>
       <nav className="account-tabs" aria-label={labels.label}>
         {accountSections.map((key) => <Link key={key} to={{ pathname: location.pathname, search: location.search, hash: `#account-${key}` }}
           preventScrollReset aria-current={section === key ? 'page' : undefined}>{labels[key]}</Link>)}

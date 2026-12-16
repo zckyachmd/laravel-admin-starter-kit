@@ -18,9 +18,9 @@ test('language switching uses the shared names of the target locale', () => {
 
 test('feature lookups retain localized count and query interpolation', async () => {
   const { notificationsCopy } = await import('@/locales/notifications');
-  const { portalToolsCopy } = await import('@/locales/portal-tools');
+  const { workspaceToolsCopy } = await import('@/locales/workspace-tools');
   expect(notificationsCopy.en.unread(3)).toBe('3 unread');
   expect(notificationsCopy.id.unread(3)).toBe('3 belum dibaca');
-  expect(portalToolsCopy.en.noMatches('Access')).toBe('No results for “Access”');
-  expect(portalToolsCopy.id.noMatches('Akses')).toBe('Tidak ada hasil untuk “Akses”');
+  expect(workspaceToolsCopy.en.noMatches('Access')).toBe('No results for “Access”');
+  expect(workspaceToolsCopy.id.noMatches('Akses')).toBe('Tidak ada hasil untuk “Akses”');
 });

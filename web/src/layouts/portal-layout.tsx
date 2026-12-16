@@ -11,7 +11,7 @@ import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
 import type { Locale } from '@/locales';
 import type { workspaceCopy } from '@/locales/workspace';
 import { notificationsCopy } from '@/locales/notifications';
-import { portalToolsCopy } from '@/locales/portal-tools';
+import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { portalHref } from './portal-navigation';
 import { PortalPopover } from './responsive-popover';
 import './portal-shell.css';
@@ -170,7 +170,7 @@ export function PortalLayout({ avatar,
     ));
   }
 
-  const notificationCopy = portalToolsCopy[locale];
+  const notificationCopy = workspaceToolsCopy[locale];
   const avatarView = <AccountAvatar name={identity.name} email={identity.email} src={avatar} locale={locale} />;
   const openMenu = (menu: string) => setOpen(open === menu ? undefined : menu);
   const closeMenu = (menu: string) => setOpen((current) => current === menu ? undefined : current);

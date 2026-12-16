@@ -1,6 +1,6 @@
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
+import { portalConnectionRestoredEvent } from '@/lib/connectivity-events';
 import { ApiHttpError } from '@/lib/api/errors';
 import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
 import type { WebPushConfiguration } from './web-push-controls';

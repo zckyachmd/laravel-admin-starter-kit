@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
+import { portalConnectionRestoredEvent } from '@/lib/connectivity-events';
 import { readHealth } from './health-api';
 
 export type ConnectivityStatus = 'connected' | 'offline' | 'checking' | 'reconnecting' | 'unreachable';
