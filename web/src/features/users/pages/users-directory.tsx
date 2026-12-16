@@ -1,3 +1,4 @@
+import { directorySectionIds } from '@/features/users/directory-sections';
 import { AccessRequestMonitor } from '@/features/access-requests/components/access-request-monitor';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useRef, useState, type FormEvent } from 'react';
@@ -76,8 +77,8 @@ export function UsersDirectory({ locale, expireSession }: { locale: Locale; expi
         <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
         <DirectoryExport key={JSON.stringify([q, status])} locale={locale} q={q} status={status} expireSession={expireSession} />
       </div>
-      <div id="users-access-requests" tabIndex={-1}><AccessRequestMonitor locale={locale} expireSession={expireSession} /></div>
-      <div id="users-roles" tabIndex={-1}><AccessCatalog locale={locale} expireSession={expireSession} /></div>
+      <div id={directorySectionIds.accessRequests} tabIndex={-1}><AccessRequestMonitor locale={locale} expireSession={expireSession} /></div>
+      <div id={directorySectionIds.roles} tabIndex={-1}><AccessCatalog locale={locale} expireSession={expireSession} /></div>
       <section className="ui-panel mt-6">
         <form key={key} className="flex flex-wrap items-end gap-4" role="search" aria-label={t.title} onSubmit={apply}>
           <label className="ui-field min-w-0 flex-1 basis-56">

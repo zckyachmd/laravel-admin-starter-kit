@@ -1,3 +1,4 @@
+import { directorySectionIds } from '@/features/users/directory-sections';
 import { useEffect, useEffectEvent, useState, type FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -87,8 +88,8 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnl
         </div>}
       </>}
     </section>
-    {!readOnly && <><div id="users-access-requests" tabIndex={-1}><AccessRequestMonitor teamId={teamId} locale={locale} expireSession={expireSession} /></div>
-    <div id="users-roles" tabIndex={-1}><RoleManagement teamId={teamId} locale={locale} expireSession={expireSession} /></div>
+    {!readOnly && <><div id={directorySectionIds.accessRequests} tabIndex={-1}><AccessRequestMonitor teamId={teamId} locale={locale} expireSession={expireSession} /></div>
+    <div id={directorySectionIds.roles} tabIndex={-1}><RoleManagement teamId={teamId} locale={locale} expireSession={expireSession} /></div>
     {canManageAccess && assigning && <RoleAssignmentDialog teamId={teamId} teamName={teamName} user={assigning} locale={locale} expireSession={expireSession} close={() => setAssigning(undefined)} />}</>}
   </>;
 }

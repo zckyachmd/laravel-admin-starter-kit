@@ -1,3 +1,8 @@
+import { accountSectionFromHash, accountSectionHash, accountSectionId } from '@/features/account/account-sections';
+import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
+import { directorySectionFromHash } from '@/features/users/directory-sections';
+import { accountLayoutCopy } from '@/locales/account';
+import type { ReactNode } from 'react';
 import { lazy } from 'react';
 import { useOutletContext, type RouteObject } from 'react-router';
 import { DashboardPage } from '@/features/dashboard';
@@ -25,8 +30,8 @@ function DashboardRoute() {
   const { identity, locale, languageQuery } = useOutletContext<WorkspaceOutletContext>();
   return <DashboardPage identity={identity} locale={locale} timeZone={useDisplayTimeZone()} links={{
     users: workspacePaths.users + languageQuery, settings: workspacePaths.settings + languageQuery,
-    profile: portalHref(workspacePaths.account + '#account-profile', languageQuery),
-    security: portalHref(workspacePaths.account + '#account-security', languageQuery),
+    profile: portalHref(workspacePaths.account + accountSectionHash('profile'), languageQuery),
+    security: portalHref(workspacePaths.account + accountSectionHash('security'), languageQuery),
   }} />;
 }
 
@@ -62,7 +67,7 @@ function ActivityRoute() {
 function HelpRoute() {
   const { locale, languageQuery } = useOutletContext<WorkspaceOutletContext>();
   return <HelpPage locale={locale} links={[
-    workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
+    workspacePaths.dashboard, workspacePaths.account + accountSectionHash('security'), workspacePaths.users, workspacePaths.settings,
   ].map((link) => portalHref(link, languageQuery))} />;
 }
 
@@ -80,21 +85,30 @@ export type WorkspaceRouteHandle = {
   module: ActivityModule | 'activity';
   section: 'workspace' | 'administration';
   title: (locale: Locale) => string;
+  anchor?: (hash: string, locale: Locale) => { id: string; title?: string } | undefined;
+  pending?: (hash: string) => ReactNode;
 };
 
 export const workspacePages = {
   dashboard: { title: (locale) => workspaceCopy[locale].dashboard, section: 'workspace', Component: DashboardRoute },
-  users: { title: (locale) => usersTitle[locale], section: 'administration', Component: UsersRoute },
+  users: { title: (locale) => usersTitle[locale], section: 'administration', Component: UsersRoute,
+    anchor: (hash) => { const id = directorySectionFromHash(hash); return id ? { id } : undefined; } },
   activity: { title: (locale) => activityCopy[locale].title, section: 'administration', Component: ActivityRoute },
   diagnostics: { title: (locale) => diagnosticsTitle[locale], section: 'administration', Component: DiagnosticsRoute },
   settings: { title: (locale) => settingsTitle[locale], section: 'administration', Component: SettingsRoute },
-  account: { title: (locale) => workspaceToolsCopy[locale].account, section: 'workspace', Component: AccountRoute },
+  account: { title: (locale) => workspaceToolsCopy[locale].account, section: 'workspace', Component: AccountRoute,
+    anchor: (hash, locale) => {
+      const section = accountSectionFromHash(hash);
+      return section ? { id: accountSectionId(section), title: accountLayoutCopy[locale][section] } : undefined;
+    },
+    pending: (hash) => <AccountPageSkeleton hash={hash} />,
+  },
   help: { title: (locale) => workspaceToolsCopy[locale].help, section: 'workspace', Component: HelpRoute },
 } satisfies Record<WorkspaceRouteHandle['module'], Omit<WorkspaceRouteHandle, 'module'> & Pick<RouteObject, 'Component'>>;
 
 export function createWorkspaceRoutes(): RouteObject[] {
   return (Object.keys(workspacePages) as (keyof typeof workspacePages)[]).map((module) => {
-    const { title, section, Component } = workspacePages[module];
-    return { path: workspacePaths[module], Component, handle: { module, title, section } satisfies WorkspaceRouteHandle };
+    const { Component, ...metadata } = workspacePages[module];
+    return { path: workspacePaths[module], Component, handle: { module, ...metadata } satisfies WorkspaceRouteHandle };
   });
 }

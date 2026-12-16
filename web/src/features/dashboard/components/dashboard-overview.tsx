@@ -1,3 +1,4 @@
+import { accountSectionHash } from '@/features/account/account-sections';
 import { Link } from 'react-router';
 import { dashboardCopy as copy } from '@/locales/dashboard';
 import type { Locale } from '@/locales';
@@ -56,8 +57,8 @@ export function DashboardOverview({ locale, links }: { locale: Locale; links?: D
     <div className="dashboard-overview">
       {rows.length > 0 && <OverviewCard title={t.shortcuts} description={t.shortcutsHint} rows={rows} />}
       <OverviewCard title={t.account} description={t.accountHint} rows={[
-        { icon: 'user', label: t.profile, detail: t.profileHint, href: links?.profile ?? '#account-profile' },
-        { icon: 'security', label: t.security, detail: t.securityHint, href: links?.security ?? '#account-security' },
+        { icon: 'user', label: t.profile, detail: t.profileHint, href: links?.profile ?? accountSectionHash('profile') },
+        { icon: 'security', label: t.security, detail: t.securityHint, href: links?.security ?? accountSectionHash('security') },
       ]} />
     </div>
   );

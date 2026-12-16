@@ -2,7 +2,7 @@ import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, Sessi
 import { ArrowRight, Laptop, ShieldCheckIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { accountSectionFromHash, accountSections } from '../account-sections';
+import { accountSectionFromHash, accountSectionHash, accountSectionId, accountSections } from '../account-sections';
 import { accountLayoutCopy } from '@/locales/account';
 import { readSession, type Identity } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
@@ -57,20 +57,20 @@ export function AccountPage({
     <div className="portal-account-page">
       <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{workspaceToolsCopy[locale].accountDescription}</p></header>
       <nav className="account-tabs" aria-label={labels.label}>
-        {accountSections.map((key) => <Link key={key} to={{ pathname: location.pathname, search: location.search, hash: `#account-${key}` }}
+        {accountSections.map((key) => <Link key={key} to={{ pathname: location.pathname, search: location.search, hash: accountSectionHash(key) }}
           preventScrollReset aria-current={section === key ? 'page' : undefined}>{labels[key]}</Link>)}
       </nav>
       <section className="portal-account-panels" aria-label={t.workspace}>
-        {section === 'profile' && <div className="portal-account-anchor" id="account-profile" tabIndex={-1}>
+        {section === 'profile' && <div className="portal-account-anchor" id={accountSectionId('profile')} tabIndex={-1}>
           <ProfilePanel avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
             controlsDisabled={controlsDisabled} saving={action === 'profile'} emailVerified={verifiedEmail === identity.email} runSave={(save) => runAction('profile', save)}
             email={<AccountEmailPanel key={identity.id} accountId={identity.id} sessionEmail={identity.email} locale={locale} onVerified={refreshAccountIdentity} onStatus={setVerifiedEmail} />} />
         </div>}
-        {section === 'appearance' && <div className="portal-account-anchor" id="account-appearance" tabIndex={-1}>
+        {section === 'appearance' && <div className="portal-account-anchor" id={accountSectionId('appearance')} tabIndex={-1}>
           <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
           controlsDisabled={controlsDisabled} runSave={(save) => runAction('preferences', save)} />
         </div>}
-        {section === 'security' && <div className="portal-account-anchor account-security" id="account-security" tabIndex={-1}>
+        {section === 'security' && <div className="portal-account-anchor account-security" id={accountSectionId('security')} tabIndex={-1}>
           <div className="ui-panel account-signin-methods">
             <AccountCardHeading icon={ShieldCheckIcon} titleRef={securityHeading} title={labels.securityTitle} description={labels.securityDescription} />
             <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
@@ -88,13 +88,13 @@ export function AccountPage({
             )}
           </div>
           <Link className="account-session-link" preventScrollReset
-            to={{ pathname: location.pathname, search: location.search, hash: '#account-sessions' }}>
+            to={{ pathname: location.pathname, search: location.search, hash: accountSectionHash('sessions') }}>
             <Laptop size={18} aria-hidden="true" />
             <span>{labels.reviewSessions}</span>
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>}
-        {section === 'sessions' && <div className="portal-account-anchor" id="account-sessions" tabIndex={-1}><SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
+        {section === 'sessions' && <div className="portal-account-anchor" id={accountSectionId('sessions')} tabIndex={-1}><SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
           revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} /></div>}
       </section>
     </div>

@@ -1,12 +1,10 @@
+import { directorySectionHash } from '@/features/users/directory-sections';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useRealtimeTransport } from '@/lib/realtime/use-realtime';
 import { useSessionRealtime } from '@/features/auth/hooks/use-session-realtime';
-import { accountSectionFromHash } from '@/features/account/account-sections';
-import { accountLayoutCopy } from '@/locales/account';
 import { Component, Suspense, type ReactNode, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useBlocker, useLocation, useMatches, useNavigate } from 'react-router';
 import type { Preferences } from '@/features/account/api/preferences-api';
-import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
 import { useAccountAvatar } from '@/features/account/hooks/use-account-avatar';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 import type { Identity } from '../features/auth';
@@ -62,17 +60,16 @@ class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; m
   }
 }
 
-function PortalSectionFocus({ hash, pathname }: { hash: string; pathname: string }) {
+function PortalSectionFocus({ id, pathname }: { id?: string; pathname: string }) {
   useEffect(() => {
-    const id = hash.slice(1);
-    if (!/^(account-(profile|appearance|security|sessions)|users-(roles|access-requests))$/.test(id)) return;
+    if (!id) return;
     const frame = requestAnimationFrame(() => {
       const element = document.getElementById(id);
       element?.focus({ preventScroll: true });
       element?.scrollIntoView();
     });
     return () => cancelAnimationFrame(frame);
-  }, [hash, pathname]);
+  }, [id, pathname]);
   return null;
 }
 
@@ -133,7 +130,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }, [connectionPaused]);
   const t = workspaceCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
-  const accountLoading = page === 'account' ? <AccountPageSkeleton hash={location.hash} /> : undefined;
+  const routeLoading = route.pending?.(location.hash);
   const transport = useRealtimeTransport(authCapabilities().realtime, identity.id);
   const sessionRealtime = useSessionRealtime(transport, identity.realtime_session_channel, expireSession, recheckSession);
   const inbox = useNotificationInbox({
@@ -146,7 +143,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     : realtimeStatuses.includes('connecting') ? 'connecting'
       : realtimeStatuses.includes('connected') ? 'connected' : 'not-expected';
   const languageQuery = override ? `?lang=${override}` : '';
-  const notificationReviewHref = workspacePaths.users + languageQuery + '#users-access-requests';
+  const notificationReviewHref = workspacePaths.users + languageQuery + directorySectionHash('accessRequests');
   useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined);
 
   function clearOverride() {
@@ -180,10 +177,10 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   const currentTitle = route.title(locale);
-  const accountSection = page === 'account' ? accountSectionFromHash(location.hash) : undefined;
+  const anchor = route.anchor?.(location.hash, locale);
   const breadcrumbParents = page === 'dashboard' ? [] : [
     { label: t.dashboard, path: workspacePaths.dashboard },
-    ...(accountSection ? [{ label: currentTitle, path: workspacePaths.account }]
+    ...(anchor?.title ? [{ label: currentTitle, path: location.pathname }]
       : route.section === 'administration' ? [{ label: t.administration }] : []),
   ];
   useWorkspacePresentation(currentTitle, locale);
@@ -219,7 +216,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
       </>}
       footerActions={<FooterActions locale={locale} status={serviceStatus} realtime={realtime} version={authCapabilities().app_version} />}
-      currentTitle={accountSection ? accountLayoutCopy[locale][accountSection] : currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
+      currentTitle={anchor?.title ?? currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {
         const theme = preferences.theme;
@@ -228,9 +225,9 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       } : undefined} preferencesDisabled={controlsDisabled || preferences.themeAnimating}>
       {kiosk}
       <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
-        {loading && accountLoading ? <WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{accountLoading}</WorkspaceRoutePending>
-          : <Suspense fallback={<WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{accountLoading}</WorkspaceRoutePending>}>
-          <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
+        {loading && routeLoading ? <WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>
+          : <Suspense fallback={<WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>}>
+          <PortalSectionFocus id={anchor?.id} pathname={location.pathname} />
           {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
           <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
             updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, avatar, avatarChanged } satisfies WorkspaceOutletContext} />

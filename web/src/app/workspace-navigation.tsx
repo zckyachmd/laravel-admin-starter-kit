@@ -1,3 +1,5 @@
+import { accountSectionHash } from '@/features/account/account-sections';
+import { directorySectionHash } from '@/features/users/directory-sections';
 import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import type { CommandSection } from '@/components/command-matches';
 import { PortalNavIcon, type PortalNavigationSection } from '@/layouts/portal-layout';
@@ -20,7 +22,7 @@ export function workspaceNavigation(locale: Locale, teamReadOnly: boolean) {
       name: tools.usersGroup,
       children: [
         { name: workspacePages.users.title(locale), path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
-        ...(teamReadOnly ? [] : [{ name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> }]),
+        ...(teamReadOnly ? [] : [{ name: tools.roles, path: workspacePaths.users + directorySectionHash('roles'), icon: <ShieldCheckIcon aria-hidden="true" size={17} /> }]),
       ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
@@ -39,11 +41,11 @@ export function workspaceNavigation(locale: Locale, teamReadOnly: boolean) {
     }] },
   ];
 
-  const appearanceItem = { name: tools.appearance, path: workspacePaths.account + '#account-appearance', icon: <MonitorIcon aria-hidden="true" /> };
+  const appearanceItem = { name: tools.appearance, path: workspacePaths.account + accountSectionHash('appearance'), icon: <MonitorIcon aria-hidden="true" /> };
   const helpItem = { name: workspacePages.help.title(locale), path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> };
   const accountLinks = [
-    { name: tools.profile, path: workspacePaths.account + '#account-profile', icon: <UserRoundIcon aria-hidden="true" /> },
-    { name: tools.security, path: workspacePaths.account + '#account-security', icon: <ShieldCheckIcon aria-hidden="true" /> },
+    { name: tools.profile, path: workspacePaths.account + accountSectionHash('profile'), icon: <UserRoundIcon aria-hidden="true" /> },
+    { name: tools.security, path: workspacePaths.account + accountSectionHash('security'), icon: <ShieldCheckIcon aria-hidden="true" /> },
   ];
   const accountItems = [...accountLinks, helpItem];
   const commandSections = [
