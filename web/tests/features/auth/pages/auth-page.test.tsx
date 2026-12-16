@@ -22,7 +22,7 @@ test.each([
   ['id', 'Bahasa: Bahasa Indonesia', 'Lewati ke konten'],
 ] as const)('provides a keyboard entry and the other language in %s', (locale, language, skip) => {
   const auth: AuthSession = {
-    session: { status: 'signed-out' }, workspace: undefined, busy: false, passkeyPhase: undefined, checkedOffline: false, rechecking: false,
+    session: { status: 'signed-out' }, workspace: undefined, busy: false, coolingDown: false, passkeyPhase: undefined, checkedOffline: false, rechecking: false,
     isPending: () => false, submitSignIn: vi.fn(), submitPasskey: vi.fn(),
     submitAuthenticator: vi.fn(), submitSignOut: vi.fn(),
     retry: vi.fn(), clearAuthenticatorNotice: vi.fn(), leaveAuthenticator: vi.fn(),

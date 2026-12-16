@@ -7,6 +7,9 @@ import { PasswordInput } from '@/components/password-input';
 import { AuthBackButton } from '../components/auth-back-button';
 import { AuthLayout } from '../components/auth-layout';
 import { AuthNotice } from '../components/auth-notice';
+import { authCopy } from '@/locales/auth';
+import { ApiHttpError } from '@/lib/api/errors';
+import { useAuthCooldown } from '../hooks/use-auth-cooldown';
 import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
 import { showAppToast } from '@/lib/app-toast';
 import { workspacePaths } from '@/app/portal-paths';
@@ -20,6 +23,7 @@ export function RegistrationPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const cooldown = useAuthCooldown();
   const [invalid, setInvalid] = useState<RegistrationField[]>([]);
   const id = locale === 'id';
   const errors = id
@@ -45,7 +49,7 @@ export function RegistrationPage() {
   const title = id ? 'Buat akun' : 'Create an account';
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || cooldown.coolingDown) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     setError('');
@@ -72,9 +76,15 @@ export function RegistrationPage() {
         if (result.fields.length) showFieldErrors(form, result.fields);
         else setError(id ? 'Periksa format data dan kata sandi.' : 'Check your details and password.');
       }
-      else throw new Error('Registration unavailable');
-    } catch {
-      setError(id ? 'Pendaftaran belum bisa diproses. Coba lagi nanti.' : 'Registration is temporarily unavailable. Try again later.');
+    } catch (error) {
+      if (cooldown.observe(error)) setError(authCopy[locale].limited);
+      else if (error instanceof ApiHttpError && error.status === 403) setError(authCopy[locale].forbidden);
+      else if (error instanceof ApiHttpError && error.status === 419) setError(authCopy[locale].csrf);
+      else if (error instanceof ApiHttpError && error.status === 404) {
+        setError(id ? 'Pendaftaran akun tidak tersedia.' : 'Account registration is unavailable.');
+      } else if (navigator.onLine === false) {
+        setError(id ? 'Koneksi terputus. Sambungkan kembali, lalu coba lagi.' : 'You’re offline. Reconnect and try again.');
+      } else setError(id ? 'Pendaftaran belum bisa diproses. Coba lagi nanti.' : 'Registration is temporarily unavailable. Try again later.');
     } finally { setBusy(false); }
   }
 
@@ -96,7 +106,7 @@ export function RegistrationPage() {
           <PasswordInput id="registration-password" name="password" autoComplete="new-password" minLength={8} required locale={locale} readOnly={busy} {...fieldProps('password')} />{fieldError('password')}</Field>
         <Field><FieldLabel htmlFor="registration-password-confirmation">{id ? 'Konfirmasi kata sandi' : 'Confirm password'}</FieldLabel>
           <PasswordInput id="registration-password-confirmation" name="password_confirmation" autoComplete="new-password" required locale={locale} readOnly={busy} {...fieldProps('password_confirmation')} />{fieldError('password_confirmation')}</Field>
-        <Button className="w-full" type="submit" disabled={busy}>{busy ? (id ? 'Mendaftarkan…' : 'Creating account…') : title}</Button>
+        <Button className="w-full" type="submit" disabled={busy || cooldown.coolingDown}>{busy ? (id ? 'Mendaftarkan…' : 'Creating account…') : title}</Button>
       </form>
     </AuthLayout>
   );

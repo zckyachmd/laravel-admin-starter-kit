@@ -17,7 +17,7 @@ export type PasskeySignInPhase = 'preparing' | 'device' | 'verifying';
 export async function signInWithPasskey(onPhase?: (phase: PasskeySignInPhase) => void) {
   onPhase?.('preparing');
   const options = await api.POST('/api/v1/auth/passkey-sign-in-options', { params: { header: await csrfHeaders() } });
-  if (options.response.status !== 200) throw new ApiHttpError(options.response.status);
+  if (options.response.status !== 200) throw new ApiHttpError(options.response.status, options.response.headers.get('Retry-After'));
   if (!options.data) throw new InvalidApiResponse();
   const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options.data.options as unknown as PublicKeyCredentialRequestOptionsJSON);
   onPhase?.('device');
@@ -28,6 +28,6 @@ export async function signInWithPasskey(onPhase?: (phase: PasskeySignInPhase) =>
     body: { credential: credential.toJSON() },
     params: { header: await csrfHeaders() },
   });
-  if (response.status !== 204) throw new ApiHttpError(response.status);
+  if (response.status !== 204) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   return readSession();
 }

@@ -136,6 +136,7 @@ test('observes a raw write once with just its status and server correlation ID',
   expect(await fetchWithApiTelemetry(request, { method: 'POST', body: 'private-token' })).toBe(xhr);
   expect(fetchReport).toHaveBeenCalledTimes(2);
   expect(fetchReport.mock.calls[0]?.[0]).toBe(request);
+  expect(fetchReport.mock.calls[0]?.[1]).toMatchObject({ redirect: 'error' });
   expect(fetchReport.mock.calls[1]?.[0]).toBe('/api/v1/client-errors');
   expect(JSON.parse(String(fetchReport.mock.calls[1]?.[1]?.body))).toEqual({
     kind: 'api_server_error', module: 'account', page: 'dashboard', status: 503, api_request_id: id, event_id: expect.any(String),

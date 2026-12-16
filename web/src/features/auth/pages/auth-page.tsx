@@ -97,7 +97,7 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
         </>
       )}
       {session.status === 'authenticator' && (
-        <AuthenticatorForm locale={locale} busy={busy} notice={session.notice} recoveryAvailable={session.recoveryAvailable}
+        <AuthenticatorForm locale={locale} busy={busy} notice={session.notice} recoveryAvailable={session.recoveryAvailable} coolingDown={auth.coolingDown}
           onVerify={(code, recovery) => void submitAuthenticator(code, recovery)}
           onChangeMethod={clearAuthenticatorNotice} onBack={leaveAuthenticator} />
       )}

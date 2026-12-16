@@ -11,6 +11,7 @@ type AuthenticatorFormProps = {
   locale: Locale;
   recoveryAvailable: boolean;
   busy: boolean;
+  coolingDown?: boolean;
   notice?: keyof typeof authCopy.en;
   onVerify: (code: string, recovery: boolean) => void;
   onChangeMethod: () => void;
@@ -18,7 +19,7 @@ type AuthenticatorFormProps = {
 };
 
 export function AuthenticatorForm({
-  locale, recoveryAvailable, busy, notice, onVerify, onChangeMethod, onBack,
+  locale, recoveryAvailable, busy, coolingDown, notice, onVerify, onChangeMethod, onBack,
 }: AuthenticatorFormProps) {
   const copy = authCopy[locale];
   const methodCopy = locale === 'id' ? idAuthenticatorMethodCopy : enAuthenticatorMethodCopy;
@@ -54,7 +55,7 @@ export function AuthenticatorForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || coolingDown) return;
     onVerify(code, recovery);
     setCode('');
   }
@@ -93,7 +94,7 @@ export function AuthenticatorForm({
             {notice ? copy[notice] : recovery ? copy.recoveryCodeHelp : copy.authenticatorHelp}
           </p>
         </div>
-        <Button className="w-full" type="submit" disabled={busy}>{busy ? copy.authenticatorVerifying : copy.authenticatorVerify}</Button>
+        <Button className="w-full" type="submit" disabled={busy || coolingDown}>{busy ? copy.authenticatorVerifying : copy.authenticatorVerify}</Button>
         {recoveryAvailable && (
           <Button variant="secondary" disabled={busy} onClick={switchMethod}
             className="mx-auto min-h-11 border-transparent! bg-transparent! px-3 text-center hover:underline">

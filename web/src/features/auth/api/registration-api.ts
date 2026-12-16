@@ -1,11 +1,16 @@
-import { validationErrorFields } from '@/lib/api/errors';
+import { ApiHttpError, validationErrorFields } from '@/lib/api/errors';
 import { api } from '@/lib/api/client';
 import { csrfHeaders } from '@/lib/api/csrf';
 
 const request = { cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error' } as const;
 type Registration = { name: string; email: string; password: string; password_confirmation: string };
+function responseFailure(response: Response) {
+  return new ApiHttpError(response.status, response.headers.get('Retry-After'));
+}
+
 export async function registerAccount(body: Registration) {
   const { response, error } = await api.POST('/api/v1/auth/register', { ...request, body, params: { header: await csrfHeaders() } });
+  if (response.status !== 202 && response.status !== 422) throw responseFailure(response);
   const fields = response.status === 422
     ? validationErrorFields(error, ['name', 'email', 'password', 'password_confirmation'] as const) ?? []
     : [];
@@ -21,7 +26,19 @@ export function consumeRegistrationFragment(path: string) {
   window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
 }
 
-let confirmation: Promise<boolean> | undefined;
+type VerificationResult = 'verified' | 'invalid' | 'session' | 'limited' | 'offline' | 'unavailable';
+
+function verificationFailure(error: unknown): VerificationResult {
+  if (error instanceof ApiHttpError) {
+    if (error.status === 429) return 'limited';
+    if ([401, 403, 419].includes(error.status)) return 'session';
+    if ([404, 409, 422].includes(error.status)) return 'invalid';
+    return 'unavailable';
+  }
+  return navigator.onLine === false ? 'offline' : 'unavailable';
+}
+
+let confirmation: Promise<VerificationResult> | undefined;
 export function pendingRegistrationConfirmation() { return proof !== undefined || confirmation !== undefined; }
 export function clearRegistrationConfirmation() { proof = undefined; confirmation = undefined; }
 export function verifyRegistration() {
@@ -33,9 +50,10 @@ export function verifyRegistration() {
         const { response } = await api.POST('/api/v1/auth/registration-email/confirm', {
           ...request, body: { token }, params: { header },
         });
-        return response.status === 204;
-      }).catch(() => false)
-      : Promise.resolve(false);
+        if (response.status !== 204) throw responseFailure(response);
+        return 'verified' as const;
+      }).catch(verificationFailure)
+      : Promise.resolve('invalid');
   }
   return confirmation;
 }
@@ -49,5 +67,5 @@ export async function resendRegistration() {
   const { response } = await api.POST('/api/v1/auth/registration-email/resend', {
     ...request, headers: { 'Content-Type': 'application/json' }, params: { header: await csrfHeaders() },
   });
-  return response.status === 204;
+  if (response.status !== 204) throw responseFailure(response);
 }

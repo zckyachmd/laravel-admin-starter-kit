@@ -106,3 +106,65 @@ test('signup puts allowlisted request validation below the affected fields', asy
   await expect(email).not.toHaveAttribute('aria-invalid', 'true');
   await expect(password).toHaveAttribute('aria-invalid', 'true');
 });
+
+test('a signup rate limit follows Retry-After without replaying the form', async ({ page }) => {
+  await capabilities(page, true);
+  let attempts = 0;
+  await page.route('**/api/v1/auth/register', (route) => {
+    attempts++;
+    return route.fulfill({ status: 429, headers: { 'Retry-After': '2' } });
+  });
+  await page.goto('/register?lang=en');
+  await page.getByLabel('Full name').fill('Fixture Name');
+  await page.getByLabel('Email', { exact: true }).fill('fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
+  await page.getByLabel('Confirm password', { exact: true }).fill('fixture-only-password');
+  const submit = page.getByRole('button', { name: 'Create an account', exact: true });
+  await submit.click();
+  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Wait a moment before trying again.');
+  await expect(submit).toBeDisabled();
+  await expect(submit).toBeEnabled();
+  expect(attempts).toBe(1);
+});
+
+test('verification distinguishes temporary errors from an invalid proof without replaying it', async ({ page }) => {
+  await capabilities(page, false);
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403 }));
+  let confirms = 0;
+  await page.route('**/api/v1/auth/registration-email/confirm', (route) => {
+    confirms++;
+    return route.fulfill({ status: 503 });
+  });
+  await page.goto('/login?lang=id#verify-registration=' + 'a'.repeat(64));
+  await expect(page.getByRole('alert')).toHaveText('Verifikasi belum tersedia. Buka kembali tautan nanti.');
+  await expect(page).toHaveURL(/\/login\?lang=id$/);
+  expect(confirms).toBe(1);
+});
+
+test('sign in honors a same-origin rate limit and sets Fetch to reject redirects', async ({ page }) => {
+  await capabilities(page, false);
+  await page.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (input instanceof Request && input.url.endsWith('/api/v1/auth/login')) {
+        document.documentElement.dataset.fixtureLoginRedirectMode = input.redirect;
+      }
+      return original(input, init);
+    };
+  });
+  let attempts = 0;
+  await page.route('**/api/v1/auth/login', (route) => {
+    attempts++;
+    return route.fulfill({ status: 429, headers: { 'Retry-After': '2' }, json: {} });
+  });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
+  const submit = page.getByRole('button', { name: 'Sign in', exact: true });
+  await submit.click();
+  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Wait a moment before trying again.');
+  await expect(page.locator('html')).toHaveAttribute('data-fixture-login-redirect-mode', 'error');
+  await expect(submit).toBeDisabled();
+  await expect(submit).toBeEnabled();
+  expect(attempts).toBe(1);
+});

@@ -5,7 +5,7 @@ export async function csrfHeaders(signal?: AbortSignal) {
   const { response } = await (signal
     ? api.GET('/api/v1/auth/csrf', { signal })
     : api.GET('/api/v1/auth/csrf'));
-  if (response.status !== 204) throw new ApiHttpError(response.status);
+  if (response.status !== 204) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
 
   const cookie = document.cookie.split(';').map((part) => part.trim())
     .find((part) => part.startsWith('XSRF-TOKEN='));

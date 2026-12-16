@@ -59,6 +59,15 @@ test.each([
   expect(post).toHaveBeenCalledTimes(1);
 });
 
+test('login preserves an authoritative Retry-After without replaying the request', async () => {
+  csrf();
+  const post = vi.spyOn(api, 'POST').mockResolvedValue({
+    response: new Response(null, { status: 429, headers: { 'Retry-After': '17' } }),
+  });
+  await expect(signIn(credentials)).rejects.toMatchObject({ status: 429, retryAfter: '17' });
+  expect(post).toHaveBeenCalledOnce();
+});
+
 test.each(['', 'XSRF-TOKEN=', 'XSRF-TOKEN=%XX'])('missing or malformed CSRF cookie blocks login (%s)', async (cookie) => {
   csrf(cookie);
   const post = vi.spyOn(api, 'POST');

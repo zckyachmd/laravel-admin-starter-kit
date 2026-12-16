@@ -87,7 +87,7 @@ export const clientTelemetryMiddleware: Middleware = {
 /** Observe raw same-origin requests that need a binary or custom response contract. */
 export async function fetchWithApiTelemetry(path: string, init?: RequestInit): Promise<Response> {
   const workspace = activeWorkspace;
-  const response = await fetch(path, init);
+  const response = await fetch(path, { ...init, redirect: 'error' });
   if (path.startsWith('/api/v1/')) {
     const pathname = new URL(path, 'https://api.invalid').pathname;
     observeApiResponse(workspace, pathname, response, init?.signal);

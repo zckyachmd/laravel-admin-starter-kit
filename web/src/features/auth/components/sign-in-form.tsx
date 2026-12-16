@@ -26,7 +26,7 @@ function KeyIcon() {
 
 export function SignInForm({ locale, auth, notice }: {
   locale: Locale;
-  auth: Pick<Auth, 'submitSignIn' | 'submitPasskey' | 'busy' | 'isPending' | 'passkeyPhase'>;
+  auth: Pick<Auth, 'submitSignIn' | 'submitPasskey' | 'busy' | 'isPending' | 'passkeyPhase'> & { coolingDown?: boolean };
   notice: SignedOut['notice'];
 }) {
   const copy = authCopy[locale];
@@ -66,7 +66,7 @@ export function SignInForm({ locale, auth, notice }: {
 
   function submitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (auth.isPending()) return;
+    if (auth.coolingDown || auth.isPending()) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const login = String(data.get('identifier') ?? '');
@@ -82,7 +82,7 @@ export function SignInForm({ locale, auth, notice }: {
     void auth.submitSignIn(login, password, rememberAvailable && data.get('remember') === 'on');
   }
 
-  const visibleNotice = passkey ? (passkeyNotice && !dismissPasskeyNotice ? notice : undefined) : (passkeyNotice ? undefined : notice);
+  const visibleNotice = notice === 'limited' ? notice : passkey ? (passkeyNotice && !dismissPasskeyNotice ? notice : undefined) : (passkeyNotice ? undefined : notice);
   const passkeyUnavailable = !passkeyAvailable || visibleNotice === 'passkeyUnavailable';
 
   return (
@@ -116,7 +116,7 @@ export function SignInForm({ locale, auth, notice }: {
             </p>
           )}
           {!passkeyUnavailable && (
-            <Button className="flex w-full items-center justify-center gap-2" disabled={auth.busy}
+            <Button className="flex w-full items-center justify-center gap-2" disabled={auth.busy || auth.coolingDown}
               onClick={() => {
                 if (auth.isPending()) return;
                 setDismissPasskeyNotice(false);
@@ -162,7 +162,7 @@ export function SignInForm({ locale, auth, notice }: {
               )}
             </div>
           )}
-          <Button type="submit" className="w-full" disabled={auth.busy}>{auth.busy ? copy.signingIn : copy.signIn}</Button>
+          <Button type="submit" className="w-full" disabled={auth.busy || auth.coolingDown}>{auth.busy ? copy.signingIn : copy.signIn}</Button>
           {passkeyAvailable && (
             <>
               <div className="flex items-center gap-3 text-xs text-[var(--muted)]">

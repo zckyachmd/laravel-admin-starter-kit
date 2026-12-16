@@ -1,3 +1,4 @@
+import { useAuthCooldown } from './use-auth-cooldown';
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryAfterTime } from '@/lib/api/connection-retry';
@@ -33,6 +34,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   const [busy, setBusy] = useState(false);
   const [passkeyPhase, setPasskeyPhase] = useState<PasskeySignInPhase>();
   const pending = useRef(false);
+  const cooldown = useAuthCooldown();
 
   useEffect(() => {
     let controller: AbortController | undefined;
@@ -131,7 +133,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   }, [signedOutNotice, recheckPath, includeInitialPreferences]);
 
   async function submitSignIn(identifier: string, password: string, remember = false) {
-    if (pending.current) return;
+    if (cooldown.coolingDown || pending.current) return;
     pending.current = true;
     setBusy(true);
     setSession({ status: 'signed-out' });
@@ -144,6 +146,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
         ? { status: 'authenticator', recoveryAvailable: identity === 'recovery-available' }
         : identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
+      cooldown.observe(error);
       const notice = authError(error, 'signInFailed');
       setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'signed-out', notice });
     } finally {
@@ -153,7 +156,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   }
 
   async function submitPasskey() {
-    if (pending.current || session.status !== 'signed-out' || !showPasskeySignIn()) return;
+    if (cooldown.coolingDown || pending.current || session.status !== 'signed-out' || !showPasskeySignIn()) return;
     pending.current = true;
     setBusy(true);
     setSession({ status: 'signed-out' });
@@ -161,12 +164,14 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       const identity = await signInWithPasskey(setPasskeyPhase);
       setSession(identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'passkeySignInFailed' });
     } catch (error) {
+      cooldown.observe(error);
       if (error instanceof PortalAccessDenied) {
         setSession({ status: 'access-denied', notice: 'forbidden' });
       } else {
         const unsupported = error instanceof DOMException && (error.name === 'NotSupportedError' || error.name === 'SecurityError');
         const unavailable = unsupported || (error instanceof ApiHttpError && error.status === 404);
-        setSession({ status: 'signed-out', notice: unavailable ? 'passkeyUnavailable'
+        setSession({ status: 'signed-out', notice: error instanceof ApiHttpError && error.status === 429 ? 'limited'
+          : unavailable ? 'passkeyUnavailable'
           : error instanceof TypeError ? 'passkeyConnection' : 'passkeySignInFailed' });
       }
     } finally {
@@ -177,7 +182,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   }
 
   async function submitAuthenticator(code: string, usingRecovery: boolean) {
-    if (pending.current || session.status !== 'authenticator') return;
+    if (cooldown.coolingDown || pending.current || session.status !== 'authenticator') return;
     const recoveryAvailable = session.recoveryAvailable;
     pending.current = true;
     setBusy(true);
@@ -186,6 +191,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       const identity = await (usingRecovery ? redeemRecoveryCode(code) : completeAuthenticator(code));
       setSession(identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'authenticatorEnded' });
     } catch (error) {
+      cooldown.observe(error);
       const status = error instanceof ApiHttpError ? error.status : undefined;
       if (error instanceof PortalAccessDenied) {
         setSession({ status: 'access-denied', notice: 'forbidden' });
@@ -248,7 +254,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   } as const : undefined;
 
   return {
-    session, workspace, busy, passkeyPhase,
+    session, workspace, busy, passkeyPhase, coolingDown: cooldown.coolingDown,
     isPending: () => pending.current,
     submitSignIn, submitPasskey, submitAuthenticator, submitSignOut,
     retry: () => retry.current(), checkedOffline, rechecking,

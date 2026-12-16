@@ -8,6 +8,7 @@ export const api = createClient<paths>({
   baseUrl: '',
   headers: { Accept: 'application/json' },
   credentials: 'same-origin',
+  redirect: 'error',
 });
 
 api.use({

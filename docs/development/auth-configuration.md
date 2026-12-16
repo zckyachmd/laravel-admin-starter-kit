@@ -135,3 +135,10 @@ account eligibility independently of Portal roles. The Portal session response
 and its data endpoints still enforce their original permissions after sign-in.
 If the access catalog is not ready, the request endpoints do not treat that as
 a confirmed access denial that can be acted on.
+
+Browser JSON and privileged binary API calls reject unexpected HTTP redirects.
+An authentication or registration throttle leaves the submit action paused only
+when the server supplies a valid `Retry-After` deadline. Expiring that pause
+does not submit anything; the user must act again. A temporarily unavailable
+registration proof check is not reported as an invalid proof, and neither check
+is automatically replayed.

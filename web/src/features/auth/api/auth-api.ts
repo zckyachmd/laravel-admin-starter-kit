@@ -42,7 +42,7 @@ export async function signIn(body: Credentials) {
     params: { header: await csrfHeaders() },
   });
   if (response.status !== 200 && response.status !== 409) {
-    throw new ApiHttpError(response.status);
+    throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   }
   if (data?.two_factor === true) return data.recovery_code_available === true
     ? 'recovery-available' as const : 'authenticator-required' as const;
@@ -54,7 +54,7 @@ export async function completeAuthenticator(code: string) {
     body: { code },
     params: { header: await csrfHeaders() },
   });
-  if (response.status !== 204) throw new ApiHttpError(response.status);
+  if (response.status !== 204) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   return readSession();
 }
 
@@ -62,7 +62,7 @@ export async function redeemRecoveryCode(recoveryCode: string) {
   const { response } = await api.POST('/api/v1/auth/two-factor-recovery', {
     body: { recovery_code: recoveryCode }, params: { header: await csrfHeaders() },
   });
-  if (response.status !== 204) throw new ApiHttpError(response.status);
+  if (response.status !== 204) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   return readSession();
 }
 
@@ -76,7 +76,7 @@ export async function signOut() {
   }
   const { response } = await api.POST('/api/v1/auth/logout', { params: { header: headers } });
   if (response.status !== 204 && response.status !== 401) {
-    throw new ApiHttpError(response.status);
+    throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   }
 }
 
