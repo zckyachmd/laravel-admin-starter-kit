@@ -144,7 +144,7 @@ if ($phase === 'seed') {
     $db::table('user_preferences')->insert([
         'user_id' => $admin->id, 'locale' => 'id', 'theme' => 'dark',
     ]);
-    $app->make(App\Actions\Users\ChangeUserStatus::class)->handle($admin->id, $target->id, true);
+    $app->make(App\Actions\Users\ChangeUserStatus::class)->handle($admin->id, $target->id, true, 'restore-rehearsal');
     exit;
 }
 
@@ -177,10 +177,13 @@ if ($migrations === [] || $db::table('migrations')->orderBy('migration')->pluck(
 
 $admin = $guard->user();
 $target = App\Models\User::query()->where('email', 'restore-target@example.test')->firstOrFail();
+$installation = App\Platform\Installation\InstallationState::read();
 exit($admin->name === 'Restore Admin' && $target->is_disabled
     && $db::table('user_preferences')->where('user_id', $admin->id)->where('locale', 'id')->where('theme', 'dark')->exists()
-    && $db::table('user_status_audits')->where('actor_id', $admin->id)->where('target_id', $target->id)
-        ->where('old_is_disabled', false)->where('new_is_disabled', true)->whereNotNull('created_at')->exists() ? 0 : 1);
+    && $installation?->permission_teams === config('permission.teams') && $installation->permission_catalog_ready_at !== null
+    && $db::table('audit_log')->where('event', 'user_status_changed')->where('causer_id', $admin->id)->where('subject_id', $target->id)
+        ->where('attribute_changes->old->is_disabled', false)->where('attribute_changes->attributes->is_disabled', true)
+        ->where('properties->request_id', 'restore-rehearsal')->whereNotNull('created_at')->exists() ? 0 : 1);
 PHP
 
 laravel scratch_source artisan migrate --no-interaction
