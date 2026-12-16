@@ -37,3 +37,17 @@ test('the static portal supports direct navigation and refresh without granting 
   const missingAsset = await page.request.get('/portal-assets/assets/nonexistent.js');
   expect(missingAsset.status()).toBe(404);
 });
+
+test('the client fallback uses the error layout without changing the server 404', async ({ page }) => {
+  await page.goto('/login?lang=en');
+  await expect(page.locator('.auth main')).toBeVisible();
+  await page.evaluate(() => {
+    window.history.pushState(null, '', '/unregistered?lang=en');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  const error = page.locator('.error-layout');
+  await expect(error.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(error).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.auth, .portal-workspace')).toHaveCount(0);
+  expect((await page.request.get('/unregistered')).status()).toBe(404);
+});

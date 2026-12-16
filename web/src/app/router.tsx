@@ -1,3 +1,4 @@
+import { ErrorLayout } from '@/layouts/error-layout';
 import { createBrowserRouter, Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
 import { RegistrationPage } from '@/features/auth/pages/registration-page';
 import { consumeRegistrationFragment } from '@/features/auth/api/registration-api';
@@ -73,9 +74,8 @@ function TeamInvitationEntry() {
 }
 
 function UnavailablePage() {
-  const [query] = useSearchParams();
-  const locale = useAuthLocale(query.get('lang'));
-  return <main className="p-6" lang={locale}><h1>{startupCopy[locale].pageUnavailable}</h1></main>;
+  const { locale, changeLocale } = useEntryLocale();
+  return <ErrorLayout locale={locale} onChangeLocale={changeLocale} title={startupCopy[locale].pageUnavailable} />;
 }
 
 function PortalEntry() {

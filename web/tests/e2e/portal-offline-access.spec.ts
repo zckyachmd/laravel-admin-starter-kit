@@ -72,6 +72,8 @@ for (const width of [320, 390, 1440]) {
       await page.goto('/dashboard?lang=id');
       const button = page.getByRole('button', { name: 'Coba lagi', exact: true });
       await expect(button).toBeVisible();
+      await expect(page.locator('.error-layout main')).toBeVisible();
+      await expect(page.locator('.auth, .portal-workspace')).toHaveCount(0);
       const before = await button.boundingBox();
       expect(before?.height).toBeGreaterThanOrEqual(44);
       expect(before?.width).toBeGreaterThanOrEqual(170);
@@ -83,7 +85,7 @@ for (const width of [320, 390, 1440]) {
       await expect(checking).toHaveAttribute('aria-busy', 'true');
       expect((await checking.boundingBox())?.width).toBe(before?.width);
       expect((await checking.boundingBox())?.height).toBe(before?.height);
-      await expect(page.locator('.auth-connection-action + *')).toHaveCount(0);
+      await expect(page.locator('.connection-status-action + *')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     } finally {
       release();

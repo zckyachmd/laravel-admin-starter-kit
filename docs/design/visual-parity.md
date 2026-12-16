@@ -15,7 +15,7 @@ Use the previous Laravel Web Starter Kit as the visual reference. Reimplement th
 - Use the existing shadcn/ui primitives in `web/src/components/ui/` first. Component and feature styles own layout, not new palette literals. Brand assets and flags retain their own colors.
 - Check Auth, Dashboard, and signed-in overlays after palette changes, in both color schemes. `web/tests/e2e/theme-palette.spec.ts` exercises an alternate root palette without modifying those components.
 
-- Use `AuthLayout` for public authentication and pre-workspace gates, and `PortalLayout` for the authorized workspace. They share theme tokens, basic brand styles, viewport insets, and UI primitives, not headers, footers, or page geometry.
+- Keep public authentication and pre-workspace gates in the Auth layout family (`AuthLayout` and the recovery frame). Use `PortalLayout` only for the authorized workspace. `ErrorLayout` owns full-screen offline, unavailable, startup-reload, and client not-found surfaces; it shares the public header/footer controls without mounting the Auth or Portal shell. Validation, access requests, and recoverable in-workspace errors stay in their own layout.
 - Keep global styles for theme tokens, base rules, viewport insets, and motion preferences. Keep workspace-specific inset treatment, navigation, and footer layout with the shell; keep feature states and overlays beside their consumers. Existing browser preference keys and theme state attributes are not CSS naming conventions and should stay stable.
 
 ## Acceptance

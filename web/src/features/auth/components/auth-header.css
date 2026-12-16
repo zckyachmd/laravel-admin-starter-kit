@@ -1,5 +1,5 @@
 .auth-language-menu { position: relative; }
-.auth :is(.auth-language-trigger, .auth-theme) {
+.auth-header :is(.auth-language-trigger, .auth-theme) {
   display: grid;
   place-items: center;
   flex: none;
@@ -12,8 +12,8 @@
   border-radius: 10px;
   background: transparent;
 }
-.auth :is(.auth-language-trigger, .auth-theme):not(:disabled):hover,
-.auth .auth-language-trigger[aria-expanded="true"] { border-color: var(--control); }
+.auth-header :is(.auth-language-trigger, .auth-theme):not(:disabled):hover,
+.auth-header .auth-language-trigger[aria-expanded="true"] { border-color: var(--control); }
 .auth-language-trigger .auth-flag { width: 21px; height: auto; }
 .auth-flag { flex: none; border-radius: 2px; outline: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
 .auth-language-options {
