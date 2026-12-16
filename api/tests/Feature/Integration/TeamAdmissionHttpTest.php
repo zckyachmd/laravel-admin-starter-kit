@@ -11,6 +11,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
@@ -73,13 +74,18 @@ final class TeamAdmissionHttpTest extends TestCase
         $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
     }
 
-    public function test_invite_paths_keep_scope_separate_and_existing_verified_recipient_can_decline(): void
+    #[DataProvider('decisions')]
+    public function test_existing_account_can_decide_without_account_activation(string $decision): void
     {
         $this->migratePermissionSchema();
-        $admin = $this->createPortalAdmin();
+        $admin = $this->createPortalAdmin(['email_verified_at' => null]);
         $team = (int) DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $recipient = User::factory()->create(['email' => 'actual@example.test']);
+        $recipient = User::factory()->unverified()->create(['email' => 'actual@example.test']);
         $other = User::factory()->create();
+        $passwordBefore = $recipient->getAuthPassword();
+        $accountCount = User::query()->count();
+        $this->artisan('sync:settings')->assertSuccessful();
+        InstanceSettings::set('member_invitations', false);
         $this->actingAs($admin);
         $this->postJson('/api/v1/teams/'.$team.'/users/invitations', ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
         $operator = '/api/v1/team-administration/'.$team.'/invitations';
@@ -118,10 +124,28 @@ final class TeamAdmissionHttpTest extends TestCase
         $this->actingAs($other)->postJson('/api/v1/auth/team-invitations/context', ['token' => $token], self::ORIGIN)->assertUnprocessable();
         $this->actingAs($recipient)->postJson('/api/v1/auth/team-invitations/context', ['token' => $token], self::ORIGIN)
             ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertJsonPath('data.team_name', 'Design');
-        $this->postJson('/api/v1/auth/team-invitations/decline', ['token' => $token], self::ORIGIN)->assertNoContent();
+        $this->postJson('/api/v1/auth/team-invitations/'.$decision, ['token' => $token], self::ORIGIN)->assertNoContent();
         $this->postJson('/api/v1/auth/team-invitations/accept', ['token' => $token], self::ORIGIN)->assertUnprocessable();
-        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
-        $this->assertDatabaseHas('audit_log', ['team_id' => $team, 'event' => 'team_invitation_declined', 'causer_id' => null, 'subject_id' => null]);
+        $membership = ['team_id' => $team, 'user_id' => $recipient->id];
+        if ($decision === 'accept') {
+            $this->assertDatabaseHas('team_memberships', $membership);
+            $this->assertDatabaseHas('audit_log', ['team_id' => $team, 'event' => 'team_invitation_accepted', 'subject_id' => $recipient->id]);
+        } else {
+            $this->assertDatabaseMissing('team_memberships', $membership);
+            $this->assertDatabaseHas('audit_log', ['team_id' => $team, 'event' => 'team_invitation_declined', 'causer_id' => null, 'subject_id' => null]);
+        }
+        $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $recipient->id]);
+        $this->assertDatabaseCount('member_invitations', 0);
+        $this->assertDatabaseCount('users', $accountCount);
+        $actual = $recipient->refresh();
+        $this->assertSame($passwordBefore, $actual->getAuthPassword());
+        $this->assertNull($actual->email_verified_at);
+        $this->assertFalse($actual->requires_setup);
+    }
+
+    public static function decisions(): array
+    {
+        return ['accept existing membership' => ['accept'], 'decline without membership' => ['decline']];
     }
 
     public function test_scoped_custom_inviter_cannot_direct_add_and_orphan_privileges_cannot_activate(): void

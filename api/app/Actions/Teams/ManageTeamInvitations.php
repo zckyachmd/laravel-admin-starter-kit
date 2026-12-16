@@ -30,7 +30,7 @@ final readonly class ManageTeamInvitations
 
     public function availableFor(User $actor, int $teamId): bool
     {
-        return $this->available() && InvitationAvailability::issuingEnabled()
+        return $this->available() && InvitationAvailability::enabled()
             && $this->canIssue($actor, $teamId, false);
     }
 
@@ -43,7 +43,7 @@ final readonly class ManageTeamInvitations
         #[SensitiveParameter] ?string $code,
         bool $instanceIssuer = false,
     ): void {
-        abort_unless($this->available() && InvitationAvailability::issuingEnabled(), 404);
+        abort_unless($this->available() && InvitationAvailability::enabled(), 404);
         $validated = Validator::make(['email' => trim($email)], ['email' => AccountEmail::rules(limitFirst: true)])->validate();
         $email = strtolower($validated['email']);
         $origin = (string) config('app.url');
@@ -166,13 +166,15 @@ final readonly class ManageTeamInvitations
 
     private function matchesRecipient(User $actor, string $digest): bool
     {
-        return ! $actor->is_disabled && ! $actor->requires_setup && $actor->email_verified_at !== null
+        // The recipient proves control by presenting the emailed token from the matching signed-in account.
+        // This does not mark their account email verified for any other feature.
+        return ! $actor->is_disabled && ! $actor->requires_setup
             && hash_equals($digest, $this->recipientDigest($actor->email));
     }
 
     public function deliveryOrigin(int $invitationId, #[SensitiveParameter] string $email, #[SensitiveParameter] string $token): ?string
     {
-        if (! $this->available() || ! InvitationAvailability::issuingEnabled()) {
+        if (! $this->available() || ! InvitationAvailability::enabled()) {
             return null;
         }
         $entry = DB::table('team_invitations')->where('id', $invitationId)->where('token_digest', hash('sha256', $token))->first();
@@ -203,10 +205,10 @@ final readonly class ManageTeamInvitations
 
     private function canIssue(User $issuer, int $teamId, bool $instanceIssuer): bool
     {
-        return $issuer->email_verified_at !== null && ($instanceIssuer
+        return $instanceIssuer
             ? $this->instancePermissions->allows($issuer, PermissionCatalog::INVITE_MEMBER)
                 && Team::query()->active()->whereKey($teamId)->exists()
-            : $this->permissions->allows($issuer, $teamId, PermissionCatalog::INVITE_MEMBER));
+            : $this->permissions->allows($issuer, $teamId, PermissionCatalog::INVITE_MEMBER);
     }
 
     private function available(): bool
