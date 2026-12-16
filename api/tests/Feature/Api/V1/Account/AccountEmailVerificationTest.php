@@ -2,12 +2,18 @@
 
 namespace Tests\Feature\Api\V1\Account;
 
+use App\Actions\Account\ManageAccountEmail;
 use App\Models\User;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use RuntimeException;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
 use Tests\TestCase;
 
 final class AccountEmailVerificationTest extends TestCase
@@ -99,6 +105,62 @@ final class AccountEmailVerificationTest extends TestCase
         User::factory()->create(['email' => 'new@example.test']);
         $this->postJson(self::URL.'/confirm', ['token' => $token], $this->headers($owner))->assertConflict();
         $this->assertSame('old@example.test', $owner->refresh()->email);
+    }
+
+    public function test_failed_resend_preserves_the_previously_delivered_link_and_its_expiry(): void
+    {
+        $mail = new ArrayTransport;
+        Mail::mailer('smtp')->setSymfonyTransport($mail);
+        $owner = $this->createPortalAdmin(['email' => 'old@example.test', 'password' => self::PASSWORD]);
+        $this->actingAs($owner)->postJson(self::URL.'/request', [
+            'email' => 'new@example.test', 'current_password' => self::PASSWORD,
+        ], $this->headers($owner))->assertNoContent();
+        $token = $this->token($mail);
+        $initial = DB::table('account_email_verifications')->where('user_id', $owner->id)->sole();
+        Mail::mailer('smtp')->setSymfonyTransport(new class extends ArrayTransport
+        {
+            public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+            {
+                throw new RuntimeException('Fake SMTP failure with private envelope details.');
+            }
+        });
+
+        $this->postJson(self::URL.'/resend', [], $this->headers($owner))->assertServiceUnavailable()
+            ->assertDontSee('private envelope details')->assertDontSee($token);
+        $this->assertDatabaseHas('account_email_verifications', (array) $initial);
+        $this->getJson(self::URL)->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.pending_email', 'new@example.test')->assertJsonPath('data.pending_expired', false);
+        $this->postJson(self::URL.'/confirm', ['token' => $token], $this->headers($owner))->assertNoContent();
+        $this->assertSame('new@example.test', $owner->refresh()->email);
+    }
+
+    public function test_resend_cannot_resurrect_a_proof_confirmed_during_delivery(): void
+    {
+        $mail = new ArrayTransport;
+        Mail::mailer('smtp')->setSymfonyTransport($mail);
+        $owner = $this->createPortalAdmin(['email_verified_at' => null]);
+        $this->actingAs($owner)->postJson(self::URL.'/resend', [], $this->headers($owner))->assertNoContent();
+        $token = $this->token($mail);
+        $interleaved = new class(fn () => app(ManageAccountEmail::class)->confirm($owner, $token)) extends ArrayTransport
+        {
+            public function __construct(private readonly Closure $confirmPrevious)
+            {
+                parent::__construct();
+            }
+
+            public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+            {
+                ($this->confirmPrevious)();
+
+                return parent::send($message, $envelope);
+            }
+        };
+        Mail::mailer('smtp')->setSymfonyTransport($interleaved);
+
+        $this->postJson(self::URL.'/resend', [], $this->headers($owner))->assertConflict();
+        $this->assertNotNull($owner->refresh()->email_verified_at);
+        $this->assertDatabaseMissing('account_email_verifications', ['user_id' => $owner->id]);
+        $this->postJson(self::URL.'/confirm', ['token' => $this->token($interleaved)], $this->headers($owner))->assertUnprocessable();
     }
 
     /** @return array<string, string> */

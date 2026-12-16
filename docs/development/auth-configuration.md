@@ -32,6 +32,22 @@ quarantined before reopening. Sequential tests and a route inventory do not
 close either release gate.
 
 
+## Account email verification
+
+Request and resend leave the current login and any existing verification link
+unchanged while mail is being sent. The new single-use proof replaces the old
+one only after the mail transport accepts delivery and the database confirms
+the same account identity and pending proof are still current. A failed resend
+does not extend the old link's lifetime or invalidate a still-valid link.
+
+If another request changes the pending proof or confirms it first, the
+unfinished request returns 409. Refresh the account email status before
+retrying. A message can have been accepted for delivery before a concurrent
+change or database failure blocks activation; its link will not work. This
+can also happen when there was no previous link to fall back to. The API
+returns 503 for a mail or database failure and does not log addresses, proof
+tokens, or raw mail transport exceptions.
+
 ## Reusable validation rules
 
 `AccountEmail::rules()` centralizes the email constraint; recovery asks that

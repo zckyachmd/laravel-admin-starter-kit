@@ -13,7 +13,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use RuntimeException;
 use SensitiveParameter;
 use Throwable;
 
@@ -48,26 +47,21 @@ final class ManageAccountEmail
         $token = bin2hex(random_bytes(32));
         $digest = hash('sha256', $token);
         try {
-            $destination = DB::transaction(function () use ($userId, $email, $password, $digest): string {
-                $user = User::query()->lockForUpdate()->findOrFail($userId);
-                abort_if($user->is_disabled || $user->requires_setup || ! $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT), 403);
+            [$destination, $version, $previousDigest] = DB::transaction(function () use ($userId, $email, $password): array {
+                $user = $this->lockEditableAccount($userId);
                 $current = $this->pending($userId)->lockForUpdate()->first();
+                $version = $this->version($user);
 
                 if ($email !== null) {
                     abort_unless($password !== null && Hash::check($password, $user->password), 422);
                 } else {
-                    $email = $current !== null && hash_equals($current->identity_version, $this->version($user)) ? $current->email : $user->email;
+                    $email = $current !== null && hash_equals($current->identity_version, $version) ? $current->email : $user->email;
                     abort_if($email === $user->email && $user->email_verified_at !== null, 409);
                 }
 
-                // No address existence detail or address is returned in failures.
-                abort_if(User::query()->where('email', $email)->whereKeyNot($userId)->exists(), 409);
-                DB::table('account_email_verifications')->updateOrInsert(['user_id' => $userId], [
-                    'email' => $email, 'digest' => $digest, 'identity_version' => $this->version($user),
-                    'expires_at' => now('UTC')->addMinutes(30),
-                ]);
+                $this->ensureAvailable($userId, $email);
 
-                return $email;
+                return [$email, $version, $current?->digest];
             }, attempts: 3);
         } catch (QueryException) {
             abort(503);
@@ -77,16 +71,25 @@ final class ManageAccountEmail
         try {
             $sent = Mail::mailer($mailer)->raw('Open this link to confirm your account email: '.$link,
                 fn (Message $message) => $message->to($destination)->subject('Verify your account email'));
-            if ($sent === null) {
-                throw new RuntimeException;
-            }
         } catch (Throwable) {
             // Provider exceptions may include recipient addresses or their headers. Never report the raw exception.
-            try {
-                $this->pending($userId)->where('digest', $digest)->delete();
-            } catch (QueryException) {
-                // Do not include token digests or addresses from error bindings.
-            }
+            abort(503);
+        }
+        abort_if($sent === null, 503);
+
+        try {
+            DB::transaction(function () use ($userId, $destination, $version, $previousDigest, $digest): void {
+                $user = $this->lockEditableAccount($userId);
+                $current = $this->pending($userId)->lockForUpdate()->value('digest');
+                // While SMTP was in flight, another request may have replaced or consumed the previous proof.
+                abort_unless(hash_equals($version, $this->version($user)) && $current === $previousDigest, 409);
+                $this->ensureAvailable($userId, $destination);
+                DB::table('account_email_verifications')->updateOrInsert(['user_id' => $userId], [
+                    'email' => $destination, 'digest' => $digest, 'identity_version' => $version,
+                    'expires_at' => now('UTC')->addMinutes(30),
+                ]);
+            }, attempts: 3);
+        } catch (QueryException) {
             abort(503);
         }
     }
@@ -95,8 +98,7 @@ final class ManageAccountEmail
     {
         try {
             DB::transaction(function () use ($actor, $token): void {
-                $user = User::query()->lockForUpdate()->findOrFail($actor->id);
-                abort_if($user->is_disabled || $user->requires_setup || ! $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT), 403);
+                $user = $this->lockEditableAccount($actor->id);
                 $pending = $this->pending($user->id)->lockForUpdate()->first();
                 abort_unless($pending !== null && hash_equals($pending->digest, hash('sha256', $token))
                     && hash_equals($pending->identity_version, $this->version($user))
@@ -117,6 +119,20 @@ final class ManageAccountEmail
         } catch (QueryException) {
             abort(503);
         }
+    }
+
+    private function lockEditableAccount(int $userId): User
+    {
+        $user = User::query()->lockForUpdate()->findOrFail($userId);
+        abort_if($user->is_disabled || $user->requires_setup || ! $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT), 403);
+
+        return $user;
+    }
+
+    private function ensureAvailable(int $userId, #[SensitiveParameter] string $email): void
+    {
+        // Do not include address-existence detail or the address itself in failures.
+        abort_if(User::query()->where('email', $email)->whereKeyNot($userId)->exists(), 409);
     }
 
     private function pending(int $userId): Builder
