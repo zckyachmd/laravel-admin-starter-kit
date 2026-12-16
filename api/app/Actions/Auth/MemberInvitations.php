@@ -131,6 +131,7 @@ final class MemberInvitations
                 'issued' => 'Member invitation issued',
                 'failed' => 'Member invitation delivery failed',
                 'accepted' => 'Member invitation accepted',
+                default => throw new \LogicException('Unknown invitation audit action.'),
             },
             properties: $channel === null ? [] : ['channel' => $channel],
         );
