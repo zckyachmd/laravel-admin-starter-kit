@@ -142,3 +142,10 @@ when the server supplies a valid `Retry-After` deadline. Expiring that pause
 does not submit anything; the user must act again. A temporarily unavailable
 registration proof check is not reported as an invalid proof, and neither check
 is automatically replayed.
+
+Successful sign-out prompts open Portal tabs on the same browser profile and
+origin to verify their session immediately, even when realtime is disabled.
+The browser sends a storage-change hint containing no account or session data;
+Laravel still decides whether the current cookie is signed in. This does not
+sync across different browser profiles or devices, and blocked browser storage
+falls back to the usual session checks.

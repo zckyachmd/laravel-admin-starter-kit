@@ -6,6 +6,8 @@ import { ApiHttpError } from '@/lib/api/errors';
 import { authError, cancelAuthenticator, completeAuthenticator, PortalAccessDenied, readAuthSessionState, readSessionDetails, redeemRecoveryCode, signIn, signOut, type Identity, type IdentityPatch } from '../api/auth-api';
 import { showPasskeySignIn, signInWithPasskey, type PasskeySignInPhase } from '../api/passkey-sign-in-api';
 
+const logoutSignalKey = 'portal.auth.logout';
+
 export type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
 type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed' | 'authenticatorCancelFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed' | 'passkeyUnavailable' | 'passkeyConnection' | 'sessionAlreadyActive';
 type Session =
@@ -123,10 +125,18 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     const resume = () => {
       if (sessionStatus.current === 'signed-in' || sessionStatus.current === 'signed-out') checkSession(true);
     };
+    function revalidateAfterLogout(event: StorageEvent) {
+      if (event.key !== logoutSignalKey || !event.newValue || pending.current
+        || !['signed-in', 'access-denied', 'checking'].includes(sessionStatus.current)) return;
+      // The shared signal is a hint, not session state. Discard a possibly stale read and verify the current cookie.
+      abortSessionRead.current();
+      checkSession();
+    }
     queueMicrotask(() => checkSession());
     function reconnect() {
       if (checkOnReconnect) checkSession();
     }
+    window.addEventListener('storage', revalidateAfterLogout);
     window.addEventListener('offline', markOffline);
     window.addEventListener('online', reconnect);
     window.addEventListener('focus', resume);
@@ -135,6 +145,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       disposed = true;
       controller?.abort();
       clearTimeout(timer);
+      window.removeEventListener('storage', revalidateAfterLogout);
       window.removeEventListener('offline', markOffline);
       window.removeEventListener('online', reconnect);
       window.removeEventListener('focus', resume);
@@ -254,6 +265,11 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     if (identity) setSession({ status: 'signed-in', identity });
     try {
       await signOut();
+      try {
+        localStorage.setItem(logoutSignalKey, String(performance.timeOrigin + performance.now()));
+      } catch {
+        // Storage can be blocked. Focus, normal session checks and realtime still verify the cookie.
+      }
       if (!cooldown.isActive()) return;
       setSession({ status: 'signed-out' });
     } catch (error) {
