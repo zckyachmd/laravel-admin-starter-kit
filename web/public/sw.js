@@ -10,7 +10,7 @@ const knownPages = new Set([
 ]);
 const offlineUrl = new URL('offline.html', scope).href;
 const cachePrefix = `starter-offline:${scope.pathname}:`;
-const cacheName = cachePrefix + '2';
+const cacheName = cachePrefix + '3';
 const offlineMarker = '<meta name="starter-offline" content="public-v2">';
 const oldOfflineMarker = '<meta name="starter-offline" content="public-v1">';
 const fallbackHeaders = {
