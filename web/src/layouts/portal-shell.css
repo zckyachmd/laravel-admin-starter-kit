@@ -150,7 +150,7 @@
 .portal-sidebar .portal-nav-rail-group { inline-size: 40px; justify-content: flex-start; padding-inline: 11px 0; }
 .portal-workspace[data-collapsed] .portal-sidebar .portal-popover { inline-size: 40px; }
 
-.portal-topbar { display: flex; align-items: center; gap: 9px; min-height: 55px; padding: 5px var(--workspace-gutter); border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
+.portal-topbar { --portal-topbar-gutter: var(--workspace-gutter); display: flex; align-items: center; gap: 9px; min-height: 55px; padding: 5px var(--portal-topbar-gutter); border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
 .portal-breadcrumb { margin-inline-end: auto; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: .8125rem; }
 .portal-breadcrumb [aria-current] { color: var(--text); font-weight: 650; }
 .portal-shell-actions { display: flex; align-items: center; gap: 3px; min-width: 0; flex-shrink: 0; }
@@ -336,8 +336,25 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
   .portal-footer-actions { gap: 6px; }
 }
 @media (max-width: 360px) {
-  .portal-topbar { padding-inline: 8px; }
+  .portal-topbar { --portal-topbar-gutter: 8px; }
   .portal-shell-actions { gap: 0; }
+}
+
+/* A solid sticky edge lets iOS Home Screen WebKit extend the header color into system chrome. */
+@media (display-mode: standalone) and (max-width: 767px) {
+  #root:has(.portal-workspace:not([hidden])) { padding-block-start: 0; }
+  .portal-workspace { min-block-size: calc(var(--portal-safe-height) + var(--portal-safe-top)); }
+  .portal-topbar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 4;
+    min-block-size: calc(55px + var(--portal-safe-top));
+    margin-inline: calc(0px - var(--portal-safe-left)) calc(0px - var(--portal-safe-right));
+    padding-block-start: var(--portal-safe-top);
+    padding-inline: calc(var(--portal-topbar-gutter) + var(--portal-safe-left))
+      calc(var(--portal-topbar-gutter) + var(--portal-safe-right));
+    background-color: var(--panel);
+  }
 }
 
 /* Keep one live grid transition and reveal labels alongside the expanding rail. */

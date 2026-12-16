@@ -42,9 +42,15 @@
 @media (max-width: 1023px) {
   #root:has(.portal-workspace) {
     --portal-safe-height: calc(100dvh - var(--portal-safe-top) - var(--portal-safe-bottom));
-    background:
-      linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat,
-      linear-gradient(var(--canvas), var(--canvas)) bottom / 100% var(--portal-safe-bottom) no-repeat;
+    background: linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat;
+  }
+}
+
+@media (max-width: 767px) {
+  .portal-workspace .portal-footer {
+    border-block-start-color: transparent;
+    background: linear-gradient(var(--line), var(--line)) center top /
+      calc(100% - 2 * var(--workspace-gutter)) 1px no-repeat var(--canvas);
   }
 }
 
