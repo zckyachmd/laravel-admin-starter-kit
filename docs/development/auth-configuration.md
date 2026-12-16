@@ -92,7 +92,10 @@ configuration. Pending candidate hashes expire after 30 minutes; run
 `php artisan schedule:run` each minute on one application instance for hourly
 pruning of expired reservations. Delivery outcomes use `account.email.delivery`
 with the initiating request ID and an outcome only. No mailbox, proof, message,
-or provider exception is logged.
+or provider exception is logged. Password recovery and team invitations use
+the same fields in `account.recovery.delivery` and `team.invitation.delivery`.
+Recovery logs `processed` whether or not the worker found an eligible account,
+so the outcome does not disclose account existence.
 
 ## Portal access requests
 

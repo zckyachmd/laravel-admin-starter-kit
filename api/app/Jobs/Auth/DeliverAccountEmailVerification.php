@@ -4,12 +4,12 @@ namespace App\Jobs\Auth;
 
 use App\Actions\Account\ManageAccountEmail;
 use App\Platform\Auth\AccountEmailAvailability;
+use App\Platform\Mail\DeliveryLog;
 use App\Platform\PortalPaths;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Mail\Message;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use SensitiveParameter;
 use Throwable;
@@ -63,9 +63,6 @@ final class DeliverAccountEmailVerification implements ShouldBeEncrypted, Should
 
     private function outcome(string $outcome): void
     {
-        Log::log($outcome === 'failed' ? 'warning' : 'info', 'account.email.delivery', [
-            'request_id' => $this->requestId,
-            'outcome' => $outcome,
-        ]);
+        DeliveryLog::record('account.email.delivery', $this->requestId, $outcome);
     }
 }

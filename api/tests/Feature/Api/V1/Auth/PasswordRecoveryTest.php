@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -23,6 +24,10 @@ use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
+use RuntimeException;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mime\RawMessage;
 use Tests\TestCase;
 
 class PasswordRecoveryTest extends TestCase
@@ -216,7 +221,7 @@ class PasswordRecoveryTest extends TestCase
             $transport = new ArrayTransport;
             $fake = new Mailer('trusted-recovery', app('view'), $transport);
             $fake->alwaysFrom('no-reply@example.invalid', 'Synthetic recovery QA');
-            Mail::shouldReceive('mailer')->once()->with('trusted-recovery')->andReturn($fake);
+            Mail::shouldReceive('mailer')->twice()->with('trusted-recovery')->andReturn($fake);
 
             $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()
                 ->assertJsonPath('data.password_recovery', 'email');
@@ -291,6 +296,32 @@ class PasswordRecoveryTest extends TestCase
             $this->assertDatabaseCount('failed_jobs', 0);
             $this->assertDatabaseCount('password_reset_tokens', 0);
             $this->assertCount(1, $transport->messages());
+
+            config(['auth.recovery.enabled' => true]);
+            $fake->setSymfonyTransport(new class extends ArrayTransport
+            {
+                public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+                {
+                    throw new RuntimeException('Synthetic sensitive mail provider failure.');
+                }
+            });
+            Log::spy();
+            $requestId = '0123456789abcdef0123456789abcdef';
+            $fresh = $this->requestAt($origin, 'GET', '/api/v1/auth/csrf')->assertNoContent();
+            $guest = [
+                config('session.cookie') => $fresh->getCookie(config('session.cookie'), false)->getValue(),
+                'XSRF-TOKEN' => $fresh->getCookie('XSRF-TOKEN', false)->getValue(),
+            ];
+            $this->requestAt($origin, 'POST', '/api/v1/auth/forgot-password', $guest, ['email' => $fixture->email], [
+                'PORTAL_REQUEST_ID' => $requestId,
+                'HTTP_X_REQUEST_ID' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            ])->assertAccepted()->assertExactJson($issued->json());
+            $this->workOneRecoveryJob();
+            Log::shouldHaveReceived('log')->with('warning', 'account.recovery.delivery', [
+                'request_id' => $requestId, 'outcome' => 'failed',
+            ])->once();
+            $this->assertDatabaseEmpty('jobs');
+            $this->assertDatabaseEmpty('failed_jobs');
         } finally {
             File::deleteDirectory($directory);
         }
@@ -331,7 +362,7 @@ class PasswordRecoveryTest extends TestCase
         return $this->requestAt('http://127.0.0.1', $method, $path, $cookies, $body);
     }
 
-    private function requestAt(string $origin, string $method, string $path, array $cookies = [], array $body = []): TestResponse
+    private function requestAt(string $origin, string $method, string $path, array $cookies = [], array $body = [], array $server = []): TestResponse
     {
         Auth::forgetGuards();
         $this->app->forgetInstance('auth.driver');
@@ -346,6 +377,6 @@ class PasswordRecoveryTest extends TestCase
             'HTTP_ORIGIN' => $origin,
             'HTTP_SEC_FETCH_SITE' => 'same-origin',
             'HTTP_X_XSRF_TOKEN' => $cookies['XSRF-TOKEN'] ?? '',
-        ], json_encode($body));
+        ] + $server, json_encode($body));
     }
 }

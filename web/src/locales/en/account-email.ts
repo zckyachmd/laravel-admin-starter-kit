@@ -2,7 +2,7 @@ export const accountEmailCopy = {
   label: 'Email address', verified: 'Verified', unverified: 'Unverified', pending: 'Waiting for verification', expired: 'Verification link expired',
   help: 'Your current email remains your sign-in and recovery address until the new address is verified.',
   newEmail: 'New email address', password: 'Current password', request: 'Send verification link',
-  resend: 'Resend link', verify: 'Verify email', sent: 'Verification link sent. Check the destination inbox.',
+  resend: 'Resend link', verify: 'Verify email', sent: 'Verification email requested. Check the destination inbox shortly.',
   pendingAddress: 'Verify this address:', unavailable: 'Email delivery is unavailable. No verification email can be sent right now.',
   failure: 'Could not finish the request. Check the address and password, then try again.',
   invalid: 'This link is invalid, expired, or for another account. Request a fresh link.',

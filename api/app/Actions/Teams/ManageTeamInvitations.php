@@ -94,7 +94,7 @@ final readonly class ManageTeamInvitations
                 // Audit, encrypted job, and invitation must all commit together.
                 $this->audit->record(DB::connection(), $actorId, null, 'team_invitation_issued',
                     'Team invitation issued', properties: ['request_id' => $requestId, 'issuer_scope' => $instanceIssuer ? 'instance' : 'team'], teamId: $teamId);
-                DeliverTeamInvitation::dispatch($id, $email, $token)->onConnection($queue)
+                DeliverTeamInvitation::dispatch($id, $email, $token, $requestId)->onConnection($queue)
                     ->onQueue(DeliverTeamInvitation::QUEUE)->beforeCommit();
             }, attempts: 3);
         } catch (QueryException) {

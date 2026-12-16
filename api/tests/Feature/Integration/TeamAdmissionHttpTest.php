@@ -11,8 +11,10 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
@@ -141,6 +143,40 @@ final class TeamAdmissionHttpTest extends TestCase
         $this->assertSame($passwordBefore, $actual->getAuthPassword());
         $this->assertNull($actual->email_verified_at);
         $this->assertFalse($actual->requires_setup);
+    }
+
+    public function test_invitation_worker_failure_keeps_retry_and_logs_only_the_trusted_request_id(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $recipient = User::factory()->create();
+        $this->artisan('sync:settings')->assertSuccessful();
+        $this->instance(SendTeamInvitation::class, new class implements SendTeamInvitation
+        {
+            public function handle(string $email, string $url): string
+            {
+                throw new RuntimeException('Synthetic sensitive sender failure.');
+            }
+        });
+        Log::spy();
+        $requestId = '0123456789abcdef0123456789abcdef';
+        $this->withServerVariables(['PORTAL_REQUEST_ID' => $requestId])->actingAs($admin)
+            ->postJson('/api/v1/team-administration/'.$team.'/invitations', [
+                'email' => $recipient->email, 'password' => self::PASSWORD,
+            ], self::ORIGIN + ['X-Request-ID' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'])->assertNoContent(202);
+
+        $this->artisan('queue:work', [
+            'connection' => 'database', '--queue' => DeliverTeamInvitation::QUEUE,
+            '--once' => true, '--sleep' => 0, '--force' => true,
+        ])->assertSuccessful();
+
+        Log::shouldHaveReceived('log')->with('warning', 'team.invitation.delivery', [
+            'request_id' => $requestId, 'outcome' => 'failed',
+        ])->once();
+        $this->assertDatabaseHas('jobs', ['queue' => DeliverTeamInvitation::QUEUE, 'attempts' => 1]);
+        $this->assertDatabaseEmpty('failed_jobs');
+        $this->assertDatabaseCount('team_invitations', 1);
     }
 
     public function test_pausing_team_invitations_immediately_blocks_both_issuers_decisions_and_queued_delivery(): void
