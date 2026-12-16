@@ -105,3 +105,50 @@ test('team admission exposes consent by default and requires the server option f
   await expect(page.getByText('Team membership is active. No role was assigned.')).toBeVisible();
   expect({ invited, added }).toEqual({ invited: 1, added: 1 });
 });
+
+test('application admin can view a team directory without seeing team actions, then return to the application', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  let scope: number | null = null;
+  const team = { id: 25, name: 'Delivery', read_only: true };
+
+  await page.route('**/api/v1/auth/session', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const payload = await response.json();
+    return route.fulfill({ response, json: { ...payload, data: {
+      ...payload.data, can_use_instance: true, teams: [team], active_team_id: scope,
+      ...(scope ? { active_team_name: team.name, active_team_read_only: true } : {}),
+    } } });
+  });
+  await page.route('**/api/v1/auth/team', (route) => {
+    scope = route.request().postDataJSON().team_id;
+    return route.fulfill({ json: { data: { active_team_id: scope,
+      ...(scope ? { active_team_name: team.name, active_team_read_only: true } : {}),
+    } } });
+  });
+  await page.route(/\/api\/v1\/teams\/25\/users\?/, (route) => route.fulfill({ json: {
+    data: [{ id: 40, name: 'Delivery Fixture', email: 'delivery@example.test' }],
+    meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+  } }));
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Switch team: Application' }).click();
+  await page.getByRole('dialog', { name: 'Switch team' }).getByRole('button', { name: 'Delivery Read only' }).click();
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+  await nav.getByRole('button', { name: 'Users' }).click();
+  await nav.getByRole('link', { name: 'User Directory' }).click();
+  await expect(page.getByText('Delivery Fixture', { exact: true })).toBeVisible();
+  await expect(page.getByText('Read-only access', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download team directory' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Manage roles' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Invite member' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Switch team: Delivery' }).click();
+  await page.getByRole('dialog', { name: 'Switch team' }).getByRole('button', { name: 'Application' }).click();
+  await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
+  await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);
+});

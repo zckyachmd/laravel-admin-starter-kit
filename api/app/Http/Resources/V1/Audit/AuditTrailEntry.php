@@ -9,7 +9,7 @@ final class AuditTrailEntry
 {
     private const array TEAM_EVENTS = [
         'team_role_created', 'team_role_updated', 'team_role_assignment_changed', 'team_member_removed',
-        'team_invitation_issued', 'team_invitation_accepted', 'team_invitation_declined', 'team_member_added',
+        'team_invitation_issued', 'team_invitation_accepted', 'team_invitation_declined', 'team_member_added', 'team_directory_observed',
     ];
 
     public const array EVENTS = [
@@ -43,7 +43,7 @@ final class AuditTrailEntry
         $noSubject = $entry->subject_type === null && $entry->subject_id === null;
 
         $definition = in_array($event, ['portal_role_definition_created', 'portal_role_definition_updated', 'team_role_created', 'team_role_updated'], true);
-        $subjectless = $definition || in_array($event, [SettingsAudit::PORTAL_SETTING_CHANGED, 'team_invitation_issued', 'team_invitation_declined'], true);
+        $subjectless = $definition || in_array($event, [SettingsAudit::PORTAL_SETTING_CHANGED, 'team_invitation_issued', 'team_invitation_declined', 'team_directory_observed'], true);
         if ($subjectless ? ! $noSubject : $subject === null) {
             return null;
         }
@@ -70,7 +70,7 @@ final class AuditTrailEntry
             'team_invitation_issued' => $this->teamInvitationIssuer($entry),
             'team_invitation_accepted' => $actor === $subject ? [] : null,
             'team_invitation_declined' => $noActor ? [] : null,
-            'team_member_added' => [],
+            'team_member_added', 'team_directory_observed' => [],
             'team_role_created', 'team_role_updated' => $this->teamRoleDefinition($entry),
             'team_role_assignment_changed' => $this->teamRoleAssignment($entry),
             'team_member_removed' => data_get($entry->attribute_changes, 'old.member') === true

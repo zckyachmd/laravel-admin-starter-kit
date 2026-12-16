@@ -1363,7 +1363,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        TeamAuditTrailEntry: components["schemas"]["PortalAuditTrailEntry"] | components["schemas"]["TeamAuditRoleDefinition"] | components["schemas"]["TeamAuditRoleAssignment"] | components["schemas"]["TeamAuditMemberRemoved"] | components["schemas"]["TeamAuditInvitationIssued"] | components["schemas"]["TeamAuditInvitationDeclined"] | components["schemas"]["TeamAuditMemberAdmitted"];
+        TeamAuditTrailEntry: components["schemas"]["PortalAuditTrailEntry"] | components["schemas"]["TeamAuditRoleDefinition"] | components["schemas"]["TeamAuditRoleAssignment"] | components["schemas"]["TeamAuditMemberRemoved"] | components["schemas"]["TeamAuditInvitationIssued"] | components["schemas"]["TeamAuditInvitationDeclined"] | components["schemas"]["TeamAuditDirectoryObserved"] | components["schemas"]["TeamAuditMemberAdmitted"];
         TeamAuditRoleDefinition: {
             /** @enum {string} */
             event: "team_role_created" | "team_role_updated";
@@ -1411,6 +1411,14 @@ export interface components {
             subject_user_id: null;
             /** @enum {string} */
             issuer_scope: "instance" | "team";
+        };
+        TeamAuditDirectoryObserved: {
+            /** @constant */
+            event: "team_directory_observed";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: null;
         };
         TeamAuditInvitationDeclined: {
             /** @constant */

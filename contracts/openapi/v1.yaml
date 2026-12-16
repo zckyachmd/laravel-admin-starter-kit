@@ -2962,6 +2962,7 @@ components:
         - $ref: '#/components/schemas/TeamAuditMemberRemoved'
         - $ref: '#/components/schemas/TeamAuditInvitationIssued'
         - $ref: '#/components/schemas/TeamAuditInvitationDeclined'
+        - $ref: '#/components/schemas/TeamAuditDirectoryObserved'
         - $ref: '#/components/schemas/TeamAuditMemberAdmitted'
     TeamAuditRoleDefinition:
       type: object
@@ -3010,6 +3011,15 @@ components:
         actor_id: { type: integer }
         subject_user_id: { type: 'null' }
         issuer_scope: { type: string, enum: [instance, team] }
+    TeamAuditDirectoryObserved:
+      type: object
+      additionalProperties: false
+      required: [event, occurred_at, actor_id, subject_user_id]
+      properties:
+        event: { type: string, const: team_directory_observed }
+        occurred_at: { type: string, format: date-time }
+        actor_id: { type: integer, minimum: 1 }
+        subject_user_id: { type: 'null' }
     TeamAuditInvitationDeclined:
       type: object
       additionalProperties: false
