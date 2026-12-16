@@ -73,9 +73,10 @@ function csrfCookie() {
 
 test.each([true, false])('submits is_disabled=%s once with the browser CSRF header', async (isDisabled) => {
   const get = csrfCookie();
+  const data = { data: { ...member, is_disabled: isDisabled, status_revision: 4 } };
   const patch = vi.spyOn(api, 'PATCH').mockResolvedValue({
     response: new Response(null),
-    data: { data: { ...member, is_disabled: isDisabled, status_revision: 4 } },
+    data,
   });
 
   await updateUserStatus(member.id, isDisabled, 'security', 'Synthetic change', 7, 3);

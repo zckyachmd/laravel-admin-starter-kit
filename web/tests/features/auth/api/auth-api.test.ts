@@ -31,17 +31,25 @@ test('session access denied remains a distinct failure', async () => {
   await expect(readSession()).rejects.toMatchObject({ status: 403 });
 });
 
-test.each([200, 409])('login status %i resolves through the authoritative session read', async (status) => {
+test('successful login resolves through the authoritative session read', async () => {
   const get = csrf().mockResolvedValueOnce({
     response: new Response(null, { status: 200 }), data: { data: identity },
   });
-  const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status }) });
+  const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status: 200 }) });
   await expect(signIn(credentials)).resolves.toEqual(identity);
   expect(get).toHaveBeenNthCalledWith(1, '/api/v1/auth/csrf');
   expect(post).toHaveBeenCalledWith('/api/v1/auth/login', {
     body: credentials, params: { header: { 'X-XSRF-TOKEN': 'token+value=' } },
   });
   expect(get).toHaveBeenNthCalledWith(2, '/api/v1/auth/session', { signal: undefined });
+});
+
+test('active-session conflict does not adopt another tab as an interactive login success', async () => {
+  const get = csrf();
+  const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status: 409 }) });
+  await expect(signIn(credentials)).resolves.toBe('session-already-active');
+  expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf');
+  expect(post).toHaveBeenCalledTimes(1);
 });
 
 test.each([

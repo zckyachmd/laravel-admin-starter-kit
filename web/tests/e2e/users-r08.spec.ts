@@ -127,6 +127,11 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   await expect(modal.getByRole('button', { name: 'Deactivate' })).toBeDisabled();
   expect(writes).toBe(2);
   if (capture) await page.screenshot({ path: capture + '/users-mobile-conflict.png', animations: 'disabled' });
+  const read = page.waitForResponse(/\/api\/v1\/users(?:\?.*)?$/);
+  await modal.getByRole('button', { name: 'Retry', exact: true }).click();
+  await read;
+  await expect(modal).toHaveCount(0);
+  expect(writes).toBe(2);
 });
 
 test('loads only the opened account history and shows recorded reasons and honest legacy entries', async ({ page }) => {
