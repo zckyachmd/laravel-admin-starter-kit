@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1\Auth;
 
 use App\Actions\Account\ChangePassword;
+use App\Http\Middleware\TrustDevelopmentTls;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,6 +70,34 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->assertTrue(TotpContext::canRedeemBackupCode($local));
         $this->assertFalse(TotpContext::canEnroll($remote));
         $this->assertFalse(TotpContext::canRedeemBackupCode($remote));
+    }
+
+    public function test_dev_tls_totp_requires_trusted_gateway_and_secure_session_settings(): void
+    {
+        $origin = 'https://starter.localhost:19014';
+        $this->app->instance('env', 'local');
+        config([
+            'app.url' => $origin,
+            'app.debug' => false,
+            'app.dev_tls_proxy' => 'web',
+            'auth.totp.enabled' => true,
+            'session.driver' => 'database',
+            'session.secure' => true,
+            'cache.default' => 'database',
+        ]);
+        $untrusted = Request::create('http://starter.localhost:19014', server: [
+            'REMOTE_ADDR' => '192.0.2.1', 'HTTP_X_FORWARDED_PROTO' => 'https',
+        ]);
+        app(TrustDevelopmentTls::class)->handle($untrusted, fn () => response()->noContent());
+        $this->assertFalse($untrusted->isSecure());
+        $this->assertFalse(TotpContext::canEnroll($untrusted));
+
+        $trusted = Request::create($origin, server: ['REMOTE_ADDR' => '192.0.2.1']);
+        $this->assertFalse(TotpContext::canEnroll($trusted));
+        $trusted->attributes->set(TrustDevelopmentTls::class, true);
+        $this->assertTrue(TotpContext::canEnroll($trusted));
+        config(['session.secure' => false]);
+        $this->assertFalse(TotpContext::canEnroll($trusted));
     }
 
     public function test_native_enrollment_confirms_a_synthetic_authenticator_and_hides_credentials(): void

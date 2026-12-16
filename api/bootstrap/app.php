@@ -4,6 +4,7 @@ use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\ApplySessionCookieLifetime;
 use App\Http\Middleware\CheckPasskeySignInSession;
 use App\Http\Middleware\TraceApiContext;
+use App\Http\Middleware\TrustDevelopmentTls;
 use App\Listeners\TraceApiRequest;
 use App\Platform\PortalPaths;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -23,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->prepend(TraceApiContext::class);
+        $middleware->prepend([TrustDevelopmentTls::class, TraceApiContext::class]);
         $middleware->authenticateSessions();
         $middleware->web(prepend: [ApplySessionCookieLifetime::class], append: [CheckPasskeySignInSession::class]);
         // Wrap the native session middleware to adjust the resulting cookie lifetime.

@@ -38,6 +38,7 @@ return [
 
     // APP_ENV: select local/testing for isolated work, or staging/production for deployed feature gates.
     'env' => env('APP_ENV', 'production'),
+    'dev_tls_proxy' => env('APP_DEV_TLS_PROXY'),
 
     /*
     |--------------------------------------------------------------------------

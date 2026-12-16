@@ -2,6 +2,7 @@
 
 namespace App\Platform\Auth;
 
+use App\Http\Middleware\TrustDevelopmentTls;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -27,7 +28,8 @@ final class TotpContext
     public static function canRedeemBackupCode(Request $request): bool
     {
         // Existing recovery codes remain valid even when self-service management is off.
-        return self::deployment() ? self::allowsDeploymentRequest($request)
+        return self::deployment() || $request->attributes->get(TrustDevelopmentTls::class) === true
+            ? self::allowsDeploymentRequest($request)
             : (app()->environment('local', 'testing') && self::allowsLocalRequest($request));
     }
 

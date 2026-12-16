@@ -20,6 +20,7 @@ services:
         && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     environment: &api-dev-environment
       APP_ENV: local
+      APP_DEV_TLS_PROXY: web
       DB_CONNECTION: pgsql
       SESSION_CONNECTION: pgsql
       DB_HOST: database
@@ -53,12 +54,13 @@ services:
       AWS_URL: ""
       AWS_ENDPOINT: http://rustfs:9000
       AWS_USE_PATH_STYLE_ENDPOINT: "true"
-      # Auth and push inherit the shared names; use an independent private dev env file.
-      ACCOUNT_PASSWORD_RECOVERY_ENABLED: "false"
-      ACCOUNT_PASSWORD_RECOVERY_DELIVERY: none
-      ACCOUNT_EMAIL_VERIFICATION_ENABLED: "false"
+      # Secure auth features activate only after the development TLS checks pass.
+      ACCOUNT_PASSWORD_RECOVERY_ENABLED: ${ACCOUNT_PASSWORD_RECOVERY_ENABLED:-true}
+      ACCOUNT_EMAIL_VERIFICATION_ENABLED: ${ACCOUNT_EMAIL_VERIFICATION_ENABLED:-true}
+      AUTH_TOTP_ENABLED: ${AUTH_TOTP_ENABLED:-true}
+      AUTH_PASSKEY_ENABLED: ${AUTH_PASSKEY_ENABLED:-true}
       TEAM_INVITATIONS_LOCAL_PREVIEW: "false"
-      SESSION_SECURE_COOKIE: "false"
+      SESSION_SECURE_COOKIE: "null"
     depends_on:
       database:
         condition: service_healthy
@@ -125,14 +127,16 @@ services:
     environment:
       VITE_API_PROXY_TARGET: http://api:8000
       VITE_DEV_POLLING: "true"
+      PORTAL_DEV_TLS_DIR: /run/starter-dev-tls
       APP_URL: ${APP_URL}
     volumes:
       - ./web:/workspace/web
       - node_modules:/workspace/web/node_modules
       - *dev-dependencies
+      - ./.env.compose.dev.tls:/run/starter-dev-tls:ro
 
     healthcheck:
-      test: ["CMD", "node", "-e", 'fetch("http://127.0.0.1:8080/api/v1/health").then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1));']
+      test: ["CMD", "node", "-e", 'const listener = require("node:net").connect(8080, "127.0.0.1"); listener.on("error", () => process.exit(1)); listener.on("connect", () => { listener.end(); fetch("http://api:8000/api/v1/health").then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1)); });']
       interval: 5s
       timeout: 3s
       start_period: 30s

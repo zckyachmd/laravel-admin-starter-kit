@@ -260,13 +260,14 @@ for name in ("api", "worker"):
 
     else:
         for key in ("ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED"):
-            assert env[key] == "false", key
+            assert env[key] == "true", key
         assert env["AWS_ENDPOINT"] == "http://rustfs:9000" and env["AWS_BUCKET"] == "starter-dev"
         assert env["AWS_ACCESS_KEY_ID"] != os.environ["AWS_ACCESS_KEY_ID"]
         assert env["AWS_SECRET_ACCESS_KEY"] != os.environ["AWS_SECRET_ACCESS_KEY"] and env["AWS_URL"] == ""
         assert env["MAIL_MAILER"] == "smtp" and env["MAIL_HOST"] == "mailpit" and env["MAIL_PORT"] == "1025"
         assert env["MAIL_URL"] == "null"
-        assert env["SESSION_SECURE_COOKIE"] == "false"
+        assert env["SESSION_SECURE_COOKIE"] == "null"
+        assert env["APP_DEV_TLS_PROXY"] == "web"
         assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME"))
 for name in ("web", "database", "mailpit"):
     if name not in services:

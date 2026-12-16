@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -65,14 +67,19 @@ function applicationHost(origin: string | undefined): string[] {
   return [];
 }
 
-function realtimeDevProxy(env: Record<string, string>): Record<string, ProxyOptions> {
+function localTlsOrigin(value: string): boolean {
+  return /^https:\/\/(?:localhost|127\.0\.0\.1|[a-z0-9][a-z0-9-]*\.localhost):[1-9][0-9]{0,4}$/.test(value)
+    && applicationHost(value).length === 1;
+}
+
+function realtimeDevProxy(env: Record<string, string>, tls: boolean): Record<string, ProxyOptions> {
   const key = env.PORTAL_REALTIME_PUBLIC_KEY ?? '';
   const origin = env.APP_URL ?? '';
   if (env.PORTAL_REALTIME_COMPOSE_PROFILE !== 'realtime'
     || !/^[a-zA-Z0-9_-]{16,64}$/.test(key)
-    || !/^http:\/\/(localhost|127\.0\.0\.1):[1-9][0-9]{0,4}$/.test(origin)) return {};
+    || (!/^http:\/\/(localhost|127\.0\.0\.1):[1-9][0-9]{0,4}$/.test(origin) && !(tls && localTlsOrigin(origin)))) return {};
 
-  const host = origin.slice('http://'.length);
+  const host = new URL(origin).host;
   const port = Number(host.split(':')[1]);
   if (port === 80 || port > 65535) return {};
 
@@ -97,8 +104,17 @@ function realtimeDevProxy(env: Record<string, string>): Record<string, ProxyOpti
 
 export default defineConfig(({ command, mode }) => {
   const env = command === 'serve'
-    ? loadEnv(mode, webRoot, ['APP_URL', 'VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING', 'PORTAL_REALTIME_'])
+    ? loadEnv(mode, webRoot, ['APP_URL', 'VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING', 'PORTAL_REALTIME_', 'PORTAL_DEV_TLS_DIR'])
     : {};
+
+  const tlsDirectory = env.APP_URL?.startsWith('https://') ? env.PORTAL_DEV_TLS_DIR : undefined;
+  if (tlsDirectory && !localTlsOrigin(env.APP_URL ?? '')) {
+    throw new Error('Docker dev TLS requires an exact localhost, *.localhost or 127.0.0.1 origin and its published port.');
+  }
+  const https = tlsDirectory ? {
+    cert: readFileSync(join(tlsDirectory, 'cert.pem')),
+    key: readFileSync(join(tlsDirectory, 'key.pem')),
+  } : undefined;
 
   const contact = loadEnv(mode, webRoot, ['VITE_SUPPORT_EMAIL']).VITE_SUPPORT_EMAIL?.trim() ?? '';
   const supportEmail = contact.length <= 254 && /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$/.test(contact)
@@ -118,18 +134,21 @@ export default defineConfig(({ command, mode }) => {
     build: { manifest: 'manifest.json' },
     server: {
       host: '127.0.0.1',
+      https,
       allowedHosts: applicationHost(env.APP_URL),
       watch: env.VITE_DEV_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,
       // Keep the browser's Host so Laravel can verify the same-origin dev request.
       proxy: {
-        ...realtimeDevProxy(env),
+        ...realtimeDevProxy(env, https !== undefined),
         '^/(?:[a-z][a-z0-9-]*/)?manifest\\.webmanifest$': {
           target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:19014',
           changeOrigin: false,
+          headers: { 'x-forwarded-proto': https ? 'https' : 'http' },
         },
         '/api': {
           target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:19014',
           changeOrigin: false,
+          headers: { 'x-forwarded-proto': https ? 'https' : 'http' },
         },
       },
     },

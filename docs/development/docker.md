@@ -372,14 +372,36 @@ Then clear `COMPOSE_PROFILES` in the production env and recreate API/worker/web,
 following the same queue cutover procedure. Reverb credentials are not injected
 while the profile is disabled.
 
+### Local HTTPS for account security
+
+Set `APP_URL=https://starter.localhost:19014` in the private dev env (match
+`PORTAL_PORT`). Create a trusted local certificate for the development
+hostname, not a public tunnel or a shared browser-facing CA key:
+
+```sh
+mkcert -install
+mkdir -p .env.compose.dev.tls
+mkcert -cert-file .env.compose.dev.tls/cert.pem -key-file .env.compose.dev.tls/key.pem starter.localhost
+```
+
+Recreate the development services with the normal Compose command. Vite
+reads the ignored certificate directory read-only; these files are not
+production build inputs. Open the exact configured URL on loopback.
+Account email verification and password recovery send to Mailpit after
+the usual HTTPS and secure session checks. Use a separate random
+`AUTH_PASSKEY_USER_HANDLE_SECRET` in the private dev env to test passkeys.
+TOTP uses the same secure session and database checks as a deployed app.
+HTTP still works without certificate files and does not enable secure mail.
+
 ### Optional development realtime
 
 The default development stack does not start Reverb. To opt in, use the
 existing dev project and a private dev env file:
 
 - Use a literal loopback origin with the published app port, for example
-  `APP_URL=http://127.0.0.1:19014`. Open that exact URL (do not alternate
-  between `localhost` and `127.0.0.1` or expose it through a LAN/tunnel).
+  `APP_URL=https://starter.localhost:19014` using the local certificate above,
+  or `APP_URL=http://127.0.0.1:19014` without one. Open that exact URL; do not
+  expose the dev stack through a LAN/tunnel.
 - Set `COMPOSE_PROFILES=realtime` and provide the three separate
   development `REVERB_APP_*` values above. Generate fresh app credentials
   for development rather than copying production values.

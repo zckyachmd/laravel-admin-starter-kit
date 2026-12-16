@@ -179,7 +179,8 @@ return [
     */
 
     // SESSION_SECURE_COOKIE: explicitly enable on HTTPS deployments; privileged features check for true.
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE') ?? (env('APP_ENV') === 'local' && env('APP_DEV_TLS_PROXY') === 'web'
+        && str_starts_with((string) env('APP_URL'), 'https://') ? true : null),
 
     /*
     |--------------------------------------------------------------------------
