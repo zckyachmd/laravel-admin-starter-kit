@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR5sAAAAASUVORK5CYII=', 'base64');
+const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGOQdEsDIgYIBQAUZgMV6AzKPAAAAABJRU5ErkJggg==', 'base64');
 
 test('Account tabs, private avatar and timezone work on desktop and mobile', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

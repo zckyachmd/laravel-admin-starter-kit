@@ -62,7 +62,7 @@ export function AccountAvatarDialog({ locale, accountId, avatar, hasAvatar, clos
   const preview = draft?.url ?? avatar;
   const deleting = mode === 'delete';
   return <Dialog open onOpenChange={(open) => { if (!open && !busy) close(); }}>
-    <DialogContent role={deleting ? 'alertdialog' : undefined} aria-describedby={description} onCloseAutoFocus={(event) => {
+    <DialogContent role={deleting ? 'alertdialog' : 'dialog'} aria-describedby={description} onCloseAutoFocus={(event) => {
       event.preventDefault(); trigger.current?.focus();
     }}>
       <DialogHeader title={deleting ? t.deletePhoto : hasAvatar ? t.managePhoto : t.addPhoto} closeLabel={t.close} />
