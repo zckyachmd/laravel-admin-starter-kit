@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature\Api\V1\Portal;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use App\Platform\Activity\PortalAudit;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+final class PortalAuditEventCasesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_audit_projects_only_allowlisted_shapes_with_historical_identifiers(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(9, 12, 0));
+
+        // Deliberate synthetic IDs; no user/role data is joined into the response.
+        $actor = 901;
+        $subject = 902;
+        $actedOnUser = ['actor_id' => $actor, 'subject_user_id' => $subject];
+        $actorOnly = ['actor_id' => $actor];
+        $noActor = ['actor_id' => null, 'subject_user_id' => $subject];
+        $examples = [
+            [
+                'console_user_created', $actor, $subject, ['first_admin' => false], [],
+                $actedOnUser + ['first_admin' => false],
+            ],
+            [
+                'console_user_created', null, $subject, ['first_admin' => true], [],
+                $noActor + ['first_admin' => true],
+            ],
+            ['console_user_two_factor_reset', $actor, $subject, [], [], $actedOnUser],
+            [
+                'admin_role_granted', $actor, $subject, [], $this->difference('is_admin', false, true),
+                $actedOnUser + ['field' => 'is_admin', 'before' => false, 'after' => true],
+            ],
+            [
+                'portal_role_assignment_changed', $actor, $subject, ['role_id' => 41], $this->difference('assigned', true, false),
+                $actedOnUser + ['role_id' => 41, 'assigned' => false],
+            ],
+            [
+                'portal_role_definition_created', $actor, null,
+                ['role_id' => 41, 'name_changed' => true, 'permissions_changed' => true],
+                $this->difference('permission_count', null, 2),
+                $actorOnly + ['role_id' => 41, 'name_changed' => true, 'permissions_changed' => true, 'field' => 'permission_count', 'before' => null, 'after' => 2],
+            ],
+            [
+                'portal_role_definition_updated', $actor, null,
+                ['role_id' => 41, 'name_changed' => false, 'permissions_changed' => true],
+                $this->difference('permission_count', 2, 2),
+                $actorOnly + ['role_id' => 41, 'name_changed' => false, 'permissions_changed' => true, 'field' => 'permission_count', 'before' => 2, 'after' => 2],
+            ],
+            [
+                'user_status_changed', $actor, $subject, [], $this->difference('is_disabled', true, false),
+                $actedOnUser + ['field' => 'is_disabled', 'before' => true, 'after' => false],
+            ],
+            [
+                'member_invitation.issued', $actor, $subject, ['channel' => 'email'], [],
+                $actedOnUser + ['channel' => 'email'],
+            ],
+            [
+                'member_invitation.failed', null, $subject, ['channel' => 'link'], [],
+                $noActor + ['channel' => 'link'],
+            ],
+            ['member_invitation.accepted', null, $subject, [], [], $noActor],
+            [
+                'portal_access_request.submitted', $subject, $subject, ['access_request_id' => 77], [],
+                ['actor_id' => $subject, 'subject_user_id' => $subject, 'access_request_id' => 77],
+            ],
+            [
+                'portal_access_request.resolved', null, $subject, ['access_request_id' => 77], [],
+                $noActor + ['access_request_id' => 77],
+            ],
+            [
+                'portal_setting_changed', $actor, null, [], $this->difference('member_invitations', true, false),
+                $actorOnly + ['subject_user_id' => null, 'field' => 'member_invitations', 'before' => true, 'after' => false],
+            ],
+            [
+                'web_push_preference_changed', $subject, $subject, [], $this->difference('web_push_enabled', true, false),
+                ['actor_id' => $subject, 'subject_user_id' => $subject, 'field' => 'web_push_enabled', 'before' => true, 'after' => false],
+            ],
+        ];
+
+        $expected = [];
+        foreach ($examples as [$event, $actorId, $subjectId, $props, $changes, $public]) {
+            $this->auditCase($event, $actorId, $subjectId, $props, $changes);
+            $expected[] = $public + ['event' => $event, 'occurred_at' => '2026-12-17T09:12:00Z'];
+        }
+
+        $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson(['data' => array_reverse($expected), 'has_more' => false]);
+    }
+
+    public function test_invalid_rows_do_not_leak_or_consume_the_fifty_visible_slots(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(10, 0));
+        for ($i = 1; $i <= 50; $i++) {
+            $this->auditCase('console_user_two_factor_reset', 900, $i);
+        }
+
+        $this->auditCase('future_event', 900, 101);
+        $this->auditCase('console_user_created', null, 101, ['first_admin' => false]);
+        $this->auditCase('portal_access_request.submitted', 900, 101, ['access_request_id' => 9]);
+        $this->auditCase('portal_role_assignment_changed', 900, 101, ['role_id' => 9], ['attributes' => ['assigned' => 'false']]);
+        $this->auditCase('user_status_changed', 900, 101, changes: $this->difference('is_disabled', true, true));
+        $this->auditCase('portal_role_definition_created', 900, 101, ['role_id' => 9, 'name_changed' => true, 'permissions_changed' => true]);
+        $this->auditCase('member_invitation.accepted', 900, 101);
+        $this->auditCase('portal_access_request.resolved', 900, 101, ['access_request_id' => '9']);
+        $this->auditCase('console_user_two_factor_reset', 900, 101)->update(['causer_type' => 'WrongType']);
+        $this->auditCase('console_user_two_factor_reset', 900, 101)->update(['subject_type' => 'WrongType']);
+        $this->auditCase('console_user_two_factor_reset', 900, 101)->update(['log_name' => 'portal_activity']);
+
+        $this->actingAs($admin)->getJson('/api/v1/audit-trail')
+            ->assertOk()->assertJsonPath('has_more', false)->assertJsonCount(50, 'data')
+            ->assertJsonPath('data.0.subject_user_id', 50)->assertJsonPath('data.49.subject_user_id', 1);
+
+        $this->auditCase('console_user_two_factor_reset', 900, 51);
+        $this->getJson('/api/v1/audit-trail')
+            ->assertOk()->assertJsonPath('has_more', true)->assertJsonCount(50, 'data')
+            ->assertJsonPath('data.0.subject_user_id', 51)->assertJsonPath('data.49.subject_user_id', 2);
+    }
+
+    /** @return array<string, mixed> */
+    private function difference(string $field, bool|int|null $before, bool|int $after): array
+    {
+        return ['old' => [$field => $before, 'not_allowlisted' => 'synthetic-secret'], 'attributes' => [$field => $after]];
+    }
+
+    /** @param array<string, mixed> $props
+     * @param  array<string, mixed>  $changes
+     */
+    private function auditCase(string $event, ?int $actor, ?int $subject, array $props = [], array $changes = []): AuditLog
+    {
+        $userType = (new User)->getMorphClass();
+
+        return AuditLog::query()->create([
+            'log_name' => PortalAudit::LOG_NAME,
+            'event' => $event,
+            'description' => 'synthetic private description',
+            'causer_type' => $actor === null ? null : $userType,
+            'causer_id' => $actor,
+            'subject_type' => $subject === null ? null : $userType,
+            'subject_id' => $subject,
+            'properties' => $props + ['request_id' => 'synthetic-request-id', 'private_key' => 'synthetic-secret'],
+            'attribute_changes' => $changes,
+        ]);
+    }
+}

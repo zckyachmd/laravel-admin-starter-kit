@@ -151,6 +151,18 @@ Treat `has_more` as a limit indicator, not a pagination cursor. The dedicated
 Activity menu consumes the first endpoint; Audit Trail has an API but
 does not yet have its own Portal screen.
 
+The Audit Trail 200 response discriminates cases by the `event` key.
+Settings and Web Push keep their existing boolean rows. Account and access
+changes return only their specified IDs, flags, and permission counts.
+Invitation, access request, console provisioning, and reset events use
+their own small payloads instead of invented before/after values. A null
+actor represents initial provisioning, acceptance, or previously unavailable
+operator attribution (not the subject mislabeled as the operator).
+The read returns at most 50 valid rows newest first by timestamp and ID;
+the limit indicator is based on the next valid visible row. Raw properties
+and technical request IDs never enter these payloads. An
+`access_request_id` is a business record ID, not a correlation token.
+
 The paired integration test in `PortalSettingsTest` exercises a duplicate
 visit, CSV export, a settings change, and a Web Push preference change through
 the real HTTP endpoints with disposable users. It verifies exact output fields,
