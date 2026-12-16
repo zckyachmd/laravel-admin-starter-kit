@@ -159,7 +159,7 @@ final class InstanceSettingsTest extends TestCase
             ]);
             $this->fail('Settings change must not succeed without its audit record.');
         } catch (LogicException $exception) {
-            $this->assertSame('Portal setting changed audit record was not written.', $exception->getMessage());
+            $this->assertSame('Instance setting changed audit record was not written.', $exception->getMessage());
         }
 
         $this->getJson(self::PATH)->assertOk()->assertJsonPath('data.settings.role_definitions.enabled', true);
