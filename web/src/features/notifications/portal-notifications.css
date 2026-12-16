@@ -60,20 +60,23 @@
 .portal-notification-empty strong { font-weight: 650; }
 .portal-notification-empty p { max-inline-size: 28ch; color: var(--muted); font-size: .8125rem; }
 .web-push-controls {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
   min-inline-size: 0; padding: 10px 8px 4px; border-block-start: 1px solid var(--line);
 }
-.web-push-controls > svg { flex: none; color: var(--muted); margin-top: 2px; }
+.web-push-controls [role="status"] { min-inline-size: 0; overflow-wrap: anywhere; }
 .web-push-controls strong { display: block; font-size: .8125rem; line-height: 1.4; font-weight: 650; }
 .web-push-controls p { margin-top: 2px; color: var(--muted); font-size: .75rem; line-height: 1.4; overflow-wrap: anywhere; }
-.web-push-controls .ui-button {
-  align-self: center; min-block-size: 36px; max-inline-size: 100%; padding: 5px 9px;
+.web-push-controls .web-push-action {
+  min-block-size: 36px; max-inline-size: 100%; padding: 5px 9px;
   font-size: .75rem; white-space: normal;
 }
+.web-push-action-label { display: grid; }
+.web-push-action-label > span { grid-area: 1 / 1; }
+.web-push-action-label > [aria-hidden="true"] { visibility: hidden; }
 @media (pointer: coarse) {
   .portal-notification-tabs button,
   .portal-notification-message .ui-button,
-  .web-push-controls .ui-button { min-block-size: 44px; }
+  .web-push-controls .web-push-action { min-block-size: 44px; }
 }
 .portal-notification-skeleton {
   --inbox-placeholder-tone: color-mix(in oklab, var(--panel), var(--text) 11%);

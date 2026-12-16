@@ -292,3 +292,55 @@ for (const width of [1440, 390]) {
     await expect(footer).toHaveCount(0);
   });
 }
+
+for (const scenario of [
+  { locale: 'en', width: 1440, identifier: 'Email address or username', password: 'Password', signIn: 'Sign in',
+    bell: 'Notifications', region: 'Device notifications', activate: 'Enable', pending: 'Enabling…', target: 36 },
+  { locale: 'id', width: 320, identifier: 'Alamat email atau nama pengguna', password: 'Kata sandi', signIn: 'Masuk',
+    bell: 'Notifikasi', region: 'Notifikasi perangkat', activate: 'Aktifkan', pending: 'Mengaktifkan…', target: 44 },
+] as const) {
+  test.describe(`device activation at ${scenario.width}px`, () => {
+    test.use({ viewport: { width: scenario.width, height: 844 }, hasTouch: scenario.width === 320, reducedMotion: 'reduce' });
+
+    test('aligns icon, copy and action without shifting during permission', async ({ page }) => {
+      const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+      if (!password) throw new Error('Use the disposable cross-app fixture.');
+      await page.addInitScript(() => {
+        Notification.requestPermission = () => new Promise<NotificationPermission>((resolve) => {
+          Reflect.set(window, 'resolveDevicePermission', resolve);
+        });
+      });
+      await page.route('**/api/v1/push/config*', (route) => route.fulfill({
+        json: { data: { enabled: true, public_key: 'synthetic-browser-fixture', registered: false } },
+      }));
+      await page.goto(`/login?lang=${scenario.locale}`);
+      await page.getByLabel(scenario.identifier).fill('browser-fixture@example.test');
+      await page.getByLabel(scenario.password, { exact: true }).fill(password);
+      await page.getByRole('button', { name: scenario.signIn, exact: true }).click();
+      await page.getByRole('button', { name: scenario.bell, exact: true }).click();
+      const row = page.getByRole('region', { name: scenario.region });
+      const action = row.getByRole('button', { name: scenario.activate, exact: true });
+      await expect(action).toBeEnabled();
+
+      const regionBounds = (await row.boundingBox())!;
+      const icon = (await row.locator('.portal-notification-icon').boundingBox())!;
+      const copy = (await row.getByRole('status').boundingBox())!;
+      const button = (await action.boundingBox())!;
+      const middle = (bounds: typeof button) => bounds.y + bounds.height / 2;
+      expect(middle(icon)).toBeCloseTo(middle(copy), 0);
+      expect(middle(copy)).toBeCloseTo(middle(button), 0);
+      expect(button.height).toBeGreaterThanOrEqual(scenario.target);
+      expect(button.x + button.width).toBeLessThanOrEqual(regionBounds.x + regionBounds.width);
+      expect(copy.x + copy.width).toBeLessThan(button.x);
+
+      await action.click();
+      const pending = row.getByRole('button', { name: scenario.pending, exact: true });
+      await expect(pending).toBeDisabled();
+      await expect(pending).toHaveAttribute('aria-busy', 'true');
+      expect(await pending.boundingBox()).toEqual(button);
+      expect(await row.boundingBox()).toEqual(regionBounds);
+      await page.evaluate(() => Reflect.get(window, 'resolveDevicePermission')('default'));
+      await expect(action).toBeEnabled();
+    });
+  });
+}

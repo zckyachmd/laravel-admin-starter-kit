@@ -168,21 +168,24 @@ export function WebPushControls({ locale, configuration, setConfiguration }: {
   const description = failure === 'read' || (failure === 'enable' && !denied) ? undefined
     : !supported ? ios ? copy.pushIosHint : undefined
       : denied ? copy.pushDeniedHint
-        : busy ? undefined : copy.pushOff;
+        : copy.pushOff;
   const Icon = !supported || denied ? BellOffIcon : BellIcon;
 
   return <section className="web-push-controls" aria-label={copy.push}>
-    <Icon size={16} aria-hidden="true" />
+    <span className="portal-notification-icon" aria-hidden="true"><Icon size={16} /></span>
     <div role="status">
       <strong>{status}</strong>
       {description && <p>{description}</p>}
     </div>
     {canEnable &&
-      <Button variant="secondary" disabled={busy} aria-busy={busy} onClick={() => void enable()}>
-        {busy ? copy.enabling : failure === 'enable' ? copy.retry : copy.enable}
+      <Button className="web-push-action" variant="secondary" disabled={busy} aria-busy={busy} onClick={() => void enable()}>
+        <span className="web-push-action-label">
+          <span aria-hidden="true">{copy.enabling}</span>
+          <span>{busy ? copy.enabling : failure === 'enable' ? copy.retry : copy.enable}</span>
+        </span>
       </Button>}
     {(failure === 'read' || (failure === 'enable' && !configuration)) &&
-      <Button variant="ghost" onClick={() => { setFailure(undefined); setRetry((value) => value + 1); }}>
+      <Button className="web-push-action" variant="ghost" onClick={() => { setFailure(undefined); setRetry((value) => value + 1); }}>
         {copy.retry}
       </Button>}
   </section>;
