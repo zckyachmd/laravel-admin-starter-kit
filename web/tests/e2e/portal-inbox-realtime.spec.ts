@@ -160,7 +160,7 @@ for (const status of [401, 403]) {
     await expect.poll(() => rejectedReads).toBeGreaterThan(0);
     await expect(inbox.getByText('Notifications are not available for this account.')).toBeVisible();
     await expect(inbox.getByRole('link', { name: /New Portal access request/ })).toHaveCount(0);
-    await expect(inbox.getByRole('region', { name: 'Push Notifications' })).toHaveCount(0);
+    await expect(inbox.getByRole('region', { name: 'Device notifications' })).toHaveCount(0);
     await expect(badge).toHaveCount(0);
 
     // Only a successful authorized GET can repopulate the feed.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BellIcon } from 'lucide-react';
+import { BellIcon, BellOffIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/lib/api/csrf';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
@@ -30,8 +30,8 @@ async function registeredWorker() {
   return registration?.scope === new URL(scope, location.origin).href ? registration : undefined;
 }
 
-async function readConfiguration(signal: AbortSignal) {
-  const registration = await registeredWorker();
+async function readConfiguration(signal: AbortSignal, supported: boolean) {
+  const registration = supported ? await registeredWorker() : undefined;
   const subscription = await registration?.pushManager.getSubscription();
   const endpoint_hash = subscription ? await endpointHash(subscription.endpoint) : undefined;
   signal.throwIfAborted();
@@ -66,25 +66,29 @@ export function WebPushControls({ locale, configuration, setConfiguration }: {
   const copy = notificationsCopy[locale];
   const supported = typeof window !== 'undefined' && window.isSecureContext && 'serviceWorker' in navigator
     && 'PushManager' in window && 'Notification' in window && Boolean(window.crypto?.subtle);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<'read' | 'enable'>();
   const [denied, setDenied] = useState(supported && Notification.permission === 'denied');
   const [busy, setBusy] = useState(false);
   const update = useRef<AbortController>(null);
   const read = useRef<AbortController>(null);
   const [retry, setRetry] = useState(0);
+  const ios = typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
   useEffect(() => {
-    if (!supported) return;
     const controller = new AbortController();
     read.current = controller;
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
-      void readConfiguration(controller.signal).then((config) => {
-        if (!controller.signal.aborted) setConfiguration(config);
+      void readConfiguration(controller.signal, supported).then((config) => {
+        if (!controller.signal.aborted) {
+          setConfiguration(config);
+          setFailure(undefined);
+        }
       }).catch((reason: unknown) => {
         if (controller.signal.aborted) return;
         if (reason instanceof ApiHttpError && [401, 403].includes(reason.status)) setConfiguration(undefined);
-        setFailed(true);
+        setFailure('read');
       });
     });
     return () => controller.abort();
@@ -98,7 +102,7 @@ export function WebPushControls({ locale, configuration, setConfiguration }: {
     update.current = controller;
     read.current?.abort();
     setBusy(true);
-    setFailed(false);
+    setFailure(undefined);
     let createdSubscription: PushSubscription | undefined;
     try {
       if (!configuration.enabled || !configuration.public_key) return;
@@ -146,7 +150,7 @@ export function WebPushControls({ locale, configuration, setConfiguration }: {
       if (createdSubscription) await createdSubscription.unsubscribe().catch(() => false);
       if (!controller.signal.aborted) {
         if (reason instanceof ApiHttpError && [401, 403].includes(reason.status)) setConfiguration(undefined);
-        setFailed(true);
+        setFailure('enable');
       }
     } finally {
       if (update.current === controller) update.current = null;
@@ -154,24 +158,32 @@ export function WebPushControls({ locale, configuration, setConfiguration }: {
     }
   }
 
-  const active = supported && !denied && configuration?.registered === true;
-  const canEnable = supported && configuration?.enabled && !configuration.registered && !denied;
-  const status = !supported ? copy.pushUnsupported : denied ? copy.pushDenied : failed ? copy.pushFailed
-    : configuration?.enabled ? copy.pushOff : copy.pushUnavailable;
+  if (configuration?.enabled === false || configuration?.registered || (!configuration && !failure)) return null;
 
-  if (active || (supported && !denied && !failed && !configuration)) return null;
+  const canEnable = supported && !denied && failure !== 'read' && configuration?.enabled && Boolean(configuration.public_key);
+  const status = failure === 'read' ? copy.pushReadFailed
+    : !supported ? copy.pushUnsupported
+      : denied ? copy.pushDenied
+        : failure === 'enable' ? copy.pushFailed : copy.push;
+  const description = failure === 'read' || (failure === 'enable' && !denied) ? undefined
+    : !supported ? ios ? copy.pushIosHint : undefined
+      : denied ? copy.pushDeniedHint
+        : busy ? undefined : copy.pushOff;
+  const Icon = !supported || denied ? BellOffIcon : BellIcon;
 
   return <section className="web-push-controls" aria-label={copy.push}>
-    <BellIcon size={16} aria-hidden="true" />
-    <div>
-      <strong>{copy.push}</strong>
-      <p role="status">{status}</p>
-      {canEnable &&
-        <Button variant="secondary" disabled={busy} aria-busy={busy} onClick={() => void enable()}>
-          {busy ? copy.enabling : copy.enable}
-        </Button>}
-      {supported && failed && !configuration &&
-        <Button variant="ghost" onClick={() => { setFailed(false); setRetry((value) => value + 1); }}>{copy.retry}</Button>}
+    <Icon size={16} aria-hidden="true" />
+    <div role="status">
+      <strong>{status}</strong>
+      {description && <p>{description}</p>}
     </div>
+    {canEnable &&
+      <Button variant="secondary" disabled={busy} aria-busy={busy} onClick={() => void enable()}>
+        {busy ? copy.enabling : failure === 'enable' ? copy.retry : copy.enable}
+      </Button>}
+    {(failure === 'read' || (failure === 'enable' && !configuration)) &&
+      <Button variant="ghost" onClick={() => { setFailure(undefined); setRetry((value) => value + 1); }}>
+        {copy.retry}
+      </Button>}
   </section>;
 }

@@ -118,3 +118,21 @@ Use the same Compose project name and env file as its startup command. The
 runner uses an in-memory SQLite database, disposable application caches, and
 fake transports. It neither connects to MySQL nor starts another container or
 sends any actual notifications.
+
+### Topbar notification states
+
+The current dropdown lists the same latest 25 access-request notifications
+in a desktop popover or mobile sheet. Each row is the link to review the
+request; selecting an unread row marks it through the existing scoped REST
+write. The label, tint and weight communicate unread state without a dot or
+arrow. The counter includes unread items outside this window. Rendering
+an old-unread empty view does not mean all notifications were read, and the
+end marker is shown only at the end of a list the operator scrolled.
+
+Web Push stays separate from the inbox and Reverb. A disabled response from
+the authenticated push-config read is not an inbox error; it suppresses the
+device row. Unsupported browsers can read only server availability without
+sending a device fingerprint. Show a compact opt-in only for an available,
+supported, unregistered device; explain blocked permission or an unsupported
+device without offering setup. The iPhone/iPad hint is not an install action.
+A registered device or a pending first config read does not add a banner.
