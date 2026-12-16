@@ -11,7 +11,7 @@ test('renders only supplied controls and marks the real link within a submenu', 
         labels={workspaceCopy.en} sections={[
           { label: 'Administration', items: [{ name: 'Users', path: '/workspace/users', icon: <path />,
             children: [{ name: 'Directory', path: '/workspace/users' }, { name: 'Roles', path: '/workspace/users/roles' }] }] },
-        ]} languageQuery="?lang=en" sectionTitle="Administration" currentTitle="Roles"
+        ]} languageQuery="?lang=en" breadcrumbParents={[{ label: "Dashboard", path: "/workspace/dashboard" }, { label: "Administration" }, { label: "Users", path: "/workspace/users" }]} currentTitle="Roles"
         controlsDisabled={false} signingOut={false} signOut={vi.fn()}
         brand={{ name: 'An unusually long Portal brand', shortName: 'Portal', tagline: 'Workspace' }}
         footerActions={<a href="/workspace/help">Help</a>}>
@@ -19,6 +19,8 @@ test('renders only supplied controls and marks the real link within a submenu', 
       </PortalLayout>
     </MemoryRouter>,
   );
+  expect(markup).toMatch(/href="\/workspace\/dashboard\?lang=en"[^>]*>Dashboard<\/a>/);
+  expect(markup).toContain('<span aria-current="page" title="Roles">Roles</span>');
   expect(markup).toContain('title="An unusually long Portal brand"');
   expect(markup).toContain('>Portal</strong>');
   expect(markup).toContain('aria-expanded="true"');

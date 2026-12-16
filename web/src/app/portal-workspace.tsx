@@ -1,3 +1,5 @@
+import { accountSectionFromHash } from '@/features/account/account-sections';
+import { accountLayoutCopy } from '@/locales/account';
 import { Component, Suspense, type ReactNode, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useBlocker, useLocation, useMatches, useNavigate } from 'react-router';
 import type { Preferences } from '@/features/account/api/preferences-api';
@@ -163,6 +165,12 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   const currentTitle = route.title(locale);
+  const accountSection = page === 'account' ? accountSectionFromHash(location.hash) : undefined;
+  const breadcrumbParents = page === 'dashboard' ? [] : [
+    { label: t.dashboard, path: workspacePaths.dashboard },
+    ...(accountSection ? [{ label: currentTitle, path: workspacePaths.account }]
+      : route.section === 'administration' ? [{ label: t.administration }] : []),
+  ];
   useWorkspaceTitle(currentTitle);
 
   const { sections, accountItems, commandSections } = workspaceNavigation(locale, teamReadOnly);
@@ -180,7 +188,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
 
   return (
     <DisplayTimeZone value={timeZone}><PortalLayout avatar={avatar} locale={locale} loading={loading && page !== 'account'} identity={identity} labels={t} sections={sections}
-      languageQuery={languageQuery} sectionTitle={t[route.section]}
+      languageQuery={languageQuery} breadcrumbParents={breadcrumbParents}
       accountItems={accountItems}
       teamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
@@ -196,7 +204,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
       </>}
       footerActions={<PortalFooterActions locale={locale} status={connectivity.status} realtime={inbox.realtimeStatus} />}
-      currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
+      currentTitle={accountSection ? accountLayoutCopy[locale][accountSection] : currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {
         const theme = preferences.theme;

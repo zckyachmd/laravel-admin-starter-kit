@@ -2,6 +2,7 @@ import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, Sessi
 import { ArrowRight, Laptop, ShieldCheckIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { accountSectionFromHash, accountSections } from '../account-sections';
 import { accountLayoutCopy } from '@/locales/account';
 import { readSession, type Identity } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
@@ -36,8 +37,7 @@ export function AccountPage({
   const location = useLocation();
   const securityHeading = useRef<HTMLHeadingElement>(null);
   const [verifiedEmail, setVerifiedEmail] = useState<string>();
-  const sections = ['profile', 'appearance', 'security', 'sessions'] as const;
-  const section = sections.find((key) => location.hash === `#account-${key}`) ?? 'profile';
+  const section = accountSectionFromHash(location.hash) ?? 'profile';
   const labels = accountLayoutCopy[locale];
   const title = portalToolsCopy[locale].account;
   const backupAccount = { name: identity.name, email: identity.email };
@@ -57,7 +57,7 @@ export function AccountPage({
     <div className="portal-account-page">
       <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{portalToolsCopy[locale].accountDescription}</p></header>
       <nav className="account-tabs" aria-label={labels.label}>
-        {sections.map((key) => <Link key={key} to={{ pathname: location.pathname, search: location.search, hash: `#account-${key}` }}
+        {accountSections.map((key) => <Link key={key} to={{ pathname: location.pathname, search: location.search, hash: `#account-${key}` }}
           preventScrollReset aria-current={section === key ? 'page' : undefined}>{labels[key]}</Link>)}
       </nav>
       <section className="portal-account-panels" aria-label={t.workspace}>

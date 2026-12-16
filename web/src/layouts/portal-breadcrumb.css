@@ -1,0 +1,15 @@
+.portal-breadcrumb ol { display: flex; align-items: baseline; gap: .45rem; min-inline-size: 0; }
+.portal-breadcrumb li { display: flex; align-items: baseline; gap: .45rem; min-inline-size: 0; }
+.portal-breadcrumb li:first-child { flex-shrink: 0; }
+.portal-breadcrumb li > :is(a, span:not([aria-hidden])) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portal-breadcrumb a:is(:hover, :focus-visible) { color: var(--text); text-decoration: underline; }
+.portal-breadcrumb a:focus-visible { outline-offset: -2px; border-radius: 3px; }
+
+@media (max-width: 767px) {
+  .portal-breadcrumb li:not(:first-child, :last-child) { display: none; }
+  .portal-breadcrumb ol, .portal-breadcrumb li { gap: .3rem; }
+}

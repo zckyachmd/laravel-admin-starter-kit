@@ -16,6 +16,7 @@ import { portalHref } from './portal-navigation';
 import { PortalPopover } from './portal-popover';
 import './portal-shell.css';
 import './account-menu.css';
+import './portal-breadcrumb.css';
 
 export type PortalNavigationSection = {
   label: string;
@@ -60,14 +61,14 @@ function readSidebarPreference(): boolean {
 }
 
 export function PortalLayout({ avatar,
-  locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
+  locale, loading, identity, labels: t, sections, languageQuery, breadcrumbParents, currentTitle,
   controlsDisabled, signingOut, signOut, children, alerts, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
   command, notifications, unreadNotifications, notificationScope, onNotificationsOpen, teamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
   avatar?: string; locale: Locale; loading: boolean; identity: { name: string; email: string };
   labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
-  languageQuery: string; sectionTitle: string; currentTitle: string;
+  languageQuery: string; breadcrumbParents: { label: string; path?: string }[]; currentTitle: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode; alerts?: ReactNode;
   brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
   unreadNotifications?: number; notificationScope?: string; onNotificationsOpen?: () => void;
@@ -224,9 +225,16 @@ export function PortalLayout({ avatar,
               <Icon><path d="M4 6h16M4 12h16M4 18h16" /></Icon>
             </Button>
             <nav className="portal-breadcrumb" aria-label={t.location}>
-              <span>{sectionTitle}</span>
-              <span aria-hidden="true"> / </span>
-              <span aria-current="page">{currentTitle}</span>
+              <ol>
+                {breadcrumbParents.map(({ label, path }, index) => <li key={path ?? label}>
+                  {index > 0 && <span aria-hidden="true">›</span>}
+                  {path ? <Link to={portalHref(path, languageQuery)}>{label}</Link> : <span>{label}</span>}
+                </li>)}
+                <li>
+                  {breadcrumbParents.length > 0 && <span aria-hidden="true">›</span>}
+                  <span aria-current="page" title={currentTitle}>{currentTitle}</span>
+                </li>
+              </ol>
             </nav>
             <div className="portal-shell-actions">
               {command?.({
