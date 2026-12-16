@@ -8,7 +8,7 @@ import { useOutletContext, type RouteObject } from 'react-router';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
 import { HelpPage } from '@/features/help/help-page';
-import type { ActivityModule } from '@/features/activity/module-visit';
+import type { ActivityModule, ActivityVisit } from '@/features/activity/module-visit';
 import { activityCopy } from '@/locales/activity';
 import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { settingsTitle } from '@/locales/settings';
@@ -87,24 +87,28 @@ export type WorkspaceRouteHandle = {
   title: (locale: Locale) => string;
   anchor?: (hash: string, locale: Locale) => { id: string; title?: string } | undefined;
   pending?: (hash: string) => ReactNode;
+  visit?: ActivityVisit;
 };
 
 export const workspacePages = {
-  dashboard: { title: (locale) => workspaceCopy[locale].dashboard, section: 'workspace', Component: DashboardRoute },
-  users: { title: (locale) => usersTitle[locale], section: 'administration', Component: UsersRoute,
+  dashboard: { title: (locale) => workspaceCopy[locale].dashboard, section: 'workspace', Component: DashboardRoute, visit: { module: 'dashboard', scope: 'active-team' } },
+  users: { title: (locale) => usersTitle[locale], section: 'administration', Component: UsersRoute, visit: { module: 'users', scope: 'active-team' },
     anchor: (hash) => { const id = directorySectionFromHash(hash); return id ? { id } : undefined; } },
   activity: { title: (locale) => activityCopy[locale].title, section: 'administration', Component: ActivityRoute },
-  diagnostics: { title: (locale) => diagnosticsTitle[locale], section: 'administration', Component: DiagnosticsRoute },
-  settings: { title: (locale) => settingsTitle[locale], section: 'administration', Component: SettingsRoute },
-  account: { title: (locale) => workspaceToolsCopy[locale].account, section: 'workspace', Component: AccountRoute,
+  diagnostics: { title: (locale) => diagnosticsTitle[locale], section: 'administration', Component: DiagnosticsRoute, visit: { module: 'diagnostics', scope: 'instance' } },
+  settings: { title: (locale) => settingsTitle[locale], section: 'administration', Component: SettingsRoute, visit: { module: 'settings', scope: 'instance' } },
+  account: { title: (locale) => workspaceToolsCopy[locale].account, section: 'workspace', Component: AccountRoute, visit: { module: 'account', scope: 'instance' },
     anchor: (hash, locale) => {
       const section = accountSectionFromHash(hash);
       return section ? { id: accountSectionId(section), title: accountLayoutCopy[locale][section] } : undefined;
     },
     pending: (hash) => <AccountPageSkeleton hash={hash} />,
   },
-  help: { title: (locale) => workspaceToolsCopy[locale].help, section: 'workspace', Component: HelpRoute },
-} satisfies Record<WorkspaceRouteHandle['module'], Omit<WorkspaceRouteHandle, 'module'> & Pick<RouteObject, 'Component'>>;
+  help: { title: (locale) => workspaceToolsCopy[locale].help, section: 'workspace', Component: HelpRoute, visit: { module: 'help', scope: 'instance' } },
+} satisfies {
+  [Module in WorkspaceRouteHandle['module']]: Omit<WorkspaceRouteHandle, 'module' | 'visit'> & Pick<RouteObject, 'Component'>
+    & (Module extends ActivityModule ? { visit: ActivityVisit & { module: Module } } : { visit?: never });
+};
 
 export function createWorkspaceRoutes(): RouteObject[] {
   return (Object.keys(workspacePages) as (keyof typeof workspacePages)[]).map((module) => {

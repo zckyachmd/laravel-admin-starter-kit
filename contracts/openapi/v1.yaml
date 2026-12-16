@@ -2875,7 +2875,8 @@ paths:
               required: [module]
               properties:
                 module:
-                  $ref: '#/components/schemas/PortalActivityModule'
+                  type: string
+                  enum: [dashboard, users]
       responses:
         '204':
           description: Accepted or already recorded in the deduplication window

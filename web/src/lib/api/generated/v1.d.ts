@@ -6990,7 +6990,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    module: components["schemas"]["PortalActivityModule"];
+                    /** @enum {string} */
+                    module: "dashboard" | "users";
                 };
             };
         };

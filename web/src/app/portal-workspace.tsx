@@ -228,7 +228,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         {loading && routeLoading ? <WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>
           : <Suspense fallback={<WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>}>
           <PortalSectionFocus id={anchor?.id} pathname={location.pathname} />
-          {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
+          {!teamReadOnly && route.visit && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} visit={route.visit} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
           <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
             updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, avatar, avatarChanged } satisfies WorkspaceOutletContext} />
         </Suspense>}
