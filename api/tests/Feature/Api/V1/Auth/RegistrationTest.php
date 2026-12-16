@@ -44,7 +44,7 @@ final class RegistrationTest extends TestCase
         Mail::mailer('smtp')->setSymfonyTransport($transport);
         $response = $this->getJson(self::API.'/capabilities');
         $response->assertJsonPath('data.registration', true);
-        $data = ['name' => 'Registration Fixture', 'email' => 'Fixture@example.test', 'username' => 'Fixture',
+        $data = ['name' => 'Registration Fixture', 'email' => 'Fixture@example.test',
             'password' => 'fixture-password', 'password_confirmation' => 'fixture-password',
             'is_admin' => true, 'role' => 'super-admin'];
         $this->postJson(self::API.'/register', $data, ['Origin' => 'https://other.example.test'] + $this->headers())->assertForbidden();
@@ -53,7 +53,7 @@ final class RegistrationTest extends TestCase
         $this->postJson(self::API.'/register', $data, $this->headers())->assertAccepted();
         $this->assertDatabaseCount('users', 1);
         $owner = User::query()->sole();
-        $this->assertSame('fixture', $owner->username);
+        $this->assertNull($owner->username);
         $this->assertSame('fixture@example.test', $owner->email);
         $this->assertTrue(Hash::check($data['password'], $owner->password));
         $this->assertFalse($owner->is_admin);
@@ -65,7 +65,9 @@ final class RegistrationTest extends TestCase
         DB::table('account_email_verifications')->where('user_id', $owner->id)->update(['expires_at' => now()->subMinute()]);
         $confirm = self::API.'/registration-email/confirm';
         $this->postJson($confirm, ['token' => $stale], $this->headers())->assertUnauthorized();
-        $this->actingAs($owner);
+        $this->postJson(self::API.'/login', ['email' => $owner->email, 'password' => $data['password']], $this->headers())
+            ->assertSuccessful();
+        $this->assertAuthenticatedAs($owner);
         $this->postJson($confirm, ['token' => $stale], $this->headers())->assertUnprocessable();
         $this->getJson(self::API.'/registration-email')->assertNoContent();
         $this->postJson(self::API.'/access-request', ['reason' => 'Seeking access'], $this->headers())

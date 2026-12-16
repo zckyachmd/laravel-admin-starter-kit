@@ -895,10 +895,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [name, username, email, password, password_confirmation]
+              required: [name, email, password, password_confirmation]
               properties:
                 name: { type: string }
-                username: { type: string }
                 email: { type: string, format: email }
                 password: { type: string, format: password }
                 password_confirmation: { type: string, format: password }

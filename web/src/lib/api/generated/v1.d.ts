@@ -3687,7 +3687,6 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    username: string;
                     /** Format: email */
                     email: string;
                     /** Format: password */

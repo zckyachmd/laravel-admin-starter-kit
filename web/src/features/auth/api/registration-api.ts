@@ -2,7 +2,7 @@ import { api } from '@/lib/api/client';
 import { csrfHeaders } from '@/lib/api/csrf';
 
 const request = { cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error' } as const;
-type Registration = { name: string; username: string; email: string; password: string; password_confirmation: string };
+type Registration = { name: string; email: string; password: string; password_confirmation: string };
 export async function registerAccount(body: Registration) {
   const { response } = await api.POST('/api/v1/auth/register', { ...request, body, params: { header: await csrfHeaders() } });
   return response.status;

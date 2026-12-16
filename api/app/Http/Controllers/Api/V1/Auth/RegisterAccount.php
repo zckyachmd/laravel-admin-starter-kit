@@ -7,7 +7,6 @@ use App\Actions\Account\ManageAccountEmail;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Rules\AccountEmail;
-use App\Rules\AccountUsername;
 use App\Rules\NewAccountPassword;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -30,7 +29,6 @@ final class RegisterAccount
         abort_if($request->user('web') !== null || $request->session()->has('login.id'), 409);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', ...AccountUsername::rules()],
             'email' => AccountEmail::rules(limitFirst: true),
             'password' => NewAccountPassword::inputRules(confirmed: true),
         ]);
@@ -38,12 +36,11 @@ final class RegisterAccount
         try {
             DB::transaction(function () use ($request, $data, $email): void {
                 $user = new User(['name' => $data['name'], 'email' => strtolower($data['email']), 'password' => $data['password']]);
-                $user->username = AccountUsername::normalize($data['username']);
                 $user->saveOrFail();
                 $email->startRegistration($user, TraceApiRequest::requestId($request));
             });
         } catch (UniqueConstraintViolationException) {
-            // Keep the same response for registered addresses and unavailable usernames.
+            // Do not reveal whether an address is already registered.
         }
 
         return response()->noContent(202);
