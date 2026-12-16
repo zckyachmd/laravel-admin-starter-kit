@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchPortalCommands } from '@/components/portal-command-matches';
+import { matchCommands } from '@/components/command-matches';
 
 const sections = [
   { label: 'Ruang kerja', items: [{ name: 'Dasbor', path: '/portal/dashboard' }] },
@@ -12,16 +12,16 @@ const sections = [
 
 describe('portal command menu', () => {
   it('matches normalized names, groups, and explicit local aliases', () => {
-    expect(matchPortalCommands(sections, 'administrasi péngguna').matches.map((item) => item.name)).toEqual(['Akses peran', 'Daftar pengguna']);
-    const result = matchPortalCommands(sections, 'izin').matches[0];
+    expect(matchCommands(sections, 'administrasi péngguna').matches.map((item) => item.name)).toEqual(['Akses peran', 'Daftar pengguna']);
+    const result = matchCommands(sections, 'izin').matches[0];
     expect(result?.trail).toEqual(['Administrasi', 'Pengguna', 'Akses peran']);
   });
 
   it('suggests only existing eligible destinations when there are no results', () => {
-    const { matches, suggestions } = matchPortalCommands(sections, 'tagihan');
+    const { matches, suggestions } = matchCommands(sections, 'tagihan');
     expect(matches).toEqual([]);
     expect(suggestions.map(({ path }) => path)).toEqual(['/portal/dashboard', '/portal/users#roles']);
-    expect(matchPortalCommands(sections, 'tagihan', '/portal/dashboard').suggestions.map(({ path }) => path)).toEqual(['/portal/users#roles', '/portal/users']);
-    expect(matchPortalCommands(sections, '').matches).toHaveLength(3);
+    expect(matchCommands(sections, 'tagihan', '/portal/dashboard').suggestions.map(({ path }) => path)).toEqual(['/portal/users#roles', '/portal/users']);
+    expect(matchCommands(sections, '').matches).toHaveLength(3);
   });
 });

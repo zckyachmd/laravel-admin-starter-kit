@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type PortalCommandSection = {
+export type CommandSection = {
   label: string;
   items: { name: string; path: string; group?: string; icon?: ReactNode; keywords?: readonly string[] }[];
 };
@@ -9,7 +9,7 @@ function normalize(value: string) {
   return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
 }
 
-export function matchPortalCommands(sections: PortalCommandSection[], query: string, currentPath?: string) {
+export function matchCommands(sections: CommandSection[], query: string, currentPath?: string) {
   const tokens = normalize(query).split(/\s+/).filter(Boolean);
   const seen = new Set<string>();
   const eligible = sections.flatMap(({ label, items }) => items.flatMap((item) => {

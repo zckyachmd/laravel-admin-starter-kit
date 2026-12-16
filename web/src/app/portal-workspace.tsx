@@ -16,7 +16,7 @@ import { PortalLayout } from '../layouts/portal-layout';
 import { parseLocale, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
-import { PortalCommand } from '@/components/portal-command';
+import { CommandPalette } from '@/components/command-palette';
 import { PortalFooterActions } from '@/components/portal-footer-actions';
 import { PortalConnectivity } from '@/components/portal-connectivity';
 import { useConnectivityToast } from '@/features/health/use-connectivity-toast';
@@ -28,7 +28,7 @@ import { workspacePaths } from './portal-paths';
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox';
 import { DisplayTimeZone, resolveDisplayTimeZone } from '@/lib/display-time-zone';
 import { useForegroundNotificationToasts } from '@/features/notifications/use-foreground-notification-toasts';
-import { PortalNotifications } from '@/features/notifications/portal-notifications';
+import { NotificationMenu } from '@/features/notifications/notification-menu';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -201,9 +201,9 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       languageQuery={languageQuery} breadcrumbParents={breadcrumbParents}
       accountItems={accountItems}
       teamSwitcher={team}
-      command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
+      command={(mobile) => <CommandPalette locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} notificationScope={inbox.scope} onNotificationsOpen={inbox.opened}
-      notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inbox.scope} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} onNavigate={close} />}
+      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} onNavigate={close} />}
       alerts={<>
         {connectivity.status === 'unreachable' && <PortalConnectivity locale={locale} {...connectivity} />}
         {preferences.loadError && page !== 'account' && <Alert variant="warning">

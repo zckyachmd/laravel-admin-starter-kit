@@ -7,7 +7,7 @@ import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { WebPushControls } from './web-push-controls';
 import type { NotificationInbox } from './use-notification-inbox';
-import './portal-notifications.css';
+import './notification-menu.css';
 
 function NotificationList({ children, count, endLabel }: { children: ReactNode; count: number; endLabel: string }) {
   const list = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ function NotificationList({ children, count, endLabel }: { children: ReactNode; 
   </div>;
 }
 
-export function PortalNotifications({ locale, reviewHref, onNavigate, inbox, webPushEnabled }: {
+export function NotificationMenu({ locale, reviewHref, onNavigate, inbox, webPushEnabled }: {
   inbox: NotificationInbox;
   webPushEnabled: boolean;
   locale: Locale;

@@ -7,7 +7,7 @@ import { readAuthLocale, rememberAuthLocale } from '@/locales/auth-language';
 import { ConnectionStatusScreen } from '@/features/auth/components/connection-status-screen';
 import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryAfterTime } from '@/lib/api/connection-retry';
 import type { Locale } from '@/locales';
-import { PortalLoadingScreen } from '@/components/portal-loading-screen';
+import { AppLoadingScreen } from '@/components/app-loading-screen';
 import './styles/app.css';
 import { prefersReducedMotion, restoreMotionPreference } from '@/lib/motion-preference';
 import { observeDialogViewport } from '@/components/ui/dialog-viewport';
@@ -79,7 +79,7 @@ async function start(attempt = 0) {
   }
   startupPending = true;
   if (startupScreen) showStartupFailure(startupScreen);
-  else client.render(<PortalLoadingScreen locale={locale} />);
+  else client.render(<AppLoadingScreen locale={locale} />);
   try {
     const [, { createPortalRouter }] = await Promise.all([loadAuthCapabilities(), import('./app/router')]);
     const segment = authCapabilities().portal_prefix;

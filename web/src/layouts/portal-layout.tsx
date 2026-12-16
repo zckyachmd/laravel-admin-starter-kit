@@ -3,7 +3,7 @@ import { AccountAvatar } from '@/components/account-avatar';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
-import { PortalLoadingScreen } from '@/components/portal-loading-screen';
+import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -190,7 +190,7 @@ export function PortalLayout({ avatar,
     setOpen(undefined);
   }
 
-  if (loading) return <PortalLoadingScreen locale={locale} />;
+  if (loading) return <AppLoadingScreen locale={locale} />;
 
   return (
     <>

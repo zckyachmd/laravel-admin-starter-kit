@@ -9,7 +9,7 @@ import { usePortalMobile } from '@/layouts/use-portal-mobile';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { Kbd } from '@/components/ui/kbd';
-import { matchPortalCommands, type PortalCommandSection } from './portal-command-matches';
+import { matchCommands, type CommandSection } from './command-matches';
 import './portal-tools.css';
 
 function SearchIcon() {
@@ -73,9 +73,9 @@ function lockCommandBackground() {
   };
 }
 
-export function PortalCommand({ locale, sections, languageQuery, mobile }: {
+export function CommandPalette({ locale, sections, languageQuery, mobile }: {
   locale: Locale;
-  sections: PortalCommandSection[];
+  sections: CommandSection[];
   languageQuery: string;
   mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void };
 }) {
@@ -86,7 +86,7 @@ export function PortalCommand({ locale, sections, languageQuery, mobile }: {
   const phone = usePortalMobile();
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const { matches, suggestions } = matchPortalCommands(sections, query, pathname + hash);
+  const { matches, suggestions } = matchCommands(sections, query, pathname + hash);
   const usingSuggestions = !matches.length && !!suggestions.length;
   const entries = usingSuggestions ? suggestions : matches;
 

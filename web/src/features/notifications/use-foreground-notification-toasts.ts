@@ -1,7 +1,7 @@
 import { createElement, useEffect, useRef } from 'react';
 import { BellIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { dismissPortalToast, showPortalToast } from '@/lib/portal-toast';
+import { dismissAppToast, showAppToast } from '@/lib/app-toast';
 import type { Locale } from '@/locales';
 import { notificationsCopy } from '@/locales/notifications';
 import { presentNotifications, type NotificationPage } from './notifications-api';
@@ -21,7 +21,7 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
     lifetime.current = { controller, toasts };
     return () => {
       controller.abort();
-      toasts.forEach((id) => dismissPortalToast(id));
+      toasts.forEach((id) => dismissAppToast(id));
     };
   }, [scope]);
 
@@ -66,18 +66,18 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
       }
       function dismissBeforePaint() {
         forgetToast();
-        dismissPortalToast(toastId);
+        dismissAppToast(toastId);
       }
       const visual = {
         id: toastId, icon: createElement(BellIcon, { size: 16, 'aria-hidden': true }), description: copy.inApp,
         onDismiss: forgetToast, onAutoClose: forgetToast,
       };
       if (accepted.length > 1) {
-        showPortalToast(copy.newArrivals(accepted.length), {
+        showAppToast(copy.newArrivals(accepted.length), {
           ...visual, bodyAction: { to: reviewHref, canActivate: () => !signal.aborted },
         });
       } else {
-        showPortalToast(copy.accessRequest, {
+        showAppToast(copy.accessRequest, {
           ...visual,
           action: {
             label: copy.review,

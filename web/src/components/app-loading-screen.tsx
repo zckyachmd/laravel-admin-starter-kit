@@ -1,7 +1,7 @@
 import type { Locale } from '@/locales';
 import { startupCopy } from '@/locales/startup';
 
-export function PortalLoadingScreen({ locale }: { locale: Locale }) {
+export function AppLoadingScreen({ locale }: { locale: Locale }) {
   const copy = startupCopy[locale];
   return (
     <main className="portal-access-loading" lang={locale} aria-label={copy.loading}>

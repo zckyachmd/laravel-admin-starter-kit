@@ -1,5 +1,5 @@
 import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
-import type { PortalCommandSection } from '@/components/portal-command-matches';
+import type { CommandSection } from '@/components/command-matches';
 import { PortalNavIcon, type PortalNavigationSection } from '@/layouts/portal-layout';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
@@ -47,7 +47,7 @@ export function workspaceNavigation(locale: Locale, teamReadOnly: boolean) {
   ];
   const accountItems = [...accountLinks, helpItem];
   const commandSections = [
-    ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children, icon }) => children
+    ...sections.map(({ label, items }) => ({ label, items: items.flatMap<CommandSection['items'][number]>(({ name, path, children, icon }) => children
       ? children.map((item) => ({ ...item, group: name }))
       : [{ name, path, icon: <PortalNavIcon>{icon}</PortalNavIcon> }]) })),
     { label: workspacePages.account.title(locale), items: [...accountLinks, appearanceItem] },

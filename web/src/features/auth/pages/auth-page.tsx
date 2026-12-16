@@ -1,4 +1,4 @@
-import { PortalLoadingScreen } from '@/components/portal-loading-screen';
+import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { AuthHeader } from '../components/auth-header';
 import { ConnectionStatusScreen } from '../components/connection-status-screen';
 import { Button } from '@/components/ui/button';
@@ -53,7 +53,7 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
 
   if (workspace) return renderWorkspace(workspace);
 
-  if (session.status === 'checking') return <PortalLoadingScreen locale={locale} />;
+  if (session.status === 'checking') return <AppLoadingScreen locale={locale} />;
 
   if (session.status === 'offline' || session.status === 'unavailable') {
     return <ConnectionStatusScreen locale={locale} onChangeLocale={onChangeLocale} retry={retry}
