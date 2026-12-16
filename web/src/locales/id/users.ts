@@ -25,6 +25,7 @@ export const roleAssignmentCopy = {
   title: 'Kelola akses', scope: 'Cakupan akses', application: 'Aplikasi', team: 'Tim',
   superAdmin: 'Super Admin', appAdmin: 'Admin Aplikasi', noPlatformRole: 'Tidak ada peran aplikasi.',
   protectedRole: 'Peran aplikasi diubah oleh operator deployment, bukan dari layar ini.', note: 'Peran khusus tidak memberi anggota akses ke Portal. Setiap anggota hanya bisa memiliki satu peran khusus.',
+  refreshFailed: 'Perubahan tersimpan, tetapi daftar peran terbaru belum bisa dimuat. Coba lagi untuk memuat ulang daftar.',
   loading: 'Memuat peran…', empty: 'Tidak ada peran khusus yang tersedia.', assigned: 'Ditetapkan', unavailableRole: 'Tidak dapat ditetapkan',
   assign: 'Tetapkan', remove: 'Lepas', close: 'Tutup', cancel: 'Batal', retry: 'Muat ulang peran', saved: 'Penetapan diperbarui.',
   assignPrompt: (role: string) => `Tetapkan ${role} ke anggota ini?`, removePrompt: (role: string) => `Lepas ${role} dari anggota ini?`,

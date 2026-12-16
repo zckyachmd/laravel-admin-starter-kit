@@ -26,6 +26,7 @@ export const recoveryCopy = {
   invalidEmail: 'Periksa alamat email Anda dan coba lagi.',
   mismatch: 'Kedua kata sandi harus sama.',
   passwordPolicy: 'Pilih kata sandi yang lebih panjang dan memenuhi persyaratan akun.',
+  passwordTooShort: 'Gunakan minimal 8 karakter.',
   passwordLength: 'Gunakan maksimal 72 byte dan hindari karakter yang tidak didukung.',
   activeSession: 'Anda sudah masuk. Keluar sebelum menggunakan pemulihan kata sandi.',
   unavailable: 'Pemulihan kata sandi tidak tersedia.',

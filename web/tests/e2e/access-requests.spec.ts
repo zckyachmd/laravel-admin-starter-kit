@@ -59,7 +59,7 @@ test('guest, unavailable session, and ineligible account cannot see the form', a
   expect(capabilityReads).toBe(0);
   status = 503;
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Check session again' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   expect(capabilityReads).toBe(0);
   status = 403;
   const read = page.waitForResponse('**/api/v1/auth/access-request');

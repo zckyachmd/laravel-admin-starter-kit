@@ -14,6 +14,16 @@ export async function readSession(signal?: AbortSignal): Promise<Identity | null
   return (await readSessionDetails(signal))?.data ?? null;
 }
 
+export async function sessionConfirmedExpired(signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return false;
+  try {
+    return await readSession(signal) === null;
+  } catch {
+    // A timeout, denied route or network failure is not proof that the session expired.
+    return false;
+  }
+}
+
 export async function readSessionDetails(signal?: AbortSignal, includePreferences = false) {
   const params = includePreferences ? { header: { Prefer: 'include-account-preferences' as const } } : undefined;
   const { response, data } = await api.GET('/api/v1/auth/session', { signal, params });

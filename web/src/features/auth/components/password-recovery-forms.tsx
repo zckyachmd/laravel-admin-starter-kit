@@ -1,3 +1,4 @@
+import { newPasswordError } from '@/lib/password-validation';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -52,12 +53,12 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   const nextAction = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
-  const [error, setError] = useState<ReturnType<typeof recoveryError> | 'mismatch' | 'passwordLength' | 'passwordPolicy'>();
+  const [error, setError] = useState<ReturnType<typeof recoveryError> | 'mismatch' | 'passwordTooShort' | 'passwordLength' | 'passwordPolicy'>();
   const invalidLink = submit === null || error === 'invalidLink';
   const unavailable = error === 'unavailable';
   const showForm = !invalidLink && !unavailable && !complete;
-  const fieldError = error === 'mismatch' || error === 'passwordLength' || error === 'passwordPolicy' || error === 'invalidEmail';
-  const passwordError = error === 'passwordLength' || error === 'passwordPolicy';
+  const fieldError = error === 'mismatch' || error === 'passwordTooShort' || error === 'passwordLength' || error === 'passwordPolicy' || error === 'invalidEmail';
+  const passwordError = error === 'passwordTooShort' || error === 'passwordLength' || error === 'passwordPolicy';
   const confirmationError = error === 'mismatch';
   const emailError = error === 'invalidEmail';
   const errorMessage = invalidLink ? copy.invalidLink : error && !fieldError ? copy[error] : undefined;
@@ -70,7 +71,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
     if (!busy && (complete || invalidLink || unavailable)) nextAction.current?.focus();
   }, [busy, complete, invalidLink, unavailable]);
 
-  function markFieldError(form: HTMLFormElement, field: string, value: 'mismatch' | 'passwordLength' | 'passwordPolicy' | 'invalidEmail') {
+  function markFieldError(form: HTMLFormElement, field: string, value: 'mismatch' | 'passwordTooShort' | 'passwordLength' | 'passwordPolicy' | 'invalidEmail') {
     setError(value);
     const input = form.elements.namedItem(field);
     if (input instanceof HTMLInputElement) input.focus();
@@ -83,8 +84,9 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
     const fields = new FormData(form);
     if (isReset) {
       const password = String(fields.get('password') ?? '');
-      if (new TextEncoder().encode(password).length > 72 || password.includes('\0')) {
-        markFieldError(form, 'password', 'passwordLength');
+      const format = newPasswordError(password);
+      if (format) {
+        markFieldError(form, 'password', format === 'tooShort' ? 'passwordTooShort' : 'passwordLength');
         return;
       }
       if (password !== fields.get('password_confirmation')) {

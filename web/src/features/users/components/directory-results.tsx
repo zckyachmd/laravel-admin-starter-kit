@@ -95,7 +95,7 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
                 <tr key={user.id} className="border-t border-[var(--line)] align-top">
                   <th scope="row" className="py-3 pr-2 font-semibold">{user.name}</th>
                   <td className="py-3 pr-2">{user.email}</td>
-                  <td className="py-3 pr-2">{user.platform_role === 'super-admin' ? roleAssignmentCopy[locale].superAdmin : user.platform_role === 'app-admin' ? roleAssignmentCopy[locale].appAdmin : user.is_admin ? t.admin : t.member}</td>
+                  <td className="py-3 pr-2">{user.platform_role === 'super-admin' ? roleAssignmentCopy[locale].superAdmin : user.platform_role === 'app-admin' ? roleAssignmentCopy[locale].appAdmin : user.is_admin ? t.admin : roleAssignmentCopy[locale].noPlatformRole}</td>
                   <td className="py-3">
                     <div>{user.requires_setup ? t.setupRequired : user.is_disabled ? t.disabled : t.active}</div>
                     {!user.is_admin && !user.platform_role && user.requires_setup !== true && (
@@ -107,7 +107,7 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
                           setSelected(user);
                         }}>{user.is_disabled ? t.activate : t.deactivate}</button>
                     )}
-                    {(user.platform_role !== undefined || canEditCustom(user)) && (
+                    {(Boolean(user.platform_role) || canEditCustom(user)) && (
                       <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-haspopup="dialog" aria-label={`${roleAssignmentLabel[locale]} · ${user.name}`}
                         onClick={(event) => { roleTrigger.current = event.currentTarget; setRoleUser(user); }}>

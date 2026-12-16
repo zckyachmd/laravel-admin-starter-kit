@@ -1,6 +1,6 @@
-import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
+import { ApiHttpError, InvalidApiResponse, sensitiveProofErrorField } from '@/lib/api/errors';
 import { csrfHeaders } from '@/lib/api/csrf';
-import { readSession } from '@/features/auth/api/auth-api';
+import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
 
@@ -37,9 +37,9 @@ export async function writeRoleAssignment(user: number, role: number, assigned: 
     if (data?.data?.role_id !== role || data.data.assigned !== assigned) throw new InvalidApiResponse();
     return data.data;
   }
-  if (response.status === 419 && !signal.aborted && await readSession(signal) === null) throw new RoleAssignmentError(401);
+  if (response.status === 419 && await sessionConfirmedExpired(signal)) throw new RoleAssignmentError(401);
   const field = response.status === 422
-    ? (['totp_code', 'password'] as const).find((key) => error?.errors?.[key])
+    ? sensitiveProofErrorField(error?.errors)
     : undefined;
   throw new RoleAssignmentError(response.status, field);
 }

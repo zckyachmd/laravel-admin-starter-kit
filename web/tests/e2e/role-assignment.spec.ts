@@ -28,8 +28,23 @@ test('assigning a custom role persists without opening the portal for a member',
   await expect(dialog).toContainText('does not give this member access to the Portal');
   await dialog.getByRole('button', { name: 'Assign: assignment-reviewer', exact: true }).click();
   await dialog.getByLabel('Confirm your current password').fill(password);
+  let writes = 0;
+  let failRefresh = true;
+  await page.route('**/api/v1/users/*/custom-roles**', async (route) => {
+    if (route.request().method() === 'PUT') writes++;
+    if (writes === 1 && failRefresh && route.request().method() === 'GET') {
+      failRefresh = false;
+      await route.fulfill({ status: 503, json: { message: 'Read temporarily unavailable' } });
+      return;
+    }
+    await route.continue();
+  });
   await dialog.getByRole('button', { name: 'Assign', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('The change was saved');
+  await expect(dialog.getByRole('button', { name: 'Assign', exact: true })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Reload roles', exact: true }).click();
   await expect(dialog.getByText('Assigned', { exact: true })).toBeVisible();
+  expect(writes).toBe(1);
 
   const memberContext = await browser.newContext({ baseURL });
   try {
@@ -58,6 +73,31 @@ test('assigning a custom role persists without opening the portal for a member',
   await dialog.getByLabel('Confirm your current password').fill(password);
   await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Assign: assignment-reviewer', exact: true })).toBeVisible();
+});
+
+test('directory hides manage access for a roleless user without assignment permission', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Start with npm run test:e2e.');
+
+  await page.route('**/api/v1/users?*', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    await route.fulfill({ response, json: {
+      ...json,
+      data: json.data.map((user: { id: number; name: string }) => user.name === 'Browser Fixture Member'
+        ? { ...user, platform_role: null } : user),
+      meta: { ...json.meta, custom_role_assignment_available: false },
+    } });
+  });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto('/users?lang=en');
+  const member = page.getByRole('row', { name: /Browser Fixture Member/ });
+  await expect(member).toContainText('No application role.');
+  await expect(member.getByRole('button', { name: /Manage access/ })).toHaveCount(0);
 });
 
 test('a resumed tab reads the new session after switching accounts', async ({ page, context }) => {

@@ -37,6 +37,12 @@ test('reset hides link material, offers field-level feedback and lets expired li
   await expect(page).toHaveURL(/\/reset-password$/);
   const password = page.getByLabel('New password', { exact: true });
   const confirmation = page.getByLabel('Confirm new password', { exact: true });
+  await password.fill('1234567');
+  await confirmation.fill('1234567');
+  await page.getByRole('button', { name: 'Reset password', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Use at least 8 characters.');
+  await expect(password).toBeFocused();
+  await confirmation.clear();
   await password.fill('fixture-only-long-password');
   await page.getByRole('button', { name: 'Show password', exact: true }).first().click();
   await expect(password).toHaveAttribute('type', 'text');

@@ -8,7 +8,7 @@ import { InlineConfirmation } from '@/components/inline-confirmation';
 import type { Locale } from '@/locales';
 import { readRoleAssignments, RoleAssignmentError, writeRoleAssignment, type AssignableRole, type RoleAssignments } from '../api/role-assignment-api';
 
-type Problem = 'forbidden' | 'unavailable' | 'stale' | 'conflict' | 'invalidPassword' | 'invalidTotp' | 'failed';
+type Problem = 'refreshFailed' | 'forbidden' | 'unavailable' | 'stale' | 'conflict' | 'invalidPassword' | 'invalidTotp' | 'failed';
 function problem(error: unknown): Problem {
   if (error instanceof RoleAssignmentError && error.field === 'totp_code') return 'invalidTotp';
   if (error instanceof RoleAssignmentError && error.field === 'password') return 'invalidPassword';
@@ -70,7 +70,6 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
     setData(undefined);
     setPending(undefined);
     setError(undefined);
-    setSaved(false);
     setNeedsCode(false);
     setAttempt((old) => old + 1);
   }
@@ -86,23 +85,28 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
     setSaving(true);
     setError(undefined);
     setSaved(false);
+    let committed = false;
     try {
       await writeRoleAssignment(user.id, pending.id, !pending.assigned, {
         password: String(values.get('password') ?? ''),
         ...(data?.requires_totp || needsCode ? { totp_code: String(values.get('totp_code') ?? '') } : {}),
       }, controller.signal, teamId);
+      committed = true;
+      if (controller.signal.aborted) return;
+      setData(undefined);
+      setPending(undefined);
+      setNeedsCode(false);
+      setSaved(true);
+
       const confirmed = await readRoleAssignments(user.id, controller.signal, teamId, page);
       if (!controller.signal.aborted) {
         setData(confirmed.assignments);
         setLastPage(confirmed.lastPage);
-        setPending(undefined);
-        setNeedsCode(false);
-        setSaved(true);
       }
     } catch (reason) {
       if (controller.signal.aborted) return;
       if (reason instanceof ApiHttpError && reason.status === 401) { expireSession(); return; }
-      const issue = problem(reason);
+      const issue = committed ? 'refreshFailed' : problem(reason);
       if (issue === 'invalidTotp') setNeedsCode(true);
       if (['forbidden', 'unavailable', 'conflict', 'failed'].includes(issue)) { setData(undefined); setPending(undefined); }
       setError(issue);
@@ -125,9 +129,9 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
     )}
     {canEdit && <p className="text-sm">{teamId === undefined ? t.note : locale === 'id' ? 'Peran ini hanya mengubah akses anggota di tim yang dipilih.' : 'These roles only change access within the selected team.'}</p>}
     {canEdit && !data && !error && <p role="status">{t.loading}</p>}
-    {saved && <p role="status">{t.saved}</p>}
-    {error && <p className="ui-error" role="alert">{t[error]}</p>}
-    {(error === 'conflict' || error === 'failed') && <Button variant="secondary" className="mt-2" onClick={reload}>{t.retry}</Button>}
+    {saved && !error && <p role="status">{t.saved}</p>}
+    {error && <p className="ui-error" role="alert" id={title + '-error'}>{saved ? t.refreshFailed : t[error]}</p>}
+    {(error && (saved || error === 'conflict' || error === 'failed')) && <Button variant="secondary" className="mt-2" onClick={reload}>{t.retry}</Button>}
     {data && data.roles.length === 0 && <p>{t.empty}</p>}
     {data && <ul className="mt-3 divide-y divide-[var(--line)]">{data.roles.map((role) => {
       const action = roleAssignmentAction(role, teamId === undefined && data.roles.some((item) => item.assigned));
@@ -141,7 +145,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
           onClick={() => { setSaved(false); setError(undefined); setPending(role); }}>{t[action]}</Button>}
       </li>;
     })}</ul>}
-    {!pending && lastPage > 1 && <div className="flex gap-2">
+    {data && !pending && lastPage > 1 && <div className="flex gap-2">
       <Button variant="secondary" disabled={page <= 1} onClick={() => { setData(undefined); setPage(page - 1); }}>{locale === 'id' ? 'Sebelumnya' : 'Previous'}</Button>
       <Button variant="secondary" disabled={page >= lastPage} onClick={() => { setData(undefined); setPage(page + 1); }}>{locale === 'id' ? 'Selanjutnya' : 'Next'}</Button>
     </div>}
@@ -149,10 +153,12 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
       <form className="mt-3 grid gap-3" onSubmit={(event) => void submit(event)}>
         <div className="grid gap-1">
           <label htmlFor="role-assignment-password">{t.password}</label>
-          <PasswordInput id="role-assignment-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
+          <PasswordInput id="role-assignment-password" aria-invalid={error === 'invalidPassword' || undefined}
+            aria-describedby={error === 'invalidPassword' ? title + '-error' : undefined} locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
         </div>
         {(data?.requires_totp || needsCode) && <label className="grid gap-1"><span>{t.totp}</span>
-          <input className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
+          <input className="ui-input" name="totp_code" aria-invalid={error === 'invalidTotp' || undefined}
+            aria-describedby={error === 'invalidTotp' ? title + '-error' : undefined} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" disabled={saving} onClick={() => { setPending(undefined); setError(undefined); }}>{t.cancel}</Button>
           <Button type="submit" disabled={saving}>{saving ? t.saving : pending.assigned ? t.remove : t.assign}</Button>

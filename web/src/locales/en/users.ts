@@ -25,6 +25,7 @@ export const roleAssignmentCopy = {
   title: 'Manage access', scope: 'Access scope', application: 'Application', team: 'Team',
   superAdmin: 'Super Admin', appAdmin: 'App Admin', noPlatformRole: 'No application role.',
   protectedRole: 'Application roles are changed by the deployment operator, not from this screen.', note: 'A custom role does not give this member access to the Portal. A member can have one custom role.',
+  refreshFailed: 'The change was saved, but the updated roles could not be loaded. Retry to refresh the list.',
   loading: 'Loading roles…', empty: 'No custom roles are available.', assigned: 'Assigned', unavailableRole: 'Cannot be assigned',
   assign: 'Assign', remove: 'Remove', close: 'Close', cancel: 'Cancel', retry: 'Reload roles', saved: 'Assignment updated.',
   assignPrompt: (role: string) => `Assign ${role} to this member?`, removePrompt: (role: string) => `Remove ${role} from this member?`,

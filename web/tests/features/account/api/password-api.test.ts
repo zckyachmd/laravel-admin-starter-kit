@@ -43,7 +43,7 @@ test.each([401, 403, 422, 429, 500])('reports HTTP %i without replaying the writ
   expect(put).toHaveBeenCalledTimes(1);
 });
 
-test.each([200, 401])('checks the session after a 419 (session %i)', async (status) => {
+test.each([200, 401, 503])('checks the session after a 419 (session %i)', async (status) => {
   const get = mockCsrf().mockResolvedValueOnce({
     response: new Response(null, { status }),
     data: status === 200 ? { data: { id: 1, name: 'Example Admin', email: 'admin@example.test' } } : undefined,
@@ -53,6 +53,14 @@ test.each([200, 401])('checks the session after a 419 (session %i)', async (stat
   await expect(changePassword(body)).rejects.toMatchObject({ status: status === 401 ? 401 : 419 });
   expect(get).toHaveBeenCalledTimes(2);
   expect(get).toHaveBeenLastCalledWith('/api/v1/auth/session', { signal: undefined });
+  expect(put).toHaveBeenCalledTimes(1);
+});
+
+test('a failed session probe preserves the original 419 and does not replay the write', async () => {
+  const get = mockCsrf().mockRejectedValueOnce(new DOMException('Timed out', 'TimeoutError'));
+  const put = vi.spyOn(accountWrite, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status: 419 }) });
+  await expect(changePassword(body)).rejects.toMatchObject({ status: 419 });
+  expect(get).toHaveBeenCalledTimes(2);
   expect(put).toHaveBeenCalledTimes(1);
 });
 

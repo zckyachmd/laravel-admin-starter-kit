@@ -1,6 +1,6 @@
-import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
+import { ApiHttpError, InvalidApiResponse, sensitiveProofErrorField } from '@/lib/api/errors';
 import { csrfHeaders } from '@/lib/api/csrf';
-import { readSession } from '@/features/auth/api/auth-api';
+import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/generated/v1';
 
@@ -36,10 +36,10 @@ export async function saveRole(id: number | undefined, fields: RoleFields, signa
       : await api.PATCH('/api/v1/teams/{team}/roles/{role}', { ...options, params: { path: { team: teamId, role: id }, header } });
   const status = result.response.status;
   if (status === (id === undefined ? 201 : 200) && result.data) return result.data.data;
-  if (status === 419 && !signal.aborted && await readSession(signal) === null) throw new ApiHttpError(401);
+  if (status === 419 && await sessionConfirmedExpired(signal)) throw new ApiHttpError(401);
   if (status === 422 && result.error && 'errors' in result.error) {
     const keys = Object.keys(result.error.errors ?? {});
-    const field = (['totp_code', 'password', 'name', 'permissions'] as const)
+    const field = sensitiveProofErrorField(result.error.errors) ?? (['name', 'permissions'] as const)
       .find((key) => keys.some((candidate) => candidate === key || candidate.startsWith(key + '.')));
     throw new RoleWriteError(status, field);
   }

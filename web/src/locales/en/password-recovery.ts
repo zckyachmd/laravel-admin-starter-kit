@@ -26,6 +26,7 @@ export const recoveryCopy = {
   invalidEmail: 'Check your email address and try again.',
   mismatch: 'The passwords must match.',
   passwordPolicy: 'Choose a longer password that meets the account requirements.',
+  passwordTooShort: 'Use at least 8 characters.',
   passwordLength: 'Use no more than 72 bytes and avoid unsupported characters.',
   activeSession: 'You’re already signed in. Sign out before using password recovery.',
   unavailable: 'Password recovery is unavailable.',

@@ -1,12 +1,12 @@
 import { InvalidApiResponse } from '@/lib/api/errors';
 import { afterEach, expect, test, vi } from 'vitest';
-import { readSession } from '@/features/auth/api/auth-api';
+import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 import { readRoleAssignments, writeRoleAssignment } from '@/features/users/api/role-assignment-api';
 
 vi.mock('@/lib/api/csrf', () => ({
   csrfHeaders: vi.fn(async () => ({ 'X-XSRF-TOKEN': 'synthetic-header' })),
 }));
-vi.mock('@/features/auth/api/auth-api', () => ({ readSession: vi.fn() }));
+vi.mock('@/features/auth/api/auth-api', () => ({ sessionConfirmedExpired: vi.fn() }));
 
 vi.mock('openapi-fetch', async (original) => {
   const module = await original<typeof import('openapi-fetch')>();
@@ -54,6 +54,6 @@ test('does not accept an inconsistent server result', async () => {
 
 test.each([419, 401])('distinguishes stale CSRF from expired session (%i)', async (status) => {
   response(Response.json({ message: 'CSRF check' }, { status: 419 }));
-  vi.mocked(readSession).mockResolvedValue(status === 419 ? { id: 1, name: 'Fixture', email: 'fixture@example.test' } : null);
+  vi.mocked(sessionConfirmedExpired).mockResolvedValue(status === 401);
   await expect(writeRoleAssignment(4, 2, true, { password: 'fixture-password' }, signal)).rejects.toMatchObject({ status });
 });

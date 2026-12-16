@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { readSession } from '@/features/auth/api/auth-api';
+import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 import { api } from '@/lib/api/client';
 import { readRoles, saveRole } from '@/features/users/api/roles-api';
 
 vi.mock('@/lib/api/csrf', () => ({
   csrfHeaders: vi.fn(async () => ({ 'X-XSRF-TOKEN': 'synthetic' })),
 }));
-vi.mock('@/features/auth/api/auth-api', () => ({ readSession: vi.fn() }));
+vi.mock('@/features/auth/api/auth-api', () => ({ sessionConfirmedExpired: vi.fn() }));
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -47,8 +47,7 @@ describe('role definition transport', () => {
   });
 
   test.each([true, false])('checks whether the session is still valid on 419 (%s) without resubmitting', async (valid) => {
-    vi.mocked(readSession).mockResolvedValueOnce(valid
-      ? { id: 1, name: 'Synthetic Admin', email: 'admin@example.test' } : null);
+    vi.mocked(sessionConfirmedExpired).mockResolvedValueOnce(!valid);
     const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status: 419 }) });
     await expect(saveRole(undefined, { name: 'reviewer', permissions: [], password: 'synthetic-password' }, new AbortController().signal))
       .rejects.toMatchObject({ status: valid ? 419 : 401 });
