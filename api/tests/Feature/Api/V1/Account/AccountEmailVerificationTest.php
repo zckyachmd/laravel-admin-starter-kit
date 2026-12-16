@@ -87,6 +87,20 @@ final class AccountEmailVerificationTest extends TestCase
         $this->assertNotNull($owner->refresh()->email_verified_at);
     }
 
+    public function test_a_competing_claim_preserves_the_existing_account_email(): void
+    {
+        $mail = new ArrayTransport;
+        Mail::mailer('smtp')->setSymfonyTransport($mail);
+        $owner = $this->createPortalAdmin(['email' => 'old@example.test', 'password' => self::PASSWORD]);
+        $this->actingAs($owner)->postJson(self::URL.'/request', [
+            'email' => 'new@example.test', 'current_password' => self::PASSWORD,
+        ], $this->headers($owner))->assertNoContent();
+        $token = $this->token($mail);
+        User::factory()->create(['email' => 'new@example.test']);
+        $this->postJson(self::URL.'/confirm', ['token' => $token], $this->headers($owner))->assertConflict();
+        $this->assertSame('old@example.test', $owner->refresh()->email);
+    }
+
     /** @return array<string, string> */
     private function headers(User $account): array
     {

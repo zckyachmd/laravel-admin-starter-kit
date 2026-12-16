@@ -3,6 +3,7 @@
 namespace App\Actions\Account;
 
 use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\PortalPaths;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
@@ -49,7 +50,7 @@ final class ManageAccountEmail
         try {
             $destination = DB::transaction(function () use ($userId, $email, $password, $digest): string {
                 $user = User::query()->lockForUpdate()->findOrFail($userId);
-                abort_if($user->is_disabled || $user->requires_setup, 403);
+                abort_if($user->is_disabled || $user->requires_setup || ! $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT), 403);
                 $current = $this->pending($userId)->lockForUpdate()->first();
 
                 if ($email !== null) {
@@ -95,7 +96,7 @@ final class ManageAccountEmail
         try {
             DB::transaction(function () use ($actor, $token): void {
                 $user = User::query()->lockForUpdate()->findOrFail($actor->id);
-                abort_if($user->is_disabled || $user->requires_setup, 403);
+                abort_if($user->is_disabled || $user->requires_setup || ! $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT), 403);
                 $pending = $this->pending($user->id)->lockForUpdate()->first();
                 abort_unless($pending !== null && hash_equals($pending->digest, hash('sha256', $token))
                     && hash_equals($pending->identity_version, $this->version($user))
