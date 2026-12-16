@@ -82,11 +82,8 @@ services:
       WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       WEB_PUSH_VAPID_SUBJECT: ${WEB_PUSH_VAPID_SUBJECT:-}
       DB_CONNECTION: ${DB_CONNECTION:?Set DB_CONNECTION in your Compose env file}
-      DB_URL: ""
       DB_HOST: ${DB_HOST:?Set DB_HOST in your Compose env file}
       DB_PORT: ${DB_PORT:?Set DB_PORT in your Compose env file}
-      DB_SSLMODE: ${DB_SSLMODE:-verify-full}
-      DB_SSLROOTCERT: ${DB_SSLROOTCERT:-/etc/ssl/certs/ca-certificates.crt}
       DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in your Compose env file}
       DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in your Compose env file}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your Compose env file}
@@ -157,11 +154,11 @@ services:
       PORTAL_REALTIME_COMPOSE_PROFILE: ${COMPOSE_PROFILES:-}
       APP_ENV: production
       APP_DEBUG: "false"
+      APP_URL: ${APP_URL}
       APP_KEY: ${APP_KEY:?Set APP_KEY in your Compose env file}
       LOG_CHANNEL: stderr_json
       LOG_LEVEL: info
       REVERB_SERVER_HOST: "0.0.0.0"
-      APP_URL: ${APP_URL}
     networks: [realtime]
     logging:
       driver: json-file
