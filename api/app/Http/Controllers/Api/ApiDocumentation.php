@@ -35,6 +35,7 @@ class ApiDocumentation
     public function spec(Request $request): BinaryFileResponse
     {
         $this->requireLocalOrigin($request);
+
         return response()->file($this->contract(), self::HEADERS + ['Content-Type' => 'application/yaml'])->setPrivate();
     }
 
