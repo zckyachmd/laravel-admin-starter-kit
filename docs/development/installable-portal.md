@@ -45,7 +45,7 @@ pages and API responses.
   worker is served at `/portal-push-sw.js` (root) or
   `/<PORTAL_PREFIX>/portal-push-sw.js` and uses that path's directory as scope.
   Move its HTTPS location in tandem with the manifest. It does not intercept
-  page or API requests. To regenerate icon artwork, export `web/public/pwa/portal-icon.svg`
+  page or API requests. To regenerate icon artwork, export `web/src/assets/pwa/icon-source.svg`
   at 192×192 and 512×512 as PNGs; keep the mark within the safe area for masks.
 
 References: [Chrome installation criteria](https://developer.chrome.com/blog/update-install-criteria),

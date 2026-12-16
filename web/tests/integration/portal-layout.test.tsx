@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
-import { PortalLayout } from '@/layouts/PortalLayout';
+import { PortalLayout } from '@/layouts/portal-layout';
 import { workspaceCopy } from '@/locales/workspace';
 
 test('renders only supplied controls and marks the real link within a submenu', () => {

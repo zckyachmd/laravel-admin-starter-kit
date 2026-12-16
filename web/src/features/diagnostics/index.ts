@@ -1,1 +1,1 @@
-export { Diagnostics, diagnosticsTitle } from './diagnostics';
+export { Diagnostics, diagnosticsTitle } from './diagnostics-page';

@@ -25,15 +25,8 @@
   .portal-command-results [cmdk-item]{min-height:48px}
 }
 .portal-footer-actions{display:inline-flex;align-items:center;gap:8px;color:var(--muted);min-width:0}
-.portal-help{display:grid;gap:16px}
-.portal-help>.ui-field{max-width:440px}
-.portal-help-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.portal-help .ui-panel{border-radius:10px;padding:14px}
-.portal-help h2{font-size:14px;font-weight:650}
-.portal-help h2 a:hover{text-decoration:underline}
 @media(max-width:767px){
   .portal-footer-actions a{min-height:44px;display:inline-grid;place-items:center}
-  .portal-help-topics{grid-template-columns:minmax(0,1fr)}
 }
 
 
@@ -44,9 +37,6 @@
   .portal-command-trigger kbd { margin-inline-start: auto; }
 }
 
-.portal-help-shortcuts dl { display: grid; gap: 8px; margin-block-start: 10px; }
-.portal-help-shortcuts dl > div { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: .875rem; }
-.portal-help-shortcuts kbd { display: inline-block; white-space: nowrap; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .75rem; }
 
 .portal-footer-version { max-inline-size: 14ch; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .portal-footer-actions .portal-service-status { display: inline-grid; place-items: center start; inline-size: 19px; block-size: 24px; margin-inline-start: -4px; padding-inline-start: 2px; }

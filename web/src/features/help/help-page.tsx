@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { Kbd } from '@/components/ui/kbd';
+import './help-page.css';
 
 export function HelpPage({ locale, links }: { locale: Locale; links: readonly string[] }) {
   const t = portalToolsCopy[locale];

@@ -1,6 +1,6 @@
 import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import type { PortalCommandSection } from '@/components/portal-command-matches';
-import { PortalNavIcon, type PortalNavigationSection } from '@/layouts/PortalLayout';
+import { PortalNavIcon, type PortalNavigationSection } from '@/layouts/portal-layout';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { workspaceCopy } from '@/locales/workspace';
