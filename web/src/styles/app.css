@@ -36,5 +36,17 @@
   }
 }
 
+/* Safari's small viewport stays short after its browser bars retract. The
+   signed-in mobile shell follows the visible viewport; the root still owns
+   both insets so neither edge control sits under the system UI. */
+@media (max-width: 1023px) {
+  #root:has(.portal-workspace) {
+    --portal-safe-height: calc(100dvh - var(--portal-safe-top) - var(--portal-safe-bottom));
+    background:
+      linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat,
+      linear-gradient(var(--panel), var(--panel)) bottom / 100% var(--portal-safe-bottom) no-repeat;
+  }
+}
+
 .portal-avatar-photo { overflow: hidden; }
 .portal-avatar-photo img { width: 100%; height: 100%; object-fit: cover; }

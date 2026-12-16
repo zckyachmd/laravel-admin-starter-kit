@@ -21,24 +21,42 @@ function lockCommandBackground() {
   const { scrollX, scrollY } = window;
   html.style.setProperty('--command-background-top', `${-scrollY}px`);
   html.setAttribute('data-command-scroll-lock', '');
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) html.setAttribute('data-command-touch-pan', '');
 
-  let lastY: number | undefined;
+  let pan: { list: HTMLElement | null; x: number; y: number; lastY: number; dragging: boolean } | undefined;
   function startTouch(event: TouchEvent) {
-    lastY = event.touches.length === 1 ? event.touches[0]?.clientY : undefined;
+    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+    if (!touch) {
+      pan = undefined;
+      return;
+    }
+    const target = event.target instanceof Element ? event.target
+      : event.target instanceof Node ? event.target.parentElement : null;
+    pan = { list: target?.closest('.portal-command-dialog .portal-command-results') ?? null,
+      x: touch.clientX, y: touch.clientY, lastY: touch.clientY, dragging: false };
   }
 
   function guardTouch(event: TouchEvent) {
-    const y = event.touches.length === 1 ? event.touches[0]?.clientY : undefined;
-    const previousY = lastY;
-    lastY = y;
-    if (y === undefined || previousY === undefined || y === previousY || !event.cancelable) return;
-
-    // Only a vertical pan that the result list can consume should reach Safari's scroll handling.
-    const list = event.target instanceof Element
-      ? event.target.closest<HTMLElement>('.portal-command-dialog .portal-command-results') : null;
-    if (!list || list.scrollHeight <= list.clientHeight
-      || (y > previousY && list.scrollTop <= 0)
-      || (y < previousY && list.scrollHeight - list.clientHeight - list.scrollTop <= 1)) {
+    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+    if (!touch) pan = undefined;
+    if (!touch || !pan || !event.cancelable) return;
+    const delta = pan.lastY - touch.clientY;
+    pan.lastY = touch.clientY;
+    const list = pan.list;
+    if (ios) {
+      if (!pan.dragging) {
+        const distanceY = Math.abs(pan.y - touch.clientY);
+        if (distanceY < 5 || distanceY < Math.abs(pan.x - touch.clientX)) return;
+        pan.dragging = true;
+      }
+      // On iOS, keep one-finger drags local while leaving taps and pinch zoom native.
+      event.preventDefault();
+      if (list) list.scrollTop += delta;
+    } else if (delta && (!list || list.scrollHeight <= list.clientHeight
+      || (delta < 0 && list.scrollTop <= 0)
+      || (delta > 0 && list.scrollHeight - list.clientHeight - list.scrollTop <= 1))) {
       event.preventDefault();
     }
   }
@@ -48,6 +66,7 @@ function lockCommandBackground() {
   return () => {
     document.removeEventListener('touchstart', startTouch, true);
     document.removeEventListener('touchmove', guardTouch, true);
+    html.removeAttribute('data-command-touch-pan');
     html.removeAttribute('data-command-scroll-lock');
     html.style.removeProperty('--command-background-top');
     window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });

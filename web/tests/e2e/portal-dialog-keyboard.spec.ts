@@ -87,7 +87,7 @@ test('mobile keyboard keeps command input, results and close control above the o
   await expect(confirmation).toBeHidden();
 });
 
-test('mobile command scrolls its results and restores the background position on close', async ({ page }) => {
+test('mobile command scrolls its results and restores the background position on close', async ({ page, browserName }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Run with the disposable cross-app fixture.');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -118,12 +118,28 @@ test('mobile command scrolls its results and restores the background position on
   await expect.poll(() => results.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThanOrEqual(1);
   await page.mouse.wheel(0, 900);
 
+  if (browserName === 'chromium') {
+    await results.evaluate((node) => { node.scrollTop = 0; });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const x = list.x + list.width / 2;
+    const y = list.y + list.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (const distance of [8, 24, 40, 60]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - distance }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => results.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await cdp.detach();
+    await results.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+  }
+
   // Exercise touch handling at the list boundary and on its non-scrolling sibling.
   for (const target of [results, dialog.locator('.ui-dialog-header')]) {
     expect(await target.evaluate((node) => {
       const event = (name: string, clientY: number) => {
         const touch = new Event(name, { bubbles: true, cancelable: true });
-        Object.defineProperty(touch, 'touches', { value: [{ clientY }] });
+        Object.defineProperty(touch, 'touches', { value: [{ clientX: 100, clientY }] });
         return touch;
       };
       node.dispatchEvent(event('touchstart', 180));

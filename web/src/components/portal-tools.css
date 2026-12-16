@@ -82,4 +82,5 @@
   .portal-command-dialog [cmdk-root] { display: flex; min-height: 0; flex-direction: column; }
   .portal-command-dialog :is(.portal-command-query, .portal-command-empty) { flex: none; }
   .portal-command-results { min-height: 0; overscroll-behavior: contain; }
+  html[data-command-touch-pan] :is(.portal-command-dialog, .portal-command-results) { touch-action: pinch-zoom; }
 }
