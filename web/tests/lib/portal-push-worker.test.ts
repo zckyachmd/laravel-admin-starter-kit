@@ -48,7 +48,7 @@ it.each(['https://example.test/', 'https://example.test/portal/'])('handles only
 
   const focus = vi.fn().mockResolvedValue(undefined);
   worker.clients.matchAll.mockResolvedValue([{ url: new URL('access-requests', scope).href, focus }]);
-  await worker.dispatch('notificationclick', { notification: { close: worker.close, data: { url: 'users' } } });
+  await worker.dispatch('notificationclick', { notification: { close: worker.close, data: { url: 'access-requests' } } });
   expect(worker.close).toHaveBeenCalledOnce();
   expect(focus).toHaveBeenCalledOnce();
   expect(worker.clients.openWindow).not.toHaveBeenCalled();
