@@ -141,6 +141,25 @@ final class NotificationDeliveryTest extends TestCase
         $this->assertDatabaseEmpty('jobs');
     }
 
+    public function test_retry_interval_must_exceed_the_job_timeout_before_enqueueing(): void
+    {
+        $this->migratePermissionSchema();
+        config(['queue.connections.database.retry_after' => WriteNotificationInbox::TIMEOUT]);
+
+        try {
+            app(SendNotification::class)->send(NotificationType::AccessRequestSubmitted, NotificationAudience::global());
+            $this->fail('Expected the unsafe queue configuration to be rejected.');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('The notifications queue retry interval must exceed the job timeout.', $error->getMessage());
+        }
+
+        $this->assertDatabaseEmpty('notification_dispatches');
+        $this->assertDatabaseEmpty('jobs');
+        config(['queue.connections.database.retry_after' => WriteNotificationInbox::TIMEOUT + 1]);
+        app(SendNotification::class)->send(NotificationType::AccessRequestSubmitted, NotificationAudience::global());
+        $this->assertDatabaseCount('jobs', 1);
+    }
+
     private function deliver(NotificationType $type, NotificationAudience $audience): int
     {
         $before = DB::table('notifications')->count();

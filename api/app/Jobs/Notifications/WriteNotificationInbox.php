@@ -17,7 +17,9 @@ final class WriteNotificationInbox implements ShouldQueue
 
     public const string QUEUE = 'notifications';
 
-    public int $timeout = 30;
+    public const int TIMEOUT = 30;
+
+    public int $timeout = self::TIMEOUT;
 
     public int $tries = 3;
 
@@ -42,6 +44,9 @@ final class WriteNotificationInbox implements ShouldQueue
         $queueDatabase = config('queue.connections.database.connection') ?? DB::getDefaultConnection();
         if (config('queue.connections.database.driver') !== 'database' || $queueDatabase !== DB::getDefaultConnection()) {
             throw new RuntimeException('The notifications queue must use the application database connection.');
+        }
+        if ((int) config('queue.connections.database.retry_after') <= self::TIMEOUT) {
+            throw new RuntimeException('The notifications queue retry interval must exceed the job timeout.');
         }
     }
 
