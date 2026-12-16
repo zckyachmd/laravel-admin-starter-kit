@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Database\QueryException;
@@ -16,12 +17,22 @@ use Illuminate\Support\Facades\DB;
 
 class ReadSession extends Controller
 {
-    public function __invoke(Request $request, GetAccountPreferences $preferences): JsonResponse
+    public function __invoke(Request $request, GetAccountPreferences $preferences, TeamPermissions $permissions): JsonResponse
     {
         /** @var User $user */
         $user = $request->user('web');
         $data = $user->only(['id', 'name', 'email']);
-        if (config('permission.teams') === true) {
+        if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
+            $teams = $permissions->eligibleTeams($user);
+            abort_if($teams === [] && ! $user->can('access-admin'), 403);
+            $preferred = $request->session()->get('active_team_id');
+            $active = collect($teams)->firstWhere('id', '===', $preferred) ?? ($teams[0] ?? null);
+            $data['teams'] = $teams;
+            $data['active_team_id'] = $active['id'] ?? null;
+            if ($active !== null) {
+                $data['active_team_name'] = $active['name'];
+            }
+        } elseif (config('permission.teams') === true) {
             $teamName = DB::table('teams')
                 ->join('team_memberships', 'team_memberships.team_id', '=', 'teams.id')
                 ->where('teams.slug', 'default')

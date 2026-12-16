@@ -36,6 +36,7 @@ return [
 
     // Deployment ceilings; Instance Settings can pause a feature, not override a denied ceiling.
     'access' => [
+        'team_workspace_enabled' => env('TEAM_WORKSPACE_ENABLED', false),
         'role_definitions_allowed' => env('PORTAL_ROLE_DEFINITIONS_ENABLED', false),
         'role_assignments_allowed' => env('PORTAL_ROLE_ASSIGNMENTS_ENABLED', false),
     ],

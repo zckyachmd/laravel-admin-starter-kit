@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Auth\ReadSession;
 use App\Http\Controllers\Api\V1\Auth\RedeemTotpRecoveryCode;
 use App\Http\Controllers\Api\V1\Auth\RequestPasswordReset;
 use App\Http\Controllers\Api\V1\Auth\ResetPassword;
+use App\Http\Controllers\Api\V1\Auth\SelectActiveTeam;
 use App\Http\Middleware\PrepareLoginRequest;
 use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\RequireInvitationContext;
@@ -43,7 +44,14 @@ if (TotpContext::backupCodeRoutesConfigured()) {
         ->name('totp.redeem');
 }
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
-Route::get('/session', ReadSession::class)->middleware(['auth:web', 'can:access-admin'])->name('session');
+$teamWorkspace = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
+Route::get('/session', ReadSession::class)
+    ->middleware($teamWorkspace ? ['auth:web'] : ['auth:web', 'can:access-admin'])->name('session');
+if ($teamWorkspace) {
+    Route::put('/team', SelectActiveTeam::class)
+        ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:30,1,team-selection:'])
+        ->block(10, 5)->name('team.select');
+}
 Route::middleware('auth:web')->group(function (): void {
     Route::get('/access-request', [OwnAccessRequestController::class, 'show'])->name('access-request.show');
     Route::post('/access-request', [OwnAccessRequestController::class, 'store'])

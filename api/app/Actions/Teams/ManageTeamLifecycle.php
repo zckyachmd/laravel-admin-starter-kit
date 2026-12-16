@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Actions\Teams;
+
+use App\Models\Team;
+use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
+use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationState;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+final readonly class ManageTeamLifecycle
+{
+    public function __construct(private AuditLogWriter $audit) {}
+
+    public function create(string $slug, string $name, int $adminId): int
+    {
+        $this->requireOperator();
+        $name = trim($name);
+        if ($slug === 'default' || preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/D', $slug) !== 1
+            || strlen($slug) > 64 || $name === '' || mb_strlen($name) > 120) {
+            throw new DomainException('Provide a new team slug and name.');
+        }
+
+        return DB::transaction(function () use ($slug, $name, $adminId): int {
+            $this->requireInstallation();
+            if (Team::query()->where('slug', $slug)->exists()) {
+                throw new DomainException('The team slug already exists.');
+            }
+
+            $team = new Team;
+            if (! $team->forceFill(['slug' => $slug, 'name' => $name])->save()) {
+                throw new DomainException('The team was not created.');
+            }
+            $this->appointLocked($team, $adminId);
+            $this->audit->record(DB::connection(), null, $adminId, 'team_created', 'Team created by deployment operator',
+                properties: ['team_id' => (int) $team->getKey()]);
+
+            return (int) $team->getKey();
+        });
+    }
+
+    public function appoint(int $teamId, int $adminId): void
+    {
+        $this->requireOperator();
+        DB::transaction(function () use ($teamId, $adminId): void {
+            $this->requireInstallation();
+            $team = $this->lockTeam($teamId);
+            // Instance default ownership remains governed by the original operator path.
+            if ($team->getAttribute('slug') === 'default') {
+                throw new DomainException('Use the existing instance operator command for the default team.');
+            }
+            $this->appointLocked($team, $adminId);
+        });
+    }
+
+    public function archive(int $teamId): void
+    {
+        $this->requireOperator();
+        DB::transaction(function () use ($teamId): void {
+            $this->requireInstallation();
+            $team = $this->lockTeam($teamId);
+            if ($team->getAttribute('slug') === 'default') {
+                throw new DomainException('The default team cannot be archived while it backs instance access.');
+            }
+            if (! $team->forceFill(['archived_at' => now('UTC')])->save()) {
+                throw new DomainException('The team was not archived.');
+            }
+            $this->audit->record(DB::connection(), null, null, 'team_archived', 'Team archived by deployment operator',
+                properties: ['team_id' => $teamId]);
+        });
+    }
+
+    private function appointLocked(Team $team, int $adminId): void
+    {
+        $user = User::query()->whereKey($adminId)->where('is_disabled', false)->where('requires_setup', false)
+            ->whereNotNull('password')->lockForUpdate()->first();
+        if ($user === null) {
+            throw new DomainException('The appointed Admin must be an enabled, setup-complete account.');
+        }
+
+        $tables = config('permission.table_names');
+        $columns = config('permission.column_names');
+        $teamKey = $columns['team_foreign_key'];
+        $teamId = (int) $team->getKey();
+        $grants = PermissionCatalog::configured()['roles']['admin'];
+        $permissions = DB::table($tables['permissions'])->where('guard_name', 'web')->whereIn('name', $grants)->get(['id']);
+        if ($permissions->count() !== count($grants)) {
+            throw new DomainException('Sync the full permission catalog before appointing a team Admin.');
+        }
+        $role = Role::query()->firstOrCreate([$teamKey => $teamId, 'name' => 'admin', 'guard_name' => 'web']);
+        $roleKey = $columns['role_pivot_key'] ?? 'role_id';
+        $changes = $role->permissions()->sync($permissions->pluck('id')->all());
+        DB::table('team_memberships')->insertOrIgnore(['team_id' => $teamId, 'user_id' => $adminId]);
+        $assigned = DB::table($tables['model_has_roles'])->insertOrIgnore([
+            $teamKey => $teamId, 'model_type' => $user->getMorphClass(), $columns['model_morph_key'] => $adminId,
+            $roleKey => $role->getKey(),
+        ]);
+        if ($assigned > 0 || $changes['attached'] !== [] || $changes['detached'] !== []) {
+            $this->audit->record(DB::connection(), null, $adminId, 'team_admin_appointed', 'Team Admin appointed by deployment operator',
+                properties: ['team_id' => $teamId, 'role_id' => (int) $role->getKey()]);
+        }
+        DB::afterCommit(fn () => app(PermissionRegistrar::class)->forgetCachedPermissions());
+    }
+
+    private function requireInstallation(): void
+    {
+        $state = InstallationState::read();
+        if (config('permission.teams') !== true || $state?->permission_teams !== true || $state->permission_catalog_ready_at === null) {
+            throw new DomainException('An initialized Teams installation is required.');
+        }
+    }
+
+    private function requireOperator(): void
+    {
+        if (! app()->runningInConsole() || ! app()->isDownForMaintenance()) {
+            throw new DomainException('Use the deployment console in maintenance mode with requests and workers drained.');
+        }
+    }
+
+    private function lockTeam(int $teamId): Team
+    {
+        $team = Team::query()->active()->whereKey($teamId)->lockForUpdate()->first();
+        if ($team === null) {
+            throw new DomainException('An active team is required.');
+        }
+
+        return $team;
+    }
+}

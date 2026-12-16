@@ -50,7 +50,27 @@ final class TeamPermissions
         return $accounts->orderBy('users.id')->pluck('users.id')->map(fn ($id): int => (int) $id)->all();
     }
 
-    private function roleGrant(Builder $query, int $teamId, string $permission): Builder
+    /** @return list<array{id: int, name: string}> */
+    public function eligibleTeams(User $user): array
+    {
+        if (config('permission.teams') !== true || ! $user->exists) {
+            return [];
+        }
+        $state = InstallationState::read();
+        if ($state?->permission_teams !== true || $state->permission_catalog_ready_at === null) {
+            return [];
+        }
+
+        return DB::table('teams')->join('team_memberships as memberships', 'memberships.team_id', '=', 'teams.id')
+            ->join('users', 'users.id', '=', 'memberships.user_id')
+            ->where('users.id', $user->id)->where('users.is_disabled', false)->where('users.requires_setup', false)
+            ->whereNull('teams.archived_at')
+            ->whereExists(fn (Builder $query): Builder => $this->roleGrant($query, 'teams.id', PermissionCatalog::ACCESS))
+            ->orderBy('teams.id')->get(['teams.id', 'teams.name'])
+            ->map(fn (object $team): array => ['id' => (int) $team->id, 'name' => (string) $team->name])->all();
+    }
+
+    private function roleGrant(Builder $query, int|string $teamId, string $permission): Builder
     {
         $tables = config('permission.table_names');
         $columns = config('permission.column_names');
@@ -64,8 +84,10 @@ final class TeamPermissions
             ->join($tables['permissions'].' as permissions', 'permissions.id', '=', 'grants.'.$permissionKey)
             ->whereColumn('assignments.'.$columns['model_morph_key'], 'users.id')
             ->where('assignments.model_type', (new User)->getMorphClass())
-            ->where('assignments.'.$teamKey, $teamId)
-            ->where('roles.'.$teamKey, $teamId)
+            ->whereColumn('roles.'.$teamKey, 'assignments.'.$teamKey)
+            ->when(is_int($teamId),
+                fn (Builder $assignments): Builder => $assignments->where('assignments.'.$teamKey, $teamId),
+                fn (Builder $assignments): Builder => $assignments->whereColumn('assignments.'.$teamKey, $teamId))
             ->where('roles.guard_name', 'web')
             ->where('permissions.guard_name', 'web')
             ->where('permissions.name', $permission);
