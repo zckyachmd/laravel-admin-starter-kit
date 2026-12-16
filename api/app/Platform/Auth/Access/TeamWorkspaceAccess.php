@@ -68,7 +68,11 @@ final readonly class TeamWorkspaceAccess
         $selected = $id === null ? null : collect($this->choices($user))->firstWhere('id', '===', $id);
         abort_if($id === null ? ! $user->can('access-admin') : $selected === null, 403);
 
-        return $selected;
+        return $selected === null ? null : [
+            'id' => $selected['id'],
+            'name' => $selected['name'],
+            ...(($selected['read_only'] ?? false) ? ['read_only' => true] : []),
+        ];
     }
 
     public function canObserve(User $user): bool
