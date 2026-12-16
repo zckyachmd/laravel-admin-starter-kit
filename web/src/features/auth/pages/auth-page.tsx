@@ -1,4 +1,4 @@
-import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { AuthFooter } from '../components/auth-footer';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { AuthHeader } from '../components/auth-header';
 import { ConnectionStatusScreen } from '@/features/health/connection-status-screen';
@@ -106,7 +106,7 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
           </div>
         </section>
       </main>
-      <footer className="auth-footer">© {new Date().getFullYear()} {authCapabilities().app_name}</footer>
+      <AuthFooter locale={locale} />
     </div>
   );
 }

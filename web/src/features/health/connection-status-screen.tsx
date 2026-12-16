@@ -1,4 +1,4 @@
-import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { AuthFooter } from '@/features/auth/components/auth-footer';
 import { LoaderCircleIcon, RefreshCwIcon, ServerIcon, WifiOffIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
@@ -36,6 +36,6 @@ export function ConnectionStatusScreen({ locale, onChangeLocale, offline, reload
         </div>
       </section>
     </main>
-    <footer className="auth-footer">© {new Date().getFullYear()} {authCapabilities().app_name}</footer>
+    <AuthFooter locale={locale} />
   </div>;
 }

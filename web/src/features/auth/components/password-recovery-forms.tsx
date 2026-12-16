@@ -1,5 +1,5 @@
 import { newPasswordError } from '@/lib/password-validation';
-import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { AuthFooter } from './auth-footer';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
@@ -51,6 +51,8 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   const fieldErrorId = prefix + '-field-error';
   const pending = useRef(false);
   const nextAction = useRef<HTMLButtonElement>(null);
+  const emailField = useRef<HTMLInputElement>(null);
+  const restarting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState<ReturnType<typeof recoveryError> | 'mismatch' | 'passwordTooShort' | 'passwordLength' | 'passwordPolicy'>();
@@ -70,6 +72,13 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   useEffect(() => {
     if (!busy && (complete || invalidLink || unavailable)) nextAction.current?.focus();
   }, [busy, complete, invalidLink, unavailable]);
+
+  useEffect(() => {
+    if (showForm && restarting.current) {
+      restarting.current = false;
+      emailField.current?.focus();
+    }
+  }, [showForm]);
 
   function markFieldError(form: HTMLFormElement, field: string, value: 'mismatch' | 'passwordTooShort' | 'passwordLength' | 'passwordPolicy' | 'invalidEmail') {
     setError(value);
@@ -118,33 +127,35 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   }
 
   return (
-    <div className="auth auth--design" lang={locale}>
+    <div className={complete ? "auth auth--design auth--recovery-complete" : "auth auth--design"} lang={locale}>
       <a className="auth-skip" href="#auth-recovery-content">{auth.skip}</a>
       <AuthHeader locale={locale} onChangeLocale={onChangeLocale} disabled={busy} />
       <main className="auth-content" id="auth-recovery-content" tabIndex={-1}>
         <section className="auth-card" aria-labelledby={titleId}>
-          <div className="auth-intro" aria-hidden="true">
+          {!complete && <div className="auth-intro" aria-hidden="true">
             <p className="auth-eyebrow">{auth.workspace}</p>
             <p className="auth-welcome">{auth.welcome}</p>
             <p className="auth-intro-note">{auth.introNote}</p>
             <svg className="auth-motif" viewBox="0 0 420 292" fill="none" stroke="currentColor" strokeWidth="1.2">
               <path d="M12 103 210 20l198 83-198 83ZM12 132l198-83 198 83-198 83ZM12 161l198-83 198 83-198 83ZM12 190l198-83 198 83-198 83Z" />
             </svg>
-          </div>
+          </div>}
           <div className="auth-body">
-            <AuthBackButton ref={invalidLink || complete ? undefined : nextAction} className="auth-back--top" disabled={busy}
+            {!complete && <AuthBackButton ref={invalidLink ? undefined : nextAction} className="auth-back--top" disabled={busy}
               aria-describedby={unavailable ? statusId : undefined} onClick={() => { if (!pending.current) onBack(); }}>
               {copy.back}
-            </AuthBackButton>
-            {complete && <span className="auth-recovery-confirm-icon" data-recovery-mode={mode} aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                {isReset ? <path d="m5 12 4 4L19 6" /> : <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></>}
-              </svg>
-            </span>}
-            <h1 id={titleId} className="ui-title">{title}</h1>
+            </AuthBackButton>}
+            {complete ? <div className="auth-recovery-result-heading">
+              <span className="auth-recovery-confirm-icon" data-recovery-mode={mode} aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  {isReset ? <path d="m5 12 4 4L19 6" /> : <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></>}
+                </svg>
+              </span>
+              <h1 id={titleId} className="ui-title">{title}</h1>
+            </div> : <h1 id={titleId} className="ui-title">{title}</h1>}
             {showForm && <p className="ui-muted">{copy[isReset ? 'resetDescription' : 'requestDescription']}</p>}
             {errorMessage && <AuthNotice id={statusId} tone="destructive">{errorMessage}</AuthNotice>}
-            {statusMessage && <AuthNotice id={statusId} tone={isReset ? 'success' : 'default'}>{statusMessage}</AuthNotice>}
+            {statusMessage && <p className="ui-muted auth-recovery-result-description" role="status" id={statusId}>{statusMessage}</p>}
             {showForm && (
               <form method="post" className="ui-form" onSubmit={handleSubmit} aria-busy={busy}
                 onChange={() => {
@@ -170,7 +181,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
                 ) : (
                   <Field>
                     <FieldLabel htmlFor={prefix + '-email'}>{copy.email}</FieldLabel>
-                    <input id={prefix + '-email'} className="ui-input" name="email" type="email" autoComplete="email"
+                    <input ref={emailField} id={prefix + '-email'} className="ui-input" name="email" type="email" autoComplete="email"
                       required readOnly={busy} aria-invalid={emailError || undefined} aria-describedby={emailError ? fieldErrorId : undefined} />
                     {emailError && <FieldError id={fieldErrorId}>{copy[error]}</FieldError>}
                   </Field>
@@ -187,12 +198,15 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
             )}
             {complete && <div className="auth-recovery-next">
               {!isReset && !preview && <p className="ui-muted">{copy.checkSpam}</p>}
-              <Button ref={nextAction} aria-describedby={statusId} onClick={onBack}>{copy.returnToSignIn}</Button>
+              <Button ref={nextAction} aria-describedby={statusId} onClick={onBack}>{copy.back}</Button>
+              {!isReset && <Button variant="ghost" className="auth-recovery-restart" onClick={() => { restarting.current = true; setComplete(false); }}>
+                {copy.useDifferentEmail}
+              </Button>}
             </div>}
           </div>
         </section>
       </main>
-      <footer className="auth-footer">© {new Date().getFullYear()} {authCapabilities().app_name}</footer>
+      <AuthFooter locale={locale} />
     </div>
   );
 }

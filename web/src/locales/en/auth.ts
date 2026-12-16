@@ -1,4 +1,5 @@
 export const authCopy = {
+  contactAdmin: 'Contact admin',
   checkFailedTitle: 'Could not check access',
   offlineTitle: 'You’re offline',
   offlineDescription: 'Reconnect to check your access. Portal will try again automatically.',

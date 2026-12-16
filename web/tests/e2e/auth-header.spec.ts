@@ -52,5 +52,35 @@ test('reset language changes keep hidden recovery context in memory, not navigat
   const submission = page.waitForRequest('**/api/v1/auth/reset-password');
   await page.getByRole('button', { name: 'Simpan kata sandi' }).click();
   expect((await submission).postDataJSON()).toMatchObject({ email, token });
-  await expect(page.getByRole('heading', { name: 'Kata sandi telah diatur ulang' })).toBeVisible();
+  await expect(page.locator('.auth-recovery-result-heading').getByRole('heading', { name: 'Kata sandi diperbarui' })).toBeVisible();
+  await expect(page.locator('.auth-body .ui-alert')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Kembali ke halaman masuk' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Kembali ke halaman masuk' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Gunakan email lain' })).toHaveCount(0);
+  if (process.env.AUTH_CAPTURE_DIR) await page.screenshot({ path: `${process.env.AUTH_CAPTURE_DIR}/recovery-reset-id-desktop.png` });
+});
+
+test('auth controls share geometry, and contact appears only in the full page footer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login?lang=en');
+  const header = page.getByRole('banner');
+  const language = header.getByRole('button', { name: 'Language: English' });
+  const appearance = header.locator('.auth-theme');
+  for (const control of [language, appearance]) {
+    await expect(control).toHaveCSS('width', '44px');
+    await expect(control).toHaveCSS('height', '44px');
+    await expect(control).toHaveCSS('border-top-width', '1px');
+    await expect(control).toHaveCSS('border-top-left-radius', '10px');
+  }
+  const footer = page.getByRole('contentinfo');
+  const contact = footer.getByRole('link', { name: 'Contact admin' });
+  await expect(footer).toHaveCSS('width', '390px');
+  await expect(footer).toContainText('©');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Contact admin' })).toHaveCount(0);
+  if (process.env.VITE_SUPPORT_EMAIL) {
+    await expect(contact).toHaveAttribute('href', `mailto:${process.env.VITE_SUPPORT_EMAIL}`);
+    const box = (await contact.boundingBox())!;
+    expect(box.x).toBeGreaterThan(195);
+  } else await expect(contact).toHaveCount(0);
+  if (process.env.AUTH_CAPTURE_DIR) await page.screenshot({ path: `${process.env.AUTH_CAPTURE_DIR}/login-en-390.png` });
 });

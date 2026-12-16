@@ -17,17 +17,28 @@ test('a guest requests a reset and gets neutral preview confirmation', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: 'Periksa kotak masuk pratinjau' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Tidak ada email yang dikirim.');
   await expect(page.getByLabel('Alamat email', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Buka halaman masuk' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Kembali ke halaman masuk' })).toBeFocused();
 });
 
 test('a recovery request accepted for email delivery stays neutral', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
   await enableRecovery(page, 'email');
   await page.route('**/api/v1/auth/forgot-password', (route) => route.fulfill({ status: 202, json: {} }));
   await page.goto('/forgot-password?lang=id');
   await page.getByLabel('Alamat email', { exact: true }).fill('not-a-real-user@example.test');
   await page.getByRole('button', { name: 'Kirim tautan pemulihan' }).click();
-  await expect(page.getByRole('status')).toHaveClass(/ui-alert--default/);
+  await expect(page.getByRole('status')).toHaveText('Jika akun dengan alamat tersebut terdaftar, kami akan mengirim tautan pengaturan ulang kata sandi.');
+  await expect(page.locator('.auth-body .ui-alert')).toHaveCount(0);
+  await expect(page.locator('.auth-recovery-result-heading').getByRole('heading', { name: 'Cek email Anda' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Kembali ke halaman masuk' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Kembali ke halaman masuk' })).toBeFocused();
   await expect(page.locator('.auth-recovery-confirm-icon')).toHaveAttribute('data-recovery-mode', 'request');
+  if (process.env.AUTH_CAPTURE_DIR) await page.screenshot({ path: `${process.env.AUTH_CAPTURE_DIR}/recovery-request-id-390-dark.png` });
+  await page.getByRole('button', { name: 'Gunakan email lain' }).click();
+  const email = page.getByLabel('Alamat email', { exact: true });
+  await expect(email).toBeFocused();
+  await expect(email).toHaveValue('');
 });
 
 test('reset hides link material, offers field-level feedback and lets expired links request a replacement', async ({ page }) => {

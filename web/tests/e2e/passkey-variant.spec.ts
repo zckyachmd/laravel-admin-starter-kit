@@ -58,7 +58,13 @@ test('passkey choice waits for a second action and cancelled verification falls 
     await expect(page.getByRole('alert')).toHaveText('Passkey verification didn’t finish. Try again or sign in with your password.');
     await expect(page.getByRole('button', { name: 'Try passkey again' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Use password', exact: true }).click();
+    const back = page.getByRole('button', { name: 'Use password', exact: true });
+    await back.hover();
+    await expect(back).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(back).toHaveCSS('height', '44px');
+    await expect(back.locator('span')).toHaveCSS('text-decoration-line', 'underline');
+    if (process.env.AUTH_CAPTURE_DIR) await page.screenshot({ path: `${process.env.AUTH_CAPTURE_DIR}/passkey-back-hover-en.png` });
+    await back.click();
     await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your account' })).toBeFocused();
     await expect(page.getByLabel('Email address or username')).toHaveValue('browser-fixture@example.test');
     await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');

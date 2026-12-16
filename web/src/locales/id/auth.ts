@@ -1,4 +1,5 @@
 export const authCopy = {
+  contactAdmin: 'Hubungi admin',
   checkFailedTitle: 'Akses belum bisa diperiksa',
   offlineTitle: 'Koneksi terputus',
   offlineDescription: 'Sambungkan kembali ke internet. Portal akan memeriksa akses secara otomatis.',
