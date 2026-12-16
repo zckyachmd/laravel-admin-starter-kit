@@ -34,6 +34,14 @@ departures and stop temporary preview servers after review.
 - Use shared Radix dialogs and the shared Sonner wrapper. Keep authentication and confirmation behavior independent from visual changes. Build version text is optional and public; never use build variables for secrets.
 - Show a public startup surface without private content. One delayed progress indicator covers startup and redirects; finish over the first usable view, respecting reduced motion. Keep sign-in, access-denied and unavailable outcomes distinct.
 
+Within the authorized workspace, use the same destination groups for sidebar,
+command search, and breadcrumb labels: Workspace, Access, Monitoring, and
+Administration. Account and Help remain outside the sidebar. Team selection
+changes Directory and Activity scope, not their URLs. Settings and
+Diagnostics are instance tools; Account uses the signed-in user. Don't add a menu item
+without a corresponding screen. Route visibility is presentation, not an API
+permission check.
+
 ## Mobile dialogs with the keyboard open
 
 When the keyboard substantially reduces the visual viewport, keep shared overlays

@@ -18,7 +18,7 @@ export function workspaceNavigation(locale: Locale, teamReadOnly: boolean) {
       path: workspacePaths.dashboard,
       icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     }] },
-    { label: t.administration, items: [{
+    { label: t.access, items: [{
       name: tools.usersGroup,
       children: [
         { name: workspacePages.users.title(locale), path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
@@ -26,18 +26,20 @@ export function workspaceNavigation(locale: Locale, teamReadOnly: boolean) {
       ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
-    }, ...(teamReadOnly ? [] : [{
+    }] },
+    ...(teamReadOnly ? [] : [{ label: t.monitoring, items: [{
       name: workspacePages.activity.title(locale),
       path: workspacePaths.activity,
       icon: <ActivityIcon aria-hidden="true" size={17} />,
-    }]), {
-      name: workspacePages.diagnostics.title(locale),
-      path: workspacePaths.diagnostics,
-      icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
-    }, {
+    }] }]),
+    { label: t.administration, items: [{
       name: workspacePages.settings.title(locale),
       path: workspacePaths.settings,
       icon: <><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="var(--panel)"/><circle cx="15" cy="17" r="2" fill="var(--panel)"/></>,
+    }, {
+      name: workspacePages.diagnostics.title(locale),
+      path: workspacePaths.diagnostics,
+      icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
     }] },
   ];
 
@@ -56,5 +58,8 @@ export function workspaceNavigation(locale: Locale, teamReadOnly: boolean) {
     { label: t.workspace, items: [helpItem] },
   ];
 
-  return { sections, accountItems, commandSections };
+  const sectionFor = (path: string) => sections.find((section) => section.items.some((item) => item.path === path))?.label;
+  const destinationFor = (path: string) => commandSections.flatMap(({ items }) => items).find((item) => item.path === path);
+
+  return { sections, accountItems, commandSections, sectionFor, destinationFor };
 }

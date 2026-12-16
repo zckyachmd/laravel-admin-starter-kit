@@ -170,6 +170,13 @@ test('application admin can view a team directory without seeing team actions, t
   await expect(page.getByRole('link', { name: 'Download team directory' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Manage access/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Invite member' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Activity' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Search commands', exact: true }).click();
+  const commands = page.getByRole('dialog');
+  await expect(commands.getByRole('option', { name: /Role access|Activity/ })).toHaveCount(0);
+  await expect(commands.getByRole('option', { name: /User Directory/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+
 
   await page.getByRole('button', { name: 'Switch team: Delivery' }).click();
   await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: /Application-wide access/ }).click();

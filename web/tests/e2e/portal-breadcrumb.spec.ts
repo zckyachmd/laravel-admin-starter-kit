@@ -42,7 +42,7 @@ test(`topbar breadcrumb navigates account and Dashboard with prefix ${prefix || 
   await expect(trail.getByRole('listitem')).toHaveCount(1);
   await page.goto(`${prefix}/users?lang=en`);
   const englishTrail = page.getByRole('navigation', { name: 'Page location' });
-  await expect(englishTrail.getByText('Administration', { exact: true })).toBeVisible();
-  await expect(englishTrail.getByRole('link', { name: 'Administration' })).toHaveCount(0);
+  await expect(englishTrail.getByText('Access', { exact: true })).toBeVisible();
+  await expect(englishTrail.getByRole('link', { name: 'Access' })).toHaveCount(0);
   await expect(englishTrail.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', `${prefix}/dashboard?lang=en`);
 });

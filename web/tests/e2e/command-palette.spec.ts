@@ -57,7 +57,7 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await expect(input).toBeFocused();
   await input.fill('role access');
   const role = dialog.getByRole('option', { name: /Role access/ });
-  await expect(role).toContainText('Administration');
+  await expect(role).toContainText('Access');
   await expect(role).toContainText('Users');
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();

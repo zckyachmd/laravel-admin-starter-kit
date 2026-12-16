@@ -178,14 +178,18 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
 
   const currentTitle = route.title(locale);
   const anchor = route.anchor?.(location.hash, locale);
+  const { sections, accountItems, commandSections, sectionFor, destinationFor } = workspaceNavigation(locale, teamReadOnly);
+  const routePath = workspacePaths[page];
+  const group = sectionFor(routePath);
+  const anchorTitle = anchor?.title ?? (page === 'users' && location.hash
+    ? destinationFor(routePath + location.hash)?.name
+    : undefined);
   const breadcrumbParents = page === 'dashboard' ? [] : [
     { label: t.dashboard, path: workspacePaths.dashboard },
-    ...(anchor?.title ? [{ label: currentTitle, path: location.pathname }]
-      : route.section === 'administration' ? [{ label: t.administration }] : []),
+    ...(group ? [{ label: group }] : []),
+    ...(anchorTitle ? [{ label: currentTitle, path: routePath }] : []),
   ];
   useWorkspacePresentation(currentTitle, locale);
-
-  const { sections, accountItems, commandSections } = workspaceNavigation(locale, teamReadOnly);
 
   const teamName = identity.active_team_name?.trim();
   const teamInitials = teamName?.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
@@ -216,7 +220,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
       </>}
       footerActions={<FooterActions locale={locale} status={serviceStatus} realtime={realtime} version={authCapabilities().app_version} />}
-      currentTitle={anchor?.title ?? currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
+      currentTitle={anchorTitle ?? currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {
         const theme = preferences.theme;
