@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { CheckIcon, ExternalLinkIcon, SmartphoneIcon } from 'lucide-react';
 import { totpEnrollmentCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -22,7 +22,7 @@ const apps = [
   { name: 'Microsoft Authenticator', href: 'https://www.microsoft.com/security/authenticator/mobile-app' },
 ];
 
-function PrepareAuthenticator({ disabled, locale }: { disabled: boolean; locale: Locale }) {
+function PrepareAuthenticator({ disabled, invalid, locale }: { disabled: boolean; invalid: boolean; locale: Locale }) {
   const copy = totpCopy[locale];
   const id = useId();
   return <>
@@ -39,7 +39,8 @@ function PrepareAuthenticator({ disabled, locale }: { disabled: boolean; locale:
     </section>
     <Field>
       <FieldLabel htmlFor={id}>{copy.password}</FieldLabel>
-      <PasswordInput id={id} name="password" locale={locale} autoComplete="current-password" required disabled={disabled} />
+      <PasswordInput id={id} name="password" locale={locale} autoComplete="current-password" required disabled={disabled} aria-invalid={invalid || undefined} aria-describedby={invalid ? id + '-error' : undefined} />
+      {invalid && <FieldError id={id + '-error'}>{copy.invalidPassword}</FieldError>}
     </Field>
   </>;
 }
@@ -222,7 +223,7 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
       <form method="post" ref={formRef} tabIndex={-1} onSubmit={submit} aria-busy={running}>
         <div className="totp-dialog-body">
           {!zoom && <ol className="totp-steps">{copy.steps.map((label, n) => <li key={label} aria-current={n === index ? 'step' : undefined}>{n + 1}. {label}</li>)}</ol>}
-          {setup.step === 'password' && <PrepareAuthenticator locale={locale} disabled={disabled} />}
+          {setup.step === 'password' && <PrepareAuthenticator locale={locale} disabled={disabled} invalid={error === copy.invalidPassword} />}
           {setup.step === 'verify' && <>
             <ProvisionAuthenticator secret={setup.secret} label={accountLabel} zoom={zoom} setZoom={setZoom} disabled={disabled} locale={locale} />
             {!zoom && <TotpCodeInput value={code} onChange={(value) => { setCode(value); setError(undefined); }}
@@ -231,7 +232,7 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
           {setup.step === 'backup' && <BackupCodeActions codes={setup.codes} locale={locale} disabled={disabled}
             onSaved={() => setSetup((current) => current.step === 'backup' && current.id === setup.id ? { ...current, saved: true } : current)} />}
           {setup.step === 'expired' && <TotpAlert title={copy.expired}>{copy.expiredHelp}</TotpAlert>}
-          {error && !zoom && <TotpAlert title={setup.step === 'backup' ? copy.activationFailed : copy.error}>
+          {error && !(setup.step === 'password' && error === copy.invalidPassword) && !zoom && <TotpAlert title={setup.step === 'backup' ? copy.activationFailed : copy.error}>
             {setup.step === 'backup' && error === copy.failed ? copy.activationHelp : error}
           </TotpAlert>}
         </div>
