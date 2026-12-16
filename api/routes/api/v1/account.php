@@ -20,6 +20,7 @@ if (TotpContext::enrollmentRoutesConfigured()) {
         ->middleware([RequireXsrfToken::class, 'throttle:8,1,totp-enrollment:'])
         ->group(function (): void {
             Route::post('/', [TotpEnrollmentController::class, 'store'])->block(10, 5)->name('start');
+            Route::post('/verify', [TotpEnrollmentController::class, 'verify'])->block(10, 5)->name('verify');
             Route::post('/confirm', [TotpEnrollmentController::class, 'confirm'])->block(10, 5)->name('confirm');
             Route::delete('/', [TotpEnrollmentController::class, 'destroy'])->block(10, 5)->name('cancel');
         });

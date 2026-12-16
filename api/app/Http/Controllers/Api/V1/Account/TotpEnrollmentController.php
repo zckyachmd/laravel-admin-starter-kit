@@ -14,15 +14,21 @@ final class TotpEnrollmentController
 {
     public function store(ManageTotpEnrollmentRequest $request, ManageTotpEnrollment $enrollment): JsonResponse
     {
-        return response()->json(['data' => [
-            'secret' => $enrollment->begin($request->session(), $request->user(), $request->validated('password')),
-            'expires_in' => ManageTotpEnrollment::LIFETIME,
-        ]]);
+        return response()->json([
+            'data' => $enrollment->begin($request->session(), $request->user(), $request->validated('password')),
+        ])->header('Referrer-Policy', 'no-referrer');
+    }
+
+    public function verify(ManageTotpEnrollmentRequest $request, ManageTotpEnrollment $enrollment): JsonResponse
+    {
+        return response()->json(['data' => ['codes' => $enrollment->verify(
+            $request->session(), $request->user(), $request->validated('enrollment_id'), $request->validated('code'),
+        )]])->header('Referrer-Policy', 'no-referrer');
     }
 
     public function confirm(ManageTotpEnrollmentRequest $request, ManageTotpEnrollment $enrollment): Response
     {
-        $enrollment->confirm($request->session(), $request->user(), $request->validated('code'));
+        $enrollment->confirm($request->session(), $request->user(), $request->validated('enrollment_id'));
         Auth::guard('web')->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -33,7 +39,8 @@ final class TotpEnrollmentController
     public function destroy(Request $request, ManageTotpEnrollment $enrollment): Response
     {
         abort_unless(TotpContext::canEnroll($request), 404);
-        $enrollment->cancel($request->session());
+        $input = $request->validate(['enrollment_id' => ['sometimes', 'required', 'uuid']]);
+        $enrollment->cancel($request->session(), $input['enrollment_id'] ?? null);
 
         return response()->noContent();
     }

@@ -25,7 +25,8 @@ class FortifyTotpEnrollmentTest extends TestCase
     public function createApplication(): Application
     {
         $variables = match ($this->name()) {
-            'test_confirmed_synthetic_admin_completes_native_browser_challenge' => ['AUTH_LOCAL_TOTP' => 'true'],
+            'test_confirmed_synthetic_admin_completes_native_browser_challenge',
+            'test_verified_setup_cannot_be_activated_from_replaced_or_expired_attempt' => ['AUTH_LOCAL_TOTP' => 'true'],
             'test_local_backup_code_rotation_and_password_then_recovery_sign_in' => ['AUTH_LOCAL_TOTP_RECOVERY_CODES' => 'true'],
             'test_deployment_can_enroll_rotate_and_recover_with_explicit_opt_ins' => [
                 'APP_ENV' => 'production', 'AUTH_TOTP_ENROLLMENT' => 'true', 'AUTH_TOTP_BACKUP_CODES' => 'true',
@@ -138,11 +139,30 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->assertFalse($admin->refresh()->hasEnabledTwoFactorAuthentication());
         $this->assertNull($admin->two_factor_secret);
 
-        $confirmed = $this->browserAuth('POST', '/account/totp-enrollment/confirm', $signedIn, [
+        $proof = ['enrollment_id' => $setup->json('data.enrollment_id')];
+        $activate = $proof + ['backup_codes_saved' => true];
+        $this->browserAuth('POST', '/account/totp-enrollment/confirm', $signedIn, $activate)->assertConflict();
+        $this->browserAuth('POST', '/account/totp-enrollment/verify', $otherSession, $proof + [
             'code' => $authenticator->getCurrentOtp($secret),
-        ])->assertNoContent();
+        ])->assertConflict();
+
+        $codes = $this->browserAuth('POST', '/account/totp-enrollment/verify', $signedIn, $proof + [
+            'code' => $authenticator->getCurrentOtp($secret),
+        ])->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Referrer-Policy', 'no-referrer')->assertJsonCount(8, 'data.codes')->json('data.codes');
+        $this->assertNull($admin->refresh()->two_factor_secret);
+        $this->assertNull($admin->two_factor_recovery_codes);
+        $this->browserAuth('GET', '/session', $signedIn)->assertOk();
+        $this->browserAuth('POST', '/account/totp-enrollment/confirm', $signedIn, $proof + [
+            'backup_codes_saved' => false,
+        ])->assertUnprocessable()->assertJsonValidationErrors('backup_codes_saved');
+
+        $confirmed = $this->browserAuth('POST', '/account/totp-enrollment/confirm', $signedIn, $activate)->assertNoContent();
         $this->assertTrue($admin->refresh()->hasEnabledTwoFactorAuthentication());
         $this->assertTrue(is_string($admin->two_factor_secret) && $admin->two_factor_secret !== $secret);
+        $this->assertSame($codes, $admin->recoveryCodes());
+        $this->assertNotNull($admin->getRememberToken());
+        $this->browserAuth('POST', '/account/totp-enrollment/confirm', $signedIn, $activate)->assertStatus(419);
         $this->browserAuth('GET', '/session', $signedIn)->assertUnauthorized();
         $this->browserAuth('GET', '/session', $otherSession)->assertUnauthorized();
 
@@ -291,8 +311,12 @@ class FortifyTotpEnrollmentTest extends TestCase
             config(['session.secure' => true]);
             $enrollment = $this->browserAuth('POST', '/account/totp-enrollment', $initial, ['password' => $password])->assertOk();
             $secret = $enrollment->json('data.secret');
-            $this->browserAuth('POST', '/account/totp-enrollment/confirm', $initial, [
+            $proof = ['enrollment_id' => $enrollment->json('data.enrollment_id')];
+            $this->browserAuth('POST', '/account/totp-enrollment/verify', $initial, $proof + [
                 'code' => $authenticator->getCurrentOtp($secret),
+            ])->assertOk()->assertJsonCount(8, 'data.codes');
+            $this->browserAuth('POST', '/account/totp-enrollment/confirm', $initial, $proof + [
+                'backup_codes_saved' => true,
             ])->assertNoContent();
             $this->browserAuth('GET', '/session', $initial)->assertUnauthorized();
             $authenticator->step += 2;
@@ -313,18 +337,23 @@ class FortifyTotpEnrollmentTest extends TestCase
             return $this->browserCookies($login);
         };
 
-        $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $passwordStep(! $deployed), [
+        $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $passwordStep(), [
             'code' => $authenticator->getCurrentOtp($secret),
         ])->assertNoContent());
-        $authenticator->step += 2;
+        $priorCodes = $admin->refresh()->recoveryCodes();
+        $this->browserAuth('POST', '/account/totp-recovery-codes', $signedIn, [
+            'password' => 'incorrect synthetic password',
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertSame($priorCodes, $admin->refresh()->recoveryCodes());
         $rotated = $this->browserAuth('POST', '/account/totp-recovery-codes', $signedIn, [
-            'password' => $password, 'code' => $authenticator->getCurrentOtp($secret),
+            'password' => $password,
         ])->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertJsonCount(8, 'data.codes');
         $code = $rotated->json('data.codes.0');
         $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();
 
         $pending = $passwordStep(remember: true);
         $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();
+        $this->browserAuth('POST', '/two-factor-recovery', $pending, ['recovery_code' => $priorCodes[0]])->assertUnprocessable();
         $redeemed = $this->browserAuth('POST', '/two-factor-recovery', $pending, ['recovery_code' => $code])
             ->assertNoContent();
         $this->assertGreaterThan(now()->timestamp, $redeemed->getCookie(config('session.cookie'))->getExpiresTime());
@@ -335,6 +364,39 @@ class FortifyTotpEnrollmentTest extends TestCase
             ->assertJsonPath('data.totp_backup_codes', true);
         $this->assertCount(7, $admin->refresh()->recoveryCodes());
         $this->browserAuth('POST', '/logout', $authenticated)->assertNoContent();
+    }
+
+    public function test_verified_setup_cannot_be_activated_from_replaced_or_expired_attempt(): void
+    {
+        config(['app.debug' => false, 'session.driver' => 'database', 'session.secure' => true]);
+        $this->app->instance('env', 'local');
+        $password = 'disposable-expiry-test-passphrase';
+        $account = $this->createPortalAdmin(['password' => $password]);
+        $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+        $browser = $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
+            'email' => $account->email, 'password' => $password,
+        ])->assertOk());
+        $start = ['password' => $password];
+        $old = $this->browserAuth('POST', '/account/totp-enrollment', $browser, $start)
+            ->assertOk()->json('data.enrollment_id');
+        $current = $this->browserAuth('POST', '/account/totp-enrollment', $browser, $start)->assertOk()->json('data');
+        $this->browserAuth('DELETE', '/account/totp-enrollment', $browser, ['enrollment_id' => $old])->assertNoContent();
+
+        $verify = ['code' => (new Google2FA)->getCurrentOtp($current['secret'])];
+        $currentProof = ['enrollment_id' => $current['enrollment_id']];
+        $this->browserAuth('POST', '/account/totp-enrollment/verify', $browser, ['enrollment_id' => $old] + $verify)->assertConflict();
+        $this->browserAuth('POST', '/account/totp-enrollment/verify', $browser, $currentProof + $verify)->assertOk();
+        $this->browserAuth('POST', '/account/totp-enrollment/verify', $browser, $currentProof + $verify)->assertConflict();
+        $this->browserAuth('POST', '/account/totp-enrollment/confirm', $browser, [
+            'enrollment_id' => $old, 'backup_codes_saved' => true,
+        ])->assertConflict();
+
+        $this->travel(6)->minutes();
+        $this->browserAuth('POST', '/account/totp-enrollment/confirm', $browser, $currentProof + [
+            'backup_codes_saved' => true,
+        ])->assertConflict();
+        $this->assertNull($account->refresh()->two_factor_secret);
+        $this->assertSame([], $account->recoveryCodes());
     }
 
     private function browserAuth(string $method, string $path, array $cookies = [], array $body = []): TestResponse

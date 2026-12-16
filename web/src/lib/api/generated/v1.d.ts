@@ -202,7 +202,7 @@ export interface paths {
         put?: never;
         /**
          * Replace a confirmed admin authenticator's backup codes
-         * @description Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, current password, and fresh authenticator code. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
+         * @description Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, and current password. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
          */
         post: operations["rotateLocalTotpRecoveryCodes"];
         delete?: never;
@@ -511,6 +511,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/totp-enrollment/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a setup code and issue pending backup codes without activating the factor */
+        post: operations["verifyLocalTotpEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/totp-enrollment/confirm": {
         parameters: {
             query?: never;
@@ -520,7 +537,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm an authenticator and invalidate existing admin sessions */
+        /**
+         * Activate verified enrollment and invalidate existing sessions
+         * @description Requires the same session and verified attempt. The client confirms that copying the new codes succeeded or that download started.
+         */
         post: operations["confirmLocalTotpEnrollment"];
         delete?: never;
         options?: never;
@@ -2575,7 +2595,6 @@ export interface operations {
                 "application/json": {
                     /** Format: password */
                     password: string;
-                    code: string;
                 };
             };
         };
@@ -3697,6 +3716,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            /** Format: uuid */
+                            enrollment_id: string;
                             secret: string;
                             expires_in: number;
                         };
@@ -3771,7 +3792,17 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description If provided, cancel only this attempt.
+                     */
+                    enrollment_id?: string;
+                };
+            };
+        };
         responses: {
             /** @description Pending setup cleared */
             204: {
@@ -3808,8 +3839,106 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Invalid enrollment ID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Too many attempts */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyLocalTotpEnrollment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    enrollment_id: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Pending recovery codes shown once, private and non-cacheable */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            codes: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Sign in again */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Enrollment unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Setup missing, replaced, already verified or expired */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CSRF check failed */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid attempt ID or code */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Session storage unsuitable for enrollment */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3830,7 +3959,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    code: string;
+                    /** Format: uuid */
+                    enrollment_id: string;
+                    /** @constant */
+                    backup_codes_saved: true;
                 };
             };
         };
@@ -3863,7 +3995,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Setup missing or expired, or a factor already exists */
+            /** @description Setup missing, replaced, unverified or expired, or a factor already exists */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3877,7 +4009,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid code */
+            /** @description Invalid attempt ID or save acknowledgment */
             422: {
                 headers: {
                     [name: string]: unknown;

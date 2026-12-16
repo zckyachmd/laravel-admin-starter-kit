@@ -8,8 +8,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
-use Laravel\Fortify\Fortify;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class ManageTotpRecoveryCodesTest extends TestCase
@@ -19,34 +17,22 @@ class ManageTotpRecoveryCodesTest extends TestCase
     public function test_rotation_returns_new_codes_once_and_a_pending_challenge_consumes_exactly_one(): void
     {
         config(['auth.totp.local_recovery_codes' => true]);
-        $authenticator = new class extends Google2FA
-        {
-            public int $step = 60_000_000;
-
-            public function getTimestamp(): int
-            {
-                return $this->step;
-            }
-        };
-        $this->app->instance(Google2FA::class, $authenticator);
-
         $password = 'synthetic-recovery-code-passphrase';
         $admin = $this->createPortalAdmin(['password' => $password]);
         app(EnableTwoFactorAuthentication::class)($admin);
         $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
-        $secret = Fortify::currentEncrypter()->decrypt($admin->two_factor_secret);
         $service = app(ManageTotpRecoveryCodes::class);
         $previous = $admin->recoveryCodes();
 
         try {
-            $service->rotate($admin, 'different-fixture-passphrase', $authenticator->getCurrentOtp($secret));
+            $service->rotate($admin, 'different-fixture-passphrase');
             $this->fail('Rotation requires fresh password confirmation.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('code', $exception->errors());
+            $this->assertArrayHasKey('password', $exception->errors());
             $this->assertSame($previous, $admin->refresh()->recoveryCodes());
         }
 
-        $codes = $service->rotate($admin, $password, $authenticator->getCurrentOtp($secret));
+        $codes = $service->rotate($admin, $password);
         $this->assertCount(8, $codes);
         $this->assertSame([], array_intersect($previous, $codes));
         $this->assertTrue(strval($admin->refresh()->two_factor_recovery_codes) !== json_encode($codes));

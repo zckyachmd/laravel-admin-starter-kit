@@ -74,6 +74,7 @@ const configuredOnly = new Set([
   'POST /api/v1/account/totp-enrollment',
   'DELETE /api/v1/account/totp-enrollment',
   'POST /api/v1/account/totp-enrollment/confirm',
+  'POST /api/v1/account/totp-enrollment/verify',
   'POST /api/v1/account/totp-recovery-codes',
   'POST /api/v1/auth/forgot-password',
   'POST /api/v1/auth/passkey-sign-in',

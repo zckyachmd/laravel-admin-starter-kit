@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
-use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
 use SensitiveParameter;
 
@@ -18,21 +17,17 @@ use SensitiveParameter;
 final class ManageTotpRecoveryCodes
 {
     /** @return list<string> */
-    public function rotate(User $admin, #[SensitiveParameter] string $password, #[SensitiveParameter] string $authenticatorCode): array
+    public function rotate(User $admin, #[SensitiveParameter] string $password): array
     {
         abort_unless(TotpContext::backupCodesEnabled(), 404);
 
-        return $admin->getConnection()->transaction(function () use ($admin, $password, $authenticatorCode): array {
+        return $admin->getConnection()->transaction(function () use ($admin, $password): array {
             $account = User::query()->lockForUpdate()->findOrFail($admin->getAuthIdentifier());
             Gate::forUser($account)->authorize(PermissionCatalog::MANAGE_OWN_ACCOUNT);
-            $secret = $account->two_factor_secret;
-
-            if (! $account->hasEnabledTwoFactorAuthentication() || ! is_string($secret)
+            if (! $account->hasEnabledTwoFactorAuthentication()
                 || strlen($password) > 72 || str_contains($password, "\0")
-                || ! Hash::check($password, $account->getAuthPassword())
-                || preg_match('/\A[0-9]{6}\z/', $authenticatorCode) !== 1
-                || ! app(TwoFactorAuthenticationProvider::class)->verify(Fortify::currentEncrypter()->decrypt($secret), $authenticatorCode)) {
-                throw ValidationException::withMessages(['code' => __('auth.failed')]);
+                || ! Hash::check($password, $account->getAuthPassword())) {
+                throw ValidationException::withMessages(['password' => __('auth.failed')]);
             }
 
             $previous = $account->two_factor_recovery_codes;

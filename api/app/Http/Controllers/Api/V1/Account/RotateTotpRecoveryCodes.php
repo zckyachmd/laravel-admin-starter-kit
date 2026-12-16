@@ -17,13 +17,12 @@ final class RotateTotpRecoveryCodes
 
         $body = $request->isJson() ? $request->json()->all() : [];
         $data = Validator::make(array_replace($body, ['payload' => $body]), [
-            'payload' => ['array:password,code'],
+            'payload' => ['array:password'],
             'password' => BcryptPasswordInput::rules(),
-            'code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
         ])->validate();
 
         return response()->json([
-            'data' => ['codes' => $codes->rotate($request->user(), $data['password'], $data['code'])],
+            'data' => ['codes' => $codes->rotate($request->user(), $data['password'])],
         ])->header('Referrer-Policy', 'no-referrer');
     }
 }

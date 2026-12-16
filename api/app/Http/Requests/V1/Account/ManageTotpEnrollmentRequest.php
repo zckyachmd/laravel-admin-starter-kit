@@ -17,8 +17,15 @@ final class ManageTotpEnrollmentRequest extends FormRequest
 
     public function rules(): array
     {
-        return $this->routeIs('api.v1.account.totp.start')
-            ? ['password' => BcryptPasswordInput::rules()]
-            : ['code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']];
+        if ($this->routeIs('api.v1.account.totp.start')) {
+            return ['password' => BcryptPasswordInput::rules()];
+        }
+
+        return [
+            'enrollment_id' => ['required', 'uuid'],
+            ...($this->routeIs('api.v1.account.totp.verify')
+                ? ['code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']]
+                : ['backup_codes_saved' => ['required', 'boolean:strict', 'accepted']]),
+        ];
     }
 }

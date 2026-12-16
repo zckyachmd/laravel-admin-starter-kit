@@ -361,7 +361,7 @@ paths:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: rotateLocalTotpRecoveryCodes
       summary: Replace a confirmed admin authenticator's backup codes
-      description: Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, current password, and fresh authenticator code. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
+      description: Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, and current password. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
       requestBody:
         required: true
         content:
@@ -369,14 +369,11 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [password, code]
+              required: [password]
               properties:
                 password:
                   type: string
                   format: password
-                code:
-                  type: string
-                  pattern: '^[0-9]{6}$'
       responses:
         '200':
           description: Newly generated backup codes
@@ -1075,8 +1072,9 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [secret, expires_in]
+                    required: [enrollment_id, secret, expires_in]
                     properties:
+                      enrollment_id: { type: string, format: uuid }
                       secret:
                         type: string
                       expires_in:
@@ -1102,6 +1100,16 @@ paths:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: cancelLocalTotpEnrollment
       summary: Discard the current session's pending authenticator setup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enrollment_id:
+                  type: string
+                  format: uuid
+                  description: If provided, cancel only this attempt.
       responses:
         '204':
           description: Pending setup cleared
@@ -1113,25 +1121,77 @@ paths:
           description: Pilot unavailable
         '419':
           description: CSRF check failed
+        '422':
+          description: Invalid enrollment ID
         '429':
           description: Too many attempts
-  /api/v1/account/totp-enrollment/confirm:
+  /api/v1/account/totp-enrollment/verify:
     post:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
-      operationId: confirmLocalTotpEnrollment
-      summary: Confirm an authenticator and invalidate existing admin sessions
+      operationId: verifyLocalTotpEnrollment
+      summary: Verify a setup code and issue pending backup codes without activating the factor
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [code]
+              required: [enrollment_id, code]
               properties:
-                code:
-                  type: string
-                  pattern: '^[0-9]{6}$'
+                enrollment_id: { type: string, format: uuid }
+                code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+      responses:
+        '200':
+          description: Pending recovery codes shown once, private and non-cacheable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [codes]
+                    properties:
+                      codes:
+                        type: array
+                        minItems: 8
+                        maxItems: 8
+                        items: { type: string }
+        '401':
+          description: Sign in again
+        '403':
+          description: Access denied
+        '404':
+          description: Enrollment unavailable
+        '409':
+          description: Setup missing, replaced, already verified or expired
+        '419':
+          description: CSRF check failed
+        '422':
+          description: Invalid attempt ID or code
+        '429':
+          description: Too many attempts
+        '503':
+          description: Session storage unsuitable for enrollment
+  /api/v1/account/totp-enrollment/confirm:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      operationId: confirmLocalTotpEnrollment
+      summary: Activate verified enrollment and invalidate existing sessions
+      description: Requires the same session and verified attempt. The client confirms that copying the new codes succeeded or that download started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enrollment_id, backup_codes_saved]
+              properties:
+                enrollment_id: { type: string, format: uuid }
+                backup_codes_saved: { type: boolean, const: true }
       responses:
         '204':
           description: Authenticator enrolled; sign in again
@@ -1142,11 +1202,11 @@ paths:
         '404':
           description: Pilot unavailable
         '409':
-          description: Setup missing or expired, or a factor already exists
+          description: Setup missing, replaced, unverified or expired, or a factor already exists
         '419':
           description: CSRF check failed
         '422':
-          description: Invalid code
+          description: Invalid attempt ID or save acknowledgment
         '429':
           description: Too many attempts
         '503':
