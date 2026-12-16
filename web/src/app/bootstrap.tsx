@@ -126,8 +126,6 @@ export function bootstrapApplication() {
     if (startupScreen) void start();
   }
 
-  // The external font is optional and must not block the document's first paint.
-  document.getElementById('portal-typeface')?.setAttribute('media', 'all');
   restoreMotionPreference();
   observeDialogViewport();
   trackFirstView(root);

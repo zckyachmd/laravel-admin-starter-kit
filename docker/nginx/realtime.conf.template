@@ -6,3 +6,10 @@ map "" $portal_realtime_origin {
 map "" $portal_realtime_public_key {
     default "${PORTAL_REALTIME_PUBLIC_KEY}";
 }
+
+
+# Keep the explicit WSS source paired with the startup-validated origin.
+map $portal_realtime_origin $portal_realtime_csp_source {
+    default "";
+    ~^https://(?<portal_realtime_csp_authority>[a-z0-9.:-]+)$ wss://$portal_realtime_csp_authority;
+}

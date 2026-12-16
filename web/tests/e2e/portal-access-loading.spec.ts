@@ -219,7 +219,7 @@ test('dark mobile boot paints a single safe surface before the app bundle arrive
     });
     await page.addStyleTag({ content: ':root { --portal-safe-top: 47px; }' });
     await expect.poll(() => page.locator('#root').evaluate((root) => getComputedStyle(root, '::before').top)).toBe('47px');
-    await expect(page.locator('#portal-typeface')).toHaveAttribute('media', 'print');
+    await expect(page.locator('link[href*="fonts.googleapis.com"]')).toHaveCount(0);
     await expect(page.getByRole('navigation')).toHaveCount(0);
     release();
     await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();

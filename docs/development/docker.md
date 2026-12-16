@@ -685,3 +685,19 @@ mail is enabled by the dev override. For the browser proxy, Compose sets
 `VITE_API_PROXY_TARGET` internally; standalone Vite can set it in `web/.env`.
 `VITE_SUPPORT_EMAIL` is public. Dev Compose can pass it into Vite; a built
 production web image does not read it at runtime.
+
+### Browser policy at the TLS edge
+
+The production web image sends an enforced Content Security Policy on the
+portal document. Preserve it through the HTTPS reverse proxy. Compiled
+scripts, fonts, install metadata and the service worker are same-origin.
+Inline styles remain permitted for the boot shell and interactive
+components, but inline scripts are not. When realtime is enabled, only the
+configured canonical WSS origin is added to the connection policy.
+
+Terminate TLS at the public edge, redirect HTTP before it reaches the app,
+overwrite the forwarded scheme as documented above, and validate certificate
+trust and hostname. Configure HSTS at that HTTPS edge once the public host is
+HTTPS-only; the private HTTP hop does not set HSTS. Before release, check both
+the configured prefix (if any) and the root-mode shell, offline/install
+metadata, lazy routes, and private WebSocket subscriptions with no CSP errors.
