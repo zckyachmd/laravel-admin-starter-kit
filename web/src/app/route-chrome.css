@@ -3,7 +3,7 @@
   inset: 0 0 auto;
   z-index: 100;
   height: 2px;
-  background: light-dark(#174fc7, #8aafff);
+  background: var(--navigation-progress);
   transform-origin: left;
   pointer-events: none;
   opacity: 0;

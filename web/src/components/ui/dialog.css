@@ -1,4 +1,4 @@
-.ui-dialog-overlay { position: fixed; z-index: 70; inset: 0; background: rgb(18 28 42 / .48); }
+.ui-dialog-overlay { position: fixed; z-index: 70; inset: 0; background: var(--dialog-backdrop); }
 .ui-dialog-content {
   --dialog-gutter: 18px;
   position: fixed;
@@ -13,7 +13,7 @@
   border-radius: 16px;
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 16px 42px rgb(12 25 43 / .20);
+  box-shadow: var(--shadow-dialog);
 }
 .ui-dialog-content[data-placement="responsive"] {
   inset-block-start: clamp(12px, 12svh, 100px);

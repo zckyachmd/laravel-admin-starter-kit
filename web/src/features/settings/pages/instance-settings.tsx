@@ -150,7 +150,7 @@ export function SettingsProofDialog({ locale, settings, changes, requiresTotp, c
   }
 
   return <dialog ref={element} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) closeDialog(); }}
-    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
+    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-[var(--native-dialog-backdrop)]">
     <h2 id={heading}>{t.proof}</h2>
     <ul className="my-3 grid gap-2">{switches.map((key) => changes[key] === undefined ? null : <li key={key}>
       {settings[key].labels[locale].name}: <span className="font-semibold">{changes[key] ? t.on : t.off}</span>

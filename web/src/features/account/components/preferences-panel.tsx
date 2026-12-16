@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { accountPreferencesCopy as copy } from '@/locales/account';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { authError } from '../../auth';
@@ -71,7 +72,7 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
                 <option value="id" lang="id">{localeNames.id}</option>
               </select>
             </label>
-            <button className="ui-button" type="submit" disabled={controlsDisabled}>{saving === 'locale' ? t.saving : t.saveLocale}</button>
+            <Button type="submit" disabled={controlsDisabled}>{saving === 'locale' ? t.saving : t.saveLocale}</Button>
           </form>
           <form className="ui-form" method="post" aria-busy={saving === 'theme'} onSubmit={(event) => submit(event, 'theme')}>
             <label className="ui-field">
@@ -80,13 +81,13 @@ export function PreferencesPanel({ state, locale, override, clearOverride, contr
                 {themes.map((theme) => <option key={theme} value={theme}>{t[theme]}</option>)}
               </select>
             </label>
-            <button className="ui-button" type="submit" disabled={controlsDisabled}
-              onClick={(event) => { themeClick.current = themeOrigin(event.currentTarget, event); }}>{saving === 'theme' ? t.saving : t.saveTheme}</button>
+            <Button type="submit" disabled={controlsDisabled}
+              onClick={(event) => { themeClick.current = themeOrigin(event.currentTarget, event); }}>{saving === 'theme' ? t.saving : t.saveTheme}</Button>
           </form>
         </>
       )}
       {error && <p className="ui-error" role="alert">{error}</p>}
-      {loadError && <button className="ui-button-secondary" type="button" disabled={controlsDisabled} onClick={retry}>{t.retry}</button>}
+      {loadError && <Button variant="secondary" type="button" disabled={controlsDisabled} onClick={retry}>{t.retry}</Button>}
       <p role="status">{feedback === 'saved' ? t.saved : !preferences && !loadError ? t.loading : ''}</p>
     </section>
   );

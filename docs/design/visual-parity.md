@@ -9,6 +9,12 @@ Status: owner direction accepted 2026-12-14, visual parity not yet signed off. T
 - Shell: familiar sidebar groups, collapse behavior, active state, topbar and account menu, focused drawer on mobile, and no navigation entries the account cannot use. Dashboard, account, users, and auth are separate parity reviews.
 - Login: same task hierarchy, copy tone, field labels/feedback including loading and errors, keyboard path, and display options appropriate to the existing workflow. Auth behavior is governed by server policy independently of visual fidelity.
 
+## Theme customization
+
+- Edit `web/src/styles/theme.css` to change basic colors, typography, and elevation. Use the left and right values of `light-dark()` for light and dark mode. The inset desktop workspace has named surface overrides; Auth and Dashboard heroes intentionally have distinct palettes in the same file.
+- Use the existing shadcn/ui primitives in `web/src/components/ui/` first. Component and feature styles own layout, not new palette literals. Brand assets and flags retain their own colors.
+- Check Auth, Dashboard, and signed-in overlays after palette changes, in both color schemes. `web/tests/e2e/theme-palette.spec.ts` exercises an alternate root palette without modifying those components.
+
 ## Initial Mac review
 
 New portal e64d050 was run as an isolated static demo in ChatGPT's in-app browser on the Mac. Compared against the previous repo's checked-in workspace/primitive evidence; the old full app was not started. No Chrome profile was used. The new generic green-tinted shell, system type, minimal menu and placeholder hierarchy are technical scaffolding, not an approved design. The old design has neutral surfaces, Plus Jakarta Sans, fuller navigation/app actions, and clearer control hierarchy. Do not promote the placeholder as canonical.

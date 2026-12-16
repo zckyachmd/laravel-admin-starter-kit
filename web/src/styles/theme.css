@@ -1,0 +1,71 @@
+/* Color and typography values. Components select semantic roles, not palette values. */
+:root {
+  --canvas: light-dark(#f6f7f9, #141518);
+  --panel: light-dark(#fff, #1c1d21);
+  --text: light-dark(#18181b, #f4f4f5);
+  --muted: light-dark(#5b606a, #b7b8c0);
+  --line: light-dark(#e1e4eb, #36383f);
+  --control: light-dark(#858b97, #858894);
+  --primary: light-dark(#202024, #f4f4f5);
+  --primary-foreground: light-dark(#fff, #202024);
+  --ring: #6589d7;
+  --destructive: #b65050;
+  --font-app: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-size-app: 15px;
+  --line-height-app: 1.5;
+
+  /* Guest surfaces. */
+  --auth-hero-background: linear-gradient(145deg,#19273b,#20334a);
+  --auth-hero-foreground: #f3f6ff;
+  --auth-hero-motif: #c5d8ff;
+  --auth-hero-muted: #d9e4f4;
+  --field-error: light-dark(#952d3b,#ff9ca8);
+  --passkey-surface: light-dark(#e6edfa,#29364d);
+  --passkey-foreground: light-dark(#345787,#c9dcff);
+
+  /* Alert states. */
+  --alert-danger-border: light-dark(#e8bcc0,#694852);
+  --alert-danger-surface: light-dark(#fff3f4,#302329);
+  --alert-danger-text: light-dark(#842638,#ffd9e0);
+  --alert-success-border: light-dark(#bbd8cc,#38594b);
+  --alert-success-surface: light-dark(#eef8f2,#1c3027);
+  --alert-success-text: light-dark(#23513e,#c4efdc);
+  --alert-warning-border: light-dark(#e5cc9d,#655334);
+  --alert-warning-surface: light-dark(#fff8e9,#352d1e);
+  --alert-warning-text: light-dark(#6f4612,#ffe0a8);
+  --recovery-indicator: light-dark(#2d684d,#b4e7cc);
+  --recovery-surface: light-dark(#eaf7f0,#223b30);
+
+  /* Workspace and overlays. */
+  --shadow-popover: 0 2px 4px light-dark(#211c1512, #0004), 0 8px 18px light-dark(#211c151a, #0005);
+  --danger-action: light-dark(#a02d36, #ff9ca5);
+  --drawer-backdrop: #0d17295e;
+  --workspace-surround: light-dark(#f0efeb, #101115);
+  --workspace-canvas: light-dark(#f8f7f3, #17181b);
+  --workspace-panel: light-dark(#fffefa, #202125);
+  --workspace-border: light-dark(#e9e6df, #36383f);
+  --shadow-workspace: 0 1px 2px light-dark(#3029200e, #0003);
+  --scrollbar-thumb: light-dark(#788493, #858b99);
+
+  /* Dashboard. */
+  --dashboard-hero-border: #314e64;
+  --dashboard-hero-background: radial-gradient(ellipse at 83% 7%, #5e84994a, transparent 64%), linear-gradient(110deg, #203043, #29485c);
+  --shadow-hero: 0 3px 8px #142c3c28, inset 0 1px #fff2;
+  --dashboard-hero-foreground: #f7fafc;
+  --dashboard-hero-label: #a9c5da;
+  --dashboard-clock-border: #b6cce049;
+  --dashboard-clock-background: #f3f7fd0a;
+  --dashboard-hero-muted: #e2eaf2;
+  --shadow-hero-compact: 0 2px 6px #142c3c21;
+  --shadow-dashboard-card: 0 1px 2px light-dark(#20242910, #0004), 0 4px 12px light-dark(#2024290a, #0002);
+  --dashboard-link: light-dark(#34516a, #d6e5f7);
+
+  /* Connectivity and progress. */
+  --service-pending: light-dark(#986a04, #e8b73c);
+  --service-connected: light-dark(#178047, #5aca86);
+  --service-unavailable: light-dark(#b13946, #ff7785);
+  --navigation-progress: light-dark(#174fc7, #8aafff);
+  --native-dialog-backdrop: rgb(0 0 0 / .5);
+  --dialog-backdrop: rgb(18 28 42 / .48);
+  --shadow-dialog: 0 16px 42px rgb(12 25 43 / .20);
+}

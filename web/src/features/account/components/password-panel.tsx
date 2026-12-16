@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/password-input';
 import { accountPasswordCopy as securityCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -73,9 +74,9 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
           <PasswordInput id="account-password-confirmation" locale={locale} name="password_confirmation" autoComplete="new-password"
             disabled={controlsDisabled} required />
         </div>
-        <button className="ui-button" type="submit" disabled={controlsDisabled}>
+        <Button type="submit" disabled={controlsDisabled}>
           {changing ? security.submitting : security.submit}
-        </button>
+        </Button>
       </form>
       {rotationError && <p className="ui-error" role="alert">{
         rotationError === 'csrf' || rotationError === 'forbidden' || rotationError === 'limited'

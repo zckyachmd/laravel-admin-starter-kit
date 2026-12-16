@@ -55,11 +55,11 @@
 }
 .portal-service-dot {
   position: relative; flex: none; inline-size: 8px; block-size: 8px;
-  border-radius: 50%; background: light-dark(#986a04, #e8b73c);
+  border-radius: 50%; background: var(--service-pending);
 }
-.portal-service-status[data-service-status="connected"] .portal-service-dot { background: light-dark(#178047, #5aca86); }
+.portal-service-status[data-service-status="connected"] .portal-service-dot { background: var(--service-connected); }
 .portal-service-status:is([data-service-status="offline"], [data-service-status="unreachable"]) .portal-service-dot {
-  background: light-dark(#b13946, #ff7785);
+  background: var(--service-unavailable);
 }
 @media (prefers-reduced-motion: no-preference) {
   .portal-service-status[data-service-status="connected"] .portal-service-dot::after {

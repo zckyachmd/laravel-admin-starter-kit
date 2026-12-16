@@ -114,7 +114,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
   }
 
   return <dialog ref={dialog} aria-labelledby={title} onCancel={(event) => { event.preventDefault(); if (!saving) close(); }}
-    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
+    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-[var(--native-dialog-backdrop)]">
     <h2 id={title}>{t.title}: {user.name}</h2>
     <p className="text-sm"><span className="font-medium">{t.scope}:</span> {scope}</p>
     {teamId === undefined && platformRole !== undefined && (

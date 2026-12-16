@@ -137,7 +137,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
   }
 
   return <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) close(); }}
-    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
+    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-[var(--native-dialog-backdrop)]">
     <h3 id={heading} className="text-lg font-semibold">{role ? t.editRole : t.add}</h3>
     <p className="mt-1 text-sm text-[var(--muted)]">{t.description}</p>
     <form className="mt-4 grid gap-4" onSubmit={submit}>
