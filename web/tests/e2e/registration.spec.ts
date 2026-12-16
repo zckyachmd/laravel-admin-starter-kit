@@ -154,7 +154,8 @@ test('a signup rate limit follows Retry-After without replaying the form', async
   await page.getByLabel('Confirm password', { exact: true }).fill('fixture-only-password');
   const submit = page.getByRole('button', { name: 'Create an account', exact: true });
   await submit.click();
-  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Wait a moment before trying again.');
+  await expect(page.locator('[data-sonner-toast]')).toContainText('Too many attempts. Wait a moment before trying again.');
+  await expect(page.locator('main [role=alert]')).toHaveCount(0);
   await expect(submit).toBeDisabled();
   await expect(submit).toBeEnabled();
   expect(attempts).toBe(1);
@@ -195,7 +196,8 @@ test('sign in honors a same-origin rate limit and sets Fetch to reject redirects
   await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });
   await submit.click();
-  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Wait a moment before trying again.');
+  await expect(page.locator('[data-sonner-toast]')).toContainText('Too many attempts. Wait a moment before trying again.');
+  await expect(page.locator('main [role=alert]')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-fixture-login-redirect-mode', 'error');
   await expect(submit).toBeDisabled();
   await expect(submit).toBeEnabled();

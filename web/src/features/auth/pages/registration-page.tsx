@@ -25,7 +25,7 @@ export function RegistrationPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const cooldown = useAuthCooldown();
+  const cooldown = useAuthCooldown(locale);
   const [invalid, setInvalid] = useState<RegistrationField[]>([]);
   const id = locale === 'id';
   const errors = id
@@ -79,8 +79,8 @@ export function RegistrationPage() {
         else setError(id ? 'Periksa format data dan kata sandi.' : 'Check your details and password.');
       }
     } catch (error) {
-      if (cooldown.observe(error)) setError(authCopy[locale].limited);
-      else if (error instanceof ApiHttpError && error.status === 403) setError(authCopy[locale].forbidden);
+      if (cooldown.observe(error)) return;
+      if (error instanceof ApiHttpError && error.status === 403) setError(authCopy[locale].forbidden);
       else if (error instanceof ApiHttpError && error.status === 419) setError(authCopy[locale].csrf);
       else if (error instanceof ApiHttpError && error.status === 404) {
         setError(id ? 'Pendaftaran akun tidak tersedia.' : 'Account registration is unavailable.');

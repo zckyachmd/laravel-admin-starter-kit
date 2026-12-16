@@ -7,7 +7,7 @@ export function isPasswordRecoveryAvailable(): boolean {
 export type RecoveryLink = { email: string; token: string };
 export type ResetPasswordInput = RecoveryLink & { password: string; password_confirmation: string };
 
-type RecoveryFailure = { status: 404 | 409 | 419 | 429 } | { status: 422; passwordPolicy?: boolean; passwordReused?: boolean };
+type RecoveryFailure = { status: 404 | 409 | 419 } | { status: 429; retryAfter?: string | null } | { status: 422; passwordPolicy?: boolean; passwordReused?: boolean };
 export type RequestPasswordReset = (input: { email: string }) => Promise<
   { status: 202 } | RecoveryFailure
 >;

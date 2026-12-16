@@ -10,7 +10,7 @@ import { canResendRegistration, resendRegistration } from '../api/registration-a
 export function ResendRegistration({ locale, children }: { locale: Locale; children?: ReactNode }) {
   const [available, setAvailable] = useState<'available' | 'unavailable' | null>();
   const [busy, setBusy] = useState(false);
-  const cooldown = useAuthCooldown();
+  const cooldown = useAuthCooldown(locale);
   const id = locale === 'id';
   useEffect(() => {
     const controller = new AbortController();
@@ -27,8 +27,8 @@ export function ResendRegistration({ locale, children }: { locale: Locale; child
       await resendRegistration();
       toast.success(id ? 'Tautan verifikasi diminta.' : 'Verification email requested.');
     } catch (error) {
-      if (cooldown.observe(error)) toast.error(authCopy[locale].limited);
-      else if (error instanceof ApiHttpError && error.status === 419) toast.error(authCopy[locale].csrf);
+      if (cooldown.observe(error)) return;
+      if (error instanceof ApiHttpError && error.status === 419) toast.error(authCopy[locale].csrf);
       else toast.error(id ? 'Tautan belum bisa dikirim.' : 'Could not request a verification email.');
     } finally { setBusy(false); }
   }

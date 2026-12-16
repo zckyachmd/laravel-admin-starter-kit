@@ -1,8 +1,16 @@
+import { toast } from 'sonner';
+import { authCopy } from '@/locales/auth';
+import { readAuthLocale } from '@/locales/auth-language';
+import type { Locale } from '@/locales';
 import { useEffect, useState } from 'react';
 import { retryAfterTime } from '@/lib/api/connection-retry';
 import { ApiHttpError } from '@/lib/api/errors';
 
-export function useAuthCooldown() {
+export function showAuthRateLimit(locale: Locale) {
+  toast.error(authCopy[locale].limited, { id: 'auth-rate-limit' });
+}
+
+export function useAuthCooldown(locale?: Locale) {
   const [until, setUntil] = useState(0);
   useEffect(() => {
     if (!until) return;
@@ -23,6 +31,7 @@ export function useAuthCooldown() {
       if (Number.isFinite(deadline) && deadline > Date.now()) {
         setUntil((value) => Math.max(value, deadline));
       }
+      showAuthRateLimit(locale ?? readAuthLocale(new URLSearchParams(location.search).get('lang')));
       return true;
     },
   };

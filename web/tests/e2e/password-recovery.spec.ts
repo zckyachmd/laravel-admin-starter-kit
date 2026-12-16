@@ -95,3 +95,29 @@ for (const scenario of [
     expect(requests).toBe(2);
   });
 }
+
+test('recovery marks a 422 input inline but shows a 429 only in Sonner', async ({ page }) => {
+  await enableRecovery(page);
+  let requests = 0;
+  await page.route('**/api/v1/auth/forgot-password', (route) => {
+    requests++;
+    return route.fulfill({ status: requests === 1 ? 422 : 429, headers: { 'Retry-After': '2' }, json: {} });
+  });
+  await page.goto('/forgot-password?lang=id');
+  const email = page.getByRole('textbox', { name: 'Alamat email', exact: true });
+  const submit = page.getByRole('button', { name: 'Kirim tautan pemulihan' });
+  await email.fill('fixture@example.test');
+  await submit.click();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toBeFocused();
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+
+  await submit.click();
+  await expect(page.locator('[data-sonner-toast]')).toHaveText('Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.');
+  await expect(page.locator('main [role=alert]')).toHaveCount(0);
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveValue('fixture@example.test');
+  await expect(submit).toBeDisabled();
+  await expect(submit).toBeEnabled();
+  expect(requests).toBe(2);
+});

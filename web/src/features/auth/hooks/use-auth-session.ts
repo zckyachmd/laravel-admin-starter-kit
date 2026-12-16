@@ -150,7 +150,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
         ? { status: 'authenticator', recoveryAvailable: identity === 'recovery-available' }
         : identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
-      cooldown.observe(error);
+      if (cooldown.observe(error)) return;
       const notice = authError(error, 'signInFailed');
       setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'signed-out', notice });
     } finally {
@@ -168,14 +168,13 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       const identity = await signInWithPasskey(setPasskeyPhase);
       setSession(identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'passkeySignInFailed' });
     } catch (error) {
-      cooldown.observe(error);
+      if (cooldown.observe(error)) return;
       if (error instanceof PortalAccessDenied) {
         setSession({ status: 'access-denied', notice: 'forbidden' });
       } else {
         const unsupported = error instanceof DOMException && (error.name === 'NotSupportedError' || error.name === 'SecurityError');
         const unavailable = unsupported || (error instanceof ApiHttpError && error.status === 404);
-        setSession({ status: 'signed-out', notice: error instanceof ApiHttpError && error.status === 429 ? 'limited'
-          : unavailable ? 'passkeyUnavailable'
+        setSession({ status: 'signed-out', notice: unavailable ? 'passkeyUnavailable'
           : error instanceof TypeError ? 'passkeyConnection' : 'passkeySignInFailed' });
       }
     } finally {
@@ -195,7 +194,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       const identity = await (usingRecovery ? redeemRecoveryCode(code) : completeAuthenticator(code));
       setSession(identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'authenticatorEnded' });
     } catch (error) {
-      cooldown.observe(error);
+      if (cooldown.observe(error)) return;
       const status = error instanceof ApiHttpError ? error.status : undefined;
       if (error instanceof PortalAccessDenied) {
         setSession({ status: 'access-denied', notice: 'forbidden' });

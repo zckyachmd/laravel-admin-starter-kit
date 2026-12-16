@@ -1,3 +1,5 @@
+import { ApiHttpError } from '@/lib/api/errors';
+import { useAuthCooldown } from '../hooks/use-auth-cooldown';
 import { newPasswordError } from '@/lib/password-validation';
 import { AuthFooter } from './auth-footer';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
@@ -40,10 +42,11 @@ export function ResetPasswordForm({ link, reset, onRequestNewLink, ...navigation
 function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink, mode, submit }: Navigation & {
   mode: 'request' | 'reset';
   onRequestNewLink?: () => void;
-  submit: ((fields: FormData) => Promise<{ status: number; passwordPolicy?: boolean; passwordReused?: boolean }>) | null;
+  submit: ((fields: FormData) => Promise<{ status: number; retryAfter?: string | null; passwordPolicy?: boolean; passwordReused?: boolean }>) | null;
 }) {
   const copy = locale === 'id' ? idRecoveryCopy : enRecoveryCopy;
   const auth = authCopy[locale];
+  const cooldown = useAuthCooldown(locale);
   const isReset = mode === 'reset';
   const prefix = useId();
   const titleId = prefix + '-title';
@@ -87,7 +90,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!submit || pending.current || !showForm) return;
+    if (!submit || pending.current || !showForm || cooldown.coolingDown) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     if (isReset) {
@@ -108,6 +111,10 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
     setError(undefined);
     try {
       const result = await submit(fields);
+      if (result.status === 429) {
+        cooldown.observe(new ApiHttpError(429, result.retryAfter));
+        return;
+      }
       if (result.status === (isReset ? 204 : 202)) {
         setComplete(true);
       } else if (result.passwordReused) {
@@ -119,7 +126,8 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
         if (failure === 'invalidEmail') markFieldError(form, 'email', failure);
         else setError(failure);
       }
-    } catch {
+    } catch (failure) {
+      if (cooldown.observe(failure)) return;
       setError(recoveryError(undefined, mode));
     } finally {
       pending.current = false;
@@ -187,7 +195,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
                     {emailError && <FieldError id={fieldErrorId}>{copy[error]}</FieldError>}
                   </Field>
                 )}
-                <Button className="w-full" type="submit" disabled={busy}>
+                <Button className="w-full" type="submit" disabled={busy || cooldown.coolingDown}>
                   {copy[isReset ? (busy ? 'saving' : 'save') : (busy ? 'sending' : 'send')]}
                 </Button>
               </form>
