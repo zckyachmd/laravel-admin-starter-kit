@@ -7,7 +7,6 @@ use App\Http\Resources\V1\Access\PortalAccessRequestResource;
 use App\Models\PortalAccessRequest;
 use App\Models\Team;
 use App\Models\User;
-use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,10 +16,13 @@ final class OwnAccessRequestController
     {
         $user = $this->account($request, $requests);
         $teamRequests = $requests->teamsAvailable();
-        if (! $teamRequests) {
+        $showEligibility = $teamRequests || (config('permission.teams') === true
+            && config('auth.access.team_workspace_enabled') === true);
+        if (! $showEligibility) {
             $requests->authorizeRequester($user);
         }
-        $canRequestInstance = ! $teamRequests || $requests->canRequestInstance($user);
+        $eligibility = $showEligibility ? $requests->requestEligibility($user) : null;
+        $canRequestInstance = ! $showEligibility || $requests->canRequestInstance($user);
         $own = PortalAccessRequest::query()->where('user_id', $user->id);
         $entry = $canRequestInstance ? (clone $own)->whereNull('team_id')->latest('id')->first() : null;
         $teams = $teamRequests
@@ -31,7 +33,7 @@ final class OwnAccessRequestController
 
         return response()->json([
             'data' => $entry === null ? null : PortalAccessRequestResource::own($entry),
-            ...($teamRequests ? ['can_request_instance' => $canRequestInstance, 'team_requests' => $teams] : []),
+            ...($showEligibility ? ['can_request_instance' => $canRequestInstance, 'request_eligibility' => $eligibility, 'team_requests' => $teams] : []),
         ]);
     }
 
@@ -54,18 +56,18 @@ final class OwnAccessRequestController
             : ['data' => null, 'team_requests' => array_map(PortalAccessRequestResource::own(...), $entries)], 201);
     }
 
-    public function teams(Request $request, ManagePortalAccessRequests $requests, TeamPermissions $permissions): JsonResponse
+    public function teams(Request $request, ManagePortalAccessRequests $requests): JsonResponse
     {
         $account = $this->account($request, $requests);
         $input = $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1', 'max:10000'],
         ]);
-        if (! $requests->teamsAvailable()) {
+        if (! $requests->teamsAvailable() || $requests->requestEligibility($account) !== 'eligible') {
             return response()->json(['data' => [], 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 0]]);
         }
 
-        $query = $permissions->requestableTeams($account);
+        $query = Team::query()->active();
         $search = $input['q'] ?? '';
         if ($search !== '') {
             $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';

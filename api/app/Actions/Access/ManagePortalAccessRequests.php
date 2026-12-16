@@ -30,12 +30,12 @@ final class ManagePortalAccessRequests
         $this->authorizeAccount($user);
         // A missing/degraded access catalog is not a confirmed policy denial.
         abort_unless(app(PortalPermissions::class)->adminRoleHasPortalAccess(), 503);
-        abort_if($user->can('access-admin'), 403);
+        abort_unless($this->requestEligibility($user) === 'eligible', 403);
     }
 
     public function canRequestInstance(User $user): bool
     {
-        return app(PortalPermissions::class)->adminRoleHasPortalAccess() && ! $user->can('access-admin');
+        return app(PortalPermissions::class)->adminRoleHasPortalAccess() && $this->requestEligibility($user) === 'eligible';
     }
 
     public function authorizeAccount(User $user): void
@@ -52,9 +52,23 @@ final class ManagePortalAccessRequests
             && $state->permission_catalog_ready_at !== null;
     }
 
-    public function belongsToScope(User $user, int $teamId): bool
+    /** @return 'eligible'|'waiting_for_role'|'already_assigned' */
+    public function requestEligibility(User $user): string
     {
-        return $this->teamPermissions->allows($user, $teamId);
+        if ($user->can('access-admin')) {
+            return 'already_assigned';
+        }
+
+        if (config('permission.teams') !== true) {
+            return 'eligible';
+        }
+
+        if ($this->teamPermissions->hasActiveMembership($user)) {
+            return $this->teamPermissions->allowsInAnyTeam($user, PermissionCatalog::ACCESS)
+                ? 'already_assigned' : 'waiting_for_role';
+        }
+
+        return $this->teamPermissions->hasActiveRoleAssignment($user) ? 'already_assigned' : 'eligible';
     }
 
     /** @param list<int> $teamIds
@@ -62,23 +76,25 @@ final class ManagePortalAccessRequests
      */
     public function submit(User $user, string $reason, array $teamIds = []): array
     {
+        abort_if($teamIds !== [] && ! $this->teamsAvailable(), 404);
         sort($teamIds);
         $userId = $user->id;
         $verifiedFingerprint = TotpContext::fingerprint($user);
         $connection = (new PortalAccessRequest)->getConnection();
         try {
             return $connection->transaction(function () use ($connection, $userId, $reason, $teamIds, $verifiedFingerprint): array {
+                // Invitations and role writes also take team rows before account rows.
+                $teams = $teamIds === [] ? collect() : Team::query()->active()->whereKey($teamIds)
+                    ->orderBy('id')->lockForUpdate()->get();
                 $account = User::query()->lockForUpdate()->findOrFail($userId);
                 abort_unless(hash_equals($verifiedFingerprint, TotpContext::fingerprint($account)), 401);
                 $this->authorizeAccount($account);
-                $teams = collect();
                 if ($teamIds === []) {
                     $this->authorizeRequester($account);
                 } else {
                     abort_unless($this->teamsAvailable(), 404);
-                    $teams = Team::query()->active()->whereKey($teamIds)->orderBy('id')->lockForUpdate()->get();
-                    if ($teams->count() !== count($teamIds)
-                        || $teams->contains(fn (Team $team): bool => $this->belongsToScope($account, $team->id))) {
+                    abort_unless($this->requestEligibility($account) === 'eligible', 403);
+                    if ($teams->count() !== count($teamIds)) {
                         throw ValidationException::withMessages(['team_ids' => 'One or more selected teams do not accept this access request.']);
                     }
                 }

@@ -312,8 +312,48 @@ final class PortalAccessRequestsTest extends TestCase
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $first, 'user_id' => $requester->id]);
 
         $this->browser('POST', self::OWN, $adminCookies, ['team_ids' => [$second], 'reason' => 'Another team'])
-            ->assertCreated()->assertJsonPath('team_requests.0.team_id', $second);
+            ->assertForbidden();
         $this->browser('POST', self::OWN, $adminCookies, ['team_ids' => [], 'reason' => 'Already has Portal'])->assertForbidden();
+    }
+
+    public function test_active_membership_or_scoped_role_blocks_new_requests_but_archived_history_does_not(): void
+    {
+        config(['auth.access.team_requests_allowed' => true]);
+        Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
+        $this->createPortalAdmin();
+        $member = $this->member();
+        $roleOnly = $this->member();
+        $history = $this->member();
+        $first = DB::table('teams')->insertGetId(['slug' => 'alpha', 'name' => 'Alpha']);
+        $second = DB::table('teams')->insertGetId(['slug' => 'beta', 'name' => 'Beta']);
+        $archived = DB::table('teams')->insertGetId(['slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
+        $member->teams()->attach($first);
+        $history->teams()->attach($archived);
+        $role = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $first]);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $first, 'role_id' => $role->id, 'model_id' => $roleOnly->id, 'model_type' => $roleOnly->getMorphClass(),
+        ]);
+        $archivedRole = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $archived]);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $archived, 'role_id' => $archivedRole->id, 'model_id' => $history->id, 'model_type' => $history->getMorphClass(),
+        ]);
+
+        foreach ([[$member, 'waiting_for_role'], [$roleOnly, 'already_assigned']] as [$account, $eligibility]) {
+            $cookies = $this->login($account);
+            $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonPath('request_eligibility', $eligibility)
+                ->assertJsonPath('can_request_instance', false);
+            $this->browser('GET', self::OWN.'/teams', $cookies)->assertOk()->assertJsonCount(0, 'data');
+            $this->browser('POST', self::OWN, $cookies, ['reason' => 'Instance'])->assertForbidden();
+            $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second], 'reason' => 'Different team'])->assertForbidden();
+        }
+        $this->assertDatabaseEmpty('portal_access_requests');
+
+        $cookies = $this->login($history);
+        $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonPath('request_eligibility', 'eligible')
+            ->assertJsonPath('can_request_instance', true);
+        $this->browser('GET', self::OWN.'/teams?q=beta', $cookies)->assertOk()
+            ->assertJsonPath('data', [['id' => $second, 'name' => 'Beta']]);
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second], 'reason' => 'Archived history only'])->assertCreated();
     }
 
     private function member(array $attributes = []): User
