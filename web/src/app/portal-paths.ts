@@ -8,6 +8,7 @@ function createPaths(segment: string) {
     teamInvitation: `${prefix}/accept-team-invitation`,
     dashboard: `${prefix}/dashboard`,
     activity: `${prefix}/activity`,
+    auditTrail: `${prefix}/audit-trail`,
     users: `${prefix}/users`,
     settings: `${prefix}/settings`,
     account: `${prefix}/account`,

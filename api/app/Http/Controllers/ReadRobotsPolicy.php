@@ -10,7 +10,7 @@ final class ReadRobotsPolicy
     // Bare routes reserved for the administrative workspace when it has no prefix.
     private const DOCUMENTS = [
         'login', 'register', 'forgot-password', 'reset-password', 'accept-team-invitation',
-        'dashboard', 'users', 'activity', 'settings', 'diagnostics', 'help', 'account',
+        'dashboard', 'users', 'activity', 'audit-trail', 'settings', 'diagnostics', 'help', 'account',
     ];
 
     public function __invoke(): Response
