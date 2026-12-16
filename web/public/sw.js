@@ -2,7 +2,7 @@
 // Only known navigations get a network-failure fallback. Push is independent.
 const scope = new URL(self.registration.scope);
 const landing = new URL('dashboard', scope).href;
-const trustedTargets = new Set(['dashboard', 'users'].map((page) => new URL(page, scope).pathname));
+const trustedTargets = new Set(['dashboard', 'users', 'access-requests'].map((page) => new URL(page, scope).pathname));
 
 const knownPages = new Set([
   'login', 'register', 'forgot-password', 'reset-password', 'accept-team-invitation',

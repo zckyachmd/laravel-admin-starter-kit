@@ -40,7 +40,7 @@ enum NotificationType: string
             self::AccessRequestSubmitted => [
                 'title' => 'New access request',
                 'body' => 'Open the Portal to review.',
-                'url' => PortalPaths::path('users'),
+                'url' => PortalPaths::path('access-requests'),
             ],
         };
     }

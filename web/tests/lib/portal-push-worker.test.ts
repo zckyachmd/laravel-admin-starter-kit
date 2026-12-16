@@ -35,9 +35,9 @@ it.each(['https://example.test/', 'https://example.test/portal/'])('handles only
   const worker = harness(scope);
   expect([...worker.events.keys()]).toEqual(expect.arrayContaining(['push', 'notificationclick']));
 
-  await worker.dispatch('push', { data: { json: () => ({ title: 'A new request', body: 'Open Portal.', url: new URL('users?unused=1#details', scope).href }) } });
+  await worker.dispatch('push', { data: { json: () => ({ title: 'A new request', body: 'Open Portal.', url: new URL('access-requests?unused=1#details', scope).href }) } });
   expect(worker.registration.showNotification).toHaveBeenCalledWith('A new request', {
-    body: 'Open Portal.', icon: '/portal-assets/icons/icon-192.png', data: { url: new URL('users', scope).href },
+    body: 'Open Portal.', icon: '/portal-assets/icons/icon-192.png', data: { url: new URL('access-requests', scope).href },
   });
 
   await worker.dispatch('push', { data: { json: () => { throw new Error('invalid json'); } } });
@@ -47,7 +47,7 @@ it.each(['https://example.test/', 'https://example.test/portal/'])('handles only
   }));
 
   const focus = vi.fn().mockResolvedValue(undefined);
-  worker.clients.matchAll.mockResolvedValue([{ url: new URL('users', scope).href, focus }]);
+  worker.clients.matchAll.mockResolvedValue([{ url: new URL('access-requests', scope).href, focus }]);
   await worker.dispatch('notificationclick', { notification: { close: worker.close, data: { url: 'users' } } });
   expect(worker.close).toHaveBeenCalledOnce();
   expect(focus).toHaveBeenCalledOnce();

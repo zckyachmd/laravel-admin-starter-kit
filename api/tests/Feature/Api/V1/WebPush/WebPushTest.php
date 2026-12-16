@@ -232,7 +232,7 @@ final class WebPushTest extends TestCase
             $this->assertSame([
                 'title' => 'New access request',
                 'body' => 'Open the Portal to review.',
-                'url' => '/workspace/users',
+                'url' => '/workspace/access-requests',
             ], json_decode($payload, true, flags: JSON_THROW_ON_ERROR));
 
             return true;
