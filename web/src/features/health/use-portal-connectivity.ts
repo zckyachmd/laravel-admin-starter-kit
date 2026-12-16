@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { portalConnectionRestoredEvent } from '@/lib/connectivity-events';
+import { portalConnectionRestoredEvent, portalServiceFailureEvent } from '@/lib/connectivity-events';
 import { readHealth } from './health-api';
 
 export type ConnectivityStatus = 'connected' | 'offline' | 'checking' | 'reconnecting' | 'unreachable';
@@ -15,12 +15,15 @@ export function usePortalConnectivity() {
     let disconnected = navigator.onLine === false || retryRequest > 0;
     let disposed = false;
     let active: AbortController | undefined;
+    let unavailable = false;
+    let recoveringInProgress = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     function stop() {
       active?.abort();
       active = undefined;
       clearTimeout(retryTimer);
+      recoveringInProgress = false;
     }
 
     function offline() {
@@ -46,11 +49,15 @@ export function usePortalConnectivity() {
       if (navigator.onLine === false) return offline();
       if (available && !controller.signal.aborted) {
         disconnected = false;
+        unavailable = false;
+        recoveringInProgress = false;
         setStatus('connected');
         if (recovering) window.dispatchEvent(new Event(portalConnectionRestoredEvent));
       } else if (recovering && attempt < retryDelays.length) {
         retryTimer = setTimeout(() => void check(attempt + 1, recovering), retryDelays[attempt]);
       } else {
+        recoveringInProgress = false;
+        unavailable = true;
         setStatus('unreachable');
       }
     }
@@ -60,9 +67,21 @@ export function usePortalConnectivity() {
       disconnected = false;
       stop();
       setStatus('reconnecting');
+      recoveringInProgress = true;
       void check(0, true);
     }
 
+    function recheckAfterServiceFailure() {
+      if (navigator.onLine === false || unavailable || recoveringInProgress) return;
+      stop();
+      recoveringInProgress = true;
+      setStatus('reconnecting');
+      // A failure from an individual endpoint calls for one health probe, not
+      // the reconnect loop or a recovery event that could retry that endpoint.
+      void check(0, false);
+    }
+
+    window.addEventListener(portalServiceFailureEvent, recheckAfterServiceFailure);
     window.addEventListener('offline', offline);
     window.addEventListener('online', online);
     queueMicrotask(() => {
@@ -75,6 +94,7 @@ export function usePortalConnectivity() {
     return () => {
       disposed = true;
       stop();
+      window.removeEventListener(portalServiceFailureEvent, recheckAfterServiceFailure);
       window.removeEventListener('offline', offline);
       window.removeEventListener('online', online);
     };

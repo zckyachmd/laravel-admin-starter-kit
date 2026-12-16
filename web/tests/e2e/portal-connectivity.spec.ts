@@ -137,3 +137,26 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
   });
 }
+
+test('an online service failure invalidates stale green, then one manual check restores it', async ({ page }) => {
+  await signIn(page);
+  const status = page.locator('.portal-service-status');
+  await expect(status).toHaveAttribute('data-service-status', 'connected');
+  let probes = 0;
+  let failed = true;
+  await page.route('**/api/v1/health', async (route) => {
+    probes++;
+    await route.fulfill({ status: failed ? 503 : 200, json: { data: { status: failed ? 'unavailable' : 'ok' } } });
+  });
+  await page.route((url) => url.pathname === '/api/v1/users',
+    (route) => route.fulfill({ status: 503, json: { message: 'Unavailable' } }));
+  await page.getByRole('link', { name: /user directory/i }).first().click();
+  await expect(status).toHaveAttribute('data-service-status', 'degraded');
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true);
+  expect(probes).toBeLessThanOrEqual(2); // initial check plus evidence, no polling
+  const before = probes;
+  failed = false;
+  await page.getByRole('button', { name: 'Check connection', exact: true }).click();
+  await expect(status).toHaveAttribute('data-service-status', 'connected');
+  expect(probes).toBe(before + 1);
+});

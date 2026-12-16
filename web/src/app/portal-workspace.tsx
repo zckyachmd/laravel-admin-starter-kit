@@ -116,6 +116,11 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const connectivity = usePortalConnectivity();
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
   useConnectivityToast(locale, connectivity.status, sessionPaused);
+  const serviceStatus = connectivity.status === 'connected' && sessionPaused ? 'unreachable' : connectivity.status;
+  function retryConnection() {
+    connectivity.retry();
+    if (sessionPaused) recheckSession?.();
+  }
   const connectionPaused = sessionPaused || connectivity.status === 'offline';
   const blocker = useBlocker(({ currentLocation, nextLocation }) => connectionPaused
     && currentLocation.pathname !== nextLocation.pathname);
@@ -205,7 +210,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} notificationScope={inbox.scope} onNotificationsOpen={inbox.opened}
       notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} onNavigate={close} />}
       alerts={<>
-        {connectivity.status === 'unreachable' && <PortalConnectivity locale={locale} {...connectivity} />}
+        {serviceStatus === 'unreachable' && <PortalConnectivity locale={locale} status={serviceStatus} retry={retryConnection} />}
         {preferences.loadError && page !== 'account' && <Alert variant="warning">
           <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
           <AlertAction><Button variant="ghost" onClick={preferences.retry}>{startupCopy[locale].retry}</Button></AlertAction>
@@ -213,7 +218,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         {preferenceError && <Alert variant="destructive"><AlertDescription>{t.preferenceError}</AlertDescription></Alert>}
         {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
       </>}
-      footerActions={<FooterActions locale={locale} status={connectivity.status} realtime={realtime} version={authCapabilities().app_version} />}
+      footerActions={<FooterActions locale={locale} status={serviceStatus} realtime={realtime} version={authCapabilities().app_version} />}
       currentTitle={accountSection ? accountLayoutCopy[locale][accountSection] : currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {
