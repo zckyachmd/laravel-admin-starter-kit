@@ -314,6 +314,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/presentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim fresh unread notifications for one foreground alert
+         * @description Returns only notification IDs won by this request. Background push and other tabs cannot claim the same notification.
+         */
+        post: operations["presentNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/{notification}/read": {
         parameters: {
             query?: never;
@@ -1146,6 +1166,26 @@ export interface paths {
         put?: never;
         /** Sign the current reviewer's private realtime inbox channel */
         post: operations["authorizeTeamInboxBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/notifications/presentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim fresh unread notifications for one foreground alert
+         * @description Returns only notification IDs won by this request. Background push and other tabs cannot claim the same notification.
+         */
+        post: operations["presentTeamNotifications"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3130,6 +3170,72 @@ export interface operations {
             };
             /** @description Realtime is not configured for this origin */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    presentNotifications: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    notification_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description IDs accepted for foreground presentation, without marking them read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string[];
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account cannot access this inbox */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid notification ID list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6508,6 +6614,74 @@ export interface operations {
             };
             /** @description Realtime is not configured for this origin */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    presentTeamNotifications: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    notification_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description IDs accepted for foreground presentation, without marking them read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string[];
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The account cannot access this inbox */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid notification ID list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

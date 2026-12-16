@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { ApiHttpError } from '@/lib/api/errors';
 import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
 import type { WebPushConfiguration } from './web-push-controls';
@@ -105,19 +106,26 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     function onPageShow(event: PageTransitionEvent) {
       if (event.persisted) recheckAfterResume();
     }
+    // HTTP localhost previews cannot use the HTTPS realtime connection. Production never polls.
+    const previewTimer = import.meta.env.DEV && location.hostname === 'localhost' && !authCapabilities().inbox_realtime
+      ? window.setInterval(() => {
+        if (document.visibilityState === 'visible' && document.hasFocus() && navigator.onLine
+          && !read.current && !write.current && denied.current !== scope) refresh();
+      }, 2000) : undefined;
     window.addEventListener(portalConnectionRestoredEvent, refresh);
     window.addEventListener('focus', recheckAfterResume);
     window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', recheckAfterResume);
     return () => {
       window.clearTimeout(wakeTimer);
+      window.clearInterval(previewTimer);
       window.removeEventListener(portalConnectionRestoredEvent, refresh);
       window.removeEventListener('focus', recheckAfterResume);
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', recheckAfterResume);
       write.current?.abort();
     };
-  }, [enabled, refresh]);
+  }, [enabled, refresh, scope]);
 
   useLayoutEffect(() => {
     const queue = queuedReads.current;

@@ -11,20 +11,26 @@ for (const enabled of [false, true]) {
     });
     let reads = 0;
     let unread = 0;
-    await page.route('**/api/v1/notifications', (route) => {
+    await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications$/, (route) => {
       reads++;
       return route.fulfill({ json: { data: Array.from({ length: unread }, (_, index) => ({
-        id: `inbox-event-${index}`, type: 'portal_access_request_submitted',
+        id: `018f0000-0000-7000-8000-00000000000${unread - index}`, type: 'portal_access_request_submitted',
         created_at: '2026-12-15T15:00:00Z', read_at: null,
       })), meta: { unread_count: unread } } });
+    });
+    const presentationClaims: string[][] = [];
+    await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications\/presentation$/, (route) => {
+      const ids = route.request().postDataJSON().notification_ids as string[];
+      presentationClaims.push(ids);
+      return route.fulfill({ json: { data: ids } });
     });
     const sockets: WebSocketRoute[] = [];
     let subscribedChannel = '';
     let subscriptions = 0;
-    await page.route('**/api/v1/notifications/broadcast-auth', async (route) => {
+    await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications\/broadcast-auth$/, async (route) => {
       const body = route.request().postDataJSON();
       expect(route.request().method()).toBe('POST');
-      expect(body.channel_name).toMatch(/^private-portal\.inbox\.\d+$/);
+      expect(body.channel_name).toMatch(/^private-portal\.inbox\.\d+(?:\.team\.\d+)?$/);
       await route.fulfill({ json: { auth: 'test:signature' } });
     });
     await page.routeWebSocket(/\/realtime\/app\/fixture_realtime_01\?/, (socket) => {
@@ -58,6 +64,8 @@ for (const enabled of [false, true]) {
     await expect.poll(() => reads).toBe(2);
     await expect(bell).toHaveAttribute('aria-expanded', 'false');
     const change = JSON.stringify({ event: 'inbox.changed', channel: subscribedChannel, data: '{}' });
+    const arrivals = page.locator('[data-sonner-toast]').getByText('New Portal access request', { exact: true });
+    await expect(arrivals).toHaveCount(0);
     for (const round of [1, 2, 3]) {
       const before = reads;
       unread = round;
@@ -66,24 +74,35 @@ for (const enabled of [false, true]) {
       await expect(bell.locator('.portal-notification-badge')).toHaveText(String(round));
       await expect(bell).toHaveAttribute('aria-expanded', 'false');
       expect(reads).toBe(before + 1);
+      await expect.poll(() => presentationClaims.length).toBe(round);
+      expect(presentationClaims.at(-1)).toEqual([`018f0000-0000-7000-8000-00000000000${round}`]);
+      await expect(arrivals).toHaveCount(round);
     }
+
+    // A hidden tab updates the bell but must not claim a foreground alert.
+    await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }));
+    unread = 4;
+    sockets[0]!.send(change);
+    await expect(bell.locator('.portal-notification-badge')).toHaveText('4');
+    expect(presentationClaims).toHaveLength(3);
+    await page.evaluate(() => Reflect.deleteProperty(document, 'visibilityState'));
 
     await bell.click();
     const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
     await expect(inbox).toBeVisible();
-    await inbox.getByRole('tab', { name: 'Unread 3', exact: true }).click();
-    await expect(inbox.getByRole('tabpanel', { name: 'Unread 3' }).getByRole('listitem')).toHaveCount(3);
+    await inbox.getByRole('tab', { name: 'Unread 4', exact: true }).click();
+    await expect(inbox.getByRole('tabpanel', { name: 'Unread 4' }).getByRole('listitem')).toHaveCount(4);
     await expect(inbox.getByText('3 unread', { exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(inbox).toBeHidden();
-    expect(reads).toBe(5);
+    expect(reads).toBe(6);
     expect(sockets).toHaveLength(1);
 
-    unread = 4;
+    unread = 5;
     await sockets[0]!.close({ code: 4201 });
     await expect.poll(() => subscriptions, { timeout: 10000 }).toBe(2);
-    await expect(bell).toHaveAccessibleDescription('4 unread');
-    expect(reads).toBe(6);
+    await expect(bell).toHaveAccessibleDescription('5 unread');
+    expect(reads).toBe(7);
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();

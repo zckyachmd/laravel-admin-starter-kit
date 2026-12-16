@@ -23,4 +23,18 @@ export async function markNotificationRead(id: string, signal: AbortSignal, team
   return data.data;
 }
 
+export async function presentNotifications(notificationIds: string[], signal: AbortSignal, teamId?: number) {
+  const header = await csrfHeaders(signal);
+  signal.throwIfAborted();
+  const body = { notification_ids: notificationIds };
+  const { response, data } = teamId === undefined
+    ? await api.POST('/api/v1/notifications/presentation', { params: { header }, signal, body })
+    : await api.POST('/api/v1/teams/{team}/notifications/presentation', {
+      params: { path: { team: teamId }, header }, signal, body,
+    });
+  if (!response.ok) throw new ApiHttpError(response.status);
+  if (!data) throw new InvalidApiResponse();
+  return data.data;
+}
+
 export type NotificationPage = Awaited<ReturnType<typeof readNotifications>>;

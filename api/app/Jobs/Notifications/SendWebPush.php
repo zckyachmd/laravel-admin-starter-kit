@@ -25,6 +25,7 @@ final class SendWebPush implements ShouldQueue
     private ?int $teamId = null;
 
     public function __construct(
+        public readonly string $notificationId,
         public readonly int $recipientId,
         public readonly int $queuedAt,
         public readonly NotificationType $type,
@@ -60,11 +61,18 @@ final class SendWebPush implements ShouldQueue
             'provider_transient' => 0,
             'transport_unavailable' => 0,
         ];
-        foreach (WebPushSubscription::query()
+        $subscriptions = WebPushSubscription::query()
             ->where('user_id', $this->recipientId)
             ->where('vapid_fingerprint', hash('sha256', $vapid['publicKey']))
             ->where(fn ($row) => $row->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-            ->limit(8)->get() as $subscription) {
+            ->limit(8)->get();
+        if ($subscriptions->isEmpty() || $recipient->notifications()->reorder()->whereKey($this->notificationId)
+            ->where('type', $this->type->value)->where('team_id', $this->teamId)
+            ->whereNull('read_at')->whereNull('alert_channel')->update(['alert_channel' => 'push']) !== 1) {
+            return;
+        }
+
+        foreach ($subscriptions as $subscription) {
             if ($this->teamId !== null && ! InboxScope::allows($recipient, $this->teamId, $this->type)) {
                 break;
             }

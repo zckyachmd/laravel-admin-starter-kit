@@ -136,3 +136,28 @@ sending a device fingerprint. Show a compact opt-in only for an available,
 supported, unregistered device; explain blocked permission or an unsupported
 device without offering setup. The iPhone/iPad hint is not an install action.
 A registered device or a pending first config read does not add a banner.
+
+### Foreground alert and background push
+
+The inbox remains the source of truth. A visible, focused Portal window can
+claim recently arrived unread items via the session- and team-scoped
+`/notifications/presentation` endpoint. The server grants a single alert
+channel per notification. Claiming an alert does not mark it read.
+The browser uses one Sonner toast per fetched batch and never replays the
+initial inbox. Other tabs and devices for the same account cannot claim it twice.
+
+The push worker waits four seconds before competing for the same channel.
+If no foreground client claims it and the account and device opted in, the
+worker can send push instead. This is per account per inbox item: when the
+active matching workspace claims the toast, none of that account's devices
+receive system push for that item. A different team workspace does not get
+to claim the item. Sound for system notifications follows OS/browser settings.
+No Web Push is sent just to wake a visible client.
+
+Enable private Reverb in production for prompt foreground delivery. Without
+Reverb, normal inbox refresh remains available and background push can win
+the alert claim. HTTP localhost development uses a foreground-only REST
+check to exercise the same behavior. No production polling is added.
+
+Roll out the nullable `notifications.alert_channel` column after draining older
+`web-push` jobs and before publishing the new clients or restarting workers.

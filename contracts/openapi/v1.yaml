@@ -615,6 +615,49 @@ paths:
         '422': { description: Invalid socket or channel identifier }
         '429': { description: Too many attempts }
         '503': { description: Realtime is not configured for this origin }
+  /api/v1/notifications/presentation:
+    post:
+      operationId: presentNotifications
+      summary: Claim fresh unread notifications for one foreground alert
+      description: Returns only notification IDs won by this request. Background push and other tabs cannot claim the same notification.
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [notification_ids]
+              properties:
+                notification_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 25
+                  uniqueItems: true
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: IDs accepted for foreground presentation, without marking them read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { type: string, format: uuid }
+        '401':
+          description: No authenticated session
+        '403':
+          description: The account cannot access this inbox
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid notification ID list
+        '429':
+          description: Too many attempts
   /api/v1/notifications/{notification}/read:
     patch:
       operationId: markNotificationRead
@@ -2581,6 +2624,50 @@ paths:
         '422': { description: Invalid socket or channel identifier }
         '429': { description: Too many attempts }
         '503': { description: Realtime is not configured for this origin }
+  /api/v1/teams/{team}/notifications/presentation:
+    post:
+      operationId: presentTeamNotifications
+      summary: Claim fresh unread notifications for one foreground alert
+      description: Returns only notification IDs won by this request. Background push and other tabs cannot claim the same notification.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [notification_ids]
+              properties:
+                notification_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 25
+                  uniqueItems: true
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: IDs accepted for foreground presentation, without marking them read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { type: string, format: uuid }
+        '401':
+          description: No authenticated session
+        '403':
+          description: The account cannot access this inbox
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid notification ID list
+        '429':
+          description: Too many attempts
   /api/v1/teams/{team}/notifications/{notification}/read:
     patch:
       operationId: markTeamNotificationRead

@@ -22,6 +22,7 @@ import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox';
 import { DisplayTimeZone, resolveDisplayTimeZone } from '@/lib/display-time-zone';
+import { useForegroundNotificationToasts } from '@/features/notifications/use-foreground-notification-toasts';
 import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
@@ -127,6 +128,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     identityId: identity.id, teamId: identity.active_team_id ?? undefined, teamName: identity.active_team_name,
     readOnly: teamReadOnly, enabled: !loading && !busy && !teamReadOnly,
   });
+  useForegroundNotificationToasts(inbox, locale, identity.active_team_id ?? undefined);
 
   function clearOverride() {
     const { pathname, search: currentSearch, hash, state } = currentLocation.current;

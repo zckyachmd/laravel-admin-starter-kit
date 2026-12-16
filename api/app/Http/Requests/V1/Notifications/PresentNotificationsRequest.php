@@ -1,0 +1,17 @@
+<?php
+
+namespace App\Http\Requests\V1\Notifications;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+final class PresentNotificationsRequest extends FormRequest
+{
+    /** @return array<string, list<string>> */
+    public function rules(): array
+    {
+        return [
+            'notification_ids' => ['required', 'array', 'list', 'min:1', 'max:25'],
+            'notification_ids.*' => ['required', 'uuid', 'distinct'],
+        ];
+    }
+}

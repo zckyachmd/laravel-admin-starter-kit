@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Notifications;
 
+use App\Http\Requests\V1\Notifications\PresentNotificationsRequest;
 use App\Models\User;
 use App\Platform\Notifications\InboxScope;
 use App\Platform\Notifications\NotificationType;
@@ -33,6 +34,23 @@ final class NotificationsController
         $entry = $owned->firstOrFail();
 
         return response()->json(['data' => self::present($entry)]);
+    }
+
+    public function presentForeground(PresentNotificationsRequest $request): JsonResponse
+    {
+        $inbox = $this->inbox($request)->whereNull('read_at')->whereNull('alert_channel')
+            ->where('created_at', '>=', now()->subMinute());
+
+        $presented = [];
+        /** @var list<string> $ids */
+        $ids = $request->validated('notification_ids');
+        foreach ($ids as $id) {
+            if ((clone $inbox)->whereKey($id)->update(['alert_channel' => 'foreground']) === 1) {
+                $presented[] = $id;
+            }
+        }
+
+        return response()->json(['data' => $presented]);
     }
 
     /** @return MorphMany<DatabaseNotification, User> */

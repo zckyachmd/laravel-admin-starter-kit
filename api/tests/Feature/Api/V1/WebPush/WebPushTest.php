@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Minishlink\WebPush\VAPID;
 use Mockery;
 use Spatie\Permission\Models\Role;
@@ -155,7 +156,7 @@ final class WebPushTest extends TestCase
         foreach ([0, 20, 40] as $index => $offset) {
             $sentAt = $start->copy()->addSeconds($offset);
             $this->travelTo($sentAt);
-            NotificationCreated::dispatch('spaced-push-fixture-'.$index, $admin->id, 'portal_access_request_submitted');
+            NotificationCreated::dispatch($this->makeNotification($admin), $admin->id, 'portal_access_request_submitted');
 
             Queue::assertPushedTimes(SendWebPush::class, $index + 1);
             Queue::assertPushedOn('web-push', SendWebPush::class, fn (SendWebPush $job): bool => $job->queuedAt === $sentAt->timestamp);
@@ -172,7 +173,7 @@ final class WebPushTest extends TestCase
         $this->enablePush();
         $admin = $this->createPortalAdmin();
         $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
-        $job = new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted);
+        $job = new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted);
 
         $preferences = ['locale' => 'en', 'theme' => 'system'];
         $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false])
@@ -191,7 +192,7 @@ final class WebPushTest extends TestCase
 
         $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true])
             ->assertOk();
-        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $this->assertSame(1, $calls);
     }
 
@@ -216,7 +217,7 @@ final class WebPushTest extends TestCase
 
             return true;
         })->andReturn(410);
-        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
 
         $this->assertDatabaseMissing('web_push_subscriptions', ['user_id' => $admin->id]);
         $this->assertDatabaseHas('web_push_subscriptions', ['user_id' => $other->id]);
@@ -235,7 +236,7 @@ final class WebPushTest extends TestCase
         DB::table('model_has_roles')->insert([
             'team_id' => $teamId, 'role_id' => $role->id, 'model_type' => $admin->getMorphClass(), 'model_id' => $admin->id,
         ]);
-        $job = new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted, $teamId);
+        $job = new SendWebPush($this->makeNotification($admin, $teamId), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted, $teamId);
         $transport = $this->mock(WebPushTransport::class);
         $transport->shouldReceive('send')->once()->withArgs(function (WebPushSubscription $subscription, string $payload) use ($admin): bool {
             $this->assertSame($admin->id, $subscription->user_id);
@@ -284,7 +285,7 @@ final class WebPushTest extends TestCase
 
             return true;
         }));
-        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
     }
 
     public function test_worker_skips_outdated_rotated_disabled_and_unauthorized_devices(): void
@@ -295,20 +296,63 @@ final class WebPushTest extends TestCase
 
         $transport = $this->mock(WebPushTransport::class);
         $transport->shouldNotReceive('send');
-        (new SendWebPush($admin->id, now()->subMinutes(6)->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($this->makeNotification($admin), $admin->id, now()->subMinutes(6)->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
 
         $original = config('web-push');
         $this->enablePush(); // A new VAPID pair must not use old registrations.
         $this->getJson(self::CONFIG.'?endpoint_hash='.hash('sha256', self::ENDPOINT))->assertJsonPath('data.registered', false);
-        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         config(['web-push' => $original, 'queue.default' => 'sync']);
         $this->assertNull(WebPushConfiguration::vapid());
-        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
 
         config(['queue.default' => 'database']);
         Role::query()->where('name', 'super-admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
-        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $this->assertDatabaseCount('web_push_subscriptions', 1);
+    }
+
+    public function test_foreground_and_push_claims_are_exclusive_without_marking_items_read(): void
+    {
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $other = User::factory()->create();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $foreground = $this->makeNotification($admin);
+        $background = $this->makeNotification($admin);
+        $foreign = $this->makeNotification($other);
+        $stale = $this->makeNotification($admin);
+        DB::table('notifications')->where('id', $stale)->update(['created_at' => now()->subMinutes(2)]);
+
+        $endpoint = '/api/v1/notifications/presentation';
+        $this->postJson($endpoint, ['notification_ids' => [$foreground, $foreign, $stale]])
+            ->assertOk()->assertExactJson(['data' => [$foreground]]);
+        $this->postJson($endpoint, ['notification_ids' => [$foreground]])
+            ->assertOk()->assertExactJson(['data' => []]);
+        $this->assertDatabaseHas('notifications', ['id' => $foreground, 'alert_channel' => 'foreground', 'read_at' => null]);
+        $this->assertDatabaseHas('notifications', ['id' => $foreign, 'alert_channel' => null]);
+
+        $transport = $this->mock(WebPushTransport::class);
+        $transport->shouldReceive('send')->once()->andReturn(201);
+        (new SendWebPush($foreground, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($background, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($background, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        $this->postJson($endpoint, ['notification_ids' => [$background]])
+            ->assertOk()->assertExactJson(['data' => []]);
+        $this->assertDatabaseHas('notifications', ['id' => $background, 'alert_channel' => 'push', 'read_at' => null]);
+    }
+
+    private function makeNotification(User $account, ?int $teamId = null): string
+    {
+        $id = (string) Str::uuid7();
+        $account->notifications()->create([
+            'id' => $id,
+            'type' => NotificationType::AccessRequestSubmitted->value,
+            'team_id' => $teamId,
+            'data' => [],
+        ]);
+
+        return $id;
     }
 
     /** @return array{publicKey: string, privateKey: string} */

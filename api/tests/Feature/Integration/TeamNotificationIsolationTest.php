@@ -61,6 +61,10 @@ final class TeamNotificationIsolationTest extends TestCase
         $designId = DB::table('notifications')->where('team_id', $design)->value('id');
         $supportId = DB::table('notifications')->where('team_id', $support)->value('id');
         $this->getJson($designUri)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $designId)->assertJsonPath('meta.unread_count', 1);
+        $this->postJson("$designUri/presentation", ['notification_ids' => [$supportId, $designId]])
+            ->assertOk()->assertExactJson(['data' => [$designId]]);
+        $this->postJson('/api/v1/notifications/presentation', ['notification_ids' => [$supportId]])
+            ->assertOk()->assertExactJson(['data' => []]);
         $this->patchJson("$designUri/$supportId/read")->assertNotFound();
         $this->patchJson("/api/v1/notifications/$designId/read")->assertNotFound();
         $this->patchJson("$designUri/$designId/read")->assertOk();

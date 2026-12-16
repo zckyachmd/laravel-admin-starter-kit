@@ -32,6 +32,9 @@ Route::get('/notifications', [NotificationsController::class, 'index'])->name('n
 Route::patch('/notifications/{notification}/read', [NotificationsController::class, 'read'])
     ->whereUuid('notification')->middleware([RequireXsrfToken::class, 'throttle:60,1,team-notifications:'])
     ->name('notifications.read');
+Route::post('/notifications/presentation', [NotificationsController::class, 'presentForeground'])
+    ->middleware([RequireXsrfToken::class, 'throttle:60,1,team-notifications-presentation:'])
+    ->name('notifications.presentation');
 Route::post('/notifications/broadcast-auth', AuthorizeInboxBroadcast::class)
     ->middleware([RequireXsrfToken::class, 'throttle:30,1,team-inbox-broadcast-auth:'])
     ->name('notifications.broadcast-auth');

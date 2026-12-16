@@ -12,3 +12,7 @@ Route::get('/', [NotificationsController::class, 'index'])->name('index');
 Route::patch('/{notification}/read', [NotificationsController::class, 'read'])
     ->whereUuid('notification')->middleware([RequireXsrfToken::class, 'throttle:60,1,portal-notifications:'])
     ->name('read');
+
+Route::post('/presentation', [NotificationsController::class, 'presentForeground'])
+    ->middleware([RequireXsrfToken::class, 'throttle:60,1,portal-notifications-presentation:'])
+    ->name('presentation');
