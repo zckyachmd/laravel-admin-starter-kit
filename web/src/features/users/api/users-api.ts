@@ -3,6 +3,7 @@ import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 import { csrfHeaders } from '@/lib/api/csrf';
 import { readSession } from '@/features/auth/api/auth-api';
+import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 
 type ListUsers = operations['listPortalUsers'];
 type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
@@ -72,7 +73,7 @@ export function usersExportUrl({ q, status }: Pick<UsersQuery, 'q' | 'status'>):
 }
 
 export async function downloadUsersExport(query: Pick<UsersQuery, 'q' | 'status'>, signal: AbortSignal) {
-  const response = await fetch(usersExportUrl(query), {
+  const response = await fetchWithApiTelemetry(usersExportUrl(query), {
     signal,
     credentials: 'same-origin',
     headers: { Accept: 'text/csv, application/json' },

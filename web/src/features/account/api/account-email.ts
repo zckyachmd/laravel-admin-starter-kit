@@ -1,12 +1,13 @@
 import { requireWorkspaceConnection } from '@/lib/api/session-write-gate';
 import { csrfHeaders } from '@/lib/api/csrf';
 import { ApiHttpError } from '@/lib/api/errors';
+import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 
 type EmailStatus = { email: string; status: 'verified' | 'unverified' | 'pending'; pending_email: string | null; pending_expired: boolean; can_deliver: boolean };
 const endpoint = '/api/v1/account/email';
 
 export async function readAccountEmail(signal: AbortSignal): Promise<EmailStatus> {
-  const response = await fetch(endpoint, { signal, credentials: 'same-origin', cache: 'no-store',
+  const response = await fetchWithApiTelemetry(endpoint, { signal, credentials: 'same-origin', cache: 'no-store',
     headers: { Accept: 'application/json' } });
   if (!response.ok) throw new ApiHttpError(response.status);
   const { data } = await response.json() as { data: EmailStatus };
@@ -18,7 +19,7 @@ export async function writeAccountEmail(
   body: Record<string, string>, signal: AbortSignal,
 ): Promise<void> {
   requireWorkspaceConnection();
-  const response = await fetch(endpoint + '/' + action, {
+  const response = await fetchWithApiTelemetry(endpoint + '/' + action, {
     method: 'POST', credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer', signal,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Expected-Account': String(accountId),
       ...await csrfHeaders(signal) },

@@ -1,10 +1,11 @@
 import { ApiHttpError } from '@/lib/api/errors';
 import { csrfHeaders } from '@/lib/api/csrf';
+import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 
 export type TeamInvitationContext = { team_name: string; expires_at: string };
 
 async function postInvitation(path: string, body: { token: string }, signal: AbortSignal) {
-  return fetch(path, {
+  return fetchWithApiTelemetry(path, {
     method: 'POST',
     credentials: 'same-origin',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...await csrfHeaders(signal) },

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Middleware } from 'openapi-fetch';
 import { ApiHttpError } from '@/lib/api/errors';
-import { clientTelemetryMiddleware, listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
+import { clientTelemetryMiddleware, fetchWithApiTelemetry, listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
 const fetchReport = vi.fn<typeof fetch>();
 const fakeWindow = new EventTarget();
@@ -114,5 +114,54 @@ test('attributes a slow response to its originating page, and never to a switche
   stop();
   stop = listenForClientErrors('activity', 2);
   apiResponse(503, '/api/v1/notifications', '0123456789abcdef0123456789abcdef', oldAccount);
+  expect(fetchReport).toHaveBeenCalledOnce();
+});
+
+test.each([
+  ['/api/v1/teams/{team}/members', 'access'],
+  ['/api/v1/team-administration', 'access'],
+  ['/api/v1/auth/team-invitations/accept', 'access'],
+  ['/api/v1/teams/{team}/notifications/broadcast-auth', 'notifications'],
+  ['/api/v1/auth/session/broadcast-auth', 'auth'],
+])('uses the semantic module for %s', (path, module) => {
+  apiResponse(502, path);
+  expect(JSON.parse(String(fetchReport.mock.calls[0]?.[1]?.body))).toMatchObject({ module, status: 502 });
+});
+
+test('observes a raw write once with just its status and server correlation ID', async () => {
+  const id = '0123456789abcdef0123456789abcdef';
+  const request = '/api/v1/account/email/confirm?source=private';
+  const xhr = new Response('sensitive response', { status: 503, headers: { 'X-Request-ID': id, 'X-Private': 'header' } });
+  fetchReport.mockResolvedValueOnce(xhr);
+  expect(await fetchWithApiTelemetry(request, { method: 'POST', body: 'private-token' })).toBe(xhr);
+  expect(fetchReport).toHaveBeenCalledTimes(2);
+  expect(fetchReport.mock.calls[0]?.[0]).toBe(request);
+  expect(fetchReport.mock.calls[1]?.[0]).toBe('/api/v1/client-errors');
+  expect(JSON.parse(String(fetchReport.mock.calls[1]?.[1]?.body))).toEqual({
+    kind: 'api_server_error', module: 'account', page: 'dashboard', status: 503, api_request_id: id, event_id: expect.any(String),
+  });
+});
+
+test('does not report raw network errors, aborted requests, or out-of-scope URLs', async () => {
+  const failure = new TypeError('network failure detail');
+  fetchReport.mockRejectedValueOnce(failure);
+  await expect(fetchWithApiTelemetry('/api/v1/account/avatar')).rejects.toBe(failure);
+  expect(fetchReport).toHaveBeenCalledOnce();
+  const cancelled = AbortSignal.abort();
+  fetchReport.mockResolvedValue(new Response(null, { status: 503 }));
+  await fetchWithApiTelemetry('/api/v1/account/avatar', { signal: cancelled });
+  await fetchWithApiTelemetry('/api/v1/client-errors/?do-not-report');
+  await fetchWithApiTelemetry('https://example.test/api/v1/account/avatar');
+  expect(fetchReport).toHaveBeenCalledTimes(4);
+});
+
+test('ignores a raw response from another actor even if it resolves after switching', async () => {
+  let resolve: (response: Response) => void = () => {};
+  fetchReport.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+  const pending = fetchWithApiTelemetry('/api/v1/account/avatar');
+  stop();
+  stop = listenForClientErrors('account', 2);
+  resolve(new Response(null, { status: 500 }));
+  await pending;
   expect(fetchReport).toHaveBeenCalledOnce();
 });

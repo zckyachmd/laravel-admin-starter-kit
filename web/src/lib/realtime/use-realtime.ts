@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type Pusher from 'pusher-js';
 import { csrfHeaders } from '@/lib/api/csrf';
+import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 
 type Config = { key: string; path: string };
 export type RealtimeStatus = 'not-expected' | 'connecting' | 'connected' | 'unavailable';
@@ -41,7 +42,7 @@ function createTransport(key: string, path: string) {
               }
               void (async () => {
                 const signal = AbortSignal.any([entry.signal, AbortSignal.timeout(8000)]);
-                const response = await fetch(entry.endpoint, {
+                const response = await fetchWithApiTelemetry(entry.endpoint, {
                   method: 'POST', credentials: 'same-origin', cache: 'no-store', signal,
                   headers: { ...await csrfHeaders(signal), Accept: 'application/json', 'Content-Type': 'application/json' },
                   body: JSON.stringify({ socket_id: socketId, channel_name: channelName }),
