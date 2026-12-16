@@ -99,7 +99,7 @@ test('mobile account setup copies only on confirmation and explicitly activates 
       const box = (await otp.boundingBox())!;
       const field = (await otp.locator('..').boundingBox())!;
       const visibleSlot = (await slot.boundingBox())!;
-      return Math.abs(box.width - field.width) <= 1 && visibleSlot.height >= 56;
+      return Math.abs(box.width - field.width) <= 1 && visibleSlot.height >= 52 && visibleSlot.height <= 60;
     }).toBe(true);
   }
   await page.setViewportSize({ width: 390, height: 650 });

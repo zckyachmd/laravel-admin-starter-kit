@@ -141,8 +141,7 @@
 .totp-otp-slots span {
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
-  min-block-size: 56px;
+  block-size: clamp(52px, 8vw, 60px);
   background: var(--canvas);
   border: 1px solid var(--line);
   border-radius: 10px;

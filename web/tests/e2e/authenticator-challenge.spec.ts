@@ -27,10 +27,18 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
   const slots = otp.locator('+ [aria-hidden="true"] > span');
   await expect(slots).toHaveCount(6);
-  const widths = await slots.evaluateAll((elements) => elements.map((node) => node.getBoundingClientRect().width));
-  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(async () => {
+      const widths = await slots.evaluateAll((elements) => elements.map((node) => node.getBoundingClientRect().width));
+      const field = (await otp.boundingBox())!;
+      const button = (await verify.boundingBox())!;
+      return Math.max(...widths) - Math.min(...widths) < 1
+        && Math.abs(field.width - button.width) <= 1 && field.height >= 52 && field.height <= 60;
+    }).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   const codeBox = await otp.boundingBox();
-  expect(codeBox?.width).toEqual((await verify.boundingBox())?.width);
 
   await otp.fill('123 456');
   await expect(otp).toHaveValue('123456');
