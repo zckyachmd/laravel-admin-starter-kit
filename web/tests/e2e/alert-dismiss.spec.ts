@@ -23,6 +23,7 @@ for (const mobile of [false, true]) {
       await expect(close).toHaveCSS('width', '44px');
       if (mobile) {
         await expect(close).toHaveCSS('opacity', '1');
+        if (process.env.ALERT_CAPTURE_DIR) await feedback.screenshot({ path: process.env.ALERT_CAPTURE_DIR + '/alert-mobile.png' });
         await close.tap();
       } else {
         await page.mouse.move(0, 0);
@@ -31,6 +32,7 @@ for (const mobile of [false, true]) {
         await feedback.hover();
         await expect(close).toHaveCSS('opacity', '1');
         expect(await feedback.boundingBox()).toEqual(before);
+        if (process.env.ALERT_CAPTURE_DIR) await feedback.screenshot({ path: process.env.ALERT_CAPTURE_DIR + '/alert-desktop-hover.png' });
         await page.mouse.move(0, 0);
         await close.focus();
         await expect(close).toHaveCSS('opacity', '1');
@@ -96,7 +98,14 @@ test('verified email success times out longer than a toast without hiding other 
   if (!password) throw Error('Use the disposable cross-app fixture.');
   const email = 'activity-browser-fixture@example.test';
   const token = 'e'.repeat(64);
-  await page.route('**/api/v1/account/email/confirm', (route) => route.fulfill({ status: 204 }));
+  let verified = false;
+  await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
+    email, status: verified ? 'verified' : 'unverified', pending_email: null, pending_expired: false, can_deliver: true,
+  } } }));
+  await page.route('**/api/v1/account/email/confirm', (route) => {
+    verified = true;
+    return route.fulfill({ status: 204 });
+  });
   await page.goto(prefix + '/login?lang=en');
   await page.getByLabel('Email address or username').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
