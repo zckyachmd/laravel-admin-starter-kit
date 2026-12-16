@@ -31,7 +31,7 @@ final class ListTeamUsers
             ->forPortalDirectory($filters['q'] ?? '', null)
             ->paginate(
                 perPage: (int) ($filters['per_page'] ?? 25),
-                columns: ['id', 'name', 'email', 'requires_setup'],
+                columns: ['id', 'name', 'email'],
                 page: (int) ($filters['page'] ?? 1),
             );
 

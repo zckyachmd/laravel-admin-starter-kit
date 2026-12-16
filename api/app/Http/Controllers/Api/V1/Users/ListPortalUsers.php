@@ -25,6 +25,7 @@ class ListPortalUsers
                 ...PortalUserDirectoryEntry::identity($user),
                 'is_admin' => $user->is_admin,
                 'is_disabled' => $user->is_disabled,
+                ...($user->requires_setup ? ['requires_setup' => true] : []),
             ]),
             'meta' => [
                 'current_page' => $users->currentPage(),
