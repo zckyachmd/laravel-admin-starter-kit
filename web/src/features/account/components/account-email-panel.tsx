@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
@@ -13,7 +14,10 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
   const copy = accountEmailCopy[locale];
   const [identity, setIdentity] = useState<Awaited<ReturnType<typeof readAccountEmail>>>();
   const [link, setLink] = useState(accountEmailLink);
-  const [notice, setNotice] = useState<'sent' | 'done' | 'failure' | 'invalid' | 'unavailable'>();
+  const [notice, setNotice] = useState<'sent' | 'done' | 'failure' | 'invalid' | 'unavailable' | 'limited'>();
+  const [editor, setEditor] = useState<'change' | 'resend'>();
+  const [fieldError, setFieldError] = useState<'email' | 'password'>();
+  const [editorError, setEditorError] = useState<'failure' | 'unavailable' | 'limited'>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -37,6 +41,8 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
     writing.current = controller;
     setBusy(true);
     setNotice(undefined);
+    setFieldError(undefined);
+    setEditorError(undefined);
     try {
       await writeAccountEmail(action, accountId, body, controller.signal);
       if (controller.signal.aborted) return;
@@ -45,6 +51,7 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
         setLink({ opened: false, token: undefined });
         onVerified?.();
       }
+      setEditor(undefined);
       setNotice(action === 'confirm' ? 'done' : 'sent');
       setAttempt((n) => n + 1);
     } catch (error) {
@@ -53,8 +60,13 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
         clearAccountEmailLink();
         setLink({ opened: false, token: undefined });
         setNotice('invalid');
+      } else if (action === 'request' && error instanceof ApiHttpError && [409, 422].includes(error.status)) {
+        setFieldError(error.status === 409 ? 'email' : 'password');
       } else {
-        setNotice(error instanceof ApiHttpError && error.status === 503 ? 'unavailable' : 'failure');
+        const reason = error instanceof ApiHttpError && error.status === 503 ? 'unavailable'
+          : error instanceof ApiHttpError && error.status === 429 ? 'limited' : 'failure';
+        if (action === 'confirm') setNotice(reason);
+        else setEditorError(reason);
       }
     } finally {
       writing.current = null;
@@ -77,23 +89,71 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
       ? <div><Alert variant="destructive"><AlertDescription>{copy.failure}</AlertDescription></Alert>
         <Button variant="secondary" onClick={() => { setLoadFailed(false); setAttempt((n) => n + 1); }}>{copy.retry}</Button></div>
       : <p role="status">{copy.loading}</p>) : <>
-      <div><strong>{copy.label}</strong><p className="break-all">{identity.email}</p><p className="ui-muted">{identity.pending_expired ? copy.expired : copy[identity.status]}</p></div>
-      <p className="ui-muted">{copy.help}</p>
-      {identity.pending_email && <p className="break-all">{copy.pendingAddress} <strong>{identity.pending_email}</strong></p>}
-      {!identity.can_deliver && <p className="ui-muted">{copy.unavailable}</p>}
-      {link.opened && (link.token ? <div className="space-y-2">
-        <p>{copy.proof}</p>
-        <Button disabled={busy || !identity.can_deliver} onClick={() => void submit('confirm', { token: link.token ?? '' })}>{copy.confirm}</Button>
-      </div> : <Alert variant="destructive"><AlertDescription>{copy.invalid}</AlertDescription></Alert>)}
-      {identity.status !== 'verified' && <Button variant="secondary" disabled={busy || !identity.can_deliver}
-        onClick={() => void submit('resend')}>{identity.status === 'pending' ? copy.resend : copy.verify}</Button>}
-      <form className="ui-form" method="post" onSubmit={request}>
-        <label className="ui-field">{copy.newEmail}<input type="email" name="email" autoComplete="email" maxLength={254} required
-          disabled={busy || !identity.can_deliver} /></label>
-        <label className="ui-field">{copy.password}<PasswordInput locale={locale} name="current_password"
-          autoComplete="current-password" disabled={busy || !identity.can_deliver} required /></label>
-        <Button type="submit" disabled={busy || !identity.can_deliver}>{copy.request}</Button>
-      </form>
+      <Dialog open={editor !== undefined} onOpenChange={(open) => {
+        if (!open && !busy) { setEditor(undefined); setFieldError(undefined); setEditorError(undefined); }
+      }}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <p className="font-medium">{copy.label}</p>
+            <p className="break-all">{identity.email}</p>
+            <p className="ui-muted">{identity.pending_expired ? copy.expired : copy[identity.status]}</p>
+          </div>
+          {identity.can_deliver && <div className="flex flex-wrap gap-2">
+            <DialogTrigger asChild>
+              <Button variant="secondary" disabled={busy} onClick={() => setEditor('change')}>{copy.change}</Button>
+            </DialogTrigger>
+            {identity.status !== 'verified' && <Button variant="secondary" disabled={busy} onClick={() => setEditor('resend')}>
+              {identity.status === 'pending' ? copy.resend : copy.verify}
+            </Button>}
+          </div>}
+        </div>
+        {identity.pending_email && <Alert>
+          <AlertDescription>
+            <span className="block break-all">{copy.pendingAddress} <strong>{identity.pending_email}</strong></span>
+            <span>{copy.help}</span>
+          </AlertDescription>
+        </Alert>}
+        {!identity.can_deliver && <p className="ui-muted">{copy.unavailable}</p>}
+        <DialogContent placement="responsive">
+          <DialogHeader title={editor === 'change' ? copy.change : identity.pending_email ? copy.pending : copy.verify} closeLabel={copy.cancel} />
+          <DialogDescription className="ui-muted">
+            {editor === 'change' || identity.pending_email ? copy.help : copy.verifyHelp}
+          </DialogDescription>
+          {editorError && <Alert variant="destructive"><AlertDescription>{copy[editorError]}</AlertDescription></Alert>}
+          {editor === 'change' ? <form className="ui-form" method="post" onSubmit={request}>
+            <label className="ui-field">{copy.newEmail}
+              <input type="email" name="email" autoComplete="email" maxLength={254} required disabled={busy}
+                aria-invalid={fieldError === 'email' || undefined}
+                aria-describedby={fieldError === 'email' ? 'account-new-email-error' : undefined}
+                onInput={() => { if (fieldError === 'email') setFieldError(undefined); }} />
+              {fieldError === 'email' && <span id="account-new-email-error" role="alert">{copy.addressError}</span>}
+            </label>
+            <label className="ui-field">{copy.password}
+              <PasswordInput locale={locale} name="current_password" autoComplete="current-password" disabled={busy} required
+                aria-invalid={fieldError === 'password' || undefined}
+                aria-describedby={fieldError === 'password' ? 'account-email-password-error' : undefined}
+                onInput={() => { if (fieldError === 'password') setFieldError(undefined); }} />
+              {fieldError === 'password' && <span id="account-email-password-error" role="alert">{copy.passwordError}</span>}
+            </label>
+            <div className="flex flex-wrap justify-end gap-2">
+              <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
+              <Button type="submit" disabled={busy}>{busy ? copy.sending : copy.request}</Button>
+            </div>
+          </form> : <>
+            <p className="break-all">{identity.pending_email ?? identity.email}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
+              <Button disabled={busy} onClick={() => void submit('resend')}>{busy ? copy.sending : identity.pending_email ? copy.resend : copy.request}</Button>
+            </div>
+          </>}
+        </DialogContent>
+      </Dialog>
+      {link.opened && (link.token ? <Alert>
+        <AlertDescription className="space-y-2">
+          <p>{copy.proof}</p>
+          <Button disabled={busy || !identity.can_deliver} onClick={() => void submit('confirm', { token: link.token ?? '' })}>{busy ? copy.loading : copy.confirm}</Button>
+        </AlertDescription>
+      </Alert> : <Alert variant="destructive"><AlertDescription>{copy.invalid}</AlertDescription></Alert>)}
     </>}
     {notice && <Alert variant={notice === 'sent' || notice === 'done' ? 'success' : 'destructive'}>
       <AlertDescription>{copy[notice]}</AlertDescription></Alert>}

@@ -9,6 +9,11 @@ export const accountEmailCopy = {
     invalid: 'This link is invalid, expired, or for another account. Request a fresh link.',
     confirm: 'Confirm email address', proof: 'Verify the mailbox for this signed-in account.',
     done: 'Email verified.', loading: 'Checking email status…', retry: 'Try again',
+    change: 'Change email', cancel: 'Cancel', sending: 'Sending…',
+    verifyHelp: 'Send a verification link to the email address on this account.',
+    addressError: 'Use a different email address that is available.',
+    passwordError: 'Could not verify the password. Check it and try again.',
+    limited: 'Too many attempts. Wait a minute before trying again.',
     signIn: 'Sign in', reopen: 'Sign in with the original account, then reopen the verification link from your email.',
   },
   id: {
@@ -21,6 +26,11 @@ export const accountEmailCopy = {
     invalid: 'Tautan tidak valid, kedaluwarsa, atau untuk akun lain. Minta tautan baru.',
     confirm: 'Konfirmasi alamat email', proof: 'Verifikasi kotak masuk akun yang sedang Anda gunakan.',
     done: 'Email terverifikasi.', loading: 'Memeriksa status email…', retry: 'Coba lagi',
+    change: 'Ganti email', cancel: 'Batal', sending: 'Mengirim…',
+    verifyHelp: 'Kirim tautan verifikasi ke alamat email pada akun ini.',
+    addressError: 'Gunakan alamat email lain yang tersedia.',
+    passwordError: 'Kata sandi tidak dapat diverifikasi. Periksa dan coba lagi.',
+    limited: 'Terlalu banyak percobaan. Tunggu satu menit sebelum mencoba lagi.',
     signIn: 'Masuk', reopen: 'Masuk dengan akun semula, lalu buka kembali tautan verifikasi dari email.',
   },
 } as const;
