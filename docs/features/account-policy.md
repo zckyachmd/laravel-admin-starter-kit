@@ -39,9 +39,24 @@ normalized multipart upload.
 
 The Docker PHP stage includes GD with JPEG, PNG and WebP support. Non-Docker runtimes
 must install the same GD codecs. Build new images when deploying this change; no
-database reset is needed. Persist the private `storage/app/account-avatars` directory
-alongside the database, outside the public storage link. Multi-replica installations
-must share that storage between API replicas. If private file cleanup fails after a
+database reset is needed. Avatars use `FILESYSTEM_DISK` with the
+`account-avatars/` prefix. Use only the private `local` disk or a private S3
+bucket; the API rejects the public disk. Persist the disk alongside the database,
+outside the public storage link. Multi-replica installations share it. If private file cleanup fails after a
 successful replacement/removal, the obsolete file is no longer reachable through the
 API; operators should investigate the cleanup warning and reconcile unreferenced files
 when writes are paused. Restore a matching private storage backup on rollback.
+
+
+### Avatar storage cutover
+
+Existing S3 avatars already use `account-avatars/<key>.png`; no S3 move is
+needed if the bucket stays the same. For local upgrades, pause avatar writes
+and back up storage, then **copy** the old avatar PNG files from
+`api/storage/app/account-avatars/` into
+`api/storage/app/private/account-avatars/`, preserving filenames and
+restricting permissions to the API runtime. If switching from local to S3,
+copy those same files to the private bucket's `account-avatars/` prefix
+before changing `FILESYSTEM_DISK`. Verify referenced avatars are readable on
+the target disk before resuming writes. Retain the original copy until
+rollback is no longer needed; no automatic move or public fallback is used.

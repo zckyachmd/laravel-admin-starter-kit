@@ -1,18 +1,5 @@
 <?php
 
-$s3 = [
-    'driver' => 's3',
-    'key' => env('AWS_ACCESS_KEY_ID'),
-    'secret' => env('AWS_SECRET_ACCESS_KEY'),
-    'region' => env('AWS_DEFAULT_REGION'),
-    'bucket' => env('AWS_BUCKET'),
-    'url' => env('AWS_URL'),
-    'endpoint' => env('AWS_ENDPOINT'),
-    'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-    'throw' => false,
-    'report' => false,
-];
-
 return [
 
     /*
@@ -26,7 +13,7 @@ return [
     |
     */
 
-    // FILESYSTEM_DISK: a disk name below. Private account avatars use their explicitly named disk regardless.
+    // FILESYSTEM_DISK: account avatars require the local or private S3 disk.
     'default' => env('FILESYSTEM_DISK', 'local'),
 
     /*
@@ -52,19 +39,6 @@ return [
             'report' => false,
         ],
 
-        // Keep avatars on a private disk, never under the public storage link.
-        'account-avatars' => env('ACCOUNT_AVATAR_DISK', 'local') === 's3' ? [
-            ...$s3,
-            'root' => 'account-avatars',
-            'visibility' => 'private',
-            'throw' => true,
-        ] : [
-            'driver' => 'local',
-            'root' => storage_path('app/account-avatars'),
-            'visibility' => 'private',
-            'throw' => true,
-        ],
-
         // Public assets use APP_URL to build their external /storage URL.
         'public' => [
             'driver' => 'local',
@@ -78,7 +52,18 @@ return [
         // AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY are private credentials. AWS_DEFAULT_REGION and
         // AWS_BUCKET target storage; AWS_URL overrides generated URLs and AWS_ENDPOINT the service URL.
         // AWS_USE_PATH_STYLE_ENDPOINT changes bucket addressing for compatible services.
-        's3' => $s3,
+        's3' => [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('AWS_BUCKET'),
+            'url' => env('AWS_URL'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => true,
+            'report' => false,
+        ],
 
     ],
 

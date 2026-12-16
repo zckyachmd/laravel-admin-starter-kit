@@ -47,7 +47,6 @@ services:
       MAIL_SCHEME: "null"
       MAIL_FROM_ADDRESS: hello@example.test
       FILESYSTEM_DISK: s3
-      ACCOUNT_AVATAR_DISK: s3
       AWS_ACCESS_KEY_ID: starter-local
       AWS_SECRET_ACCESS_KEY: starter-local-storage-only
       AWS_DEFAULT_REGION: us-east-1

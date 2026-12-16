@@ -19,7 +19,7 @@ final class AccountAvatarTest extends TestCase
 
     private const string PATH = '/api/v1/account/avatar';
 
-    private const string DISK = 'account-avatars';
+    private const string DISK = 'local';
 
     public function test_avatar_is_private_normalized_and_owned_by_the_session(): void
     {
@@ -42,8 +42,8 @@ final class AccountAvatarTest extends TestCase
         $key = $owner->refresh()->avatar_key;
         $this->assertMatchesRegularExpression('/\A[0-9a-f]{32}\z/', $key);
         $this->assertArrayNotHasKey('avatar_key', $owner->toArray());
-        $disk->assertExists($key.'.png');
-        $this->assertSame('private', $disk->getVisibility($key.'.png'));
+        $disk->assertExists('account-avatars/'.$key.'.png');
+        $this->assertSame('private', $disk->getVisibility('account-avatars/'.$key.'.png'));
         $response = $this->getJson(self::PATH)->assertOk()
             ->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'no-store, private')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -56,7 +56,7 @@ final class AccountAvatarTest extends TestCase
         $this->actingAs($other, 'web')->getJson(self::PATH.'?user_id='.$owner->id)->assertNotFound();
         $this->post(self::PATH, ['avatar' => $this->image()], ['X-Expected-Account' => (string) $owner->id])->assertConflict();
         $this->deleteJson(self::PATH, [], ['X-Expected-Account' => (string) $owner->id])->assertConflict();
-        $disk->assertExists($key.'.png');
+        $disk->assertExists('account-avatars/'.$key.'.png');
     }
 
     #[DataProvider('imageFormats')]
@@ -70,14 +70,14 @@ final class AccountAvatarTest extends TestCase
         $this->post(self::PATH, ['avatar' => $this->image($format)])->assertNoContent();
         $key = $user->refresh()->avatar_key;
         $this->assertNotSame($old, $key);
-        $disk->assertMissing($old.'.png');
-        $disk->assertExists($key.'.png');
+        $disk->assertMissing('account-avatars/'.$old.'.png');
+        $disk->assertExists('account-avatars/'.$key.'.png');
 
         $this->deleteJson(self::PATH)->assertNoContent()->assertHeader('Cache-Control', 'no-store, private');
         $this->deleteJson(self::PATH)->assertNoContent();
         $this->getJson(self::PATH)->assertNotFound();
         $this->assertNull($user->refresh()->avatar_key);
-        $disk->assertMissing($key.'.png');
+        $disk->assertMissing('account-avatars/'.$key.'.png');
     }
 
     public static function imageFormats(): iterable
@@ -108,7 +108,47 @@ final class AccountAvatarTest extends TestCase
         Storage::shouldReceive('disk')->with(self::DISK)->andReturn($failing);
         $this->post(self::PATH, ['avatar' => $this->image()])->assertServiceUnavailable();
         $this->assertSame($prior, $user->refresh()->avatar_key);
-        $disk->assertExists($prior.'.png');
+        $disk->assertExists('account-avatars/'.$prior.'.png');
+    }
+
+    #[DataProvider('privateDisks')]
+    public function test_avatar_reads_existing_files_on_the_configured_private_disk(string $name): void
+    {
+        config(['filesystems.default' => $name]);
+        $disk = Storage::fake($name);
+        $this->actingAs($user = $this->createPortalAdmin(), 'web');
+
+        $existingKey = str_repeat('a', 32);
+        $user->forceFill(['avatar_key' => $existingKey])->save();
+        $image = $this->image()->getContent();
+        $disk->put('account-avatars/'.$existingKey.'.png', $image, 'private');
+        $this->assertSame($image, $this->getJson(self::PATH)->assertOk()->getContent());
+
+        $this->post(self::PATH, ['avatar' => $this->image()])->assertNoContent();
+        $disk->assertMissing('account-avatars/'.$existingKey.'.png');
+        $path = 'account-avatars/'.$user->refresh()->avatar_key.'.png';
+        $this->assertSame('private', $disk->getVisibility($path));
+    }
+
+    public static function privateDisks(): iterable
+    {
+        yield 'local cutover' => ['local'];
+        yield 'existing S3 key' => ['s3'];
+    }
+
+    public function test_public_default_disk_cannot_serve_write_or_remove_avatars(): void
+    {
+        config(['filesystems.default' => 'public']);
+        $disk = Storage::fake('public');
+        $this->actingAs($user = $this->createPortalAdmin(), 'web');
+        $key = str_repeat('a', 32);
+        $user->forceFill(['avatar_key' => $key])->save();
+
+        $this->getJson(self::PATH)->assertServiceUnavailable();
+        $this->post(self::PATH, ['avatar' => $this->image()])->assertServiceUnavailable();
+        $this->deleteJson(self::PATH)->assertServiceUnavailable();
+        $disk->assertDirectoryEmpty('account-avatars');
+        $this->assertSame($key, $user->refresh()->avatar_key);
     }
 
     public function test_mutations_require_csrf_even_for_same_origin(): void

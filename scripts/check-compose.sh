@@ -53,7 +53,7 @@ assert not any(key.startswith("VITE_") for key in services["web"]["environment"]
 assert not any(key.startswith("AWS_") for key in services["web"]["environment"])
 for name in ("api", "worker"):
     env = services[name]["environment"]
-    assert env["FILESYSTEM_DISK"] == env["ACCOUNT_AVATAR_DISK"] == "local", name
+    assert env["FILESYSTEM_DISK"] == "local", name
     assert not any(env.get(key) for key in ("AWS_ENDPOINT", "AWS_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")), name
 assert services["api"]["environment"]["MAIL_MAILER"] == "log"
 assert services["api"]["environment"]["MAIL_URL"] == "null"
@@ -106,7 +106,7 @@ for name in ("api", "worker"):
     assert service["environment"]["MAIL_MAILER"] == "smtp", name
     assert service["environment"]["MAIL_HOST"] == "mailpit", name
     assert service["environment"]["MAIL_PORT"] == "1025", name
-    assert service["environment"]["FILESYSTEM_DISK"] == service["environment"]["ACCOUNT_AVATAR_DISK"] == "s3", name
+    assert service["environment"]["FILESYSTEM_DISK"] == "s3", name
     assert service["environment"]["AWS_ENDPOINT"] == "http://rustfs:9000", name
     assert service["environment"]["AWS_USE_PATH_STYLE_ENDPOINT"] == "true", name
     mount = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api")
@@ -202,7 +202,7 @@ printf '%s\n' "Compose production, development and optional production realtime 
     export ROLE_DEFINITIONS_ENABLED=true ROLE_ASSIGNMENTS_ENABLED=true
     export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true
     export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true
-    export FILESYSTEM_DISK=s3 ACCOUNT_AVATAR_DISK=s3
+    export FILESYSTEM_DISK=s3
     export AWS_ENDPOINT=https://objects.example.test AWS_DEFAULT_REGION=us-east-1 AWS_BUCKET=qa-bucket
     export AWS_ACCESS_KEY_ID=qa-access AWS_SECRET_ACCESS_KEY=qa-secret-not-used AWS_USE_PATH_STYLE_ENDPOINT=true
     export AWS_URL=https://assets.example.test
@@ -231,7 +231,7 @@ for name in ("api", "worker"):
                     "MAIL_MAILER", "MAIL_HOST", "MAIL_PORT", "MAIL_SCHEME", "MAIL_USERNAME", "MAIL_PASSWORD"):
             assert env[key] == os.environ[key], key
         assert env["SESSION_SECURE_COOKIE"] == "true"
-        for key in ("FILESYSTEM_DISK", "ACCOUNT_AVATAR_DISK", "AWS_ENDPOINT", "AWS_DEFAULT_REGION",
+        for key in ("FILESYSTEM_DISK", "AWS_ENDPOINT", "AWS_DEFAULT_REGION",
                     "AWS_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_URL", "AWS_USE_PATH_STYLE_ENDPOINT"):
             assert env[key] == os.environ[key], key
 

@@ -239,13 +239,12 @@ for cookie/cache namespace changes when changing the base name.
 ### Optional external RustFS storage
 
 Production Compose does not run RustFS, initialize a bucket, or contact an S3
-service by default. Laravel's default filesystem and avatars both remain local.
+service by default. Laravel's default filesystem remains local, including avatars.
 To opt into an operator-managed RustFS server, first provision a private S3 bucket,
 then set the following in the private production Compose env:
 
 ```dotenv
 FILESYSTEM_DISK=s3
-ACCOUNT_AVATAR_DISK=s3
 AWS_ENDPOINT=https://objects.example.com
 AWS_DEFAULT_REGION=us-east-1
 AWS_BUCKET=starter
@@ -259,16 +258,13 @@ needs (list/read/write/delete, not server administration or bucket creation).
 Use the provider's trusted HTTPS endpoint and region, keep the bucket private,
 and leave `AWS_URL` unset unless the provider needs a separate generated URL for
 other consumers of the default disk. Avatars still use the authenticated API;
-they never expose the storage endpoint or publish an object URL. Set only
-`ACCOUNT_AVATAR_DISK=s3` if the rest of the app should keep its local default.
-Both API and worker receive the same storage settings; the web image does not.
+they never expose the storage endpoint or publish an object URL. The same
+`FILESYSTEM_DISK` applies to API and worker; the web image does not get credentials.
 Dev Compose always uses its own local RustFS endpoint and fixture credentials.
 
-Changing disks does not move existing files. Before switching an existing
-deployment, back up local storage, copy and verify each referenced avatar under
-`account-avatars/<existing-filename>` in the private bucket, and plan the write
-freeze/rollback so files changed during the cutover are not lost. Keep the
-original volume until the new path and rollback have been verified.
+Changing disks does not move existing files. Follow the
+[avatar storage cutover](../features/account-policy.md#avatar-storage-cutover)
+before switching an existing deployment.
 
 ### Optional authentication, access, and mail
 

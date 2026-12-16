@@ -3,6 +3,7 @@
 namespace App\Actions\Account;
 
 use App\Models\User;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,6 +14,8 @@ use Throwable;
 
 final class ManageAccountAvatar
 {
+    private const string DIRECTORY = 'account-avatars';
+
     private const int SIZE = 256;
 
     private const int MAX_BYTES = 768 * 1024;
@@ -37,7 +40,7 @@ final class ManageAccountAvatar
             }
 
             try {
-                $disk = Storage::disk('account-avatars');
+                $disk = $this->disk();
 
                 return $disk->exists($path) ? $disk->get($path) : null;
             } catch (FilesystemException) {
@@ -50,32 +53,34 @@ final class ManageAccountAvatar
     {
         $normalized = $this->normalize($upload);
         $key = bin2hex(random_bytes(16));
-        $path = $key.'.png';
+        $path = self::DIRECTORY.'/'.$key.'.png';
+        $disk = $this->disk();
 
         try {
-            $written = Storage::disk('account-avatars')->put($path, $normalized, 'private');
+            $written = $disk->put($path, $normalized, 'private');
         } catch (FilesystemException) {
-            $this->discard($path);
+            $this->discard($disk, $path);
             abort(503);
         }
         if (! $written) {
-            $this->discard($path);
+            $this->discard($disk, $path);
             abort(503);
         }
 
         try {
             $old = $this->changeKey($owner, $key);
         } catch (Throwable $error) {
-            $this->discard($path);
+            $this->discard($disk, $path);
             throw $error;
         }
 
-        $this->discard($old);
+        $this->discard($disk, $old);
     }
 
     public function remove(User $owner): void
     {
-        $this->discard($this->changeKey($owner, null));
+        $disk = $this->disk();
+        $this->discard($disk, $this->changeKey($owner, null));
     }
 
     private function changeKey(User $owner, ?string $key): ?string
@@ -94,17 +99,25 @@ final class ManageAccountAvatar
     {
         $key = $owner->avatar_key;
 
-        return $key !== null && preg_match('/\A[a-f0-9]{32}\z/D', $key) === 1 ? $key.'.png' : null;
+        return $key !== null && preg_match('/\A[a-f0-9]{32}\z/D', $key) === 1 ? self::DIRECTORY.'/'.$key.'.png' : null;
     }
 
-    private function discard(?string $path): void
+    private function disk(): Filesystem
+    {
+        $disk = config('filesystems.default');
+        abort_unless(in_array($disk, ['local', 's3'], true), 503);
+
+        return Storage::disk($disk);
+    }
+
+    private function discard(Filesystem $disk, ?string $path): void
     {
         if ($path === null) {
             return;
         }
 
         try {
-            if (Storage::disk('account-avatars')->delete($path)) {
+            if ($disk->delete($path)) {
                 return;
             }
         } catch (FilesystemException) {
