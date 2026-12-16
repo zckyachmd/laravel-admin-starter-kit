@@ -70,9 +70,9 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
     <div className="account-profile-hero">
       <AccountAvatar name={identity.name} email={identity.email} src={avatar} locale={locale} />
       <div className="account-profile-intro">
-        <h2>{identity.name}{emailVerified && <TooltipProvider>
+        <h2><span>{identity.name}</span>{emailVerified && <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild><span className="account-profile-verified" role="img" tabIndex={0} aria-label={t.emailVerified}>
+            <TooltipTrigger asChild><span className="account-profile-email-status" role="img" tabIndex={0} aria-label={t.emailVerified}>
               <BadgeCheck aria-hidden="true" />
             </span></TooltipTrigger>
             <TooltipContent>{t.emailVerified}</TooltipContent>

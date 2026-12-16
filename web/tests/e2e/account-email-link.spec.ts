@@ -32,6 +32,9 @@ test('the change-email dialog uses matching, visible fields on mobile', async ({
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await page.goto('/account?lang=en#account-profile');
+  await expect(page.locator('.account-email-row').getByRole('button', { name: 'Verify email' })).toBeVisible();
+  await expect(page.locator('.account-profile-intro').getByRole('img')).toHaveCount(0);
+  await expect(page.locator('.account-email-row').getByText('Unverified', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Change email' }).click();
   const dialog = page.getByRole('dialog', { name: 'Change email' });
   const email = dialog.getByRole('textbox', { name: 'New email address' });

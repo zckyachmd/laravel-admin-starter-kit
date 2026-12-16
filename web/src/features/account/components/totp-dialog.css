@@ -151,18 +151,36 @@
 }
 .totp-otp input[aria-invalid="true"] ~ .totp-otp-slots span { border-color: var(--destructive); }
 .totp-otp:focus-within .totp-otp-slots span[data-current="true"] { outline: 2px solid var(--ring); }
+.totp-backup-sheet {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--canvas);
+}
 .totp-backup-codes {
   list-style: none;
   margin: 0;
-  padding: 10px;
+  padding: .75rem;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
-  gap: 6px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .375rem .75rem;
+}
+.totp-backup-codes li {
   min-width: 0;
-  background: var(--canvas);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: .35rem .5rem;
+  border-radius: 6px;
+  background: var(--panel);
+  text-align: center;
   overflow-wrap: anywhere;
+}
+.totp-backup-codes code { font-size: .8rem; font-variant-numeric: tabular-nums; user-select: all; }
+.totp-backup-actions { border-block-start: 1px solid var(--line); padding: .5rem .75rem; }
+.totp-backup-actions button {
+  flex: 1 1 8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
 }
 
 @media (max-width: 767px) {
@@ -178,6 +196,7 @@
     inset-block-end: auto;
     max-block-size: max(0px, calc(var(--dialog-viewport-height, 100dvh) - 16px));
   }
+  .totp-backup-codes { grid-template-columns: minmax(0, 1fr); }
   .totp-dialog-body { gap: 11px; }
   .totp-dialog-actions { justify-content: stretch; }
   .totp-dialog-actions button { flex: 1; min-height: 44px; }

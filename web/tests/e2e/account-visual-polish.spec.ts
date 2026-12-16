@@ -21,6 +21,9 @@ for (const width of [320, 1440]) {
     await expect(page.getByText(/Pengiriman email tidak tersedia/)).toHaveCount(0);
     const badge = page.getByRole('img', { name: 'Alamat email terverifikasi' });
     await expect(badge).toBeVisible();
+    const nameRect = (await page.locator('.account-profile-intro h2 > span:first-child').boundingBox())!;
+    const badgeRect = (await badge.boundingBox())!;
+    expect(Math.abs(nameRect.y + nameRect.height / 2 - badgeRect.y - badgeRect.height / 2)).toBeLessThan(1);
     await expect(page.locator('.account-profile-intro')).not.toContainText('Profil pribadi');
     await badge.focus();
     await expect(page.getByRole('tooltip')).toHaveText('Alamat email terverifikasi');

@@ -104,7 +104,7 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   await expect(activate).toBeEnabled();
   expect(commits).toBe(0);
   await activate.click();
-  await expect(dialog.getByRole('alert')).toContainText('2FA activation not confirmed');
+  await expect(dialog.getByText('2FA activation not confirmed', { exact: true })).toBeVisible();
   expect(commits).toBe(1);
   await expect(activate).toBeEnabled();
   const bounds = await activate.boundingBox();
@@ -129,12 +129,40 @@ test('desktop rotation uses password only and explains immediate invalidation', 
   await dialog.getByLabel('Current password').fill('test-rotation-password');
   await dialog.getByRole('button', { name: 'Create new codes' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Old codes no longer work');
+  await expect(dialog.getByRole('list', { name: 'Save backup codes' }).getByRole('listitem')).toHaveCount(8);
+  const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
+  if (capture) await dialog.screenshot({ path: `${capture}/backup-codes-rotation.png`, animations: 'disabled' });
   await expect(dialog.getByText(codes[0]!, { exact: true })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download .txt' }).click()]);
   const content = await readFile((await download.path())!, 'utf8');
   expect(content).toContain('browser-fixture@example.test');
   expect(content).toContain('Generated on:');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }); });
+  await dialog.getByRole('button', { name: 'Copy codes' }).click();
+  await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+  await expect(dialog.getByText('Codes copied. Keep them somewhere safe.')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(launch).toBeFocused();
   await expect(page.getByText(codes[0]!, { exact: true })).toHaveCount(0);
+});
+
+test('turning off 2FA asks for the current password only and keeps Account open', async ({ page }) => {
+  await enterAccount(page, 'rotation');
+  let requests = 0;
+  await page.route('**/api/v1/account/totp', (route) => {
+    expect(route.request().method()).toBe('DELETE');
+    expect(route.request().postDataJSON()).toEqual({ password: 'test-confirmation-password' });
+    requests++;
+    return route.fulfill({ status: 204 });
+  });
+  const method = page.getByRole('region', { name: 'Authenticator app' });
+  await method.getByRole('button', { name: 'Turn off 2FA' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Turn off 2FA' });
+  await expect(dialog.getByLabel('Authenticator code')).toHaveCount(0);
+  await dialog.getByLabel('Current password').fill('test-confirmation-password');
+  await dialog.getByRole('button', { name: 'Turn off 2FA' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sign-in methods' })).toBeVisible();
+  await expect(page.locator('[data-sonner-toast]')).toContainText('Two-factor authentication is off.');
+  expect(requests).toBe(1);
 });

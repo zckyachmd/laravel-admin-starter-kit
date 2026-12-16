@@ -33,3 +33,10 @@ export async function cancelTotpEnrollment(enrollmentId: string) {
   });
   if (response.status !== 204) throw new ApiHttpError(response.status);
 }
+
+export async function disableTotp(password: string) {
+  const { response } = await api.DELETE('/api/v1/account/totp', {
+    body: { password }, params: { header: await csrfHeaders() },
+  });
+  if (response.status !== 204) throw new ApiHttpError(response.status);
+}

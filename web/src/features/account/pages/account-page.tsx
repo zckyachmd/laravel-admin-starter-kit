@@ -1,16 +1,17 @@
 import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../index';
 import { ArrowRight, Laptop, ShieldCheckIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { accountLayoutCopy } from '@/locales/account';
 import { readSession, type Identity } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { PasskeyPanel } from '../../passkeys';
+import { TotpDisableDialog } from '../components/totp-disable-dialog';
 import { AccountCardHeading } from '../components/account-card-heading';
 import './account-page.css';
 
-export type AccountAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp' | 'totp-backup' | 'passkeys';
+export type AccountAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp' | 'totp-backup' | 'totp-disable' | 'passkeys';
 
 export function AccountPage({
   identity, locale, copy: t, preferences, override, clearOverride, action, controlsDisabled,
@@ -33,6 +34,7 @@ export function AccountPage({
   authenticatorEnabled?: () => void;
 }) {
   const location = useLocation();
+  const securityHeading = useRef<HTMLHeadingElement>(null);
   const [verifiedEmail, setVerifiedEmail] = useState<string>();
   const sections = ['profile', 'appearance', 'security', 'sessions'] as const;
   const section = sections.find((key) => location.hash === `#account-${key}`) ?? 'profile';
@@ -40,11 +42,17 @@ export function AccountPage({
   const title = portalToolsCopy[locale].account;
   const backupAccount = { name: identity.name, email: identity.email };
 
-  function refreshEmailIdentity() {
+  function refreshAccountIdentity() {
     void readSession().then((current) => {
       if (current?.id === identity.id) updateIdentity(current);
     }).catch(() => { /* The email panel independently revalidates its confirmed address. */ });
   }
+  function authenticatorDisabled() {
+    updateIdentity({ ...identity, totp_enrollment: 'available', totp_backup_codes: false });
+    refreshAccountIdentity();
+    requestAnimationFrame(() => securityHeading.current?.focus());
+  }
+
   return (
     <div className="portal-account-page">
       <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{portalToolsCopy[locale].accountDescription}</p></header>
@@ -56,7 +64,7 @@ export function AccountPage({
         {section === 'profile' && <div className="portal-account-anchor" id="account-profile" tabIndex={-1}>
           <ProfilePanel avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
             controlsDisabled={controlsDisabled} saving={action === 'profile'} emailVerified={verifiedEmail === identity.email} runSave={(save) => runAction('profile', save)}
-            email={<AccountEmailPanel key={identity.id} accountId={identity.id} locale={locale} onVerified={refreshEmailIdentity} onStatus={setVerifiedEmail} />} />
+            email={<AccountEmailPanel key={identity.id} accountId={identity.id} locale={locale} onVerified={refreshAccountIdentity} onStatus={setVerifiedEmail} />} />
         </div>}
         {section === 'appearance' && <div className="portal-account-anchor" id="account-appearance" tabIndex={-1}>
           <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
@@ -64,15 +72,19 @@ export function AccountPage({
         </div>}
         {section === 'security' && <div className="portal-account-anchor account-security" id="account-security" tabIndex={-1}>
           <div className="ui-panel account-signin-methods">
-            <AccountCardHeading icon={ShieldCheckIcon} title={labels.securityTitle} description={labels.securityDescription} />
+            <AccountCardHeading icon={ShieldCheckIcon} titleRef={securityHeading} title={labels.securityTitle} description={labels.securityDescription} />
             <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
               controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
             {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale} account={backupAccount}
               controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
               onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession}
-              recoveryAction={identity.totp_backup_codes === true && <TotpRecoveryPanel locale={locale}
-                account={backupAccount} disabled={controlsDisabled} running={action === 'totp-backup'}
-                run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />} />}
+              enrolledActions={<div className="account-method-actions">
+                {identity.totp_backup_codes === true && <TotpRecoveryPanel locale={locale}
+                  account={backupAccount} disabled={controlsDisabled} running={action === 'totp-backup'}
+                  run={(run) => runAction('totp-backup', run)} expireSession={expireSession} />}
+                <TotpDisableDialog locale={locale} disabled={controlsDisabled} running={action === 'totp-disable'}
+                  run={(run) => runAction('totp-disable', run)} onDisabled={authenticatorDisabled} expireSession={expireSession} />
+              </div>} />}
             {identity.passkeys_available === true && (
               <PasskeyPanel locale={locale} disabled={controlsDisabled} running={action === 'passkeys'}
                 run={(run) => runAction('passkeys', run)} expireSession={expireSession} />

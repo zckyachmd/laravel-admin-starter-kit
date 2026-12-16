@@ -110,9 +110,9 @@ function ProvisionAuthenticator({ secret, label, zoom, setZoom, disabled, locale
   </>;
 }
 
-export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running, run, onEnrolled, expireSession, account, recoveryAction }: {
+export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running, run, onEnrolled, expireSession, account, enrolledActions }: {
   status: 'available' | 'enrolled' | 'unavailable'; locale: Locale; controlsDisabled: boolean; running: boolean;
-  run: (action: () => Promise<void>) => Promise<void>; onEnrolled: () => void; expireSession: () => void; account: BackupCodeAccount; recoveryAction?: ReactNode;
+  run: (action: () => Promise<void>) => Promise<void>; onEnrolled: () => void; expireSession: () => void; account: BackupCodeAccount; enrolledActions?: ReactNode;
 }) {
   const t = totpEnrollmentCopy[locale];
   const copy = totpCopy[locale];
@@ -224,7 +224,7 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
       <small>{status === 'enrolled' ? t.enabled : status === 'available' ? t.description : t.unavailable}</small>
       {status === 'enrolled' && <span className="account-method-status"><CheckIcon size={14} aria-hidden="true" />{copy.active}</span>}
     </div>
-    {status === 'enrolled' && recoveryAction}
+    {status === 'enrolled' && enrolledActions}
     {status === 'available' && <TotpDialog primary open={open} setOpen={close} trigger={copy.setup} actionLabel={copy.setupAction} disabled={disabled}
       title={title} description={description} locale={locale} busy={running}>
       <form method="post" ref={formRef} tabIndex={-1} onSubmit={submit} aria-busy={running}>

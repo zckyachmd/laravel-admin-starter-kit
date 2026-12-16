@@ -20,17 +20,18 @@ export async function listPasskeys(signal: AbortSignal): Promise<AccountPasskey[
   return data.data;
 }
 
-export async function enrollPasskey(name: string, password: string, signal: AbortSignal, onDevicePrompt?: () => void) {
+export async function enrollPasskey(name: string, password: string, signal: AbortSignal, onDevicePhase?: (phase: 'device' | 'saving') => void) {
   const options = await api.POST('/api/v1/account/passkeys/enrollment-options', {
     body: { password }, signal, params: { header: await csrfHeaders(signal) },
   });
   if (options.response.status !== 200) throw new ApiHttpError(options.response.status);
   if (!options.data) throw new InvalidApiResponse();
   const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(options.data.options as unknown as PublicKeyCredentialCreationOptionsJSON);
-  onDevicePrompt?.();
+  onDevicePhase?.('device');
   const credential = await navigator.credentials.create({ publicKey, signal });
   if (!(credential instanceof PublicKeyCredential)) throw new DOMException('Passkey creation ended', 'NotAllowedError');
 
+  onDevicePhase?.('saving');
   const { response } = await api.POST('/api/v1/account/passkeys', {
     body: { name, credential: credential.toJSON() }, signal, params: { header: await csrfHeaders(signal) },
   });

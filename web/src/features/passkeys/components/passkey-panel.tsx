@@ -26,7 +26,8 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
   const [keys, setKeys] = useState<AccountPasskey[]>();
   const [selected, setSelected] = useState<AccountPasskey>();
   const [adding, setAdding] = useState(false);
-  const [waiting, setWaiting] = useState(false);
+  const [devicePhase, setDevicePhase] = useState<'device' | 'saving'>();
+  const waiting = devicePhase !== undefined;
   const [name, setName] = useState('');
   const [passwordError, setPasswordError] = useState(false);
   const [listError, setListError] = useState(false);
@@ -78,12 +79,12 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
         }
         const status = error instanceof ApiHttpError ? error.status : undefined;
         const detail = error instanceof DOMException && error.name === 'NotAllowedError' ? t.canceled
-          : status === 409 ? t.limit : status === 419 ? authCopy[locale].csrf
+          : status === 409 ? (keys && keys.length >= 10 ? t.limit : t.expired) : status === 419 ? authCopy[locale].csrf
             : status === 429 ? authCopy[locale].limited : t.failure;
         if (status === 422 && (selected || !nativePrompt.current)) setPasswordError(true);
         else setNotice({ message: detail });
       } finally {
-        setWaiting(false);
+        setDevicePhase(undefined);
         nativePrompt.current = false;
         request.current = undefined;
       }
@@ -98,9 +99,9 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
     const password = String(data.get('password') ?? '');
     form.reset();
     if (selected) execute((signal) => removePasskey(selected.id, password, signal), t.removed);
-    else if (supported && adding) execute((signal) => enrollPasskey(name.trim(), password, signal, () => {
+    else if (supported && adding) execute((signal) => enrollPasskey(name.trim(), password, signal, (phase) => {
       nativePrompt.current = true;
-      setWaiting(true);
+      setDevicePhase(phase);
     }), t.saved);
   }
 
@@ -157,7 +158,7 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
           <div className="passkey-body">
             {waiting ? <div className="passkey-empty" role="status">
               <span className="passkey-emblem"><LoaderCircle className="motion-safe:animate-spin" size={20} aria-hidden="true" /></span>
-              <strong>{t.working}</strong><p>{t.keepOpen}</p>
+              <strong>{devicePhase === 'device' ? t.working : t.saving}</strong><p>{t.keepOpen}</p>
             </div> : <>
               {adding && <label className="ui-field"><span>{t.name}</span>
                 <input ref={focusTarget} className="ui-input" name="name" type="text" maxLength={64} required disabled={disabled}
@@ -178,9 +179,10 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
               setAdding(false); setSelected(undefined); setName(''); setNotice(undefined); setPasswordError(false);
               requestAnimationFrame(() => addAction.current?.focus());
             }}>{t.cancel}</Button>}
-            <Button type="submit" className={selected ? 'passkey-remove-confirm' : undefined} disabled={disabled || waiting}>
-              {waiting ? t.working : selected ? t.removeConfirm : notice ? t.retry : t.continue}
-            </Button>
+            {devicePhase === 'device' && <Button variant="secondary" onClick={() => request.current?.abort()}>{t.cancel}</Button>}
+            {devicePhase !== 'device' && <Button type="submit" className={selected ? 'passkey-remove-confirm' : undefined} disabled={disabled || waiting}>
+              {waiting ? t.saving : selected ? t.removeConfirm : notice ? t.retry : t.continue}
+            </Button>}
           </footer>
         </form>}
       </DialogContent>

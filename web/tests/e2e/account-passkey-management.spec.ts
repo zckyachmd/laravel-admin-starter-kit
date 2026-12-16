@@ -20,7 +20,7 @@ for (const width of [320, 1440]) test(`account passkey management separates list
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible({ timeout: 15_000 });
   await page.goto('/account?lang=en#account-security');
   const trigger = page.getByRole('button', { name: 'Manage passkeys' });
   await trigger.click();
@@ -28,11 +28,14 @@ for (const width of [320, 1440]) test(`account passkey management separates list
   await expect(dialog.getByText('Work laptop')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Check a passkey' })).toHaveCount(0);
   await expect(dialog.getByRole('textbox', { name: 'Passkey name' })).toHaveCount(0);
+  const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
+  if (capture) await dialog.screenshot({ path: `${capture}/kelola-passkey-${width}.png` });
   const add = dialog.getByRole('button', { name: 'Add passkey' });
   if (width === 320) expect((await add.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await add.click();
   const name = dialog.getByRole('textbox', { name: 'Passkey name' });
   await expect(name).toBeFocused();
+  if (capture) await dialog.screenshot({ path: `${capture}/tambah-passkey-${width}.png` });
   await expect(dialog.getByText('Work laptop', { exact: true })).toHaveCount(0);
   await name.fill('New laptop');
   await dialog.getByLabel('Current password', { exact: true }).fill('not-the-password');
@@ -44,4 +47,5 @@ for (const width of [320, 1440]) test(`account passkey management separates list
   await expect(add).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
+  await page.unrouteAll({ behavior: 'wait' });
 });

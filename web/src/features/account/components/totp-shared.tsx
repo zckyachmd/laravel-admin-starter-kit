@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { AlertCircleIcon, ShieldCheckIcon } from 'lucide-react';
+import { AlertCircleIcon, CheckIcon, CopyIcon, DownloadIcon, ShieldCheckIcon } from 'lucide-react';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { createBackupCodeFile, type BackupCodeAccount } from './totp-backup-file';
@@ -72,6 +72,7 @@ export function BackupCodeActions({ codes, account, issuedAt, locale, disabled, 
   const timeZone = useDisplayTimeZone();
   const [notice, setNotice] = useState<'copied' | 'downloaded' | 'copyError' | 'downloadError'>();
   const [copying, setCopying] = useState(false);
+  const visibleNote = notice === 'downloaded' ? copy.downloadedCodes : !notice && onSaved ? copy.lock : '';
 
   async function copyCodes() {
     setCopying(true);
@@ -100,13 +101,23 @@ export function BackupCodeActions({ codes, account, issuedAt, locale, disabled, 
   }
 
   return <>
-    <ul aria-label={copy.backup} className="totp-backup-codes">{codes.map((code) => <li key={code}><code>{code}</code></li>)}</ul>
-    <div className="totp-inline-actions">
-      <Button variant="secondary" disabled={disabled || copying} onClick={() => void copyCodes()}>{notice === 'copied' ? copy.copied : copy.copyCodes}</Button>
-      <Button variant="secondary" disabled={disabled} onClick={download}>{copy.downloadCodes}</Button>
+    <TotpAlert title={onSaved ? copy.savePrivately : copy.oldInvalid} warning>
+      {onSaved ? copy.savePrivatelyHelp : copy.oldInvalidHelp}
+    </TotpAlert>
+    <div className="totp-backup-sheet">
+      <ul aria-label={copy.backup} className="totp-backup-codes" role="list">{codes.map((code) => <li key={code}><code>{code}</code></li>)}</ul>
+      <div className="totp-inline-actions totp-backup-actions">
+        <Button variant="secondary" disabled={disabled || copying} onClick={() => void copyCodes()}>
+          {notice === 'copied' ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+          {notice === 'copied' ? copy.copied : copy.copyCodes}
+        </Button>
+        <Button variant="secondary" disabled={disabled} onClick={download}><DownloadIcon aria-hidden="true" />{copy.downloadCodes}</Button>
+      </div>
     </div>
     {notice === 'copyError' || notice === 'downloadError'
       ? <TotpAlert title={copy.error}>{notice === 'copyError' ? copy.backupCopyError : copy.downloadError}</TotpAlert>
-      : <p className="totp-action-note ui-muted" aria-live="polite">{notice === 'copied' ? copy.copiedCodes : notice === 'downloaded' ? copy.downloadedCodes : onSaved ? copy.lock : ''}</p>}
+      : <span aria-live="polite" className={visibleNote ? 'totp-action-note ui-muted' : 'sr-only'}>
+        {notice === 'copied' ? copy.copied : visibleNote}
+      </span>}
   </>;
 }

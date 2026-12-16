@@ -105,9 +105,6 @@ export function AccountEmailPanel({ locale, accountId, onVerified, onStatus }: {
           <span className="account-row-copy">
             <strong>{copy.label}</strong>
             <small className="account-email-address">{identity.email}</small>
-            {identity.status !== 'verified' && <small className="account-email-status">
-              {identity.pending_expired ? copy.expired : copy[identity.status]}
-            </small>}
           </span>
           {identity.can_deliver && <div className="account-actions account-email-actions">
             <DialogTrigger asChild>

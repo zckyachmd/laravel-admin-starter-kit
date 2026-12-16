@@ -150,4 +150,6 @@ the target page mounts. This does not defer session or permission checks.
 
 Profile retains its hero with separate identity and related-settings cards. Security lists sign-in methods in one card, with aligned actions and a shortcut to sessions. Preferences, Security, and Sessions share a card header and row rhythm. Preferences keeps the timezone choice without a static clock preview. Email verification is address metadata, separate from email actions. The authenticator setup key is selectable in step 2, with a copy action beside it and a way back to the QR when available.
 
-The Profile hero exposes confirmed email status with a verification icon and keyboard-accessible tooltip beside the name. The authenticator row contains the active state and backup-code action. Setup creates a local PNG QR; downloaded backup codes record the account and generation time.
+The Profile hero shows a verification badge beside the name only when the server confirms the email is verified. The badge has a keyboard-accessible tooltip. The authenticator row contains the active state and backup-code action. Setup creates a local PNG QR; downloaded backup codes record the account and generation time.
+
+Passkey management keeps the device list, add form, and removal confirmation as separate views within one dialog. The optional test action is not shown; registration and passwordless sign-in still use WebAuthn.
