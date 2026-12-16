@@ -88,7 +88,7 @@ test('an admin can close a request without granting any access', async ({ page }
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.goto('/users');
+  await page.goto('/access-requests');
   const panel = page.getByRole('region', { name: 'Portal access requests' });
   await expect(panel.getByText(user.email)).toBeVisible();
   await expect(panel.getByText('Email not verified', { exact: true })).toBeVisible();
