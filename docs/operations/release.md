@@ -267,3 +267,6 @@ Keep it at the same configured URL scope as **sw.js** (including a nonempty
 Portal prefix). If the static snapshot changes, bump the offline cache version
 in `web/public/sw.js` so previously installed workers replace the old page.
 The worker caches only this asset; do not add signed-in HTML or API responses.
+The inline recovery script is SHA-256-pinned by the worker, Nginx, Vite, and local
+HTTP router. Update all four matching CSP hashes when the script changes; the
+worker test verifies that the protected bytes and hashes stay in step.

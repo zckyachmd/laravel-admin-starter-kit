@@ -59,6 +59,12 @@ service worker keeps one self-contained public offline page for previously
 controlled browsers. It handles eligible document navigations only when the
 network fails, not actual HTTP errors. It never stores app documents, API data,
 or queued writes. Push permission is independent of offline availability.
+The public screen uses only local display preferences. On an online or visible
+resume event it checks the public health endpoint without credentials and
+reopens the original navigation only after a valid response; no background
+polling or mutation replay is used. Automatic navigation is attempted once per
+tab until the normal application starts successfully, so even a long failed
+reload cannot loop.
 
 Use a compiled build for Wi-Fi preview performance checks. Production Nginx
 makes content-hashed static builds immutable for one year; it does not extend

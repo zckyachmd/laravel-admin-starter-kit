@@ -52,7 +52,7 @@ if (is_string($path) && isset($portalMetadata[$path])) {
     header('Content-Type: '.$contentType);
     if ($filename === 'offline.html') {
         header('Cache-Control: no-store');
-        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+        header("Content-Security-Policy: default-src 'none'; script-src 'sha256-/uGiu9LmEyb4d2SxW6WPWWCfI/7oOs4/+SxA9lqYhCM='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
         header('Referrer-Policy: no-referrer');
         header('X-Frame-Options: DENY');
         header('X-Content-Type-Options: nosniff');

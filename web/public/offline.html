@@ -4,15 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, nosnippet, noimageindex">
-<meta name="starter-offline" content="public-v1">
+<meta name="starter-offline" content="public-v2">
 <title>Offline · Portal</title>
 <style>
 :root{color-scheme:light dark;font:15px/1.6 system-ui,sans-serif;--canvas:light-dark(#f6f7f9,#141518);--text:light-dark(#18181b,#f4f4f5);--line:light-dark(#e1e4eb,#36383f);--muted:light-dark(#525863,#b7b8c0);--status-bg:light-dark(#f8ead7,#43352a);--status-text:light-dark(#76440e,#ffd3a4)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;background:var(--canvas);color:var(--text);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header,footer{padding-inline:max(1rem,calc((100% - 64rem)/2));min-height:2.8rem;display:flex;align-items:center;gap:.7rem}
-header{min-height:4rem;border-bottom:1px solid var(--line);font-weight:750}
-footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+header{min-height:4rem;border-bottom:1px solid var(--line);font-weight:750;justify-content:space-between}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;justify-content:space-between;padding-block:.55rem;flex-wrap:wrap;column-gap:1rem;row-gap:.15rem}
+.offline-identity,.offline-controls{display:flex;align-items:center;gap:.55rem;min-width:0}
+.offline-controls[hidden]{display:none}
+.offline-controls button,.offline-controls summary{display:grid;place-items:center;inline-size:44px;block-size:44px;padding:0;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;cursor:pointer}
+.offline-controls :is(button,summary):hover{border-color:var(--muted)}
+.offline-controls :is(button,summary):focus-visible{outline:2px solid var(--status-text);outline-offset:1px}
+.offline-controls summary{list-style:none;font-size:1.1rem}
+.offline-controls summary::-webkit-details-marker{display:none}
+.offline-flag-sheet{position:absolute}
+.offline-flag{width:21px;height:auto;border-radius:2px;outline:1px solid color-mix(in srgb,var(--text) 14%,transparent)}
+:root[lang=id] summary .offline-flag-en,:root[lang=en] summary .offline-flag-id{display:none}
+.offline-language{position:relative}
+.offline-language-menu{position:absolute;z-index:1;inset-block-start:calc(100% + 4px);inset-inline-end:0;min-inline-size:9.5rem;padding:.25rem;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+.offline-language-menu button{display:flex;align-items:center;gap:.55rem;inline-size:100%;block-size:auto;min-block-size:44px;padding:.4rem .55rem;font-size:.85rem;white-space:nowrap;border-color:transparent}
+.offline-language-menu button[aria-pressed=true]{border-color:var(--line);background:color-mix(in srgb,var(--canvas) 85%, var(--line))}
+.offline-theme[data-dark=true] .moon,.offline-theme:not([data-dark=true]) .sun{display:none}
+.offline-footer-status{display:inline-flex;align-items:center;gap:.4rem;font-weight:700}
+.offline-footer-status::before{content:"";flex:0 0 .38rem;block-size:.38rem;border-radius:50%;background:currentColor}
+.offline-footer-status[data-connection=connected],.offline-footer-status[data-connection=waiting]{color:light-dark(#285b45,#a7dfc3)}
+.offline-footer-status:not([data-connection=connected]):not([data-connection=waiting]){color:var(--status-text)}
 .brand{display:grid;place-items:center;width:2.2rem;height:2.2rem;background:var(--text);color:var(--canvas);border-radius:.65rem}
 main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(2rem,6vw,5rem);margin:auto;align-items:center;width:min(64rem,100% - 3rem);padding-block:2rem}
 section{overflow-wrap:anywhere}
@@ -30,7 +51,26 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
 </style>
 </head>
 <body>
-<header><span class="brand" aria-hidden="true">P</span>Portal</header>
+<header>
+<span class="offline-identity"><span class="brand" aria-hidden="true">P</span>Portal</span>
+<div class="offline-controls" hidden>
+<svg class="offline-flag-sheet" width="0" height="0" aria-hidden="true">
+<symbol id="offline-flag-id" viewBox="0 0 20 14"><path fill="#fff" d="M0 0h20v14H0z"/><path fill="#d6202b" d="M0 0h20v7H0z"/></symbol>
+<symbol id="offline-flag-en" viewBox="0 0 20 14"><path fill="#18366c" d="M0 0h20v14H0z"/><path stroke="#fff" stroke-width="3.1" d="m0 0 20 14M20 0 0 14"/><path stroke="#ce2841" stroke-width="1.15" d="m0 0 20 14M20 0 0 14"/><path stroke="#fff" stroke-width="4.8" d="M10 0v14M0 7h20"/><path stroke="#ce2841" stroke-width="2.7" d="M10 0v14M0 7h20"/></symbol>
+</svg>
+<details class="offline-language">
+<summary aria-label="Language"><svg class="offline-flag offline-flag-en" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><use href="#offline-flag-en"/></svg><svg class="offline-flag offline-flag-id" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><use href="#offline-flag-id"/></svg></summary>
+<div class="offline-language-menu">
+<button type="button" data-language="en" aria-pressed="true"><svg class="offline-flag offline-flag-en" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><use href="#offline-flag-en"/></svg> English</button>
+<button type="button" data-language="id" aria-pressed="false"><svg class="offline-flag offline-flag-id" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><use href="#offline-flag-id"/></svg> Indonesia</button>
+</div>
+</details>
+<button type="button" class="offline-theme" aria-label="Switch to dark theme">
+<svg class="moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.5a9 9 0 1 0 10.3 9.9Z"/></svg>
+<svg class="sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+</button>
+</div>
+</header>
 <main>
 <section lang="en">
 <div class="status">Device offline</div>
@@ -57,6 +97,152 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
 </svg>
 </div>
 </main>
-<footer>Portal</footer>
+<footer>
+<span lang="en">Portal · Connection status</span><span lang="id">Portal · Status koneksi</span>
+<span class="offline-footer-status" role="status" aria-live="polite" data-connection="offline">Offline</span>
+</footer>
+<script>
+(() => {
+  const root = document.documentElement;
+  const controls = document.querySelector('.offline-controls');
+  const menu = document.querySelector('.offline-language');
+  const languageButton = menu.querySelector('summary');
+  const themeButton = document.querySelector('.offline-theme');
+  const footerStatus = document.querySelector('.offline-footer-status');
+  const keys = { language: 'portal.auth.language', theme: 'portal.auth.appearance', resume: 'starter:offline-auto-resume' };
+  const copy = {
+    en: { title: 'Offline · Portal', language: 'Language: English', dark: 'Switch to dark theme', light: 'Switch to light theme',
+      offline: 'Offline', checking: 'Checking connection…', unavailable: 'Service not responding', connected: 'Connected. Reopening Portal…', waiting: 'Connected. Reopen Portal manually.' },
+    id: { title: 'Koneksi terputus · Portal', language: 'Bahasa: Indonesia', dark: 'Ganti ke tema gelap', light: 'Ganti ke tema terang',
+      offline: 'Offline', checking: 'Memeriksa koneksi…', unavailable: 'Layanan belum merespons', connected: 'Tersambung. Membuka Portal…', waiting: 'Tersambung. Buka Portal kembali secara manual.' },
+  };
+  function validLanguage(value) { return value === 'en' || value === 'id'; }
+  function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
+  function save(key, value) { try { localStorage.setItem(key, value); } catch { /* Keep the current view usable. */ } }
+  const explicitLanguage = new URL(location.href).searchParams.get('lang');
+  const rememberedLanguage = read(keys.language);
+  let locale = validLanguage(explicitLanguage) ? explicitLanguage : validLanguage(rememberedLanguage) ? rememberedLanguage : root.lang;
+  let selectedLanguage;
+  const storedTheme = read(keys.theme);
+  let theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : undefined;
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  let state = 'offline';
+  let run;
+  let navigated = false;
+  let lastStart = 0;
+  const delays = [1000, 2500];
+  function setState(next) {
+    state = next;
+    footerStatus.dataset.connection = state;
+    footerStatus.textContent = copy[locale][state];
+  }
+  function updateTheme() {
+    if (theme) root.dataset.theme = theme;
+    else delete root.dataset.theme;
+    const dark = theme === 'dark' || (!theme && systemTheme.matches);
+    themeButton.dataset.dark = String(dark);
+    themeButton.setAttribute('aria-label', copy[locale][dark ? 'light' : 'dark']);
+    themeButton.title = themeButton.getAttribute('aria-label');
+  }
+  function updateLanguage() {
+    root.lang = locale;
+    document.title = copy[locale].title;
+    languageButton.setAttribute('aria-label', copy[locale].language);
+    menu.querySelectorAll('button[data-language]').forEach((option) => {
+      option.setAttribute('aria-pressed', String(option.dataset.language === locale));
+    });
+    updateTheme();
+    setState(state);
+  }
+  menu.addEventListener('click', (event) => {
+    const next = event.target.closest('button[data-language]')?.dataset.language;
+    if (!validLanguage(next)) return;
+    locale = next;
+    selectedLanguage = next;
+    save(keys.language, next);
+    updateLanguage();
+    menu.open = false;
+    languageButton.focus();
+  });
+  menu.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false;
+      languageButton.focus();
+    }
+  });
+  themeButton.addEventListener('click', () => {
+    theme = themeButton.dataset.dark === 'true' ? 'light' : 'dark';
+    save(keys.theme, theme);
+    updateTheme();
+  });
+  systemTheme.addEventListener('change', updateTheme);
+  updateLanguage();
+  controls.hidden = false;
+
+  // The plain public file never refreshes itself. Only the worker marks known app navigations.
+  if (root.dataset.offlineFallback !== 'controlled') return;
+  function markResume() {
+    try {
+      if (sessionStorage.getItem(keys.resume)) return false;
+      sessionStorage.setItem(keys.resume, '1');
+      return true;
+    } catch { return false; }
+  }
+  function offline() {
+    if (run) {
+      clearTimeout(run.timer);
+      run.controller?.abort();
+      run = undefined;
+    }
+    setState('offline');
+  }
+  async function probe(cycle, attempt) {
+    const controller = new AbortController();
+    cycle.controller = controller;
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    let healthy = false;
+    try {
+      const response = await fetch('/api/v1/health', {
+        cache: 'no-store', credentials: 'omit', redirect: 'error', mode: 'same-origin',
+        referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }, signal: controller.signal,
+      });
+      healthy = response.status === 200 && response.headers.get('Content-Type')?.startsWith('application/json')
+        && (await response.json())?.data?.status === 'ok';
+    } catch { /* The network can still be unavailable after the browser says online. */ }
+    finally { clearTimeout(timeout); }
+    if (run !== cycle || navigated) return;
+    if (!navigator.onLine) { offline(); return; }
+    if (healthy) {
+      run = undefined;
+      if (!markResume()) { setState('waiting'); return; }
+      const target = new URL(location.href);
+      if (selectedLanguage) target.searchParams.set('lang', selectedLanguage);
+      navigated = true;
+      setState('connected');
+      location.replace(target.href);
+      return;
+    }
+    if (document.visibilityState === 'hidden' || delays[attempt] === undefined) {
+      run = undefined;
+      setState('unavailable');
+      return;
+    }
+    cycle.timer = setTimeout(() => { void probe(cycle, attempt + 1); }, delays[attempt]);
+  }
+  function checkWhenVisible() {
+    if (!navigator.onLine) { offline(); return; }
+    if (navigated || run || document.visibilityState === 'hidden' || Date.now() - lastStart < 5000) return;
+    lastStart = Date.now();
+    run = {};
+    setState('checking');
+    void probe(run, 0);
+  }
+  window.addEventListener('online', () => { if (!run) lastStart = 0; checkWhenVisible(); });
+  window.addEventListener('offline', offline);
+  window.addEventListener('pageshow', checkWhenVisible);
+  document.addEventListener('visibilitychange', checkWhenVisible);
+  checkWhenVisible();
+})();
+</script>
 </body>
 </html>

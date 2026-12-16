@@ -10,12 +10,13 @@ const knownPages = new Set([
 ]);
 const offlineUrl = new URL('offline.html', scope).href;
 const cachePrefix = `starter-offline:${scope.pathname}:`;
-const cacheName = cachePrefix + '1';
-const offlineMarker = '<meta name="starter-offline" content="public-v1">';
+const cacheName = cachePrefix + '2';
+const offlineMarker = '<meta name="starter-offline" content="public-v2">';
+const oldOfflineMarker = '<meta name="starter-offline" content="public-v1">';
 const fallbackHeaders = {
   'Content-Type': 'text/html; charset=UTF-8',
   'Cache-Control': 'no-store',
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'sha256-/uGiu9LmEyb4d2SxW6WPWWCfI/7oOs4/+SxA9lqYhCM='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -62,7 +63,7 @@ async function readPublicOfflinePage() {
   for (const key of await previousOfflineCaches()) {
     const previous = await (await caches.open(key)).match(offlineUrl);
     const html = await previous?.text();
-    if (html?.includes(offlineMarker)) return html;
+    if (html?.includes(offlineMarker) || html?.includes(oldOfflineMarker)) return html;
   }
 }
 
@@ -95,7 +96,7 @@ self.addEventListener('fetch', (event) => {
         ? language : /^id(?:-|$)/i.test(self.navigator.language) ? 'id' : 'en';
       const login = new URL('login', scope).pathname;
       const html = fallback
-        .replace('<html lang="en">', `<html lang="${locale}">`)
+        .replace('<html lang="en">', `<html lang="${locale}" data-offline-fallback="controlled">`)
         .replaceAll('href="./login?', `href="${login}?`)
         .replace('<title>Offline · Portal</title>', locale === 'id' ? '<title>Koneksi terputus · Portal</title>' : '<title>Offline · Portal</title>');
       return new Response(html, { status: 503, headers: fallbackHeaders });

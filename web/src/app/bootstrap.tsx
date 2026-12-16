@@ -1,4 +1,4 @@
-import { registerAppWorker } from '@/lib/app-worker';
+import { clearOfflineResumeGuard, registerAppWorker } from '@/lib/app-worker';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
@@ -103,6 +103,7 @@ export function bootstrapApplication() {
       void registerAppWorker(scope).catch(() => {});
       const router = createPortalRouter();
       startupReady = true;
+      clearOfflineResumeGuard();
       window.removeEventListener('online', resumeStartup);
       client.render(<StrictMode><RouterProvider router={router} /></StrictMode>);
     } catch (error) {

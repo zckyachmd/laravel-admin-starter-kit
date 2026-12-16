@@ -27,7 +27,7 @@ function portalInstallAssets() {
           request.url = '/offline.html';
           response.setHeader('Content-Type', 'text/html; charset=UTF-8');
           response.setHeader('Cache-Control', 'no-store');
-          response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+          response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'sha256-/uGiu9LmEyb4d2SxW6WPWWCfI/7oOs4/+SxA9lqYhCM='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
           response.setHeader('Referrer-Policy', 'no-referrer');
           response.setHeader('X-Frame-Options', 'DENY');
           response.setHeader('X-Content-Type-Options', 'nosniff');

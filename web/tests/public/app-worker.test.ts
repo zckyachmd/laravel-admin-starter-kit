@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, test, vi } from 'vitest';
@@ -20,7 +21,7 @@ function setup() {
   const get = vi.fn<typeof fetch>();
   runInNewContext(source, {
     URL, Response, fetch: get,
-    caches: { open: vi.fn(async (name) => name.endsWith(':0') ? { match: async (key: string) => previous.get(key)?.clone() } : cache), delete: remove, keys: async () => ['starter-offline:/workspace/:0', 'starter-offline:/other/:0', 'other-app'] },
+    caches: { open: vi.fn(async (name) => name.endsWith(':1') ? { match: async (key: string) => previous.get(key)?.clone() } : cache), delete: remove, keys: async () => ['starter-offline:/workspace/:1', 'starter-offline:/other/:0', 'other-app'] },
     self: {
       registration: { scope }, addEventListener, navigator: { language: 'en-US' },
       clients: { claim },
@@ -51,7 +52,7 @@ test('warm-up stores one credentialless public file and activates only its own c
   expect(cache.put).toHaveBeenCalledTimes(1);
   expect(cache.put.mock.calls[0]?.[0]).toBe(scope + 'offline.html');
   await dispatch('activate').pending;
-  expect(remove.mock.calls).toEqual([['starter-offline:/workspace/:0']]);
+  expect(remove.mock.calls).toEqual([['starter-offline:/workspace/:1']]);
   await dispatch('message', { data: 'warm-offline-page' }).pending;
   expect(get).toHaveBeenCalledTimes(1);
 });
@@ -77,13 +78,13 @@ test('only network failure on a known document uses the snapshot, never actual H
   expect(fallback?.status).toBe(503);
   expect(fallback?.headers.get('X-Robots-Tag')).toContain('noindex');
   const html = await fallback?.text();
-  expect(html).toContain('<html lang="id">');
+  expect(html).toContain('<html lang="id" data-offline-fallback="controlled">');
   expect(html).toContain('href="/workspace/login?lang=id"');
 });
 
 test('an incomplete update preserves the previous public snapshot until warm-up succeeds', async () => {
   const { scope, cache, get, remove, dispatch, navigate, previous, claim } = setup();
-  previous.set(scope + 'offline.html', new Response(offline));
+  previous.set(scope + 'offline.html', new Response(offline.replace('public-v2', 'public-v1').replace(/<script>[\s\S]*?<\/script>/, '')));
   get.mockResolvedValueOnce(new Response('<title>Unexpected</title>', { headers: { 'Content-Type': 'text/html' } }));
   await dispatch('install').pending;
   await dispatch('activate').pending;
@@ -95,5 +96,17 @@ test('an incomplete update preserves the previous public snapshot until warm-up 
   get.mockResolvedValueOnce(new Response(offline, { headers: { 'Content-Type': 'text/html' } }));
   await dispatch('message', { data: 'warm-offline-page' }).pending;
   expect(cache.put).toHaveBeenCalledTimes(1);
-  expect(remove.mock.calls).toEqual([['starter-offline:/workspace/:0']]);
+  expect(remove.mock.calls).toEqual([['starter-offline:/workspace/:1']]);
+});
+
+test('the inline reconnect script is hash-pinned at all four delivery points', () => {
+  const script = /<script>([\s\S]*?)<\/script>/.exec(offline)?.[1];
+  expect(script).toBeDefined();
+  const hash = createHash('sha256').update(script!).digest('base64');
+  const sources = [source, ...[
+    '../../vite.config.ts',
+    '../../../scripts/local-http-router.php',
+    '../../../docker/nginx/portal-routes.conf',
+  ].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))];
+  for (const delivery of sources) expect(delivery).toContain(`script-src 'sha256-${hash}'`);
 });

@@ -14,3 +14,7 @@ export async function registerAppWorker(scope: string): Promise<void> {
   const registration = await workers.register(script, { scope: scopeUrl.href, updateViaCache: 'none' });
   registration.active?.postMessage('warm-offline-page');
 }
+
+export function clearOfflineResumeGuard(): void {
+  try { window.sessionStorage.removeItem('starter:offline-auto-resume'); } catch { /* A restricted browser retains the manual fallback. */ }
+}
