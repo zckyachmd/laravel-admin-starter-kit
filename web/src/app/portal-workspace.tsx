@@ -25,7 +25,7 @@ import { PortalNotifications } from '@/features/notifications/portal-notificatio
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { useWorkspaceTitle } from './route-chrome';
+import { WorkspaceRoutePending, useWorkspaceTitle } from './route-chrome';
 import { ModuleVisit } from '@/features/activity/module-visit';
 import { TeamSwitcher } from '@/features/teams/components/team-switcher';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
@@ -200,7 +200,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       } : undefined} preferencesDisabled={controlsDisabled || preferences.themeAnimating}>
       {kiosk}
       <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
-        <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
+        <Suspense fallback={<WorkspaceRoutePending label={startupCopy[locale].loadingPage} />}>
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
           {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
           <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,

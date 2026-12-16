@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Outlet, useLocation, useMatches, useNavigation, useNavigationType } from 'react-router';
 import { useAuthLocale } from '@/locales/auth-language';
 import type { Locale } from '@/locales';
@@ -9,6 +9,16 @@ import './route-chrome.css';
 const appName = 'Laravel Portal Starter Kit';
 type WorkspaceTitle = { locationKey: string; title: string };
 const WorkspaceTitleContext = createContext<Dispatch<SetStateAction<WorkspaceTitle | null>> | null>(null);
+const WorkspacePendingContext = createContext<Dispatch<SetStateAction<boolean>> | null>(null);
+
+export function WorkspaceRoutePending({ label }: { label: string }) {
+  const setPending = useContext(WorkspacePendingContext);
+  useLayoutEffect(() => {
+    setPending?.(true);
+    return () => setPending?.(false);
+  }, [setPending]);
+  return <span className="sr-only" data-workspace-route-pending role="status">{label}</span>;
+}
 
 export function useWorkspaceTitle(title: string) {
   const setWorkspaceTitle = useContext(WorkspaceTitleContext);
@@ -24,6 +34,7 @@ export function useWorkspaceTitle(title: string) {
 
 export function RouteChrome() {
   const { pathname, search, key } = useLocation();
+  const [workspacePending, setWorkspacePending] = useState(false);
   const [workspaceTitle, setWorkspaceTitle] = useState<WorkspaceTitle | null>(null);
   const [routeProgress, setRouteProgress] = useState({ pathname, changed: false });
   const navigationType = useNavigationType();
@@ -37,12 +48,16 @@ export function RouteChrome() {
   const title = pageTitle + ' - ' + appName;
   useEffect(() => { document.title = title; }, [title]);
 
-  const pending = navigation.state !== 'idle' && navigation.location?.pathname !== pathname;
+  // Suspense can start after the router has committed the new location.
+  const pending = (navigation.state !== 'idle' && navigation.location?.pathname !== pathname)
+    || (routeProgress.changed && workspacePending);
   // Search-only changes (e.g. changing language) keep both the page and bar mounted.
   return <>
     <div aria-hidden="true" key={pathname}
       className="portal-route-progress" data-state={pending ? 'pending' : routeProgress.changed ? 'settled' : 'idle'} />
-    <WorkspaceTitleContext value={setWorkspaceTitle}><Outlet /></WorkspaceTitleContext>
+    <WorkspaceTitleContext value={setWorkspaceTitle}>
+      <WorkspacePendingContext value={setWorkspacePending}><Outlet /></WorkspacePendingContext>
+    </WorkspaceTitleContext>
     <Toaster offset={{ right: 20, bottom: 54 }}
       mobileOffset={{ left: 12, right: 12, bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))' }} />
   </>;

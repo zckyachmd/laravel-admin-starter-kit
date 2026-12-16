@@ -36,14 +36,3 @@
     animation: none;
   }
 }
-
-.portal-page-loading {
-  color: var(--muted);
-  font-size: .875rem;
-  animation: portal-page-loading-visible 1ms step-end 180ms both;
-}
-
-@keyframes portal-page-loading-visible {
-  from { visibility: hidden; }
-  to { visibility: visible; }
-}

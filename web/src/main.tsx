@@ -21,7 +21,8 @@ function trackFirstView(container: HTMLElement) {
   container.dataset.portalBoot = 'loading';
   const observer = new MutationObserver(() => {
     // Automatic redirects can briefly leave the root without a main view.
-    if (!container.querySelector('main:not(.portal-access-loading)')) return;
+    if (!container.querySelector('main:not(.portal-access-loading)')
+      || container.querySelector('[data-workspace-route-pending]')) return;
     observer.disconnect();
 
     const bar = getComputedStyle(container, '::before');
