@@ -19,8 +19,6 @@ for (const width of [1440, 390]) {
     async function openUsers() {
       if (width < 768) await page.getByRole('button', { name: 'Menu', exact: true }).click();
       const navigation = width < 768 ? page.getByRole('dialog', { name: 'Menu' }) : page.locator('.portal-sidebar');
-      const users = navigation.getByRole('button', { name: 'Users', exact: true });
-      if (await users.getAttribute('aria-expanded') !== 'true') await users.click();
       await navigation.getByRole('link', { name: 'User Directory', exact: true }).click();
     }
 

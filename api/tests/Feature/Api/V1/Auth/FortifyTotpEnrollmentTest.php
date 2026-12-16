@@ -247,14 +247,14 @@ class FortifyTotpEnrollmentTest extends TestCase
             $login->getCookie(config('session.cookie'))->getValue() !== $challenge->getCookie(config('session.cookie'))->getValue(),
             'Successful verification must issue a different browser session cookie.',
         );
-        $this->browserAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
+        $this->browserAuth('GET', '/session', $signedIn)->assertJson(['data' => [
             'id' => $admin->id,
             'name' => $admin->name,
             'email' => $admin->email,
             'active_team_name' => 'Default team',
             'totp_enrollment' => 'enrolled',
             'totp_backup_codes' => true,
-        ]]);
+        ]])->assertJsonPath('data.navigation.users', true);
         $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();
     }
 

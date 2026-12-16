@@ -9,8 +9,7 @@ test('assigning a custom role persists without opening the portal for a member',
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.goto('/users');
-  await page.getByRole('button', { name: 'Role access', exact: true }).click();
+  await page.goto('/roles');
 
   const roles = page.getByRole('region', { name: 'Role definitions' });
   await roles.getByRole('button', { name: 'Add custom role' }).click();

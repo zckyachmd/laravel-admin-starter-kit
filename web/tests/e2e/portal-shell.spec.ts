@@ -79,11 +79,9 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   expect(collapseFrames.some(({ width }) => width > 57 && width < 231)).toBe(true);
   expectSmoothRail(collapseFrames);
   await page.getByRole('button', { name: 'Expand sidebar' }).focus();
-  const railGroup = page.getByRole('button', { name: 'Users', exact: true });
-  await railGroup.press('ArrowDown');
-  await expect(page.getByRole('group', { name: 'Users' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(railGroup).toBeFocused();
+  const usersLink = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'User Directory', exact: true });
+  await usersLink.focus();
+  await expect(usersLink).toBeFocused();
 
   const expandFrames = await sampleRailMotion(page.getByRole('button', { name: 'Expand sidebar' }), 232);
   const intermediateFrames = expandFrames.filter(({ width }) => width > 57 && width < 231);
@@ -219,16 +217,12 @@ test('pins the team footer while navigation scrolls in the desktop rail and mobi
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(sidebar).toHaveCSS('width', '56px');
   await expectPinned(desktopNav, desktopTeam);
-  const users = sidebar.getByRole('button', { name: 'Users', exact: true });
-  await users.press('ArrowDown');
-  const dropdown = sidebar.getByRole('group', { name: 'Users', exact: true });
-  await expect(dropdown).toBeVisible();
-  const panel = (await dropdown.boundingBox())!;
-  const rail = (await sidebar.boundingBox())!;
-  expect(panel.x).toBeGreaterThanOrEqual(rail.x + rail.width);
-  await dropdown.getByRole('link', { name: 'User Directory' }).hover();
-  await page.keyboard.press('Escape');
+  const users = sidebar.getByRole('link', { name: 'User Directory', exact: true });
+  await users.focus();
   await expect(users).toBeFocused();
+  const bounds = (await users.boundingBox())!;
+  const rail = (await sidebar.boundingBox())!;
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(rail.x + rail.width);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Menu', exact: true }).click();

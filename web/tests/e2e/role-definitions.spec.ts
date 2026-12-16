@@ -4,14 +4,13 @@ test('admin creates and edits a custom role, but system roles are read only', as
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm run test:e2e.');
 
-  await page.goto('/users');
+  await page.goto('/roles');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/users');
-  await page.getByRole('button', { name: 'Role access', exact: true }).click();
+  await page.goto('/roles');
 
   const roles = page.getByRole('region', { name: 'Role definitions' });
   await expect(roles.getByText('System role · read only', { exact: true })).toHaveCount(1);
@@ -39,7 +38,6 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await expect(modal).toHaveCount(0);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Role access', exact: true }).click();
   const customRole = roles.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Edit: review-team', exact: true }) });
   await expect(customRole).toContainText('access.read, users.read');
   await expect(roles.getByRole('button', { name: 'Edit: reviewer', exact: true })).toHaveCount(0);
@@ -59,8 +57,7 @@ for (const wording of [
     await page.getByRole('button', { name: wording.signIn, exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard/);
 
-    await page.goto(`/users?lang=${wording.lang}`);
-    await page.getByRole('button', { name: wording.roleAccess, exact: true }).click();
+    await page.goto(`/roles?lang=${wording.lang}`);
     const overview = page.getByRole('region', { name: wording.roleAccess, exact: true });
     await expect(overview).toContainText(wording.details);
     await expect(overview.getByRole('rowheader', { name: 'Admin', exact: true })).toBeVisible();

@@ -136,7 +136,7 @@ class RecoverAdminCredentialsTest extends TestCase
 
         $signedIn = $signIn($oldPassword);
         $identity = ['data' => [...$admin->only(['id', 'name', 'email']), 'active_team_name' => 'Default team']];
-        $session = $request('GET', '/session', $signedIn)->assertOk()->assertExactJson($identity);
+        $session = $request('GET', '/session', $signedIn)->assertOk()->assertJson($identity)->assertJsonPath('data.navigation.users', true);
 
         $recovery = new RecoverAdminCredentials;
         $issued = $recovery->issue($admin->email);
@@ -152,7 +152,7 @@ class RecoverAdminCredentialsTest extends TestCase
         $this->assertSame(PasswordBroker::INVALID_TOKEN, $recovery->reset($reset['email'], $reset['token'], $newPassword));
 
         $request('GET', '/session', $cookiesFrom($session))->assertUnauthorized();
-        $request('GET', '/session', $signIn($newPassword))->assertOk()->assertExactJson($identity);
+        $request('GET', '/session', $signIn($newPassword))->assertOk()->assertJson($identity)->assertJsonPath('data.navigation.users', true);
     }
 
     public function test_signed_in_password_change_cleans_up_its_pending_recovery_record(): void
