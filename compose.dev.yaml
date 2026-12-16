@@ -16,6 +16,7 @@ services:
       - -ec
       - >-
         sh /usr/local/bin/install-dev-dependencies composer
+        && php /usr/local/bin/prepare-dev-storage.php
         && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     environment: &api-dev-environment
       APP_ENV: local
@@ -37,13 +38,23 @@ services:
       APP_EVENTS_CACHE: /tmp/starter-events.php
       APP_PACKAGES_CACHE: /tmp/starter-packages.php
       APP_SERVICES_CACHE: /tmp/starter-services.php
-      MAIL_MAILER: log
+      MAIL_MAILER: smtp
       MAIL_USERNAME: ""
       MAIL_PASSWORD: ""
-      MAIL_HOST: ""
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
       MAIL_URL: "null"
       MAIL_SCHEME: "null"
-      MAIL_FROM_ADDRESS: hello@example.com
+      MAIL_FROM_ADDRESS: hello@example.test
+      FILESYSTEM_DISK: s3
+      ACCOUNT_AVATAR_DISK: s3
+      AWS_ACCESS_KEY_ID: starter-local
+      AWS_SECRET_ACCESS_KEY: starter-local-storage-only
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_BUCKET: starter-dev
+      AWS_URL: ""
+      AWS_ENDPOINT: http://rustfs:9000
+      AWS_USE_PATH_STYLE_ENDPOINT: "true"
       # Auth and push inherit the shared names; use an independent private dev env file.
       ACCOUNT_PASSWORD_RECOVERY_ENABLED: "false"
       ACCOUNT_PASSWORD_RECOVERY_DELIVERY: none
@@ -58,9 +69,17 @@ services:
     depends_on:
       database:
         condition: service_healthy
+      rustfs:
+        condition: service_started
     volumes:
       - ./api:/var/www/starter/api
       - vendor:/var/www/starter/api/vendor
+      - type: bind
+        source: ./docker/prepare-dev-storage.php
+        target: /usr/local/bin/prepare-dev-storage.php
+        read_only: true
+        bind:
+          create_host_path: false
       - &dev-dependencies
         type: bind
         source: ./docker/install-dev-dependencies.sh
@@ -155,7 +174,27 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  mailpit:
+    image: ghcr.io/axllent/mailpit:v1.33.1
+    restart: "no"
+    ports:
+      - "127.0.0.1:${PORTAL_MAILPIT_PORT:-8025}:8025"
+
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    restart: "no"
+    ports:
+      - "127.0.0.1:${PORTAL_RUSTFS_PORT:-9001}:9001"
+    environment:
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: http://localhost:${PORTAL_RUSTFS_PORT:-9001},http://127.0.0.1:${PORTAL_RUSTFS_PORT:-9001}
+      RUSTFS_ACCESS_KEY: starter-local
+      RUSTFS_SECRET_KEY: starter-local-storage-only
+    volumes:
+      - rustfs_data:/data
+
 volumes:
+  rustfs_data:
   postgres_data:
   vendor:
   node_modules:

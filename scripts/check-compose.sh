@@ -36,7 +36,7 @@ for name in ("api", "worker"):
         assert services[name]["environment"][flag] == "false", flag
     assert not any(volume["target"].endswith("/storage/logs") for volume in services[name]["volumes"]), name
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
-assert "database" not in services
+assert {"database", "mailpit", "rustfs"}.isdisjoint(services)
 for name in ("api", "worker"):
     env = services[name]["environment"]
     assert env["DB_CONNECTION"] == env["SESSION_CONNECTION"] == "pgsql"
@@ -98,12 +98,21 @@ for name in ("api", "worker"):
     service = services[name]
     assert service["environment"]["LOG_CHANNEL"] == "stack", name
     assert service["environment"]["LOG_STACK"] == "daily", name
-    assert service["environment"]["MAIL_MAILER"] == "log", name
+    assert service["environment"]["MAIL_MAILER"] == "smtp", name
+    assert service["environment"]["MAIL_HOST"] == "mailpit", name
+    assert service["environment"]["MAIL_PORT"] == "1025", name
+    assert service["environment"]["FILESYSTEM_DISK"] == service["environment"]["ACCOUNT_AVATAR_DISK"] == "s3", name
+    assert service["environment"]["AWS_ENDPOINT"] == "http://rustfs:9000", name
+    assert service["environment"]["AWS_USE_PATH_STYLE_ENDPOINT"] == "true", name
     mount = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api")
     assert mount["type"] == "bind" and mount["source"].endswith("/api"), name
     assert not any(volume["target"].endswith("/storage/logs") for volume in service["volumes"]), name
     source_mounts[name] = mount["source"]
 assert source_mounts["api"] == source_mounts["worker"]
+for name, port in (("mailpit", 8025), ("rustfs", 9001)):
+    endpoints = services[name]["ports"]
+    assert len(endpoints) == 1 and endpoints[0]["host_ip"] == "127.0.0.1", name
+    assert endpoints[0]["target"] == port, name
 assert services["web"]["environment"]["VITE_DEV_POLLING"] == "true"
 assert services["web"]["environment"]["APP_URL"] == services["api"]["environment"]["APP_URL"]
 assert "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS" not in services["web"]["environment"]
@@ -213,7 +222,7 @@ for name in ("api", "worker"):
     else:
         for key in ("ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED"):
             assert env[key] == "false", key
-        assert env["MAIL_MAILER"] == "log"
+        assert env["MAIL_MAILER"] == "smtp" and env["MAIL_HOST"] == "mailpit" and env["MAIL_PORT"] == "1025"
         assert env["MAIL_URL"] == "null"
         assert env["SESSION_SECURE_COOKIE"] == "false"
         assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME"))

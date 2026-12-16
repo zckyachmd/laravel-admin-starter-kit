@@ -23,6 +23,8 @@ Keep service names stable:
 | `api` | Laravel API and migrations |
 | `worker` | Runs Laravel queues using the same API image |
 | `database` | Dev only: PostgreSQL 17 in a project-scoped named volume |
+| `mailpit` | Dev only: captures SMTP in an ephemeral inbox |
+| `rustfs` | Dev only: private S3-compatible storage in a project-scoped named volume |
 
 Dev image tags are `<project>-api:dev` and `<project>-web:dev`. Production uses
 the configured registry images, without a local build. Existing deployments
@@ -76,7 +78,7 @@ docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f com
 ```
 
 This leaves the already-running database container and its volume intact.
-If MySQL is stopped, start it first. Do not use `down -v` for a rebuild.
+If PostgreSQL is stopped, start it first. Do not use `down -v` for a rebuild.
 
 Run the installer (then open
 [http://localhost:19014/login](http://localhost:19014/login)):
@@ -340,6 +342,24 @@ Then clear `COMPOSE_PROFILES` in the production env and recreate API/worker/web,
 following the same queue cutover procedure. Reverb credentials are not injected
 while the profile is disabled.
 
+## Inspect development mail and S3
+
+- Mailpit inbox: `http://localhost:8025` (`PORTAL_MAILPIT_PORT`).
+  The API and worker use `mailpit:1025` only. SMTP is not published to the host
+  and has no external relay. The inbox is temporary; use synthetic addresses.
+  App email verification and password recovery remain unavailable in standard
+  HTTP development; their production HTTPS protections are unchanged.
+- RustFS console: `http://localhost:9001/rustfs/console/` (`PORTAL_RUSTFS_PORT`).
+  API and worker access the private S3 endpoint `http://rustfs:9000` directly.
+  The dedicated S3 port 9000 is not published on the host. The dev API prepares its private
+  `starter-dev` bucket on startup, and profile avatars use that bucket through
+  the existing authenticated avatar API. Development storage does not import
+  existing local avatar files; re-upload fixture avatars if switching drivers.
+  The `rustfs_data` volume preserves objects on restart; the console uses only
+  the synthetic local access key and secret in `compose.dev.yaml`.
+
+Neither service exists in the production Compose stack.
+
 ## Inspect the development PostgreSQL database
 
 The dev override binds PostgreSQL to loopback only, at `127.0.0.1:15432`
@@ -350,7 +370,7 @@ with the same project, env file and Compose overrides; keep the data volume.
 ## Portal inbox worker
 
 Compose starts `worker` using the same API image and application database.
-It processes realtime, inbox, default, Web Push, and team invitation queues in that order. Development Compose clears the explicitly named invitation mailer for both API and worker; it does not send invitation email. Verify the worker is running after migration; HTTP health
+It processes realtime, inbox, default, Web Push, and team invitation queues in that order. Development Compose routes its SMTP through Mailpit; the app still enforces each feature’s delivery requirements. Verify the worker is running after migration; HTTP health
 does not prove inbox processing. Unread counts change after the fan-out batch
 commits, not in the originating HTTP response. For deployments outside Compose,
 supervise the Compose-equivalent worker command. Reverb's WebSocket server is
