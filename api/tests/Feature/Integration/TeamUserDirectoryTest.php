@@ -28,7 +28,7 @@ class TeamUserDirectoryTest extends TestCase
         $support = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
         $other = DB::table('portal_teams')->insertGetId(['slug' => 'other', 'name' => 'Other']);
         $actor = User::factory()->create(['name' => 'Zebra Actor', 'is_admin' => false]);
-        $designer = User::factory()->create(['name' => 'Alex Shared', 'email' => 'designer@example.test']);
+        $designer = User::factory()->create(['name' => 'Alex Shared', 'email' => 'designer@example.test', 'requires_setup' => true]);
         $supporter = User::factory()->create(['name' => 'Alex Shared', 'email' => 'supporter@example.test']);
         DB::table('portal_team_memberships')->insert([
             ['portal_team_id' => $design, 'user_id' => $actor->id],

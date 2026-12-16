@@ -1,6 +1,6 @@
 # ADR 0005: Optional team ownership and scoped roles
 
-**Status:** Proposed for implementation; this document does not enable multi-team behavior. It extends the install contract in [ADR 0002](0002-spatie-rbac-proposal.md).
+**Status:** Accepted. Foundation and a read-only Users slice are exercised in isolated fixtures; no live multi-team routes or switcher are enabled. It extends the install contract in [ADR 0002](0002-spatie-rbac-proposal.md).
 
 ## Decision
 
@@ -45,6 +45,10 @@ Separate the **deployment operator** (instance lifecycle, team creation/recovery
 | Notifications | Instance-wide broadcasts require explicit instance authority. Team broadcasts use real current membership; role broadcasts use role ID plus owning team; user targets require explicit authority. Store scope with each team delivery, dedupe by dispatch/scope/recipient, and revalidate before fan-out and push. Keep global notifications distinct from the active team's inbox/cache; read state must not cross scopes. Keep personal Web Push preference and minimize notification payload exposed outside the app. |
 | Activity and audit | Keep `activity_log` and `audit_log` separate. Record server-derived team ID for team actions, null for truly global/account actions. Team views return only their scope; global operator events must not leak into them. Keep request correlation, redaction and existing audit transaction guarantees. |
 | Dashboard, search & business records | Team-owned projections use the same ownership rules as direct reads. Put team ownership in queries, keys/indexes, and policies, not just sidebar filtering. |
+
+## Current rollout boundary
+
+The forward migration adds archival state only to installations with Teams. The request middleware and scoped grant resolver are verified by fixture routes, as is the read-only Users directory. Nothing is mounted on public application routes yet. Keep the existing default-team routes and current permission check unchanged until the remaining team-owned reads, writes, jobs and realtime channels share the same validated scope.
 
 ## Delivery sequence and gates
 
