@@ -60,7 +60,8 @@ these settings from the web directory; values already exported in the shell
 take precedence. Restart Vite after changing an environment file.
 
 Proxy and polling settings are read only by the Vite development server.
-Frontend code does not receive custom environment values from these files.
-Release and auth capabilities still come from the API. For a production-style
+The public `VITE_APP_VERSION` and `VITE_SUPPORT_EMAIL` values can be baked
+into the frontend at build time; never use `VITE_*` for secrets. Auth and
+realtime capabilities still come from the API. For a production-style
 local check, follow the [root README](../../README.md) to build and serve the
 whole app from one loopback port instead of running the development server.
