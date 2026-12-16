@@ -38,7 +38,7 @@ function portalStateReload(): Plugin {
     apply: 'serve',
     hotUpdate({ file, modules, timestamp }) {
       if (this.environment.name !== 'client' || modules.length === 0
-        || !/\/src\/(?:app\/portal-workspace\.tsx|layouts\/PortalLayout\.tsx|features\/notifications\/use-(?:portal-inbox|inbox-realtime)\.ts)$/.test(file.replaceAll('\\', '/'))) {
+        || !/\/src\/(?:app\/portal-workspace\.tsx|layouts\/portal-layout\.tsx|features\/notifications\/use-(?:portal-inbox|inbox-realtime)\.ts)$/.test(file.replaceAll('\\', '/'))) {
         return;
       }
 

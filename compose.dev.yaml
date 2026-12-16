@@ -25,10 +25,11 @@ services:
       APP_SERVICES_CACHE: /tmp/starter-services.php
       MAIL_MAILER: log
       TEAM_INVITATIONS_MAILER: ""
-      WEB_PUSH_ENABLED: "false"
-      WEB_PUSH_VAPID_PUBLIC_KEY: ""
-      WEB_PUSH_VAPID_PRIVATE_KEY: ""
-      WEB_PUSH_VAPID_SUBJECT: ""
+      # Dev uses separate, opt-in credentials; production values never flow here.
+      WEB_PUSH_ENABLED: ${DEV_WEB_PUSH_ENABLED:-false}
+      WEB_PUSH_VAPID_PUBLIC_KEY: ${DEV_WEB_PUSH_VAPID_PUBLIC_KEY:-}
+      WEB_PUSH_VAPID_PRIVATE_KEY: ${DEV_WEB_PUSH_VAPID_PRIVATE_KEY:-}
+      WEB_PUSH_VAPID_SUBJECT: ${DEV_WEB_PUSH_VAPID_SUBJECT:-}
       ACCOUNT_PASSWORD_RECOVERY_ENABLED: "false"
       TEAM_INVITATIONS_LOCAL_PREVIEW: "false"
       SESSION_SECURE_COOKIE: "false"
@@ -74,6 +75,7 @@ services:
     environment:
       VITE_API_PROXY_TARGET: http://api:8000
       VITE_DEV_POLLING: ${VITE_DEV_POLLING:-true}
+      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: ${DEV_VITE_ALLOWED_HOST:-}
     volumes:
       - ./web:/workspace/web
       - node_modules:/workspace/web/node_modules
