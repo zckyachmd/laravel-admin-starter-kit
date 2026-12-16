@@ -10,6 +10,7 @@ import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
 import { HelpPage } from '@/features/help/help-page';
 import type { ActivityModule, ActivityVisit } from '@/features/activity/module-visit';
 import { activityCopy } from '@/locales/activity';
+import { auditTrailCopy } from '@/locales/audit-trail';
 import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { settingsTitle } from '@/locales/settings';
 import { usersTitle } from '@/locales/users';
@@ -21,6 +22,7 @@ import { workspacePaths } from './portal-paths';
 import type { WorkspaceOutletContext } from './portal-workspace';
 
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
+const AuditTrailPage = lazy(() => import('@/features/audit-trail/audit-trail-page').then((module) => ({ default: module.AuditTrailPage })));
 const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
 const TeamDirectory = lazy(() => import('@/features/teams/pages/team-directory').then((module) => ({ default: module.TeamDirectory })));
 const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
@@ -64,6 +66,12 @@ function ActivityRoute() {
     locale={locale} expireSession={expireSession} />;
 }
 
+function AuditTrailRoute() {
+  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  return <AuditTrailPage key={identity.active_team_id ?? 'instance'} teamId={identity.active_team_id ?? undefined}
+    locale={locale} expireSession={expireSession} />;
+}
+
 function HelpRoute() {
   const { locale, languageQuery } = useOutletContext<WorkspaceOutletContext>();
   return <HelpPage locale={locale} links={[
@@ -82,7 +90,7 @@ function DiagnosticsRoute() {
 }
 
 export type WorkspaceRouteHandle = {
-  module: ActivityModule | 'activity';
+  module: ActivityModule | 'activity' | 'auditTrail';
   title: (locale: Locale) => string;
   anchor?: (hash: string, locale: Locale) => { id: string; title?: string } | undefined;
   pending?: (hash: string) => ReactNode;
@@ -94,6 +102,7 @@ export const workspacePages = {
   users: { title: (locale) => usersTitle[locale], Component: UsersRoute, visit: { module: 'users', scope: 'active-team' },
     anchor: (hash) => { const id = directorySectionFromHash(hash); return id ? { id } : undefined; } },
   activity: { title: (locale) => activityCopy[locale].title, Component: ActivityRoute },
+  auditTrail: { title: (locale) => auditTrailCopy[locale].title, Component: AuditTrailRoute },
   diagnostics: { title: (locale) => diagnosticsTitle[locale], Component: DiagnosticsRoute, visit: { module: 'diagnostics', scope: 'instance' } },
   settings: { title: (locale) => settingsTitle[locale], Component: SettingsRoute, visit: { module: 'settings', scope: 'instance' } },
   account: { title: (locale) => workspaceToolsCopy[locale].account, Component: AccountRoute, visit: { module: 'account', scope: 'instance' },
