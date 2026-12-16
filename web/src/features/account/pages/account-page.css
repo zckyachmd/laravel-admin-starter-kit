@@ -181,7 +181,7 @@ a.account-row:hover .account-row-copy strong { text-decoration: underline; }
 .account-preferences form > .account-row { min-block-size: 3.65rem; }
 .account-preferences .account-language-select,
 .account-preferences .account-row > button { min-block-size: 40px; }
-.account-preferences .account-time-example { font-size: .75rem; }
+.account-preferences .account-time-example { font-size: .8rem; }
 .account-sessions-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .625rem; }
 .account-sessions-refresh { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; }
 .account-sessions .account-row-copy strong { font-size: .9rem; }
