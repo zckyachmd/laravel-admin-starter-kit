@@ -8,7 +8,7 @@ test(`topbar breadcrumb navigates account and Dashboard with prefix ${prefix || 
     data: { portal_prefix: prefix.slice(1), password_recovery: 'off', passkey_sign_in: false },
   } }));
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 9876, name: 'Nadia', email: 'nav@example.test' },
+    data: { id: 9876, name: 'Nadia', email: 'nav@example.test', navigation: { users: true, roles: true, activity: false, audit_trail: false, settings: false, diagnostics: false } },
     meta: { account_preferences: { locale: 'id', theme: 'system', timezone: 'Asia/Jakarta' } },
   } }));
   await page.route('**/api/v1/account/sessions', (route) => route.fulfill({ json: { data: [] } }));
@@ -45,4 +45,27 @@ test(`topbar breadcrumb navigates account and Dashboard with prefix ${prefix || 
   await expect(englishTrail.getByText('Access', { exact: true })).toBeVisible();
   await expect(englishTrail.getByRole('link', { name: 'Access' })).toHaveCount(0);
   await expect(englishTrail.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', `${prefix}/dashboard?lang=en`);
+});
+
+test('with denied module flags, direct routes and Help do not expose restricted modules', async ({ page }) => {
+  test.skip(prefix !== '', 'The prefix fixture has separate navigation coverage.');
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { id: 9876, name: 'Nadia', email: 'nav@example.test',
+      navigation: { users: false, roles: false, activity: false, audit_trail: false, settings: false, diagnostics: false } },
+    meta: { account_preferences: { locale: 'en', theme: 'system' } },
+  } }));
+  const settingsRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/v1/settings') settingsRequests.push(request.url());
+  });
+  await page.goto('/settings?lang=en');
+  await expect(page.getByText('Access was denied. Contact your administrator if this continues.')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: /Settings|Diagnostics/ })).toHaveCount(0);
+  expect(settingsRequests).toEqual([]);
+  await page.goto('/dashboard?lang=en');
+  await expect(page.getByRole('main').getByRole('link', { name: /Profile/ })).toBeVisible();
+  await expect(page.getByRole('main').locator('a[href^="/users"], a[href^="/settings"]')).toHaveCount(0);
+  await page.goto('/help?lang=en');
+  await expect(page.getByRole('main').locator('a[href^="/dashboard"]')).toBeVisible();
+  await expect(page.getByRole('main').locator('a[href^="/users"], a[href^="/settings"]')).toHaveCount(0);
 });

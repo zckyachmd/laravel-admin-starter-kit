@@ -12,7 +12,7 @@ vi.mock('@/features/account/components/password-panel', { spy: true });
 vi.mock('@/features/account/components/sessions-panel', { spy: true });
 
 test('mounts only the active account section and guards duplicate actions', async () => {
-  const identity = { id: 1, name: 'Saved Name', email: 'admin@example.test' };
+  const identity = { id: 1, name: 'Saved Name', email: 'admin@example.test', navigation: { users: true, roles: true, activity: true, audit_trail: false, settings: true, diagnostics: true } };
   const updateIdentity = vi.fn();
   const passwordChanged = vi.fn();
   async function render(hash = '') {

@@ -5,7 +5,7 @@ import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { Kbd } from '@/components/ui/kbd';
 import './help-page.css';
 
-export function HelpPage({ locale, links }: { locale: Locale; links: readonly string[] }) {
+export function HelpPage({ locale, links }: { locale: Locale; links: readonly (string | undefined)[] }) {
   const t = workspaceToolsCopy[locale];
   const [query, setQuery] = useState('');
   const search = query.toLocaleLowerCase(locale).trim();

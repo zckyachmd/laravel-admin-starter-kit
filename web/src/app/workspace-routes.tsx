@@ -1,3 +1,4 @@
+import type { Identity } from '@/features/auth';
 import { accountSectionFromHash, accountSectionHash, accountSectionId } from '@/features/account/account-sections';
 import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
 import { directorySectionFromHash } from '@/features/users/directory-sections';
@@ -29,9 +30,10 @@ const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory
 const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
 
 function DashboardRoute() {
-  const { identity, locale, languageQuery } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, languageQuery, adminLinks } = useOutletContext<WorkspaceOutletContext>();
   return <DashboardPage identity={identity} locale={locale} timeZone={useDisplayTimeZone()} links={{
-    users: workspacePaths.users + languageQuery, settings: workspacePaths.settings + languageQuery,
+    users: adminLinks.users && portalHref(adminLinks.users, languageQuery),
+    settings: adminLinks.settings && portalHref(adminLinks.settings, languageQuery),
     profile: portalHref(workspacePaths.account + accountSectionHash('profile'), languageQuery),
     security: portalHref(workspacePaths.account + accountSectionHash('security'), languageQuery),
   }} />;
@@ -73,10 +75,9 @@ function AuditTrailRoute() {
 }
 
 function HelpRoute() {
-  const { locale, languageQuery } = useOutletContext<WorkspaceOutletContext>();
-  return <HelpPage locale={locale} links={[
-    workspacePaths.dashboard, workspacePaths.account + accountSectionHash('security'), workspacePaths.users, workspacePaths.settings,
-  ].map((link) => portalHref(link, languageQuery))} />;
+  const { locale, languageQuery, adminLinks } = useOutletContext<WorkspaceOutletContext>();
+  const links = [workspacePaths.dashboard, workspacePaths.account + accountSectionHash('security'), adminLinks.users, adminLinks.settings];
+  return <HelpPage locale={locale} links={links.map((link) => link ? portalHref(link, languageQuery) : undefined)} />;
 }
 
 function SettingsRoute() {
@@ -92,6 +93,7 @@ function DiagnosticsRoute() {
 export type WorkspaceRouteHandle = {
   module: ActivityModule | 'activity' | 'auditTrail';
   title: (locale: Locale) => string;
+  gate?: keyof NonNullable<Identity['navigation']>;
   anchor?: (hash: string, locale: Locale) => { id: string; title?: string } | undefined;
   pending?: (hash: string) => ReactNode;
   visit?: ActivityVisit;
@@ -99,12 +101,12 @@ export type WorkspaceRouteHandle = {
 
 export const workspacePages = {
   dashboard: { title: (locale) => workspaceCopy[locale].dashboard, Component: DashboardRoute, visit: { module: 'dashboard', scope: 'active-team' } },
-  users: { title: (locale) => usersTitle[locale], Component: UsersRoute, visit: { module: 'users', scope: 'active-team' },
+  users: { gate: 'users', title: (locale) => usersTitle[locale], Component: UsersRoute, visit: { module: 'users', scope: 'active-team' },
     anchor: (hash) => { const id = directorySectionFromHash(hash); return id ? { id } : undefined; } },
-  activity: { title: (locale) => activityCopy[locale].title, Component: ActivityRoute },
-  auditTrail: { title: (locale) => auditTrailCopy[locale].title, Component: AuditTrailRoute },
-  diagnostics: { title: (locale) => diagnosticsTitle[locale], Component: DiagnosticsRoute, visit: { module: 'diagnostics', scope: 'instance' } },
-  settings: { title: (locale) => settingsTitle[locale], Component: SettingsRoute, visit: { module: 'settings', scope: 'instance' } },
+  activity: { gate: 'activity', title: (locale) => activityCopy[locale].title, Component: ActivityRoute },
+  auditTrail: { gate: 'audit_trail', title: (locale) => auditTrailCopy[locale].title, Component: AuditTrailRoute },
+  diagnostics: { gate: 'diagnostics', title: (locale) => diagnosticsTitle[locale], Component: DiagnosticsRoute, visit: { module: 'diagnostics', scope: 'instance' } },
+  settings: { gate: 'settings', title: (locale) => settingsTitle[locale], Component: SettingsRoute, visit: { module: 'settings', scope: 'instance' } },
   account: { title: (locale) => workspaceToolsCopy[locale].account, Component: AccountRoute, visit: { module: 'account', scope: 'instance' },
     anchor: (hash, locale) => {
       const section = accountSectionFromHash(hash);

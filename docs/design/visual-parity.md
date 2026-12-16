@@ -39,8 +39,9 @@ command search, and breadcrumb labels: Workspace, Access, Monitoring, and
 Administration. Account and Help remain outside the sidebar. Team selection
 changes Directory and Activity scope, not their URLs. Settings and
 Diagnostics are instance tools; Account uses the signed-in user. Don't add a menu item
-without a corresponding screen. Route visibility is presentation, not an API
-permission check.
+without a corresponding screen. Use the server's current session navigation
+grants, replace them on a successful scope switch, and hide restricted links
+when a grant is absent. Navigation visibility is not an API permission check.
 
 ## Mobile dialogs with the keyboard open
 

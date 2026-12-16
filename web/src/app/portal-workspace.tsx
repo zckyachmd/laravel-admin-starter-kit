@@ -83,6 +83,7 @@ export type WorkspaceOutletContext = Pick<WorkspaceProps, 'identity' | 'locale' 
   controlsDisabled: boolean;
   runAction: (action: AccountAction, run: () => Promise<void>) => Promise<void>;
   languageQuery: string;
+  adminLinks: { users?: string; settings?: string };
   avatar?: string;
   avatarChanged: (hasAvatar: boolean) => void;
 };
@@ -177,8 +178,9 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   const currentTitle = route.title(locale);
-  const anchor = route.anchor?.(location.hash, locale);
-  const { sections, accountItems, commandSections, sectionFor, destinationFor } = workspaceNavigation(locale, teamReadOnly);
+  const routeUnavailable = route.gate !== undefined && identity.navigation?.[route.gate] !== true;
+  const anchor = routeUnavailable ? undefined : route.anchor?.(location.hash, locale);
+  const { sections, accountItems, commandSections, sectionFor, destinationFor, adminLinks } = workspaceNavigation(locale, identity);
   const routePath = workspacePaths[page];
   const group = sectionFor(routePath);
   const anchorTitle = anchor?.title ?? (page === 'users' && location.hash
@@ -229,12 +231,14 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       } : undefined} preferencesDisabled={controlsDisabled || preferences.themeAnimating}>
       {kiosk}
       <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
-        {loading && routeLoading ? <WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>
+        {routeUnavailable ? <><h1 className="ui-title">{currentTitle}</h1>
+          <Alert className="mt-4" variant="warning"><AlertDescription>{authCopy[locale].forbidden}</AlertDescription></Alert></>
+          : loading && routeLoading ? <WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>
           : <Suspense fallback={<WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>}>
           <PortalSectionFocus id={anchor?.id} pathname={location.pathname} />
           {!teamReadOnly && route.visit && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} visit={route.visit} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
           <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
-            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, avatar, avatarChanged } satisfies WorkspaceOutletContext} />
+            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, adminLinks, avatar, avatarChanged } satisfies WorkspaceOutletContext} />
         </Suspense>}
       </PortalPageBoundary>
     </PortalLayout></DisplayTimeZone>

@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+const instanceNavigation = { users: true, roles: true, activity: true, audit_trail: false, settings: true, diagnostics: true };
+const memberNavigation = { ...instanceNavigation, settings: false, diagnostics: false };
+const observerNavigation = { ...memberNavigation, roles: false, activity: false };
+
 test('switching teams keeps the session and fetches only the explicit new team directory', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
@@ -12,7 +16,7 @@ test('switching teams keeps the session and fetches only the explicit new team d
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: {
-      ...payload.data, active_team_id: 11, active_team_name: 'Design', teams,
+      ...payload.data, active_team_id: 11, active_team_name: 'Design', teams, navigation: memberNavigation,
     } } });
   });
   await page.route('**/api/v1/auth/team', (route) => {
@@ -20,7 +24,7 @@ test('switching teams keeps the session and fetches only the explicit new team d
     expect(route.request().postDataJSON()).toEqual({ team_id: 12 });
     expect(route.request().headers()['x-xsrf-token']).toBeTruthy();
     switchRequests++;
-    return route.fulfill({ json: { data: { active_team_id: 12, active_team_name: 'Support' } } });
+    return route.fulfill({ json: { data: { active_team_id: 12, active_team_name: 'Support', navigation: memberNavigation } } });
   });
   await page.route(/\/api\/v1\/teams\/\d+\/users\?/, (route) => {
     const isDesign = new URL(route.request().url()).pathname.includes('/11/');
@@ -146,6 +150,7 @@ test('application admin can view a team directory without seeing team actions, t
     return route.fulfill({ response, json: { ...payload, data: {
       ...payload.data, can_use_instance: true, teams: [team], active_team_id: scope,
       active_team_name: scope ? team.name : undefined, active_team_read_only: scope ? true : undefined,
+      navigation: scope ? observerNavigation : instanceNavigation,
     } } });
   });
   await page.route(/\/api\/v1\/users\?/, async (route) => {
@@ -159,7 +164,7 @@ test('application admin can view a team directory without seeing team actions, t
   });
   await page.route('**/api/v1/auth/team', (route) => {
     scope = route.request().postDataJSON().team_id;
-    return route.fulfill({ json: { data: { active_team_id: scope,
+    return route.fulfill({ json: { data: { active_team_id: scope, navigation: scope ? observerNavigation : instanceNavigation,
       ...(scope ? { active_team_name: team.name, active_team_read_only: true } : {}),
     } } });
   });
@@ -185,7 +190,7 @@ test('application admin can view a team directory without seeing team actions, t
   await expect(page.getByRole('link', { name: 'Download team directory' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Manage access/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Invite member' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Activity' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: /Activity|Settings|Diagnostics/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Search commands', exact: true }).click();
   const commands = page.getByRole('dialog');
   await expect(commands.getByRole('option', { name: /Role access|Activity/ })).toHaveCount(0);
@@ -196,6 +201,7 @@ test('application admin can view a team directory without seeing team actions, t
   await page.getByRole('button', { name: 'Switch team: Delivery' }).click();
   await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: /Application-wide access/ }).click();
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Diagnostics' })).toBeVisible();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Manage access · Browser Fixture Admin', exact: true }).click();
   const access = page.getByRole('dialog', { name: 'Manage access: Browser Fixture Admin' });

@@ -65,7 +65,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     try {
       const selected = await selectActiveTeam(teamId, controller.signal);
       if (controller.signal.aborted) return;
-      updateIdentity({ ...identity, ...selected, active_team_name: selected.active_team_name, active_team_read_only: selected.active_team_read_only });
+      updateIdentity({ ...identity, ...selected, active_team_name: selected.active_team_name, active_team_read_only: selected.active_team_read_only, navigation: selected.navigation });
       drawer()?.close();
       setOpen(false);
       toast.success(t.changed, { description: selected.active_team_name ?? t.instance });
