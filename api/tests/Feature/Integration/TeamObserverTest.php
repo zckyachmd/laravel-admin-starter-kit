@@ -35,6 +35,28 @@ final class TeamObserverTest extends TestCase
         return $app;
     }
 
+    public function test_instance_directory_filters_only_team_memberships_actor_can_read_without_observer_access(): void
+    {
+        $this->migratePermissionSchema();
+        $actor = $this->createPortalAdmin();
+        $member = User::factory()->create(['name' => 'Synthetic member']);
+        $default = DB::table('teams')->where('slug', 'default')->value('id');
+        $observer = DB::table('teams')->insertGetId(['slug' => 'observer-only', 'name' => 'Observer only']);
+        DB::table('team_memberships')->insert([
+            ['team_id' => $default, 'user_id' => $member->id],
+            ['team_id' => $observer, 'user_id' => $member->id],
+        ]);
+
+        $this->actingAs($actor)->getJson('/api/v1/users?team_id='.$default.'&q=Synthetic')->assertOk()
+            ->assertJsonPath('data.0.id', $member->id)->assertJsonCount(1, 'data.0.teams')
+            ->assertJsonPath('data.0.teams.0.id', $default)->assertJsonCount(1, 'meta.teams')
+            ->assertJsonPath('meta.stats.total', 2);
+        $this->getJson('/api/v1/users?team_id='.$observer)->assertNotFound();
+        $this->getJson('/api/v1/users/export?team_id='.$observer.'&format=xlsx')->assertNotFound();
+        $this->get('/api/v1/users/export?team_id='.$default.'&q=Synthetic')->assertOk()
+            ->assertStreamedContent("Name,Role,Status\r\n\"Synthetic member\",,Active\r\n");
+    }
+
     #[DataProvider('platformRoles')]
     public function test_instance_admin_can_observe_the_directory_but_not_join_or_use_member_actions(string $role): void
     {

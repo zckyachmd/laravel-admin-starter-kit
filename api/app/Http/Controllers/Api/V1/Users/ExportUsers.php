@@ -2,24 +2,28 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Http\Requests\V1\Users\UserDirectoryFiltersRequest;
+use App\Actions\Users\UserDirectory;
+use App\Http\Requests\V1\Users\ExportUsersRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Support\SpreadsheetCsv;
+use App\Support\SpreadsheetXlsx;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportUsers
 {
     private const MAX_ROWS = 1000;
 
-    public function __invoke(UserDirectoryFiltersRequest $request, ActivityRecorder $history): StreamedResponse
+    public function __invoke(ExportUsersRequest $request, ActivityRecorder $history, UserDirectory $directory): StreamedResponse|BinaryFileResponse
     {
         $filters = $request->validated();
-        $users = User::query()
-            ->forUserDirectory($filters['q'] ?? '', $filters['status'] ?? null)
+        /** @var User $actor */
+        $actor = $request->user('web');
+        $users = $directory->filtered($filters, $directory->teams($actor))
             ->limit(self::MAX_ROWS + 1)
             ->get(['id', 'name', 'is_disabled']);
 
@@ -29,27 +33,40 @@ class ExportUsers
             ]);
         }
 
-        /** @var User $actor */
-        $actor = $request->user('web');
+        $roles = PlatformRoles::namesForAccounts($users->modelKeys());
+        $format = $filters['format'] ?? 'csv';
+        $filename = 'users-'.now('UTC')->format('Ymd\THis\Z').'.'.$format;
+        $rows = (static function () use ($users, $roles): \Generator {
+            yield ['Name', 'Role', 'Status'];
+            foreach ($users as $user) {
+                yield [$user->name, $roles[$user->id] ?? '', $user->is_disabled ? 'Disabled' : 'Active'];
+            }
+        })();
+
+        if ($format === 'xlsx') {
+            $path = SpreadsheetXlsx::build($rows);
+            try {
+                $history->directoryExported($actor, TraceApiRequest::requestId($request));
+
+                return response()->download($path, $filename, ['Content-Type' => SpreadsheetXlsx::CONTENT_TYPE])->deleteFileAfterSend();
+            } catch (\Throwable $error) {
+                unlink($path);
+
+                throw $error;
+            }
+        }
+
         $history->directoryExported($actor, TraceApiRequest::requestId($request));
 
-        $roles = PlatformRoles::namesForAccounts($users->modelKeys());
-        $filename = 'users-'.now('UTC')->format('Ymd\THis\Z').'.csv';
-
-        return response()->streamDownload(static function () use ($users, $roles): void {
+        return response()->streamDownload(static function () use ($rows): void {
             $output = fopen('php://output', 'wb');
             if ($output === false) {
                 throw new \RuntimeException('Unable to open CSV response stream.');
             }
 
             try {
-                SpreadsheetCsv::writeRow($output, ['Name', 'Role', 'Status']);
-                foreach ($users as $user) {
-                    SpreadsheetCsv::writeRow($output, [
-                        $user->name,
-                        $roles[$user->id] ?? '',
-                        $user->is_disabled ? 'Disabled' : 'Active',
-                    ]);
+                foreach ($rows as $row) {
+                    SpreadsheetCsv::writeRow($output, $row);
                 }
             } finally {
                 fclose($output);

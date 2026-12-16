@@ -43,7 +43,7 @@ class UserStatusTest extends TestCase
         $this->sessionRow($other, 'o');
         $path = $this->path($target->id);
 
-        $this->patchJson($path, ['is_disabled' => true])
+        $this->patchJson($path, $this->changeBody(true))
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => [
                 'id' => $target->id,
@@ -63,20 +63,26 @@ class UserStatusTest extends TestCase
             'event' => 'user_status_changed',
             'attribute_changes->old->is_disabled' => false,
             'attribute_changes->attributes->is_disabled' => true,
+            'properties->reason' => 'policy',
+            'properties->reason_detail' => 'Approved synthetic status change.',
             'created_at' => now()->toDateTimeString(),
         ]);
+
+        $this->getJson('/api/v1/users/status-history?user_id='.$target->id)->assertOk()
+            ->assertJsonPath('data.0.reason', 'policy')
+            ->assertJsonPath('data.0.reason_detail', 'Approved synthetic status change.');
 
         $updatedAt = $target->updated_at;
         $this->travel(1)->seconds();
         $this->sessionRow($target, 't'); // A leftover row must be purged when the account is re-enabled.
-        $this->patchJson($path, ['is_disabled' => true])->assertOk();
+        $this->patchJson($path, $this->changeBody(true))->assertOk();
         $this->assertEquals($updatedAt, $target->refresh()->updated_at);
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
         Queue::assertCount(1);
         $this->assertDatabaseCount('audit_log', 1);
 
         $target->forceFill(['remember_token' => 'fixture-stale-token'])->save();
-        $this->patchJson($path, ['is_disabled' => false])->assertOk()->assertJsonPath('data.is_disabled', false);
+        $this->patchJson($path, $this->changeBody(false))->assertOk()->assertJsonPath('data.is_disabled', false);
         $this->assertFalse($target->refresh()->is_disabled);
         $this->assertNull($target->remember_token);
         $this->assertDatabaseMissing('sessions', ['user_id' => $target->id]);
@@ -89,7 +95,7 @@ class UserStatusTest extends TestCase
             'created_at' => now()->toDateTimeString(),
         ]);
 
-        $this->patchJson($path, ['is_disabled' => false])->assertOk();
+        $this->patchJson($path, $this->changeBody(false))->assertOk();
         $this->assertDatabaseCount('audit_log', 2);
         $this->assertDatabaseHas('sessions', ['id' => str_repeat('a', 40), 'user_id' => $actor->id]);
         $this->assertDatabaseHas('sessions', ['id' => str_repeat('o', 40), 'user_id' => $other->id]);
@@ -127,11 +133,24 @@ class UserStatusTest extends TestCase
         ];
     }
 
+    public function test_reason_and_specific_detail_are_required(): void
+    {
+        $this->signIn();
+        $target = User::factory()->create();
+        $path = $this->path($target->id);
+        $this->patchJson($path, ['is_disabled' => true])->assertUnprocessable()
+            ->assertJsonValidationErrors(['status.reason', 'status.reason_detail']);
+        $this->patchJson($path, ['is_disabled' => true, 'reason' => 'bad', 'reason_detail' => '  '])
+            ->assertUnprocessable()->assertJsonValidationErrors(['status.reason', 'status.reason_detail']);
+        $this->assertFalse($target->refresh()->is_disabled);
+        $this->assertDatabaseCount('audit_log', 0);
+    }
+
     public function test_access_origin_and_fresh_actor_checks(): void
     {
         $target = User::factory()->create();
         $path = $this->path($target->id);
-        $body = ['is_disabled' => true];
+        $body = $this->changeBody(true);
 
         $this->patchJson($path, $body)->assertUnauthorized()->assertHeader('Cache-Control', 'no-store, private');
         $this->actingAs($target, 'web')->patchJson($path, $body)->assertForbidden();
@@ -153,9 +172,9 @@ class UserStatusTest extends TestCase
     {
         $actor = $this->signIn();
         $admin = User::factory()->create(['is_admin' => true, 'is_disabled' => true]);
-        $this->patchJson($this->path($actor->id), ['is_disabled' => false])->assertConflict();
-        $this->patchJson($this->path($admin->id), ['is_disabled' => false])->assertConflict();
-        $this->patchJson($this->path($admin->id + 1), ['is_disabled' => true])->assertNotFound();
+        $this->patchJson($this->path($actor->id), $this->changeBody(false))->assertConflict();
+        $this->patchJson($this->path($admin->id), $this->changeBody(false))->assertConflict();
+        $this->patchJson($this->path($admin->id + 1), $this->changeBody(true))->assertNotFound();
         $this->assertTrue($admin->refresh()->is_disabled);
         $this->assertDatabaseCount('audit_log', 0);
     }
@@ -169,7 +188,7 @@ class UserStatusTest extends TestCase
         $this->app->instance('env', 'local');
 
         $headers = ['Sec-Fetch-Site' => 'same-origin'];
-        $body = ['is_disabled' => true];
+        $body = $this->changeBody(true);
         $path = $this->path($target->id);
         $this->patchJson($path, $body, $headers)->assertStatus(419)->assertHeader('Cache-Control', 'no-store, private');
         $this->patchJson($path, $body, $headers + ['X-XSRF-TOKEN' => 'invalid'])->assertStatus(419);
@@ -184,12 +203,12 @@ class UserStatusTest extends TestCase
         $second = User::factory()->create();
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
-            $this->patchJson($this->path($first->id), ['is_disabled' => false])->assertOk();
+            $this->patchJson($this->path($first->id), $this->changeBody(false))->assertOk();
         }
-        $this->patchJson($this->path($second->id), ['is_disabled' => true])
+        $this->patchJson($this->path($second->id), $this->changeBody(true))
             ->assertTooManyRequests()->assertHeader('Cache-Control', 'no-store, private');
         $this->signIn();
-        $this->patchJson($this->path($second->id), ['is_disabled' => true])->assertOk();
+        $this->patchJson($this->path($second->id), $this->changeBody(true))->assertOk();
         $this->assertDatabaseCount('audit_log', 1);
     }
 
@@ -211,7 +230,7 @@ class UserStatusTest extends TestCase
         $target = User::factory()->create(['remember_token' => 'fixture-token']);
         $this->sessionRow($target, 't');
 
-        $this->patchJson($this->path($target->id), ['is_disabled' => true])
+        $this->patchJson($this->path($target->id), $this->changeBody(true))
             ->assertServiceUnavailable()->assertHeader('Cache-Control', 'no-store, private');
 
         $this->assertFalse($target->refresh()->is_disabled);
@@ -242,7 +261,7 @@ class UserStatusTest extends TestCase
             }
         });
 
-        $this->patchJson($this->path($target->id), ['is_disabled' => true])->assertInternalServerError();
+        $this->patchJson($this->path($target->id), $this->changeBody(true))->assertInternalServerError();
         $this->assertFalse($target->refresh()->is_disabled);
         $this->assertSame('fixture-token', $target->getRememberToken());
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
@@ -256,6 +275,11 @@ class UserStatusTest extends TestCase
         $this->actingAs($admin, 'web');
 
         return $admin;
+    }
+
+    private function changeBody(bool $disabled): array
+    {
+        return ['is_disabled' => $disabled, 'reason' => 'policy', 'reason_detail' => 'Approved synthetic status change.'];
     }
 
     private function path(int $id): string

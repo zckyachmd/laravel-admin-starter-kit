@@ -30,7 +30,7 @@ class User extends Authenticatable implements PasskeyUser
 
     /** @param Builder<User> $query */
     #[Scope]
-    protected function forUserDirectory(Builder $query, string $search, ?string $status): void
+    protected function forUserDirectory(Builder $query, string $search, ?string $status, string $sort = 'name_asc'): void
     {
         if ($search !== '') {
             $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
@@ -45,7 +45,7 @@ class User extends Authenticatable implements PasskeyUser
             $query->where('is_disabled', $status === 'disabled');
         }
 
-        $query->orderBy('name')->orderBy('id');
+        $query->orderBy('name', $sort === 'name_desc' ? 'desc' : 'asc')->orderBy('id');
     }
 
     /**

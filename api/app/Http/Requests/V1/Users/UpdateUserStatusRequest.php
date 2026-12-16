@@ -3,6 +3,7 @@
 namespace App\Http\Requests\V1\Users;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUserStatusRequest extends FormRequest
 {
@@ -17,14 +18,21 @@ class UpdateUserStatusRequest extends FormRequest
     {
         $contentType = strtolower(trim(explode(';', $this->header('Content-Type', ''))[0]));
 
-        return ['status' => $contentType === 'application/json' ? json_decode($this->getContent(), true) : null];
+        $payload = $contentType === 'application/json' ? json_decode($this->getContent(), true) : null;
+        if (is_array($payload) && is_string($payload['reason_detail'] ?? null)) {
+            $payload['reason_detail'] = trim($payload['reason_detail']);
+        }
+
+        return ['status' => $payload];
     }
 
     public function rules(): array
     {
         return [
-            'status' => ['required', 'array:is_disabled'],
+            'status' => ['required', 'array:is_disabled,reason,reason_detail'],
             'status.is_disabled' => ['required', 'boolean:strict'],
+            'status.reason' => ['required', Rule::in(['policy', 'security', 'account_recovery', 'account_verification', 'administrative', 'other'])],
+            'status.reason_detail' => ['required', 'string', 'max:500'],
         ];
     }
 }

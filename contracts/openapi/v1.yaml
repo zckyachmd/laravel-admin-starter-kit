@@ -3574,7 +3574,6 @@ components:
         activity: { type: boolean }
         audit_trail: { type: boolean }
         access_requests: { type: boolean }
-        instance_users: { type: boolean }
         settings: { type: boolean }
         diagnostics: { type: boolean }
 

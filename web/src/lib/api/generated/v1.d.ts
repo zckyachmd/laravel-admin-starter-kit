@@ -1615,7 +1615,6 @@ export interface components {
             activity: boolean;
             audit_trail: boolean;
             access_requests?: boolean;
-            instance_users?: boolean;
             settings: boolean;
             diagnostics: boolean;
         };

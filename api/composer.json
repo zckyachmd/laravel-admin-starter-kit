@@ -9,6 +9,7 @@
     ],
     "license": "MIT",
     "require": {
+        "ext-zip": "*",
         "php": "^8.4",
         "laravel/fortify": "^1.45",
         "laravel/framework": "^13.17",

@@ -17,7 +17,7 @@ final readonly class ChangeUserStatus
 {
     public function __construct(private AuditLogWriter $audit, private TeamAdministratorGuard $teamAdministrators) {}
 
-    public function handle(int $actorId, int $targetId, bool $disabled, string $requestId): User
+    public function handle(int $actorId, int $targetId, bool $disabled, string $requestId, string $reason, string $detail): User
     {
         $connection = (new User)->getConnection();
 
@@ -27,7 +27,7 @@ final readonly class ChangeUserStatus
         // Discover outside the write transaction so the actor's permission read does not reuse a stale snapshot.
         $teamIds = $memberships?->pluck('team_id')->map(fn ($id): int => (int) $id)->all() ?? [];
 
-        return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled, $requestId, $memberships, $teamIds): User {
+        return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled, $requestId, $reason, $detail, $memberships, $teamIds): User {
             // Team writers take team locks before changing users or grants. Use a single stable order.
             $teams = $teamIds === [] ? collect() : Team::query()->whereKey($teamIds)
                 ->orderBy('id')->lockForUpdate()->get();
@@ -36,7 +36,7 @@ final readonly class ChangeUserStatus
             abort_unless($actor?->can(PermissionCatalog::CHANGE_MEMBER_STATUS), 403);
 
             $target = User::query()->lockForUpdate()->findOrFail($targetId);
-            abort_if($target->is_admin || app(PortalPermissions::class)->hasPlatformRole($target), 409);
+            abort_if($targetId === $actorId || $target->is_admin || app(PortalPermissions::class)->hasPlatformRole($target), 409);
             abort_if(! $disabled && $target->requires_setup, 409, __('invitations.setup_required'));
 
             abort_unless(
@@ -76,7 +76,7 @@ final readonly class ChangeUserStatus
             $this->audit->record($connection, $actor->id, $target->id, 'user_status_changed', 'User status changed', [
                 'old' => ['is_disabled' => $previous],
                 'attributes' => ['is_disabled' => $disabled],
-            ], ['request_id' => $requestId]);
+            ], ['request_id' => $requestId, 'reason' => $reason, 'reason_detail' => $detail]);
 
             return $target;
         }, attempts: 3);

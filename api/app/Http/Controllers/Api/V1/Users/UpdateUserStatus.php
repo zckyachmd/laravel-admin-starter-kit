@@ -14,7 +14,8 @@ class UpdateUserStatus
         $targetId = filter_var($user, FILTER_VALIDATE_INT);
         abort_if($targetId === false, 404);
 
-        $target = $changeStatus->handle($request->user()->id, $targetId, $request->validated('status.is_disabled'), TraceApiRequest::requestId(request()));
+        $target = $changeStatus->handle($request->user()->id, $targetId, $request->validated('status.is_disabled'), TraceApiRequest::requestId($request),
+            $request->validated('status.reason'), $request->validated('status.reason_detail'));
 
         return response()->json(['data' => [
             'id' => $target->id,

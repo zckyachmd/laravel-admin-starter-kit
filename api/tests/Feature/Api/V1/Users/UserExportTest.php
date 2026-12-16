@@ -5,8 +5,10 @@ namespace Tests\Feature\Api\V1\Users;
 use App\Models\User;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Support\SpreadsheetXlsx;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\TestCase;
 
 class UserExportTest extends TestCase
@@ -73,6 +75,39 @@ class UserExportTest extends TestCase
             ->assertJsonFragment(['id' => $flagOnly->id, 'platform_role' => null]);
         $this->get(self::PATH)->assertOk()
             ->assertStreamedContent("Name,Role,Status\r\nApp,app-admin,Active\r\nFlag,,Active\r\nZoe,super-admin,Active\r\n");
+    }
+
+    public function test_xlsx_is_a_real_workbook_of_literal_cells_with_no_identity_details(): void
+    {
+        $admin = $this->createPortalAdmin(['name' => 'Zoe']);
+        $fixture = User::factory()->create(['name' => '=SAMPLE("&")', 'email' => 'private@example.test']);
+        $response = $this->actingAs($admin, 'web')->get(self::PATH.'?format=xlsx&sort=name_desc&per_page=1')
+            ->assertOk()->assertHeader('Content-Type', SpreadsheetXlsx::CONTENT_TYPE)
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertInstanceOf(BinaryFileResponse::class, $response->baseResponse);
+        $path = $response->baseResponse->getFile()->getPathname();
+        $zip = new \ZipArchive;
+
+        try {
+            $this->assertTrue($zip->open($path) === true);
+            $this->assertNotFalse($zip->getFromName('[Content_Types].xml'));
+            $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $zip->close();
+            $this->assertIsString($sheet);
+            $xml = simplexml_load_string($sheet);
+            $this->assertNotFalse($xml);
+            $this->assertSame(['Name', 'Zoe', $fixture->name], array_map(
+                static fn (\SimpleXMLElement $row): string => (string) $row->c[0]->is->t,
+                iterator_to_array($xml->sheetData->row, false),
+            ));
+            $this->assertStringContainsString('t="inlineStr"', $sheet);
+            $this->assertStringNotContainsString('<f', $sheet);
+            $this->assertStringNotContainsString('private@example.test', $sheet);
+        } finally {
+            unlink($path);
+        }
+
+        $this->get(self::PATH.'?format=ods')->assertUnprocessable()->assertJsonValidationErrors('format');
     }
 
     public function test_invalid_filters_return_json_without_an_attachment(): void

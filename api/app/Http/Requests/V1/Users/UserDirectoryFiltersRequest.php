@@ -15,6 +15,9 @@ class UserDirectoryFiltersRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'team_id' => ['sometimes', 'required', 'integer', 'min:1'],
+            'sort' => ['sometimes', 'required', Rule::in(['name_asc', 'name_desc'])],
+
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'status' => ['sometimes', 'required', Rule::in(['active', 'disabled'])],
         ];

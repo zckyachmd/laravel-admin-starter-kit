@@ -39,7 +39,7 @@ final class TeamGlobalAccountStatusTest extends TestCase
             $target->teams()->attach($unaffected);
 
             try {
-                app(ChangeUserStatus::class)->handle($actor->id, $target->id, true, 'fixture-only');
+                app(ChangeUserStatus::class)->handle($actor->id, $target->id, true, 'fixture-only', 'policy', 'Synthetic account status proof.');
                 $this->fail('The last active Admin of Support must be protected.');
             } catch (HttpException $error) {
                 $this->assertSame(409, $error->getStatusCode());
@@ -52,7 +52,7 @@ final class TeamGlobalAccountStatusTest extends TestCase
             $lifecycle->appoint($second, $replacement->id);
             $replacement->forceFill(['requires_setup' => true])->save();
             try {
-                app(ChangeUserStatus::class)->handle($actor->id, $target->id, true, 'fixture-only');
+                app(ChangeUserStatus::class)->handle($actor->id, $target->id, true, 'fixture-only', 'policy', 'Synthetic account status proof.');
                 $this->fail('An incomplete replacement must not count as an Admin.');
             } catch (HttpException $error) {
                 $this->assertSame(409, $error->getStatusCode());
@@ -60,7 +60,7 @@ final class TeamGlobalAccountStatusTest extends TestCase
 
             $replacement->forceFill(['requires_setup' => false])->save();
             $other->forceFill(['is_disabled' => true])->save();
-            $result = app(ChangeUserStatus::class)->handle($actor->id, $target->id, true, 'fixture-only');
+            $result = app(ChangeUserStatus::class)->handle($actor->id, $target->id, true, 'fixture-only', 'policy', 'Synthetic account status proof.');
             $this->assertTrue($result->is_disabled);
             $this->assertNull($result->remember_token);
             $this->assertDatabaseHas('audit_log', ['event' => 'user_status_changed', 'subject_id' => $target->id, 'team_id' => null]);

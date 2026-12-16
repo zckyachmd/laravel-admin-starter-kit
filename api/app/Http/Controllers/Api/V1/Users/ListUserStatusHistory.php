@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Http\Requests\V1\Users\ListUserStatusHistoryRequest;
 use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
@@ -14,6 +15,7 @@ class ListUserStatusHistory
         $targetId = (int) $request->validated('user_id');
         $target = User::query()->select('id')->findOrFail($targetId);
 
+        $canReviewReasons = $request->user()->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $history = $target->getConnection()->table('audit_log as audit')
             ->leftJoin('users as actor', 'actor.id', '=', 'audit.causer_id')
             ->where('audit.log_name', 'portal_audit')->where('audit.event', 'user_status_changed')
@@ -21,18 +23,22 @@ class ListUserStatusHistory
             ->orderByDesc('audit.created_at')->orderByDesc('audit.id')
             ->paginate(
                 perPage: 25,
-                columns: ['audit.id', 'actor.name as actor_name', 'audit.attribute_changes', 'audit.created_at'],
+                columns: ['audit.id', 'actor.name as actor_name', 'audit.attribute_changes', 'audit.created_at',
+                    ...($canReviewReasons ? ['audit.properties'] : [])],
                 page: (int) $request->validated('page', 1),
             );
 
         $records = [];
         foreach ($history->items() as $record) {
             $changes = json_decode((string) $record->attribute_changes, true);
+            $properties = $canReviewReasons ? json_decode((string) $record->properties, true) : null;
             $records[] = [
                 'id' => (int) $record->id,
                 'actor_name' => $record->actor_name,
                 'old_is_disabled' => (bool) $changes['old']['is_disabled'],
                 'new_is_disabled' => (bool) $changes['attributes']['is_disabled'],
+                ...($canReviewReasons ? ['reason' => $properties['reason'] ?? null,
+                    'reason_detail' => $properties['reason_detail'] ?? null] : []),
                 'occurred_at' => Carbon::parse($record->created_at, 'UTC')->format('Y-m-d\TH:i:s\Z'),
             ];
         }

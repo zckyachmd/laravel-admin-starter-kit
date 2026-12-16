@@ -56,8 +56,8 @@ class UserStatusHistoryTest extends TestCase
         $this->actingAs($admin, 'web')->getJson(self::PATH.'?user_id='.$target->id)
             ->assertOk()->assertExactJson([
                 'data' => [
-                    ['id' => $newer, 'actor_name' => 'Ada', 'old_is_disabled' => true, 'new_is_disabled' => false, 'occurred_at' => '2026-12-14T13:00:00Z'],
-                    ['id' => $older, 'actor_name' => null, 'old_is_disabled' => false, 'new_is_disabled' => true, 'occurred_at' => '2026-12-14T13:00:00Z'],
+                    ['id' => $newer, 'actor_name' => 'Ada', 'old_is_disabled' => true, 'new_is_disabled' => false, 'occurred_at' => '2026-12-14T13:00:00Z', 'reason' => null, 'reason_detail' => null],
+                    ['id' => $older, 'actor_name' => null, 'old_is_disabled' => false, 'new_is_disabled' => true, 'occurred_at' => '2026-12-14T13:00:00Z', 'reason' => null, 'reason_detail' => null],
                 ],
                 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 2],
             ]);

@@ -3,6 +3,8 @@
 namespace Tests\Feature\Api\V1\Users;
 
 use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -51,26 +53,26 @@ class UserDirectoryTest extends TestCase
         $first = User::factory()->create(['name' => 'Alex', 'email' => 'first@example.test', 'is_disabled' => true]);
         $second = User::factory()->create(['name' => 'Alex', 'email' => 'second@example.test']);
 
-        $this->actingAs($admin, 'web')->getJson(self::PATH)
-            ->assertOk()
-            ->assertExactJson([
-                'data' => [
-                    ['id' => $first->id, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true],
-                    ['id' => $second->id, 'name' => 'Alex', 'email' => 'second@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false],
-                    ['id' => $admin->id, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false],
-                ],
-                'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 3],
-            ]);
+        $stats = ['total' => 3, 'active' => 2, 'disabled' => 1, 'requires_setup' => 0];
+        $security = ['email_verified' => true, 'passkey_configured' => false, 'totp_configured' => false];
+        $this->actingAs($admin, 'web')->getJson(self::PATH)->assertOk()->assertExactJson([
+            'data' => [
+                ['id' => $first->id, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true, 'security' => $security],
+                ['id' => $second->id, 'name' => 'Alex', 'email' => 'second@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security],
+                ['id' => $admin->id, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false, 'security' => $security],
+            ],
+            'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 3, 'stats' => $stats, 'can_change_status' => true],
+        ]);
 
         $this->getJson(self::PATH.'?page=2&per_page=1')->assertOk()
-            ->assertJsonPath('data.0.id', $second->id)
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('meta', ['current_page' => 2, 'last_page' => 3, 'per_page' => 1, 'total' => 3]);
+            ->assertJsonPath('data.0.id', $second->id)->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.stats', $stats)->assertJsonPath('meta.current_page', 2)->assertJsonPath('meta.last_page', 3);
 
-        $this->getJson(self::PATH.'?page=10000&per_page=50')->assertOk()->assertExactJson([
-            'data' => [],
-            'meta' => ['current_page' => 10000, 'last_page' => 1, 'per_page' => 50, 'total' => 3],
-        ]);
+        $this->getJson(self::PATH.'?page=10000&per_page=50')->assertOk()
+            ->assertJsonCount(0, 'data')->assertJsonPath('meta.current_page', 10000);
+        $descending = $this->getJson(self::PATH.'?sort=name_desc')->assertOk();
+        $this->assertSame([$admin->id, $first->id, $second->id], array_column($descending->json('data'), 'id'));
+        $this->getJson(self::PATH.'?team_id=1')->assertNotFound();
     }
 
     public function test_search_matches_literal_substrings_and_groups_name_and_email_under_status(): void
@@ -94,10 +96,27 @@ class UserDirectoryTest extends TestCase
         $this->getJson(self::PATH.'?q=MIXED&status=disabled')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $email->id)
             ->assertJsonPath('meta.total', 1);
-        $this->getJson(self::PATH.'?q=absent')->assertOk()->assertExactJson([
-            'data' => [],
-            'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 0],
-        ]);
+        $this->getJson(self::PATH.'?q=absent')->assertOk()->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.total', 0)->assertJsonPath('meta.stats.total', 5);
+    }
+
+    public function test_security_is_limited_to_boolean_flags_and_status_management_permission(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $target = User::factory()->unverified()->create(['name' => 'Fixture Indicators']);
+        $target->forceFill([
+            'two_factor_secret' => 'synthetic-secret-redaction-fixture', 'two_factor_confirmed_at' => now(),
+        ])->save();
+        $target->passkeys()->create(['name' => 'Unreturned key label', 'credential_id' => 'YQ', 'credential' => []]);
+
+        $url = self::PATH.'?q=Fixture+Indicators';
+        $this->actingAs($admin)->getJson($url)->assertOk()->assertJsonPath('data.0.security', [
+            'email_verified' => false, 'passkey_configured' => true, 'totp_configured' => true,
+        ])->assertDontSee('synthetic-secret-redaction-fixture')->assertDontSee('Unreturned key label');
+        PlatformRoles::registered()->where('name', 'super-admin')->sole()
+            ->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('data.0.security')
+            ->assertJsonPath('meta.can_change_status', false);
     }
 
     #[DataProvider('invalidQueryParameters')]

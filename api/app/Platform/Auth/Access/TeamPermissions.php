@@ -56,9 +56,9 @@ final class TeamPermissions
     }
 
     /** @return list<array{id: int, name: string}> */
-    public function eligibleTeams(User $user): array
+    public function eligibleTeams(User $user, string $capability = PermissionCatalog::ACCESS): array
     {
-        return $this->eligibleTeamQuery($user, PermissionCatalog::ACCESS)
+        return $this->eligibleTeamQuery($user, $capability)
             ?->orderBy('teams.id')->get(['teams.id', 'teams.name'])
             ->map(fn (object $team): array => ['id' => (int) $team->id, 'name' => (string) $team->name])->all() ?? [];
     }

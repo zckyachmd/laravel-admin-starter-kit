@@ -14,11 +14,11 @@ RUN ln -s /usr/local/bin/busybox /usr/local/bin/unzip \
     && sed -i "s|http://deb.debian.org|https://deb.debian.org|g" /etc/apt/sources.list.d/debian.sources \
     && apt-get -o Acquire::https::Timeout=15 -o Acquire::Retries=2 update \
     && apt-get -o Acquire::https::Timeout=15 -o Acquire::Retries=2 install -y --no-install-recommends \
-        libjpeg62-turbo libpng16-16 libwebp7 libpq5 \
-        libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev \
+        libjpeg62-turbo libpng16-16 libwebp7 libpq5 libzip4 \
+        libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev libzip-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install -j2 pdo_mysql pdo_pgsql pcntl gd \
-    && apt-get purge -y --auto-remove libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev \
+    && docker-php-ext-install -j2 pdo_mysql pdo_pgsql pcntl gd zip \
+    && apt-get purge -y --auto-remove libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev libzip-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /var/www/starter/api
 
