@@ -62,7 +62,7 @@ function readSidebarPreference(): boolean {
 export function PortalLayout({ avatar,
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
   controlsDisabled, signingOut, signOut, children, alerts, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
-  command, notifications, unreadNotifications, onNotificationsOpen, teamSwitcher, footerActions, accountItems = [],
+  command, notifications, unreadNotifications, notificationScope, onNotificationsOpen, teamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
   avatar?: string; locale: Locale; loading: boolean; identity: { name: string; email: string };
@@ -70,7 +70,7 @@ export function PortalLayout({ avatar,
   languageQuery: string; sectionTitle: string; currentTitle: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode; alerts?: ReactNode;
   brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
-  unreadNotifications?: number; onNotificationsOpen?: () => void;
+  unreadNotifications?: number; notificationScope?: string; onNotificationsOpen?: () => void;
   footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
   changeTheme?: (origin: ThemeOrigin) => void;
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
@@ -89,6 +89,23 @@ export function PortalLayout({ avatar,
   const drawerToggle = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLElement>(null);
+  const notificationBadge = useRef<HTMLSpanElement>(null);
+  const previousUnread = useRef<{ scope?: string; count?: number }>(undefined);
+  useLayoutEffect(() => {
+    const previous = previousUnread.current;
+    previousUnread.current = { scope: notificationScope, count: unreadNotifications };
+    if (!previous || previous.scope !== notificationScope || previous.count === undefined
+      || unreadNotifications === undefined || unreadNotifications <= previous.count || prefersReducedMotion()
+      || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+
+    const animation = notificationBadge.current?.animate([
+      { transform: 'translateY(0) scale(1)' },
+      { transform: 'translateY(-3px) scale(1.15)', offset: .34 },
+      { transform: 'translateY(1px) scale(.96)', offset: .71 },
+      { transform: 'translateY(0) scale(1)' },
+    ], { duration: 340, easing: 'ease-out' });
+    return () => animation?.cancel();
+  }, [notificationScope, unreadNotifications]);
   useLayoutEffect(() => {
     if (window.matchMedia('(min-width: 1024px)').matches) content.current?.scrollTo(0, 0);
   }, [pathname]);
@@ -231,7 +248,7 @@ export function PortalLayout({ avatar,
                   descriptionId={`${id}-unread`}
                   icon={<span className="portal-notification-trigger" aria-hidden="true">
                     <BellIcon size={18} />
-                    {!!unreadNotifications && <span className="portal-notification-badge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
+                    {!!unreadNotifications && <span ref={notificationBadge} className="portal-notification-badge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
                   </span>}
                   open={open === 'notifications'} toggle={() => {
                     if (open !== 'notifications') onNotificationsOpen?.();

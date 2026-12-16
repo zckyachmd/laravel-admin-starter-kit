@@ -2,6 +2,16 @@ import { expect, test, type WebSocketRoute } from '@playwright/test';
 
 for (const enabled of [false, true]) {
   test(`notification panel preserves REST and ${enabled ? 'counts three separate arrivals while closed and reconnects safely' : 'does not connect when realtime is disabled'}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (frames, options) {
+        if (this.matches('.portal-notification-badge')) {
+          const root = document.documentElement;
+          root.dataset.bellMotions = String(Number(root.dataset.bellMotions ?? 0) + 1);
+        }
+        return animate.call(this, frames, options);
+      };
+    });
     const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
     if (!password) throw new Error('Use the disposable cross-app fixture.');
     await page.route('**/api/v1/auth/capabilities', async (route) => {
@@ -66,8 +76,11 @@ for (const enabled of [false, true]) {
     const change = JSON.stringify({ event: 'inbox.changed', channel: subscribedChannel, data: '{}' });
     const arrivals = page.locator('[data-sonner-toast]').getByText('New Portal access request', { exact: true });
     await expect(arrivals).toHaveCount(0);
+    const root = page.locator('html');
+    await expect(root).not.toHaveAttribute('data-bell-motions', /.+/);
     for (const round of [1, 2, 3]) {
       const before = reads;
+      if (round === 3) await page.emulateMedia({ reducedMotion: 'reduce' });
       unread = round;
       sockets[0]!.send(change);
       sockets[0]!.send(change);
@@ -77,6 +90,25 @@ for (const enabled of [false, true]) {
       await expect.poll(() => presentationClaims.length).toBe(round);
       expect(presentationClaims.at(-1)).toEqual([`018f0000-0000-7000-8000-00000000000${round}`]);
       await expect(arrivals).toHaveCount(round);
+      await expect(root).toHaveAttribute('data-bell-motions', String(Math.min(round, 2)));
+      if (round === 1) {
+        const card = page.locator('[data-sonner-toast]').filter({ hasText: 'New Portal access request' });
+        await expect(card).toHaveCSS('border-top-left-radius', '12px');
+        await expect(card.locator('[data-icon] .lucide-bell')).toBeVisible();
+        await expect(card.getByRole('button', { name: 'View', exact: true })).toBeVisible();
+        await expect(card.getByRole('button', { name: 'Dismiss message' })).toHaveCSS('opacity', '0');
+        await card.hover();
+        const close = card.getByRole('button', { name: 'Dismiss message' });
+        await expect(close).toHaveCSS('opacity', '1');
+        await expect(close).toHaveCSS('border-top-left-radius', '50%');
+        const frame = (await card.boundingBox())!;
+        const overlay = (await close.boundingBox())!;
+        expect(overlay.y).toBeLessThan(frame.y);
+        expect(overlay.x + overlay.width).toBeGreaterThan(frame.x + frame.width);
+        expect(await card.locator('[data-content]').evaluate((element) =>
+          getComputedStyle(element, '::after').animationDuration)).toBe('5s');
+        await page.mouse.move(0, 0);
+      }
     }
 
     // A hidden tab updates the bell but must not claim a foreground alert.
@@ -98,11 +130,18 @@ for (const enabled of [false, true]) {
     expect(reads).toBe(6);
     expect(sockets).toHaveLength(1);
 
-    unread = 5;
+    unread = 6;
     await sockets[0]!.close({ code: 4201 });
     await expect.poll(() => subscriptions, { timeout: 10000 }).toBe(2);
-    await expect(bell).toHaveAccessibleDescription('5 unread');
+    await expect(bell).toHaveAccessibleDescription('6 unread');
     expect(reads).toBe(7);
+    const summary = page.locator('[data-sonner-toast]').filter({ hasText: '2 new notifications' });
+    const bodyLink = summary.getByRole('link', { name: '2 new notifications' });
+    await expect(bodyLink).toBeVisible();
+    await expect(summary.getByRole('button', { name: 'View', exact: true })).toHaveCount(0);
+    await bodyLink.press('Enter');
+    await expect(page).toHaveURL(/\/users(?:\?lang=en)?#users-access-requests$/);
+    await expect(summary).toBeHidden();
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();

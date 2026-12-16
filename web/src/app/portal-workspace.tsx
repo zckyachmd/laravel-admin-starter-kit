@@ -128,7 +128,9 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     identityId: identity.id, teamId: identity.active_team_id ?? undefined, teamName: identity.active_team_name,
     readOnly: teamReadOnly, enabled: !loading && !busy && !teamReadOnly,
   });
-  useForegroundNotificationToasts(inbox, locale, identity.active_team_id ?? undefined);
+  const languageQuery = override ? `?lang=${override}` : '';
+  const notificationReviewHref = workspacePaths.users + languageQuery + '#users-access-requests';
+  useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined);
 
   function clearOverride() {
     const { pathname, search: currentSearch, hash, state } = currentLocation.current;
@@ -160,7 +162,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     preferences.selectTheme(theme, origin, () => setPreferenceError(true));
   }
 
-  const languageQuery = override ? `?lang=${override}` : '';
   const currentTitle = route.title(locale);
   useWorkspaceTitle(currentTitle);
 
@@ -183,8 +184,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       accountItems={accountItems}
       teamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
-      unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} onNotificationsOpen={inbox.opened}
-      notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inbox.scope} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
+      unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} notificationScope={inbox.scope} onNotificationsOpen={inbox.opened}
+      notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inbox.scope} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} onNavigate={close} />}
       alerts={<>
         {connectivity.status === 'unreachable' && <PortalConnectivity locale={locale} {...connectivity} />}
         {preferences.loadError && page !== 'account' && <Alert variant="warning">

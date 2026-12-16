@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { toast } from 'sonner';
+import { createElement, useEffect, useRef } from 'react';
+import { BellIcon } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { showPortalToast } from '@/lib/portal-toast';
 import type { Locale } from '@/locales';
 import { notificationsCopy } from '@/locales/notifications';
 import { presentNotifications, type NotificationPage } from './notifications-api';
@@ -9,7 +11,8 @@ function foreground() {
   return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export function useForegroundNotificationToasts({ scope, feed }: NotificationInbox, locale: Locale, teamId?: number) {
+export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number) {
+  const navigate = useNavigate();
   const baseline = useRef<{ scope: string; newest: NotificationPage['data'][number] | undefined }>(undefined);
   const lifetime = useRef<AbortController>(null);
   useEffect(() => {
@@ -37,9 +40,24 @@ export function useForegroundNotificationToasts({ scope, feed }: NotificationInb
     void presentNotifications(ids, signal, teamId).then((accepted) => {
       if (signal.aborted || !accepted.length) return;
       const copy = notificationsCopy[locale];
-      toast(accepted.length === 1 ? copy.accessRequest : copy.newArrivals(accepted.length), { id: accepted[0] });
+      const visual = { id: accepted[0], icon: createElement(BellIcon, { size: 16, 'aria-hidden': true }), description: copy.inApp };
+      if (accepted.length > 1) {
+        showPortalToast(copy.newArrivals(accepted.length), { ...visual, bodyAction: { to: reviewHref } });
+        return;
+      }
+      showPortalToast(copy.accessRequest, {
+        ...visual,
+        action: {
+          label: copy.review,
+          onClick: () => {
+            if (signal.aborted) return;
+            if (accepted.length === 1 && accepted[0]) void markRead(accepted[0]);
+            void navigate(reviewHref);
+          },
+        },
+      });
     }).catch(() => {
       // An unreachable foreground claim must not prevent the background push fallback.
     });
-  }, [scope, feed, locale, teamId]);
+  }, [scope, feed, locale, markRead, navigate, reviewHref, teamId]);
 }

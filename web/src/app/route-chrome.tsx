@@ -58,7 +58,7 @@ export function RouteChrome() {
     <WorkspaceTitleContext value={setWorkspaceTitle}>
       <WorkspacePendingContext value={setWorkspacePending}><Outlet /></WorkspacePendingContext>
     </WorkspaceTitleContext>
-    <Toaster offset={{ right: 20, bottom: 54 }}
+    <Toaster toastOptions={{ closeButtonAriaLabel: locale === 'id' ? 'Tutup pesan' : 'Dismiss message' }} offset={{ right: 20, bottom: 54 }}
       mobileOffset={{ left: 12, right: 12, bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))' }} />
   </>;
 }

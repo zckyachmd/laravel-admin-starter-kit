@@ -161,3 +161,17 @@ check to exercise the same behavior. No production polling is added.
 
 Roll out the nullable `notifications.alert_channel` column after draining older
 `web-push` jobs and before publishing the new clients or restarting workers.
+
+### Foreground toast presentation
+
+Timed Sonner toasts dismiss after five seconds by default. A persistent toast
+can be selected per call, without an auto-dismiss indicator. The icon and
+labeled action are optional; a toast without an action button can make its
+body a keyboard-accessible link or button. The separate round close button
+overlaps the upper-right corner and never opens the action. Desktop reveals
+it on hover or focus; touch shows it by default.
+
+When the unread count increases in the same visible inbox, only the count
+badge animates, once. The first load, a scope change, and marking items read
+do not animate it. Reduced motion suppresses both badge movement and the
+moving timer line.
