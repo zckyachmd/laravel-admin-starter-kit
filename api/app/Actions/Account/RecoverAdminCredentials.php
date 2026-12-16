@@ -75,8 +75,8 @@ class RecoverAdminCredentials
         $brokerConfig = config('auth.passwords.users');
         $connection = (new User)->getConnection();
 
-        if (! in_array($connection->getDriverName(), ['sqlite', 'mysql'], true)
-            || ($connection->getDriverName() === 'mysql' && $connection->transactionLevel() !== 0)
+        if (! in_array($connection->getDriverName(), ['sqlite', 'mysql', 'pgsql'], true)
+            || ($connection->getDriverName() !== 'sqlite' && $connection->transactionLevel() !== 0)
             || $connection->getConfig('read') !== null
             || $connection->getConfig('write') !== null
             || config('auth.defaults.passwords') !== 'users'

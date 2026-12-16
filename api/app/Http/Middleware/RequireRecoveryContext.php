@@ -32,7 +32,7 @@ class RequireRecoveryContext
         return match ($connection->getDriverName()) {
             'sqlite' => str_ends_with($database, '.recovery-preview.sqlite')
                 || ($database === ':memory:' && app()->runningUnitTests()),
-            'mysql' => str_ends_with($database, '_recovery_preview'),
+            'mysql', 'pgsql' => str_ends_with($database, '_recovery_preview'),
             default => false,
         };
     }

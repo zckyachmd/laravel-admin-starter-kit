@@ -244,10 +244,10 @@ class RecoverAdminCredentialsTest extends TestCase
         }
     }
 
-    public function test_mysql_recovery_requires_its_own_transaction(): void
+    public function test_server_database_recovery_requires_its_own_transaction(): void
     {
-        if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('This transaction precondition applies to MySQL.');
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'pgsql'], true)) {
+            $this->markTestSkipped('This transaction precondition applies to server databases.');
         }
 
         $this->expectException(LogicException::class);

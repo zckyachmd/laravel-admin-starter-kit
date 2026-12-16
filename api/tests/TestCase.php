@@ -25,6 +25,10 @@ abstract class TestCase extends BaseTestCase
             'sqlite' => ($config['database'] ?? null) === ':memory:',
             'mysql' => ($config['database'] ?? null) === 'admin_qa'
                 && in_array($config['host'] ?? null, ['127.0.0.1', 'localhost'], true),
+            'pgsql' => ($config['database'] ?? null) === 'admin_qa'
+                && ($config['host'] ?? null) === '127.0.0.1'
+                && ($config['username'] ?? null) === 'qa_admin'
+                && filter_var($config['port'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1024, 'max_range' => 65535]]) !== false,
             default => false,
         };
 
