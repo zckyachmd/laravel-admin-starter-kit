@@ -150,7 +150,7 @@ test('an online service failure invalidates stale green, then one manual check r
   });
   await page.route((url) => url.pathname === '/api/v1/users',
     (route) => route.fulfill({ status: 503, json: { message: 'Unavailable' } }));
-  await page.getByRole('link', { name: /user directory/i }).first().click();
+  await page.locator('.dashboard-overview-card').getByRole('link', { name: /Users/ }).click();
   await expect(status).toHaveAttribute('data-service-status', 'degraded');
   expect(await page.evaluate(() => navigator.onLine)).toBe(true);
   expect(probes).toBeLessThanOrEqual(2); // initial check plus evidence, no polling

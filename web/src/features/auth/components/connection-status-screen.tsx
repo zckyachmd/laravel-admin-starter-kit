@@ -6,10 +6,11 @@ import { authCopy } from '@/locales/auth';
 import { connectivityCopy } from '@/locales/connectivity';
 import { AuthHeader } from './auth-header';
 
-export function ConnectionStatusScreen({ locale, onChangeLocale, offline, checkedOffline, checking, retry }: {
+export function ConnectionStatusScreen({ locale, onChangeLocale, offline, reloadRequired = false, checkedOffline, checking, retry }: {
   locale: Locale;
   onChangeLocale: (locale: Locale) => void;
   offline: boolean;
+  reloadRequired?: boolean;
   checkedOffline: boolean;
   checking: boolean;
   retry: () => void;
@@ -25,12 +26,12 @@ export function ConnectionStatusScreen({ locale, onChangeLocale, offline, checke
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-body">
           <span className="auth-status-icon" aria-hidden="true"><StatusIcon size={22} /></span>
-          <h1 id="auth-title" className="ui-title">{offline ? copy.offlineTitle : copy.unavailableTitle}</h1>
-          <p className="ui-muted" role="status">{offline ? (checkedOffline ? copy.stillOffline : copy.offlineDescription) : copy.unavailableDescription}</p>
+          <h1 id="auth-title" className="ui-title">{reloadRequired ? copy.reloadTitle : offline ? copy.offlineTitle : copy.unavailableTitle}</h1>
+          <p className="ui-muted" role="status">{reloadRequired ? copy.reloadDescription : offline ? (checkedOffline ? copy.stillOffline : copy.offlineDescription) : copy.unavailableDescription}</p>
           <Button className="auth-connection-action" variant={offline ? 'secondary' : 'default'} onClick={retry}
             aria-disabled={checking} aria-busy={checking}>
             <ActionIcon size={16} aria-hidden="true" className={checking ? 'motion-safe:animate-spin' : undefined} />
-            <span>{checking ? copy.checking : offline ? copy.check : copy.retry}</span>
+            <span>{reloadRequired ? copy.reload : checking ? copy.checking : offline ? copy.check : copy.retry}</span>
           </Button>
         </div>
       </section>

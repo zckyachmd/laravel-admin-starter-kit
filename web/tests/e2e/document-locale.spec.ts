@@ -25,4 +25,5 @@ test('confirmed language reaches the document, dialogs and toast announcements w
   await page.goto('/account?lang=en#account-security');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('region', { name: /^Messages/ })).toBeAttached();
+  await page.unrouteAll({ behavior: 'wait' });
 });

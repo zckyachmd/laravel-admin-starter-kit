@@ -51,13 +51,16 @@ function trackFirstView(container: HTMLElement) {
 
 let startupPending = false;
 let startupReady = false;
-let startupScreen: 'offline' | 'unavailable' | undefined;
+type StartupFailure = 'offline' | 'unavailable' | 'reload';
+class StartupAssetError extends Error {}
+
+let startupScreen: StartupFailure | undefined;
 let startupRetry: ReturnType<typeof setTimeout> | undefined;
 let startupRetryAfter = 0;
 
-function showStartupFailure(screen: 'offline' | 'unavailable', checkedOffline = false) {
+function showStartupFailure(screen: StartupFailure, checkedOffline = false) {
   startupScreen = screen;
-  client.render(<ConnectionStatusScreen locale={locale} offline={screen === 'offline'} checkedOffline={checkedOffline}
+  client.render(<ConnectionStatusScreen locale={locale} offline={screen === 'offline'} checkedOffline={checkedOffline} reloadRequired={screen === 'reload'}
     checking={startupPending} onChangeLocale={(next: Locale) => {
       locale = next;
       document.documentElement.lang = next;
@@ -68,13 +71,14 @@ function showStartupFailure(screen: 'offline' | 'unavailable', checkedOffline = 
       showStartupFailure(screen, checkedOffline);
     }} retry={() => {
       if (startupPending) return;
+      if (screen === 'reload') { window.location.reload(); return; }
       if (!navigator.onLine) showStartupFailure('offline', true);
       else void start();
     }} />);
 }
 
 async function start(attempt = 0) {
-  if (startupPending || startupReady || Date.now() < startupRetryAfter || !root) return;
+  if (startupPending || startupReady || startupScreen === 'reload' || Date.now() < startupRetryAfter || !root) return;
   clearTimeout(startupRetry);
   if (!navigator.onLine) {
     showStartupFailure('offline');
@@ -84,7 +88,10 @@ async function start(attempt = 0) {
   if (startupScreen) showStartupFailure(startupScreen);
   else client.render(<AppLoadingScreen locale={locale} />);
   try {
-    const [, { createPortalRouter }] = await Promise.all([loadAuthCapabilities(), import('./app/router')]);
+    const [, { createPortalRouter }] = await Promise.all([
+      loadAuthCapabilities(),
+      import('./app/router').catch((cause: unknown) => { throw new StartupAssetError('Application module unavailable', { cause }); }),
+    ]);
     const segment = authCapabilities().portal_prefix;
     let manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!manifest) {
@@ -102,6 +109,10 @@ async function start(attempt = 0) {
     client.render(<StrictMode><RouterProvider router={router} /></StrictMode>);
   } catch (error) {
     startupPending = false;
+    if (error instanceof StartupAssetError) {
+      showStartupFailure('reload');
+      return;
+    }
     showStartupFailure(navigator.onLine ? 'unavailable' : 'offline');
     startupRetryAfter = retryAfterTime(error);
     const delay = connectionRetryDelays[attempt];

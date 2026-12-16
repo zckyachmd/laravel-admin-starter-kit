@@ -10,6 +10,7 @@ export const connectivityCopy = {
   retry: 'Check connection',
   restored: 'Reconnected',
   screen: {
+    reloadTitle: 'This page did not finish loading', reloadDescription: 'Reload the page to get the current version.', reload: 'Reload page',
     offlineTitle: 'You’re offline', offlineDescription: 'Connect this device to the internet. Portal will check access automatically when you’re back online.',
     stillOffline: 'Still offline. Check Wi-Fi or mobile data.',
     unavailableTitle: 'Could not check access', unavailableDescription: 'Portal hasn’t received a response from the access service. Try again to continue.',

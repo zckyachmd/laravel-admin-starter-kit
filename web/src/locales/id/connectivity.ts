@@ -10,6 +10,7 @@ export const connectivityCopy = {
   retry: 'Periksa koneksi',
   restored: 'Berhasil tersambung kembali',
   screen: {
+    reloadTitle: 'Halaman belum selesai dimuat', reloadDescription: 'Muat ulang halaman untuk membuka versi terbaru.', reload: 'Muat ulang halaman',
     offlineTitle: 'Koneksi internet terputus', offlineDescription: 'Sambungkan perangkat ke internet. Portal akan memeriksa akses secara otomatis saat koneksi kembali.',
     stillOffline: 'Belum tersambung. Periksa Wi-Fi atau data seluler.',
     unavailableTitle: 'Akses belum bisa diperiksa', unavailableDescription: 'Portal belum mendapat respons dari layanan akses. Coba lagi untuk melanjutkan.',
