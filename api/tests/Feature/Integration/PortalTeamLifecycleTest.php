@@ -1,0 +1,66 @@
+<?php
+
+namespace Tests\Feature\Integration;
+
+use App\Models\PortalTeam;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use RuntimeException;
+use Tests\Support\FreshPermissionSchema;
+use Tests\TestCase;
+
+final class PortalTeamLifecycleTest extends TestCase
+{
+    use FreshPermissionSchema;
+
+    public function test_teams_disabled_install_has_no_team_tables(): void
+    {
+        config(['permission.teams' => false]);
+        $this->migratePermissionSchema();
+        $this->assertFalse(Schema::hasTable('portal_teams'));
+        $this->assertFalse(Schema::hasTable('portal_team_memberships'));
+    }
+
+    public function test_lifecycle_migration_keeps_existing_teams_active(): void
+    {
+        config(['permission.teams' => true]);
+        $this->migratePermissionSchema();
+
+        $migration = require database_path('migrations/2026_12_16_000050_add_portal_team_archival.php');
+        $migration->down();
+        $existing = DB::table('portal_teams')->insertGetId(['slug' => 'default', 'name' => 'Default team']);
+        $user = User::factory()->create();
+        $user->portalTeams()->attach($existing);
+
+        $migration->up();
+
+        $this->assertSame([$existing], $user->portalTeams()->active()->get()->modelKeys());
+        $this->assertDatabaseHas('portal_teams', ['id' => $existing, 'archived_at' => null]);
+    }
+
+    public function test_team_archival_keeps_membership_history_but_excludes_the_team_from_active_queries(): void
+    {
+        config(['permission.teams' => true]);
+        $this->migratePermissionSchema();
+
+        $user = User::factory()->create();
+        $active = DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
+        $archive = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $user->portalTeams()->attach([$active, $archive]);
+
+        $this->assertEqualsCanonicalizing([$active, $archive], PortalTeam::query()->active()->get()->modelKeys());
+
+        $team = PortalTeam::query()->findOrFail($archive);
+        $team->archived_at = now('UTC');
+        $this->assertTrue($team->save());
+        $this->assertNotNull($team->refresh()->archived_at);
+        $this->assertSame([$active], $user->portalTeams()->active()->get()->modelKeys());
+        $this->assertSame([$user->id], $team->members()->get()->modelKeys());
+
+        $migration = require database_path('migrations/2026_12_16_000050_add_portal_team_archival.php');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Removing team archival would reactivate archived teams.');
+        $migration->down();
+    }
+}
