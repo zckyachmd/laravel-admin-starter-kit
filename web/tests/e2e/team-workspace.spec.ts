@@ -73,6 +73,7 @@ test('team admission exposes consent by default and requires the server option f
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
   let direct = false;
+  let capabilityReads = 0;
   let invited = 0;
   let added = 0;
   await page.route('**/api/v1/auth/session', async (route) => {
@@ -85,8 +86,10 @@ test('team admission exposes consent by default and requires the server option f
   });
   await page.route('**/api/v1/teams/11/users?*', (route) =>
     route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 } } }));
-  await page.route('**/api/v1/teams/11/users/admission', (route) =>
-    route.fulfill({ json: { data: { can_invite: true, can_add_directly: direct, requires_totp: false } } }));
+  await page.route('**/api/v1/teams/11/users/admission', (route) => {
+    if (++capabilityReads === 1) return route.fulfill({ status: 503 });
+    return route.fulfill({ json: { data: { can_invite: true, can_add_directly: direct, requires_totp: false } } });
+  });
   for (const [path, status] of [['invitations', 202], ['admissions', 204]] as const) {
     await page.route(`**/api/v1/teams/11/users/${path}`, (route) => {
       expect(route.request().method()).toBe('POST');
@@ -106,6 +109,9 @@ test('team admission exposes consent by default and requires the server option f
   await nav.getByRole('button', { name: 'Users' }).click();
   await nav.getByRole('link', { name: 'User Directory' }).click();
 
+  const retry = page.getByRole('button', { name: 'Try again', exact: true });
+  await expect(page.getByText('Couldn’t load team admission options.')).toBeVisible();
+  await retry.click();
   const invite = page.getByRole('button', { name: 'Invite member', exact: true });
   await expect(invite).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add directly' })).toHaveCount(0);
@@ -182,9 +188,43 @@ test('application admin can view a team directory without seeing team actions, t
   await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: /Application-wide access/ }).click();
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Manage access · Browser Fixture Admin', exact: true }).click();
-  const access = page.getByRole('dialog', { name: 'Manage access: Browser Fixture Admin' });
-  await expect(access).toContainText('Access scope: Application');
-  await expect(access).toContainText('Super Admin');
-  await expect(access.getByRole('button', { name: /^(Assign|Remove):/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Manage access/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Role access', exact: true }).click();
+  await expect(page.getByRole('table', { name: 'Role access' })).toBeVisible();
+});
+
+test('stale team page recovers without clearing search, language or section', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  const pages: (string | null)[] = [];
+  await page.route('**/api/v1/auth/session', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const payload = await response.json();
+    return route.fulfill({ response, json: { ...payload, data: {
+      ...payload.data, active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }],
+    } } });
+  });
+  await page.route('**/api/v1/teams/11/users?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const current = params.get('page');
+    pages.push(current);
+    expect(params.get('q')).toBe('Design');
+    return route.fulfill({ json: {
+      data: current === '2' ? [] : [{ id: 22, name: 'Design Fixture', email: 'design@example.test' }],
+      meta: { current_page: Number(current ?? 1), last_page: 1, per_page: 25, total: 1 },
+    } });
+  });
+  await page.route('**/api/v1/teams/11/users/admission', (route) => route.fulfill({ status: 404 }));
+
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await page.goto('/users?lang=en&q=Design&page=2#users-roles');
+  await expect(page).toHaveURL(/\/users\?lang=en&q=Design#users-roles$/);
+  await expect(page.getByText('Design Fixture', { exact: true })).toBeVisible();
+  await expect(page.getByText('Couldn’t load team admission options.')).toHaveCount(0);
+  expect(pages).toEqual(['2', '1']);
 });

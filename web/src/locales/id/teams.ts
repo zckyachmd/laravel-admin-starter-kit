@@ -1,4 +1,5 @@
 export const teamAdmissionCopy = {
+  capabilitiesFailed: 'Opsi penerimaan anggota tim belum bisa dimuat.', retry: 'Coba lagi',
   invite: { title: 'Undang anggota', description: 'Undang pengguna yang sudah punya akun aktif. Mereka harus menerima undangan untuk bergabung; peran tidak ditetapkan.', done: 'Permintaan undangan diterima. Akun yang memenuhi syarat akan menerima email.' },
   add: { title: 'Tambahkan langsung', description: 'Tambahkan pengguna terdaftar ke tim ini tanpa menunggu persetujuan. Tetapkan peran secara terpisah.', done: 'Keanggotaan tim aktif. Belum ada peran yang ditetapkan.' },
   email: 'Email terdaftar', password: 'Kata sandi Anda', code: 'Kode autentikator', cancel: 'Batal', busy: 'Mengirim…',

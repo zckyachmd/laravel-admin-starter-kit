@@ -1,4 +1,5 @@
 export const teamAdmissionCopy = {
+  capabilitiesFailed: 'Couldn’t load team admission options.', retry: 'Try again',
   invite: { title: 'Invite member', description: 'Invite someone who already has an active account. They must accept to join; no role is assigned.', done: 'Invitation request received. Eligible accounts will receive an email.' },
   add: { title: 'Add directly', description: 'Add a registered user to this team without waiting for acceptance. Assign a role separately.', done: 'Team membership is active. No role was assigned.' },
   email: 'Registered email', password: 'Your password', code: 'Authenticator code', cancel: 'Cancel', busy: 'Submitting…',

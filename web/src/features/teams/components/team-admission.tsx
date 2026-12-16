@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { PasswordInput } from '@/components/password-input';
@@ -16,6 +17,8 @@ export function TeamAdmission({ team, teamName, locale, expireSession, refreshMe
 }) {
   const text = teamAdmissionCopy[locale];
   const [options, setOptions] = useState<Capabilities>();
+  const [attempt, setAttempt] = useState(0);
+  const [capabilitiesFailed, setCapabilitiesFailed] = useState(false);
   const [feedback, setFeedback] = useState<Mode>();
   const expire = useEffectEvent(expireSession);
 
@@ -26,11 +29,21 @@ export function TeamAdmission({ team, teamName, locale, expireSession, refreshMe
         if (controller.signal.aborted) return;
         if (response.status === 401) expire();
         else if (response.ok && data) setOptions(data.data);
-      }).catch(() => {});
+        else if (response.status !== 403 && response.status !== 404) setCapabilitiesFailed(true);
+      }).catch(() => {
+        if (!controller.signal.aborted) setCapabilitiesFailed(true);
+      });
     return () => controller.abort();
-  }, [team]);
+  }, [team, attempt]);
 
   return <>
+    {capabilitiesFailed && <Alert variant="warning">
+      <AlertDescription>{text.capabilitiesFailed}</AlertDescription>
+      <AlertAction><Button variant="ghost" onClick={() => {
+        setCapabilitiesFailed(false);
+        setAttempt((previous) => previous + 1);
+      }}>{text.retry}</Button></AlertAction>
+    </Alert>}
     {(options?.can_invite || options?.can_add_directly) && <div className="flex flex-wrap gap-2">
       {options.can_invite && <AdmissionDialog mode="invite" {...{team, teamName, locale, expireSession}} needsTotp={options.requires_totp}
         completed={() => setFeedback('invite')} />}
