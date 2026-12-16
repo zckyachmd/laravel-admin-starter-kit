@@ -129,6 +129,18 @@ The examples enable both switches; Laravel and Compose default them to
 `false` if the keys are absent. Before deploying, rename any older role switches
 that used the `PORTAL_` prefix in your private env. Only the names above are read.
 
+## Updating an existing env file
+
+- Move any per-feature mailer selection to `MAIL_MAILER`. A DSN configures
+  the selected SMTP transport; it does not select it. Other account feature
+  switches still apply.
+- Keep `APP_URL` at the exact public origin. Passkeys derive their origin and
+  RP ID from it, and realtime uses the same origin. A trusted proxy address
+  and the passkey user-handle secret remain separate settings.
+- Review `AUTH_PASSKEY_ENABLED` before rollout. It now controls enrollment,
+  management, and sign-in together. An installation that previously enabled
+  management only must decide whether to enable both before deploying.
+
 ## Standalone API key reference
 
 The example shows only common starting values. The files below are the
