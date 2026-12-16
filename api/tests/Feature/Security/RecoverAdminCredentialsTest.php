@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -22,13 +21,19 @@ use Tests\TestCase;
 
 class RecoverAdminCredentialsTest extends TestCase
 {
-    use DatabaseMigrations;
-
     protected function setUp(): void
     {
         parent::setUp();
 
+        $this->artisan('migrate:fresh')->assertSuccessful();
         config(['session.driver' => 'database']);
+    }
+
+    protected function tearDown(): void
+    {
+        // Credential recovery must run outside a test transaction; never roll back forward-only cleanups.
+        $this->artisan('migrate:fresh')->assertSuccessful();
+        parent::tearDown();
     }
 
     public function test_issued_token_resets_only_the_named_admin_and_is_consumed(): void
