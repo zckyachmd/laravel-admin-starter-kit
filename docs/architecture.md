@@ -37,6 +37,8 @@ See [Authentication and access configuration](development/auth-configuration.md)
 
 See [ADR 0003: Code semantics and ownership](adr/0003-code-semantics-and-boundaries.md) for naming, layer ownership, and review criteria.
 
+See [ADR 0005: Optional Teams](adr/0005-optional-teams-foundation.md) for the proposed instance/team ownership, role scoping and rollout gates.
+
 ## Portal request and cache budget
 
 In a compiled-build Chrome fixture at 390 px with an empty HTTP cache,
