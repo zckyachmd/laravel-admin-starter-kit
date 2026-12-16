@@ -46,7 +46,7 @@ export function TotpCodeInput({ value, onChange, disabled, invalid, locale }: {
   return <Field>
     <FieldLabel htmlFor={id}>{copy.code}</FieldLabel>
     <div className="totp-otp">
-      <input id={id} name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
+      <input id={id} name="code" className="ui-otp-entry" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
         aria-describedby={id + '-help'} aria-invalid={invalid || undefined} value={value} disabled={disabled} required
         onChange={(event) => onChange(event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 6))} />
       <div className="totp-otp-slots" aria-hidden="true">

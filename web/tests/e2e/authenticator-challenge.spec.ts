@@ -29,10 +29,11 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await expect(slots).toHaveCount(6);
   expect(await otp.locator('+ [aria-hidden="true"]').evaluate((element) => {
     const slots = [...element.children].map((cell) => cell.getBoundingClientRect());
+    const [first, second, third, fourth] = slots;
     return getComputedStyle(element, '::before').content === '"-"'
-      && slots.length === 6
-      && slots[2].y === slots[3].y
-      && slots[3].left - slots[2].right > slots[1].left - slots[0].right;
+      && slots.length === 6 && first && second && third && fourth
+      && third.y === fourth.y
+      && fourth.left - third.right > second.left - first.right;
   })).toBe(true);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
@@ -47,7 +48,17 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   await page.setViewportSize({ width: 390, height: 844 });
   const codeBox = await otp.boundingBox();
 
-  await otp.fill('123 456');
+  // Simulate a browser extension filling the real field.
+  await otp.scrollIntoViewIfNeeded();
+  await otp.evaluate((element, code) => {
+    const rect = element.getBoundingClientRect();
+    if (getComputedStyle(element).opacity !== '1'
+        || document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) !== element) {
+      throw new Error('OTP field is hidden from the autofill provider');
+    }
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(element, code);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }, '123 456');
   await expect(otp).toHaveValue('123456');
   await verify.click();
   await expect(page.getByRole('alert')).toHaveText('Kode tidak cocok. Masukkan kode terbaru.');

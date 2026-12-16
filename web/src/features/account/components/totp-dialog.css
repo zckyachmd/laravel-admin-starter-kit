@@ -125,14 +125,6 @@
 .totp-action-note { min-height: 1.2rem; }
 
 .totp-otp { position: relative; width: 100%; }
-.totp-otp input {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  opacity: 0;
-  cursor: text;
-}
 .totp-otp-slots {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto repeat(3, minmax(0, 1fr));

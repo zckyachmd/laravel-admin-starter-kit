@@ -73,7 +73,7 @@ export function AuthenticatorForm({
                 type="text" autoComplete="off" autoCapitalize="none" pattern="[A-Za-z0-9]{10}-[A-Za-z0-9]{10}"
                 maxLength={21} placeholder={copy.recoveryCodePlaceholder} onChange={(event) => setCode(event.target.value)} />
             ) : (
-              <input key="totp" {...fieldProps} className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
+              <input key="totp" {...fieldProps} className="ui-otp-entry"
                 type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
                 onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
             )}

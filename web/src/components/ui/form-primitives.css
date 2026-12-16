@@ -41,3 +41,20 @@ select.ui-input { background: var(--panel); }
   .ui-checkbox { appearance: auto; }
   .ui-checkbox:checked::after { content: none; }
 }
+
+/* Keep the field visible to password managers; the segmented display paints the digits. */
+.ui-otp-entry {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  cursor: text;
+  outline: none;
+}

@@ -95,10 +95,11 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   const slot = otp.locator('.totp-otp-slots span').first();
   expect(await otp.locator('.totp-otp-slots').evaluate((element) => {
     const slots = [...element.children].map((cell) => cell.getBoundingClientRect());
+    const [first, second, third, fourth] = slots;
     return getComputedStyle(element, '::before').content === '"-"'
-      && slots.length === 6
-      && slots[2].y === slots[3].y
-      && slots[3].left - slots[2].right > slots[1].left - slots[0].right;
+      && slots.length === 6 && first && second && third && fourth
+      && third.y === fourth.y
+      && fourth.left - third.right > second.left - first.right;
   })).toBe(true);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 720 });
@@ -110,7 +111,17 @@ test('mobile account setup copies only on confirmation and explicitly activates 
     }).toBe(true);
   }
   await page.setViewportSize({ width: 390, height: 650 });
-  await input.fill('111 111');
+  // Simulate a browser extension filling the real field.
+  await input.scrollIntoViewIfNeeded();
+  await input.evaluate((element, code) => {
+    const rect = element.getBoundingClientRect();
+    if (getComputedStyle(element).opacity !== '1'
+        || document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) !== element) {
+      throw new Error('OTP field is hidden from the autofill provider');
+    }
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(element, code);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }, '111 111');
   await dialog.getByRole('button', { name: 'Verify code' }).click();
   await expect(dialog.getByRole('alert')).toContainText('That code didn’t match');
   await input.fill('222222');
