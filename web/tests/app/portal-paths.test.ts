@@ -12,6 +12,8 @@ it('uses the API-provided portal prefix for section links including sign-in and 
     dashboard: '/console/dashboard',
     users: '/console/users',
     activity: '/console/activity',
+    auditTrail: '/console/audit-trail',
+
     diagnostics: '/console/diagnostics',
     help: '/console/help',
     account: '/console/account',
@@ -30,6 +32,8 @@ it('uses root URLs when the API returns the default empty prefix', () => {
     dashboard: '/dashboard',
     users: '/users',
     activity: '/activity',
+    auditTrail: '/audit-trail',
+
     diagnostics: '/diagnostics',
     help: '/help',
     account: '/account',
