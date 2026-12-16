@@ -19,17 +19,21 @@ test('publishes an installable standalone Portal with a scoped authenticated sta
       await page.goto(prefix + '/dashboard?lang=en');
       await expect(page).toHaveURL(baseURL + prefix + '/login?lang=en');
       const link = page.locator('link[rel="manifest"]');
-      await expect(link).toHaveAttribute('href', prefix + '/portal.webmanifest');
+      await expect(link).toHaveAttribute('href', prefix + '/manifest.webmanifest');
 
-      const response = await request.get(prefix + '/portal.webmanifest');
+      const response = await request.get(prefix + '/manifest.webmanifest');
       expect(response.ok()).toBe(true);
       expect(response.headers()['content-type']).toContain('application/manifest+json');
-      const manifest = await response.json() as { start_url: string; scope: string; display: string; icons: { src: string; sizes: string }[] };
+      const manifest = await response.json() as { id: string; start_url: string; scope: string; display: string; icons: { src: string; sizes: string }[] };
       expect(manifest.display).toBe('standalone');
+      expect(new URL(manifest.id, response.url()).href).toBe(baseURL + prefix + '/');
+      expect(response.headers()['cache-control']).toBe('no-cache');
       expect(new URL(manifest.scope, response.url()).href).toBe(baseURL + prefix + '/');
       expect(new URL(manifest.start_url, response.url()).href).toBe(baseURL + prefix + '/dashboard');
       expect(manifest.icons.map(({ sizes }) => sizes)).toEqual(['192x192', '512x512']);
-      expect(await request.get((prefix ? '' : '/portal') + '/portal.webmanifest').then((result) => result.status())).toBe(404);
+      expect(manifest.icons.map(({ src }) => src)).toEqual(['/portal-assets/icons/icon-192.png', '/portal-assets/icons/icon-512.png']);
+      expect(await request.get(prefix + '/portal.webmanifest').then((result) => result.status())).toBe(404);
+      expect(await request.get((prefix ? '' : '/portal') + '/manifest.webmanifest').then((result) => result.status())).toBe(404);
 
       for (const icon of manifest.icons) {
         const file = await request.get(icon.src);

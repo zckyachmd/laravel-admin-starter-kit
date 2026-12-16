@@ -13,14 +13,15 @@ function portalInstallAssets() {
     configureServer(server: import('vite').ViteDevServer) {
       server.middlewares.use((request, response, next) => {
         const path = request.url?.split('?', 1)[0] ?? '';
-        if (/^\/(?:[a-z][a-z0-9-]*\/)?portal\.webmanifest$/.test(path)) {
-          request.url = '/portal.webmanifest';
+        if (/^\/(?:[a-z][a-z0-9-]*\/)?manifest\.webmanifest$/.test(path)) {
+          request.url = '/manifest.webmanifest';
           response.setHeader('Content-Type', 'application/manifest+json');
-        } else if (/^\/(?:[a-z][a-z0-9-]*\/)?portal-push-sw\.js$/.test(path)) {
-          request.url = '/portal-push-sw.js';
+          response.setHeader('Cache-Control', 'no-cache');
+        } else if (/^\/(?:[a-z][a-z0-9-]*\/)?sw\.js$/.test(path)) {
+          request.url = '/sw.js';
           response.setHeader('Content-Type', 'application/javascript');
           response.setHeader('Cache-Control', 'no-cache');
-        } else if (/^\/portal-assets\/pwa\/portal-icon-(?:192|512)\.png$/.test(path)) {
+        } else if (/^\/portal-assets\/icons\/icon-(?:192|512)\.png$/.test(path)) {
           request.url = path.slice('/portal-assets'.length);
         }
         next();

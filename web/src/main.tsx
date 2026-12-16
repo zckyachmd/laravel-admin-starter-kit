@@ -1,3 +1,4 @@
+import { upgradeExistingPushWorker } from '@/features/notifications/push-worker';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
@@ -86,7 +87,10 @@ async function start(attempt = 0) {
       manifest.rel = 'manifest';
       document.head.append(manifest);
     }
-    manifest.href = `${segment ? '/' + segment : ''}/portal.webmanifest`;
+    const scope = segment ? `/${segment}/` : '/';
+    manifest.href = `${scope}manifest.webmanifest`;
+    // Upgrade opted-in workers without blocking application startup.
+    void upgradeExistingPushWorker(scope).catch(() => {});
     const router = createPortalRouter();
     startupReady = true;
     window.removeEventListener('online', resumeStartup);

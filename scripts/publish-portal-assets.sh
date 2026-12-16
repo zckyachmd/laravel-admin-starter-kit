@@ -5,7 +5,7 @@ source=${1:?Provide a built Vite dist directory.}
 destination=${2:?Provide the static Portal artifact directory.}
 test -s "$source/manifest.json"
 test -s "$source/index.html"
-mkdir -p "$destination/assets" "$destination/pwa"
+mkdir -p "$destination/assets" "$destination/icons"
 stage=$(mktemp -d "$destination/.publish.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 trap 'exit 1' HUP INT TERM
@@ -13,8 +13,8 @@ trap 'exit 1' HUP INT TERM
 cp -R "$source/assets" "$stage/assets"
 cp "$source/manifest.json" "$stage/manifest.json"
 cp "$source/index.html" "$stage/index.html"
-mkdir "$stage/pwa"
-for asset in portal.webmanifest portal-push-sw.js pwa/portal-icon-192.png pwa/portal-icon-512.png; do
+mkdir "$stage/icons"
+for asset in manifest.webmanifest sw.js icons/icon-192.png icons/icon-512.png; do
     test -s "$source/$asset"
     test ! -L "$source/$asset"
     cp "$source/$asset" "$stage/$asset"
@@ -62,7 +62,7 @@ for asset in "$stage"/assets/*; do
     mv -f "$asset" "$destination/assets/"
 done
 mv -f "$stage/manifest.json" "$destination/manifest.json"
-mv -f "$stage/pwa/"*.png "$destination/pwa/"
-mv -f "$stage/portal.webmanifest" "$destination/portal.webmanifest"
-mv -f "$stage/portal-push-sw.js" "$destination/portal-push-sw.js"
+mv -f "$stage/icons/"*.png "$destination/icons/"
+mv -f "$stage/manifest.webmanifest" "$destination/manifest.webmanifest"
+mv -f "$stage/sw.js" "$destination/sw.js"
 mv -f "$stage/index.html" "$destination/index.html"

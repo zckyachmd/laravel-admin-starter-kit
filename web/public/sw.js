@@ -29,7 +29,7 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(self.registration.showNotification(plainText(payload?.title, 70, 'Laravel Portal'), {
     body: plainText(payload?.body, 160, 'Open Portal to review your updates.'),
-    icon: '/portal-assets/pwa/portal-icon-192.png',
+    icon: '/portal-assets/icons/icon-192.png',
     data: { url: destination(payload?.url) },
   }));
 });

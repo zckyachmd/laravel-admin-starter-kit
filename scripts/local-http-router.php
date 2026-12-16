@@ -37,8 +37,8 @@ if ($path === '/') {
 }
 
 $portalMetadata = [
-    $prefix.'/portal.webmanifest' => ['portal.webmanifest', 'application/manifest+json'],
-    $prefix.'/portal-push-sw.js' => ['portal-push-sw.js', 'application/javascript'],
+    $prefix.'/manifest.webmanifest' => ['manifest.webmanifest', 'application/manifest+json'],
+    $prefix.'/sw.js' => ['sw.js', 'application/javascript'],
 ];
 if (is_string($path) && isset($portalMetadata[$path])) {
     [$filename, $contentType] = $portalMetadata[$path];
@@ -58,7 +58,7 @@ if (is_string($path) && isset($portalMetadata[$path])) {
     return true;
 }
 
-if (is_string($path) && preg_match('~\A/portal-assets/pwa/portal-icon-(?:192|512)\.png\z~D', $path) === 1
+if (is_string($path) && preg_match('~\A/portal-assets/icons/icon-(?:192|512)\.png\z~D', $path) === 1
     && is_file($public.$path)) {
     return false;
 }

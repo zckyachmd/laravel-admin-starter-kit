@@ -24,9 +24,9 @@ pages and API responses.
 
 ## Deployment and acceptance
 
-- Serve the metadata endpoint at `/portal.webmanifest` for a root
+- Serve the metadata endpoint at `/manifest.webmanifest` for a root
   deployment. For `PORTAL_PREFIX=portal`, the HTTPS server should serve the
-  same static artifact at `/portal/portal.webmanifest` (see
+  same static artifact at `/portal/manifest.webmanifest` (see
   [HTTP routing](http-routing.md)). The manifest identity, start URL, and
   scope resolve relative to that URL: `/` and `/dashboard`, or `/portal/`
   and `/portal/dashboard`. The document picks the exact endpoint using
@@ -42,12 +42,21 @@ pages and API responses.
   installability check is **not** proof of OS shortcut creation.
 - Confirm install alone does not register a service worker and no offline
   content is promised. When Web Push is explicitly enabled, its notification-only
-  worker is served at `/portal-push-sw.js` (root) or
-  `/<PORTAL_PREFIX>/portal-push-sw.js` and uses that path's directory as scope.
+  worker is served at `/sw.js` (root) or
+  `/<PORTAL_PREFIX>/sw.js` and uses that path's directory as scope.
   Move its HTTPS location in tandem with the manifest. It does not intercept
-  page or API requests. To regenerate icon artwork, export `web/src/assets/pwa/icon-source.svg`
-  at 192×192 and 512×512 as PNGs; keep the mark within the safe area for masks.
+  page or API requests. Existing opted-in workers update in place at the same
+  scope on the next successful app boot; an update may wait while a tab controlled
+  by the previous worker stays open. The app does not unregister workers, ask for
+  notification permission again, or create a second registration. The previous
+  script URL is not served as an alias. The manifest URL changes but the resolved
+  app ID and launch path stay the same.
+
+- For the starter sample icons, export `web/src/assets/pwa/icon-source.svg`
+  to `web/public/icons/icon-192.png` and `web/public/icons/icon-512.png` at the indicated
+  dimensions; keep the mark within the safe area for masks. Edit the SVG, not the PNG exports.
 
 References: [Chrome installation criteria](https://developer.chrome.com/blog/update-install-criteria),
 [MDN installability guide](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable),
+[Service Worker registration](https://www.w3.org/TR/service-workers/#service-worker-container-register),
 and [manifest scope](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/scope).

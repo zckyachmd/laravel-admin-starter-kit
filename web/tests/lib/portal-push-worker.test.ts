@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, it, vi } from 'vitest';
 
-const workerSource = readFileSync(new URL('../../public/portal-push-sw.js', import.meta.url), 'utf8');
+const workerSource = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
 
 type PushEventFixture = {
   data?: { json(): unknown };
@@ -37,7 +37,7 @@ it.each(['https://example.test/', 'https://example.test/portal/'])('handles only
 
   await worker.dispatch('push', { data: { json: () => ({ title: 'A new request', body: 'Open Portal.', url: new URL('users?unused=1#details', scope).href }) } });
   expect(worker.registration.showNotification).toHaveBeenCalledWith('A new request', {
-    body: 'Open Portal.', icon: '/portal-assets/pwa/portal-icon-192.png', data: { url: new URL('users', scope).href },
+    body: 'Open Portal.', icon: '/portal-assets/icons/icon-192.png', data: { url: new URL('users', scope).href },
   });
 
   await worker.dispatch('push', { data: { json: () => { throw new Error('invalid json'); } } });
