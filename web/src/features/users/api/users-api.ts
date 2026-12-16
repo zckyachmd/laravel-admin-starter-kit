@@ -8,8 +8,7 @@ import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 type ListUsers = operations['listPortalUsers'];
 export type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
 export type UsersPage = ListUsers['responses'][200]['content']['application/json'];
-type DirectoryUserContract = UsersPage['data'][number];
-export type DirectoryUser = DirectoryUserContract & { status_revision?: number };
+export type DirectoryUser = UsersPage['data'][number];
 export type DirectoryTeam = NonNullable<DirectoryUser['teams']>[number];
 
 type ListStatusHistory = operations['listPortalUserStatusHistory'];
