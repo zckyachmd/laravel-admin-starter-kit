@@ -43,6 +43,12 @@ without a corresponding screen. Use the server's current session navigation
 grants, replace them on a successful scope switch, and hide restricted links
 when a grant is absent. Navigation visibility is not an API permission check.
 
+Use the full-screen error story only when the main surface is unusable. Show
+one plain status, one useful action and quiet line art (below the action on
+phones). Route errors stay generic; never render raw exceptions or paths in
+the fallback. Unknown direct URLs keep their server HTTP status, and retries
+only re-open the document or repeat an access check, never a write.
+
 ## Mobile dialogs with the keyboard open
 
 When the keyboard substantially reduces the visual viewport, keep shared overlays

@@ -14,8 +14,10 @@ test('a failed startup asset offers manual reload and does not loop or replace t
     else await route.continue();
   });
   await page.goto('/login?lang=id');
-  await expect(page.getByRole('heading', { name: 'Halaman belum selesai dimuat' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Muat ulang halaman ini' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  const capture = process.env.PORTAL_CONNECTION_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: `${capture}/error-reload-id.png`, animations: 'disabled' });
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   const failedAssets = assets;
   expect(failedAssets).toBeGreaterThan(0);

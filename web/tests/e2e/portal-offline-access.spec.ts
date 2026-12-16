@@ -85,7 +85,7 @@ for (const width of [320, 390, 1440]) {
       await expect(checking).toHaveAttribute('aria-busy', 'true');
       expect((await checking.boundingBox())?.width).toBe(before?.width);
       expect((await checking.boundingBox())?.height).toBe(before?.height);
-      await expect(page.locator('.connection-status-action + *')).toHaveCount(0);
+      await expect(page.locator('.error-layout-action + *')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     } finally {
       release();

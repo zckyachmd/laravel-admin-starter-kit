@@ -279,9 +279,16 @@ test('offline startup makes no capability request until connectivity returns', a
     await route.continue();
   });
   await page.goto('/dashboard?lang=id');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await expect(page.getByRole('heading', { name: 'Koneksi internet terputus' })).toBeVisible();
+  const action = await page.getByRole('button', { name: 'Periksa koneksi' }).boundingBox();
+  const illustration = await page.locator('.error-layout-illustration').boundingBox();
+  expect((action?.y ?? 0) + (action?.height ?? 0)).toBeLessThan(illustration?.y ?? 0);
+  const capture = process.env.PORTAL_CONNECTION_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: `${capture}/connection-offline-390.png`, animations: 'disabled' });
   expect(capabilityReads).toBe(0);
-  await page.getByRole('button', { name: 'Periksa lagi' }).click();
+  await page.getByRole('button', { name: 'Periksa koneksi' }).click();
   await expect(page.getByRole('status')).toContainText('Belum tersambung.');
   await expect(page.locator('#root')).toHaveAttribute('data-portal-boot', 'ready');
   expect(capabilityReads).toBe(0);

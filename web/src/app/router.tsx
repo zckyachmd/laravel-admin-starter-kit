@@ -1,5 +1,5 @@
 import { ErrorLayout } from '@/layouts/error-layout';
-import { createBrowserRouter, Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
+import { createBrowserRouter, Link, Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
 import { RegistrationPage } from '@/features/auth/pages/registration-page';
 import { consumeRegistrationFragment } from '@/features/auth/api/registration-api';
 import { AuthPage, AuthScreen, PasswordRecoveryPage, useAuthSession, type AuthSession } from '../features/auth';
@@ -11,7 +11,10 @@ import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { authCopy } from '@/locales/auth';
 import { hasAccountEmailLink, consumeAccountEmailFragment } from '@/features/account/api/account-email';
 import { teamInvitationCopy } from '@/locales/team-invitations';
-import { startupCopy } from '@/locales/startup';
+import { errorPagesCopy } from '@/locales/error-pages';
+import { Button } from '@/components/ui/button';
+import { ArrowLeftIcon, RefreshCwIcon } from 'lucide-react';
+import { useEffect } from 'react';
 import { configurePortalPaths, workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
 import { RouteChrome } from './route-chrome';
@@ -73,9 +76,24 @@ function TeamInvitationEntry() {
     }} />;
 }
 
-function UnavailablePage() {
+function UnavailablePage({ notFound = false }: { notFound?: boolean }) {
+  const { locale, query, changeLocale } = useEntryLocale();
+  return <ErrorLayout locale={locale} onChangeLocale={changeLocale} kind={notFound ? 'notFound' : 'disabled'}
+    action={<Link className="ui-button error-layout-action" replace to={workspacePaths.login + query}>
+      <ArrowLeftIcon size={16} aria-hidden="true" />{errorPagesCopy[locale].back}
+    </Link>} />;
+}
+
+function RuntimeErrorPage() {
   const { locale, changeLocale } = useEntryLocale();
-  return <ErrorLayout locale={locale} onChangeLocale={changeLocale} title={startupCopy[locale].pageUnavailable} />;
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = errorPagesCopy[locale].runtime.title + ' - ' + authCapabilities().app_name;
+  }, [locale]);
+  return <ErrorLayout locale={locale} onChangeLocale={changeLocale} kind="runtime"
+    action={<Button className="error-layout-action" onClick={() => window.location.reload()}>
+      <RefreshCwIcon size={16} aria-hidden="true" />{errorPagesCopy[locale].retry}
+    </Button>} />;
 }
 
 function PortalEntry() {
@@ -98,7 +116,7 @@ export function createPortalRouter() {
   const signInTitle = { title: (locale: Locale) => authCopy[locale].signIn };
 
   return createBrowserRouter([
-    { element: <RouteChrome />, children: [
+    { element: <RouteChrome />, errorElement: <RuntimeErrorPage />, children: [
       { path: '/', element: <PortalEntry />, handle: signInTitle },
       { path: workspacePaths.teamInvitation, element: <TeamInvitationEntry />,
         handle: { title: (locale: Locale) => teamInvitationCopy[locale].title } },
@@ -112,7 +130,7 @@ export function createPortalRouter() {
           handle: { title: (locale: Locale) => locale === 'id' ? 'Atur Ulang Kata Sandi' : 'Reset Password' } },
       ] },
       { element: <WorkspaceEntry />, children: createWorkspaceRoutes() },
-      { path: '*', element: <UnavailablePage /> },
+      { path: '*', element: <UnavailablePage notFound />, handle: { title: (locale: Locale) => errorPagesCopy[locale].notFound.title } },
     ] },
   ]);
 }

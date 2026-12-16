@@ -46,8 +46,40 @@ test('the client fallback uses the error layout without changing the server 404'
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   const error = page.locator('.error-layout');
-  await expect(error.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(error.getByRole('heading', { name: 'Page not found', level: 1 })).toBeVisible();
   await expect(error).toHaveAttribute('lang', 'en');
+  const capture = process.env.PORTAL_CONNECTION_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: `${capture}/error-not-found-en.png`, animations: 'disabled' });
   await expect(page.locator('.auth, .portal-workspace')).toHaveCount(0);
   expect((await page.request.get('/unregistered')).status()).toBe(404);
+  await error.getByRole('link', { name: 'Back to start' }).click();
+  await expect(page).toHaveURL(/\/login\?lang=en$/);
+  await expect(page.locator('.auth main')).toBeVisible();
+});
+
+test('the router render fallback shows a safe error and retries only after activation', async ({ page }) => {
+  let broken = true;
+  let sessionReads = 0;
+  await page.route('**/api/v1/auth/session', (route) => {
+    sessionReads++;
+    const identity = { id: 42, name: 'Test Admin', email: 'runtime-fixture@example.test' };
+    return route.fulfill({ json: { data: broken
+      ? { ...identity, active_team_name: { fixture: 'internal-runtime-fixture-marker' } } : identity,
+      meta: { account_preferences: { locale: 'id', theme: 'system' } } } });
+  });
+  await page.goto('/dashboard?lang=id');
+  const error = page.locator('.error-layout');
+  await expect(error.getByRole('heading', { name: 'Terjadi kendala' })).toBeVisible();
+  await expect(error).not.toContainText(/TypeError|internal-runtime-fixture-marker|\.trim/);
+  const capture = process.env.PORTAL_CONNECTION_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: `${capture}/error-runtime-id.png`, animations: 'disabled' });
+  const beforeRetry = sessionReads;
+  const retry = error.getByRole('button', { name: 'Coba lagi' });
+  await retry.focus();
+  await expect(retry).toBeFocused();
+  expect(sessionReads).toBe(beforeRetry);
+  broken = false;
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+  expect(sessionReads).toBeGreaterThan(beforeRetry);
 });
