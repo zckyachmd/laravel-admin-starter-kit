@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1\Auth;
 
 use App\Actions\Auth\SendMemberInvitation;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Platform\Settings\PortalSettings;
 use Illuminate\Contracts\Console\Kernel;
@@ -81,11 +82,11 @@ final class MemberInvitationsTest extends TestCase
         $this->assertGuest('web');
         $this->assertDatabaseMissing('member_invitations', ['user_id' => $member->id]);
         $this->accept($token)->assertUnprocessable()->assertJsonValidationErrors('token');
-        $this->assertDatabaseHas('member_invitation_audits', [
-            'user_id' => $member->id, 'actor_id' => $admin->id, 'action' => 'issued', 'channel' => 'link',
+        $this->assertDatabaseHas('audit_log', [
+            'subject_id' => $member->id, 'causer_id' => $admin->id, 'event' => 'member_invitation.issued', 'properties->channel' => 'link',
         ]);
-        $this->assertDatabaseHas('member_invitation_audits', [
-            'user_id' => $member->id, 'actor_id' => null, 'action' => 'accepted', 'channel' => null,
+        $this->assertDatabaseHas('audit_log', [
+            'subject_id' => $member->id, 'causer_id' => null, 'event' => 'member_invitation.accepted',
         ]);
     }
 
@@ -133,8 +134,8 @@ final class MemberInvitationsTest extends TestCase
             ->assertDontSee('accept-invitation#')->assertDontSee('token=');
         $this->assertDatabaseMissing('member_invitations', ['user_id' => $member->id]);
         $this->assertTrue($member->refresh()->requires_setup);
-        $this->assertDatabaseHas('member_invitation_audits', [
-            'user_id' => $member->id, 'actor_id' => $admin->id, 'action' => 'failed', 'channel' => 'email',
+        $this->assertDatabaseHas('audit_log', [
+            'subject_id' => $member->id, 'causer_id' => $admin->id, 'event' => 'member_invitation.failed', 'properties->channel' => 'email',
         ]);
     }
 
@@ -168,7 +169,7 @@ final class MemberInvitationsTest extends TestCase
         $this->accept($expiredToken)->assertUnprocessable()->assertJsonValidationErrors('token');
         $this->assertTrue($expired->refresh()->requires_setup);
         $this->assertTrue($moved->refresh()->requires_setup);
-        $this->assertDatabaseCount('member_invitation_audits', 2);
+        $this->assertSame(2, AuditLog::query()->where('event', 'member_invitation.issued')->count());
     }
 
     public function test_routes_fail_closed_at_runtime_when_preview_disabled_or_in_production(): void

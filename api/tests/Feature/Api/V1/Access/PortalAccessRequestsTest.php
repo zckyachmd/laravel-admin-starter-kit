@@ -84,17 +84,17 @@ final class PortalAccessRequestsTest extends TestCase
             ->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
         $this->assertNotSame($id, $second);
         $this->browser('GET', self::OWN, $memberCookies)->assertJsonPath('data.id', $second);
-        $this->assertDatabaseHas('portal_access_request_audits', ['request_id' => $id, 'actor_id' => $member->id, 'event' => 'submitted']);
-        $this->assertDatabaseHas('portal_access_request_audits', ['request_id' => $id, 'actor_id' => $admin->id, 'event' => 'resolved']);
-        $this->assertDatabaseCount('portal_access_request_audits', 3);
+        $this->assertDatabaseHas('audit_log', ['properties->access_request_id' => $id, 'subject_id' => $member->id, 'causer_id' => $member->id, 'event' => 'portal_access_request.submitted']);
+        $this->assertDatabaseHas('audit_log', ['properties->access_request_id' => $id, 'subject_id' => $member->id, 'causer_id' => $admin->id, 'event' => 'portal_access_request.resolved']);
+        $this->assertSame(3, DB::table('audit_log')->whereLike('event', 'portal_access_request.%')->count());
 
         $adminId = $admin->id;
         $admin->delete();
         $this->assertDatabaseMissing('users', ['id' => $adminId]);
-        $this->assertDatabaseHas('portal_access_request_audits', ['request_id' => $id, 'actor_id' => null, 'event' => 'resolved']);
+        $this->assertDatabaseHas('audit_log', ['properties->access_request_id' => $id, 'causer_id' => $adminId, 'event' => 'portal_access_request.resolved']);
         $member->delete();
         $this->assertDatabaseEmpty('portal_access_requests');
-        $this->assertDatabaseEmpty('portal_access_request_audits');
+        $this->assertSame(3, DB::table('audit_log')->whereLike('event', 'portal_access_request.%')->count());
     }
 
     public function test_enabled_account_must_finish_real_totp_before_applying_without_portal_access(): void

@@ -4,6 +4,7 @@ namespace App\Actions\Auth;
 
 use App\Http\Middleware\RequireInvitationContext;
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\PortalPaths;
 use Illuminate\Database\Connection;
@@ -17,6 +18,8 @@ use Throwable;
 final class MemberInvitations
 {
     private const MINUTES_VALID = 30;
+
+    public function __construct(private readonly AuditLogWriter $auditLog) {}
 
     /** @return array{expires_at: string, url?: string, delivery?: string} */
     public function issue(int $actorId, int $userId, string $channel, SendMemberInvitation $send): array
@@ -122,12 +125,14 @@ final class MemberInvitations
 
     private function audit(Connection $connection, int $userId, ?int $actorId, string $action, ?string $channel = null): void
     {
-        $connection->table('member_invitation_audits')->insert([
-            'user_id' => $userId,
-            'actor_id' => $actorId,
-            'action' => $action,
-            'channel' => $channel,
-            'created_at' => now('UTC'),
-        ]);
+        $this->auditLog->record(
+            $connection, $actorId, $userId, 'member_invitation.'.$action,
+            match ($action) {
+                'issued' => 'Member invitation issued',
+                'failed' => 'Member invitation delivery failed',
+                'accepted' => 'Member invitation accepted',
+            },
+            properties: $channel === null ? [] : ['channel' => $channel],
+        );
     }
 }

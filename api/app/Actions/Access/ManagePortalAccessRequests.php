@@ -4,6 +4,7 @@ namespace App\Actions\Access;
 
 use App\Models\PortalAccessRequest;
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\TotpContext;
@@ -14,7 +15,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 
 final class ManagePortalAccessRequests
 {
-    public function __construct(private readonly SendPortalNotification $notifications) {}
+    public function __construct(
+        private readonly SendPortalNotification $notifications,
+        private readonly AuditLogWriter $auditLog,
+    ) {}
 
     public function authorizeRequester(User $user): void
     {
@@ -43,12 +47,10 @@ final class ManagePortalAccessRequests
                 $entry->reason = $reason;
                 $entry->requested_at = $now;
                 abort_unless($entry->save(), 500);
-                $connection->table('portal_access_request_audits')->insert([
-                    'request_id' => $entry->id,
-                    'actor_id' => $userId,
-                    'event' => 'submitted',
-                    'created_at' => $now,
-                ]);
+                $this->auditLog->record(
+                    $connection, $userId, $userId, 'portal_access_request.submitted',
+                    'Portal access request submitted', properties: ['access_request_id' => $entry->id],
+                );
 
                 $this->notifications->send(PortalNotificationType::AccessRequestSubmitted, NotificationAudience::global());
 
@@ -73,12 +75,10 @@ final class ManagePortalAccessRequests
             $entry->pending_user_id = null;
             $entry->resolved_at = $now;
             abort_unless($entry->save(), 500);
-            $connection->table('portal_access_request_audits')->insert([
-                'request_id' => $entry->id,
-                'actor_id' => $actorId,
-                'event' => 'resolved',
-                'created_at' => $now,
-            ]);
+            $this->auditLog->record(
+                $connection, $actorId, $entry->user_id, 'portal_access_request.resolved',
+                'Portal access request resolved', properties: ['access_request_id' => $entry->id],
+            );
 
             return $entry->load('user:id,name,email');
         }, attempts: 3);
