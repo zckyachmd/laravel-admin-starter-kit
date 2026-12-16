@@ -39,6 +39,7 @@ function useEntryLocale() {
 
   function changeLocale(next: Locale) {
     rememberAuthLocale(next);
+    if (!language) return;
     setSearch((current) => {
       const params = new URLSearchParams(current);
       params.set('lang', next);
@@ -72,7 +73,11 @@ function TeamInvitationEntry() {
   return <TeamInvitationPage locale={locale} token={initialTeamInvitationToken} clearToken={() => { initialTeamInvitationToken = undefined; }}
     onChangeLocale={(lang) => {
       rememberAuthLocale(lang);
-      setQuery({ lang }, { replace: true });
+      if (parseLocale(query.get('lang'))) setQuery((current) => {
+        const params = new URLSearchParams(current);
+        params.set('lang', lang);
+        return params;
+      }, { replace: true });
     }} />;
 }
 

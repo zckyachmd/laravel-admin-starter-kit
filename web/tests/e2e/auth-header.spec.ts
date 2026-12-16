@@ -22,7 +22,7 @@ test('the compact language disclosure works by keyboard without remounting sign-
   const indonesian = page.getByRole('button', { name: 'Bahasa Indonesia', exact: true });
   await expect(indonesian).toBeFocused();
   await indonesian.press('Enter');
-  await expect(page).toHaveURL(/\/login\?lang=id$/);
+  await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('button', { name: 'Bahasa: Bahasa Indonesia' })).toBeFocused();
   await expect(page.getByLabel('Alamat email atau nama pengguna')).toHaveValue('fixture-user');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -46,7 +46,7 @@ test('reset language changes keep hidden recovery context in memory, not navigat
   await page.getByLabel('New password', { exact: true }).fill('synthetic-test-password');
   await page.getByRole('button', { name: 'Language: English' }).click();
   await page.getByRole('button', { name: 'Bahasa Indonesia', exact: true }).click();
-  await expect(page).toHaveURL(/\/reset-password\?lang=id$/);
+  await expect(page).toHaveURL(/\/reset-password$/);
   await expect(page.getByLabel('Kata sandi baru', { exact: true })).toHaveValue('synthetic-test-password');
   await page.getByLabel('Konfirmasi kata sandi baru', { exact: true }).fill('synthetic-test-password');
   const submission = page.waitForRequest('**/api/v1/auth/reset-password');

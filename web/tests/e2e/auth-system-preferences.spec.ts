@@ -20,7 +20,7 @@ test.describe('browser language preferences', () => {
 
     await page.getByRole('button', { name: 'Language: English' }).click();
     await page.getByRole('button', { name: 'English', exact: true }).click();
-    await expect(page).toHaveURL(/\/login\?lang=en$/);
+    await expect(page).toHaveURL(/\/login$/);
 
     await page.goto('/login');
     await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your account' })).toBeVisible();

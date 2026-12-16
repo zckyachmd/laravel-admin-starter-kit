@@ -27,3 +27,18 @@ The access gate explains the connection issue and rechecks when the browser
 comes online. A failed check while online still shows the access retry message.
 This only applies after the document and bootstrap load; it does not cache
 private data or enable offline sign-in.
+
+## Language and appearance across tabs
+
+Before sign-in, language and appearance are browser preferences and update in
+other tabs on the same origin/profile. An explicit `?lang=en` or `?lang=id`
+from a link stays in effect for that tab; ordinary guest navigation does not
+create an explicit override. Guest choices never write account preferences.
+
+After sign-in, Account → Preferences (and the workspace appearance toggle)
+save to the authenticated account. A successful language/appearance write
+signals other same-origin tabs to reload their own preferences through the
+account-bound API. The signal stores no actor, cookie or preference values.
+There is no polling or cross-device push: another device sees new settings on
+its next authenticated preferences load (for example, after reopening or
+refreshing the workspace). System appearance still follows each device.

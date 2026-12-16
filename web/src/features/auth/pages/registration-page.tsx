@@ -8,6 +8,7 @@ import { AuthBackButton } from '../components/auth-back-button';
 import { AuthLayout } from '../components/auth-layout';
 import { AuthNotice } from '../components/auth-notice';
 import { authCopy } from '@/locales/auth';
+import { parseLocale } from '@/locales';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useAuthCooldown } from '../hooks/use-auth-cooldown';
 import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
@@ -19,7 +20,8 @@ type RegistrationField = 'name' | 'email' | 'password' | 'password_confirmation'
 
 export function RegistrationPage() {
   const [search, setSearch] = useSearchParams();
-  const locale = useAuthLocale(search.get('lang'));
+  const language = parseLocale(search.get('lang'));
+  const locale = useAuthLocale(language);
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +47,7 @@ export function RegistrationPage() {
     const field = form.elements.namedItem(fields[0] ?? '');
     if (field instanceof HTMLInputElement) field.focus();
   }
-  const login = workspacePaths.login + `?lang=${locale}`;
+  const login = workspacePaths.login + (language ? `?lang=${language}` : '');
   const title = id ? 'Buat akun' : 'Create an account';
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,7 +93,11 @@ export function RegistrationPage() {
   return (
     <AuthLayout locale={locale} busy={busy} onChangeLocale={(lang) => {
       rememberAuthLocale(lang);
-      setSearch({ lang }, { replace: true });
+      if (language) setSearch((current) => {
+        const params = new URLSearchParams(current);
+        params.set('lang', lang);
+        return params;
+      }, { replace: true });
     }}>
       <AuthBackButton className="auth-back--top" disabled={busy} onClick={() => void navigate(login)}>{id ? 'Kembali ke masuk' : 'Back to sign in'}</AuthBackButton>
       <h1 className="ui-title" id="auth-title">{title}</h1>

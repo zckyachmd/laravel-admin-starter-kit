@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { authError } from '../../auth';
 import { readPreferences, savePreferences, type Preferences } from '../api/preferences-api';
 
+const preferencesChangedKey = 'portal.account.preferences.changed';
+
 type ThemeSelection = { value: Preferences['theme']; onFailure: () => void; ready: boolean };
 
 export function usePreferences(accountId: number, expireSession: () => void, initialPreferences?: Preferences, recheckSession?: () => void) {
@@ -17,6 +19,8 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
   const [loadError, setLoadError] = useState<'checkFailed' | 'forbidden' | 'limited'>();
   const write = useRef<AbortController>(null);
   const confirmed = useRef(initial);
+  const read = useRef<AbortController>(null);
+  const pendingRefresh = useRef(false);
   const queuedTheme = useRef<ThemeSelection | undefined>(undefined);
   const animating = useRef(false);
   const [themeAnimating, setThemeAnimating] = useState(false);
@@ -27,25 +31,75 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
     setPreferences(saved);
   }
 
+  function confirmWrite(saved: Preferences) {
+    const changed = confirmed.current?.theme !== saved.theme || confirmed.current?.locale !== saved.locale;
+    confirm(saved);
+    if (!changed) return;
+    // Send invalidation only. A sibling must prove its own account on the API read.
+    try {
+      window.localStorage.setItem(preferencesChangedKey, crypto.getRandomValues(new Uint32Array(4)).join('.'));
+    } catch { /* Scoped reads still work when storage is unavailable. */ }
+  }
+
+  function beginWrite() {
+    const controller = new AbortController();
+    if (read.current) {
+      read.current.abort();
+      read.current = null;
+      pendingRefresh.current = true;
+    }
+    write.current = controller;
+    return controller;
+  }
+
+  function finishWrite(controller: AbortController) {
+    write.current = null;
+    if (!controller.signal.aborted && pendingRefresh.current) {
+      pendingRefresh.current = false;
+      setAttempt((value) => value + 1);
+    }
+  }
+
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key !== preferencesChangedKey || !event.newValue || event.storageArea !== window.localStorage) return;
+      if (write.current) pendingRefresh.current = true;
+      else setAttempt((value) => value + 1);
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   useEffect(() => {
     if (attempt === 0 && initial) return;
     const controller = new AbortController();
+    read.current = controller;
     // Strict Mode's discarded initial setup never needs to reach the API.
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
       void readPreferences(accountId, controller.signal).then((saved) => {
-        if (!controller.signal.aborted) confirm(saved);
+        if (!controller.signal.aborted) {
+          if (write.current) pendingRefresh.current = true;
+          else {
+            confirm(saved);
+            setLoadError(undefined);
+          }
+        }
       }).catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
         else {
           if (error instanceof ApiHttpError && error.status === 409) onMismatch.current?.();
+          if (confirmed.current) return;
           const reason = authError(error, 'checkFailed');
           setLoadError(reason === 'forbidden' || reason === 'limited' ? reason : 'checkFailed');
         }
-      });
+      }).finally(() => { if (read.current === controller) read.current = null; });
     });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (read.current === controller) read.current = null;
+    };
   }, [accountId, attempt, initial]);
 
   useLayoutEffect(() => () => {
@@ -67,8 +121,7 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
 
   async function save(value: Preferences, origin?: ThemeOrigin) {
     if (write.current) return;
-    const controller = new AbortController();
-    write.current = controller;
+    const controller = beginWrite();
     try {
       const system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       const resolved = (theme: Preferences['theme'] | undefined) => theme === 'system' ? system : theme;
@@ -84,7 +137,7 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
       if (controller.signal.aborted) return;
       if (result.status === 'rejected') throw result.reason;
 
-      confirm(result.value);
+      confirmWrite(result.value);
       return result.value;
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -94,15 +147,14 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
         throw error;
       }
     } finally {
-      write.current = null;
+      finishWrite(controller);
       if (!controller.signal.aborted) setOptimisticTheme(undefined);
     }
   }
 
   async function persistTheme() {
     if (write.current || !queuedTheme.current?.ready) return;
-    const controller = new AbortController();
-    write.current = controller;
+    const controller = beginWrite();
     setThemeSaving(true);
     try {
       while (queuedTheme.current?.ready && confirmed.current && !controller.signal.aborted) {
@@ -110,7 +162,7 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
         try {
           if (confirmed.current.theme !== target.value) {
             const saved = await savePreferences({ ...confirmed.current, theme: target.value }, accountId, controller.signal);
-            if (!controller.signal.aborted) confirm(saved);
+            if (!controller.signal.aborted) confirmWrite(saved);
           }
         } catch (error) {
           if (controller.signal.aborted) return;
@@ -136,7 +188,7 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
         }
       }
     } finally {
-      write.current = null;
+      finishWrite(controller);
       if (!controller.signal.aborted) setThemeSaving(false);
     }
   }

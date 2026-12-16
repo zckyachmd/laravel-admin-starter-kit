@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+
+test('guest tabs follow browser preferences, but explicit link language is pinned', async ({ context, page }) => {
+  const sibling = await context.newPage();
+  const explicit = await context.newPage();
+  await Promise.all([page, sibling, explicit].map((tab) => tab.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })));
+  await Promise.all([page.goto('/login'), sibling.goto('/login'), explicit.goto('/login?lang=en')]);
+  await sibling.getByLabel('Email address or username').fill('retained-input');
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(sibling.locator('.auth-theme')).toHaveAttribute('data-auth-theme', 'dark');
+  await expect(explicit.locator('.auth-theme')).toHaveAttribute('data-auth-theme', 'dark');
+
+  await page.getByRole('button', { name: 'Language: English' }).click();
+  await page.getByRole('button', { name: 'Bahasa Indonesia', exact: true }).click();
+  await expect(sibling.getByLabel('Alamat email atau nama pengguna')).toHaveValue('retained-input');
+  await expect(explicit.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();
+  await expect(explicit).toHaveURL(/\/login\?lang=en$/);
+  await expect(sibling).toHaveURL(/\/login$/);
+});
+
+test('confirmed account saves revalidate sibling tabs with their own expected account', async ({ context, page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw Error('Use the disposable cross-app fixture.');
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto('/login');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto('/account#account-appearance');
+
+  const sibling = await context.newPage();
+  await sibling.goto('/dashboard');
+  const siblingTheme = sibling.locator('html');
+  const appearance = page.locator('button.portal-shell-theme');
+  await expect(appearance).toBeEnabled();
+  await expect(siblingTheme).toHaveAttribute('data-app-theme', /light|dark|system/);
+  const before = await siblingTheme.getAttribute('data-app-theme');
+  const expectedTheme = before === 'dark' ? 'light' : 'dark';
+  const isPreferences = (url: string) => new URL(url).pathname === '/api/v1/account/preferences';
+  const request = sibling.waitForRequest((req) => req.method() === 'GET' && isPreferences(req.url()));
+  const persisted = page.waitForResponse((res) => res.request().method() === 'PUT' && isPreferences(res.url()));
+  await appearance.click();
+  const write = await persisted;
+  expect(write.ok()).toBe(true);
+  const actor = write.request().headers()['x-expected-account'];
+  expect(actor).toMatch(/^\d+$/);
+  expect((await request).headers()['x-expected-account']).toBe(actor);
+  await expect(siblingTheme).toHaveAttribute('data-app-theme', expectedTheme);
+
+  await page.getByRole('combobox', { name: 'Language' }).click();
+  await page.getByRole('option', { name: 'Bahasa Indonesia', exact: true }).click();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(siblingTheme).toHaveAttribute('lang', 'id');
+
+  const signal = await page.evaluate(() => localStorage.getItem('portal.account.preferences.changed'));
+  expect(signal).toMatch(/^\d+(\.\d+){3}$/);
+
+  await sibling.route('**/api/v1/account/preferences', (route) => route.fulfill({ status: 409 }));
+  const mismatch = sibling.waitForResponse((response) => isPreferences(response.url()) && response.status() === 409);
+  await expect(appearance).toBeEnabled();
+  await appearance.click();
+  await mismatch;
+  await expect(siblingTheme).toHaveAttribute('data-app-theme', expectedTheme);
+});

@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import type { Locale } from '@/locales';
+import { parseLocale, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspacePaths } from '@/app/portal-paths';
 import { AuthBackButton } from './auth-back-button';
@@ -30,6 +30,9 @@ export function SignInForm({ locale, auth, notice }: {
   notice: SignedOut['notice'];
 }) {
   const copy = authCopy[locale];
+  const [search] = useSearchParams();
+  const explicitLanguage = parseLocale(search.get('lang'));
+  const languageQuery = explicitLanguage ? `?lang=${explicitLanguage}` : '';
   const passkeyAvailable = showPasskeySignIn() && notice !== 'passkeyUnavailable';
   const recoveryAvailable = isPasswordRecoveryAvailable();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -158,7 +161,7 @@ export function SignInForm({ locale, auth, notice }: {
               )}
               {recoveryAvailable && (
                 <Link viewTransition className="ms-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-                  to={workspacePaths.forgotPassword + `?lang=${locale}`}>{copy.forgotPassword}</Link>
+                  to={workspacePaths.forgotPassword + languageQuery}>{copy.forgotPassword}</Link>
               )}
             </div>
           )}
@@ -176,7 +179,7 @@ export function SignInForm({ locale, auth, notice }: {
             </>
           )}
           {authCapabilities().registration === true && <Link viewTransition className="text-center text-sm font-semibold underline underline-offset-4"
-            to={workspacePaths.register + `?lang=${locale}`}>{locale === 'id' ? 'Buat akun' : 'Create an account'}</Link>}
+            to={workspacePaths.register + languageQuery}>{locale === 'id' ? 'Buat akun' : 'Create an account'}</Link>}
         </form>
       )}
     </>

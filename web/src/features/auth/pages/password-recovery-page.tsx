@@ -27,6 +27,7 @@ export function PasswordRecoveryPage({ mode }: { mode: 'request' | 'reset' }) {
     onBack: () => { void goTo(workspacePaths.login); },
     onChangeLocale: (next: Locale) => {
       rememberAuthLocale(next);
+      if (!language) return;
       setSearch((current) => {
         const params = new URLSearchParams(current);
         params.set('lang', next);
