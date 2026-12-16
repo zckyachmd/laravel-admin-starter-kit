@@ -139,7 +139,7 @@ for (const enabled of [false, true]) {
       expect(frame.x + frame.width / 2).toBeCloseTo(width / 2, 0);
       await expect(arrivals).toHaveCount(3);
     }
-    await safeBottom.evaluate((node) => node.remove());
+    await safeBottom.evaluate((node) => node.parentNode?.removeChild(node));
     await page.setViewportSize(desktopViewport);
     await expect(toaster).toHaveAttribute('data-x-position', 'right');
     await expect(toaster).toHaveAttribute('data-y-position', 'bottom');
