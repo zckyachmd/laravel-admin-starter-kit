@@ -14,6 +14,7 @@ use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Laravel\Passkeys\Support\WebAuthn;
 use Throwable;
+use Webauthn\AuthenticatorSelectionCriteria;
 use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
@@ -51,6 +52,10 @@ final class SignInWithPasskey
             throw $this->unavailable();
         }
 
+        if ($options->userVerification !== AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED) {
+            throw $this->unavailable();
+        }
+
         $verify = app(VerifyPasskey::class);
 
         try {
@@ -58,7 +63,7 @@ final class SignInWithPasskey
             $owner = $verify->getPasskey($credential)->user_id;
             [$user, $passkeyId] = DB::transaction(function () use ($owner, $verify, $credential, $options): array {
                 $user = User::query()->lockForUpdate()->find($owner);
-                if ($user === null || ! PasskeySignInContext::eligible($user)) {
+                if ($user === null || ! PasskeySignInContext::canStartSession($user)) {
                     throw $this->unavailable();
                 }
 

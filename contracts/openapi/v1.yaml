@@ -445,7 +445,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: completePortalPasskeySignIn
-      summary: Sign in an enabled Admin without any authenticator enrollment
+      summary: Sign in an eligible administrator with a user-verified passkey
+      description: A verified passkey replaces the password-and-authenticator sign-in flow. Incomplete or invalid authenticator setup remains ineligible.
       requestBody:
         required: true
         content:

@@ -237,7 +237,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in an enabled Admin without any authenticator enrollment */
+        /**
+         * Sign in an eligible administrator with a user-verified passkey
+         * @description A verified passkey replaces the password-and-authenticator sign-in flow. Incomplete or invalid authenticator setup remains ineligible.
+         */
         post: operations["completePortalPasskeySignIn"];
         delete?: never;
         options?: never;

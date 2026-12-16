@@ -51,6 +51,11 @@ export LARAVEL_STORAGE_PATH="$scratch/storage" APP_CONFIG_CACHE="$scratch/config
 export APP_PACKAGES_CACHE="$scratch/packages.php" APP_SERVICES_CACHE="$scratch/services.php" APP_EVENTS_CACHE="$scratch/events.php"
 export AUTH_TOTP_ENABLED=false
 export AUTH_PASSKEY_ENABLED=false
+if [ "${CROSS_APP_PASSKEY_TOTP:-false}" = true ]; then
+    export APP_URL="http://localhost:$CROSS_APP_PORT" CACHE_STORE=database
+    export AUTH_TOTP_ENABLED=true AUTH_PASSKEY_ENABLED=true AUTH_PASSKEY_USER_HANDLE_SECRET
+    AUTH_PASSKEY_USER_HANDLE_SECRET=$(php -r 'echo bin2hex(random_bytes(32));')
+fi
 export TEAM_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
 
 (

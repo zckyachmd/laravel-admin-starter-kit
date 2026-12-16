@@ -36,10 +36,12 @@ This proves only the pinned native enrollment and subsequent assertion for the f
 
 ## Optional passkey sign-in
 
-Passkey sign-in and account management share the same switch and prerequisites; without either, both are unavailable. Keep login with password available. Only active administrators who completed setup and have no authenticator enrollment state, including partial enrollment or recovery codes, may sign in this way. If any of those states exists, the user follows the ordinary password flow and completes an authenticator challenge when required. User verification is required by the native passkey request.
+Passkey sign-in and account management share the same switch and prerequisites. Active administrators who have completed account setup can sign in with a verified passkey whether TOTP is off or fully enrolled. The browser requests user verification (biometrics or device PIN), and the server validates the signed assertion, including user verification, credential ownership, one-time challenge, relying party, and origin. It does not ask for a separate TOTP code after a verified passkey. Incomplete or invalid authenticator records still fail closed.
 
-The server verifies eligibility and the selected credential before starting an authenticated session. Each later portal request rechecks policy for passkey-issued sessions, including whether that exact credential still belongs to the account. Removing the key or turning off passkey sign-in ends access from that key without invalidating password sessions.
+Signing in with a password still requires the configured authenticator challenge. A passkey sign-in does not satisfy password or authenticator step-up for sensitive actions. Each later API request checks that the feature remains available, the credential still belongs to the account, and its password and authenticator binding are unchanged. Removing the passkey ends sessions created with that key without invalidating password sessions. Previously issued passkey sessions may need to sign in again after the policy update.
 
-Local proof used a disposable Chrome Guest virtual authenticator with resident credentials and user verification. A fictional administrator enrolled a key, signed out, used the browser's passkey picker to open the dashboard without a password, then removed that key with password confirmation. Reload returned to sign-in. No physical-device, hosted origin, or real-user test was performed.
+To exercise both sign-in paths with a Chrome virtual authenticator and a disposable local database:
 
-The final `ffd1c01` Mac Chrome Guest check also used a synthetic administrator who enrolled a passkey and then TOTP from the Portal. After sign-out, selecting that passkey stayed on sign-in and showed the password/authenticator fallback. The normal password flow then required a fresh TOTP before opening the dashboard. The temporary browser, key, server and database were removed. Integrated QA passed 181 PHP tests (2,340 assertions; one SQLite skip), 166 web tests, and 25 focused Docker MySQL 8.4 tests (559 assertions), as well as the build, contract, static checks and same-origin HTTP smoke.
+```sh
+CROSS_APP_PASSKEY_TOTP=true npm --prefix web run test:e2e -- passkey-totp-native.spec.ts
+```

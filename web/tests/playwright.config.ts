@@ -5,7 +5,8 @@ const port = process.env.CROSS_APP_PORT ?? '18936';
 if (!/^\d{4,5}$/.test(port) || Number(port) < 1024 || Number(port) > 65535) {
   throw new Error('CROSS_APP_PORT must be a loopback port from 1024 through 65535.');
 }
-const baseURL = `http://127.0.0.1:${port}`;
+const host = process.env.CROSS_APP_PASSKEY_TOTP === 'true' ? 'localhost' : '127.0.0.1';
+const baseURL = `http://${host}:${port}`;
 
 export default defineConfig({
   testDir: '.',
