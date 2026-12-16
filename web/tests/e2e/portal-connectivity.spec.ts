@@ -105,7 +105,7 @@ test('footer waits for one real health response and respects reduced motion', as
     return { animationName, animationDuration, animationIterationCount };
   });
   expect(heartbeat).toEqual({
-    animationName: 'portal-service-heartbeat', animationDuration: '2.4s', animationIterationCount: '2',
+    animationName: 'portal-service-heartbeat', animationDuration: '2.4s', animationIterationCount: 'infinite',
   });
   const url = page.url();
   await online.click();

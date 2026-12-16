@@ -54,7 +54,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .portal-service-status[data-service-status="connected"] .portal-service-dot::after {
     content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit;
-    animation: portal-service-heartbeat 2.4s ease-out 2; opacity: 0;
+    animation: portal-service-heartbeat 2.4s ease-out infinite; opacity: 0;
   }
 }
 @keyframes portal-service-heartbeat {
