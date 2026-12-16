@@ -37,6 +37,20 @@ for (const path of paths.members) {
 }
 
 const configuredOnly = new Set([
+  'GET /api/v1/teams/{team}/users',
+  'GET /api/v1/teams/{team}/users/export',
+  'GET /api/v1/teams/{team}/roles',
+  'POST /api/v1/teams/{team}/roles',
+  'PATCH /api/v1/teams/{team}/roles/{role}',
+  'GET /api/v1/teams/{team}/users/{user}/role-assignment',
+  'PUT /api/v1/teams/{team}/users/{user}/role-assignment',
+  'DELETE /api/v1/teams/{team}/users/{user}',
+  'GET /api/v1/teams/{team}/activity',
+  'POST /api/v1/teams/{team}/activity/visits',
+  'GET /api/v1/teams/{team}/audit-trail',
+  'GET /api/v1/teams/{team}/notifications',
+  'PATCH /api/v1/teams/{team}/notifications/{notification}/read',
+  'POST /api/v1/teams/{team}/notifications/broadcast-auth',
   'PUT /api/v1/auth/team',
   'GET /api/v1/auth/access-request/teams',
   'GET /api/v1/teams/{team}/access-requests',

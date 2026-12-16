@@ -2525,8 +2525,436 @@ paths:
           description: Too many updates
         '503':
           description: Changing status requires database sessions on the application connection
+  /api/v1/teams/{team}/notifications:
+    get:
+      operationId: listTeamNotifications
+      summary: Read the signed-in reviewer's notifications
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+      responses:
+        '200':
+          description: Up to 25 latest notifications and the total number of unread notifications owned by this account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    maxItems: 25
+                    items:
+                      $ref: '#/components/schemas/PortalNotification'
+                  meta:
+                    type: object
+                    required: [unread_count]
+                    properties:
+                      unread_count: { type: integer, minimum: 0 }
+        '401':
+          description: No authenticated session
+        '403':
+          description: Account cannot review Portal access requests
+  /api/v1/teams/{team}/notifications/broadcast-auth:
+    post:
+      operationId: authorizeTeamInboxBroadcast
+      summary: Sign the current reviewer's private realtime inbox channel
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id, channel_name]
+              properties:
+                socket_id: { type: string, pattern: '^[0-9]{1,20}[.][0-9]{1,20}$' }
+                channel_name: { type: string, pattern: '^private-portal[.]inbox[.][1-9][0-9]{0,19}[.]team[.][1-9][0-9]{0,19}$' }
+      responses:
+        '200':
+          description: Pusher-compatible signature for the requested socket and channel only
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth]
+                additionalProperties: false
+                properties:
+                  auth: { type: string }
+        '401': { description: No authenticated session }
+        '403': { description: Not eligible or channel does not belong to this account }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Invalid socket or channel identifier }
+        '429': { description: Too many attempts }
+        '503': { description: Realtime is not configured for this origin }
+  /api/v1/teams/{team}/notifications/{notification}/read:
+    patch:
+      operationId: markTeamNotificationRead
+      summary: Mark an owned notification read without overwriting its original read time
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - in: path
+          name: notification
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Owned notification with its read timestamp
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalNotification'
+        '401':
+          description: No authenticated session
+        '403':
+          description: Account cannot review Portal access requests
+        '404':
+          description: Notification missing or not owned by this account
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '429':
+          description: Too many attempts
+  /api/v1/teams/{team}/activity:
+    get:
+      operationId: listTeamActivity
+      summary: List the latest redacted administrative events
+      description: Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. Requires activity.read. No target identifiers, email addresses, credentials, or field values.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - name: kind
+          in: query
+          description: Match actions, visits, or both before applying the result limit.
+          schema:
+            type: string
+            enum: [all, actions, visits]
+            default: all
+      responses:
+        '200':
+          description: Up to 50 newest events with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, has_more]
+                additionalProperties: false
+                properties:
+                  has_more:
+                    type: boolean
+                  data:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [actor_id, event, occurred_at]
+                      additionalProperties: false
+                      properties:
+                        actor_id:
+                          type: integer
+                        actor_name:
+                          type: string
+                          description: Current display name for an enabled actor, only returned when the reader also has users.read.
+                        event:
+                          type: string
+                          enum: [display_name_changed, account_profile_updated, user_activated, user_deactivated, user_directory_exported, module_visited]
+                        module:
+                          description: Present only for module visit events.
+                          $ref: '#/components/schemas/PortalActivityModule'
+                        occurred_at:
+                          type: string
+                          format: date-time
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Admin access denied or request from another origin
+        '422':
+          description: Invalid activity kind
+  /api/v1/teams/{team}/activity/visits:
+    post:
+      operationId: recordTeamModuleVisit
+      summary: Record a permitted Portal module visit
+      description: Best-effort usage signal. The server takes the actor from the authenticated session and deduplicates the same actor and module for five minutes.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [module]
+              properties:
+                module:
+                  $ref: '#/components/schemas/PortalActivityModule'
+      responses:
+        '204':
+          description: Accepted or already recorded in the deduplication window
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Module access denied or request from another origin
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Unknown module or invalid request body
+        '429':
+          description: Too many visit reports
+  /api/v1/teams/{team}/audit-trail:
+    get:
+      operationId: listTeamAuditTrail
+      summary: List recent allowlisted Audit Trail events
+      description: Requires audit.read. Returns case-specific fields only; no user names, request correlation identifiers, secrets, or raw properties. The newest 50 visible records are ordered by timestamp and then insertion ID, both descending. A lifecycle event need not contain a value change.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+      responses:
+        '200':
+          description: Up to 50 newest records with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, has_more]
+                additionalProperties: false
+                properties:
+                  has_more:
+                    type: boolean
+                  data:
+                    type: array
+                    maxItems: 50
+                    items:
+                      $ref: '#/components/schemas/PortalAuditTrailEntry'
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Audit read permission denied or request from another origin
+
+  /api/v1/teams/{team}/users:
+    get:
+      operationId: listTeamUsers
+      summary: Paginated directory restricted to active membership in the explicit team
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 100 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, maximum: 10000 }
+        - in: query
+          name: per_page
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        '200':
+          description: Team members only; no global account flags
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, email]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        email: { type: string, format: email }
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '403': { description: Team directory permission required }
+        '404': { description: Active team membership not found }
+        '422': { description: Invalid filters or pagination }
+  /api/v1/teams/{team}/users/export:
+    get:
+      operationId: exportTeamUsers
+      summary: Export only matching names of members in the explicit team
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Names-only CSV attachment
+          content:
+            text/csv:
+              schema: { type: string }
+        '403': { description: Team directory and export permissions required }
+        '404': { description: Active team membership not found }
+        '422': { description: Invalid filters or result over the export limit }
+  /api/v1/teams/{team}/roles:
+    get:
+      operationId: listTeamRoles
+      summary: List role definitions in the explicit team for a verified team Admin
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/TeamRolePage'
+        - $ref: '#/components/parameters/TeamRolePerPage'
+      responses:
+        '200':
+          description: Team role definitions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalRoleDefinitionCatalog'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '403': { description: Team Admin authority required }
+        '404': { description: Scope or feature unavailable }
+    post:
+      operationId: createTeamRole
+      summary: Create a custom role inside the explicit team
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        $ref: '#/components/requestBodies/TeamRoleDefinitionWrite'
+      responses:
+        '201':
+          $ref: '#/components/responses/PortalRoleDefinition'
+        '403': { description: Team Admin authority required }
+        '404': { description: Scope or feature unavailable }
+        '409': { description: Role already exists or is protected }
+        '422': { description: Invalid role, grants, or proof }
+  /api/v1/teams/{team}/roles/{role}:
+    patch:
+      operationId: updateTeamRole
+      summary: Edit an unassigned custom role inside the explicit team
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - in: path
+          name: role
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        $ref: '#/components/requestBodies/TeamRoleDefinitionWrite'
+      responses:
+        '200':
+          $ref: '#/components/responses/PortalRoleDefinition'
+        '403': { description: Team Admin authority required }
+        '404': { description: Role not found in scope }
+        '409': { description: Role assigned, already exists, or is protected }
+        '422': { description: Invalid role, grants, or proof }
+  /api/v1/teams/{team}/users/{user}/role-assignment:
+    get:
+      operationId: listTeamRoleAssignments
+      summary: List scoped role choices and assignments for the selected team member
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/TeamMemberId'
+        - $ref: '#/components/parameters/TeamRolePage'
+        - $ref: '#/components/parameters/TeamRolePerPage'
+      responses:
+        '200':
+          description: Team custom role assignments and available role choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [roles, requires_totp]
+                    properties:
+                      requires_totp: { type: boolean }
+                      roles:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, name, permissions, assigned, assignable]
+                          properties:
+                            id: { type: integer }
+                            name: { type: string }
+                            permissions:
+                              type: array
+                              items: { type: string }
+                            assigned: { type: boolean }
+                            assignable: { type: boolean }
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '403': { description: Team Admin authority required }
+        '404': { description: Member not found in scope }
+    put:
+      operationId: updateTeamRoleAssignment
+      summary: Assign or revoke a custom role in one team
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/TeamMemberId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role_id, assigned, password]
+              properties:
+                role_id: { type: integer, minimum: 1 }
+                assigned: { type: boolean }
+                password: { type: string, format: password }
+                totp_code: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/PortalRoleAssignment'
+        '403': { description: Team Admin authority required }
+        '404': { description: Member or role not found in scope }
+        '409': { description: Role assignment is protected }
+        '422': { description: Invalid assignment or proof }
+  /api/v1/teams/{team}/users/{user}:
+    delete:
+      operationId: removeTeamMember
+      summary: Remove membership without disabling the global account
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/TeamMemberId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password }
+                totp_code: { type: string }
+      responses:
+        '204': { description: Membership and scoped role assignments removed }
+        '403': { description: Team Admin authority required }
+        '404': { description: Member not found in scope }
+        '409': { description: Removing this membership would violate a team invariant }
+        '422': { description: Invalid proof }
+
 components:
   parameters:
+    TeamMemberId:
+      in: path
+      name: user
+      required: true
+      schema: { type: integer, minimum: 1 }
+    TeamRolePage:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 1, maximum: 10000 }
+    TeamRolePerPage:
+      in: query
+      name: per_page
+      schema: { type: integer, minimum: 1, maximum: 100 }
     WorkspaceTeamId:
       in: path
       name: team
@@ -2545,6 +2973,12 @@ components:
       schema:
         type: string
   requestBodies:
+    TeamRoleDefinitionWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WritePortalRoleDefinition'
     WritePortalRoleAssignment:
       required: true
       content:
