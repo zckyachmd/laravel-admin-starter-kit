@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MailIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { PasswordInput } from '@/components/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
@@ -15,13 +16,14 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
   const copy = accountEmailCopy[locale];
   const [identity, setIdentity] = useState<Awaited<ReturnType<typeof readAccountEmail>>>();
   const [link, setLink] = useState(accountEmailLink);
-  const [notice, setNotice] = useState<'sent' | 'done' | 'failure' | 'invalid' | 'unavailable' | 'limited'>();
+  const [notice, setNotice] = useState<'done' | 'failure' | 'invalid' | 'unavailable' | 'limited'>();
   const [editor, setEditor] = useState<'change' | 'resend'>();
   const [fieldError, setFieldError] = useState<'email' | 'password'>();
   const [editorError, setEditorError] = useState<'failure' | 'unavailable' | 'limited'>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const isChangingAddress = identity?.pending_email != null && identity.pending_email.toLowerCase() !== identity.email.toLowerCase();
   const writing = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -57,9 +59,11 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
         clearAccountEmailLink();
         setLink({ opened: false, token: undefined });
         onVerified?.();
+        setNotice('done');
+      } else {
+        toast.success(copy.requested, { id: 'account-email-verification-request' });
       }
       setEditor(undefined);
-      setNotice(action === 'confirm' ? 'done' : 'sent');
       setAttempt((n) => n + 1);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -114,17 +118,11 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
         ? <div><Alert variant="destructive"><AlertDescription>{copy.failure}</AlertDescription></Alert>
           <Button variant="secondary" onClick={() => { setLoadFailed(false); setAttempt((n) => n + 1); }}>{copy.retry}</Button></div>
         : <span role="status" className="sr-only">{copy.loading}</span>) : <>
-        {identity.pending_email && <Alert>
-          <AlertDescription>
-            <span className="block break-all">{copy.pendingAddress} <strong>{identity.pending_email}</strong></span>
-            <span>{copy.help}</span>
-          </AlertDescription>
-        </Alert>}
         <DialogContent placement="responsive" className="account-email-dialog">
-          <DialogHeader title={editor === 'change' ? copy.change : identity.pending_email ? copy.pending : copy.verify} closeLabel={copy.cancel} />
+          <DialogHeader title={editor === 'change' ? copy.change : isChangingAddress ? copy.pending : copy.verify} closeLabel={copy.cancel} />
           <div className="account-dialog-body">
             <DialogDescription className="ui-muted">
-              {!identity.can_deliver ? copy.unavailable : editor === 'change' || identity.pending_email ? copy.help : copy.verifyHelp}
+              {!identity.can_deliver ? copy.unavailable : editor === 'change' ? copy.newEmailNotice : isChangingAddress ? copy.help : copy.verifyHelp}
             </DialogDescription>
             {editorError && <Alert variant="destructive"><AlertDescription>{copy[editorError]}</AlertDescription></Alert>}
             {!identity.can_deliver ? <div className="account-dialog-footer">
@@ -144,7 +142,6 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
                   onInput={() => { if (fieldError === 'password') setFieldError(undefined); }} />
                 {fieldError === 'password' && <span id="account-email-password-error" role="alert">{copy.passwordError}</span>}
               </label>
-              <p className="account-dialog-note"><MailIcon aria-hidden="true" />{copy.newEmailNotice}</p>
               <div className="account-dialog-footer">
                 <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
                 <Button type="submit" disabled={busy}>{busy ? copy.sending : copy.request}</Button>
@@ -153,7 +150,7 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
               <p className="break-all">{identity.pending_email ?? identity.email}</p>
               <div className="flex flex-wrap justify-end gap-2">
                 <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
-                <Button disabled={busy} onClick={() => void submit('resend')}>{busy ? copy.sending : identity.pending_email ? copy.resend : copy.request}</Button>
+                <Button disabled={busy} onClick={() => void submit('resend')}>{busy ? copy.sending : identity.status === 'pending' ? copy.resend : copy.request}</Button>
               </div>
             </>}
           </div>
@@ -166,7 +163,7 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
           </Alert> : <Alert variant="destructive"><AlertDescription>{copy.invalid}</AlertDescription></Alert>)}
       </>}
     </Dialog>
-    {notice && <Alert variant={notice === 'sent' || notice === 'done' ? 'success' : 'destructive'}>
+    {notice && <Alert variant={notice === 'done' ? 'success' : 'destructive'}>
       <AlertDescription>{copy[notice]}</AlertDescription></Alert>}
   </section>;
 }

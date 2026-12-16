@@ -84,3 +84,47 @@ test('change email stays discoverable when delivery is unavailable', async ({ pa
   await dialog.getByRole('button', { name: 'Tutup', exact: true }).last().click();
   await expect(dialog).toHaveCount(0);
 });
+
+for (const scenario of [
+  { locale: 'en', label: 'Email address', dashboard: 'Dashboard', action: 'Resend link', title: 'Verify email',
+    message: 'Verification link requested.', error: 'Email delivery is unavailable.', target: 'browser-fixture@example.test' },
+  { locale: 'id', label: 'Alamat email', dashboard: 'Dasbor', action: 'Kirim ulang tautan', title: 'Menunggu verifikasi',
+    message: 'Permintaan tautan verifikasi diterima.', error: 'Pengiriman email tidak tersedia.', target: 'new-address@example.test' },
+] as const) {
+  test(`email resend gives scoped modal errors and one accepted-request toast (${scenario.locale})`, async ({ page }) => {
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw new Error('Run with the disposable cross-app fixture.');
+    const current = 'browser-fixture@example.test';
+    let sends = 0;
+    await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
+      email: current, status: 'pending', pending_email: scenario.target, pending_expired: false, can_deliver: true,
+    } } }));
+    await page.route('**/api/v1/account/email/resend', (route) => {
+      sends++;
+      return sends === 1
+        ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+        : route.fulfill({ status: 204 });
+    });
+    await page.goto(`/login?lang=${scenario.locale}`);
+    await page.locator('[name=identifier]').fill(current);
+    await page.locator('[name=password]').fill(password);
+    await page.locator('button[type=submit]').click();
+    await expect(page.getByRole('heading', { name: scenario.dashboard, exact: true })).toBeVisible();
+    await page.goto(`/account?lang=${scenario.locale}#account-profile`);
+    const card = page.getByRole('region', { name: scenario.label, exact: true });
+    await expect(card.getByText(current, { exact: true })).toHaveCount(1);
+    await expect(card.getByRole('alert')).toHaveCount(0);
+    if (scenario.target !== current) await expect(card.getByText(scenario.target, { exact: true })).toHaveCount(0);
+    await card.getByRole('button', { name: scenario.action, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: scenario.title, exact: true });
+    await expect(dialog.getByText(scenario.target, { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: scenario.action, exact: true }).click();
+    await expect(dialog.getByRole('alert')).toContainText(scenario.error);
+    await expect(page.getByText(scenario.message, { exact: true })).toHaveCount(0);
+    await dialog.getByRole('button', { name: scenario.action, exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-sonner-toast]').getByText(scenario.message, { exact: true })).toHaveCount(1);
+    await expect(card.getByRole('alert')).toHaveCount(0);
+    expect(sends).toBe(2);
+  });
+}
