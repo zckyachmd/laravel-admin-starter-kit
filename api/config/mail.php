@@ -14,6 +14,7 @@ return [
     |
     */
 
+    // MAIL_MAILER: the default named transport. log and array do not deliver mail; keep mail logs private.
     'default' => env('MAIL_MAILER', 'log'),
 
     /*
@@ -37,6 +38,9 @@ return [
 
     'mailers' => [
 
+        // MAIL_URL is an optional overriding SMTP DSN; it may contain secrets. Otherwise MAIL_HOST/MAIL_PORT select
+        // the server, MAIL_SCHEME may select smtp or smtps, and MAIL_USERNAME/MAIL_PASSWORD are optional secret inputs.
+        // MAIL_EHLO_DOMAIN overrides the SMTP greeting hostname derived from APP_URL.
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),
@@ -65,11 +69,13 @@ return [
             'transport' => 'resend',
         ],
 
+        // MAIL_SENDMAIL_PATH: trusted local sendmail executable and arguments; not a remote SMTP URL.
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
+        // MAIL_LOG_CHANNEL: optional defined log channel; mail logs can contain private URLs and tokens.
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),
@@ -110,6 +116,7 @@ return [
     |
     */
 
+    // MAIL_FROM_ADDRESS and MAIL_FROM_NAME are public sender values. MAIL_FROM_NAME falls back to APP_NAME.
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),

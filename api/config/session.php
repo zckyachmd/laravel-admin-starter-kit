@@ -18,6 +18,7 @@ return [
     |
     */
 
+    // SESSION_DRIVER: the supported Portal profile uses database sessions for revocation and privileged changes.
     'driver' => env('SESSION_DRIVER', 'database'),
 
     /*
@@ -32,6 +33,7 @@ return [
     |
     */
 
+    // SESSION_LIFETIME is the idle lifetime in minutes. SESSION_EXPIRE_ON_CLOSE forces a browser-session cookie.
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
@@ -47,6 +49,7 @@ return [
     |
     */
 
+    // SESSION_ENCRYPT protects stored payloads using APP_KEY; the Docker production profile enables this.
     'encrypt' => env('SESSION_ENCRYPT', false),
 
     /*
@@ -73,6 +76,7 @@ return [
     |
     */
 
+    // SESSION_CONNECTION: named backend connection; keep the application DB for transactional invalidation.
     'connection' => env('SESSION_CONNECTION'),
 
     /*
@@ -86,6 +90,7 @@ return [
     |
     */
 
+    // SESSION_TABLE: the database session table; the supported password recovery flow expects sessions.
     'table' => env('SESSION_TABLE', 'sessions'),
 
     /*
@@ -101,6 +106,7 @@ return [
     |
     */
 
+    // SESSION_STORE: optional named cache store for the framework's cache-backed session drivers.
     'store' => env('SESSION_STORE'),
 
     /*
@@ -127,6 +133,7 @@ return [
     |
     */
 
+    // SESSION_COOKIE: cookie name; unset uses the APP_NAME slug. Changing it signs browsers out.
     'cookie' => env(
         'SESSION_COOKIE',
         Str::slug((string) env('APP_NAME', 'laravel')).'-session'
@@ -143,6 +150,7 @@ return [
     |
     */
 
+    // SESSION_PATH: keep / to cover both Portal pages and /api/v1 on the same origin.
     'path' => env('SESSION_PATH', '/'),
 
     /*
@@ -156,6 +164,7 @@ return [
     |
     */
 
+    // SESSION_DOMAIN: leave unset for a host-only cookie; avoid broadening scope to unrelated subdomains.
     'domain' => env('SESSION_DOMAIN'),
 
     /*
@@ -169,6 +178,7 @@ return [
     |
     */
 
+    // SESSION_SECURE_COOKIE: explicitly enable on HTTPS deployments; privileged features check for true.
     'secure' => env('SESSION_SECURE_COOKIE'),
 
     /*
@@ -182,6 +192,7 @@ return [
     |
     */
 
+    // SESSION_HTTP_ONLY: keep true so page scripts cannot read the session cookie.
     'http_only' => env('SESSION_HTTP_ONLY', true),
 
     /*
@@ -199,6 +210,7 @@ return [
     |
     */
 
+    // SESSION_SAME_SITE: lax, strict, or none. Keep lax for normal first-party Portal use; none requires Secure.
     'same_site' => env('SESSION_SAME_SITE', 'lax'),
 
     /*
@@ -212,6 +224,7 @@ return [
     |
     */
 
+    // SESSION_PARTITIONED_COOKIE: opt-in partitioning for embedded contexts; not needed for the first-party Portal.
     'partitioned' => env('SESSION_PARTITIONED_COOKIE', false),
 
     /*

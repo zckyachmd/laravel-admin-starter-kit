@@ -19,6 +19,7 @@ return [
     |
     */
 
+    // LOG_CHANNEL: a defined channel name. Production Docker uses stderr_json for structured container logs.
     'default' => env('LOG_CHANNEL', 'stack'),
 
     /*
@@ -32,6 +33,7 @@ return [
     |
     */
 
+    // LOG_DEPRECATIONS_CHANNEL routes deprecation warnings (null discards); LOG_DEPRECATIONS_TRACE adds stack traces.
     'deprecations' => [
         'channel' => env('LOG_DEPRECATIONS_CHANNEL', 'null'),
         'trace' => env('LOG_DEPRECATIONS_TRACE', false),
@@ -53,12 +55,14 @@ return [
 
     'channels' => [
 
+        // LOG_STACK: comma-separated channel names with no spaces.
         'stack' => [
             'driver' => 'stack',
             'channels' => explode(',', (string) env('LOG_STACK', 'single')),
             'ignore_exceptions' => false,
         ],
 
+        // LOG_LEVEL: Monolog severity threshold; defaults differ by channel as shown below.
         'single' => [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
@@ -66,6 +70,7 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // LOG_DAILY_DAYS: number of daily log files retained; scope retention to operational and privacy needs.
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
@@ -82,6 +87,8 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // LOG_SLACK_WEBHOOK_URL is a secret. LOG_SLACK_USERNAME (defaults to APP_NAME)
+        // and LOG_SLACK_EMOJI change sender appearance.
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
@@ -91,6 +98,7 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // PAPERTRAIL_URL and PAPERTRAIL_PORT locate the log endpoint. LOG_PAPERTRAIL_HANDLER is a Monolog handler class.
         'papertrail' => [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
@@ -111,6 +119,7 @@ return [
             'level' => env('LOG_LEVEL', 'info'),
         ],
 
+        // LOG_STDERR_FORMATTER: optional Monolog formatter class; stderr_json always uses the JSON formatter.
         'stderr' => [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
@@ -122,6 +131,7 @@ return [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
+        // LOG_SYSLOG_FACILITY selects the syslog facility number; keep the default unless the platform requires another.
         'syslog' => [
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),

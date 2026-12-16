@@ -1,9 +1,11 @@
 <?php
 
 return [
-    // Spatie teams mode. Choose before installation; the installed database records its original mode.
+    // teams: choose Spatie's team-scoped or single-instance schema before app:install.
+    // The installation locks this choice; do not toggle it against an existing database.
     'teams' => true,
 
-    // Keep Spatie’s automatic Gate registration off; application policies own eligibility and scoped permission checks.
+    // register_permission_check_method: keep Spatie automatic Gate registration off.
+    // Portal policies own account eligibility, instance roles and scoped team checks.
     'register_permission_check_method' => false,
 ];

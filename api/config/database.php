@@ -17,6 +17,7 @@ return [
     |
     */
 
+    // DB_CONNECTION: a named connection below. Standalone defaults to SQLite; the starter's Docker setup uses MySQL.
     'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*
@@ -30,6 +31,12 @@ return [
     |
     */
 
+    // DB_URL overrides connection components; a DSN with credentials is a secret. DB_DATABASE is a SQLite file path
+    // or server database name. DB_FOREIGN_KEYS controls SQLite referential integrity; keep enabled.
+    // DB_HOST/DB_PORT locate the server and DB_SOCKET selects an optional local MySQL/MariaDB socket.
+    // DB_USERNAME/DB_PASSWORD are service credentials; use a scoped account and do not commit passwords.
+    // DB_CHARSET and DB_COLLATION must suit the existing schema. MYSQL_ATTR_SSL_CA is a trusted CA file path.
+    // DB_SSLMODE is the PostgreSQL TLS policy. The commented SQL Server options below are not active.
     'connections' => [
 
         'sqlite' => [
@@ -143,6 +150,11 @@ return [
     |
     */
 
+    // REDIS_CLIENT: phpredis or predis; install the chosen client. REDIS_CLUSTER sets its cluster mode,
+    // REDIS_PREFIX isolates data (fallback derives from APP_NAME), and REDIS_PERSISTENT reuses connections.
+    // REDIS_URL can override REDIS_HOST/REDIS_PORT and private REDIS_USERNAME/REDIS_PASSWORD credentials.
+    // REDIS_DB and REDIS_CACHE_DB are logical database indexes. REDIS_MAX_RETRIES caps retries;
+    // REDIS_BACKOFF_ALGORITHM and REDIS_BACKOFF_BASE/REDIS_BACKOFF_CAP tune phpredis backoff in milliseconds.
     'redis' => [
 
         'client' => env('REDIS_CLIENT', 'phpredis'),

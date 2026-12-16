@@ -13,6 +13,7 @@ return [
     |
     */
 
+    // APP_NAME: public display name and fallback prefix for cookies, cache, Redis and mail.
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
@@ -26,6 +27,7 @@ return [
     |
     */
 
+    // APP_ENV: select local/testing for isolated work, or staging/production for deployed feature gates.
     'env' => env('APP_ENV', 'production'),
 
     /*
@@ -39,6 +41,7 @@ return [
     |
     */
 
+    // APP_DEBUG: show detailed local diagnostics only. Keep false for every deployed environment.
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
@@ -52,6 +55,7 @@ return [
     |
     */
 
+    // APP_URL: canonical origin for generated links and auth checks. Use HTTPS and no path or trailing slash in deployment.
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
@@ -78,6 +82,7 @@ return [
     |
     */
 
+    // APP_LOCALE and APP_FALLBACK_LOCALE: installed translation codes. APP_FAKER_LOCALE: Faker locale such as en_US.
     'locale' => env('APP_LOCALE', 'en'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
@@ -95,6 +100,8 @@ return [
     |
     */
 
+    // APP_KEY: generate with Artisan, keep private and stable, and share with all API/worker processes.
+    // APP_PREVIOUS_KEYS: comma-separated retired private keys for Laravel decryption during a planned rotation.
     'cipher' => 'AES-256-CBC',
 
     'key' => env('APP_KEY'),
@@ -118,6 +125,7 @@ return [
     |
     */
 
+    // APP_MAINTENANCE_DRIVER chooses the maintenance backend; APP_MAINTENANCE_STORE is its cache store when using cache.
     'maintenance' => [
         'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
         'store' => env('APP_MAINTENANCE_STORE', 'database'),

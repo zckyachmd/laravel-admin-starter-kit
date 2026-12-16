@@ -13,6 +13,7 @@ return [
     |
     */
 
+    // QUEUE_CONNECTION: a named connection; keep database on the app DB for transactional notification and invitation writes.
     'default' => env('QUEUE_CONNECTION', 'database'),
 
     /*
@@ -35,6 +36,8 @@ return [
             'driver' => 'sync',
         ],
 
+        // DB_QUEUE_CONNECTION selects the DB (unset uses the default); DB_QUEUE_TABLE/DB_QUEUE are table and default queue name.
+        // DB_QUEUE_RETRY_AFTER is the reservation timeout in seconds, not a backoff; it must exceed every job timeout.
         'database' => [
             'driver' => 'database',
             'connection' => env('DB_QUEUE_CONNECTION'),
@@ -44,6 +47,7 @@ return [
             'after_commit' => false,
         ],
 
+        // BEANSTALKD_QUEUE_HOST and BEANSTALKD_QUEUE identify the server and tube; BEANSTALKD_QUEUE_RETRY_AFTER is in seconds.
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),
@@ -53,6 +57,8 @@ return [
             'after_commit' => false,
         ],
 
+        // SQS_PREFIX and SQS_QUEUE build the queue URL, with optional SQS_SUFFIX. AWS_DEFAULT_REGION selects the region.
+        // AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY are private credentials; use workload identity where supported.
         'sqs' => [
             'driver' => 'sqs',
             'key' => env('AWS_ACCESS_KEY_ID'),
@@ -64,6 +70,8 @@ return [
             'after_commit' => false,
         ],
 
+        // REDIS_QUEUE_CONNECTION is a named Redis connection; REDIS_QUEUE is the default queue name.
+        // REDIS_QUEUE_RETRY_AFTER is the reservation timeout in seconds; do not move transactional jobs here without redesign.
         'redis' => [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
@@ -102,6 +110,7 @@ return [
     |
     */
 
+    // DB_CONNECTION selects where the framework stores job batches and, below, database failure metadata.
     'batching' => [
         'database' => env('DB_CONNECTION', 'sqlite'),
         'table' => 'job_batches',
@@ -120,6 +129,7 @@ return [
     |
     */
 
+    // QUEUE_FAILED_DRIVER: failed-job store; restrict access because records can hold serialized job data.
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
         'database' => env('DB_CONNECTION', 'sqlite'),

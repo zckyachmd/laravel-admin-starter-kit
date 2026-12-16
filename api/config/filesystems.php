@@ -13,6 +13,7 @@ return [
     |
     */
 
+    // FILESYSTEM_DISK: a disk name below. Private account avatars use their explicitly named disk regardless.
     'default' => env('FILESYSTEM_DISK', 'local'),
 
     /*
@@ -38,6 +39,7 @@ return [
             'report' => false,
         ],
 
+        // Keep avatars on a private disk, never under the public storage link.
         'account-avatars' => [
             'driver' => 'local',
             'root' => storage_path('app/account-avatars'),
@@ -45,6 +47,7 @@ return [
             'throw' => true,
         ],
 
+        // Public assets use APP_URL to build their external /storage URL.
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
@@ -54,6 +57,9 @@ return [
             'report' => false,
         ],
 
+        // AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY are private credentials. AWS_DEFAULT_REGION and
+        // AWS_BUCKET target storage; AWS_URL overrides generated URLs and AWS_ENDPOINT the service URL.
+        // AWS_USE_PATH_STYLE_ENDPOINT changes bucket addressing for compatible services.
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

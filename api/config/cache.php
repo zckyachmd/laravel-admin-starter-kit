@@ -15,6 +15,7 @@ return [
     |
     */
 
+    // CACHE_STORE: a defined store; use database or a validated shared Redis deployment for session locks.
     'default' => env('CACHE_STORE', 'database'),
 
     /*
@@ -39,6 +40,8 @@ return [
             'serialize' => false,
         ],
 
+        // DB_CACHE_CONNECTION and DB_CACHE_TABLE select the value store. DB_CACHE_LOCK_CONNECTION and
+        // DB_CACHE_LOCK_TABLE may override the database connection and table for shared locks.
         'database' => [
             'driver' => 'database',
             'connection' => env('DB_CACHE_CONNECTION'),
@@ -53,12 +56,15 @@ return [
             'lock_path' => storage_path('framework/cache/locks'),
         ],
 
+        // CACHE_STORAGE_DISK: named filesystem disk. CACHE_STORAGE_PATH: relative directory on that disk.
         'storage' => [
             'driver' => 'storage',
             'disk' => env('CACHE_STORAGE_DISK'),
             'path' => env('CACHE_STORAGE_PATH', 'framework/cache/data'),
         ],
 
+        // MEMCACHED_PERSISTENT_ID optionally reuses client connections. MEMCACHED_USERNAME and MEMCACHED_PASSWORD
+        // are optional private SASL credentials. MEMCACHED_HOST and MEMCACHED_PORT identify the cache server.
         'memcached' => [
             'driver' => 'memcached',
             'persistent_id' => env('MEMCACHED_PERSISTENT_ID'),
@@ -78,12 +84,15 @@ return [
             ],
         ],
 
+        // REDIS_CACHE_CONNECTION stores values; REDIS_CACHE_LOCK_CONNECTION selects the named Redis connection for locks.
         'redis' => [
             'driver' => 'redis',
             'connection' => env('REDIS_CACHE_CONNECTION', 'cache'),
             'lock_connection' => env('REDIS_CACHE_LOCK_CONNECTION', 'default'),
         ],
 
+        // AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY are optional private credentials; prefer a workload identity when supported.
+        // AWS_DEFAULT_REGION and DYNAMODB_CACHE_TABLE select the table; DYNAMODB_ENDPOINT overrides the service URL.
         'dynamodb' => [
             'driver' => 'dynamodb',
             'key' => env('AWS_ACCESS_KEY_ID'),
@@ -118,6 +127,7 @@ return [
     |
     */
 
+    // CACHE_PREFIX: isolate apps sharing a store; the fallback is the APP_NAME slug plus a cache suffix.
     'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
 
     /*

@@ -32,6 +32,7 @@ return [
 
     'email' => 'email',
 
+    // Apply Laravel's canonical lowercase transform to the email login field.
     'lowercase_usernames' => true,
 
     /*
