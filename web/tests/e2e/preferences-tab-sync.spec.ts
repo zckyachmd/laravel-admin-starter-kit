@@ -76,9 +76,10 @@ test('simultaneous account tabs preserve independent preference fields and reval
   await page.goto('/account#account-appearance');
   const sibling = await context.newPage();
   await sibling.goto('/dashboard');
-  const toggle = sibling.getByRole('button', { name: 'Switch appearance' });
+  const toggle = sibling.getByRole('button', { name: /Switch appearance|Ganti tampilan/ });
   await expect(toggle).toBeEnabled();
   const before = await sibling.locator('html').getAttribute('data-app-theme');
+  const desiredLocale = await sibling.locator('html').getAttribute('lang') === 'id' ? 'en' : 'id';
   const next = before === 'dark' ? 'light' : 'dark';
   let release = () => {};
   const hold = new Promise<void>((resolve) => { release = resolve; });
@@ -96,20 +97,20 @@ test('simultaneous account tabs preserve independent preference fields and reval
   try {
     await toggle.click();
     await expect.poll(() => writing).toBe(true);
-    await page.getByRole('combobox', { name: 'Language' }).click();
-    await page.getByRole('option', { name: 'Bahasa Indonesia', exact: true }).click();
+    await page.getByRole('combobox', { name: /^(Language|Bahasa)$/ }).click();
+    await page.getByRole('option', { name: desiredLocale === 'id' ? 'Bahasa Indonesia' : 'English', exact: true }).click();
     const languageWrite = page.waitForResponse((response) => response.request().method() === 'PUT'
       && response.url().endsWith('/api/v1/account/preferences'));
-    await page.getByRole('button', { name: 'Save preferences' }).click();
-    expect((await languageWrite).request().postDataJSON()).toEqual({ locale: 'id' });
-    await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+    await page.getByRole('button', { name: /Save preferences|Simpan preferensi/ }).click();
+    expect((await languageWrite).request().postDataJSON()).toEqual({ locale: desiredLocale });
+    await expect(page.locator('html')).toHaveAttribute('lang', desiredLocale);
     expect(reads).toBe(0);
     await expect(sibling.locator('html')).toHaveAttribute('data-app-theme', before!);
   } finally {
     release();
   }
 
-  await expect(sibling.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(sibling.locator('html')).toHaveAttribute('lang', desiredLocale);
   await expect(sibling.locator('html')).toHaveAttribute('data-app-theme', next);
   await expect(page.locator('html')).toHaveAttribute('data-app-theme', next);
   await expect.poll(() => reads).toBe(1);
