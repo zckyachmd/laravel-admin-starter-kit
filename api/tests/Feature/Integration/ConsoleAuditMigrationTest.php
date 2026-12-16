@@ -4,6 +4,7 @@ namespace Tests\Feature\Integration;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\LegacyAuditSchema;
 use Tests\TestCase;
 
 final class ConsoleAuditMigrationTest extends TestCase
@@ -12,6 +13,7 @@ final class ConsoleAuditMigrationTest extends TestCase
 
     public function test_cli_backfill_preserves_actor_target_and_history_without_duplicates(): void
     {
+        LegacyAuditSchema::create('console_user_creation_audits', 'console_user_two_factor_reset_audits', 'user_role_audits');
         $stamp = '2026-12-15 00:01:02';
         DB::table('console_user_creation_audits')->insert(['id' => 7, 'actor_id' => null, 'user_id' => 21, 'first_admin' => true, 'created_at' => $stamp]);
         DB::table('console_user_two_factor_reset_audits')->insert(['id' => 7, 'actor_id' => 21, 'target_id' => 22, 'created_at' => $stamp]);

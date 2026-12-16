@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FreshPermissionSchema;
+use Tests\Support\LegacyAuditSchema;
 use Tests\Support\PermissionCatalogFixture;
 use Tests\TestCase;
 
@@ -112,6 +113,7 @@ class PermissionCatalogSeederTest extends TestCase
             $otherMember = DB::table('roles')->insertGetId(['team_id' => $otherTeam, 'name' => 'member', 'guard_name' => 'web']);
         }
 
+        LegacyAuditSchema::create('portal_role_definition_audits', 'portal_role_assignment_audits');
         $migration = require database_path('migrations/2026_12_15_000013_remove_reserved_member_role.php');
         $migration->up();
         $migration->up();
@@ -136,6 +138,7 @@ class PermissionCatalogSeederTest extends TestCase
         $this->seed(PermissionCatalogSeeder::class);
         $role = DB::table('roles')->insertGetId(['name' => 'member', 'guard_name' => 'web']);
         $unexpected = ['role_id' => $role, 'model_id' => $admin->id, 'model_type' => 'unknown-fixture-type'];
+        LegacyAuditSchema::create('portal_role_definition_audits', 'portal_role_assignment_audits');
         $migration = require database_path('migrations/2026_12_15_000013_remove_reserved_member_role.php');
         DB::table('model_has_roles')->insert($unexpected);
 
