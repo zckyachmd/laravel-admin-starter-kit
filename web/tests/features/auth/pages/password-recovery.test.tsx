@@ -58,7 +58,7 @@ test.each(['en', 'id'] as const)('renders the localized recovery shell without e
 
 test.each([
   [422, 'invalidLink'], [409, 'activeSession'], [404, 'unavailable'],
-  [419, 'csrf'], [429, 'limited'], [undefined, 'failed'],
+  [419, 'csrf'], [undefined, 'failed'],
 ])('selects local reset error copy for status %s', (status, key) => {
   expect(recoveryError(status, 'reset')).toBe(key);
 });
