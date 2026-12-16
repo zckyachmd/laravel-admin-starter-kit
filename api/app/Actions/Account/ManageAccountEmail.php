@@ -5,7 +5,6 @@ namespace App\Actions\Account;
 use App\Jobs\Auth\DeliverAccountEmailVerification;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\Auth\AccountEmailAvailability;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;

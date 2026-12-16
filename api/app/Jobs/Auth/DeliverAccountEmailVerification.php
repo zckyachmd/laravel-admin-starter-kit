@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Auth;
 
+use App\Actions\Account\AccountEmailAvailability;
 use App\Actions\Account\ManageAccountEmail;
-use App\Platform\Auth\AccountEmailAvailability;
 use App\Platform\Mail\DeliveryLog;
 use App\Platform\PortalPaths;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;

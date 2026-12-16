@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Platform\Auth;
+namespace App\Actions\Teams;
 
+use App\Platform\Auth\CanonicalHttpsOrigin;
 use App\Platform\Mail\ConfiguredMailer;
 use Illuminate\Http\Request;
 

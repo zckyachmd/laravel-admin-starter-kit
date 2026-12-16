@@ -2,7 +2,7 @@
 
 namespace App\Platform\Notifications;
 
-use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\PortalPaths;
 
 enum NotificationType: string
@@ -20,7 +20,7 @@ enum NotificationType: string
     public function permission(): string
     {
         return match ($this) {
-            self::AccessRequestSubmitted => PermissionCatalog::CHANGE_MEMBER_STATUS,
+            self::AccessRequestSubmitted => AccessRequestReview::CAPABILITY,
         };
     }
 

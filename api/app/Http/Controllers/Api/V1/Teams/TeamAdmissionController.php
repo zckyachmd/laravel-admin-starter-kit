@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api\V1\Teams;
 
 use App\Actions\Teams\AddTeamMember;
+use App\Actions\Teams\InvitationAvailability;
 use App\Actions\Teams\ManageTeamInvitations;
 use App\Http\Requests\V1\Teams\TeamInvitationProofRequest;
 use App\Http\Requests\V1\Teams\WriteTeamAdmissionRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\Team;
 use App\Models\User;
-use App\Platform\Auth\InvitationAvailability;
 use App\Platform\Auth\SensitiveActionProof;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

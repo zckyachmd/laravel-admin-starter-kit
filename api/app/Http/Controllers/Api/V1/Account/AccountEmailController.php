@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1\Account;
 
+use App\Actions\Account\AccountEmailAvailability;
 use App\Actions\Account\ManageAccountEmail;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
-use App\Platform\Auth\AccountEmailAvailability;
 use App\Rules\AccountEmail;
 use App\Rules\BcryptPasswordInput;
 use Illuminate\Http\JsonResponse;

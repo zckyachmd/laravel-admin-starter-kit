@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Platform\Auth;
+namespace App\Actions\Account;
 
 use App\Jobs\Auth\DeliverAccountEmailVerification;
 use App\Platform\Mail\ConfiguredMailer;

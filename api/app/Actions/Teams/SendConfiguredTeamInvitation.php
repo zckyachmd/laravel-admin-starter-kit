@@ -2,7 +2,6 @@
 
 namespace App\Actions\Teams;
 
-use App\Platform\Auth\InvitationAvailability;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
 use SensitiveParameter;

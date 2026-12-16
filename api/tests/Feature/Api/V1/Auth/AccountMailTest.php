@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
-use App\Platform\Auth\AccountEmailAvailability;
-use App\Platform\Auth\InvitationAvailability;
+use App\Actions\Account\AccountEmailAvailability;
+use App\Actions\Teams\InvitationAvailability;
 use App\Platform\Auth\RecoveryAvailability;
 use App\Platform\Mail\ConfiguredMailer;
 use Illuminate\Http\Request;

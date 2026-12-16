@@ -26,7 +26,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             ->middleware([RequireXsrfToken::class, 'throttle:10,1,portal-client-errors:'])
             ->name('client-errors.store');
 
-        Route::prefix('notifications')->name('notifications.')->middleware('can:'.PermissionCatalog::CHANGE_MEMBER_STATUS)
+        Route::prefix('notifications')->name('notifications.')->middleware('can:'.NotificationType::AccessRequestSubmitted->permission())
             ->group(__DIR__.'/api/v1/notifications.php');
         Route::prefix('access-requests')->name('access-requests.')->middleware('can:'.AccessRequestReview::CAPABILITY)
             ->group(__DIR__.'/api/v1/user-access-requests.php');

@@ -10,7 +10,6 @@ use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
-use App\Platform\Auth\InvitationAvailability;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Settings\InstanceSettings;
 use App\Rules\AccountEmail;
