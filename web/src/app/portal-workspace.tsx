@@ -164,11 +164,11 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
-    }, ...teamReadOnly ? [] : [{
+    }, ...(teamReadOnly ? [] : [{
       name: activityCopy[locale].title,
       path: workspacePaths.activity,
       icon: <ActivityIcon aria-hidden="true" size={17} />,
-    }], {
+    }]), {
       name: diagnosticsTitle[locale],
       path: workspacePaths.diagnostics,
       icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,

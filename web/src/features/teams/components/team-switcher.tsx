@@ -60,7 +60,8 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     }
   }
 
-  const teamName = identity.active_team_name?.trim() || (identity.can_use_instance ? t.instance : t.none);
+  const teamName = identity.can_use_instance && identity.active_team_id == null
+    ? t.instance : identity.active_team_name?.trim() || t.none;
   const initials = teamName.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
 
   return <Dialog open={open} onOpenChange={(next) => {
