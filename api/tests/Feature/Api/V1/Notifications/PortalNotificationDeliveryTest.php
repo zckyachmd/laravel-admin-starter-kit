@@ -121,7 +121,7 @@ final class PortalNotificationDeliveryTest extends TestCase
         Event::assertDispatchedTimes(PortalNotificationCreated::class, 100);
 
         $replay = new WritePortalNotificationInbox($dispatch, $type, $audience, true);
-        $replay->handle($sender);
+        app()->call([$replay, 'handle']);
         $this->assertDatabaseCount('notifications', 100);
         $this->assertDatabaseCount('jobs', 1);
 
@@ -133,9 +133,29 @@ final class PortalNotificationDeliveryTest extends TestCase
         $this->assertDatabaseEmpty('portal_notification_dispatches');
         $this->assertDatabaseEmpty('jobs');
 
-        $replay->handle($sender);
+        app()->call([$replay, 'handle']);
         $this->assertDatabaseCount('notifications', 101);
         Event::assertDispatchedTimes(PortalNotificationCreated::class, 101);
+    }
+
+    public function test_dispatch_and_first_queue_job_roll_back_together(): void
+    {
+        $this->artisan('migrate')->assertSuccessful();
+
+        DB::beginTransaction();
+        try {
+            $dispatch = app(SendPortalNotification::class)->send(
+                PortalNotificationType::AccessRequestSubmitted,
+                NotificationAudience::global(),
+            );
+            $this->assertDatabaseHas('portal_notification_dispatches', ['id' => $dispatch]);
+            $this->assertDatabaseCount('jobs', 1);
+        } finally {
+            DB::rollBack();
+        }
+
+        $this->assertDatabaseEmpty('portal_notification_dispatches');
+        $this->assertDatabaseEmpty('jobs');
     }
 
     private function deliver(PortalNotificationType $type, NotificationAudience $audience): int

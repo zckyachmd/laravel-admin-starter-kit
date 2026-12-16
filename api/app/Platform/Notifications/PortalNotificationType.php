@@ -2,13 +2,12 @@
 
 namespace App\Platform\Notifications;
 
-use App\Notifications\PortalAccessRequestSubmitted;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\PortalPaths;
 
 enum PortalNotificationType: string
 {
-    case AccessRequestSubmitted = PortalAccessRequestSubmitted::TYPE;
+    case AccessRequestSubmitted = 'portal_access_request_submitted';
 
     /** @return array<never, never> */
     public function inboxData(): array

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Notifications;
 
 use App\Models\User;
-use App\Notifications\PortalAccessRequestSubmitted;
+use App\Platform\Notifications\PortalNotificationType;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,7 +39,7 @@ final class NotificationsController
         abort_unless($user instanceof User, 401);
 
         $notifications = $user->notifications();
-        $notifications->reorder()->where('type', PortalAccessRequestSubmitted::TYPE);
+        $notifications->reorder()->where('type', PortalNotificationType::AccessRequestSubmitted->value);
 
         return $notifications;
     }

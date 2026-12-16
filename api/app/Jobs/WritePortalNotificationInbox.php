@@ -4,9 +4,12 @@ namespace App\Jobs;
 
 use App\Platform\Notifications\NotificationAudience;
 use App\Platform\Notifications\PortalNotificationType;
-use App\Platform\Notifications\SendPortalNotification;
+use App\Platform\Notifications\WritePortalNotificationBatch;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use RuntimeException;
 
 final class WritePortalNotificationInbox implements ShouldQueue
 {
@@ -34,8 +37,22 @@ final class WritePortalNotificationInbox implements ShouldQueue
         return [2, 10];
     }
 
-    public function handle(SendPortalNotification $sender): void
+    public static function requireTransactionalQueue(): void
     {
-        $sender->writeBatch($this);
+        $queueDatabase = config('queue.connections.database.connection') ?? DB::getDefaultConnection();
+        if (config('queue.connections.database.driver') !== 'database' || $queueDatabase !== DB::getDefaultConnection()) {
+            throw new RuntimeException('The notifications queue must use the application database connection.');
+        }
+    }
+
+    public static function enqueue(self $job): void
+    {
+        // Jobs and checkpoints commit (or roll back) in the same database transaction.
+        Queue::connection('database')->push($job, '', self::QUEUE);
+    }
+
+    public function handle(WritePortalNotificationBatch $batch): void
+    {
+        $batch->writeBatch($this);
     }
 }

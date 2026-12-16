@@ -2,6 +2,8 @@
 
 namespace App\Platform\Notifications;
 
+use DomainException;
+
 final readonly class NotificationAudience
 {
     private function __construct(
@@ -28,5 +30,15 @@ final readonly class NotificationAudience
     public static function user(int $userId): self
     {
         return new self('user', $userId);
+    }
+
+    public function validateTeamScope(bool $teams): void
+    {
+        if ($this->teamId !== null && (! $teams || $this->teamId < 1)) {
+            throw new DomainException('A team audience requires an installed team scope.');
+        }
+        if ($this->kind === 'role' && $teams && $this->teamId === null) {
+            throw new DomainException('A role audience requires an explicit team in teams mode.');
+        }
     }
 }
