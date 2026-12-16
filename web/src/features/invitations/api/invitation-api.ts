@@ -14,8 +14,8 @@ export function invitationToken(hash: string): string | undefined {
   return token && !duplicates.length && /^[0-9a-f]{64}$/.test(token) ? token : undefined;
 }
 
-export function consumeInvitationLocation(location: Pick<Location, 'pathname' | 'search' | 'hash'>, history: Pick<History, 'state' | 'replaceState'>) {
-  if (location.pathname !== workspacePaths.invitation) return undefined;
+export function consumeInvitationLocation(location: Pick<Location, 'pathname' | 'search' | 'hash'>, history: Pick<History, 'state' | 'replaceState'>, path: string = workspacePaths.invitation) {
+  if (location.pathname.replace(/\/$/, '') !== path) return undefined;
   const token = invitationToken(location.hash);
   const language = parseLocale(new URLSearchParams(location.search).get('lang'));
   const search = language ? `?lang=${language}` : '';
@@ -40,7 +40,7 @@ function safeInvitationUrl(value: unknown, origin: string): string | undefined {
   }
 }
 
-async function postInvitation(path: string, body: object, signal?: AbortSignal) {
+export async function postInvitation(path: string, body: object, signal?: AbortSignal) {
   return fetch(path, {
     method: 'POST',
     credentials: 'same-origin',

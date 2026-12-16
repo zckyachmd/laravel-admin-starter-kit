@@ -6,13 +6,13 @@ $method = $_SERVER['REQUEST_METHOD'];
 $public = $_SERVER['DOCUMENT_ROOT'];
 $segment = (string) getenv('PORTAL_PREFIX');
 $prefix = $segment === '' ? '' : '/'.$segment;
-$documents = 'login|forgot-password|reset-password|accept-invitation|dashboard|users|activity|settings|diagnostics|help|account';
+$documents = 'login|forgot-password|reset-password|accept-invitation|accept-team-invitation|dashboard|users|activity|settings|diagnostics|help|account';
 
 if ($path === '/api' || (is_string($path) && str_starts_with($path, '/api/')) || $path === '/up') {
     $api = dirname(__DIR__).'/api';
     // Keep fixture environment overrides available in the CLI HTTP SAPI.
     foreach (getenv() as $key => $value) {
-        if (preg_match('/^(APP_|AUTH_|DB_|SESSION_|CACHE_|QUEUE_|MAIL_|LOG_|LARAVEL_|PORTAL_|ACCOUNT_|MEMBER_)/', $key) === 1) {
+        if (preg_match('/^(APP_|AUTH_|DB_|SESSION_|CACHE_|QUEUE_|MAIL_|LOG_|LARAVEL_|PORTAL_|ACCOUNT_|MEMBER_|TEAM_)/', $key) === 1) {
             $_ENV[$key] = $value;
         }
     }

@@ -4,6 +4,7 @@ import { useAuthLocale } from '@/locales/auth-language';
 import { authCopy } from '@/locales/auth';
 import { diagnosticsTitle } from '@/locales/diagnostics';
 import { invitationCopy } from '@/locales/invitations';
+import { teamInvitationCopy } from '@/locales/team-invitations';
 import { settingsTitle } from '@/locales/settings';
 import { startupCopy } from '@/locales/startup';
 import { workspaceCopy } from '@/locales/workspace';
@@ -45,6 +46,7 @@ export function RouteChrome() {
     [workspacePaths.login]: authCopy[locale].signIn,
     [workspacePaths.forgotPassword]: locale === 'id' ? 'Lupa Kata Sandi' : 'Forgot Password',
     [workspacePaths.resetPassword]: locale === 'id' ? 'Atur Ulang Kata Sandi' : 'Reset Password',
+    [workspacePaths.teamInvitation]: teamInvitationCopy[locale].title,
     [workspacePaths.invitation]: invitationCopy[locale].title,
     [workspacePaths.dashboard]: workspaceCopy[locale].dashboard,
     [workspacePaths.users]: usersTitle[locale],
