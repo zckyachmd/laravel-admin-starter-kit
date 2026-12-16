@@ -41,13 +41,13 @@ export const accountPreferencesCopy = {
   en: {
     heading: 'Preferences', loading: 'Loading preferences…', checkFailed: 'We couldn’t load your preferences.',
     retry: 'Retry loading preferences', locale: 'Language', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
-    saveLocale: 'Save language', saveTheme: 'Save theme', saving: 'Saving…', saved: 'Preference saved.',
+    saving: 'Saving…', saved: 'Preference saved.',
     invalid: 'Choose a supported language and theme.', saveFailed: 'We couldn’t confirm your preference was saved. Try again.',
   },
   id: {
     heading: 'Preferensi', loading: 'Memuat preferensi…', checkFailed: 'Preferensi Anda tidak dapat dimuat.',
     retry: 'Coba muat preferensi lagi', locale: 'Bahasa', theme: 'Tema', system: 'Sistem', light: 'Terang', dark: 'Gelap',
-    saveLocale: 'Simpan bahasa', saveTheme: 'Simpan tema', saving: 'Menyimpan…', saved: 'Preferensi tersimpan.',
+    saving: 'Menyimpan…', saved: 'Preferensi tersimpan.',
     invalid: 'Pilih bahasa dan tema yang didukung.', saveFailed: 'Penyimpanan preferensi tidak dapat dikonfirmasi. Coba lagi.',
   },
 };

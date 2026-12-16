@@ -4,20 +4,20 @@ test('a guest signs in through the React portal and signing out restores access 
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm run test:e2e.');
 
-  await page.goto('/dashboard');
-  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/dashboard?lang=en');
+  await expect(page).toHaveURL(/\/login(?:\?lang=en)?$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your account' })).toBeVisible();
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard\?lang=en$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: /, Browser[.]$/ })).toBeVisible();
 
   async function openProfile() {
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();
     await page.locator('.portal-popover-content', { has: page.getByRole('link', { name: 'Profile', exact: true }) }).getByRole('link', { name: 'Profile', exact: true }).click();
-    await expect(page).toHaveURL(/\/account#account-profile$/);
+    await expect(page).toHaveURL(/\/account\?lang=en#account-profile$/);
   }
   await openProfile();
   const edit = page.getByRole('button', { name: 'Edit profile' });
@@ -30,11 +30,11 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(?:\?lang=en)?$/);
   await page.getByLabel('Email address or username').fill('BROWSER.ADMIN');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard\?lang=en$/);
   await openProfile();
   await edit.click();
   await expect(username).toHaveValue('browser.admin');
@@ -60,7 +60,7 @@ test('a guest signs in through the React portal and signing out restores access 
   await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await page.goto('/dashboard');
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(?:\?lang=en)?$/);
+  await page.goto('/dashboard?lang=en');
+  await expect(page).toHaveURL(/\/login(?:\?lang=en)?$/);
 });

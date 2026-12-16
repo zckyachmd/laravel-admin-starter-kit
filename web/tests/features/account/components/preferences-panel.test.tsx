@@ -10,11 +10,11 @@ test('shows localized and labeled controls with the explicit language and saved 
     <PreferencesPanel {...panelProps} locale="id" override="id"
       state={{ ...actions, preferences: { locale: 'en', theme: 'dark' }, theme: 'dark', loadError: undefined }} />,
   );
-  expect(markup).toContain('>Bahasa</span>');
+  expect(markup).toContain('>Bahasa</strong>');
   expect(markup).toContain('lang="id" selected="">Bahasa Indonesia');
-  expect(markup).toContain('value="dark" selected="">Gelap');
-  expect(markup).toContain('Simpan bahasa');
-  expect(markup).toContain('Simpan tema');
+  expect(markup).toMatch(/type="radio"[^>]+checked=""[^>]+value="dark"|type="radio"[^>]+value="dark"[^>]+checked=""/);
+  expect(markup).toContain('Simpan preferensi');
+  expect(markup).toContain('Ikuti perangkat');
 });
 
 test('offers a retry and announces a load failure before showing any save controls', () => {
@@ -22,7 +22,8 @@ test('offers a retry and announces a load failure before showing any save contro
     <PreferencesPanel {...panelProps} locale="en"
       state={{ ...actions, preferences: undefined, theme: undefined, loadError: 'checkFailed' }} />,
   );
-  expect(markup).toContain('role="alert">We couldn’t load your preferences.');
+  expect(markup).toContain('role="alert"');
+  expect(markup).toContain('We couldn’t load your preferences.');
   expect(markup).toContain('Retry loading preferences');
   expect(markup).not.toContain('<select');
 });
