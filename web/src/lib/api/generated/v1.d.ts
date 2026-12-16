@@ -825,8 +825,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List recent audited Web Push preference and Portal setting changes
-         * @description Requires the audit.read permission. Only allowlisted boolean changes are returned. Other domain-specific audit histories remain separate.
+         * List recent allowlisted Audit Trail events
+         * @description Requires audit.read. Returns case-specific fields only; no user names, request correlation identifiers, secrets, or raw properties. The newest 50 visible records are ordered by timestamp and then insertion ID, both descending. A lifecycle event need not contain a value change.
          */
         get: operations["listPortalAuditTrail"];
         put?: never;
@@ -1021,6 +1021,192 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
+        PortalAuditWebPushChanged: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "web_push_preference_changed";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+            /** @enum {string} */
+            field: "web_push_enabled";
+            before: boolean;
+            after: boolean;
+        };
+        PortalAuditPortalSettingChanged: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "portal_setting_changed";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: null;
+            /** @enum {string} */
+            field: "member_invitations" | "role_definitions" | "role_assignments";
+            before: boolean;
+            after: boolean;
+        };
+        /** @description actor_id is null only for initial administrator provisioning. */
+        PortalAuditConsoleUserCreated: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "console_user_created";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number | null;
+            subject_user_id: number;
+            first_admin: boolean;
+        };
+        PortalAuditConsoleUserTwoFactorReset: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "console_user_two_factor_reset";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+        };
+        PortalAuditAdminRoleGranted: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "admin_role_granted";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+            /** @enum {string} */
+            field: "is_admin";
+            before: boolean;
+            after: boolean;
+        };
+        PortalAuditRoleAssignmentChanged: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "portal_role_assignment_changed";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+            role_id: number;
+            assigned: boolean;
+        };
+        PortalAuditRoleDefinitionCreated: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "portal_role_definition_created";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            role_id: number;
+            name_changed: boolean;
+            permissions_changed: boolean;
+            /** @enum {string} */
+            field: "permission_count";
+            before: null;
+            after: number;
+        };
+        PortalAuditRoleDefinitionUpdated: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "portal_role_definition_updated";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            role_id: number;
+            name_changed: boolean;
+            permissions_changed: boolean;
+            /** @enum {string} */
+            field: "permission_count";
+            before: number;
+            after: number;
+        };
+        PortalAuditUserStatusChanged: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "user_status_changed";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+            /** @enum {string} */
+            field: "is_disabled";
+            before: boolean;
+            after: boolean;
+        };
+        /** @description Older records may lack an actor or channel. */
+        PortalAuditInvitationIssuedOrFailed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "member_invitation.issued" | "member_invitation.failed";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number | null;
+            subject_user_id: number;
+            /** @enum {string} */
+            channel?: "email" | "link";
+        };
+        /** @description An invitation acceptance has no acting operator. */
+        PortalAuditInvitationAccepted: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "member_invitation.accepted";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: null;
+            subject_user_id: number;
+            /** @enum {string} */
+            channel?: "email" | "link";
+        };
+        /** @description The submitting actor is the same user as the subject. */
+        PortalAuditAccessRequestSubmitted: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "portal_access_request.submitted";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+            access_request_id: number;
+        };
+        /** @description If the actor was removed from a legacy record, actor_id is null. */
+        PortalAuditAccessRequestResolved: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "portal_access_request.resolved";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number | null;
+            subject_user_id: number;
+            access_request_id: number;
+        };
         /** @enum {string} */
         PortalActivityModule: "dashboard" | "users" | "account" | "settings" | "diagnostics" | "help";
         PortalNotification: {
@@ -4343,19 +4529,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         has_more: boolean;
-                        data: {
-                            actor_id: number;
-                            /** @description Null for application-wide setting changes. */
-                            subject_user_id: number | null;
-                            /** @enum {string} */
-                            event: "web_push_preference_changed" | "portal_setting_changed";
-                            /** @enum {string} */
-                            field: "web_push_enabled" | "member_invitations" | "role_definitions" | "role_assignments";
-                            before: boolean;
-                            after: boolean;
-                            /** Format: date-time */
-                            occurred_at: string;
-                        }[];
+                        data: components["schemas"]["PortalAuditTrailEntry"][];
                     };
                 };
             };
