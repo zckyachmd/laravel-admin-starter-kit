@@ -170,11 +170,8 @@ if ($phase === 'purge-restored-access') {
 }
 
 $migrations = array_map(fn ($file) => basename($file, '.php'), glob('database/migrations/*.php'));
-$legacy = array_map(fn ($file) => basename($file, '.php'), glob('database/legacy-migrations/*.php'));
 $actual = $db::table('migrations')->orderBy('migration')->pluck('migration')->all();
-$adopted = [...$legacy, ...$migrations];
-sort($adopted);
-if ($migrations === [] || ($actual !== $migrations && $actual !== $adopted)
+if ($migrations === [] || $actual !== $migrations
     || ! $guard->once($credentials) || ! $guard->user()->can('access-admin')) {
     exit(1);
 }

@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Schema;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FreshPermissionSchema;
-use Tests\Support\LegacyAuditSchema;
 use Tests\Support\PermissionCatalogFixture;
 use Tests\TestCase;
 
@@ -88,93 +87,6 @@ class PermissionCatalogSeederTest extends TestCase
             $this->assertFalse(Schema::hasTable('teams'));
             $this->assertFalse(Schema::hasColumn('model_has_roles', 'team_id'));
         }
-    }
-
-    #[DataProvider('modes')]
-    public function test_upgrade_only_removes_the_old_default_member_role(bool $teams): void
-    {
-        config(['permission.teams' => $teams]);
-        $this->migratePermissionSchema();
-        InstallationState::create($teams);
-        User::factory()->create(['is_admin' => true]);
-        $user = User::factory()->create(['is_disabled' => true, 'requires_setup' => true]);
-        $before = $user->refresh()->getAttributes();
-        $this->seed(PermissionCatalogSeeder::class);
-
-        $scope = $teams ? ['team_id' => DB::table('teams')->where('slug', 'default')->value('id')] : [];
-        $member = DB::table('roles')->insertGetId($scope + ['name' => 'member', 'guard_name' => 'web']);
-        $custom = DB::table('roles')->insertGetId($scope + ['name' => 'reviewer', 'guard_name' => 'web']);
-        $identity = $scope + ['model_id' => $user->id, 'model_type' => $user->getMorphClass()];
-        DB::table('model_has_roles')->insert([
-            $identity + ['role_id' => $member],
-            $identity + ['role_id' => $custom],
-        ]);
-
-        if ($teams) {
-            $otherTeam = DB::table('teams')->insertGetId(['slug' => 'other', 'name' => 'Other team']);
-            $otherMember = DB::table('roles')->insertGetId(['team_id' => $otherTeam, 'name' => 'member', 'guard_name' => 'web']);
-        }
-
-        LegacyAuditSchema::create('portal_role_definition_audits', 'portal_role_assignment_audits');
-        Schema::create('first_admin_claims', static function ($table): void {
-            $table->unsignedInteger('id')->primary();
-        });
-        DB::table('first_admin_claims')->insert(['id' => 1]);
-        $migration = require database_path('legacy-migrations/2026_12_15_000013_remove_reserved_member_role.php');
-        $rename = require database_path('legacy-migrations/2026_12_16_000053_rename_team_tables.php');
-        $rename->down();
-        $migration->up();
-        $migration->up();
-        $rename->up();
-
-        $this->assertDatabaseMissing('roles', ['id' => $member]);
-        $this->assertDatabaseMissing('model_has_roles', ['role_id' => $member]);
-        $this->assertDatabaseHas('model_has_roles', $identity + ['role_id' => $custom]);
-        $this->assertTrue($before === $user->refresh()->getAttributes(), 'The migration must leave the account record unchanged.');
-
-        if ($teams) {
-            $this->assertDatabaseHas('roles', ['id' => $otherMember, 'name' => 'member']);
-            $this->assertDatabaseHas('team_memberships', ['team_id' => $scope['team_id'], 'user_id' => $user->id]);
-        }
-    }
-
-    public function test_member_retirement_preserves_a_role_with_unexpected_associations_or_audit_history(): void
-    {
-        config(['permission.teams' => false]);
-        $this->migratePermissionSchema();
-        InstallationState::create(false);
-        $admin = User::factory()->create(['is_admin' => true]);
-        $this->seed(PermissionCatalogSeeder::class);
-        $role = DB::table('roles')->insertGetId(['name' => 'member', 'guard_name' => 'web']);
-        $unexpected = ['role_id' => $role, 'model_id' => $admin->id, 'model_type' => 'unknown-fixture-type'];
-        LegacyAuditSchema::create('portal_role_definition_audits', 'portal_role_assignment_audits');
-        Schema::create('first_admin_claims', static function ($table): void {
-            $table->unsignedInteger('id')->primary();
-        });
-        DB::table('first_admin_claims')->insert(['id' => 1]);
-        $migration = require database_path('legacy-migrations/2026_12_15_000013_remove_reserved_member_role.php');
-        DB::table('model_has_roles')->insert($unexpected);
-
-        $reject = function () use ($migration, $role): void {
-            try {
-                $migration->up();
-                $this->fail('Expected ambiguous Member data to be preserved.');
-            } catch (\RuntimeException $exception) {
-                $this->assertStringContainsString('Review its data before migrating', $exception->getMessage());
-            }
-            $this->assertDatabaseHas('roles', ['id' => $role]);
-        };
-
-        $reject();
-        $this->assertDatabaseHas('model_has_roles', $unexpected);
-        DB::table('model_has_roles')->where($unexpected)->delete();
-        DB::table('portal_role_definition_audits')->insert([
-            'actor_id' => $admin->id, 'role_id' => $role, 'action' => 'create',
-            'new_permission_count' => 0, 'name_changed' => false,
-            'permissions_changed' => false, 'created_at' => now(),
-        ]);
-        $reject();
-        $this->assertDatabaseHas('portal_role_definition_audits', ['role_id' => $role]);
     }
 
     public function test_derived_templates_are_seeded_without_being_assigned_or_overwritten(): void

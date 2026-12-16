@@ -60,13 +60,8 @@ are unchanged. Each team uses the exact private channel
 A team invalidation never includes inbox contents, and a scoped push contains
 no team, record, or event details. Push subscriptions are account-owned.
 
-Before activating these routes, drain old queued team fan-outs under the
-old release. Migration `000057` has no trustworthy source for historical
-inbox row scopes or sender proof. A queued team job without a matching
-durable checkpoint scope is refused rather than treated as an instance send.
-Pause queue consumers while applying `000057` and restart them with the
-new code. Do not roll back the schema with team notification rows or
-checkpoints still present.
+An earlier installation must remain on its paired application release. This
+fresh-install schema does not reclassify historical notification rows.
 
 ## Job-class and dispatch-table cutover
 
@@ -94,7 +89,7 @@ forge a replacement job or clear a queue.
 
 Proceed only after confirming there are no outstanding legacy payloads and
 their dispatch checkpoints are accounted for. Take a database backup, stop
-the drained workers, deploy the new code and run migration `000054` before
+the drained workers, and verify the target schema before
 resuming new producers/workers. Confirm that `notification_dispatches` is
 the sole active dispatch table. The queue names, notification type
 `portal_access_request_submitted`, private channel, broadcast event, and
@@ -176,17 +171,9 @@ Reverb, inbox refresh on opening or regaining focus remains available and
 background push can win the alert claim. No polling is used in development
 or production.
 
-Pause notification producers and drain old notification-related jobs under the
-previous release before running the per-installation delivery migration. The
-account-wide alert column is replaced by a per-target delivery ledger; do not
-run old and new workers or clients against different contracts. Switch API,
-worker and web build together, then verify mixed foreground/background
-delivery and the push opt-out before reopening traffic. To roll back this lease
-migration, stop mixed-version workers and traffic first. The down migration
-removes unacknowledged reservations only; finalized routing rows remain.
-If migration 000071 stops on an incomplete ledger schema, restore the expected
-primary and cascading foreign keys (or restore the pre-cutover backup) before
-retrying. Do not drop the legacy alert column by hand.
+Fresh installs create the per-target delivery ledger directly. Keep older
+database and application releases paired; do not mix old and new workers or
+reuse old database migrations from this release.
 
 ### Foreground toast presentation
 

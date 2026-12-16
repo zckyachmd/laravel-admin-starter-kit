@@ -8,8 +8,5 @@ event, and server-issued correlation ID are stored, never names, usernames or a
 before/after snapshot. The existing Activity endpoint may resolve the current
 display name for authorized readers; it does not expose the correlation ID.
 
-Deploy the new writer and migration together with profile writes paused and
-drained. Migration 000043 removes only `account_profile_audits`. Retiring its
-old rows without backfill is intentional. Rollback restores the empty legacy
-schema for old code, not its former data. New activity remains in `activity_log`
-and would not be visible under the old reader.
+This migration set creates the current Activity table directly on a new
+database. It does not convert previous installation histories.

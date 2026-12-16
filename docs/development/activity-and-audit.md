@@ -74,67 +74,12 @@ For future usage dashboards, see the [Portal Analytics implementation plan](port
 Activity rows keep locale-independent event and module keys; EN/ID labels
 and dates are rendered in Portal, not recorded as translated event text.
 
-## Legacy ownership and cutover
+## Existing data
 
-| Former source | Current destination |
-| --- | --- |
-| `account_profile_audits` | New events in `activity_log`; old source retired without a backfill by explicit decision. |
-| `user_status_audits` | `audit_log`; Activity and status history project these events without duplicate writes. |
-| `user_import_audits` | Renamed to `user_import_runs` in migration 000048 and dropped in 000063. Migration 000060 removed the obsolete web `users.import` grant. The drop does not rewrite `audit_log`, accounts, or invitations. Recovery of retired batch rows requires a verified pre-drop backup. |
-| `portal_role_definition_audits`, `portal_role_assignment_audits`, `user_role_audits` | `audit_log`, with separate definitions, assignment, and operator Admin-grant events. |
-| `console_user_creation_audits`, `console_user_two_factor_reset_audits` | `audit_log`, without credentials or recovery codes. |
-| `member_invitation_audits`, `portal_access_request_audits` | `audit_log`; invitation and access-request workflow tables and pending-request uniqueness stay intact. |
-| `portal_settings_audits` | `audit_log`; automatic deletion only for an empty legacy source. |
-
-Drain HTTP and CLI writers before applying migrations 000044–000049 and
-deploying the new writers together. Copied records use the source table and
-primary key as provenance. Cleanup verifies console creation values before
-dropping the source. Other populated sources may remain as inactive archives
-until their contents are independently reconciled. Forward-only drops
-require a verified backup for full rollback; do not restore old code against
-the new schema without a recovery plan. Technical telemetry and Laravel
-queue storage are outside this consolidation.
-
-### Upgrade to a dedicated Audit Trail table
-
-Pause Instance Settings and Web Push preference writes (including old
-instances) before the cutover. Migrations 000040–000041 create `audit_log`
-and copy Web Push audit rows from `activity_log` and Instance Settings
-history from `portal_settings_audits`. The source tables are not deleted or
-rewritten. A source table and source ID pair prevents duplicate backfills.
-The copy preserves actors, timestamps, available correlation IDs, and
-allowlisted before/after values. Invalid historical rows abort the copy so
-operators can investigate instead of silently skipping audit history.
-
-After verifying counts per source and testing the read endpoint, deploy
-the new writer and resume writes. Prefer a forward fix if there is a
-problem: the rollback intentionally refuses to drop a non-empty audit
-table. A code downgrade would not expose new entries written only to
-`audit_log`; preserve them before any rollback decision. Apply an explicit
-retention policy per table. Do not run a blanket Spatie cleanup over the
-mixed historical rows still retained in `activity_log`.
-
-### Retire empty Settings source tables
-
-Migration 000042 checks both legacy tables before dropping either. Fresh
-installs and upgraded installations with empty sources no longer have
-`portal_settings` or `portal_settings_audits`. The migration leaves
-`settings`, `audit_log`, and `activity_log` untouched. Rolling back 000042
-restores only the original empty schemas.
-
-If either source is populated, 000042 intentionally stops. Keep old writers
-drained, reconcile every legacy setting against the 000031 mapping (including
-`legacy-portal`), and compare historical audit values, actor, and timestamp
-using backfill provenance. Archive the exact original data and verify that it
-can be restored before any separately approved cleanup. Don't clear or
-overwrite a source just to make the migration pass. Stop rollback at 000042;
-rolling back earlier historical migrations is a separate operation.
-
-If consolidating histories later, do one case at a time. Map original IDs
-idempotently, verify counts and fields, retain transaction guarantees and
-business uniqueness, and cut over every reader and writer before scheduling
-any removal. Do not synthesize values that were never recorded. This
-inventory is based on code and migrations, not inspection of live rows.
+Fresh installs create `activity_log` and `audit_log` directly. The migration
+directory does not convert older histories. Keep an older installation paired
+with its original application and backups; do not import or infer historical
+audit values without a separate reviewed data-transfer plan.
 
 ## Standard usage
 

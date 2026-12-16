@@ -67,38 +67,6 @@ final class SyncSettingsTest extends TestCase
         }
     }
 
-    public function test_upgrade_preserves_legacy_values_and_custom_rows(): void
-    {
-        $this->artisan('migrate')->assertSuccessful();
-        (require database_path('legacy-migrations/2026_12_16_000042_drop_empty_legacy_portal_settings_tables.php'))->down();
-        $migration = require database_path('legacy-migrations/2026_12_15_000031_copy_legacy_portal_settings.php');
-        DB::table('portal_settings')->insert([
-            ['key' => 'member_invitations', 'value' => false],
-            ['key' => 'role_definitions', 'value' => true],
-            ['key' => 'other-app-key', 'value' => false],
-        ]);
-        InstanceSettings::set('role_definitions', false);
-
-        $migration->up();
-        $migration->up();
-        $this->assertArrayNotHasKey('member_invitations', InstanceSettings::values());
-        $this->assertFalse(InstanceSettings::values()['role_definitions']);
-        $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('legacy-portal', 'other-app-key'));
-        $this->artisan('sync:settings')->expectsOutputToContain('Added 3 missing instance settings')->assertSuccessful();
-
-        InstanceSettings::set('role_assignments', false);
-        $migration->down();
-        $this->assertDatabaseHas('portal_settings', ['key' => 'role_definitions', 'value' => false]);
-        $this->assertDatabaseHas('portal_settings', ['key' => 'other-app-key', 'value' => false]);
-
-        $schema = require database_path('legacy-migrations/2026_12_15_000030_create_spatie_settings_table.php');
-        $schema->down();
-        $schema->up();
-        $migration->up();
-        $this->assertFalse(InstanceSettings::values()['role_assignments']);
-        $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('legacy-portal', 'other-app-key'));
-    }
-
     public function test_missing_storage_is_not_interpreted_as_an_absent_key(): void
     {
         $this->assertFalse(Schema::hasTable('settings'));

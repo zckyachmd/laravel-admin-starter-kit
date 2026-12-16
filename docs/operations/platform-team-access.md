@@ -11,6 +11,8 @@ Platform assignments refer to exact registered Spatie role IDs and do not depend
 - The switcher can return authorized admins to the application workspace. The selected team is a session preference; each request rechecks the requested team, current membership or observation grant, and active state. Separate application endpoints keep their own authorization.
 - Teams-off stays application-only. Where the explicit team workspace is enabled, team role definitions and assignments are only served by routes with an explicit team and verified membership, not the legacy application URLs.
 
-## Upgrade
+## Existing databases
 
-Use maintenance mode, drain requests and relevant workers, and verify a pre-upgrade database backup. Migration `000064` registers the exact global role IDs and copies only previously effective instance admins; it does not trust the legacy flag by itself. An incomplete legacy catalog or unreadable installation marker aborts the cutover. Verify a known administrator's application access, same-team membership behavior, read-only observation, and Teams-off before reopening traffic. For rollback, restore paired previous code and database backup, not an invented reverse grant.
+The fresh-install migration set does not convert platform or team roles in a
+database from an earlier release. Keep it paired with the matching application
+and backup; plan any data transfer separately.

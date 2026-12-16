@@ -20,13 +20,12 @@ See [Docker deployment](../development/docker.md#production-deployment) for
 pull, install, and rollback guidance.
 
 
-## Existing installations: schema and worker cutover
+## Earlier installations
 
-1. Preflight backups, current migration state, locked installation mode and the exact candidate image pair. Put the workspace in maintenance and stop all writers and queue producers (HTTP, scheduler and other producers). Keep the prior worker image available until drain is verified.
-2. Under the **prior release**, finish ready, delayed, and reserved notifications, realtime and Web Push jobs, including inbox continuations. Resolve or retire retryable failures whose serialized job or enum class changes; keep a private record and do not retry them under the candidate. Confirm the three affected queues are empty. See [notification worker cutover](../development/notification-delivery.md#job-class-and-dispatch-table-cutover).
-3. Stop the old workers, then run the candidate API image as a one-off process against the backed-up database, without starting candidate API/web/worker service containers. Apply pending migrations, including `000071` when upgrading to per-installation notification delivery. It replaces the account-wide alert column, so old workers and old browser bundles must not keep using the former contract. Keep the DB service running. Rebuild config/event/route caches from the candidate where used. Check mode, tables, row counts, memberships, foreign keys, checkpoint rows, and admin access. Schema and traffic must not be switched independently.
-4. Start the matched API, worker and web images (and Reverb if using the [optional overlay](../development/docker.md#optional-production-realtime)), run health/contract/auth and notification smoke tests, then reopen producers and traffic. Do not reset the volume. If reversing, pause intake, drain candidate jobs under the candidate, and approve compatible schema rollback or restore before starting old code; never swap workers with the other class version still queued.
-
+This migration set targets fresh databases. Keep an older database paired with
+its original application revision and a verified backup. Do not point this
+release's migrate command at that database. Plan any data migration separately;
+do not mix workers or browser builds across incompatible releases.
 
 ## Installer concurrency
 
@@ -100,32 +99,17 @@ test; run separate invocations for fresh-install tests.
 For recovery steps and the disposable restore drill, see [Backup and restore](restore.md).
 
 
-### Create-only database baseline
+### Fresh-install migrations
 
-Fresh installs use the single default application migration. Its PHP definitions
-under `api/database/baseline` create only the final tables, with Teams chosen
-before install. `app:install` remains responsible for data, credentials and access
-catalog seeding. Never use `migrate:fresh` on an existing database.
+The default migrations are native Laravel PHP create-table migrations for
+**new, empty databases only**, with Teams chosen before install. Run
+`php artisan app:install` to migrate and seed a new database. Rerunning it on a
+database already installed by this migration chain is supported.
 
-Before moving an existing install to this release, stop old writers and take a
-verified paired application/database backup. From the old release, complete all
-migrations through 000072 with the recorded Teams mode. The unchanged historical
-sequence is kept under `api/database/legacy-migrations` for upgrade verification.
-If the paired previous release is unavailable, only a reviewed operator upgrade
-may run `php artisan migrate --path=database/legacy-migrations --force` against a
-verified backup copy first. Never run this historical path on a database that
-already has the new baseline marker.
-
-Then run the normal forward migration on the new release. It checks the full
-legacy ledger, persistent Teams mode, tables, indexed keys and foreign keys
-before Laravel records the new baseline marker. Automatic adoption is supported
-for the starter kit's standard Spatie table and pivot names. Derived apps with
-custom names should keep their reviewed migration path. Generated foreign-key
-names may differ after historical table renames; compatibility is defined by
-columns, targets, and update/delete behavior, not these generated names.
-Adoption creates no application
-tables and does not copy, alter or delete rows. Historic archive tables retained
-by the prior migration chain remain untouched. A partial legacy install or an
-interrupted fresh MySQL creation fails closed instead of pretending to be
-complete; complete the prior release on a verified copy or restore the paired
-backup. Baseline rollback is deliberately unsupported.
+Do not run this migration chain against a database from an earlier revision,
+and do not reset an existing database. Keep the matching earlier application
+revision and a verified backup; moving older data requires a separately reviewed
+migration plan. The new files neither adopt an existing database nor carry an
+older upgrade path. If pointed at a previous installation, the first application
+table CREATE collides with `users`; stop and restore the paired release rather
+than dropping a table or marking migrations as applied.
