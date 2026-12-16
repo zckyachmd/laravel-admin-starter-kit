@@ -1,6 +1,6 @@
 # First-time Member setup: local preview draft
 
-New CSV imports reserve accounts as disabled Members with `requires_setup` set. Existing users, including previously imported rows, are untouched. A Member awaiting setup cannot be enabled through the normal status action. Completing the invitation sets the first password, enables the account, and lands the user back in the guest flow. It does not change role, provide portal access reserved for administrators, or mark the email verified.
+Instance CSV import is retired; previously imported disabled Members with `requires_setup` set still use this invitation flow. A Member awaiting setup cannot be enabled through the normal status action. Completing the invitation sets the first password, enables the account, and lands the user back in the guest flow. It does not change role, provide portal access reserved for administrators, or mark the email verified.
 
 ## Preview boundary
 

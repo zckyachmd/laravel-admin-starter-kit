@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Api\V1\Roles;
 
-use App\Actions\Users\ApplyUserImport;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
@@ -39,14 +38,8 @@ final class PortalPermissionCutoverTest extends TestCase
             $this->actingAs($ineligible)->getJson('/api/v1/auth/session')->assertForbidden();
         }
 
-        $rows = [['line' => 2, 'data' => ['name' => 'Imported QA Member', 'email' => 'imported@example.test'], 'errors' => []]];
-        $this->assertSame(1, app(ApplyUserImport::class)->handle($admin->id, $rows)['counts']['created']);
-        $imported = User::query()->where('email', 'imported@example.test')->sole();
         $this->assertDatabaseMissing('roles', ['name' => 'member']);
-        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $imported->id]);
-        $this->assertTrue($imported->is_disabled);
-        $this->assertTrue($imported->requires_setup);
-        $this->assertFalse($imported->is_admin);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $member->id]);
 
         if ($teams) {
             DB::table('team_memberships')->where('user_id', $admin->id)->delete();

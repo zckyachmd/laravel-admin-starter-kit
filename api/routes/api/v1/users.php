@@ -1,13 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Access\RoleAssignmentsController;
-use App\Http\Controllers\Api\V1\Users\ApplyUserImport;
 use App\Http\Controllers\Api\V1\Users\ExportUsers;
 use App\Http\Controllers\Api\V1\Users\IssueMemberInvitation;
-use App\Http\Controllers\Api\V1\Users\ListUserImportHistory;
 use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
-use App\Http\Controllers\Api\V1\Users\PreviewUserImport;
 use App\Http\Controllers\Api\V1\Users\UpdateUserStatus;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireXsrfToken;
@@ -22,20 +19,6 @@ Route::get('/', ListUsers::class)
 Route::get('/export', ExportUsers::class)
     ->can(PermissionCatalog::EXPORT_USERS)
     ->name('export');
-
-Route::post('/import/preview', PreviewUserImport::class)
-    ->middleware([RequireXsrfToken::class])
-    ->can(PermissionCatalog::IMPORT_USERS)
-    ->name('import.preview');
-
-Route::post('/import/apply', ApplyUserImport::class)
-    ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-import:'])
-    ->can(PermissionCatalog::IMPORT_USERS)
-    ->name('import.apply');
-
-Route::get('/import/history', ListUserImportHistory::class)
-    ->can(PermissionCatalog::IMPORT_USERS)
-    ->name('import.history');
 
 Route::get('/status-history', ListUserStatusHistory::class)
     ->can(PermissionCatalog::READ_USERS)

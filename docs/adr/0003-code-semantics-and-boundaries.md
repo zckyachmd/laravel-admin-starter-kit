@@ -32,7 +32,7 @@ server remains authoritative for authorization and side effects.
 ## Checked exceptions and proposed corrections
 
 1. **Transport and identity are conflated.** `web/src/features/auth/api/auth-api.ts`
-   exports `IdentityError`, but the directory, CSV imports, and role adapters
+   exports `IdentityError`, but the directory, CSV export, and role adapters
    also use it for HTTP failures. The import preview even uses the same type for
    an unexpected response body with HTTP 200. Move common failure representation
    to `lib/api`: distinguish an unsuccessful HTTP response from an invalid

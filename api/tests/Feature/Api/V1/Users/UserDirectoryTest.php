@@ -13,6 +13,16 @@ class UserDirectoryTest extends TestCase
 
     private const PATH = '/api/v1/users';
 
+    public function test_instance_csv_import_routes_are_retired_but_export_remains(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin);
+        $this->postJson('/api/v1/users/import/preview')->assertNotFound();
+        $this->postJson('/api/v1/users/import/apply')->assertNotFound();
+        $this->getJson('/api/v1/users/import/history')->assertNotFound();
+        $this->get('/api/v1/users/export')->assertOk();
+    }
+
     public function test_access_requires_an_enabled_admin_and_first_party_request(): void
     {
         $this->get(self::PATH, ['Accept' => 'text/html'])->assertUnauthorized();

@@ -4,7 +4,7 @@ Status: both delivery channels are implemented behind explicit configuration. Th
 
 ## Current workflow
 
-CSV import creates inactive Member records, skips registered email addresses and does not send messages. An imported account has an undisclosed random credential. Changing its directory status alone does not let the owner sign in. An active Member still has no administrator access.
+Instance CSV import is retired. Previously imported inactive Member accounts remain eligible for activation by invitation. An imported account has an undisclosed random credential. Changing its directory status alone does not let the owner sign in. An active Member still has no administrator access.
 
 ## Proposed workflow
 
