@@ -10,7 +10,7 @@ test('opens the independently authorized audit trail by sidebar, command and dee
   await page.locator('[name=identifier]').fill('browser-fixture@example.test');
   await page.locator('[name=password]').fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
   const auditLink = nav.getByRole('link', { name: 'Audit trail', exact: true });
   await expect(auditLink).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Activity', exact: true })).toBeVisible();

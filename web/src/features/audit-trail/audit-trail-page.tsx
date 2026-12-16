@@ -5,7 +5,6 @@ import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { auditTrailCopy as copy, auditEventLabel, auditFieldLabel } from '@/locales/audit-trail';
 
-
 import { auditContinuation, listAuditTrail, type AuditPage } from './audit-trail-api';
 
 const filters = ['all', 'changes', 'lifecycle'] as const;
@@ -79,7 +78,6 @@ function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps
   }
 
   const continuation = typeof result !== 'string' && result?.has_more ? result.next_cursor : undefined;
-
 
   const visible = typeof result === 'object' ? result.data.filter((row) => kind === 'all'
     || (kind === 'changes') === ('before' in row || 'assigned' in row)) : [];
