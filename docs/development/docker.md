@@ -202,7 +202,7 @@ Email recovery is unavailable until delivery is configured. The root
 template opts in to configured mail, but it has no mailer or credentials.
 Without that template the runtime flag remains off. For an operator-managed mail
 deployment, add only the required Laravel mail/recovery variables to the API
-via a deployment-specific override (do not pass MySQL root credentials).
+via a deployment-specific override. Never use database administrator credentials for the application.
 Run a supervised `php artisan queue:work database` process from the same API
 image and environment, following the recovery and release runbooks.
 

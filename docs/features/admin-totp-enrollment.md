@@ -1,6 +1,6 @@
 # Authenticator enrollment and sign-in
 
-**Current deployment policy:** \`AUTH_TOTP_ENABLED\` gates setup, self-service removal, and backup-code rotation in an eligible context. Enrollment always issues backup codes before activation. Turning off management does not bypass previously enrolled authenticators or invalidate issued codes; redemption still checks the normal sign-in and origin boundaries. Older dated evidence below describes earlier checkpoints, not current deployment settings.
+**Current deployment policy:** `AUTH_TOTP_ENABLED` gates setup, self-service removal, and backup-code rotation in an eligible context. Enrollment always issues backup codes before activation. Turning off management does not bypass previously enrolled authenticators or invalidate issued codes; redemption still checks the normal sign-in and origin boundaries. Older dated evidence below describes earlier checkpoints, not current deployment settings.
 
 ## Current account setup flow
 
