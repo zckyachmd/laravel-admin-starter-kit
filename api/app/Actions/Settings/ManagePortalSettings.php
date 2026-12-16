@@ -12,7 +12,6 @@ use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Settings\PortalSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Lang;
 use SensitiveParameter;
 
 final readonly class ManagePortalSettings
@@ -43,7 +42,7 @@ final readonly class ManagePortalSettings
     }
 
     /**
-     * @return array{settings: array<string, array{enabled: bool, available: bool, labels: array{en: array{name: string, description: string}, id: array{name: string, description: string}}}>, requires_totp: bool}
+     * @return array{settings: array<string, array{enabled: bool, available: bool}>, requires_totp: bool}
      */
     public function read(User $actor, Request $request): array
     {
@@ -51,19 +50,11 @@ final readonly class ManagePortalSettings
         $settings = [];
         $available = $this->availability($request);
         $values = PortalSettings::values();
-        foreach (PortalSettings::catalog() as $group => $definitions) {
-            foreach (array_keys($definitions) as $key) {
-                $translation = "portal-settings.{$group}.{$key}";
-                $label = static fn (string $locale): array => [
-                    'name' => Lang::string($translation.'.name', [], $locale, fallback: false),
-                    'description' => Lang::string($translation.'.description', [], $locale, fallback: false),
-                ];
-                $settings[$key] = [
-                    'enabled' => $available[$key] && $values[$key],
-                    'available' => $available[$key],
-                    'labels' => ['en' => $label('en'), 'id' => $label('id')],
-                ];
-            }
+        foreach ($values as $key => $enabled) {
+            $settings[$key] = [
+                'enabled' => $available[$key] && $enabled,
+                'available' => $available[$key],
+            ];
         }
 
         return ['settings' => $settings, 'requires_totp' => $this->proof->requiresAuthenticator($actor)];

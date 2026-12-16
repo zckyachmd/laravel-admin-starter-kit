@@ -27,7 +27,7 @@ The two explicit choices share one credential lifecycle. Email sends to the acco
 
 ## Deployment configuration
 
-- Invitations become available automatically when the default Laravel mailer uses configured SMTP. An explicitly named supported transactional mailer via `ACCOUNT_INVITATIONS_MAILER` can override the default. Log, array, and composite mailers do not activate invitations. The old `ACCOUNT_INVITATIONS_ENABLED` switch is no longer used; a link-only deployment without a configured mailer must configure a sender to issue new invitations.
+- Invitations become available automatically when the default Laravel mailer uses configured SMTP. An explicitly named supported transactional mailer via `ACCOUNT_INVITATIONS_MAILER` can override the default. Log, array, and composite mailers do not activate invitations. A deployment without a supported configured mailer must configure a sender to issue new invitations.
 - The canonical HTTPS `APP_URL`, `APP_DEBUG=false`, authorized actor, and same-origin CSRF checks still apply. Run migrations and rebuild Laravel configuration and route caches after changing mail configuration. A configured transport is not proof of live delivery.
 - The Portal switch pauses new issuance without cancelling existing invitations while deployment configuration remains available. A user import never sends mail automatically. An administrator explicitly chooses **Copy invitation link** or **Send email**. Treat copied links as confidential. An email transport failure cancels the failed invitation and does not disclose its link.
 - Local synthetic QA retains the separate loopback-only private-log preview. A log entry never counts as a delivered email. Check real delivery separately with an approved sender and recipient.

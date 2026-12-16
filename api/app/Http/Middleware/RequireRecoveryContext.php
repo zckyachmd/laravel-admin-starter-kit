@@ -69,8 +69,12 @@ class RequireRecoveryContext
             return null;
         }
 
-        // Match MailManager's choice of configuration, including URL precedence.
-        $mailer = config('mail.driver') ? config('mail') : config('mail.mailers.'.$name);
+        // Laravel's legacy global driver can override even an explicitly named mailer.
+        if (config('mail.driver')) {
+            return null;
+        }
+
+        $mailer = config('mail.mailers.'.$name);
         if (! is_array($mailer)) {
             return null;
         }

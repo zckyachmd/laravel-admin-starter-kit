@@ -176,6 +176,18 @@ class PasswordRecoveryTest extends TestCase
         $this->assertSame($name, $resolve());
     }
 
+    public function test_configured_recovery_disallows_a_legacy_global_mailer_override(): void
+    {
+        config([
+            'auth.recovery.mailer' => 'trusted-recovery',
+            'mail.mailers.trusted-recovery.transport' => 'smtp',
+            'mail.driver' => 'smtp',
+            'mail.transport' => 'smtp',
+        ]);
+
+        $this->assertNull(RequireRecoveryContext::deliveryMailer());
+    }
+
     public function test_configured_https_login_entry_requests_and_redeems_using_named_fake_mailer(): void
     {
         $directory = sys_get_temp_dir().'/configured-recovery-'.Str::random(16);

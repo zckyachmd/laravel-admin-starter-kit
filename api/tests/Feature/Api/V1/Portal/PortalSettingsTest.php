@@ -64,7 +64,10 @@ final class PortalSettingsTest extends TestCase
         $this->patchJson(self::PATH, array_replace($form, ['password' => 'wrong']))->assertUnprocessable()
             ->assertJsonValidationErrors('password');
         $this->assertFalse(Schema::hasTable('portal_settings_audits'));
-        $saved = $this->patchJson(self::PATH, $form)->assertOk()->assertJsonPath('data.settings.role_definitions.enabled', false);
+        $saved = $this->patchJson(self::PATH, $form)->assertOk()
+            ->assertJsonPath('data.settings.role_definitions.enabled', false)
+            ->assertJsonPath('data.settings.role_definitions.labels.en.name', 'Custom role definitions')
+            ->assertJsonPath('data.settings.role_definitions.labels.id.name', 'Definisi peran khusus');
         $this->getJson('/api/v1/access/roles')->assertNotFound();
         $this->patchJson(self::PATH, $form)->assertOk();
         $this->artisan('sync:settings')->assertSuccessful();
