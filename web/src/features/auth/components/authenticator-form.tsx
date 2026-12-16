@@ -67,26 +67,26 @@ export function AuthenticatorForm({
       <form method="post" className="ui-form gap-3!" onSubmit={submit} aria-busy={busy}>
         <div className="ui-field">
           <label htmlFor={id}>{recovery ? copy.recoveryCodeLabel : copy.authenticatorCode}</label>
-          {recovery ? (
-            <input key="recovery" {...fieldProps} className="ui-input h-12 text-left aria-invalid:border-[var(--destructive)]!"
-              type="text" autoComplete="off" autoCapitalize="none" pattern="[A-Za-z0-9]{10}-[A-Za-z0-9]{10}"
-              maxLength={21} placeholder={copy.recoveryCodePlaceholder} onChange={(event) => setCode(event.target.value)} />
-          ) : (
-            <div className="group relative mx-auto w-full max-w-sm">
+          <div className="group relative mx-auto w-full max-w-sm">
+            {recovery ? (
+              <input key="recovery" {...fieldProps} className="ui-input absolute inset-0 h-full text-left aria-invalid:border-[var(--destructive)]!"
+                type="text" autoComplete="off" autoCapitalize="none" pattern="[A-Za-z0-9]{10}-[A-Za-z0-9]{10}"
+                maxLength={21} placeholder={copy.recoveryCodePlaceholder} onChange={(event) => setCode(event.target.value)} />
+            ) : (
               <input key="totp" {...fieldProps} className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
                 type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
                 onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
-              <div className="grid w-full grid-cols-6 gap-1.5 sm:gap-2" aria-hidden="true">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <span key={index} className={cn(
-                    'grid aspect-[5/6] min-h-12 min-w-0 place-items-center rounded-lg border text-xl tabular-nums',
-                    invalid ? 'border-[var(--destructive)]' : 'border-[var(--control)]',
-                    index === Math.min(code.length, 5) && 'group-focus-within:outline-2 group-focus-within:outline-offset-1 group-focus-within:outline-[var(--ring)]',
-                  )}>{code[index]}</span>
-                ))}
-              </div>
+            )}
+            <div className={cn('grid w-full grid-cols-6 gap-1.5 sm:gap-2', recovery && 'invisible')} aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
+                <span key={index} className={cn(
+                  'grid aspect-[5/6] min-h-12 min-w-0 place-items-center rounded-lg border text-xl tabular-nums',
+                  invalid ? 'border-[var(--destructive)]' : 'border-[var(--control)]',
+                  index === Math.min(code.length, 5) && 'group-focus-within:outline-2 group-focus-within:outline-offset-1 group-focus-within:outline-[var(--ring)]',
+                )}>{recovery ? null : code[index]}</span>
+              ))}
             </div>
-          )}
+          </div>
           <p id={id + '-feedback'} role={notice ? 'alert' : undefined} className={cn(
             'min-h-8 text-xs font-medium',
             notice ? 'text-[var(--destructive)]' : 'text-[var(--muted)]',
