@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Users\ListTeamUsers;
 use App\Http\Middleware\ResolvePortalTeam;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Permission;
@@ -21,9 +22,8 @@ class TeamUserDirectoryTest extends TestCase
     {
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
-        DB::table('first_admin_claims')->insert([
-            'id' => 1, 'permission_teams' => true, 'permission_catalog_ready_at' => now('UTC'),
-        ]);
+        InstallationState::create(true);
+        InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
         $design = DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
         $support = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
         $other = DB::table('portal_teams')->insertGetId(['slug' => 'other', 'name' => 'Other']);

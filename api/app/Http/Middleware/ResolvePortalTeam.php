@@ -4,9 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Models\PortalTeam;
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -22,8 +22,7 @@ final readonly class ResolvePortalTeam
         abort_unless($user instanceof User, 401);
         abort_if($user->is_disabled || $user->requires_setup, 403);
 
-        $claim = DB::table('first_admin_claims')->where('id', 1)
-            ->first(['permission_teams', 'permission_catalog_ready_at']);
+        $claim = InstallationState::read();
         abort_unless($claim?->permission_catalog_ready_at !== null
             && in_array($claim->permission_teams, [true, 1, '1'], true), 503);
 

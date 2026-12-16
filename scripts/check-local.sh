@@ -70,9 +70,7 @@ $disabled = new App\Models\User([
 $disabled->is_disabled = true;
 $admin->saveOrFail();
 $disabled->saveOrFail();
-Illuminate\Support\Facades\DB::table('first_admin_claims')->insert([
-    'id' => 1, 'permission_teams' => config('permission.teams'),
-]);
+App\Platform\Installation\InstallationState::create(config('permission.teams'));
 app(Database\Seeders\PermissionCatalogSeeder::class)->run();
 PHP
 ) >/dev/null 2>&1; then

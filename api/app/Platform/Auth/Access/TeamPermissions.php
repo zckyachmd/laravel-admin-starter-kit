@@ -3,6 +3,7 @@
 namespace App\Platform\Auth\Access;
 
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -31,10 +32,9 @@ final class TeamPermissions
             ->whereIn('users.id', $candidateIds)
             ->where('users.is_disabled', false)
             ->where('users.requires_setup', false)
-            ->whereExists(fn (Builder $query): Builder => $query->from('first_admin_claims')
-                ->where('id', 1)
-                ->where('permission_teams', true)
-                ->whereNotNull('permission_catalog_ready_at'))
+            ->whereExists(InstallationState::query()->where('locked', true)
+                ->where('payload->permission_teams', true)
+                ->whereNotNull('payload->permission_catalog_ready_at'))
             ->whereExists(fn (Builder $query): Builder => $query->from('portal_team_memberships as memberships')
                 ->join('portal_teams as teams', 'teams.id', '=', 'memberships.portal_team_id')
                 ->where('teams.id', $teamId)

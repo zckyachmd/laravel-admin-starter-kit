@@ -139,7 +139,7 @@ if ($phase === 'seed') {
         'email' => 'restore-target@example.test',
         'password' => $credentials['password'],
     ]);
-    $db::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => config('permission.teams')]);
+    App\Platform\Installation\InstallationState::create(config('permission.teams'));
     $app->make(Database\Seeders\PermissionCatalogSeeder::class)->run();
     $db::table('account_preferences')->insert([
         'user_id' => $admin->id, 'locale' => 'id', 'theme' => 'dark',

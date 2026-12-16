@@ -127,7 +127,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->createPortalAdmin();
         $member = $this->member();
         $cookies = $this->login($member);
-        DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
+        $this->clearInstallationReadiness();
         $this->browser('GET', self::OWN, $cookies)->assertServiceUnavailable();
         $this->browser('POST', self::OWN, $cookies, ['reason' => 'Not ready'])->assertServiceUnavailable();
         $member->forceFill(['is_disabled' => true])->save();

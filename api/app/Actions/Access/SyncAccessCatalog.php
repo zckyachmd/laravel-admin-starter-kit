@@ -3,6 +3,7 @@
 namespace App\Actions\Access;
 
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -22,7 +23,7 @@ final class SyncAccessCatalog
         $rolePivot = config('permission.table_names.model_has_roles');
 
         if (! is_bool($teams) || ! is_string($teamKey) || ! is_string($roleTable) || ! is_string($rolePivot)
-            || ! Schema::hasTable('first_admin_claims') || ! Schema::hasColumn('first_admin_claims', 'permission_catalog_ready_at')
+            || ! Schema::hasTable(InstallationState::TABLE)
             || ! Schema::hasTable($roleTable) || ! Schema::hasTable($rolePivot)
             || Schema::hasColumn($rolePivot, $teamKey) !== $teams
             || Schema::hasColumn($roleTable, $teamKey) !== ($teams || config('permission.testing') === true)) {
@@ -30,8 +31,7 @@ final class SyncAccessCatalog
         }
 
         $result = DB::transaction(function () use ($catalog, $teams, $teamKey): array {
-            $claim = DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()
-                ->first(['permission_teams', 'permission_catalog_ready_at']);
+            $claim = InstallationState::read(lock: true);
 
             if ($claim?->permission_catalog_ready_at === null
                 || ! in_array($claim->permission_teams, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {

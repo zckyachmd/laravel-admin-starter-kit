@@ -7,6 +7,7 @@ use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Installation\InstallationState;
 use App\Platform\Settings\PortalSettings;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -57,7 +58,7 @@ final class ManageRoleDefinitions
             $result = DB::transaction(function () use ($actorId, $roleId, $name, $permissions, $password, $code): array {
                 $actor = User::query()->lockForUpdate()->findOrFail($actorId);
                 // Serialize definition changes on the installation marker before inspecting name or permission state.
-                DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()->first(['id']);
+                InstallationState::read(lock: true);
                 [$scope, $catalog, $delegable] = $this->authorize($actor);
                 $systemNames = array_keys($catalog['roles']);
 

@@ -4,6 +4,7 @@ namespace Tests\Feature\Console;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationState;
 use App\Platform\Settings\PortalSettings;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ final class SyncAccessTest extends TestCase
             $foreignId = DB::table('roles')->insertGetId(['team_id' => $other, 'name' => 'viewer-template', 'guard_name' => 'web']);
         }
         $oldAssignments = DB::table('model_has_roles')->orderBy('role_id')->orderBy('model_id')->get()->all();
-        $claims = DB::table('first_admin_claims')->get()->all();
+        $claims = InstallationState::query()->get()->all();
         $teamsBefore = $teams ? DB::table('portal_teams')->get()->all() : [];
         $membersBefore = $teams ? DB::table('portal_team_memberships')->get()->all() : [];
 
@@ -52,7 +53,7 @@ final class SyncAccessTest extends TestCase
         $this->assertDatabaseMissing('model_has_roles', ['role_id' => $template]);
         $this->assertEquals($oldAssignments, DB::table('model_has_roles')->orderBy('role_id')->orderBy('model_id')->get()->all());
         $this->assertEquals($directBefore, DB::table('model_has_permissions')->get()->all());
-        $this->assertEquals($claims, DB::table('first_admin_claims')->get()->all());
+        $this->assertEquals($claims, InstallationState::query()->get()->all());
         if ($teams) {
             $this->assertDatabaseMissing('role_has_permissions', ['role_id' => $foreignId]);
             $this->assertEquals($teamsBefore, DB::table('portal_teams')->get()->all());
@@ -108,7 +109,7 @@ final class SyncAccessTest extends TestCase
         $this->app->instance('env', 'production');
         $this->artisan('sync:access')->expectsOutputToContain('requires --force')->assertFailed();
         $this->app->instance('env', 'testing');
-        DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
+        $this->clearInstallationReadiness();
         $this->artisan('sync:access')->assertFailed();
         $this->assertDatabaseMissing('permissions', ['name' => 'reports.read']);
     }
@@ -128,7 +129,7 @@ final class SyncAccessTest extends TestCase
 
         $this->assertDatabaseHas('permissions', ['name' => 'reports.read']);
         $this->assertFalse(PortalSettings::values()['role_definitions']);
-        $this->assertDatabaseCount('settings', 3);
+        $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
         $this->artisan('sync:catalogs')->expectsOutputToContain('Permissions added: 0')
             ->expectsOutputToContain('Added 0 missing portal setting(s)')->assertSuccessful();
     }
@@ -137,18 +138,18 @@ final class SyncAccessTest extends TestCase
     {
         $this->migratePermissionSchema();
         $this->artisan('sync:catalogs')->assertFailed();
-        $this->assertDatabaseCount('settings', 0);
+        $this->assertSame(0, DB::table('settings')->where('group', '!=', '_installation')->count());
 
         $this->app->detectEnvironment(static fn (): string => 'production');
         $this->artisan('sync:catalogs')->expectsOutputToContain('production requires --force')->assertFailed();
-        $this->assertDatabaseCount('settings', 0);
+        $this->assertSame(0, DB::table('settings')->where('group', '!=', '_installation')->count());
     }
 
     private function installedCatalog(bool $teams): PermissionCatalogFixture
     {
         config(['permission.teams' => $teams]);
         $this->migratePermissionSchema();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        InstallationState::create($teams);
         User::factory()->create(['is_admin' => true]);
         $this->seed(PermissionCatalogSeeder::class);
 

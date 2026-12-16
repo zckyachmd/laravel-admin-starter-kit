@@ -5,6 +5,7 @@ namespace Tests\Feature\Integration;
 use App\Http\Middleware\ResolvePortalTeam;
 use App\Models\PortalTeam;
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class ResolvePortalTeamTest extends TestCase
         config(['permission.teams' => false]);
         $this->getJson("/api/fixture/teams/{$design}")->assertNotFound();
         config(['permission.teams' => true]);
-        DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
+        $this->clearInstallationReadiness();
         $this->getJson("/api/fixture/teams/{$design}")->assertServiceUnavailable();
     }
 
@@ -76,7 +77,8 @@ class ResolvePortalTeamTest extends TestCase
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
         $actor = User::factory()->create();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true, 'permission_catalog_ready_at' => now('UTC')]);
+        InstallationState::create(true);
+        InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
         $design = DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
         $support = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
         DB::table('portal_team_memberships')->insert([

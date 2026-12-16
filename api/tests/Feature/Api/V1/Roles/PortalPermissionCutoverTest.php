@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Roles;
 
 use App\Actions\Users\ApplyUserImport;
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -16,7 +17,7 @@ final class PortalPermissionCutoverTest extends TestCase
     {
         config(['permission.teams' => $teams]);
         $this->artisan('migrate')->assertSuccessful();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        InstallationState::create($teams);
 
         $admin = User::factory()->create(['is_admin' => true]);
         $member = User::factory()->create();
@@ -69,7 +70,7 @@ final class PortalPermissionCutoverTest extends TestCase
     {
         config(['permission.teams' => $teams]);
         $this->artisan('migrate')->assertSuccessful();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        InstallationState::create($teams);
         $admin = User::factory()->create(['is_admin' => true]);
         $this->seed(PermissionCatalogSeeder::class);
 
@@ -101,7 +102,7 @@ final class PortalPermissionCutoverTest extends TestCase
     {
         config(['permission.teams' => $teams]);
         $this->artisan('migrate')->assertSuccessful();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        InstallationState::create($teams);
         $password = 'fictional-portal-install-proof';
         $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);
         $payload = ['email' => $admin->email, 'password' => $password];
@@ -110,7 +111,7 @@ final class PortalPermissionCutoverTest extends TestCase
         $this->getJson('/api/v1/auth/session')->assertForbidden();
         $this->postJson('/api/v1/auth/logout')->assertNoContent();
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
-        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => $teams]);
+        $this->assertSame($teams, InstallationState::read()?->permission_teams);
         $this->postJson('/api/v1/auth/login', $payload)->assertOk();
         $this->getJson('/api/v1/auth/session')->assertOk();
     }

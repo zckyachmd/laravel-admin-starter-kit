@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Installation\InstallationState;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,7 +22,7 @@ final class PermissionCatalogSeeder extends Seeder
     {
         $catalog = PermissionCatalog::configured();
         $teams = config('permission.teams');
-        $installed = DB::table('first_admin_claims')->where('id', 1)->value('permission_teams');
+        $installed = InstallationState::read()?->permission_teams;
         if (! is_bool($teams) || ! in_array($installed, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {
             throw new LogicException('The permission catalog requires the original installed teams mode.');
         }
@@ -36,7 +37,7 @@ final class PermissionCatalogSeeder extends Seeder
 
         try {
             DB::transaction(function () use ($teams, $catalog): void {
-                $claim = DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()->first(['permission_catalog_ready_at']);
+                $claim = InstallationState::read(lock: true);
                 if ($claim?->permission_catalog_ready_at !== null) {
                     return; // Reinstall must not regrant removed roles or permissions.
                 }
@@ -95,7 +96,7 @@ final class PermissionCatalogSeeder extends Seeder
                         ]);
                     }
                 }
-                DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => now('UTC')]);
+                InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
 
                 // Readiness and effective admission must commit together.
                 $access = app(PortalPermissions::class);

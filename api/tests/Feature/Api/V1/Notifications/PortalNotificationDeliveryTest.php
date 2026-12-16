@@ -6,6 +6,7 @@ use App\Events\PortalNotificationCreated;
 use App\Jobs\WritePortalNotificationInbox;
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Installation\InstallationState;
 use App\Platform\Notifications\NotificationAudience;
 use App\Platform\Notifications\PortalNotificationType;
 use App\Platform\Notifications\SendPortalNotification;
@@ -96,7 +97,7 @@ final class PortalNotificationDeliveryTest extends TestCase
     {
         $this->artisan('migrate')->assertSuccessful();
         User::factory()->count(101)->create(['is_admin' => true]);
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true]);
+        InstallationState::create(true);
         $this->seed(PermissionCatalogSeeder::class);
         Event::fake([PortalNotificationCreated::class]);
 

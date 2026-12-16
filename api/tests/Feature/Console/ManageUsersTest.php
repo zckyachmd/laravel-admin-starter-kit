@@ -3,6 +3,7 @@
 namespace Tests\Feature\Console;
 
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
@@ -33,7 +34,7 @@ final class ManageUsersTest extends TestCase
         $this->artisan('user:manage', ['--first-admin' => true, '--no-interaction' => true])
             ->expectsOutputToContain('already provisioned')->assertSuccessful();
         $this->assertDatabaseCount('users', 0);
-        $this->assertDatabaseCount('first_admin_claims', 1);
+        $this->assertSame(1, InstallationState::query()->count());
         $this->assertDatabaseCount('audit_log', 1);
         $this->assertArrayNotHasKey('user:grant-admin', Artisan::all());
         $this->assertArrayNotHasKey('app:grant-admin', Artisan::all());
@@ -78,7 +79,7 @@ final class ManageUsersTest extends TestCase
         config(['permission.teams' => false]);
         $this->firstAdmin()->expectsOutputToContain('permission schema does not match')->assertFailed();
         $this->assertDatabaseCount('users', 0);
-        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertSame(0, InstallationState::query()->count());
     }
 
     private function firstAdmin(): PendingCommand

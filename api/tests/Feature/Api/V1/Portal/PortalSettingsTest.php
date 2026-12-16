@@ -5,11 +5,11 @@ namespace Tests\Feature\Api\V1\Portal;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Platform\Activity\PortalAudit;
+use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LogicException;
 use Spatie\Activitylog\Actions\LogActivityAction;
@@ -187,7 +187,7 @@ final class PortalSettingsTest extends TestCase
     {
         config(['permission.teams' => false]);
         $this->artisan('migrate')->assertSuccessful();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => false]);
+        InstallationState::create(false);
         $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);
         $this->seed(PermissionCatalogSeeder::class);
 

@@ -4,19 +4,27 @@ namespace Tests;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function clearInstallationReadiness(): void
+    {
+        InstallationState::query()->update(['payload->permission_catalog_ready_at' => null]);
+    }
+
     /** @param array<string, mixed> $attributes */
     protected function createPortalAdmin(array $attributes = []): User
     {
         $user = User::factory()->create($attributes + ['is_admin' => true]);
-        $claim = DB::table('first_admin_claims')->where('id', 1);
-        DB::table('first_admin_claims')->insertOrIgnore(['id' => 1, 'permission_teams' => config('permission.teams')]);
-        if ($claim->value('permission_catalog_ready_at') === null) {
+        $claim = InstallationState::query();
+        if (! $claim->exists()) {
+            InstallationState::create(config('permission.teams'));
+        }
+        if (InstallationState::read()?->permission_catalog_ready_at === null) {
             app(PermissionCatalogSeeder::class)->run();
         } else {
             DB::transaction(fn () => app(PortalPermissions::class)->syncAccountAccess($user));

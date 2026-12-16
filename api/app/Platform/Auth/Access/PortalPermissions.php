@@ -3,6 +3,7 @@
 namespace App\Platform\Auth\Access;
 
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -150,7 +151,7 @@ final class PortalPermissions
 
     private function claim(): ?object
     {
-        return DB::table('first_admin_claims')->where('id', 1)->first(['permission_teams', 'permission_catalog_ready_at']);
+        return InstallationState::read();
     }
 
     private function adminRoleWithAccess(array $scope, string $capability = PermissionCatalog::ACCESS): ?Role

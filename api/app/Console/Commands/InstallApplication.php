@@ -3,13 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationState;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\PermissionCatalogSeeder;
 use DomainException;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class InstallApplication extends Command implements Isolatable
@@ -119,26 +119,16 @@ class InstallApplication extends Command implements Isolatable
 
     private function checkPermissionMode(bool $teams): bool
     {
-        if (! Schema::hasTable('first_admin_claims')) {
+        if (! Schema::hasTable(InstallationState::TABLE) || ! InstallationState::query()->exists()) {
             return true;
         }
 
-        $claims = DB::table('first_admin_claims')->where('id', 1);
-        if (! Schema::hasColumn('first_admin_claims', 'permission_teams')) {
-            if (! $claims->exists()) {
-                return true;
-            }
-            $this->error('Pre-RBAC installations are not adopted by app:install.');
-
-            return false;
-        }
-
-        $claim = $claims->first(['permission_teams']);
-        if ($claim === null || in_array($claim->permission_teams, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {
+        $state = InstallationState::read();
+        if ($state?->permission_teams === $teams) {
             return true;
         }
-        if ($claim->permission_teams === null) {
-            $this->error('Pre-RBAC installations are not adopted by app:install.');
+        if ($state === null) {
+            $this->error('Installation state is invalid. Restore it before running app:install.');
 
             return false;
         }

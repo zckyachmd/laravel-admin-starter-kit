@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -16,7 +16,7 @@ class DemoSeeder extends Seeder
             throw new RuntimeException('Demo data is only available in local and testing environments.');
         }
 
-        if (! DB::table('first_admin_claims')->where('id', 1)->exists()) {
+        if (! InstallationState::query()->exists()) {
             throw new RuntimeException('Provision the first admin before seeding demo data.');
         }
 

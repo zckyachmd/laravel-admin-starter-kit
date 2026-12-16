@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Auth;
 
 use App\Http\Middleware\ApplyPortalSessionCookiePolicy;
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -36,7 +37,7 @@ class AuthTest extends TestCase
         $this->provision('short')->assertExitCode(1);
         $this->provision(str_repeat('é', 37))->assertExitCode(1);
         $this->provision(self::PASSWORD, 'mismatched')->assertExitCode(1);
-        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertSame(0, InstallationState::query()->count());
         $this->assertDatabaseCount('users', 0);
 
         $this->provision(self::PASSWORD)->assertSuccessful();
@@ -50,7 +51,7 @@ class AuthTest extends TestCase
         $user->delete();
         $this->artisan('app:install')->assertSuccessful();
         $this->assertDatabaseCount('users', 0);
-        $this->assertDatabaseCount('first_admin_claims', 1);
+        $this->assertSame(1, InstallationState::query()->count());
     }
 
     public function test_setup_rolls_back_the_claim_if_user_creation_fails(): void
@@ -63,7 +64,7 @@ class AuthTest extends TestCase
             User::flushEventListeners();
         }
 
-        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertSame(0, InstallationState::query()->count());
         $this->assertDatabaseCount('users', 0);
         $this->provision(self::PASSWORD)->assertSuccessful();
     }
@@ -73,7 +74,7 @@ class AuthTest extends TestCase
         User::factory()->create();
 
         $this->artisan('app:install')->assertExitCode(1);
-        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertSame(0, InstallationState::query()->count());
         $this->assertFalse(User::query()->sole()->is_admin);
     }
 

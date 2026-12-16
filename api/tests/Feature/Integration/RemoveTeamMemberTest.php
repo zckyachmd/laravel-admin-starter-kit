@@ -5,6 +5,7 @@ namespace Tests\Feature\Integration;
 use App\Actions\Teams\RemoveTeamMember;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -61,7 +62,8 @@ final class RemoveTeamMemberTest extends TestCase
     {
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true, 'permission_catalog_ready_at' => now('UTC')]);
+        InstallationState::create(true);
+        InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
         $team = DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
         $otherTeam = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
         $admin = User::factory()->create();

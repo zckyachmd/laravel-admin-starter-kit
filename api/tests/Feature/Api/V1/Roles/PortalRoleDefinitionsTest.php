@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\Roles;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -137,7 +138,7 @@ final class PortalRoleDefinitionsTest extends TestCase
         DB::table('role_has_permissions')->where('role_id', $adminRole)->where('permission_id', $activity)->delete();
         $this->getJson(self::PATH)->assertServiceUnavailable();
 
-        DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
+        $this->clearInstallationReadiness();
         $this->getJson(self::PATH)->assertForbidden();
     }
 
@@ -161,7 +162,7 @@ final class PortalRoleDefinitionsTest extends TestCase
     {
         config(['permission.teams' => $teams]);
         $this->artisan('migrate')->assertSuccessful();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        InstallationState::create($teams);
         $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);
         $this->seed(PermissionCatalogSeeder::class);
 

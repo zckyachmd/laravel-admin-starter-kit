@@ -7,13 +7,13 @@ use App\Actions\Users\CreateConsoleUser;
 use App\Actions\Users\ResetUserTwoFactor;
 use App\Models\User;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Installation\InstallationState;
 use App\Rules\AccountEmail;
 use App\Rules\AccountUsername;
 use App\Rules\BcryptPasswordInput;
 use App\Rules\NewAccountPassword;
 use DomainException;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
@@ -64,7 +64,7 @@ final class ManageUsers extends Command
             return self::FAILURE;
         }
 
-        if ($firstAdmin && DB::table('first_admin_claims')->where('id', 1)->exists()) {
+        if ($firstAdmin && InstallationState::query()->exists()) {
             $this->info('First admin was already provisioned.');
 
             return self::SUCCESS;

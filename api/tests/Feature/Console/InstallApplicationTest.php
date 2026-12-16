@@ -4,6 +4,7 @@ namespace Tests\Feature\Console;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationState;
 use App\Platform\Settings\PortalSettings;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\CacheCommandMutex;
@@ -37,7 +38,7 @@ class InstallApplicationTest extends TestCase
 
         $this->install()->assertSuccessful();
         $this->assertDatabaseCount('users', 1);
-        $this->assertDatabaseCount('first_admin_claims', 1);
+        $this->assertSame(1, InstallationState::query()->count());
     }
 
     public function test_fresh_install_continues_after_a_noninteractive_attempt_and_defaults_to_no_demo(): void
@@ -47,7 +48,7 @@ class InstallApplicationTest extends TestCase
 
         $this->artisan('app:install', ['--no-interaction' => true, '--demo' => true])->assertFailed();
         $this->assertDatabaseCount('users', 0);
-        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertSame(0, InstallationState::query()->count());
 
         $this->install()->assertSuccessful();
         $admin = User::query()->sole();
@@ -57,7 +58,7 @@ class InstallApplicationTest extends TestCase
 
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame($admin->getAttributes(), User::query()->sole()->getAttributes());
-        $this->assertDatabaseCount('first_admin_claims', 1);
+        $this->assertSame(1, InstallationState::query()->count());
     }
 
     public function test_install_can_set_first_admin_username_used_at_sign_in(): void
@@ -84,7 +85,7 @@ class InstallApplicationTest extends TestCase
             ->expectsOutputToContain('Invalid username.')
             ->assertFailed();
         $this->assertDatabaseCount('users', 0);
-        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertSame(0, InstallationState::query()->count());
         $this->assertDatabaseCount('audit_log', 0);
     }
 
@@ -92,20 +93,20 @@ class InstallApplicationTest extends TestCase
     {
         $this->assertTrue(config('permission.teams'));
         $this->install()->assertSuccessful();
-        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => true]);
+        $this->assertSame(true, InstallationState::read()?->permission_teams);
 
         config(['permission.teams' => false]);
         $this->artisan('app:install', ['--no-interaction' => true])
             ->expectsOutputToContain('The migrated permission schema does not match permission.teams.')
             ->assertFailed();
-        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => true]);
+        $this->assertSame(true, InstallationState::read()?->permission_teams);
         $this->assertDatabaseCount('users', 1);
     }
 
     public function test_plain_migration_before_first_install_fixes_the_schema_variant(): void
     {
         $this->artisan('migrate')->assertSuccessful();
-        $this->assertDatabaseCount('first_admin_claims', 0);
+        $this->assertSame(0, InstallationState::query()->count());
 
         config(['permission.teams' => false]);
         $this->artisan('app:install', ['--no-interaction' => true])
@@ -121,19 +122,19 @@ class InstallApplicationTest extends TestCase
         config(['permission.teams' => false]);
         $this->install()->assertSuccessful();
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
-        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => false]);
+        $this->assertSame(false, InstallationState::read()?->permission_teams);
     }
 
-    public function test_install_does_not_adopt_an_existing_pre_rbac_claim(): void
+    public function test_install_does_not_adopt_an_invalid_installation_state(): void
     {
         $this->install()->assertSuccessful();
         $admin = User::query()->sole()->getAttributes();
-        DB::table('first_admin_claims')->where('id', 1)->update(['permission_teams' => null]);
-        $claim = DB::table('first_admin_claims')->where('id', 1)->first();
+        InstallationState::query()->update(['payload' => json_encode(['permission_teams' => null, 'permission_catalog_ready_at' => null], JSON_THROW_ON_ERROR)]);
+        $claim = InstallationState::query()->first();
         $this->artisan('app:install', ['--no-interaction' => true])
-            ->expectsOutputToContain('Pre-RBAC installations are not adopted by app:install.')
+            ->expectsOutputToContain('Installation state is invalid.')
             ->assertFailed();
-        $this->assertEquals($claim, DB::table('first_admin_claims')->where('id', 1)->first());
+        $this->assertEquals($claim, InstallationState::query()->first());
         $this->assertSame($admin, User::query()->sole()->getAttributes());
     }
 
@@ -154,7 +155,7 @@ class InstallApplicationTest extends TestCase
     public function test_install_syncs_catalog_defaults_and_reinstall_preserves_operator_choices(): void
     {
         $this->install()->assertSuccessful();
-        $this->assertDatabaseCount('settings', 3);
+        $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
         PortalSettings::set('role_definitions', false);
         DB::table('settings')->where('group', 'access')->where('name', 'role_assignments')->delete();
 
@@ -162,7 +163,7 @@ class InstallApplicationTest extends TestCase
         $this->assertSame([
             'member_invitations' => true, 'role_definitions' => false, 'role_assignments' => true,
         ], PortalSettings::values());
-        $this->assertDatabaseCount('settings', 3);
+        $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
     }
 
     public function test_install_enforces_email_and_new_password_policy(): void
@@ -209,7 +210,7 @@ class InstallApplicationTest extends TestCase
         }
 
         $this->assertDatabaseCount('users', 1);
-        $this->assertDatabaseCount('first_admin_claims', 1);
+        $this->assertSame(1, InstallationState::query()->count());
         $this->artisan('app:install', ['--demo' => true, '--no-interaction' => true])->assertSuccessful();
         $this->assertDatabaseCount('users', 2);
     }

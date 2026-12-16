@@ -5,6 +5,7 @@ namespace App\Actions\Teams;
 use App\Models\PortalTeam;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
@@ -27,8 +28,8 @@ final class RemoveTeamMember
                 throw new DomainException('An active team is required.');
             }
 
-            $ready = DB::table('first_admin_claims')->where('id', 1)->where('permission_teams', true)
-                ->whereNotNull('permission_catalog_ready_at')->exists();
+            $state = InstallationState::read();
+            $ready = $state?->permission_teams === true && $state->permission_catalog_ready_at !== null;
             if (! $ready) {
                 throw new DomainException('Team membership storage is not ready.');
             }

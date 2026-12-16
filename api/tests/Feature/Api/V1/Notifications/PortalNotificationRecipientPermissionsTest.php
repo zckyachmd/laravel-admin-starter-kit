@@ -56,7 +56,7 @@ final class PortalNotificationRecipientPermissionsTest extends TestCase
         }
 
         $this->assertSame([], $permissions->allowedRecipientIds($ids, 'unavailable.permission'));
-        DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
+        $this->clearInstallationReadiness();
         $this->assertSame([], $permissions->allowedRecipientIds($ids, $capability));
     }
 

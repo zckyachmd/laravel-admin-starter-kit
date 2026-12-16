@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Installation\InstallationState;
 use App\Rules\BcryptPasswordInput;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -32,9 +33,9 @@ final class CreateConsoleUser
 
         return DB::transaction(function () use ($name, $email, $password, $username, $teams): bool {
             try {
-                DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+                InstallationState::create($teams);
             } catch (UniqueConstraintViolationException) {
-                $saved = DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()->value('permission_teams');
+                $saved = InstallationState::read(lock: true)?->permission_teams;
                 if (! in_array($saved, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {
                     throw new DomainException('The installed permission.teams mode cannot be changed.');
                 }
@@ -75,7 +76,7 @@ final class CreateConsoleUser
                     || ($code !== null && preg_match('/\A[0-9]{6}\z/D', $code) !== 1)) {
                     throw new DomainException('The existing Admin credentials could not be verified.');
                 }
-                if (DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()->first(['id']) === null) {
+                if (InstallationState::read(lock: true) === null) {
                     throw new DomainException('Complete the first-admin installation before creating a Member.');
                 }
 

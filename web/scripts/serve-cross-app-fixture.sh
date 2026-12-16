@@ -109,7 +109,7 @@ export MEMBER_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=
             "password" => getenv("CROSS_APP_FIXTURE_PASSWORD"),
         ]);
         if (!$member->save()) exit(1);
-        Illuminate\Support\Facades\DB::table("first_admin_claims")->insert(["id" => 1, "permission_teams" => true]);
+        App\Platform\Installation\InstallationState::create(true);
         app(Database\Seeders\PermissionCatalogSeeder::class)->run();
     '
 )

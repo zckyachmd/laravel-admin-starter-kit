@@ -7,6 +7,7 @@ use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Installation\InstallationState;
 use App\Platform\Settings\PortalSettings;
 use DomainException;
 use Illuminate\Database\Query\Builder;
@@ -69,7 +70,7 @@ final class ManageRoleAssignments
             $target = $accounts->get($targetId);
             abort_if($actor === null, 403);
             abort_if($target === null, 404);
-            DB::table('first_admin_claims')->where('id', 1)->lockForUpdate()->first(['id']);
+            InstallationState::read(lock: true);
 
             [$scope, $system, $permitted] = $this->authorize($actor);
             [$assigned, $active] = $this->targetState($scope, $target);

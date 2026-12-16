@@ -108,7 +108,7 @@ final class TeamPermissionsTest extends TestCase
         $this->assertFalse($permissions->allows($account, $design, 'users.*'));
         $this->assertFalse($permissions->allows($account, $support));
 
-        DB::table('first_admin_claims')->where('id', 1)->update(['permission_catalog_ready_at' => null]);
+        $this->clearInstallationReadiness();
         $this->assertFalse($permissions->allows($account, $design));
     }
 
