@@ -14,6 +14,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 use RuntimeException;
 use SensitiveParameter;
@@ -48,6 +49,11 @@ class RecoverAdminCredentials
                 'token' => $token,
                 'password' => $password,
             ], function (User $account, #[SensitiveParameter] string $password) use ($connection): void {
+                // Laravel has already validated the token and deletes it only after this callback succeeds.
+                if (Hash::check($password, $account->getAuthPassword())) {
+                    throw ValidationException::withMessages(['password_reused' => __('auth.password_reused')]);
+                }
+
                 $account->password = Hash::make($password);
                 $account->setRememberToken(null);
 

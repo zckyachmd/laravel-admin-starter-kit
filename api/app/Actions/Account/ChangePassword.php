@@ -27,7 +27,7 @@ class ChangePassword
 
             if (Hash::check($password, $hash)) {
                 throw ValidationException::withMessages([
-                    'password' => __('validation.different', ['attribute' => 'password', 'other' => 'current password']),
+                    'password' => __('auth.password_reused'),
                 ]);
             }
 

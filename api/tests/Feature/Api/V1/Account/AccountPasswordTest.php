@@ -82,6 +82,17 @@ class AccountPasswordTest extends TestCase
         $this->assertAuthenticatedAs($admin, 'web');
     }
 
+    public function test_password_reuse_is_reported_only_after_current_password_proof(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin, 'web')->putJson(self::PATH, array_replace(self::payload(self::CURRENT), ['current_password' => 'wrong']))
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password')->assertJsonMissingPath('errors.password');
+
+        app()->setLocale('id');
+        $this->putJson(self::PATH, self::payload(self::CURRENT))->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', 'Pilih kata sandi yang berbeda dari kata sandi saat ini.');
+    }
+
     public static function invalidPayloads(): array
     {
         return [

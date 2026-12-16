@@ -67,7 +67,14 @@ class PasswordRecoveryTest extends TestCase
             ]);
             $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
 
-            $admin = $this->createPortalAdmin(['email' => 'preview-admin@example.test']);
+            $currentPassword = 'Previous recovery test password';
+            $admin = $this->createPortalAdmin(['email' => 'preview-admin@example.test', 'password' => $currentPassword]);
+            $admin->setRememberToken('existing-remember-token');
+            $admin->saveOrFail();
+            DB::table('sessions')->insert([
+                'id' => 'existing-user-session', 'user_id' => $admin->id, 'payload' => '',
+                'last_activity' => now()->timestamp,
+            ]);
             $authenticator = new class extends Google2FA
             {
                 public int $step = 60_000_000;
@@ -110,6 +117,17 @@ class PasswordRecoveryTest extends TestCase
             $this->assertTrue(isset($link['token']));
             $this->assertTrue(! str_contains($issued->getContent(), $link['token']));
 
+            $hash = $admin->password;
+            $replay = ['password' => $currentPassword, 'password_confirmation' => $currentPassword];
+            $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, array_replace($link, ['token' => str_repeat('0', 64)]) + $replay)
+                ->assertUnprocessable()->assertJsonMissingPath('errors.password')->assertJsonMissingPath('errors.password_reused');
+            $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, $link + $replay)
+                ->assertUnprocessable()->assertJsonPath('errors.password_reused.0', 'Choose a password different from your current password.');
+            $this->assertSame($hash, $admin->refresh()->password);
+            $this->assertSame('existing-remember-token', $admin->getRememberToken());
+            $this->assertDatabaseHas('sessions', ['id' => 'existing-user-session']);
+            $this->assertDatabaseHas('password_reset_tokens', ['email' => $admin->email]);
+
             $ordinaryPassword = str_repeat('r', 7);
             $this->guestRequest('POST', '/api/v1/auth/reset-password', $cookies, $link + [
                 'password' => $ordinaryPassword,
@@ -124,6 +142,8 @@ class PasswordRecoveryTest extends TestCase
 
             $admin->refresh();
             $this->assertTrue(Hash::check($password, $admin->password));
+            $this->assertDatabaseMissing('password_reset_tokens', ['email' => $admin->email]);
+            $this->assertDatabaseMissing('sessions', ['id' => 'existing-user-session']);
             $this->assertTrue($admin->only(['two_factor_secret', 'two_factor_recovery_codes']) === $factorBefore);
             $this->assertTrue($confirmedBefore->eq($admin->two_factor_confirmed_at));
 
