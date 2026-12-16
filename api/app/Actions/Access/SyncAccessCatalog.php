@@ -40,7 +40,7 @@ final class SyncAccessCatalog
 
             $scope = [];
             if ($teams) {
-                $teamId = DB::table('portal_teams')->where('slug', 'default')->value('id');
+                $teamId = DB::table('teams')->where('slug', 'default')->value('id');
                 if (! is_numeric($teamId)) {
                     throw new DomainException('The installed default portal team is unavailable; no team was created.');
                 }

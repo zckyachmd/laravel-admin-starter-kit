@@ -55,7 +55,7 @@ final class PortalRoleDefinitionsTest extends TestCase
             ->assertJsonPath('data.is_system', false);
         $this->patchJson(self::PATH.'/'.$id, $this->form('review-team', ['access.read', 'users.read']))->assertOk();
 
-        $scope = $teams ? ['team_id' => DB::table('portal_teams')->where('slug', 'default')->value('id')] : [];
+        $scope = $teams ? ['team_id' => DB::table('teams')->where('slug', 'default')->value('id')] : [];
         $this->assertDatabaseHas('roles', $scope + ['id' => $id, 'guard_name' => 'web', 'name' => 'review-team']);
         $this->assertSame(2, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
         $audit = AuditLog::query()->where('event', 'portal_role_definition_updated')->sole();
@@ -76,9 +76,9 @@ final class PortalRoleDefinitionsTest extends TestCase
     public function test_cross_team_api_guard_scope_and_system_roles_are_immutable(): void
     {
         $admin = $this->install(true);
-        $other = DB::table('portal_teams')->insertGetId(['slug' => 'other', 'name' => 'Other synthetic team']);
+        $other = DB::table('teams')->insertGetId(['slug' => 'other', 'name' => 'Other synthetic team']);
         $foreign = DB::table('roles')->insertGetId(['team_id' => $other, 'name' => 'foreign', 'guard_name' => 'web']);
-        $team = DB::table('portal_teams')->where('slug', 'default')->value('id');
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
         $nonWeb = DB::table('roles')->insertGetId(['team_id' => $team, 'name' => 'non-web', 'guard_name' => 'api']);
         $adminRole = DB::table('roles')->where('team_id', $team)->where('name', 'admin')->value('id');
 

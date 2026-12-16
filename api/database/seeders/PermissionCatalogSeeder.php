@@ -50,10 +50,10 @@ final class PermissionCatalogSeeder extends Seeder
 
                 $scope = [];
                 if ($teams) {
-                    DB::table('portal_teams')->insertOrIgnore([
+                    DB::table('teams')->insertOrIgnore([
                         'slug' => 'default', 'name' => 'Default team', 'created_at' => now(), 'updated_at' => now(),
                     ]);
-                    $teamId = DB::table('portal_teams')->where('slug', 'default')->value('id');
+                    $teamId = DB::table('teams')->where('slug', 'default')->value('id');
                     if (! is_numeric($teamId)) {
                         throw new LogicException('The default team could not be initialized.');
                     }
@@ -91,8 +91,8 @@ final class PermissionCatalogSeeder extends Seeder
                         (clone $roles)->where($entry)->delete();
                     }
                     if ($scope !== []) {
-                        DB::table('portal_team_memberships')->insertOrIgnore([
-                            'portal_team_id' => current($scope), 'user_id' => $user->getKey(),
+                        DB::table('team_memberships')->insertOrIgnore([
+                            'team_id' => current($scope), 'user_id' => $user->getKey(),
                         ]);
                     }
                 }

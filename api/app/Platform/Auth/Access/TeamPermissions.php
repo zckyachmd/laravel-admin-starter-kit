@@ -37,8 +37,8 @@ final class TeamPermissions
             ->whereIn('users.id', $candidateIds)
             ->where('users.is_disabled', false)
             ->where('users.requires_setup', false)
-            ->whereExists(fn (Builder $query): Builder => $query->from('portal_team_memberships as memberships')
-                ->join('portal_teams as teams', 'teams.id', '=', 'memberships.portal_team_id')
+            ->whereExists(fn (Builder $query): Builder => $query->from('team_memberships as memberships')
+                ->join('teams as teams', 'teams.id', '=', 'memberships.team_id')
                 ->where('teams.id', $teamId)
                 ->whereNull('teams.archived_at')
                 ->whereColumn('memberships.user_id', 'users.id'));

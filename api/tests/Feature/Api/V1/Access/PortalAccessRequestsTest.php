@@ -167,7 +167,7 @@ final class PortalAccessRequestsTest extends TestCase
         User::factory()->create(['is_admin' => true]); // No reconciled Spatie role.
         if (config('permission.teams') === true) {
             $outsideTeam = $this->createPortalAdmin();
-            DB::table('portal_team_memberships')->where('user_id', $outsideTeam->id)->delete();
+            DB::table('team_memberships')->where('user_id', $outsideTeam->id)->delete();
         }
         $requester = $this->member();
         $reviewerCookies = $this->login($reviewer);

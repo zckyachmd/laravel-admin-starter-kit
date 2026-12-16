@@ -71,7 +71,7 @@ final class PortalRoleAssignmentsTest extends TestCase
     {
         [$admin, $member, $scope] = $this->install(true);
         $role = $this->role($scope, 'viewer', 'users.read');
-        $foreignId = DB::table('portal_teams')->insertGetId(['slug' => 'other-fixture', 'name' => 'Other team']);
+        $foreignId = DB::table('teams')->insertGetId(['slug' => 'other-fixture', 'name' => 'Other team']);
         $foreign = $this->role(['team_id' => $foreignId], 'other-viewer', 'users.read');
         $reserved = Role::query()->where($scope)->where('name', 'admin')->sole();
         $url = '/api/v1/users/'.$member->id.'/custom-roles';
@@ -102,7 +102,7 @@ final class PortalRoleAssignmentsTest extends TestCase
         $member = User::factory()->create();
         $this->seed(PermissionCatalogSeeder::class);
 
-        return [$admin->refresh(), $member->refresh(), $teams ? ['team_id' => DB::table('portal_teams')->where('slug', 'default')->value('id')] : []];
+        return [$admin->refresh(), $member->refresh(), $teams ? ['team_id' => DB::table('teams')->where('slug', 'default')->value('id')] : []];
     }
 
     private function role(array $scope, string $name, string $permission): Role

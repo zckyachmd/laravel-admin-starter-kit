@@ -21,7 +21,7 @@ final class SyncAccessTest extends TestCase
     public function test_adds_only_new_catalog_entries_and_templates_without_touching_assignments(bool $teams): void
     {
         $source = $this->installedCatalog($teams);
-        $scope = $teams ? ['team_id' => DB::table('portal_teams')->where('slug', 'default')->value('id')] : [];
+        $scope = $teams ? ['team_id' => DB::table('teams')->where('slug', 'default')->value('id')] : [];
         $custom = DB::table('roles')->insertGetId($scope + ['name' => 'custom-audit', 'guard_name' => 'web']);
         $member = User::factory()->create();
         DB::table('model_has_roles')->insert($scope + ['role_id' => $custom, 'model_id' => $member->id, 'model_type' => $member->getMorphClass()]);
@@ -31,13 +31,13 @@ final class SyncAccessTest extends TestCase
         $directBefore = DB::table('model_has_permissions')->get()->all();
         $foreignId = null;
         if ($teams) {
-            $other = DB::table('portal_teams')->insertGetId(['name' => 'Fixture other team', 'slug' => 'other']);
+            $other = DB::table('teams')->insertGetId(['name' => 'Fixture other team', 'slug' => 'other']);
             $foreignId = DB::table('roles')->insertGetId(['team_id' => $other, 'name' => 'viewer-template', 'guard_name' => 'web']);
         }
         $oldAssignments = DB::table('model_has_roles')->orderBy('role_id')->orderBy('model_id')->get()->all();
         $claims = InstallationState::query()->get()->all();
-        $teamsBefore = $teams ? DB::table('portal_teams')->get()->all() : [];
-        $membersBefore = $teams ? DB::table('portal_team_memberships')->get()->all() : [];
+        $teamsBefore = $teams ? DB::table('teams')->get()->all() : [];
+        $membersBefore = $teams ? DB::table('team_memberships')->get()->all() : [];
 
         $source->addPermission('reports.read');
         $source->catalog['roles']['viewer-template'] = ['reports.read'];
@@ -56,8 +56,8 @@ final class SyncAccessTest extends TestCase
         $this->assertEquals($claims, InstallationState::query()->get()->all());
         if ($teams) {
             $this->assertDatabaseMissing('role_has_permissions', ['role_id' => $foreignId]);
-            $this->assertEquals($teamsBefore, DB::table('portal_teams')->get()->all());
-            $this->assertEquals($membersBefore, DB::table('portal_team_memberships')->get()->all());
+            $this->assertEquals($teamsBefore, DB::table('teams')->get()->all());
+            $this->assertEquals($membersBefore, DB::table('team_memberships')->get()->all());
         }
 
         $this->artisan('sync:access')

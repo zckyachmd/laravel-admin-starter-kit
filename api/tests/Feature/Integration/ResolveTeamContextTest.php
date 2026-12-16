@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Integration;
 
-use App\Http\Middleware\ResolvePortalTeam;
-use App\Models\PortalTeam;
+use App\Http\Middleware\ResolveTeamContext;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +15,7 @@ use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
-class ResolvePortalTeamTest extends TestCase
+class ResolveTeamContextTest extends TestCase
 {
     use FreshPermissionSchema;
 
@@ -51,10 +51,10 @@ class ResolvePortalTeamTest extends TestCase
         $this->actingAs($actor);
         $this->getJson("/api/fixture/teams/{$design}")->assertOk();
 
-        DB::table('portal_team_memberships')->where('portal_team_id', $design)->where('user_id', $actor->id)->delete();
+        DB::table('team_memberships')->where('team_id', $design)->where('user_id', $actor->id)->delete();
         $this->getJson("/api/fixture/teams/{$design}")->assertNotFound();
         $this->getJson("/api/fixture/teams/{$support}")->assertOk();
-        DB::table('portal_teams')->where('id', $support)->update(['archived_at' => now('UTC')]);
+        DB::table('teams')->where('id', $support)->update(['archived_at' => now('UTC')]);
         $this->getJson("/api/fixture/teams/{$support}")->assertNotFound();
         $this->assertNull(app(PermissionRegistrar::class)->getPermissionsTeamId());
     }
@@ -79,11 +79,11 @@ class ResolvePortalTeamTest extends TestCase
         $actor = User::factory()->create();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $design = DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
-        DB::table('portal_team_memberships')->insert([
-            ['portal_team_id' => $design, 'user_id' => $actor->id],
-            ['portal_team_id' => $support, 'user_id' => $actor->id],
+        $design = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
+        $support = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        DB::table('team_memberships')->insert([
+            ['team_id' => $design, 'user_id' => $actor->id],
+            ['team_id' => $support, 'user_id' => $actor->id],
         ]);
 
         Route::get('/api/fixture/teams/{team}', function (Request $request): JsonResponse {
@@ -92,11 +92,11 @@ class ResolvePortalTeamTest extends TestCase
             }
 
             return response()->json([
-                'team' => $request->attributes->get(PortalTeam::class)->id,
+                'team' => $request->attributes->get(Team::class)->id,
                 'spatie_team' => app(PermissionRegistrar::class)->getPermissionsTeamId(),
                 'cached_roles' => $request->user()->relationLoaded('roles'),
             ]);
-        })->middleware(ResolvePortalTeam::class);
+        })->middleware(ResolveTeamContext::class);
 
         return [$actor, $design, $support];
     }

@@ -29,7 +29,7 @@ final class PortalPermissionCutoverTest extends TestCase
         $session = $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk();
         if ($teams) {
             $session->assertJsonPath('data.active_team_name', 'Default team');
-            DB::table('portal_teams')->where('slug', 'default')->update(['name' => 'Operations']);
+            DB::table('teams')->where('slug', 'default')->update(['name' => 'Operations']);
             $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_name', 'Operations');
         } else {
             $session->assertJsonMissingPath('data.active_team_name');
@@ -49,11 +49,11 @@ final class PortalPermissionCutoverTest extends TestCase
         $this->assertFalse($imported->is_admin);
 
         if ($teams) {
-            DB::table('portal_team_memberships')->where('user_id', $admin->id)->delete();
+            DB::table('team_memberships')->where('user_id', $admin->id)->delete();
             $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertForbidden();
             $this->seed(PermissionCatalogSeeder::class);
             $this->getJson('/api/v1/auth/session')->assertForbidden();
-            DB::table('portal_team_memberships')->insert(['portal_team_id' => DB::table('portal_teams')->value('id'), 'user_id' => $admin->id]);
+            DB::table('team_memberships')->insert(['team_id' => DB::table('teams')->value('id'), 'user_id' => $admin->id]);
         }
 
         DB::table('model_has_roles')->where('model_id', $admin->id)->delete();

@@ -27,7 +27,7 @@ class PermissionCatalogSeederTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create($teams);
         $admin = User::factory()->create(['is_admin' => true]);
-        $scope = $teams ? ['team_id' => DB::table('portal_teams')->insertGetId(['slug' => 'default', 'name' => 'Default'])] : [];
+        $scope = $teams ? ['team_id' => DB::table('teams')->insertGetId(['slug' => 'default', 'name' => 'Default'])] : [];
         $oldRole = DB::table('roles')->insertGetId($scope + ['name' => 'reviewer', 'guard_name' => 'web']);
         $assignment = $scope + ['role_id' => $oldRole, 'model_id' => $admin->id, 'model_type' => $admin->getMorphClass()];
         DB::table('model_has_roles')->insert($assignment);
@@ -79,12 +79,12 @@ class PermissionCatalogSeederTest extends TestCase
         $this->assertFalse(Gate::forUser($admin)->allows('portal.access'));
 
         if ($teams) {
-            $this->assertDatabaseCount('portal_teams', 1);
-            $this->assertDatabaseCount('portal_team_memberships', 4);
-            $team = DB::table('portal_teams')->where('slug', 'default')->value('id');
+            $this->assertDatabaseCount('teams', 1);
+            $this->assertDatabaseCount('team_memberships', 4);
+            $team = DB::table('teams')->where('slug', 'default')->value('id');
             $this->assertSame(2, DB::table('model_has_roles')->where('team_id', $team)->count());
         } else {
-            $this->assertFalse(Schema::hasTable('portal_teams'));
+            $this->assertFalse(Schema::hasTable('teams'));
             $this->assertFalse(Schema::hasColumn('model_has_roles', 'team_id'));
         }
     }
@@ -100,7 +100,7 @@ class PermissionCatalogSeederTest extends TestCase
         $before = $user->refresh()->getAttributes();
         $this->seed(PermissionCatalogSeeder::class);
 
-        $scope = $teams ? ['team_id' => DB::table('portal_teams')->where('slug', 'default')->value('id')] : [];
+        $scope = $teams ? ['team_id' => DB::table('teams')->where('slug', 'default')->value('id')] : [];
         $member = DB::table('roles')->insertGetId($scope + ['name' => 'member', 'guard_name' => 'web']);
         $custom = DB::table('roles')->insertGetId($scope + ['name' => 'reviewer', 'guard_name' => 'web']);
         $identity = $scope + ['model_id' => $user->id, 'model_type' => $user->getMorphClass()];
@@ -110,7 +110,7 @@ class PermissionCatalogSeederTest extends TestCase
         ]);
 
         if ($teams) {
-            $otherTeam = DB::table('portal_teams')->insertGetId(['slug' => 'other', 'name' => 'Other team']);
+            $otherTeam = DB::table('teams')->insertGetId(['slug' => 'other', 'name' => 'Other team']);
             $otherMember = DB::table('roles')->insertGetId(['team_id' => $otherTeam, 'name' => 'member', 'guard_name' => 'web']);
         }
 
@@ -120,8 +120,11 @@ class PermissionCatalogSeederTest extends TestCase
         });
         DB::table('first_admin_claims')->insert(['id' => 1]);
         $migration = require database_path('migrations/2026_12_15_000013_remove_reserved_member_role.php');
+        $rename = require database_path('migrations/2026_12_16_000053_rename_team_tables.php');
+        $rename->down();
         $migration->up();
         $migration->up();
+        $rename->up();
 
         $this->assertDatabaseMissing('roles', ['id' => $member]);
         $this->assertDatabaseMissing('model_has_roles', ['role_id' => $member]);
@@ -130,7 +133,7 @@ class PermissionCatalogSeederTest extends TestCase
 
         if ($teams) {
             $this->assertDatabaseHas('roles', ['id' => $otherMember, 'name' => 'member']);
-            $this->assertDatabaseHas('portal_team_memberships', ['portal_team_id' => $scope['team_id'], 'user_id' => $user->id]);
+            $this->assertDatabaseHas('team_memberships', ['team_id' => $scope['team_id'], 'user_id' => $user->id]);
         }
     }
 
@@ -209,7 +212,7 @@ class PermissionCatalogSeederTest extends TestCase
         }
 
         $this->assertDatabaseCount('roles', 0);
-        $this->assertDatabaseCount('portal_teams', 0);
+        $this->assertDatabaseCount('teams', 0);
         $this->assertNull(InstallationState::read()?->permission_catalog_ready_at);
     }
 

@@ -18,13 +18,13 @@ class TeamRoleScopeTest extends TestCase
     {
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
-        $design = DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $design = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
+        $support = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
         $account = User::factory()->create();
         $user = SpatieTeamUser::query()->findOrFail($account->id);
-        DB::table('portal_team_memberships')->insert([
-            ['portal_team_id' => $design, 'user_id' => $user->id],
-            ['portal_team_id' => $support, 'user_id' => $user->id],
+        DB::table('team_memberships')->insert([
+            ['team_id' => $design, 'user_id' => $user->id],
+            ['team_id' => $support, 'user_id' => $user->id],
         ]);
 
         $read = Permission::findOrCreate('articles.read', 'web');

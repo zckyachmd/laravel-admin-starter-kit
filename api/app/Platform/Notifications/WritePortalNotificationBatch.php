@@ -80,7 +80,7 @@ final class WritePortalNotificationBatch
             ->select('id');
 
         if ($audience->teamId !== null) {
-            $users->whereIn('id', DB::table('portal_team_memberships')->where('portal_team_id', $audience->teamId)->select('user_id'));
+            $users->whereIn('id', DB::table('team_memberships')->where('team_id', $audience->teamId)->select('user_id'));
         }
 
         if ($audience->kind === 'user') {

@@ -7,19 +7,19 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-class PortalTeam extends Model
+class Team extends Model
 {
-    /** @param Builder<PortalTeam> $query */
+    /** @param Builder<Team> $query */
     #[Scope]
     protected function active(Builder $query): void
     {
-        $query->whereNull('portal_teams.archived_at');
+        $query->whereNull('teams.archived_at');
     }
 
     /** @return BelongsToMany<User, $this> */
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'portal_team_memberships');
+        return $this->belongsToMany(User::class, 'team_memberships');
     }
 
     /** @return array<string, string> */

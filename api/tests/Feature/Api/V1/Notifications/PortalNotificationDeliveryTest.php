@@ -49,9 +49,9 @@ final class PortalNotificationDeliveryTest extends TestCase
             fn (PortalNotificationCreated $event): bool => $event->recipientId === $second->id && $event->webPush);
 
         if ($teams) {
-            $default = (int) DB::table('portal_teams')->where('slug', 'default')->value('id');
-            $sibling = (int) DB::table('portal_teams')->insertGetId(['slug' => 'sibling', 'name' => 'Sibling']);
-            DB::table('portal_team_memberships')->insert(['portal_team_id' => $sibling, 'user_id' => $second->id]);
+            $default = (int) DB::table('teams')->where('slug', 'default')->value('id');
+            $sibling = (int) DB::table('teams')->insertGetId(['slug' => 'sibling', 'name' => 'Sibling']);
+            DB::table('team_memberships')->insert(['team_id' => $sibling, 'user_id' => $second->id]);
 
             $this->assertSame(1, $this->deliver($subject, NotificationAudience::team($sibling)));
             $this->assertSame(0, $this->deliver($subject, NotificationAudience::role($adminRole, $sibling)));

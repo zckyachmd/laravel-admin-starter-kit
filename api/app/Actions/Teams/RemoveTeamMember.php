@@ -2,7 +2,7 @@
 
 namespace App\Actions\Teams;
 
-use App\Models\PortalTeam;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
@@ -23,7 +23,7 @@ final class RemoveTeamMember
         }
 
         return DB::transaction(function () use ($teamId, $userId): bool {
-            $team = PortalTeam::query()->active()->whereKey($teamId)->lockForUpdate()->first();
+            $team = Team::query()->active()->whereKey($teamId)->lockForUpdate()->first();
             if ($team === null) {
                 throw new DomainException('An active team is required.');
             }
@@ -34,7 +34,7 @@ final class RemoveTeamMember
                 throw new DomainException('Team membership storage is not ready.');
             }
 
-            $membership = DB::table('portal_team_memberships')->where('portal_team_id', $teamId)
+            $membership = DB::table('team_memberships')->where('team_id', $teamId)
                 ->where('user_id', $userId);
             if (! $membership->exists()) {
                 return false;

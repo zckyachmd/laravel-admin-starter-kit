@@ -3,7 +3,7 @@
 namespace Tests\Feature\Integration;
 
 use App\Http\Controllers\Api\V1\Users\ListTeamUsers;
-use App\Http\Middleware\ResolvePortalTeam;
+use App\Http\Middleware\ResolveTeamContext;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
@@ -24,17 +24,17 @@ class TeamUserDirectoryTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $design = DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
-        $other = DB::table('portal_teams')->insertGetId(['slug' => 'other', 'name' => 'Other']);
+        $design = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
+        $support = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $other = DB::table('teams')->insertGetId(['slug' => 'other', 'name' => 'Other']);
         $actor = User::factory()->create(['name' => 'Zebra Actor', 'is_admin' => false]);
         $designer = User::factory()->create(['name' => 'Alex Shared', 'email' => 'designer@example.test', 'requires_setup' => true]);
         $supporter = User::factory()->create(['name' => 'Alex Shared', 'email' => 'supporter@example.test']);
-        DB::table('portal_team_memberships')->insert([
-            ['portal_team_id' => $design, 'user_id' => $actor->id],
-            ['portal_team_id' => $design, 'user_id' => $designer->id],
-            ['portal_team_id' => $support, 'user_id' => $actor->id],
-            ['portal_team_id' => $support, 'user_id' => $supporter->id],
+        DB::table('team_memberships')->insert([
+            ['team_id' => $design, 'user_id' => $actor->id],
+            ['team_id' => $design, 'user_id' => $designer->id],
+            ['team_id' => $support, 'user_id' => $actor->id],
+            ['team_id' => $support, 'user_id' => $supporter->id],
         ]);
 
         $enter = Permission::findOrCreate(PermissionCatalog::ACCESS, 'web');
@@ -50,7 +50,7 @@ class TeamUserDirectoryTest extends TestCase
             ]);
         }
 
-        Route::get('/api/fixture/teams/{team}/users', ListTeamUsers::class)->middleware(ResolvePortalTeam::class);
+        Route::get('/api/fixture/teams/{team}/users', ListTeamUsers::class)->middleware(ResolveTeamContext::class);
         $this->actingAs($actor);
         $url = "/api/fixture/teams/{$design}/users";
         $this->getJson($url.'?per_page=1')->assertOk()

@@ -72,7 +72,7 @@ final class PortalPermissions
             ->whereIn('id', $assignments);
 
         if ($scope !== []) {
-            $accounts->whereIn('id', $this->membership()->where('portal_team_id', current($scope))->select('user_id'));
+            $accounts->whereIn('id', $this->membership()->where('team_id', current($scope))->select('user_id'));
         }
 
         return $accounts->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
@@ -126,7 +126,7 @@ final class PortalPermissions
 
         if ($scope !== []) {
             $this->membership()->insertOrIgnore([
-                'portal_team_id' => current($scope), 'user_id' => $user->getKey(),
+                'team_id' => current($scope), 'user_id' => $user->getKey(),
             ]);
         }
     }
@@ -144,7 +144,7 @@ final class PortalPermissions
             return [];
         }
 
-        $team = DB::table('portal_teams')->where('slug', 'default')->value('id');
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
 
         return is_numeric($team) ? [(string) config('permission.column_names.team_foreign_key') => (int) $team] : null;
     }
@@ -170,7 +170,7 @@ final class PortalPermissions
 
     private function hasDefaultMembership(array $scope, User $user): bool
     {
-        return $scope === [] || $this->membership()->where('portal_team_id', current($scope))
+        return $scope === [] || $this->membership()->where('team_id', current($scope))
             ->where('user_id', $user->getKey())->exists();
     }
 
@@ -186,7 +186,7 @@ final class PortalPermissions
 
     private function membership(): Builder
     {
-        return DB::table('portal_team_memberships');
+        return DB::table('team_memberships');
     }
 
     private function roleKey(): string

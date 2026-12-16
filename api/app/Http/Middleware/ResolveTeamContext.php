@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\PortalTeam;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
 use Closure;
@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\Response;
 
-final readonly class ResolvePortalTeam
+final readonly class ResolveTeamContext
 {
     public function __construct(private PermissionRegistrar $permissions) {}
 
@@ -29,19 +29,19 @@ final readonly class ResolvePortalTeam
         $teamId = filter_var($request->route('team'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         abort_if($teamId === false, 404);
 
-        $team = PortalTeam::query()->active()->whereKey($teamId)
+        $team = Team::query()->active()->whereKey($teamId)
             ->whereHas('members', fn ($members) => $members->whereKey($user->getKey()))
             ->firstOrFail();
 
         $previous = $this->permissions->getPermissionsTeamId();
         $this->permissions->setPermissionsTeamId($teamId);
         $this->clearUserPermissions($user);
-        $request->attributes->set(PortalTeam::class, $team);
+        $request->attributes->set(Team::class, $team);
 
         try {
             return $next($request);
         } finally {
-            $request->attributes->remove(PortalTeam::class);
+            $request->attributes->remove(Team::class);
             $this->permissions->setPermissionsTeamId($previous);
             $this->clearUserPermissions($user);
         }

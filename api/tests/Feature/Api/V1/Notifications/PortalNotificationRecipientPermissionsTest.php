@@ -35,7 +35,7 @@ final class PortalNotificationRecipientPermissionsTest extends TestCase
             'model_type' => $mixed->getMorphClass(),
         ]);
         if ($teams) {
-            DB::table('portal_team_memberships')->where('user_id', $noMembership->id)->delete();
+            DB::table('team_memberships')->where('user_id', $noMembership->id)->delete();
         }
 
         $accounts = collect([$eligible, $disabled, $needsSetup, $unassigned, $regular, $mixed, $noMembership])->concat($extra);

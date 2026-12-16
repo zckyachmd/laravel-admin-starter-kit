@@ -125,7 +125,7 @@ final class ManageRoleAssignments
     {
         abort_if($target->is_admin, 409, __('role-definitions.immutable'));
         if ($scope !== []) {
-            abort_unless(DB::table('portal_team_memberships')->where('portal_team_id', current($scope))
+            abort_unless(DB::table('team_memberships')->where('team_id', current($scope))
                 ->where('user_id', $target->id)->exists(), 409, __('role-definitions.immutable'));
         }
 

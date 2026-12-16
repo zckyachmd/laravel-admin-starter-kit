@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Http\Requests\V1\Users\ListUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
-use App\Models\PortalTeam;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
@@ -15,8 +15,8 @@ final class ListTeamUsers
 {
     public function __invoke(ListUsersRequest $request, TeamPermissions $permissions): JsonResponse
     {
-        $team = $request->attributes->get(PortalTeam::class);
-        abort_unless($team instanceof PortalTeam, 404);
+        $team = $request->attributes->get(Team::class);
+        abort_unless($team instanceof Team, 404);
         $actor = $request->user();
         abort_unless($actor instanceof User && $permissions->allows($actor, $team->id, PermissionCatalog::READ_USERS), 403);
 
@@ -27,7 +27,7 @@ final class ListTeamUsers
         }
 
         $users = User::query()
-            ->whereHas('portalTeams', fn ($teams) => $teams->active()->whereKey($team->id))
+            ->whereHas('teams', fn ($teams) => $teams->active()->whereKey($team->id))
             ->forUserDirectory($filters['q'] ?? '', null)
             ->paginate(
                 perPage: (int) ($filters['per_page'] ?? 25),

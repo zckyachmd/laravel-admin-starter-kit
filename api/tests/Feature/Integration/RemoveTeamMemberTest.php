@@ -21,16 +21,16 @@ final class RemoveTeamMemberTest extends TestCase
     {
         [$team, $otherTeam, $admin, $member, $role] = $this->fixture();
         $otherRole = Role::create(['team_id' => $otherTeam, 'name' => 'admin', 'guard_name' => 'web']);
-        $member->portalTeams()->attach([$team, $otherTeam]);
+        $member->teams()->attach([$team, $otherTeam]);
         $this->assign($member, $team, $role);
         $this->assign($member, $otherTeam, $otherRole);
         $action = app(RemoveTeamMember::class);
 
         $this->assertTrue($action->execute($team, $member->id));
         $this->assertFalse($action->execute($team, $member->id));
-        $this->assertDatabaseMissing('portal_team_memberships', ['portal_team_id' => $team, 'user_id' => $member->id]);
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $member->id]);
         $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $member->id]);
-        $this->assertDatabaseHas('portal_team_memberships', ['portal_team_id' => $otherTeam, 'user_id' => $member->id]);
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $otherTeam, 'user_id' => $member->id]);
         $this->assertDatabaseHas('model_has_roles', ['team_id' => $otherTeam, 'model_id' => $member->id]);
         $this->assertDatabaseHas('model_has_roles', ['team_id' => $team, 'model_id' => $admin->id]);
         $this->assertDatabaseHas('users', ['id' => $member->id, 'is_disabled' => false]);
@@ -41,8 +41,8 @@ final class RemoveTeamMemberTest extends TestCase
         [$team, , $admin, $member, $role] = $this->fixture();
         $member->forceFill(['is_disabled' => true])->save();
         $pending = User::factory()->create(['requires_setup' => true]);
-        $member->portalTeams()->attach($team);
-        $pending->portalTeams()->attach($team);
+        $member->teams()->attach($team);
+        $pending->teams()->attach($team);
         $this->assign($member, $team, $role);
         $this->assign($pending, $team, $role);
 
@@ -53,7 +53,7 @@ final class RemoveTeamMemberTest extends TestCase
             $this->assertSame('The team must retain an active Admin with the complete catalog.', $exception->getMessage());
         }
 
-        $this->assertDatabaseHas('portal_team_memberships', ['portal_team_id' => $team, 'user_id' => $admin->id]);
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $admin->id]);
         $this->assertDatabaseHas('model_has_roles', ['team_id' => $team, 'model_id' => $admin->id]);
     }
 
@@ -64,11 +64,11 @@ final class RemoveTeamMemberTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $team = DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $otherTeam = DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $team = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
+        $otherTeam = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
         $admin = User::factory()->create();
         $member = User::factory()->create();
-        $admin->portalTeams()->attach($team);
+        $admin->teams()->attach($team);
         $role = Role::create(['team_id' => $team, 'name' => 'admin', 'guard_name' => 'web']);
         foreach (PermissionCatalog::configured()['roles']['admin'] as $name) {
             $role->givePermissionTo(Permission::findOrCreate($name, 'web'));

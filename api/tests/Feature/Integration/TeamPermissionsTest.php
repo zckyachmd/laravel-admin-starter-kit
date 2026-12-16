@@ -74,11 +74,11 @@ final class TeamPermissionsTest extends TestCase
         $this->assertFalse($permissions->allows($account, $design, PermissionCatalog::READ_USERS));
         $this->assertTrue($permissions->allows($account, $design));
 
-        DB::table('portal_teams')->where('id', $design)->update(['archived_at' => now('UTC')]);
+        DB::table('teams')->where('id', $design)->update(['archived_at' => now('UTC')]);
         $this->assertFalse($permissions->allows($account, $design));
-        DB::table('portal_teams')->where('id', $design)->update(['archived_at' => null]);
+        DB::table('teams')->where('id', $design)->update(['archived_at' => null]);
 
-        DB::table('portal_team_memberships')->where('portal_team_id', $design)->where('user_id', $account->id)->delete();
+        DB::table('team_memberships')->where('team_id', $design)->where('user_id', $account->id)->delete();
         $this->assertFalse($permissions->allows($account, $design));
     }
 
@@ -139,8 +139,8 @@ final class TeamPermissionsTest extends TestCase
         $this->createPortalAdmin();
 
         return [
-            DB::table('portal_teams')->insertGetId(['slug' => 'design', 'name' => 'Design']),
-            DB::table('portal_teams')->insertGetId(['slug' => 'support', 'name' => 'Support']),
+            DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']),
+            DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']),
         ];
     }
 
@@ -154,7 +154,7 @@ final class TeamPermissionsTest extends TestCase
 
     private function enroll(User $user, int $teamId, Role $role): void
     {
-        DB::table('portal_team_memberships')->insert(['portal_team_id' => $teamId, 'user_id' => $user->id]);
+        DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $user->id]);
         $this->assign($user, $teamId, $role);
     }
 

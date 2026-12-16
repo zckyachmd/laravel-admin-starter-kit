@@ -22,10 +22,10 @@ class User extends Authenticatable implements PasskeyUser
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
-    /** @return BelongsToMany<PortalTeam, $this> */
-    public function portalTeams(): BelongsToMany
+    /** @return BelongsToMany<Team, $this> */
+    public function teams(): BelongsToMany
     {
-        return $this->belongsToMany(PortalTeam::class, 'portal_team_memberships');
+        return $this->belongsToMany(Team::class, 'team_memberships');
     }
 
     /** @param Builder<User> $query */
