@@ -2458,7 +2458,7 @@ paths:
     get:
       operationId: exportPortalUsers
       summary: Download the filtered directory as CSV for an enabled administrator
-      description: Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status, with a header row even when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
+      description: Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status. Role is the platform role code or blank, not the Admin provisioning flag. The header is still returned when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
       parameters:
         - name: q
           in: query
@@ -2841,7 +2841,7 @@ paths:
                           type: integer
                         actor_name:
                           type: string
-                          description: Current display name for an enabled actor, only returned when the reader also has users.read.
+                          description: Reserved optional field; the team-scoped feed currently omits actor names.
                         event:
                           type: string
                           enum: [display_name_changed, account_profile_updated, user_activated, user_deactivated, user_directory_exported, module_visited]

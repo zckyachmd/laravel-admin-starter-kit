@@ -102,13 +102,9 @@ a boolean default and its deployment ceiling (including whether it needs the Tea
 labels. The Portal API keeps the existing flat keys and returns localized labels
 for React to render. Treat group and key as stable storage identifiers.
 
-Run `php artisan migrate` to create the Spatie Settings table and copy legacy values
-(including saved `false` values). Unrecognized legacy keys are retained under
-`legacy-portal`; the original table remains for rollback. Rollback copies current built-in
-values back into that table. Take a database backup before rolling back if you
-added settings directly to other Spatie groups. Then run
-`php artisan sync:settings` from `api/` to insert missing entries without resetting
-saved values. `app:install` runs both steps on new installs. In production the
+The native migration creates the Spatie Settings table in a fresh database.
+Run `php artisan sync:settings` from `api/` to insert missing catalog entries
+without resetting saved values. `app:install` runs both steps on new installs. In production the
 deployment operator must pass `--force`. Do not publish the vendor table migration
 separately: this repository already tracks it. Keep the Spatie database
 repository on the default application connection using its standard `settings`
