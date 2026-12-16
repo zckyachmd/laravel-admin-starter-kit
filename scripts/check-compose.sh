@@ -50,6 +50,11 @@ for name in ("api", "worker"):
     assert not any(services[name]["environment"][field] for field in ("REVERB_APP_ID", "REVERB_APP_KEY", "REVERB_APP_SECRET")), name
 assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
 assert not any(key.startswith("VITE_") for key in services["web"]["environment"])
+assert not any(key.startswith("AWS_") for key in services["web"]["environment"])
+for name in ("api", "worker"):
+    env = services[name]["environment"]
+    assert env["FILESYSTEM_DISK"] == env["ACCOUNT_AVATAR_DISK"] == "local", name
+    assert not any(env.get(key) for key in ("AWS_ENDPOINT", "AWS_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")), name
 assert services["api"]["environment"]["MAIL_MAILER"] == "log"
 assert services["api"]["environment"]["MAIL_URL"] == "null"
 assert services["api"]["environment"].get("MAIL_FROM_NAME") is None
@@ -194,6 +199,10 @@ printf '%s\n' "Compose production, development and optional production realtime 
     export ROLE_DEFINITIONS_ENABLED=true ROLE_ASSIGNMENTS_ENABLED=true
     export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true
     export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true
+    export FILESYSTEM_DISK=s3 ACCOUNT_AVATAR_DISK=s3
+    export AWS_ENDPOINT=https://objects.example.test AWS_DEFAULT_REGION=us-east-1 AWS_BUCKET=qa-bucket
+    export AWS_ACCESS_KEY_ID=qa-access AWS_SECRET_ACCESS_KEY=qa-secret-not-used AWS_USE_PATH_STYLE_ENDPOINT=true
+    export AWS_URL=https://assets.example.test
     export MAIL_MAILER=smtp MAIL_HOST=smtp.example.test MAIL_PORT=465 MAIL_SCHEME=smtps MAIL_USERNAME=qa-user MAIL_PASSWORD=qa-not-used-prod-mail
     for mode in prod dev; do (
         export WEB_PUSH_ENABLED=true WEB_PUSH_VAPID_PUBLIC_KEY="qa-$mode-vapid-public" WEB_PUSH_VAPID_PRIVATE_KEY="qa-$mode-vapid-private"
@@ -219,17 +228,24 @@ for name in ("api", "worker"):
                     "MAIL_MAILER", "MAIL_HOST", "MAIL_PORT", "MAIL_SCHEME", "MAIL_USERNAME", "MAIL_PASSWORD"):
             assert env[key] == os.environ[key], key
         assert env["SESSION_SECURE_COOKIE"] == "true"
+        for key in ("FILESYSTEM_DISK", "ACCOUNT_AVATAR_DISK", "AWS_ENDPOINT", "AWS_DEFAULT_REGION",
+                    "AWS_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_URL", "AWS_USE_PATH_STYLE_ENDPOINT"):
+            assert env[key] == os.environ[key], key
+
     else:
         for key in ("ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED"):
             assert env[key] == "false", key
+        assert env["AWS_ENDPOINT"] == "http://rustfs:9000" and env["AWS_BUCKET"] == "starter-dev"
+        assert env["AWS_ACCESS_KEY_ID"] != os.environ["AWS_ACCESS_KEY_ID"]
+        assert env["AWS_SECRET_ACCESS_KEY"] != os.environ["AWS_SECRET_ACCESS_KEY"] and env["AWS_URL"] == ""
         assert env["MAIL_MAILER"] == "smtp" and env["MAIL_HOST"] == "mailpit" and env["MAIL_PORT"] == "1025"
         assert env["MAIL_URL"] == "null"
         assert env["SESSION_SECURE_COOKIE"] == "false"
         assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME"))
-for name in ("web", "database"):
+for name in ("web", "database", "mailpit"):
     if name not in services:
         continue
-    assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "WEB_PUSH_VAPID_PRIVATE_KEY", "APP_PREVIOUS_KEYS", "APP_NAME", "APP_VERSION"}.intersection(services[name].get("environment", {})), name
+    assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "WEB_PUSH_VAPID_PRIVATE_KEY", "APP_PREVIOUS_KEYS", "APP_NAME", "APP_VERSION", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}.intersection(services[name].get("environment", {})), name
 ' "$mode"
     ); done
 )
