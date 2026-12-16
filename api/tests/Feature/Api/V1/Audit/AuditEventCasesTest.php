@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Api\V1\Portal;
+namespace Tests\Feature\Api\V1\Audit;
 
 use App\Models\AuditLog;
 use App\Models\User;
@@ -8,7 +8,7 @@ use App\Platform\Activity\AuditLogWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-final class PortalAuditEventCasesTest extends TestCase
+final class AuditEventCasesTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -4,7 +4,7 @@ namespace App\Platform\Auth;
 
 use Illuminate\Http\Request;
 
-final class PortalSessionPersistence
+final class RememberedSession
 {
     public const SESSION_KEY = 'auth.remember_session';
 

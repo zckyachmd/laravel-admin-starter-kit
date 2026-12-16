@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use LogicException;
 use Spatie\Activitylog\Models\Activity;
 
-final class PortalHistory
+final class ActivityRecorder
 {
     public const string ACTIVITY = 'portal_activity';
 

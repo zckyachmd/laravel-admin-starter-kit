@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Portal;
+namespace App\Http\Controllers\Api\V1\Audit;
 
-use App\Http\Resources\V1\Portal\AuditTrailEntry;
+use App\Http\Resources\V1\Audit\AuditTrailEntry;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use Illuminate\Http\JsonResponse;
 
-final class ListPortalAuditTrail
+final class ListAuditTrail
 {
     private const int LIMIT = 50;
 

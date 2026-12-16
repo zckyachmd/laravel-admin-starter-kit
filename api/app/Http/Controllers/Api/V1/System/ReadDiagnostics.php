@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Portal;
+namespace App\Http\Controllers\Api\V1\System;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

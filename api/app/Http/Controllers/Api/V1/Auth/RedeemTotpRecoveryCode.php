@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Actions\Account\ManageTotpRecoveryCodes;
-use App\Platform\Auth\PortalSessionPersistence;
+use App\Platform\Auth\RememberedSession;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
@@ -33,7 +33,7 @@ final class RedeemTotpRecoveryCode
         // Mirror Fortify's session finish only after the code's committed consumption.
         $guard->login($user, false);
         $request->session()->regenerate();
-        PortalSessionPersistence::commit($request, $remember);
+        RememberedSession::commit($request, $remember);
 
         return app(TwoFactorLoginResponse::class);
     }

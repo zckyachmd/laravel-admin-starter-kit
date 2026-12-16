@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Requests\V1\Portal;
+namespace App\Http\Requests\V1\Activity;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-final class ListPortalActivityRequest extends FormRequest
+final class ListActivityRequest extends FormRequest
 {
     /** @return array<string, mixed> */
     public function validationData(): array

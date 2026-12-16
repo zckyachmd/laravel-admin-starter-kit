@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\Feature\Api\V1\Portal;
+namespace Tests\Feature\Api\V1\System;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-final class PortalDiagnosticsTest extends TestCase
+final class DiagnosticsTest extends TestCase
 {
     use RefreshDatabase;
 

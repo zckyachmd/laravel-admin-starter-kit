@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Portal;
+namespace App\Http\Controllers\Api\V1\Access;
 
 use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Http\JsonResponse;

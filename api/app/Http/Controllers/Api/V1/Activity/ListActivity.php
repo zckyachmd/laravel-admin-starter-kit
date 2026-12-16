@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Portal;
+namespace App\Http\Controllers\Api\V1\Activity;
 
-use App\Http\Requests\V1\Portal\ListPortalActivityRequest;
+use App\Http\Requests\V1\Activity\ListActivityRequest;
 use App\Models\User;
-use App\Platform\Activity\PortalHistory;
+use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -12,11 +12,11 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 
 /** @phpstan-type ActivityEntry array{_source: string, _id: int, actor_id: int, event: string, occurred_at: string, module?: string} */
-final class ListPortalActivity
+final class ListActivity
 {
     private const LIMIT = 50;
 
-    public function __invoke(ListPortalActivityRequest $request): JsonResponse
+    public function __invoke(ListActivityRequest $request): JsonResponse
     {
         $connection = (new User)->getConnection();
         $kind = $request->validated('kind', 'all');
@@ -81,12 +81,12 @@ final class ListPortalActivity
         }
 
         foreach ([
-            'profile' => PortalHistory::DISPLAY_NAME_CHANGED,
-            'profile-update' => PortalHistory::ACCOUNT_PROFILE_UPDATED,
-            'export' => PortalHistory::DIRECTORY_EXPORTED,
+            'profile' => ActivityRecorder::DISPLAY_NAME_CHANGED,
+            'profile-update' => ActivityRecorder::ACCOUNT_PROFILE_UPDATED,
+            'export' => ActivityRecorder::DIRECTORY_EXPORTED,
         ] as $source => $event) {
             $rows = $connection->table('activity_log')
-                ->where('log_name', PortalHistory::ACTIVITY)->where('event', $event)
+                ->where('log_name', ActivityRecorder::ACTIVITY)->where('event', $event)
                 ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
                 ->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'created_at']);
 
@@ -103,16 +103,16 @@ final class ListPortalActivity
     {
         $entries = [];
         $visits = $connection->table('activity_log')
-            ->where('log_name', PortalHistory::ACTIVITY)->where('event', PortalHistory::MODULE_VISITED)
+            ->where('log_name', ActivityRecorder::ACTIVITY)->where('event', ActivityRecorder::MODULE_VISITED)
             ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
             ->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'properties', 'created_at']);
 
         foreach ($visits as $visit) {
             $properties = json_decode((string) $visit->properties, true);
             $module = is_array($properties) ? ($properties['module'] ?? null) : null;
-            if (is_string($module) && array_key_exists($module, PortalHistory::VISIT_CAPABILITIES)) {
+            if (is_string($module) && array_key_exists($module, ActivityRecorder::VISIT_CAPABILITIES)) {
                 $entries[] = $this->entry('visit', (int) $visit->id, (int) $visit->causer_id,
-                    PortalHistory::MODULE_VISITED, (string) $visit->created_at) + ['module' => $module];
+                    ActivityRecorder::MODULE_VISITED, (string) $visit->created_at) + ['module' => $module];
             }
         }
 

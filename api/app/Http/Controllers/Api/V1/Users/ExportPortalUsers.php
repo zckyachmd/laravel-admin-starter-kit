@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Users;
 use App\Http\Requests\V1\Users\PortalUserDirectoryFiltersRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
-use App\Platform\Activity\PortalHistory;
+use App\Platform\Activity\ActivityRecorder;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -14,7 +14,7 @@ class ExportPortalUsers
 {
     private const MAX_ROWS = 1000;
 
-    public function __invoke(PortalUserDirectoryFiltersRequest $request, PortalHistory $history): StreamedResponse
+    public function __invoke(PortalUserDirectoryFiltersRequest $request, ActivityRecorder $history): StreamedResponse
     {
         $filters = $request->validated();
         $users = User::query()

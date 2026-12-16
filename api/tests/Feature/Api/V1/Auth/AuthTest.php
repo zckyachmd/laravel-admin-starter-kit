@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
-use App\Http\Middleware\ApplyPortalSessionCookiePolicy;
+use App\Http\Middleware\ApplySessionCookieLifetime;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Auth\Middleware\Authorize;
@@ -169,7 +169,7 @@ class AuthTest extends TestCase
             $stack = $router->gatherRouteMiddleware($router->getRoutes()->getByName($name));
             $ordered = [
                 EncryptCookies::class,
-                ApplyPortalSessionCookiePolicy::class,
+                ApplySessionCookieLifetime::class,
                 StartSession::class,
                 PreventRequestForgery::class,
                 AuthenticateSession::class,

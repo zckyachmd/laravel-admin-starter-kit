@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\Feature\Api\V1\Portal;
+namespace Tests\Feature\Api\V1\Activity;
 
 use App\Models\User;
-use App\Platform\Activity\PortalHistory;
+use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Gate;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
-final class PortalActivityTest extends TestCase
+final class ActivityTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -37,7 +37,7 @@ final class PortalActivityTest extends TestCase
 
         $this->assertDatabaseCount('activity_log', 3);
         $visit = Activity::query()->orderBy('id')->firstOrFail();
-        $this->assertSame(PortalHistory::ACTIVITY, $visit->log_name);
+        $this->assertSame(ActivityRecorder::ACTIVITY, $visit->log_name);
         $this->assertSame(['module' => 'dashboard', 'request_id' => $id], $visit->properties->all());
         $this->assertSame($admin->id, $visit->causer_id);
 
@@ -110,7 +110,7 @@ final class PortalActivityTest extends TestCase
         $this->patchJson('/api/v1/account/profile', ['name' => 'After'])->assertOk();
 
         $this->assertDatabaseCount('activity_log', 1);
-        $this->assertDatabaseHas('activity_log', ['causer_id' => $admin->id, 'event' => PortalHistory::DISPLAY_NAME_CHANGED]);
+        $this->assertDatabaseHas('activity_log', ['causer_id' => $admin->id, 'event' => ActivityRecorder::DISPLAY_NAME_CHANGED]);
         $this->getJson(self::ACTIVITY)
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
@@ -149,8 +149,8 @@ final class PortalActivityTest extends TestCase
         $visits = [];
         foreach (range(1, 51) as $offset) {
             $visits[] = [
-                'log_name' => PortalHistory::ACTIVITY,
-                'event' => PortalHistory::MODULE_VISITED,
+                'log_name' => ActivityRecorder::ACTIVITY,
+                'event' => ActivityRecorder::MODULE_VISITED,
                 'description' => 'Synthetic visit',
                 'causer_type' => $admin->getMorphClass(),
                 'causer_id' => $admin->id,
@@ -214,7 +214,7 @@ final class PortalActivityTest extends TestCase
     /** @return array<string, mixed> */
     private function profileActivity(int $id, \DateTimeInterface $time): array
     {
-        return ['log_name' => PortalHistory::ACTIVITY, 'event' => PortalHistory::DISPLAY_NAME_CHANGED,
+        return ['log_name' => ActivityRecorder::ACTIVITY, 'event' => ActivityRecorder::DISPLAY_NAME_CHANGED,
             'description' => 'Synthetic name change', 'causer_id' => $id,
             'causer_type' => (new User)->getMorphClass(), 'created_at' => $time];
     }

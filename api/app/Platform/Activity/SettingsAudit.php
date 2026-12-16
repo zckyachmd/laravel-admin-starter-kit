@@ -5,7 +5,7 @@ namespace App\Platform\Activity;
 use App\Models\User;
 use LogicException;
 
-final readonly class PortalAudit
+final readonly class SettingsAudit
 {
     public const string PUSH_PREFERENCE_CHANGED = 'web_push_preference_changed';
 

@@ -5,7 +5,7 @@ namespace App\Actions\Settings;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
-use App\Platform\Activity\PortalAudit;
+use App\Platform\Activity\SettingsAudit;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
@@ -20,7 +20,7 @@ final readonly class ManagePortalSettings
         private PortalPermissions $permissions,
         private SensitiveActionProof $proof,
         private SyncSettingsCatalog $sync,
-        private PortalAudit $audit,
+        private SettingsAudit $audit,
     ) {}
 
     private function authorize(User $actor): void

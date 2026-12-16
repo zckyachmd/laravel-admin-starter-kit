@@ -3,13 +3,13 @@
 namespace App\Actions\Account;
 
 use App\Models\User;
-use App\Platform\Activity\PortalHistory;
+use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Rules\AccountUsername;
 
 final readonly class SaveAccountProfile
 {
-    public function __construct(private PortalHistory $history) {}
+    public function __construct(private ActivityRecorder $history) {}
 
     /** @param array{name: string, username?: string|null} $profile */
     public function __invoke(User $user, array $profile, string $requestId): User

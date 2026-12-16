@@ -11,7 +11,7 @@ These are separate read models, with separate permissions and retention:
 One Spatie Activitylog dependency powers two physical tables. Activity uses
 the default model and `activity_log`; Audit Trail uses the dedicated
 `App\Models\AuditLog` model and `audit_log`. The shared audit writer
-`App\Platform\Activity\PortalAudit` writes through Spatie without changing
+`App\Platform\Activity\SettingsAudit` writes through Spatie without changing
 the global activity model or configuring automatic observers.
 
 The Users CSV export records that an export was prepared, not that the
@@ -140,7 +140,7 @@ inventory is based on code and migrations, not inspection of live rows.
 
 | | Activity | Audit Trail |
 | --- | --- | --- |
-| Add a new case | Define a stable action key in `PortalHistory`, then call its explicit method when the action is meaningful. A module visit can use the authenticated, CSRF-protected visit endpoint. | Define one audited case and allowlisted fields in `PortalAudit`, then call from the business transaction after validation and before commit. No generic browser write endpoint. Skip unchanged values. |
+| Add a new case | Define a stable action key in `ActivityRecorder`, then call its explicit method when the action is meaningful. A module visit can use the authenticated, CSRF-protected visit endpoint. | Define one audited case and allowlisted fields in `SettingsAudit`, then call from the business transaction after validation and before commit. No generic browser write endpoint. Skip unchanged values. |
 | Read using the signed-in client's generated OpenAPI types | `GET /api/v1/activity?kind=all\|actions\|visits` with `activity.read`. Display name requires `users.read` too. | `GET /api/v1/audit-trail` with `audit.read`. Show subject only when present and render before/after according to the case. This endpoint does not return display names. |
 | Response | `{data, has_more}`, up to 50 latest rows for the selected filter; ISO 8601 UTC `occurred_at`. | Same envelope, bound and time format. Keep field/value DTOs case-specific. |
 

@@ -2,20 +2,20 @@
 
 namespace App\Http\Middleware;
 
-use App\Platform\Auth\PortalSessionPersistence;
+use App\Platform\Auth\RememberedSession;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-final class ApplyPortalSessionCookiePolicy
+final class ApplySessionCookieLifetime
 {
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
         if (! $request->hasSession()
-            || (PortalSessionPersistence::available()
-                && $request->session()->get(PortalSessionPersistence::SESSION_KEY) === true)) {
+            || (RememberedSession::available()
+                && $request->session()->get(RememberedSession::SESSION_KEY) === true)) {
             return $response;
         }
 

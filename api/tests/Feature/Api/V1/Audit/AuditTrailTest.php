@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\Feature\Api\V1\Portal;
+namespace Tests\Feature\Api\V1\Audit;
 
 use App\Models\AuditLog;
 use App\Platform\Activity\AuditLogWriter;
-use App\Platform\Activity\PortalHistory;
+use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +13,7 @@ use Spatie\Activitylog\Actions\LogActivityAction;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
-final class PortalAuditTrailTest extends TestCase
+final class AuditTrailTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -33,7 +33,7 @@ final class PortalAuditTrailTest extends TestCase
         $this->putJson('/api/v1/account/preferences', $preferences)->assertOk();
         $this->assertDatabaseCount('activity_log', 1);
         $this->assertDatabaseCount('audit_log', 1);
-        $export = Activity::query()->where('log_name', PortalHistory::ACTIVITY)->sole();
+        $export = Activity::query()->where('log_name', ActivityRecorder::ACTIVITY)->sole();
         $this->assertSame(['request_id' => $exportResponse->headers->get('X-Request-ID')], $export->properties?->all());
         $this->assertNotSame('synthetic-untrusted-id', $export->getProperty('request_id'));
         $this->assertEmpty($export->attribute_changes);

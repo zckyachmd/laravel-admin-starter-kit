@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Middleware\ApplyPortalSessionCookiePolicy;
+use App\Http\Middleware\ApplySessionCookieLifetime;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\CheckPasskeySignInSession;
 use App\Http\Middleware\TraceApiContext;
@@ -25,9 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(TraceApiContext::class);
         $middleware->authenticateSessions();
-        $middleware->web(prepend: [ApplyPortalSessionCookiePolicy::class], append: [CheckPasskeySignInSession::class]);
+        $middleware->web(prepend: [ApplySessionCookieLifetime::class], append: [CheckPasskeySignInSession::class]);
         // Wrap the native session middleware to adjust the resulting cookie lifetime.
-        $middleware->prependToPriorityList(StartSession::class, ApplyPortalSessionCookiePolicy::class);
+        $middleware->prependToPriorityList(StartSession::class, ApplySessionCookieLifetime::class);
         // Laravel's session middleware resolves a guest location even when the response is JSON.
         $middleware->redirectGuestsTo(fn (): string => PortalPaths::path('login'));
         // Keep CSRF validation before API authentication when the api and web groups are combined.

@@ -7,13 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Account\UpdateAccountPreferencesRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
-use App\Platform\Activity\PortalAudit;
+use App\Platform\Activity\SettingsAudit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 class UpdateAccountPreferences extends Controller
 {
-    public function __invoke(UpdateAccountPreferencesRequest $request, GetAccountPreferences $readPreferences, PortalAudit $audit): JsonResponse
+    public function __invoke(UpdateAccountPreferencesRequest $request, GetAccountPreferences $readPreferences, SettingsAudit $audit): JsonResponse
     {
         /** @var User $user */
         $user = $request->user('web');

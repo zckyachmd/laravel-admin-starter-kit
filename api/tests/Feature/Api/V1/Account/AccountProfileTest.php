@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api\V1\Account;
 
 use App\Models\User;
-use App\Platform\Activity\PortalHistory;
+use App\Platform\Activity\ActivityRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -77,12 +77,12 @@ class AccountProfileTest extends TestCase
         $this->actingAs($admin)->withServerVariables(['PORTAL_REQUEST_ID' => $requestId])->patchJson(self::PATH, $input)->assertOk();
         $this->patchJson(self::PATH, $input)->assertOk();
         $entry = Activity::query()->sole();
-        $this->assertSame(PortalHistory::ACCOUNT_PROFILE_UPDATED, $entry->event);
+        $this->assertSame(ActivityRecorder::ACCOUNT_PROFILE_UPDATED, $entry->event);
         $this->assertSame(['request_id' => $requestId], $entry->properties?->all());
         $this->assertEmpty($entry->attribute_changes);
         $this->assertNull($entry->subject_id);
         $this->getJson('/api/v1/activity?kind=actions')->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.event', PortalHistory::ACCOUNT_PROFILE_UPDATED)
+            ->assertJsonPath('data.0.event', ActivityRecorder::ACCOUNT_PROFILE_UPDATED)
             ->assertJsonMissingPath('data.0.request_id')->assertDontSee('new.username');
         $this->getJson('/api/v1/activity?kind=visits')->assertOk()->assertJsonCount(0, 'data');
         $this->assertDatabaseCount('audit_log', 0);

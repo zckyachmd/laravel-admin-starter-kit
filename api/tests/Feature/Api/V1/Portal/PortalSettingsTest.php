@@ -4,7 +4,7 @@ namespace Tests\Feature\Api\V1\Portal;
 
 use App\Models\AuditLog;
 use App\Models\User;
-use App\Platform\Activity\PortalAudit;
+use App\Platform\Activity\SettingsAudit;
 use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Console\Kernel;
@@ -74,7 +74,7 @@ final class PortalSettingsTest extends TestCase
         $this->getJson(self::PATH)->assertJsonPath('data.settings.role_definitions.enabled', false);
         $this->assertFalse(Schema::hasTable('portal_settings_audits'));
         $this->assertDatabaseCount('activity_log', 0);
-        $audit = AuditLog::query()->where('event', PortalAudit::PORTAL_SETTING_CHANGED)->sole();
+        $audit = AuditLog::query()->where('event', SettingsAudit::PORTAL_SETTING_CHANGED)->sole();
         $this->assertSame(['request_id' => $saved->headers->get('X-Request-ID')], $audit->properties?->all());
         $this->assertSame(['old' => ['role_definitions' => true], 'attributes' => ['role_definitions' => false]], $audit->attribute_changes?->all());
         $this->getJson('/api/v1/audit-trail')->assertOk()

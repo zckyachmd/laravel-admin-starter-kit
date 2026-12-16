@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Http\Resources\V1\Portal;
+namespace App\Http\Resources\V1\Audit;
 
 use App\Models\AuditLog;
-use App\Platform\Activity\PortalAudit;
+use App\Platform\Activity\SettingsAudit;
 
 final class AuditTrailEntry
 {
     public const array EVENTS = [
-        PortalAudit::PUSH_PREFERENCE_CHANGED,
-        PortalAudit::PORTAL_SETTING_CHANGED,
+        SettingsAudit::PUSH_PREFERENCE_CHANGED,
+        SettingsAudit::PORTAL_SETTING_CHANGED,
         'console_user_created',
         'console_user_two_factor_reset',
         'admin_role_granted',
@@ -34,7 +34,7 @@ final class AuditTrailEntry
         $noSubject = $entry->subject_type === null && $entry->subject_id === null;
 
         $definition = in_array($event, ['portal_role_definition_created', 'portal_role_definition_updated'], true);
-        $subjectless = $definition || $event === PortalAudit::PORTAL_SETTING_CHANGED;
+        $subjectless = $definition || $event === SettingsAudit::PORTAL_SETTING_CHANGED;
         if ($subjectless ? ! $noSubject : $subject === null) {
             return null;
         }
@@ -50,9 +50,9 @@ final class AuditTrailEntry
         }
 
         $more = match ($event) {
-            PortalAudit::PUSH_PREFERENCE_CHANGED => $subject === $actor
+            SettingsAudit::PUSH_PREFERENCE_CHANGED => $subject === $actor
                 ? $this->booleanDiff($entry, ['web_push_enabled']) : null,
-            PortalAudit::PORTAL_SETTING_CHANGED => $this->booleanDiff($entry, PortalAudit::PORTAL_SETTING_FIELDS),
+            SettingsAudit::PORTAL_SETTING_CHANGED => $this->booleanDiff($entry, SettingsAudit::PORTAL_SETTING_FIELDS),
             'admin_role_granted' => $this->booleanDiff($entry, ['is_admin']),
             'user_status_changed' => $this->booleanDiff($entry, ['is_disabled']),
             'console_user_created' => $this->consoleCreation($entry, $actor),
