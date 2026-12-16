@@ -30,4 +30,6 @@ for class in $classes; do
 done
 default_filter=$(printf '%s' "$classes" | tr ' ' '|')
 filter=${1:-$default_filter}
-php vendor/bin/phpunit --configuration "$scratch/phpunit.xml" --fail-on-empty-test-suite --filter "$filter"
+# An install test can rebuild the schema while Laravel caches RefreshDatabase
+# state per PHP process. Do not share it across disposable test cases.
+php vendor/bin/phpunit --configuration "$scratch/phpunit.xml" --process-isolation --fail-on-empty-test-suite --filter "$filter"
