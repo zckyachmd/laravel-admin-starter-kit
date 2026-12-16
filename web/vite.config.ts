@@ -80,7 +80,7 @@ export default defineConfig(({ command, mode }) => {
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     test: {
       include: ['tests/**/*.{test,spec}.{ts,tsx}'],
-      exclude: [...configDefaults.exclude, 'tests/e2e/**', 'tests/contract/**'],
+      exclude: [...configDefaults.exclude, 'tests/e2e/**', 'tests/contract/**', 'tests/webkit/**'],
     },
     // The proxy and watcher are server-side; only the public support contact is explicitly exposed.
     envPrefix: [],
