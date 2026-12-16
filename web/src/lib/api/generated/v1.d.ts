@@ -287,7 +287,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the signed-in reviewer's notifications */
+        /** Read the signed-in account’s notifications */
         get: operations["listNotifications"];
         put?: never;
         post?: never;
@@ -1052,7 +1052,7 @@ export interface paths {
         };
         /**
          * Read the built-in Admin access summary
-         * @description Only Admin is built in. Non-admin account status is separate from role assignment. This endpoint does not grant or edit access.
+         * @description Shows whether the baseline Admin role can sign in and enter the workspace. It is not a complete role listing and does not grant or edit access.
          */
         get: operations["readPortalAccessCatalog"];
         put?: never;
@@ -1230,7 +1230,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the signed-in reviewer's notifications */
+        /** Read the signed-in account’s notifications in this team */
         get: operations["listTeamNotifications"];
         put?: never;
         post?: never;
@@ -3207,7 +3207,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Account cannot review Portal access requests */
+            /** @description The account cannot access this inbox */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3398,7 +3398,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Account cannot review Portal access requests */
+            /** @description The account cannot update this inbox */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7017,7 +7017,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Account cannot review Portal access requests */
+            /** @description The account cannot access this team inbox */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7213,7 +7213,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Account cannot review Portal access requests */
+            /** @description The account cannot update this team inbox */
             403: {
                 headers: {
                     [name: string]: unknown;
