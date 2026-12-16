@@ -42,7 +42,9 @@ test('direct membership is hidden without a deployment ceiling and is off by def
   const available = { ...settings, team_direct_add: { ...settings.team_direct_add, available: true } };
   const shown = renderToStaticMarkup(<SettingsSwitches locale="id" settings={available} draft={{}} change={vi.fn()} />);
   expect(shown).toContain('Tambahkan anggota tanpa undangan');
-  expect(shown).toMatch(/id="[^"]*team_direct_add"[^>]*aria-checked="false"/);
+  const directSwitch = shown.match(/<input id="[^"]*team_direct_add"[^>]*>/)?.[0];
+  expect(directSwitch).toContain('role="switch"');
+  expect(directSwitch).not.toContain(' checked="');
   expect(changedSettings(available, { team_direct_add: true })).toEqual({ team_direct_add: true });
 });
 
