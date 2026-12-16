@@ -33,3 +33,42 @@ test('shows the daily dashboard across local midnight at desktop and mobile widt
   await profile.click();
   await expect(page.locator('#account-profile')).toContainText('Akun');
 });
+
+test('saved time zone changes workspace displays without changing UTC event timestamps', async ({ page, context }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw Error('This test requires the disposable cross-app fixture');
+  const timestamp = '2026-12-16T02:00:00Z';
+  await page.clock.install({ time: new Date(timestamp) });
+  await page.route('**/api/v1/notifications', (route) => route.fulfill({ json: {
+    data: [{ id: 'timezone-fixture', type: 'portal_access_request_submitted', created_at: timestamp, read_at: null }],
+    meta: { unread_count: 1 },
+  } }));
+  await page.goto('/login?lang=id');
+  await page.getByLabel('Alamat email atau nama pengguna').fill('browser-fixture@example.test');
+  await page.getByLabel('Kata sandi', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+  const clock = page.locator('.dashboard-clock-reading time');
+  await expect(clock).toHaveText('09.00');
+  await expect(clock).toHaveAttribute('datetime', /^2026-12-16T02:00:/);
+
+  // Exercise the real preferences endpoint in the disposable fixture before
+  // the final preference UI ships. Browser timezone remains Asia/Jakarta.
+  expect((await page.request.get('/api/v1/auth/csrf')).status()).toBe(204);
+  const cookie = (await context.cookies()).find(({ name }) => name === 'XSRF-TOKEN');
+  if (!cookie) throw Error('Missing disposable fixture CSRF cookie.');
+  const saved = await page.request.put('/api/v1/account/preferences', {
+    headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.value) },
+    data: { locale: 'id', theme: 'system', timezone: 'UTC' },
+  });
+  expect(saved.status()).toBe(200);
+  expect((await saved.json()).data.timezone).toBe('UTC');
+
+  await page.reload();
+  await expect(clock).toHaveText('02.00');
+  await expect(clock).toHaveAttribute('datetime', /^2026-12-16T02:00:/);
+  await page.getByRole('button', { name: 'Notifikasi', exact: true }).click();
+  const inbox = page.getByRole('group', { name: 'Notifikasi', exact: true });
+  const eventTime = inbox.locator('time');
+  await expect(eventTime).toContainText('02.00');
+  await expect(eventTime).toHaveAttribute('datetime', timestamp);
+});

@@ -10,6 +10,7 @@ import { settingsTitle } from '@/locales/settings';
 import { usersTitle } from '@/locales/users';
 import { workspaceCopy } from '@/locales/workspace';
 import type { Locale } from '@/locales';
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import { portalHref } from '@/layouts/portal-navigation';
 import { workspacePaths } from './portal-paths';
 import type { WorkspaceOutletContext } from './portal-workspace';
@@ -22,7 +23,7 @@ const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instan
 
 function DashboardRoute() {
   const { identity, locale, languageQuery } = useOutletContext<WorkspaceOutletContext>();
-  return <DashboardPage identity={identity} locale={locale} links={{
+  return <DashboardPage identity={identity} locale={locale} timeZone={useDisplayTimeZone()} links={{
     users: workspacePaths.users + languageQuery, settings: workspacePaths.settings + languageQuery,
     profile: portalHref(workspacePaths.account + '#account-profile', languageQuery),
     security: portalHref(workspacePaths.account + '#account-security', languageQuery),

@@ -3,6 +3,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/inline-confirmation';
 import { ApiHttpError } from '@/lib/api/errors';
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { accessRequestCopy, accessRequestDate } from '@/locales/access-requests';
 import { listAccessRequests, resolveAccessRequest, type AccessRequestPage, type AccessRequestStatus } from '../api/access-requests-api';
@@ -17,6 +18,7 @@ type Selection = { status: AccessRequestStatus; page: number };
 export function AccessRequestMonitor({ locale, expireSession, teamId }: {
   locale: Locale; expireSession: () => void; teamId?: number;
 }) {
+  const timeZone = useDisplayTimeZone();
   const t = accessRequestCopy[locale];
   const title = useId();
   const [selection, setSelection] = useState<Selection>({ status: 'pending', page: 1 });
@@ -134,8 +136,8 @@ export function AccessRequestMonitor({ locale, expireSession, teamId }: {
               </div>
               <p className="whitespace-pre-wrap">{item.reason}</p>
               <p className="text-sm">
-                {t.requestedAt}: <time dateTime={item.requested_at}>{accessRequestDate(locale, item.requested_at)}</time>
-                {item.resolved_at && <> · {t.resolvedAt}: <time dateTime={item.resolved_at}>{accessRequestDate(locale, item.resolved_at)}</time></>}
+                {t.requestedAt}: <time dateTime={item.requested_at}>{accessRequestDate(locale, item.requested_at, timeZone)}</time>
+                {item.resolved_at && <> · {t.resolvedAt}: <time dateTime={item.resolved_at}>{accessRequestDate(locale, item.resolved_at, timeZone)}</time></>}
               </p>
               {item.status === 'pending' && (confirm === item.id ? (
                 <InlineConfirmation prompt={t.confirm}>

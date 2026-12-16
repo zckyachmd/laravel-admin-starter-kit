@@ -1,4 +1,4 @@
-import { Component, Suspense, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, Suspense, type ReactNode, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
@@ -17,6 +17,7 @@ import { usePortalKiosk } from '@/components/portal-kiosk';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox';
+import { DisplayTimeZone, resolveDisplayTimeZone } from '@/lib/display-time-zone';
 import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
@@ -93,6 +94,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   useLayoutEffect(() => { currentLocation.current = location; }, [location]);
   const override = parseLocale(new URLSearchParams(location.search).get('lang'));
   const preferences = usePreferences(expireSession, initialPreferences);
+  const preferredZone = preferences.preferences?.timezone;
+  const timeZone = useMemo(() => resolveDisplayTimeZone(preferredZone), [preferredZone]);
   const connectivity = usePortalConnectivity();
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
   const t = workspaceCopy[locale];
@@ -150,7 +153,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   </div>;
 
   return (
-    <PortalLayout locale={locale} loading={loading} identity={identity} labels={t} sections={sections}
+    <DisplayTimeZone value={timeZone}><PortalLayout locale={locale} loading={loading} identity={identity} labels={t} sections={sections}
       languageQuery={languageQuery} sectionTitle={t[route.section]}
       accountItems={accountItems}
       teamSwitcher={team}
@@ -183,6 +186,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
             updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery } satisfies WorkspaceOutletContext} />
         </Suspense>
       </PortalPageBoundary>
-    </PortalLayout>
+    </PortalLayout></DisplayTimeZone>
   );
 }

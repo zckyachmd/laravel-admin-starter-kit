@@ -2,6 +2,7 @@ import { statusHistoryCopy as copy, statusHistoryLabel } from '@/locales/users';
 export { statusHistoryLabel } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { listStatusHistory, type StatusHistoryPage } from '../api/users-api';
@@ -41,7 +42,9 @@ export function StatusHistory({ id, user, locale, expireSession, close }: {
     if (nextPage === page) setAttempt((value) => value + 1);
   }
 
+  const timeZone = useDisplayTimeZone();
   const dateTime = new Intl.DateTimeFormat(locale, {
+    timeZone,
     year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   });
   const number = new Intl.NumberFormat(locale);

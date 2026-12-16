@@ -41,6 +41,6 @@ export const accessRequestCopy = {
   },
 } as const;
 
-export function accessRequestDate(locale: 'en' | 'id', timestamp: string) {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp));
+export function accessRequestDate(locale: 'en' | 'id', timestamp: string, timeZone?: string) {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(timestamp));
 }

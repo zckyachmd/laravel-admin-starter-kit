@@ -3,6 +3,7 @@ import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { activityCopy as copy } from '@/locales/activity';
 
@@ -30,7 +31,8 @@ export function ActivityPage({ locale, expireSession, teamId }: { locale: Locale
   const [result, setResult] = useState<Activity | 'failed' | 'forbidden'>();
   const [attempt, setAttempt] = useState(0);
   const expire = useEffectEvent(expireSession);
-  const timestamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const timeZone = useDisplayTimeZone();
+  const timestamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
 
   useEffect(() => {
     const controller = new AbortController();

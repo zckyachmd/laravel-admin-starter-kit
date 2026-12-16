@@ -2,6 +2,7 @@ import { accountSessionsCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { InlineConfirmation } from '@/components/inline-confirmation';
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { listAccountSessions, revokeAccountSession, type AccountSession } from '../api/sessions-api';
@@ -38,7 +39,8 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
   const [selected, setSelected] = useState<AccountSession>();
   const [feedback, setFeedback] = useState<Failure | 'ended'>();
   const expireFromList = useEffectEvent(() => expireSession());
-  const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const timeZone = useDisplayTimeZone();
+  const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
   const blocked = controlsDisabled || loading;
   const needsRefresh = feedback === 'stale' || feedback === 'unavailable';
 

@@ -3,6 +3,7 @@ import { BellIcon, BellOffIcon, KeyRoundIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { WebPushControls } from './web-push-controls';
 import type { NotificationInbox } from './use-notification-inbox';
@@ -61,7 +62,8 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox }: {
     document.getElementById(`${tabId}-${next}`)?.focus();
   }
 
-  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const timeZone = useDisplayTimeZone();
+  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
   return <div className="portal-notifications-feed">
     <div className="portal-notification-tabs" role="tablist" aria-label={copy.filters}>
       {tabs.map((value) => <button key={value} id={`${tabId}-${value}`} type="button" role="tab"
