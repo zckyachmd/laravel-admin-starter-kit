@@ -20,9 +20,9 @@
 
 ## Profil / Profile
 
-**EN**: In the dashboard’s **Account** panel, edit and save your display name. Profile and photo changes are confirmed with a toast. Use **Change email** separately for your sign-in address. If your session expires, sign in again before saving any changes.
+**EN**: In the dashboard’s **Account** panel, edit and save your display name. Profile and photo changes are confirmed with a toast. Use **Change email** separately for your sign-in address. If email delivery is unavailable, the dialog explains why you cannot send a verification link. If your session expires, sign in again before saving any changes.
 
-**ID**: Di bagian **Akun** pada dasbor, ubah dan simpan nama tampilan. Perubahan profil dan foto dikonfirmasi lewat toast. Gunakan **Ganti email** untuk mengubah alamat masuk. Jika sesi berakhir, masuk lagi sebelum menyimpan perubahan.
+**ID**: Di bagian **Akun** pada dasbor, ubah dan simpan nama tampilan. Perubahan profil dan foto dikonfirmasi lewat toast. Gunakan **Ganti email** untuk mengubah alamat masuk. Jika email tidak bisa dikirim, penjelasannya hanya muncul di dialog. Jika sesi berakhir, masuk lagi sebelum menyimpan perubahan.
 
 ## Preferences / Preferensi
 

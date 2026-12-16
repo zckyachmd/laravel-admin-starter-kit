@@ -101,11 +101,11 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
           <strong>{copy.label}</strong>
           <small className="account-email-address">{identity?.email ?? sessionEmail}</small>
         </span>
-        {identity?.can_deliver && <div className="account-actions account-email-actions">
+        {identity && <div className="account-actions account-email-actions">
           <DialogTrigger asChild>
             <Button variant="secondary" disabled={busy} onClick={() => setEditor('change')}>{copy.change}</Button>
           </DialogTrigger>
-          {identity.status !== 'verified' && <Button variant="secondary" disabled={busy} onClick={() => setEditor('resend')}>
+          {identity.can_deliver && identity.status !== 'verified' && <Button variant="secondary" disabled={busy} onClick={() => setEditor('resend')}>
             {identity.status === 'pending' ? copy.resend : copy.verify}
           </Button>}
         </div>}
@@ -124,10 +124,12 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
           <DialogHeader title={editor === 'change' ? copy.change : identity.pending_email ? copy.pending : copy.verify} closeLabel={copy.cancel} />
           <div className="account-dialog-body">
             <DialogDescription className="ui-muted">
-              {editor === 'change' || identity.pending_email ? copy.help : copy.verifyHelp}
+              {!identity.can_deliver ? copy.unavailable : editor === 'change' || identity.pending_email ? copy.help : copy.verifyHelp}
             </DialogDescription>
             {editorError && <Alert variant="destructive"><AlertDescription>{copy[editorError]}</AlertDescription></Alert>}
-            {editor === 'change' ? <form className="ui-form" method="post" onSubmit={request}>
+            {!identity.can_deliver ? <div className="account-dialog-footer">
+              <DialogClose asChild><Button type="button" variant="secondary">{copy.close}</Button></DialogClose>
+            </div> : editor === 'change' ? <form className="ui-form" method="post" onSubmit={request}>
               <label className="ui-field">{copy.newEmail}
                 <input className="ui-input" type="email" name="email" autoComplete="email" maxLength={254} required disabled={busy}
                   aria-invalid={fieldError === 'email' || undefined}

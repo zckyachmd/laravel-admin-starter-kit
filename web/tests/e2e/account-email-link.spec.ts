@@ -61,3 +61,26 @@ test('the change-email dialog uses matching, visible fields on mobile', async ({
   const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
   if (capture) await page.screenshot({ path: `${capture}/after-email-change-390.png`, animations: 'disabled' });
 });
+
+test('change email stays discoverable when delivery is unavailable', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Run with the disposable cross-app fixture.');
+  await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
+    email: 'browser-fixture@example.test', status: 'verified', pending_email: null, pending_expired: false, can_deliver: false,
+  } } }));
+  await page.goto('/login?lang=id');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.locator('button[type=submit]').click();
+  await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+  await page.goto('/account?lang=id#account-profile');
+  const unavailable = page.getByText('Tautan verifikasi belum bisa dikirim.', { exact: false });
+  await expect(unavailable).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ganti email', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ganti email' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Tautan verifikasi belum bisa dikirim.', { exact: false })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Kirim tautan verifikasi' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Tutup', exact: true }).last().click();
+  await expect(dialog).toHaveCount(0);
+});
