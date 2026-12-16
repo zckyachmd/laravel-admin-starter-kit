@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import type { MenuPoint } from './data-table';
 import './action-menu.css';
 
 export type MenuAction = { id: string; label: string; icon?: ReactNode; destructive?: boolean; separator?: boolean; select: () => void };
 
-export function ActionMenu({ id, anchor, label, items, close }: {
-  id: string; anchor: HTMLElement; label: string; items: readonly MenuAction[]; close: (restoreFocus: boolean) => void;
+export function ActionMenu({ id, anchor, point, label, items, close }: {
+  id: string; anchor: HTMLElement; point?: MenuPoint; label: string; items: readonly MenuAction[]; close: (restoreFocus: boolean) => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
   const closeRef = useRef(close);
@@ -22,9 +23,11 @@ export function ActionMenu({ id, anchor, label, items, close }: {
       const top = viewport?.offsetTop ?? 0;
       const right = left + (viewport?.width ?? document.documentElement.clientWidth);
       const bottom = top + (viewport?.height ?? window.innerHeight);
-      const y = box.bottom + 6 + height <= bottom ? box.bottom + 6 : box.top - height - 6;
+      const below = point?.y ?? box.bottom + 6;
+      const above = point?.y ?? box.top - 6;
+      const y = below + height <= bottom ? below : above - height;
       panel!.style.top = Math.max(top + 8, Math.min(y, bottom - height - 8)) + 'px';
-      panel!.style.left = Math.max(left + 8, Math.min(box.right - width, right - width - 8)) + 'px';
+      panel!.style.left = Math.max(left + 8, Math.min(point?.x ?? box.right - width, right - width - 8)) + 'px';
     }
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !panel!.contains(event.target) && !anchor.contains(event.target)) closeRef.current(false);
@@ -44,7 +47,7 @@ export function ActionMenu({ id, anchor, label, items, close }: {
       window.removeEventListener('scroll', closeOnScroll, true);
       window.visualViewport?.removeEventListener('resize', position);
     };
-  }, [anchor]);
+  }, [anchor, point]);
 
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape' || event.key === 'Tab') {
@@ -61,9 +64,12 @@ export function ActionMenu({ id, anchor, label, items, close }: {
     buttons[next]?.focus();
   }
 
+  // A destructive section starts once, whether requested explicitly or inferred from its first action.
+  const separator = items.findIndex((item, index) => index > 0 && (item.destructive || item.separator));
+
   return createPortal(<div ref={menu} className="ui-action-menu" role="menu" aria-label={label} id={id} onKeyDown={onKey}>
-    {items.map((item) => <div role="none" key={item.id}>
-      {item.separator && <div role="separator" />}
+    {items.map((item, index) => <div role="none" key={item.id}>
+      {index === separator && <div role="separator" />}
       <button role="menuitem" type="button" tabIndex={-1} data-destructive={item.destructive || undefined}
         onClick={() => { close(false); item.select(); }}>{item.icon}{item.label}</button>
     </div>)}

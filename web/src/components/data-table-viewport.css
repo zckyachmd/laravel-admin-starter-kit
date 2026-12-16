@@ -1,0 +1,46 @@
+.data-table-viewport {
+  max-block-size: min(60dvh, 36rem);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.data-table-viewport .data-table thead {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--panel);
+}
+.data-table-sentinel { block-size: 1px; }
+.data-table-tail {
+  block-size: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.data-table-tail [data-slot=skeleton] { inline-size: 2rem; block-size: .625rem; }
+.data-table-tail button { font-size: inherit; }
+.data-table-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  min-height: 3rem;
+  padding: .25rem .75rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.data-table-pager-controls,
+.data-table-page-jump { display: flex; align-items: center; gap: .2rem; }
+.data-table-page-size { min-height: 2.25rem; width: auto; margin-inline-end: .3rem; }
+.data-table-pager-controls > button:not([role='combobox']) { min-width: 2rem; padding-inline: .375rem; }
+.data-table-page-jump .ui-input { inline-size: 3.5rem; min-height: 2rem; text-align: center; padding-inline: .125rem; appearance: textfield; }
+.data-table-page-jump input::-webkit-inner-spin-button { appearance: none; }
+@media (pointer: coarse) {
+  .data-table-pager-controls > button:not([role='combobox']) { min-width: 2.75rem; min-height: 2.75rem; }
+}

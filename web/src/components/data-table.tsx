@@ -9,7 +9,8 @@ export type DataColumn<Row> = {
   hideOnCompact?: boolean;
 };
 
-type RowContext = (anchor: HTMLButtonElement) => void;
+export type MenuPoint = { x: number; y: number };
+type RowContext = (anchor: HTMLButtonElement, point?: MenuPoint) => void;
 
 function anchorFor(row: HTMLTableRowElement): HTMLButtonElement | null {
   return row.querySelector('[data-row-actions]');
@@ -22,7 +23,7 @@ function contextMenu(event: MouseEvent<HTMLTableRowElement>, open: RowContext) {
   const anchor = anchorFor(event.currentTarget);
   if (!anchor) return;
   event.preventDefault();
-  open(anchor);
+  open(anchor, { x: event.clientX, y: event.clientY });
 }
 
 function contextKey(event: KeyboardEvent<HTMLTableRowElement>, open: RowContext) {
@@ -40,7 +41,7 @@ export function DataTable<Row>({ label, rows, rowId, columns, details, onContext
   rowId: (row: Row) => string | number;
   columns: readonly DataColumn<Row>[];
   details?: (row: Row) => { id: string; content: ReactNode } | undefined;
-  onContext?: (row: Row, anchor: HTMLButtonElement) => void;
+  onContext?: (row: Row, anchor: HTMLButtonElement, point?: MenuPoint) => void;
 }) {
   return <table className="data-table" role="table" aria-label={label}>
     <thead role="rowgroup"><tr role="row">
@@ -52,7 +53,7 @@ export function DataTable<Row>({ label, rows, rowId, columns, details, onContext
         const detail = details?.(row);
         return <Fragment key={rowId(row)}>
           <tr role="row" data-expanded={Boolean(detail) || undefined}
-            onContextMenu={onContext ? (event) => contextMenu(event, (anchor) => onContext(row, anchor)) : undefined}
+            onContextMenu={onContext ? (event) => contextMenu(event, (anchor, point) => onContext(row, anchor, point)) : undefined}
             onKeyDown={onContext ? (event) => contextKey(event, (anchor) => onContext(row, anchor)) : undefined}>
             {columns.map((column) => {
               const Cell = column.scope === 'row' ? 'th' : 'td';

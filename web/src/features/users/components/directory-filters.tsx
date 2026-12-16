@@ -17,7 +17,19 @@ export function DirectoryFilters({ locale, query, teams, apply }: {
   const [draft, setDraft] = useState<UsersQuery>(query);
   const count = Number(Boolean(query.status)) + Number(Boolean(query.team_id)) + Number(query.sort === 'name_desc');
 
-  return <Dialog open={open} onOpenChange={(next) => {
+  return <>
+  <div className="users-inline-filters">
+    <Select value={query.status ?? 'all'} onValueChange={(status) => apply({ status: status === 'active' || status === 'disabled' ? status : undefined, page: 1 })}>
+      <SelectTrigger aria-label={copy.status}><SelectValue /></SelectTrigger>
+      <SelectContent><SelectItem value="all">{copy.status}: {copy.all}</SelectItem><SelectItem value="active">{copy.active}</SelectItem><SelectItem value="disabled">{copy.disabled}</SelectItem></SelectContent>
+    </Select>
+    {teams !== undefined && <Select value={query.team_id ? String(query.team_id) : 'all'}
+      onValueChange={(team) => apply({ team_id: teams.find(({ id }) => String(id) === team)?.id, page: 1 })}>
+      <SelectTrigger aria-label={ui.teams}><SelectValue /></SelectTrigger>
+      <SelectContent><SelectItem value="all">{ui.allTeams}</SelectItem>{teams.map((team) => <SelectItem key={team.id} value={String(team.id)}>{team.name}</SelectItem>)}</SelectContent>
+    </Select>}
+  </div>
+  <Dialog open={open} onOpenChange={(next) => {
     if (next) setDraft(query);
     setOpen(next);
   }}>
@@ -60,5 +72,6 @@ export function DirectoryFilters({ locale, query, teams, apply }: {
         </form>
       </div>
     </DialogContent>
-  </Dialog>;
+  </Dialog>
+  </>;
 }

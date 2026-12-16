@@ -1,8 +1,12 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, EllipsisIcon, HistoryIcon, UserCheckIcon, UserRoundIcon, UserXIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, UserCheckIcon, UserRoundIcon, UserXIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { DataTable } from '@/components/data-table';
+import { DataTable, type MenuPoint } from '@/components/data-table';
+import { DataTablePager, type TablePageSize, type TablePagerCopy } from '@/components/data-table-pager';
+import { DataTableViewport } from '@/components/data-table-viewport';
+import type { ComponentProps } from 'react';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
@@ -15,11 +19,13 @@ import { StatusHistory } from './status-history';
 import { ChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
+type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children'>
+  | { mode: 'page'; pageSize: TablePageSize; changeSize: (size: TablePageSize) => void; copy: TablePagerCopy };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ accountId, locale, query, result, expireSession, setQuery, reload, getPresence, restoreDirectoryFocus }: {
+export function DirectoryResults({ accountId, locale, query, result, expireSession, setQuery, table, reload, getPresence, restoreDirectoryFocus }: {
   accountId: number; locale: Locale; query: UsersQuery; result: Result; expireSession: () => void; setQuery: (query: UsersQuery) => void;
-  reload: () => void; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
+  table: TableControls; reload: () => void; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -27,7 +33,7 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
   const rowId = useId();
   const historyId = useId();
   const [expanded, setExpanded] = useState<number>();
-  const [menu, setMenu] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
+  const [menu, setMenu] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; point?: MenuPoint }>();
   const [dialog, setDialog] = useState<{ kind: 'details' | 'history' | 'status'; user: DirectoryUser; anchor: HTMLButtonElement }>();
 
   if (result === undefined) return <>
@@ -51,8 +57,6 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
   const current = result.meta.current_page;
   const last = Math.min(result.meta.last_page, maxPage);
   const count = result.meta.total;
-  const first = (current - 1) * result.meta.per_page + 1;
-  const end = Math.min(count, first + result.data.length - 1);
   const descending = query.sort === 'name_desc';
   function restore(anchor: HTMLButtonElement) {
     if (anchor.isConnected) anchor.focus({ preventScroll: true });
@@ -69,13 +73,12 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
       && !user.is_admin && !user.platform_role && !user.requires_setup) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
       values.push({ id: 'status', label: user.is_disabled ? copy.activate : copy.deactivate,
-        icon: <Icon size={16} aria-hidden="true" />, separator: true, destructive: !user.is_disabled, select: select('status') });
+        icon: <Icon size={16} aria-hidden="true" />, destructive: !user.is_disabled, select: select('status') });
     }
     return values;
   }
 
-  return <>
-    <DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} onContext={(user, anchor) => setMenu({ user, anchor })}
+  const contents = <TooltipProvider><DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} onContext={(user, anchor, point) => setMenu({ user, anchor, point })}
       details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} /> } : undefined}
       columns={[
         { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
@@ -102,16 +105,15 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
             }}>
             <EllipsisIcon size={19} aria-hidden="true" />
           </Button> },
-      ]} />
-    <nav className="users-pagination" aria-label={copy.pages}>
-      <span>{ui.range(number.format(first), number.format(end), number.format(count))}</span>
-      <div>
-        <Button variant="ghost" disabled={current <= 1} aria-label={copy.previous} onClick={() => setQuery({ page: current - 1 })}><ChevronLeftIcon size={18} aria-hidden="true" /></Button>
-        <span>{copy.page(number.format(current), number.format(last))}</span>
-        <Button variant="ghost" disabled={current >= last} aria-label={copy.next} onClick={() => setQuery({ page: current + 1 })}><ChevronRightIcon size={18} aria-hidden="true" /></Button>
-      </div>
-    </nav>
-    {menu && <ActionMenu id={menuId} anchor={menu.anchor} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
+      ]} /></TooltipProvider>;
+
+  return <>
+    {table.mode === 'cursor' ? <DataTableViewport label={copy.title} {...table}>{contents}</DataTableViewport> : <>
+      {contents}
+      <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
+        count={result.data.length} pageSize={table.pageSize} changeSize={table.changeSize} changePage={(page) => setQuery({ page })} />
+    </>}
+    {menu && <ActionMenu id={menuId} anchor={menu.anchor} point={menu.point} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
       if (focus) restore(menu.anchor);
       setMenu(undefined);
     }} />}

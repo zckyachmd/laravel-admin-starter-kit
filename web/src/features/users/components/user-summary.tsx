@@ -1,4 +1,5 @@
 import { KeyRoundIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Locale } from '@/locales';
 import { directoryUi, roleAssignmentCopy, usersDirectoryCopy } from '@/locales/users';
 import type { DirectoryUser } from '../api/users-api';
@@ -16,7 +17,10 @@ export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUse
   const presence = getPresence?.(user.id);
   return <span className="users-identity">
     <span className="users-avatar"><span aria-hidden="true">{initials || '?'}</span>
-      {presence && <span role="img" aria-label={presenceLabels[locale][presence]} title={presenceLabels[locale][presence]} data-presence={presence} />}
+      {presence && <Tooltip>
+        <TooltipTrigger asChild><span role="img" tabIndex={0} aria-label={presenceLabels[locale][presence]} data-presence={presence} /></TooltipTrigger>
+        <TooltipContent>{presenceLabels[locale][presence]}</TooltipContent>
+      </Tooltip>}
     </span>
     <span className="users-identity-label"><strong>{user.name}</strong><span>{user.email}</span>
       {user.is_disabled && <AccountStatus user={user} locale={locale} />}
@@ -52,7 +56,10 @@ export function UserSecurity({ user, locale, labelled = false }: { user: Directo
       const label = active ? on : off;
       return labelled
         ? <span key={on} className="users-security-labelled"><span className="users-security-icon" data-verified={active}><Icon size={15} aria-hidden="true" /></span>{label}</span>
-        : <span key={on} className="users-security-icon" data-verified={active} role="img" aria-label={label} title={label}><Icon size={15} aria-hidden="true" /></span>;
+        : <Tooltip key={on}>
+          <TooltipTrigger asChild><span tabIndex={0} className="users-security-icon" data-verified={active} role="img" aria-label={label}><Icon size={15} aria-hidden="true" /></span></TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>;
     })}
   </span>;
 }

@@ -9,8 +9,17 @@
 .users-metrics dd { margin: .13rem 0 0; min-block-size: 1.65rem; font-size: clamp(1.1rem, 3vw, 1.55rem); font-weight: 780; overflow-wrap: anywhere; }
 .users-metrics dd [data-slot=skeleton] { margin-block: .25rem; width: min(3rem, 80%); height: 1.05rem; }
 .users-panel { container-type: inline-size; min-width: 0; }
-.users-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .55rem; padding: .76rem; }
-.users-toolbar > form { min-width: 0; }
+.users-toolbar { display: grid; grid-template-columns: minmax(8rem, 1fr) repeat(4, auto); gap: .55rem; padding: .76rem; }
+.users-toolbar > form { min-width: 0; position: relative; }
+.users-toolbar > form:has(.users-search-clear) input { padding-inline-end: 2.5rem; }
+.users-toolbar .users-search-clear { position: absolute; inset-block: 0; inset-inline-end: .15rem; width: 2.4rem; padding: 0; border-radius: .5rem; }
+.users-inline-filters { display: flex; gap: .4rem; }
+.users-inline-filters button { max-width: 10rem; }
+.users-table-mode { width: auto; }
+@container (max-width: 880px) {
+  .users-inline-filters { display: none; }
+  .users-toolbar { grid-template-columns: minmax(8rem, 1fr) repeat(3, auto); }
+}
 .users-toolbar button, .users-search input { min-height: 44px; }
 .users-toolbar button { display: inline-flex; align-items: center; white-space: nowrap; min-width: 0; justify-content: center; gap: .42rem; }
 .users-search { position: relative; display: block; }
@@ -81,7 +90,9 @@
 .users-details dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
 .users-detail-dialog .users-details dd { text-align: start; }
 @container (max-width: 620px) {
-  .users-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .users-table-mode { grid-row: 3; grid-column: 1 / -1; justify-self: start; min-width: 8.75rem !important; }
+  .data-table-pager-controls { justify-content: flex-start; flex-wrap: wrap; }
   .users-toolbar > form { grid-column: 1 / -1; }
   .data-table thead { display: none; }
   .data-table [data-compact-hidden] { display: none; }
