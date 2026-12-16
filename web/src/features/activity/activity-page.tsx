@@ -25,11 +25,19 @@ function activityModule(item: ActivityRow) {
   return item.event === 'module_visited' ? item.module : legacyModules[item.event];
 }
 
-export function ActivityPage({ locale, expireSession, teamId }: { locale: Locale; expireSession: () => void; teamId?: number }) {
+type ActivityPageProps = { locale: Locale; expireSession: () => void; teamId?: number };
+
+export function ActivityPage(props: ActivityPageProps) {
+  return <ScopedActivity key={props.teamId ?? 'instance'} {...props} />;
+}
+
+function ScopedActivity({ locale, expireSession, teamId }: ActivityPageProps) {
   const t = copy[locale];
   const [kind, setKind] = useState<ActivityKind>('all');
   const [result, setResult] = useState<Activity | 'failed' | 'forbidden'>();
-  const [attempt, setAttempt] = useState(0);
+  const [request, setRequest] = useState<{ attempt: number; cursor?: string }>({ attempt: 0 });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<'retry' | 'restart'>();
   const expire = useEffectEvent(expireSession);
   const timeZone = useDisplayTimeZone();
   const timestamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
@@ -37,19 +45,52 @@ export function ActivityPage({ locale, expireSession, teamId }: { locale: Locale
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
-    const query = { kind };
-    (teamId === undefined
-      ? api.GET('/api/v1/activity', { signal, params: { query } })
-      : api.GET('/api/v1/teams/{team}/activity', { signal, params: { path: { team: teamId }, query } })).then(({ response, data }) => {
-      if (controller.signal.aborted) return;
-      if (response.status === 401) expire();
-      else if (response.status === 403) setResult('forbidden');
-      else setResult(data ?? 'failed');
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult('failed');
+    const { cursor } = request;
+    const query = { kind, cursor };
+    function failed(restart = false) {
+      if (cursor) setMoreError(restart ? 'restart' : 'retry');
+      else setResult('failed');
+    }
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      void (teamId === undefined
+        ? api.GET('/api/v1/activity', { signal, params: { query } })
+        : api.GET('/api/v1/teams/{team}/activity', { signal, params: { path: { team: teamId }, query } }))
+        .then(({ response, data }) => {
+          if (signal.aborted) return;
+          if (response.status === 401) { expire(); return; }
+          if (response.status === 403) { setResult('forbidden'); return; }
+          if (!data || (data.has_more && (!data.next_cursor || data.next_cursor === cursor))) {
+            failed(response.status === 422 || Boolean(data?.has_more));
+            return;
+          }
+          setResult((previous) => cursor && previous && typeof previous !== 'string'
+            ? { ...data, data: [...previous.data, ...data.data] }
+            : data);
+        }).catch(() => {
+          if (!signal.aborted) failed();
+        }).finally(() => {
+          if (!signal.aborted) setLoadingMore(false);
+        });
     });
     return () => controller.abort();
-  }, [attempt, kind, teamId]);
+  }, [request, kind, teamId]);
+
+  function reload() {
+    setResult(undefined);
+    setMoreError(undefined);
+    setLoadingMore(false);
+    setRequest((previous) => ({ attempt: previous.attempt + 1 }));
+  }
+
+  function loadMore(cursor: string) {
+    if (loadingMore) return;
+    setMoreError(undefined);
+    setLoadingMore(true);
+    setRequest((previous) => ({ attempt: previous.attempt + 1, cursor }));
+  }
+
+  const continuation = typeof result !== 'string' && result?.has_more ? result.next_cursor : undefined;
 
   return <>
     <h1 className="ui-title">{t.title}</h1>
@@ -61,7 +102,7 @@ export function ActivityPage({ locale, expireSession, teamId }: { locale: Locale
           className="min-h-8! min-w-0! rounded-md! px-3! py-1! text-sm"
           aria-pressed={value === kind} onClick={() => {
             if (value !== kind) {
-              setResult(undefined);
+              reload();
               setKind(value);
             }
           }}>{t.filters[value]}</Button>)}
@@ -82,13 +123,12 @@ export function ActivityPage({ locale, expireSession, teamId }: { locale: Locale
       ) : result === 'failed' ? (
         <Alert className="mt-3" variant="warning">
           <AlertDescription>{t.failed}</AlertDescription>
-          <AlertAction><Button variant="secondary" onClick={() => {
-            setResult(undefined);
-            setAttempt((current) => current + 1);
-          }}>{t.retry}</Button></AlertAction>
+          <AlertAction><Button variant="secondary" onClick={reload}>{t.retry}</Button></AlertAction>
         </Alert>
-      ) : result && (result.data.length === 0 ? <p className="ui-muted mt-3" role="status">{t.empty[kind]}</p> : (
-        <>
+      ) : result && <>
+        {result.data.length === 0
+          ? <p className="ui-muted mt-3" role="status">{result.has_more ? t.noEventsOnPage : t.empty[kind]}</p>
+          : (
           <div className="mt-3 overflow-x-auto">
             <table role="table" className="w-full table-fixed text-left text-sm max-sm:block" aria-label={t.title}>
               <thead role="rowgroup" className="font-medium max-sm:sr-only">
@@ -111,9 +151,16 @@ export function ActivityPage({ locale, expireSession, teamId }: { locale: Locale
               })}</tbody>
             </table>
           </div>
-          {result.has_more && <p className="ui-muted mt-3 text-sm">{t.limited}</p>}
-        </>
-      ))}
+        )}
+        {moreError && <Alert variant="warning" className="mt-3"><AlertDescription>
+          {moreError === 'restart' ? t.cursorExpired : t.loadMoreFailed}
+        </AlertDescription></Alert>}
+        {continuation && <div className="mt-3">
+          {moreError === 'restart' ? <Button variant="secondary" onClick={reload}>{t.restart}</Button>
+            : <Button variant="secondary" disabled={loadingMore} aria-busy={loadingMore}
+                onClick={() => loadMore(continuation)}>{loadingMore ? t.loading : t.loadMore}</Button>}
+        </div>}
+      </>}
     </section>
   </>;
 }

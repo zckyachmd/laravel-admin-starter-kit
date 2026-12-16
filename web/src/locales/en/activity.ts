@@ -8,5 +8,7 @@ export const activityCopy = {
   module_visited: 'Visited a module', modules: { dashboard: 'Dashboard', users: 'Users', account: 'Account', settings: settingsTitle, diagnostics: 'Diagnostics', help: 'Help' },
   display_name_changed: 'Updated display name', account_profile_updated: 'Updated account profile', user_activated: 'Activated a user', user_deactivated: 'Deactivated a user', user_directory_exported: 'Exported user directory',
   loading: 'Loading activity…', failed: 'Could not load activity.', forbidden: 'You do not have permission to view Portal activity.', retry: 'Try again',
-  limited: 'Older events are not shown in this overview.',
+  loadMore: 'Load more', loadMoreFailed: 'Could not load more activity. Try again.',
+  noEventsOnPage: 'No matching activity in this batch. More results may be available.',
+  cursorExpired: 'This activity list has changed. Refresh it to continue.', restart: 'Refresh activity',
 };

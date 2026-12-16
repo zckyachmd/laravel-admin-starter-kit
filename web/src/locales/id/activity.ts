@@ -8,5 +8,7 @@ export const activityCopy = {
   module_visited: 'Mengunjungi modul', modules: { dashboard: 'Dasbor', users: 'Pengguna', account: 'Akun', settings: settingsTitle, diagnostics: 'Diagnostik', help: 'Bantuan' },
   display_name_changed: 'Memperbarui nama tampilan', account_profile_updated: 'Memperbarui profil akun', user_activated: 'Mengaktifkan pengguna', user_deactivated: 'Menonaktifkan pengguna', user_directory_exported: 'Mengekspor daftar pengguna',
   loading: 'Memuat aktivitas…', failed: 'Aktivitas tidak dapat dimuat.', forbidden: 'Anda tidak memiliki izin untuk melihat aktivitas Portal.', retry: 'Coba lagi',
-  limited: 'Aktivitas yang lebih lama tidak ditampilkan di ringkasan ini.',
+  loadMore: 'Muat lagi', loadMoreFailed: 'Aktivitas berikutnya belum bisa dimuat. Coba lagi.',
+  noEventsOnPage: 'Tidak ada aktivitas yang cocok di bagian ini. Mungkin masih ada hasil berikutnya.',
+  cursorExpired: 'Daftar aktivitas berubah. Muat ulang daftar untuk melanjutkan.', restart: 'Muat ulang aktivitas',
 };
