@@ -230,7 +230,7 @@ final class ManageUsers extends Command
             return self::FAILURE;
         }
 
-        $actor = Str::lower(trim((string) $this->ask('Existing enabled Admin email')));
+        $actor = Str::lower(trim((string) $this->ask('Existing enabled Super Admin email')));
         $target = Str::lower(trim((string) $this->ask('Member email to promote')));
         $validator = Validator::make(compact('actor', 'target'), [
             'actor' => AccountEmail::rules(),
@@ -242,7 +242,7 @@ final class ManageUsers extends Command
             return self::FAILURE;
         }
 
-        $label = $role === PlatformRoles::APP_ADMIN ? 'App Admin' : 'Admin';
+        $label = $role === PlatformRoles::APP_ADMIN ? 'App Admin' : 'Super Admin';
         if (! $this->confirm("Confirm that portal requests are drained and grant {$label} to {$target}? Their sessions will end.")) {
             $this->info('Admin grant canceled.');
 
@@ -250,7 +250,7 @@ final class ManageUsers extends Command
         }
 
         try {
-            $password = $this->secret('Existing Admin password', false);
+            $password = $this->secret('Existing Super Admin password', false);
             if (! is_string($password)) {
                 $this->error('The existing Admin credentials could not be verified.');
 
@@ -259,7 +259,7 @@ final class ManageUsers extends Command
 
             $code = null;
             if ($grant->needsAuthenticatorCode($actor, $password)) {
-                $answer = $this->secret('Existing Admin authenticator code', false);
+                $answer = $this->secret('Existing Super Admin authenticator code', false);
                 if (! is_string($answer)) {
                     $this->error('The existing Admin authenticator code is required.');
 

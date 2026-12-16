@@ -27,6 +27,7 @@ final class TeamObserverTest extends TestCase
             $app['config']->set([
                 'permission.teams' => true, 'auth.access.team_workspace_enabled' => true,
                 'auth.access.team_member_admission_allowed' => true,
+                'auth.access.role_definitions_allowed' => true, 'auth.access.role_assignments_allowed' => true,
             ]);
         });
         $app->make(Kernel::class)->bootstrap();
@@ -63,7 +64,10 @@ final class TeamObserverTest extends TestCase
             $this->getJson($path.$suffix)->assertNotFound();
         }
         $this->postJson($path.'/users/admissions', [])->assertNotFound();
+        $this->getJson('/api/v1/access/roles')->assertNotFound();
         $this->deleteJson($path.'/users/'.$resident->id)->assertNotFound();
+        $this->getJson('/api/v1/users/'.$resident->id.'/custom-roles')
+            ->assertStatus($role === PlatformRoles::SUPER_ADMIN ? 404 : 403);
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $admin->id]);
         $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $admin->id]);
 

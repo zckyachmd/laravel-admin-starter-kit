@@ -66,10 +66,10 @@ class GrantAdminTest extends TestCase
         $target->forceFill(['password' => 'disposable-account-member-password'])->save();
         DB::table('team_memberships')->where('user_id', $target->id)->delete();
         $this->artisan('user:manage', ['operation' => 'assign-role', '--platform-role' => 'app-admin'])
-            ->expectsQuestion('Existing enabled Admin email', $actor->email)
+            ->expectsQuestion('Existing enabled Super Admin email', $actor->email)
             ->expectsQuestion('Member email to promote', $target->email)
             ->expectsConfirmation("Confirm that portal requests are drained and grant App Admin to {$target->email}? Their sessions will end.", 'yes')
-            ->expectsQuestion('Existing Admin password', self::PASSWORD)->assertSuccessful();
+            ->expectsQuestion('Existing Super Admin password', self::PASSWORD)->assertSuccessful();
         $this->assertDatabaseMissing('team_memberships', ['user_id' => $target->id]);
         $this->assertDatabaseHas('audit_log', ['subject_id' => $target->id, 'properties->platform_role' => 'app-admin']);
         $this->assertTrue($target->can('access-admin'));
@@ -88,7 +88,7 @@ class GrantAdminTest extends TestCase
 
         [$actor, $target] = $this->accounts();
         $this->artisan('user:manage', ['operation' => 'assign-role'])
-            ->expectsQuestion('Existing enabled Admin email', $actor->email)
+            ->expectsQuestion('Existing enabled Super Admin email', $actor->email)
             ->expectsQuestion('Member email to promote', $target->email)
             ->expectsConfirmation($this->confirmation($target), 'no')
             ->assertFailed();
@@ -131,13 +131,13 @@ class GrantAdminTest extends TestCase
         $this->grant($actor, $target, 'wrong-disposable-password')
             ->expectsOutputToContain('Admin credentials could not be verified.')->assertFailed();
         $this->grant($actor, $target)
-            ->expectsQuestion('Existing Admin authenticator code', 'invalid')
+            ->expectsQuestion('Existing Super Admin authenticator code', 'invalid')
             ->expectsOutputToContain('six-digit authenticator code')->assertFailed();
         $this->assertFalse($target->refresh()->is_admin);
         $this->assertDatabaseCount('audit_log', 0);
 
         $this->grant($actor, $target)
-            ->expectsQuestion('Existing Admin authenticator code', $authenticator->getCurrentOtp($secret))
+            ->expectsQuestion('Existing Super Admin authenticator code', $authenticator->getCurrentOtp($secret))
             ->assertSuccessful();
         $this->assertTrue($target->refresh()->is_admin);
         $this->assertDatabaseMissing('sessions', ['id' => $targetSession]);
@@ -214,16 +214,16 @@ class GrantAdminTest extends TestCase
 
     private function confirmation(User $target): string
     {
-        return "Confirm that portal requests are drained and grant Admin to {$target->email}? Their sessions will end.";
+        return "Confirm that portal requests are drained and grant Super Admin to {$target->email}? Their sessions will end.";
     }
 
     private function grant(User $actor, User $target, string $password = self::PASSWORD): PendingCommand
     {
         return $this->artisan('user:manage', ['operation' => 'assign-role'])
-            ->expectsQuestion('Existing enabled Admin email', $actor->email)
+            ->expectsQuestion('Existing enabled Super Admin email', $actor->email)
             ->expectsQuestion('Member email to promote', $target->email)
             ->expectsConfirmation($this->confirmation($target), 'yes')
-            ->expectsQuestion('Existing Admin password', $password);
+            ->expectsQuestion('Existing Super Admin password', $password);
     }
 
     private function sessionFor(User $user): string
