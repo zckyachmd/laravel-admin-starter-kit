@@ -1,6 +1,7 @@
 import { Component, Suspense, type ReactNode, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useBlocker, useLocation, useMatches, useNavigate } from 'react-router';
 import type { Preferences } from '@/features/account/api/preferences-api';
+import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
 import { useAccountAvatar } from '@/features/account/hooks/use-account-avatar';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 import type { Identity } from '../features/auth';
@@ -121,6 +122,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }, [connectionPaused]);
   const t = workspaceCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
+  const accountLoading = page === 'account' ? <AccountPageSkeleton hash={location.hash} /> : undefined;
   const inbox = useNotificationInbox({
     identityId: identity.id, teamId: identity.active_team_id ?? undefined, teamName: identity.active_team_name,
     readOnly: teamReadOnly, enabled: !loading && !busy && !teamReadOnly,
@@ -174,7 +176,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   </div>;
 
   return (
-    <DisplayTimeZone value={timeZone}><PortalLayout avatar={avatar} locale={locale} loading={loading} identity={identity} labels={t} sections={sections}
+    <DisplayTimeZone value={timeZone}><PortalLayout avatar={avatar} locale={locale} loading={loading && page !== 'account'} identity={identity} labels={t} sections={sections}
       languageQuery={languageQuery} sectionTitle={t[route.section]}
       accountItems={accountItems}
       teamSwitcher={team}
@@ -200,12 +202,13 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       } : undefined} preferencesDisabled={controlsDisabled || preferences.themeAnimating}>
       {kiosk}
       <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
-        <Suspense fallback={<WorkspaceRoutePending label={startupCopy[locale].loadingPage} />}>
+        {loading && accountLoading ? <WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{accountLoading}</WorkspaceRoutePending>
+          : <Suspense fallback={<WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{accountLoading}</WorkspaceRoutePending>}>
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
           {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
           <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
             updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, avatar, avatarChanged } satisfies WorkspaceOutletContext} />
-        </Suspense>
+        </Suspense>}
       </PortalPageBoundary>
     </PortalLayout></DisplayTimeZone>
   );

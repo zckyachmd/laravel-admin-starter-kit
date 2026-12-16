@@ -123,7 +123,8 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(page.getByRole('link', { name: 'Appearance', exact: true })).toHaveCount(0);
   await page.goto('/account?lang=en#account-appearance');
   await expect(page).toHaveURL(/\/account\?lang=en#account-appearance$/);
-  await page.locator('select[name=locale]').selectOption('id');
+  await page.getByRole('combobox', { name: /Language|Bahasa/ }).click();
+  await page.getByRole('option', { name: 'Bahasa Indonesia' }).click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page).toHaveURL(/\/account#account-appearance$/);
   await page.getByRole('link', { name: 'Dasbor', exact: true }).click();
@@ -163,7 +164,8 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   // This suite shares a synthetic account across journeys; leave its defaults intact.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/account#account-appearance');
-  await page.locator('select[name=locale]').selectOption('en');
+  await page.getByRole('combobox', { name: /Language|Bahasa/ }).click();
+  await page.getByRole('option', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Simpan preferensi' }).click();
   await expect(page).toHaveURL(/\/account#account-appearance$/);
   await expect(page).toHaveTitle('Account - Laravel Portal Starter Kit');

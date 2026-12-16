@@ -1,7 +1,8 @@
 import { Globe, Sun, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AccountPendingRows } from './account-page-skeleton';
 import { AccountTimeZonePicker } from './account-time-zone-picker';
 import { accountLayoutCopy, accountPreferencesCopy as copy } from '@/locales/account';
 import { useId, useRef, useState, type FormEvent } from 'react';
@@ -36,7 +37,7 @@ export function PreferencesPanel({ state, ...props }: PanelProps) {
     </header>
     {preferences && <PreferencesForm key={JSON.stringify([preferences, props.override])} {...props} state={state} preferences={preferences} />}
     {!preferences && !loadError && <div role="status"><span className="sr-only">{t.loading}</span>
-      {[1, 2, 3].map((row) => <div key={row} className="account-row"><Skeleton className="h-8 w-8" /><Skeleton className="h-5 w-32" /><Skeleton className="ml-auto h-9 w-20" /></div>)}</div>}
+      <AccountPendingRows /></div>}
     {loadError && <Alert variant="destructive"><AlertDescription>{loadError === 'checkFailed' ? t.checkFailed : authCopy[props.locale][loadError]}
       <Button variant="secondary" disabled={props.controlsDisabled} onClick={retry}>{t.retry}</Button>
     </AlertDescription></Alert>}
@@ -52,6 +53,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<ReturnType<typeof authError<'saveFailed'>>>();
   const origin = useRef<ThemeOrigin>(undefined);
+  const languageId = useId();
   const themeId = useId();
   const errorId = useId();
   const validZone = resolveDisplayTimeZone(zone.trim());
@@ -80,13 +82,17 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   }
 
   return <form method="post" onSubmit={submit} aria-busy={saving}>
-    <label className="account-row"><span className="account-row-icon"><Globe aria-hidden="true" /></span>
-      <span className="account-row-copy"><strong>{t.locale}</strong><small>{layout.localeDescription}</small></span>
-      <select className="ui-input" name="locale" value={language} disabled={controlsDisabled}
-        onChange={(event) => { const next = parseLocale(event.target.value); if (next) setLanguage(next); }}>
-        <option value="en" lang="en">{localeNames.en}</option><option value="id" lang="id">{localeNames.id}</option>
-      </select>
-    </label>
+    <div className="account-row"><span className="account-row-icon"><Globe aria-hidden="true" /></span>
+      <span className="account-row-copy"><strong id={languageId}>{t.locale}</strong><small>{layout.localeDescription}</small></span>
+      <Select name="locale" value={language} disabled={controlsDisabled}
+        onValueChange={(value) => { const next = parseLocale(value); if (next) setLanguage(next); }}>
+        <SelectTrigger className="account-language-select" aria-labelledby={languageId}><SelectValue lang={language}>{localeNames[language]}</SelectValue></SelectTrigger>
+        <SelectContent align="end"><SelectGroup>
+          <SelectItem value="en" lang="en">{localeNames.en}</SelectItem>
+          <SelectItem value="id" lang="id">{localeNames.id}</SelectItem>
+        </SelectGroup></SelectContent>
+      </Select>
+    </div>
     <div className="account-row"><span className="account-row-icon"><Sun aria-hidden="true" /></span>
       <span className="account-row-copy"><strong id={themeId}>{t.theme}</strong><small>{layout.themeDescription}</small></span>
       <fieldset aria-labelledby={themeId} disabled={controlsDisabled}>
@@ -95,11 +101,11 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       </fieldset>
     </div>
     <div className="account-row"><span className="account-row-icon"><Timer aria-hidden="true" /></span>
-      <span className="account-row-copy"><strong>{layout.timezone}</strong><small>{layout.timezoneDescription}</small></span>
+      <span className="account-row-copy"><strong>{layout.timezone}</strong><small>{layout.timezoneDescription}</small>
+        <small className="account-time-example">{layout.timePreview}: <span>{preview.format(new Date())}</span></small>
+      </span>
       <AccountTimeZonePicker locale={locale} value={zone} disabled={controlsDisabled} onChange={setZone} />
     </div>
-    <div className="account-preference-preview"><span className="account-eyebrow">{layout.timePreview}</span>
-      <strong>{preview.format(new Date())}</strong><span className="ui-muted text-xs">{validZone ?? layout.deviceZone}</span></div>
     {error && <Alert variant="destructive" id={errorId}><AlertDescription>{error}</AlertDescription></Alert>}
     <div className="account-dialog-footer"><p className="mr-auto self-center text-sm ui-muted" role="status">
       {changed ? layout.unsaved : t.saved}</p>

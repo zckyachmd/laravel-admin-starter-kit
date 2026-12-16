@@ -20,12 +20,15 @@ test('Account route keeps the bar pending until its lazy view is ready without v
     const pending = page.locator('[data-workspace-route-pending]');
     await expect(bar).toHaveAttribute('data-state', 'pending');
     await expect(pending).toHaveClass('sr-only');
+    await expect(page.locator('.account-page-skeleton')).toBeVisible();
+    await expect(page.locator('.account-page-skeleton [data-slot="skeleton"]').first()).toBeVisible();
     expect((await pending.boundingBox())?.height).toBe(1);
     await expect(page.getByRole('heading', { name: 'Akun', exact: true })).toHaveCount(0);
     release();
     await expect(page.getByRole('heading', { name: 'Akun', exact: true })).toBeVisible();
     await expect(bar).toHaveAttribute('data-state', 'settled');
     await expect(pending).toHaveCount(0);
+    await expect(page.locator('.account-page-skeleton')).toHaveCount(0);
   } finally {
     release();
   }

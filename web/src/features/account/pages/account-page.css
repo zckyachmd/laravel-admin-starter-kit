@@ -35,8 +35,9 @@ a.account-row:hover .account-row-copy strong { text-decoration: underline; }
 .account-dialog-body { padding: 0 var(--dialog-gutter) 14px; }
 .account-dialog-body .ui-form { margin-top: 12px; }
 .account-dialog-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.account-preference-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px; background: var(--canvas); border-radius: 10px; }
-.account-preferences .account-row > :is(select, input) { width: min(100%, 13rem); }
+.account-language-select { width: min(100%, 13rem); }
+.account-time-example { margin-block-start: .25rem; }
+.account-time-example > span { font-variant-numeric: tabular-nums; }
 .account-preferences .account-row > fieldset { display: flex; flex-wrap: wrap; gap: 4px; }
 .account-preferences .account-row > fieldset label { position: relative; }
 .account-preferences .account-row > fieldset span { display: block; padding: .4rem .6rem; border-radius: 8px; background: var(--canvas); cursor: pointer; }
@@ -45,7 +46,7 @@ a.account-row:hover .account-row-copy strong { text-decoration: underline; }
 .account-preview-image { width: 100px; height: 100px; object-fit: cover; border-radius: 16px; margin: 12px auto; }
 @media (max-width: 540px) {
   .account-preferences .account-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
-  .account-preferences .account-row > :is(select, input, fieldset) { grid-column: 2; }
+  .account-preferences .account-row > :is(.account-language-select, input, fieldset, button) { grid-column: 2; }
   .account-profile-hero .account-actions { flex: 1 1 100%; justify-content: flex-start; }
 }
 .account-photo-picker { border: 1px dashed var(--control); border-radius: 10px; padding: 12px; margin-block: 12px; }
@@ -154,4 +155,50 @@ a.account-row:hover .account-row-copy strong { text-decoration: underline; }
   }
   .ui-dialog-content.account-email-dialog { width: auto; }
   .account-email-dialog :is(.account-dialog-footer > button, input[type="email"]) { min-height: 44px; }
+}
+
+.portal-account-page { gap: clamp(.75rem, 2vw, 1.125rem); }
+.portal-account-page > header { display: grid; gap: .25rem; }
+.portal-account-page > header > .ui-muted { max-width: 52ch; }
+.account-profile-hero {
+  border-radius: 16px;
+  box-shadow: var(--shadow-hero-compact);
+}
+.account-profile-hero .portal-avatar { background: var(--auth-hero-muted); color: var(--account-hero-action-text); }
+.account-profile-intro .account-eyebrow { color: var(--dashboard-hero-label); }
+.account-profile-layout .ui-panel, .account-preferences, .account-sessions {
+  padding: clamp(.875rem, 2vw, 1.25rem);
+}
+.account-profile-layout .account-card-header,
+.account-preferences .account-card-header,
+.account-sessions .account-card-header { margin-block-end: .625rem; }
+.account-related-links .account-row > svg { color: var(--muted); }
+.account-related-links .account-row:hover,
+.account-related-links .account-row:focus-visible {
+  background: var(--canvas);
+}
+.account-related-links .account-row:hover .account-row-copy strong { text-decoration: none; }
+.account-preferences form > .account-row { min-block-size: 3.65rem; }
+.account-preferences .account-language-select,
+.account-preferences .account-row > button { min-block-size: 40px; }
+.account-preferences .account-time-example { font-size: .75rem; }
+.account-sessions-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .625rem; }
+.account-sessions-refresh { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; }
+.account-sessions .account-row-copy strong { font-size: .9rem; }
+.account-sessions .account-row-copy time { font-variant-numeric: tabular-nums; }
+@media (max-width: 540px) {
+  .account-tabs { flex-wrap: nowrap; gap: clamp(.625rem, 3vw, 1rem); }
+  .account-tabs > a { font-size: .825rem; min-block-size: 42px; }
+  .account-profile-hero { gap: .75rem; }
+  .account-profile-hero .portal-avatar { width: 48px; height: 48px; flex-basis: 48px; border-radius: 12px; }
+  .account-profile-intro { flex-basis: 9rem; }
+  .account-profile-intro h2 { line-height: 1.2; margin-block: .15rem; }
+  .account-profile-intro > p:last-child { font-size: .8rem; }
+  .account-email-actions { column-gap: .375rem; }
+  .account-preferences .account-language-select,
+  .account-preferences .account-row > button { min-block-size: 44px; }
+  .account-sessions-refresh { inline-size: 44px; min-block-size: 44px; padding: 0; }
+  .account-sessions-refresh span, .account-session-last-label { display: none; }
+  .account-sessions .account-row { gap: .5rem; min-block-size: 3.5rem; }
+  .account-sessions .account-row button { min-block-size: 44px; padding-inline: .65rem; font-size: .8125rem; white-space: nowrap; }
 }

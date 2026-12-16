@@ -1,6 +1,7 @@
 import { useSyncExternalStore, type CSSProperties } from 'react';
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from 'lucide-react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import './sonner.css';
 
 function readPortalTheme() {
   const theme = document.documentElement.dataset.portalTheme;
@@ -19,13 +20,12 @@ export function Toaster({ style, ...props }: ToasterProps) {
   return (
     <Sonner
       theme={theme}
-      className="toaster group"
-      richColors
+      className="portal-toaster toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
+        success: <CircleCheckIcon className="size-4 text-[var(--service-connected)]" />,
         info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
+        warning: <TriangleAlertIcon className="size-4 text-[var(--service-pending)]" />,
+        error: <OctagonXIcon className="size-4 text-[var(--danger-action)]" />,
         loading: <Loader2Icon className="size-4 motion-safe:animate-spin" />,
       }}
       style={{
@@ -33,15 +33,8 @@ export function Toaster({ style, ...props }: ToasterProps) {
         '--normal-text': 'var(--popover-foreground, var(--text))',
         '--normal-border': 'var(--border, var(--line))',
         '--border-radius': 'var(--radius, 0.625rem)',
-        '--success-bg': 'var(--alert-success-surface)',
-        '--success-text': 'var(--alert-success-text)',
-        '--success-border': 'var(--alert-success-border)',
-        '--warning-bg': 'var(--alert-warning-surface)',
-        '--warning-text': 'var(--alert-warning-text)',
-        '--warning-border': 'var(--alert-warning-border)',
-        '--error-bg': 'var(--alert-danger-surface)',
-        '--error-text': 'var(--alert-danger-text)',
-        '--error-border': 'var(--alert-danger-border)',
+        '--width': '20rem',
+        fontFamily: 'var(--font-app)',
         ...style,
       } as CSSProperties}
       {...props}

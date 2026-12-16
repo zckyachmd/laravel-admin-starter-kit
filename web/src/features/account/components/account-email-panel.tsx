@@ -3,6 +3,7 @@ import { MailIcon } from 'lucide-react';
 import { PasswordInput } from '@/components/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
+import { AccountPendingRows } from './account-page-skeleton';
 import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
@@ -89,7 +90,7 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
     {!identity ? (loadFailed
       ? <div><Alert variant="destructive"><AlertDescription>{copy.failure}</AlertDescription></Alert>
         <Button variant="secondary" onClick={() => { setLoadFailed(false); setAttempt((n) => n + 1); }}>{copy.retry}</Button></div>
-      : <p role="status">{copy.loading}</p>) : <>
+      : <div><span role="status" className="sr-only">{copy.loading}</span><AccountPendingRows count={1} actions={false} /></div>) : <>
       <Dialog open={editor !== undefined} onOpenChange={(open) => {
         if (!open && !busy) { setEditor(undefined); setFieldError(undefined); setEditorError(undefined); }
       }}>
@@ -115,8 +116,7 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
             <span>{copy.help}</span>
           </AlertDescription>
         </Alert>}
-        {!identity.can_deliver && <p className="ui-muted">{copy.unavailable}</p>}
-        <DialogContent placement="responsive" className="account-email-dialog">
+          <DialogContent placement="responsive" className="account-email-dialog">
           <DialogHeader title={editor === 'change' ? copy.change : identity.pending_email ? copy.pending : copy.verify} closeLabel={copy.cancel} />
           <div className="account-dialog-body">
             <DialogDescription className="ui-muted">

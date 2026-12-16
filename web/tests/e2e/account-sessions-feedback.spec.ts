@@ -28,7 +28,8 @@ test('ending another real session shows Sonner without a success alert in the pa
     await expect(confirm).toHaveCount(0);
     const toast = page.locator('[data-sonner-toast][data-type="success"]');
     await expect(toast).toContainText('Session ended.');
-    await expect(toast).toHaveAttribute('data-rich-colors', 'true');
+    await expect(toast).not.toHaveAttribute('data-rich-colors', 'true');
+    expect((await toast.boundingBox())?.width).toBeLessThanOrEqual(320);
     const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
     if (capture) await page.screenshot({ path: `${capture}/session-toast-light.png`, animations: 'disabled' });
     if (capture) {

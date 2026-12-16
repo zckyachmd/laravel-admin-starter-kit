@@ -89,7 +89,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
         <div className="account-row"><span className="account-row-icon"><UserRound aria-hidden="true" /></span>
           <span className="account-row-copy"><strong>{profile.username}</strong><small>{identity.username || t.unset}</small></span></div>
       </section>
-      <section className="ui-panel">
+      <section className="ui-panel account-related-links">
         <header className="account-card-header"><h2>{t.related}</h2><p>{t.relatedHint}</p></header>
         {([{ key: 'security', Icon: ShieldCheck, hint: t.securityHint }, { key: 'appearance', Icon: Globe, hint: t.preferencesHint }] as const).map(({ key, Icon, hint }) =>
           <Link key={key} className="account-row" to={{ pathname: location.pathname, search: location.search, hash: `#account-${key}` }} preventScrollReset>

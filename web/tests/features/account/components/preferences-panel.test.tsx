@@ -11,7 +11,9 @@ test('shows localized and labeled controls with the explicit language and saved 
       state={{ ...actions, preferences: { locale: 'en', theme: 'dark' }, theme: 'dark', loadError: undefined }} />,
   );
   expect(markup).toContain('>Bahasa</strong>');
-  expect(markup).toContain('lang="id" selected="">Bahasa Indonesia');
+  expect(markup).toContain('data-slot="select-trigger"');
+  expect(markup).toContain('role="combobox"');
+  expect(markup).toContain('>Bahasa Indonesia</span>');
   expect(markup).toMatch(/type="radio"[^>]+checked=""[^>]+value="dark"|type="radio"[^>]+value="dark"[^>]+checked=""/);
   expect(markup).toContain('Simpan preferensi');
   expect(markup).toContain('Ikuti perangkat');

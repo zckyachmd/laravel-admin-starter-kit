@@ -14,7 +14,7 @@ test.each([
   expect(markup).toMatch(/<section class="ui-panel account-sessions" aria-labelledby="([^"]+)"/);
   expect(markup).toContain(`>${heading}</h2>`);
   expect(markup).toContain(`<p class="sr-only" role="status">${loading}</p>`);
-  expect(markup).toContain(`>${refresh}</button></header>`);
-  expect(markup.match(/data-slot="skeleton"/g)).toHaveLength(11);
+  expect(markup).toContain(`aria-label="${refresh}"`);
+  expect(markup.match(/data-slot="skeleton"/g)).toHaveLength(12);
   expect(markup).not.toContain('<ul');
 });

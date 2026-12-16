@@ -1,12 +1,12 @@
 import { accountLayoutCopy, accountSessionsCopy as copy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import { Laptop, Smartphone } from 'lucide-react';
+import { Laptop, RefreshCwIcon, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AccountPendingRows } from './account-page-skeleton';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
@@ -106,17 +106,16 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
   }
 
   return <section className="ui-panel account-sessions" aria-labelledby={titleId}>
-    <header className="account-card-header flex flex-wrap items-center justify-between gap-2">
+    <header className="account-card-header account-sessions-header">
       <div><h2 id={titleId} ref={title} tabIndex={-1}>{t.heading}</h2><p className="ui-muted">{layout.sessionDescription}</p></div>
-      <Button variant="secondary" aria-disabled={blocked} onClick={refresh}>{loadError ? t.retryList : t.refresh}</Button>
+      <Button variant="secondary" className="account-sessions-refresh" aria-label={loadError ? t.retryList : t.refresh}
+        title={loadError ? t.retryList : t.refresh} aria-disabled={blocked} onClick={refresh}>
+        <RefreshCwIcon size={16} aria-hidden="true" /><span>{loadError ? t.retryList : t.refresh}</span>
+      </Button>
     </header>
     <p className="sr-only" role="status">{loading ? t.loading : revoking ? t.revoking : ''}</p>
     {loadError && <Alert variant="destructive"><AlertDescription>{errorText(loadError)}</AlertDescription></Alert>}
-    {!sessions && loading && <div aria-label={t.loading}>
-      {[0, 1, 2].map((row) => <div key={row} className="account-row"><Skeleton className="h-8 w-8" />
-        <div className="account-row-copy grid gap-1"><Skeleton className="h-3 w-28" /><Skeleton className="h-2 w-20" /></div>
-        {row !== 0 && <Skeleton className="h-8 w-20" />}</div>)}
-    </div>}
+    {!sessions && loading && <AccountPendingRows />}
     {sessions?.length === 0 && <p className="ui-muted">{t.empty}</p>}
     {!!sessions?.length && <ul role="list">
       {sessions.map((session) => {
@@ -125,7 +124,8 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
         return <li key={session.session_token ?? 'current'} className="account-row">
           <span className="account-row-icon"><DeviceIcon aria-hidden="true" /></span>
           <span className="account-row-copy"><strong>{browser}</strong>
-            <small>{t.lastActive}{' '}<time dateTime={session.last_active_at}>{dateTime.format(new Date(session.last_active_at))}</time></small></span>
+            <small><span className="account-session-last-label">{t.lastActive}{' '}</span><time aria-label={t.lastActive + ' ' + dateTime.format(new Date(session.last_active_at))}
+              dateTime={session.last_active_at}>{dateTime.format(new Date(session.last_active_at))}</time></small></span>
           {session.is_current ? <span className="shrink-0 text-xs font-semibold">{t.current}</span> : session.session_token &&
             <Button className="account-danger" variant="secondary"
               aria-label={`${t.revoke} · ${browser}`} disabled={blocked || !!loadError || needsRefresh}

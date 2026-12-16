@@ -1,0 +1,39 @@
+.ui-select-trigger {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  text-align: start;
+  white-space: nowrap;
+}
+.ui-select-trigger svg { flex: none; color: var(--muted); }
+.ui-select-trigger:not(:disabled) { cursor: pointer; }
+.ui-select-content {
+  z-index: 72;
+  min-inline-size: var(--radix-select-trigger-width, 8rem);
+  max-block-size: var(--radix-select-content-available-height);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  font-size: .875rem;
+}
+.ui-select-viewport { padding: 4px; }
+.ui-select-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 36px;
+  padding: .35rem .5rem;
+  border-radius: 6px;
+  outline: none;
+  cursor: default;
+}
+.ui-select-item[data-highlighted] { background: var(--canvas); }
+.ui-select-item[data-disabled] { opacity: .5; pointer-events: none; }
+.ui-select-scroll { display: grid; place-items: center; padding-block: 4px; color: var(--muted); }
+@media (pointer: coarse) {
+  .ui-select-item { min-block-size: 44px; }
+}

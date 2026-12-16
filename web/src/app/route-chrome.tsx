@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Outlet, useLocation, useMatches, useNavigation, useNavigationType } from 'react-router';
 import { useAuthLocale } from '@/locales/auth-language';
 import type { Locale } from '@/locales';
@@ -11,13 +11,13 @@ type WorkspaceTitle = { locationKey: string; title: string };
 const WorkspaceTitleContext = createContext<Dispatch<SetStateAction<WorkspaceTitle | null>> | null>(null);
 const WorkspacePendingContext = createContext<Dispatch<SetStateAction<boolean>> | null>(null);
 
-export function WorkspaceRoutePending({ label }: { label: string }) {
+export function WorkspaceRoutePending({ label, children }: { label: string; children?: ReactNode }) {
   const setPending = useContext(WorkspacePendingContext);
   useLayoutEffect(() => {
     setPending?.(true);
     return () => setPending?.(false);
   }, [setPending]);
-  return <span className="sr-only" data-workspace-route-pending role="status">{label}</span>;
+  return <><span className="sr-only" data-workspace-route-pending role="status">{label}</span>{children}</>;
 }
 
 export function useWorkspaceTitle(title: string) {
