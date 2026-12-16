@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import './theme-transition.css';
+import '@/styles/theme-transition.css';
 
 export type ThemeOrigin = { x: number; y: number };
 

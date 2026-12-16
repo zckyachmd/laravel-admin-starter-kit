@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
+import './alert.css';
 
 // shadcn/ui Alert registry primitives, styled with the Portal's semantic tokens.
 const alertVariants = cva('ui-alert group/alert relative w-full', {

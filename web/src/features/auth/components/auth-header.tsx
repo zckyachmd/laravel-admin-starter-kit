@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { localeNames, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { AuthThemeToggle } from './auth-theme-toggle';
+import './auth-shell.css';
 import './auth-header.css';
 
 const languages: readonly Locale[] = ['en', 'id'];

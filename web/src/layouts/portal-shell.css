@@ -204,44 +204,9 @@
 .portal-notifications-empty p { margin: 3px 0 0; font-size: .8125rem; color: var(--muted); line-height: 1.45; }
 .portal-popover-content[hidden] { display: none; }
 .portal-popover-heading { padding: 6px 8px; font-size: .6875rem; font-weight: 650; color: var(--muted); }
-.portal-popover-account {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: .75rem;
-  overflow-wrap: anywhere;
-}
-.portal-popover-account > div { display: grid; min-width: 0; gap: 2px; }
-.portal-popover-account .portal-avatar { flex: none; width: 32px; height: 32px; }
-.portal-popover-account strong { color: var(--text); font-size: .875rem; }
-.portal-account-actions .portal-popover-option, .portal-account-signout .portal-popover-option {
-  gap: 9px;
-  min-height: 38px;
-  padding-inline: 9px;
-  font-size: .875rem;
-}
-.portal-account-actions svg, .portal-account-signout svg { width: 17px; height: 17px; }
-.portal-account-actions [aria-current="location"] { background: var(--canvas); font-weight: 700; }
-.portal-account-signout {
-  --account-exit-color: var(--danger-action);
-  border-top: 1px solid var(--line);
-  margin-top: 4px;
-  padding-top: 4px;
-}
-.portal-account-signout .portal-popover-option { color: var(--account-exit-color); font-weight: 650; }
-.portal-account-signout .portal-popover-option:not(:disabled):hover {
-  background: color-mix(in oklab, var(--panel), var(--account-exit-color) 9%);
-}
 .portal-signout-confirm { width: min(25rem, calc(100vw - 24px)); padding: 18px var(--dialog-gutter); }
 .portal-signout-description { margin-block: 6px 16px; color: var(--muted); font-size: .875rem; }
 .portal-signout-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-@media (max-width: 767px) {
-  .portal-account-actions .portal-popover-option, .portal-account-signout .portal-popover-option { min-height: 44px; }
-}
 .portal-popover-option { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 34px; padding: 5px 8px; border-radius: 6px; color: var(--text); font-size: .8125rem; text-align: start; white-space: normal; }
 .portal-popover-option:hover, .portal-popover-option[aria-pressed=true] { background: var(--canvas); }
 .portal-popover-option svg { flex-shrink: 0; }

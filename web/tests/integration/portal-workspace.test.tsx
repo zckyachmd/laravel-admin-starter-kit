@@ -25,7 +25,7 @@ test('composes the account panels with the current identity and a shared action 
 
   expect(markup).not.toMatch(/<a aria-current="page"[^>]+href="\/users"/);
   expect(markup).toContain('>Account</h1>');
-  expect(markup).toContain('<strong>Saved Name</strong>');
+  expect(markup).toMatch(/<strong title="Saved Name">Saved Name<\/strong>/);
   expect(markup).toContain('<h2>Account</h2>');
   expect(markup).toContain('>Security</h2>');
 

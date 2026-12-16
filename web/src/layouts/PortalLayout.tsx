@@ -13,6 +13,7 @@ import { portalToolsCopy } from '@/locales/portal-tools';
 import { portalHref } from './portal-navigation';
 import { PortalPopover } from './portal-popover';
 import './portal-shell.css';
+import './account-menu.css';
 
 export type PortalNavigationSection = {
   label: string;
@@ -242,12 +243,15 @@ export function PortalLayout({
                 </PortalPopover>
               </div>
               <div className="portal-shell-account-slot" ref={accountSlot}>
-                <PortalPopover mobileSheet closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
+                <PortalPopover mobileSheet panelClassName="account-menu" closeLabel={t.closeMenu} label={t.accountMenu} icon={<span className="portal-avatar" aria-hidden="true">{avatar}</span>}
                   open={open === 'account'} toggle={() => openMenu('account')} close={() => closeMenu('account')}>
                   {(close) => <>
                     <div className="portal-popover-account">
                       <span className="portal-avatar" aria-hidden="true">{avatar}</span>
-                      <div><strong>{identity.name}</strong><span>{identity.email}</span></div>
+                      <div>
+                        <strong title={identity.name}>{identity.name}</strong>
+                        <span title={identity.email}>{identity.email}</span>
+                      </div>
                     </div>
                     <div className="portal-account-actions">
                       {accountItems.map((item) => (

@@ -1,0 +1,91 @@
+.portal-popover-content.account-menu {
+  inline-size: min(18rem, calc(100vw - 1.5rem));
+  max-inline-size: 18rem;
+  max-block-size: min(27rem, calc(100dvh - 5rem));
+  padding: .375rem;
+}
+
+.account-menu .portal-popover-account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem;
+  padding: .625rem .625rem .75rem;
+  margin-block-end: .375rem;
+  border-block-end: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
+.portal-popover-account > div {
+  display: grid;
+  min-inline-size: 0;
+  gap: .125rem;
+}
+
+.portal-popover-account .portal-avatar {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+
+.portal-popover-account strong {
+  color: var(--text);
+  font-size: .9375rem;
+  line-height: 1.3;
+}
+
+.portal-popover-account > div > :is(strong, span),
+.portal-account-actions .portal-popover-option span {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.account-menu .portal-popover-option {
+  min-block-size: 2.625rem;
+  gap: .625rem;
+  padding-inline: .625rem;
+  font-size: .875rem;
+}
+
+.account-menu .portal-popover-option svg {
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+}
+
+.portal-account-actions [aria-current="location"] {
+  background: var(--canvas);
+  font-weight: 700;
+}
+
+.portal-account-signout {
+  border-top: 1px solid var(--line);
+  margin-block-start: .375rem;
+  padding-block-start: .375rem;
+}
+
+.portal-account-signout .portal-popover-option {
+  color: var(--danger-action);
+  font-weight: 650;
+}
+
+.portal-account-signout .portal-popover-option:not(:disabled):hover {
+  background: color-mix(in oklab, var(--panel), var(--danger-action) 9%);
+}
+
+.ui-dialog-content.account-menu {
+  max-inline-size: 30rem;
+  margin-inline: auto;
+}
+
+.account-menu .portal-action-sheet-body {
+  padding-inline: var(--dialog-gutter);
+  padding-block: 0 var(--dialog-gutter);
+}
+
+@media (max-width: 767px) {
+  .account-menu .portal-popover-option {
+    min-block-size: 44px;
+  }
+}
