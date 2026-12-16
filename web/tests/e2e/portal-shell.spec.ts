@@ -66,15 +66,14 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   const dashboard = page.getByRole('link', { name: 'Dashboard', exact: true });
   const diagnostics = page.getByRole('link', { name: 'Diagnostics', exact: true });
   const idle = await diagnostics.evaluate((node) => getComputedStyle(node).backgroundColor);
-  const selected = await dashboard.evaluate((node) => getComputedStyle(node).backgroundColor);
-  expect(selected).not.toBe(idle);
+  await expect(dashboard).toHaveCSS('background-image', /^linear-gradient/);
   expect(await dashboard.evaluate((node) => {
     const marker = getComputedStyle(node, '::before');
     return { width: marker.width, height: marker.height, inset: marker.insetInlineStart };
   })).toEqual({ width: '2px', height: '13px', inset: '4px' });
   await diagnostics.hover();
   await expect(diagnostics).not.toHaveCSS('background-color', idle);
-  await expect(diagnostics).not.toHaveCSS('background-color', selected);
+  await expect(diagnostics).toHaveCSS('background-image', 'none');
   const collapseFrames = await sampleRailMotion(expand, 56);
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
   expect(collapseFrames.some(({ width }) => width > 57 && width < 231)).toBe(true);
