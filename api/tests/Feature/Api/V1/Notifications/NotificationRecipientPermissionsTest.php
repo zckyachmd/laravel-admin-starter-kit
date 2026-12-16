@@ -8,15 +8,18 @@ use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
+use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
 final class NotificationRecipientPermissionsTest extends TestCase
 {
+    use FreshPermissionSchema;
+
     #[DataProvider('teamsModes')]
     public function test_batch_eligibility_matches_account_policy_without_per_recipient_queries(bool $teams): void
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         $permissions = app(PortalPermissions::class);
         $eligible = $this->createPortalAdmin();
         $disabled = $this->createPortalAdmin(['is_disabled' => true]);

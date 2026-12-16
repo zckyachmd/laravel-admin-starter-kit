@@ -79,6 +79,19 @@ for class in $classes; do
     [ -n "$(find tests -name "$class.php")" ] ||
         { printf 'Required MySQL checkpoint is missing: %s\n' "$class" >&2; exit 1; }
 done
-default_filter=$(printf '%s' "$classes" | tr ' ' '|')
-filter=${1:-$default_filter}
-php vendor/bin/phpunit --configuration "$scratch/phpunit.xml" --fail-on-empty-test-suite --filter "$filter"
+run_selected() {
+    php vendor/bin/phpunit --configuration "$scratch/phpunit.xml" --fail-on-empty-test-suite --filter "$1"
+}
+
+if [ "$#" -gt 0 ]; then
+    run_selected "$1"
+else
+    # Fresh-install classes deliberately change schema modes. Isolate named
+    # classes from each other's RefreshDatabase process state on this socket.
+    for class in $classes; do
+        "$MYSQL_BIN_DIR/mysql" --no-defaults --protocol=socket --socket="$scratch/mysql.sock" -u root \
+            -e 'DROP DATABASE admin_qa; CREATE DATABASE admin_qa CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
+        printf 'MySQL checkpoint: %s\n' "$class"
+        run_selected "$class"
+    done
+fi
