@@ -7,7 +7,12 @@ use App\Platform\Activity\SettingsAudit;
 
 final class AuditTrailEntry
 {
+    private const array TEAM_EVENTS = [
+        'team_role_created', 'team_role_updated', 'team_role_assignment_changed', 'team_member_removed',
+    ];
+
     public const array EVENTS = [
+        ...self::TEAM_EVENTS,
         SettingsAudit::PUSH_PREFERENCE_CHANGED,
         SettingsAudit::PORTAL_SETTING_CHANGED,
         'console_user_created',
@@ -28,12 +33,15 @@ final class AuditTrailEntry
     public function project(AuditLog $entry, string $userClass): ?array
     {
         $event = $entry->event;
+        if (in_array($event, self::TEAM_EVENTS, true) && filter_var($entry->getAttribute('team_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            return null;
+        }
         $actor = self::userId($entry->causer_type, $entry->causer_id, $userClass);
         $subject = self::userId($entry->subject_type, $entry->subject_id, $userClass);
         $noActor = $entry->causer_type === null && $entry->causer_id === null;
         $noSubject = $entry->subject_type === null && $entry->subject_id === null;
 
-        $definition = in_array($event, ['portal_role_definition_created', 'portal_role_definition_updated'], true);
+        $definition = in_array($event, ['portal_role_definition_created', 'portal_role_definition_updated', 'team_role_created', 'team_role_updated'], true);
         $subjectless = $definition || $event === SettingsAudit::PORTAL_SETTING_CHANGED;
         if ($subjectless ? ! $noSubject : $subject === null) {
             return null;
@@ -57,6 +65,11 @@ final class AuditTrailEntry
             'user_status_changed' => $this->booleanDiff($entry, ['is_disabled']),
             'console_user_created' => $this->consoleCreation($entry, $actor),
             'console_user_two_factor_reset' => [],
+            'team_role_created', 'team_role_updated' => $this->teamRoleDefinition($entry),
+            'team_role_assignment_changed' => $this->teamRoleAssignment($entry),
+            'team_member_removed' => data_get($entry->attribute_changes, 'old.member') === true
+                && data_get($entry->attribute_changes, 'attributes.member') === false
+                ? ['field' => 'member', 'before' => true, 'after' => false] : null,
             'portal_role_assignment_changed' => $this->roleAssignment($entry),
             'portal_role_definition_created', 'portal_role_definition_updated' => $this->roleDefinition($entry),
             'member_invitation.issued', 'member_invitation.failed' => $this->invitationChannel($entry),
@@ -142,6 +155,49 @@ final class AuditTrailEntry
             'role_id' => $role, 'name_changed' => $nameChanged, 'permissions_changed' => $permissionsChanged,
             'field' => 'permission_count', 'before' => $before, 'after' => $after,
         ];
+    }
+
+    /** @return array{role_id: int, assigned: bool}|null */
+    private function teamRoleAssignment(AuditLog $entry): ?array
+    {
+        $assignment = $this->roleAssignment($entry);
+
+        return $assignment !== null && data_get($entry->attribute_changes, 'old.assigned') === ! $assignment['assigned']
+            ? $assignment : null;
+    }
+
+    /** @return array{role_id: int, name_changed: bool, permissions_changed: bool, field: 'permission_count', before: ?int, after: int}|null */
+    private function teamRoleDefinition(AuditLog $entry): ?array
+    {
+        $role = $entry->getProperty('role_id');
+        $old = data_get($entry->attribute_changes, 'old');
+        $beforeName = data_get($entry->attribute_changes, 'old.name');
+        $afterName = data_get($entry->attribute_changes, 'attributes.name');
+        $before = data_get($entry->attribute_changes, 'old.permissions');
+        $after = data_get($entry->attribute_changes, 'attributes.permissions');
+        $created = $entry->event === 'team_role_created';
+
+        if (! is_int($role) || $role < 1 || ! is_string($afterName) || $afterName === ''
+            || ! $this->permissionList($after)
+            || ($created ? $old !== [] : (! is_string($beforeName) || $beforeName === '' || ! $this->permissionList($before)))) {
+            return null;
+        }
+
+        return [
+            'role_id' => $role,
+            'name_changed' => ! $created && $beforeName !== $afterName,
+            'permissions_changed' => ! $created && $before !== $after,
+            'field' => 'permission_count',
+            'before' => $created ? null : count($before),
+            'after' => count($after),
+        ];
+    }
+
+    /** @phpstan-assert-if-true list<string> $value */
+    private function permissionList(mixed $value): bool
+    {
+        return is_array($value) && array_is_list($value)
+            && array_all($value, static fn (mixed $permission): bool => is_string($permission) && $permission !== '');
     }
 
     /** @return array{channel?: 'email'|'link'}|null */

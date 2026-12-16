@@ -29,7 +29,7 @@ final class ListAuditTrail
             ->whereIn('event', AuditTrailEntry::EVENTS)
             ->whereNotNull('created_at')
             ->orderByDesc('created_at')->orderByDesc('id')
-            ->select(['id', 'event', 'causer_type', 'causer_id', 'subject_type', 'subject_id', 'attribute_changes', 'properties', 'created_at'])
+            ->select(['id', 'team_id', 'event', 'causer_type', 'causer_id', 'subject_type', 'subject_id', 'attribute_changes', 'properties', 'created_at'])
             ->lazy(self::LIMIT + 1);
 
         $data = [];
