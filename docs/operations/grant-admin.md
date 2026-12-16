@@ -15,7 +15,8 @@ The reserved Admin role cannot be granted or revoked through the website. The de
 - Use the release that includes both member setup and the role-audit migrations. Check the environment and database before changing any account. Do not run against a production database as a test.
 - Take the portal into maintenance mode on all serving nodes and stop new browser traffic, including maintenance bypass traffic. Wait for in-flight requests to finish before granting. This is an operator precondition: maintenance mode alone cannot prove request drainage.
 - Use database-backed sessions on the same connection as users. The interactive command will refuse a different session store. No background operation, unattended alias, or force option is supported.
-- Identify the existing enabled Admin and the separate, enabled Member who completed first-time setup. Accounts still requiring setup or already Admin are not eligible.
+- Identify the existing enabled Admin and the separate, enabled account that completed setup. The target must have verified its current email because the console selects it by address. A self-asserted address from optional signup is not proof. Accounts still requiring setup or already Admin are not eligible.
+- Registration and access requests do not require email verification. If your deployment does not support verification, first installation is unaffected; later email-based promotion stops safely. Use a separately reviewed identity-checked provisioning procedure rather than setting verification timestamps or bypassing this check.
 - If the acting Admin has TOTP enrolled, use their authenticator and a shared database cache on the application connection. Incomplete enrollment and unsupported cache configurations are refused. The command has no recovery-code or password-only fallback for an enrolled Admin. Do not disable MFA to make a grant.
 
 ## Interactive workflow

@@ -63,6 +63,11 @@ final class GrantAdminRole
             app(PortalPermissions::class)->verifyGrantTarget($target);
             $this->verifyAuthenticator($actor, $code);
 
+            // The operator selects by email; an address typed at signup is not identity proof.
+            if (! $target->hasVerifiedEmail()) {
+                throw new DomainException('The target must verify its current email address before an email-based Admin grant.');
+            }
+
             $target->is_admin = true;
             $target->setRememberToken(null);
             if (! $target->save()) {

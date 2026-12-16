@@ -115,6 +115,24 @@ class GrantAdminTest extends TestCase
         $this->assertDatabaseCount('audit_log', 0);
     }
 
+    public function test_email_based_admin_grant_leaves_unverified_account_unchanged(): void
+    {
+        $this->maintenance();
+        [$actor, $target] = $this->accounts();
+        $target->forceFill(['email_verified_at' => null, 'remember_token' => 'retained-remember-token'])->saveOrFail();
+        $session = $this->sessionFor($target);
+
+        $this->grant($actor, $target)
+            ->expectsOutputToContain('The target must verify its current email address')
+            ->assertFailed();
+
+        $this->assertFalse($target->refresh()->is_admin);
+        $this->assertSame('retained-remember-token', $target->getRememberToken());
+        $this->assertDatabaseHas('sessions', ['id' => $session]);
+        $this->assertDatabaseMissing('platform_role_assignments', ['user_id' => $target->id]);
+        $this->assertDatabaseCount('audit_log', 0);
+    }
+
     public function test_console_grant_accepts_native_totp_after_the_current_admin_password(): void
     {
         $this->maintenance();
