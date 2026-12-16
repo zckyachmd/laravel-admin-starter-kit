@@ -88,7 +88,7 @@ final class TeamInvitationTest extends TestCase
         $this->assertDatabaseCount('jobs', 0);
     }
 
-    public function test_acceptance_requires_verified_matching_account_and_adds_only_membership(): void
+    public function test_acceptance_requires_active_matching_account_and_adds_only_membership(): void
     {
         [$issuer, $team, $other] = $this->setupTeams();
         $recipient = User::factory()->create(['email' => 'target@example.test']);
@@ -115,9 +115,9 @@ final class TeamInvitationTest extends TestCase
         $this->assertDatabaseHas('team_invitations', ['team_id' => $team, 'token_digest' => $tokenDigest]);
 
         $this->assertRejected($service, $different->id, $token);
-        $recipient->forceFill(['email_verified_at' => null])->save();
+        $recipient->forceFill(['requires_setup' => true])->save();
         $this->assertRejected($service, $recipient->id, $token);
-        $recipient->forceFill(['email_verified_at' => now(), 'is_disabled' => true])->save();
+        $recipient->forceFill(['requires_setup' => false, 'email_verified_at' => null, 'is_disabled' => true])->save();
         $this->assertRejected($service, $recipient->id, $token);
         $recipient->forceFill(['is_disabled' => false])->save();
         $before = $recipient->fresh()->getAttributes();
