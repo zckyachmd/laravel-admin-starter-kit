@@ -147,6 +147,7 @@ class AuthTest extends TestCase
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
             'id' => User::query()->sole()->id, 'name' => 'Updated Admin', 'email' => 'admin@example.test',
+            'navigation' => $reopened->json('data.navigation'),
             'active_team_name' => 'Default team',
         ]]);
 
