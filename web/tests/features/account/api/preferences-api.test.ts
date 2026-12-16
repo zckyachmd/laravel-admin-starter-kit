@@ -88,6 +88,7 @@ test.each([401, 403, 409, 422, 500])('surfaces HTTP %i without replaying the wri
 test('returns Retry-After without retrying a partial write', async () => {
   const get = mockCsrf();
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({
+    error: undefined,
     response: new Response(null, { status: 429, headers: { 'Retry-After': '3' } }),
   });
   await expect(savePreferences({ theme: 'dark' }, accountId, new AbortController().signal))
