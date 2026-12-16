@@ -165,7 +165,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     let reads = 0;
     const releases = new Map<number, () => void>();
-    await page.route('**/api/v1/notifications', async (route) => {
+    await page.route(/\/api\/v1\/(?:teams\/[^/]+\/)?notifications(?:\?.*)?$/, async (route) => {
       const read = ++reads;
       await new Promise<void>((resolve) => { releases.set(read, resolve); });
       const total = read === 1 ? 11 : read === 2 ? 2 : 7;
@@ -242,27 +242,53 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(bell).toHaveAccessibleDescription('7 unread');
       await expect(bell).not.toHaveAccessibleDescription('11 unread');
       await expect(close).toBeVisible();
-      const list = inbox.locator('.portal-notification-list');
-      const end = inbox.getByText('End of list', { exact: true });
-      const retained = await close.boundingBox();
-      await expect(end).toHaveCount(0);
-      await list.evaluate((node) => { node.scrollTop = 24; });
-      await expect(end).toHaveCount(0);
-      const scrolled = await list.evaluate((node) => { node.scrollTop = node.scrollHeight; return node.scrollTop; });
-      expect(scrolled).toBeGreaterThan(0);
-      const footer = inbox.locator('.portal-notifications-feed > footer').filter({ hasText: 'End of list' });
-      await expect(footer).toBeVisible();
-      await expect(footer).toHaveCSS('position', 'sticky');
-      await expect(inbox.getByRole('tabpanel').getByText('End of list', { exact: true })).toHaveCount(0);
-      const panelBottom = (await inbox.boundingBox())!;
-      const footerBounds = (await footer.boundingBox())!;
-      expect(Math.abs(panelBottom.y + panelBottom.height - footerBounds.y - footerBounds.height)).toBeLessThanOrEqual(18);
-      expect(await close.boundingBox()).toEqual(retained);
-      await list.evaluate((node) => { node.scrollTop = 0; });
-      await expect(end).toHaveCount(0);
     } finally {
       releases.forEach((resolve) => resolve());
       releasePush?.();
     }
+  });
+}
+
+for (const width of [1440, 390]) {
+  test(`end marker stays inside the notification scroll area at ${width}px`, async ({ page }) => {
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw new Error('Use the disposable cross-app fixture.');
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route(/\/api\/v1\/(?:teams\/[^/]+\/)?notifications(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: Array.from({ length: 10 }, (_, index) => ({
+        id: String(index), created_at: '2026-12-15T15:00:00Z', read_at: index < 2 ? null : '2026-12-15T15:01:00Z',
+      })),
+      meta: { unread_count: 2 },
+    } }));
+    await page.route('**/api/v1/push/config*', (route) => route.fulfill({ json: {
+      data: { enabled: true, public_key: 'synthetic-key', registered: false },
+    } }));
+    await page.goto('/login?lang=en');
+    await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+    const inbox = page.getByRole(width < 768 ? 'dialog' : 'group', { name: 'Notifications', exact: true });
+    const list = inbox.locator('.portal-notification-list');
+    const footer = list.locator('footer').filter({ hasText: 'End of list' });
+    await expect(footer).toHaveCount(1);
+    await expect(footer).toBeHidden();
+    await expect(inbox.getByRole('region', { name: 'Device notifications' })).toBeVisible();
+    const dropdownBeforeScroll = await inbox.boundingBox();
+    const listBeforeScroll = (await list.boundingBox())!;
+    await list.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+    await expect(footer).toBeVisible();
+    await expect(footer).toBeInViewport();
+    const footerBounds = (await footer.boundingBox())!;
+    expect(Math.abs(listBeforeScroll.y + listBeforeScroll.height - footerBounds.y - footerBounds.height)).toBeLessThanOrEqual(1);
+    expect(await inbox.boundingBox()).toEqual(dropdownBeforeScroll);
+    expect(await list.boundingBox()).toEqual(listBeforeScroll);
+    await list.evaluate((node) => { node.scrollTop = 0; });
+    await expect(footer).toBeHidden();
+    await inbox.getByRole('tab', { name: /unread/i }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    expect(await list.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0);
+    await expect(footer).toHaveCount(0);
   });
 }

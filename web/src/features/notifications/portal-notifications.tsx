@@ -9,15 +9,20 @@ import { WebPushControls } from './web-push-controls';
 import type { NotificationInbox } from './use-notification-inbox';
 import './portal-notifications.css';
 
-function NotificationList({ children, count, onEndChange }: { children: ReactNode; count: number; onEndChange: (atEnd: boolean) => void }) {
-  const list = useRef<HTMLUListElement>(null);
+function NotificationList({ children, count, endLabel }: { children: ReactNode; count: number; endLabel: string }) {
+  const list = useRef<HTMLDivElement>(null);
+  const rows = useRef<HTMLUListElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const [atEnd, setAtEnd] = useState(false);
 
   const measure = useCallback(() => {
     const node = list.current;
-    if (!node) return;
+    if (!node || !rows.current) return;
+    const overflowing = rows.current.offsetHeight - node.clientHeight > 1;
+    setOverflow(overflowing);
     const remaining = node.scrollHeight - node.clientHeight;
-    onEndChange(remaining > 1 && node.scrollTop > 0 && remaining - node.scrollTop <= 1);
-  }, [onEndChange]);
+    setAtEnd(overflowing && node.scrollTop > 0 && remaining - node.scrollTop <= 1);
+  }, []);
 
   useEffect(() => {
     const node = list.current;
@@ -25,10 +30,14 @@ function NotificationList({ children, count, onEndChange }: { children: ReactNod
     measure();
     const resize = new ResizeObserver(measure);
     resize.observe(node);
+    if (rows.current) resize.observe(rows.current);
     return () => resize.disconnect();
   }, [count, measure]);
 
-  return <ul ref={list} className="portal-notification-list" onScroll={measure}>{children}</ul>;
+  return <div ref={list} className="portal-notification-list" onScroll={measure}>
+    <ul ref={rows}>{children}</ul>
+    {overflow && <footer className="portal-notification-list-end" aria-hidden={!atEnd} data-visible={atEnd}>{endLabel}</footer>}
+  </div>;
 }
 
 export function PortalNotifications({ locale, reviewHref, onNavigate, inbox, webPushEnabled }: {
@@ -42,7 +51,6 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox, web
   const { error, markFailed, refresh, markRead, feed, webPushConfiguration, setWebPushConfiguration } = inbox;
   const tabId = useId();
   const [tab, setView] = useState<'all' | 'unread'>('all');
-  const [atEnd, setAtEnd] = useState(false);
   const visible = feed?.data.filter((item) => tab === 'all' || !item.read_at);
   const loaded = feed !== undefined;
   const unreadCount = feed?.meta.unread_count ?? 0;
@@ -50,7 +58,6 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox, web
 
   function selectTab(next: typeof tab) {
     if (next === tab) return;
-    setAtEnd(false);
     setView(next);
   }
 
@@ -98,7 +105,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox, web
             <span className="portal-notification-icon">{tab === 'unread' ? <BellIcon aria-hidden="true" size={18} /> : <BellOffIcon aria-hidden="true" size={18} />}</span>
             <strong>{tab === 'all' ? copy.empty : feed.meta.unread_count > 0 ? copy.unreadOlder : copy.unreadEmpty}</strong>
             {tab === 'all' && <p>{copy.emptyHint}</p>}
-          </div> : <NotificationList count={visible?.length ?? 0} onEndChange={setAtEnd}>
+          </div> : <NotificationList count={visible?.length ?? 0} endLabel={copy.listEnd}>
             {visible?.map((item) => <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
               <Link to={reviewHref} onClick={() => {
                 if (!item.read_at) void markRead(item.id);
@@ -120,6 +127,5 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox, web
       </>}
     </div>)}
     {loaded && webPushEnabled && <WebPushControls locale={locale} configuration={webPushConfiguration} setConfiguration={setWebPushConfiguration} />}
-    {atEnd && !!visible?.length && <footer className="portal-notification-list-end">{copy.listEnd}</footer>}
   </div>;
 }

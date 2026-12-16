@@ -16,10 +16,10 @@
 }
 .portal-notification-list { max-block-size: min(15rem, 36dvh); overflow-y: auto; overscroll-behavior-y: contain; }
 .portal-notification-list-end {
-  position: sticky; inset-block-end: 0; margin-block-start: auto;
-  margin-inline: -4px; padding: 6px 8px; border-block-start: 1px solid var(--line);
+  margin-block-start: 4px; padding: 6px 8px; border-block-start: 1px solid var(--line);
   background: var(--panel); text-align: center; color: var(--muted); font-size: .75rem; line-height: 1.4;
 }
+.portal-notification-list-end[data-visible="false"] { visibility: hidden; }
 .portal-notifications-panel .portal-action-sheet-body > .portal-notifications-feed { min-block-size: 100%; }
 .portal-notifications-feed time { color: var(--muted); font-size: .75rem; }
 .portal-notifications-feed ul { display: grid; gap: 4px; }
