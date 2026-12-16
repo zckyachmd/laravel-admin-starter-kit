@@ -1,3 +1,4 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { workspacePaths } from '@/app/portal-paths';
@@ -78,7 +79,7 @@ export function TeamInvitationPage({ locale, token, clearToken, onChangeLocale }
   const link = (state === 'signedOut' ? workspacePaths.login : workspacePaths.dashboard) + `?lang=${locale}`;
   return <div className="auth" lang={locale}>
     <header className="auth-header">
-      <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>
+      <div className="portal-brand"><span aria-hidden="true" className="portal-mark">{authCapabilities().app_name.match(/\p{L}|\p{N}/u)?.[0].toUpperCase() ?? 'P'}</span> {authCapabilities().app_name}</div>
       <Button variant="secondary" aria-label={localeNames[nextLanguage]} onClick={() => onChangeLocale(nextLanguage)}>
         {nextLanguage.toUpperCase()}
       </Button>

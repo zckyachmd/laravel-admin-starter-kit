@@ -6,7 +6,7 @@ sh docker/tests/dev-dependencies.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
 unset APP_NAME MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY
-unset PORTAL_DEV_LOG_DIR TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
+unset TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
 unset COMPOSE_PROFILES AUTH_TOTP_ENROLLMENT AUTH_TOTP_BACKUP_CODES AUTH_PASSKEY_ENABLED
 unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
 # Saved production credentials must not activate or leak into a disabled stack.
@@ -73,17 +73,17 @@ for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")
     assert f"install-dev-dependencies {manager}" in " ".join(service["command"]), name
 assert services["worker"]["depends_on"]["api"]["condition"] == "service_healthy"
 assert "--no-reload" in " ".join(services["api"]["command"])
-log_mounts = {}
+source_mounts = {}
 for name in ("api", "worker"):
     service = services[name]
     assert service["environment"]["LOG_CHANNEL"] == "stack", name
     assert service["environment"]["LOG_STACK"] == "daily", name
     assert service["environment"]["MAIL_MAILER"] == "log", name
-    mount = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api/storage/logs")
-    assert mount["type"] == "bind" and mount["bind"]["create_host_path"] is False, name
-    assert mount["source"].endswith("/docker/dev-logs"), name
-    log_mounts[name] = mount["source"]
-assert log_mounts["api"] == log_mounts["worker"]
+    mount = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api")
+    assert mount["type"] == "bind" and mount["source"].endswith("/api"), name
+    assert not any(volume["target"].endswith("/storage/logs") for volume in service["volumes"]), name
+    source_mounts[name] = mount["source"]
+assert source_mounts["api"] == source_mounts["worker"]
 assert "VITE_DEV_POLLING" in services["web"]["environment"]
 assert services["web"]["environment"]["APP_URL"] == services["api"]["environment"]["APP_URL"]
 assert "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS" not in services["web"]["environment"]
@@ -158,7 +158,7 @@ printf '%s\n' "Compose production, development and optional production realtime 
 # only. Use separate values for each environment under the shared feature
 # names. Dev still never receives external mail or old application keys.
 (
-    export APP_VERSION=1.4.0 APP_PREVIOUS_KEYS=qa-previous-key
+    export APP_NAME="Fixture Workspace" APP_VERSION=1.4.0 APP_PREVIOUS_KEYS=qa-previous-key
     export AUTH_TOTP_ENROLLMENT=true AUTH_TOTP_BACKUP_CODES=true
     export AUTH_PASSKEY_ENABLED=true
     export AUTH_PASSKEY_USER_HANDLE_SECRET=qa-prod-passkey-placeholder-not-used
@@ -176,7 +176,7 @@ import json, os, sys
 services = json.load(sys.stdin)["services"]
 for name in ("api", "worker"):
     env = services[name]["environment"]
-    assert env["APP_VERSION"] == "1.4.0"
+    assert env["APP_NAME"] == "Fixture Workspace" and env["APP_VERSION"] == "1.4.0"
     assert env["ROLE_DEFINITIONS_ENABLED"] == env["ROLE_ASSIGNMENTS_ENABLED"] == "true"
     assert env["SESSION_DRIVER"] == env["QUEUE_CONNECTION"] == "database"
     for key in ("AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_USER_HANDLE_SECRET",
@@ -198,7 +198,7 @@ for name in ("api", "worker"):
         assert env["SESSION_SECURE_COOKIE"] == "false"
         assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME"))
 for name in ("web", "database"):
-    assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "WEB_PUSH_VAPID_PRIVATE_KEY", "APP_PREVIOUS_KEYS", "APP_VERSION"}.intersection(services[name].get("environment", {})), name
+    assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "WEB_PUSH_VAPID_PRIVATE_KEY", "APP_PREVIOUS_KEYS", "APP_NAME", "APP_VERSION"}.intersection(services[name].get("environment", {})), name
 ' "$mode"
     ); done
 )

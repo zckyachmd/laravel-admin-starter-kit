@@ -58,12 +58,6 @@ services:
         read_only: true
         bind:
           create_host_path: false
-      - &dev-logs
-        type: bind
-        source: ${PORTAL_DEV_LOG_DIR:-./docker/dev-logs}
-        target: /var/www/starter/api/storage/logs
-        bind:
-          create_host_path: false
 
     healthcheck:
       test: ["CMD", "php", "-r", 'exit(@file_get_contents("http://127.0.0.1:8000/api/v1/health") === false ? 1 : 0);']
@@ -83,7 +77,6 @@ services:
     volumes:
       - ./api:/var/www/starter/api
       - vendor:/var/www/starter/api/vendor
-      - *dev-logs
 
   web:
     image: ${COMPOSE_PROJECT_NAME}-web:dev

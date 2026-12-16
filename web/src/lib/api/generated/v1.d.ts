@@ -2493,6 +2493,8 @@ export interface operations {
                             password_recovery: "off" | "preview" | "email";
                             passkey_sign_in: boolean;
                             remember_session?: boolean;
+                            /** @description Public base name shared by the web client and installed app. */
+                            app_name: string;
                             /** @description Optional public release number, omitted if unset or invalid. Independent of API version and image digests. */
                             app_version?: string;
                             realtime?: {

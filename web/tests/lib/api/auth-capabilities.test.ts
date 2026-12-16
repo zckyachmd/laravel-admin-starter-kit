@@ -4,7 +4,7 @@ import { api } from '@/lib/api/client';
 vi.mock('@/lib/api/client', () => ({ api: { GET: vi.fn() } }));
 
 const mockGet = vi.mocked(api.GET);
-const closed = { portal_prefix: '', password_recovery: 'off', passkey_sign_in: false };
+const closed = { app_name: 'Portal', portal_prefix: '', password_recovery: 'off', passkey_sign_in: false };
 
 beforeEach(() => {
   mockGet.mockReset();
@@ -13,7 +13,7 @@ beforeEach(() => {
 
 it('uses uncached public presentation capabilities without mutating the session', async () => {
   const { authCapabilities, loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
-  const enabled = { portal_prefix: 'workspace', password_recovery: 'email', passkey_sign_in: true };
+  const enabled = { app_name: 'Nusantara & Tim', portal_prefix: 'workspace', password_recovery: 'email', passkey_sign_in: true };
   mockGet.mockResolvedValue({ response: new Response(), data: { data: enabled } });
 
   expect(authCapabilities()).toEqual(closed);

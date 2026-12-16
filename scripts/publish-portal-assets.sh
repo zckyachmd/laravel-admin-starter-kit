@@ -14,7 +14,7 @@ cp -R "$source/assets" "$stage/assets"
 cp "$source/manifest.json" "$stage/manifest.json"
 cp "$source/index.html" "$stage/index.html"
 mkdir "$stage/icons"
-for asset in manifest.webmanifest sw.js icons/icon-192.png icons/icon-512.png; do
+for asset in sw.js icons/icon-192.png icons/icon-512.png; do
     test -s "$source/$asset"
     test ! -L "$source/$asset"
     cp "$source/$asset" "$stage/$asset"
@@ -63,6 +63,5 @@ for asset in "$stage"/assets/*; do
 done
 mv -f "$stage/manifest.json" "$destination/manifest.json"
 mv -f "$stage/icons/"*.png "$destination/icons/"
-mv -f "$stage/manifest.webmanifest" "$destination/manifest.webmanifest"
 mv -f "$stage/sw.js" "$destination/sw.js"
 mv -f "$stage/index.html" "$destination/index.html"

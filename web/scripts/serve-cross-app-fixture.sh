@@ -39,6 +39,7 @@ export PORTAL_PREFIX="${CROSS_APP_PORTAL_PREFIX:-}"
 case "$PORTAL_PREFIX" in
     api|up|portal-assets|[!a-z]*|*[!a-z0-9-]*) exit 1 ;;
 esac
+export APP_NAME="${APP_NAME:-Laravel Portal Starter Kit}"
 export APP_ENV=local APP_DEBUG=false APP_URL="http://127.0.0.1:$CROSS_APP_PORT"
 export APP_VERSION=1.2.3-qa.1
 export DB_QUEUE_CONNECTION=sqlite DB_QUEUE_TABLE=jobs

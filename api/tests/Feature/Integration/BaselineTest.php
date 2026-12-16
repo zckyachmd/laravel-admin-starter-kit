@@ -88,6 +88,7 @@ class BaselineTest extends TestCase
             ->assertHeaderMissing('Set-Cookie')
             ->assertExactJson(['data' => [
                 'portal_prefix' => 'workspace',
+                'app_name' => config('app.public_name'),
                 'password_recovery' => 'off',
                 'passkey_sign_in' => false,
                 'remember_session' => config('session.driver') === 'database' && config('session.expire_on_close') === false,

@@ -1,3 +1,4 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { AuthHeader } from '../components/auth-header';
 import { ConnectionStatusScreen } from '../components/connection-status-screen';
@@ -105,7 +106,7 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
           </div>
         </section>
       </main>
-      <footer className="auth-footer">© {new Date().getFullYear()} Laravel Portal Starter Kit</footer>
+      <footer className="auth-footer">© {new Date().getFullYear()} {authCapabilities().app_name}</footer>
     </div>
   );
 }

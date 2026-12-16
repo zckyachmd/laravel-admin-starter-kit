@@ -21,6 +21,3 @@ playwright-report
 
 api/core
 api/core.*
-
-# Host-mounted development log files (may contain local test data).
-docker/dev-logs

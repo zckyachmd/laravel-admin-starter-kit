@@ -1,3 +1,4 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { prefersReducedMotion } from '@/lib/motion-preference';
 import { AccountAvatar } from '@/components/account-avatar';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -26,11 +27,7 @@ export type PortalNavigationSection = {
 const Icon = PortalNavIcon;
 
 type Brand = { name: string; shortName?: string; tagline?: string; logo?: string };
-const defaultBrand = {
-  name: 'Laravel Portal Starter Kit',
-  shortName: 'Laravel Portal',
-  tagline: { en: 'Internal workspace', id: 'Ruang kerja internal' },
-};
+const defaultTagline = { en: 'Internal workspace', id: 'Ruang kerja internal' };
 
 export function PortalNavIcon({ children, className }: { children: ReactNode; className?: string }) {
   return <svg className={className} aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
@@ -62,7 +59,7 @@ function readSidebarPreference(): boolean {
 
 export function PortalLayout({ avatar,
   locale, loading, identity, labels: t, sections, languageQuery, breadcrumbParents, currentTitle,
-  controlsDisabled, signingOut, signOut, children, alerts, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
+  controlsDisabled, signingOut, signOut, children, alerts, brand = { name: authCapabilities().app_name, tagline: defaultTagline[locale] },
   command, notifications, unreadNotifications, notificationScope, onNotificationsOpen, teamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {

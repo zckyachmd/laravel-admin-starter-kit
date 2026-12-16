@@ -1,3 +1,4 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -53,14 +54,14 @@ function ProvisionAuthenticator({ secret, label, zoom, setZoom, disabled, locale
   const [manual, setManual] = useState(false);
   const [feedback, setFeedback] = useState<'success' | 'error' | 'downloadError'>();
   const [copying, setCopying] = useState(false);
+  const issuer = authCapabilities().app_name.replaceAll(':', ' · ');
   const qr = useMemo(() => {
     try {
-      const issuer = window.location.hostname || 'Portal';
       return createTotpQr(secret, issuer, label || issuer);
     } catch {
       return undefined;
     }
-  }, [secret, label]);
+  }, [secret, label, issuer]);
   const showManual = manual || !qr;
 
   async function copyKey() {

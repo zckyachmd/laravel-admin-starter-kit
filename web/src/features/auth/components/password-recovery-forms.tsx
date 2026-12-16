@@ -1,3 +1,4 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
@@ -189,7 +190,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
           </div>
         </section>
       </main>
-      <footer className="auth-footer">© {new Date().getFullYear()} Laravel Portal Starter Kit</footer>
+      <footer className="auth-footer">© {new Date().getFullYear()} {authCapabilities().app_name}</footer>
     </div>
   );
 }

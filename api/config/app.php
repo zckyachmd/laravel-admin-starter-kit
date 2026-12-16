@@ -1,5 +1,10 @@
 <?php
 
+$baseName = trim((string) env('APP_NAME', 'Laravel'));
+if ($baseName === '' || strlen($baseName) > 120 || preg_match('/[\p{Cc}\p{Cf}]/u', $baseName) !== 0) {
+    $baseName = 'Laravel';
+}
+
 return [
 
     /*
@@ -14,7 +19,8 @@ return [
     */
 
     // APP_NAME: public display name and fallback prefix for cookies, cache, Redis and mail.
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => $baseName.' API',
+    'public_name' => $baseName,
 
     // APP_VERSION: optional public release number, not a build identifier.
     'version' => env('APP_VERSION'),

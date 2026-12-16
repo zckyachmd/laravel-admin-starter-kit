@@ -26,10 +26,13 @@ test('publishes an installable standalone Portal with a scoped authenticated sta
       const response = await request.get(prefix + '/manifest.webmanifest');
       expect(response.ok()).toBe(true);
       expect(response.headers()['content-type']).toContain('application/manifest+json');
-      const manifest = await response.json() as { id: string; start_url: string; scope: string; display: string; icons: { src: string; sizes: string }[] };
+      const manifest = await response.json() as { name: string; short_name: string; id: string; start_url: string; scope: string; display: string; icons: { src: string; sizes: string }[] };
+      const name = process.env.APP_NAME ?? 'Laravel Portal Starter Kit';
+      await expect(page).toHaveTitle('Sign in - ' + name);
+      expect([manifest.name, manifest.short_name]).toEqual([name, name]);
       expect(manifest.display).toBe('standalone');
       expect(new URL(manifest.id, response.url()).href).toBe(baseURL + prefix + '/');
-      expect(response.headers()['cache-control']).toBe('no-cache');
+      expect(response.headers()['cache-control']).toContain('no-cache');
       expect(new URL(manifest.scope, response.url()).href).toBe(baseURL + prefix + '/');
       expect(new URL(manifest.start_url, response.url()).href).toBe(baseURL + prefix + '/dashboard');
       expect(manifest.icons.map(({ sizes }) => sizes)).toEqual(['192x192', '512x512']);

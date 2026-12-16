@@ -1,3 +1,4 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { LoaderCircleIcon, RefreshCwIcon, ServerIcon, WifiOffIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
@@ -34,6 +35,6 @@ export function ConnectionStatusScreen({ locale, onChangeLocale, offline, checke
         </div>
       </section>
     </main>
-    <footer className="auth-footer">© {new Date().getFullYear()} Laravel Portal Starter Kit</footer>
+    <footer className="auth-footer">© {new Date().getFullYear()} {authCapabilities().app_name}</footer>
   </div>;
 }

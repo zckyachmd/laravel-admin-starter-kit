@@ -47,30 +47,25 @@ Put the generated value in `APP_KEY` in `.env.compose.dev`, set
 port, change both `PORTAL_PORT` and `APP_URL`.
 
 ```sh
-mkdir -p -m 700 docker/dev-logs
 docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml up --build --wait --wait-timeout 360
 ```
 
 Wait for `up` to succeed before starting the installer. The dev health checks
 wait for Composer and npm installs, then check that Vite can reach Laravel.
-API and worker write daily Laravel files into the private host directory
-`docker/dev-logs/` (seven daily files retained). No Docker command is needed
-to inspect them:
+The existing API source bind keeps API and worker daily Laravel logs in
+`api/storage/logs/` (seven daily files by default). No extra mount or Docker
+command is needed to read them:
 
 ```sh
-tail -F "docker/dev-logs/laravel-$(date -u +%F).log"
+tail -F "api/storage/logs/laravel-$(date -u +%F).log"
 ```
 
-Use `PORTAL_DEV_LOG_DIR` in the wrapper environment to point to a different
-private, pre-created directory. Both services share it; use a different directory
-for a second development stack. The default path is ignored by Git and the
-image build. Don't share this directory or collect it centrally: local test
-mail logs may contain recovery or invitation links. Only Laravel application
-logs are bound; Vite, MySQL and container startup logs still use Compose
-`logs`. Database, dependencies, and session storage are not exported here.
-Production keeps the container JSON log configuration and no dev bind mount.
+Keep local Laravel logs private. Vite startup and MySQL output are available
+via Compose `logs`. Client logs stay in browser diagnostics or the app's
+telemetry, not a synthetic Docker log file. Production continues to use
+bounded container JSON logs.
 
-For a dev-only rebuild after the folder is created:
+For a dev-only rebuild:
 
 ```sh
 docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml build api web
@@ -197,6 +192,17 @@ replacing the image/container, not by editing or bind-mounting app code. CLI
 OPcache stays off, and the development PHP target retains Composer and normal
 file-change behavior. The production image contains GD runtime libraries, not
 their development headers or Composer.
+
+The root example writes normal Compose defaults explicitly (ports, session
+lifetime and watcher behavior). Secrets and optional provider
+settings stay blank or commented. The example's feature opt-ins are choices
+for a new env file, not the fallback behavior when values are absent.
+
+Set one base `APP_NAME` in the private Compose env; omit an “API” suffix.
+Laravel's framework name appends ` API`, while the web, install metadata and
+default sender use the base name. Neither registry image nor Vite needs a
+separate name or rebuild for a rename. Existing installations should plan
+for cookie/cache namespace changes when changing the base name.
 
 ### Optional authentication, access, and mail
 
@@ -514,8 +520,6 @@ VITE_DEV_POLLING=true
 DEV_LOG_LEVEL=info
 DEV_LOG_DAILY_DAYS=7
 PORTAL_DB_PORT=13315
-# Create this directory before starting Compose.
-PORTAL_DEV_LOG_DIR=./docker/dev-logs
 ```
 
 ### Feature settings in development

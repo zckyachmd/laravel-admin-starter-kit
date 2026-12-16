@@ -17,6 +17,13 @@ the API and web names where it supports those settings, and adds its own
 registry image, port/mount and service profile inputs. Use separate private
 files and credentials per environment; the feature names stay the same.
 
+Set the public base `APP_NAME` once in the API or Docker wrapper. Laravel
+derives its service name by adding ` API`; the web uses the existing auth
+bootstrap and the install manifest uses the same base. Mail defaults to
+the base unless an explicit sender name is configured. Keep `APP_NAME`
+stable in a deployed instance unless you intend to rotate its default
+cookie and cache/Redis namespaces.
+
 ## Docker wrapper
 
 Copy the root template to a private env file, generate an application key,

@@ -1,3 +1,4 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { LanguageFlag } from '@/components/language-flag';
 import { Button } from '@/components/ui/button';
@@ -65,7 +66,7 @@ export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
 
   return (
     <header className="auth-header">
-      <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span><span>Laravel Portal Starter Kit</span></div>
+      <div className="portal-brand"><span aria-hidden="true" className="portal-mark">{authCapabilities().app_name.match(/\p{L}|\p{N}/u)?.[0].toUpperCase() ?? 'P'}</span><span>{authCapabilities().app_name}</span></div>
       <div className="auth-header-controls">
         <div className="auth-language-menu" ref={disclosure} onKeyDown={handleKeyboard}
           onBlur={(event) => {

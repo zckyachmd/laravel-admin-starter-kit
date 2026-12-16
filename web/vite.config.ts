@@ -6,18 +6,14 @@ import { configDefaults } from 'vitest/config';
 
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
 
-// The same static manifest is mounted at the Portal root by NGINX and the local gateway.
+// These static worker and icon paths mirror the production gateway.
 function portalInstallAssets() {
   return {
     name: 'portal-install-assets',
     configureServer(server: import('vite').ViteDevServer) {
       server.middlewares.use((request, response, next) => {
         const path = request.url?.split('?', 1)[0] ?? '';
-        if (/^\/(?:[a-z][a-z0-9-]*\/)?manifest\.webmanifest$/.test(path)) {
-          request.url = '/manifest.webmanifest';
-          response.setHeader('Content-Type', 'application/manifest+json');
-          response.setHeader('Cache-Control', 'no-cache');
-        } else if (/^\/(?:[a-z][a-z0-9-]*\/)?sw\.js$/.test(path)) {
+        if (/^\/(?:[a-z][a-z0-9-]*\/)?sw\.js$/.test(path)) {
           request.url = '/sw.js';
           response.setHeader('Content-Type', 'application/javascript');
           response.setHeader('Cache-Control', 'no-cache');
@@ -96,6 +92,10 @@ export default defineConfig(({ command, mode }) => {
       watch: env.VITE_DEV_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,
       // Keep the browser's Host so Laravel can verify the same-origin dev request.
       proxy: {
+        '^/(?:[a-z][a-z0-9-]*/)?manifest\\.webmanifest$': {
+          target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:19014',
+          changeOrigin: false,
+        },
         '/api': {
           target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:19014',
           changeOrigin: false,

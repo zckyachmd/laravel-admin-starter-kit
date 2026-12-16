@@ -41,7 +41,7 @@ it.each(['https://example.test/', 'https://example.test/portal/'])('handles only
   });
 
   await worker.dispatch('push', { data: { json: () => { throw new Error('invalid json'); } } });
-  expect(worker.registration.showNotification).toHaveBeenLastCalledWith('Laravel Portal', expect.objectContaining({
+  expect(worker.registration.showNotification).toHaveBeenLastCalledWith('Notification', expect.objectContaining({
     data: { url: new URL('dashboard', scope).href },
   }));
 

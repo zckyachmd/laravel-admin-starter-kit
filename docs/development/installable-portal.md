@@ -26,8 +26,9 @@ pages and API responses.
 
 - Serve the metadata endpoint at `/manifest.webmanifest` for a root
   deployment. For `PORTAL_PREFIX=portal`, the HTTPS server should serve the
-  same static artifact at `/portal/manifest.webmanifest` (see
-  [HTTP routing](http-routing.md)). The manifest identity, start URL, and
+  Laravel metadata route at `/portal/manifest.webmanifest` through FastCGI (see
+  [HTTP routing](http-routing.md)). The installed name comes from `APP_NAME`;
+  a browser may refresh an existing OS shortcut label on its own schedule. The manifest identity, start URL, and
   scope resolve relative to that URL: `/` and `/dashboard`, or `/portal/`
   and `/portal/dashboard`. The document picks the exact endpoint using
   the validated runtime prefix, with no web rebuild for a prefix change.

@@ -6,6 +6,7 @@ type AuthCapabilities = operations['readAuthCapabilities']['responses'][200]['co
 
 let current: AuthCapabilities = {
   portal_prefix: '',
+  app_name: 'Portal',
   password_recovery: 'off',
   passkey_sign_in: false,
 };
@@ -33,10 +34,13 @@ export async function loadAuthCapabilities() {
   const realtime = candidate && typeof candidate === 'object' && 'key' in candidate && 'path' in candidate
     && typeof candidate.key === 'string' && /^[a-zA-Z0-9_-]{16,64}$/.test(candidate.key) && candidate.path === '/realtime'
     ? { key: candidate.key, path: '/realtime' as const } : undefined;
+  const configuredName: unknown = value.app_name;
+  const app_name = typeof configuredName === 'string' && configuredName.trim() !== ''
+    && configuredName.length <= 120 ? configuredName : 'Portal';
   const release: unknown = value.app_version;
   const app_version = typeof release === 'string' && release.length <= 48
     && /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/.test(release)
     && release === release.trim() ? release : undefined;
   const { portal_prefix, password_recovery, passkey_sign_in, remember_session } = value;
-  current = { portal_prefix, password_recovery, passkey_sign_in, remember_session, realtime, app_version };
+  current = { portal_prefix, app_name, password_recovery, passkey_sign_in, remember_session, realtime, app_version };
 }

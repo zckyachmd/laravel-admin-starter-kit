@@ -28,6 +28,7 @@ final class ReadAuthCapabilities
 
         return response()->json(['data' => [
             'portal_prefix' => PortalPaths::prefix(),
+            'app_name' => config()->string('app.public_name'),
             'password_recovery' => $recovery,
             'passkey_sign_in' => PasskeyContext::available($request),
             'remember_session' => RememberedSession::available(),

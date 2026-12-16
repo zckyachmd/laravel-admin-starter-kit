@@ -203,7 +203,7 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [portal_prefix, password_recovery, passkey_sign_in]
+                    required: [portal_prefix, app_name, password_recovery, passkey_sign_in]
                     additionalProperties: false
                     properties:
                       portal_prefix:
@@ -214,6 +214,11 @@ paths:
                         enum: [off, preview, email]
                       passkey_sign_in: { type: boolean }
                       remember_session: { type: boolean }
+                      app_name:
+                        description: Public base name shared by the web client and installed app.
+                        type: string
+                        minLength: 1
+                        maxLength: 120
                       app_version:
                         description: Optional public release number, omitted if unset or invalid. Independent of API version and image digests.
                         type: string

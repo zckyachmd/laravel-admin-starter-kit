@@ -27,7 +27,7 @@ self.addEventListener('push', (event) => {
     payload = event.data?.json();
   } catch { /* A payload-free push shows the generic notification. */ }
 
-  event.waitUntil(self.registration.showNotification(plainText(payload?.title, 70, 'Laravel Portal'), {
+  event.waitUntil(self.registration.showNotification(plainText(payload?.title, 70, 'Notification'), {
     body: plainText(payload?.body, 160, 'Open Portal to review your updates.'),
     icon: '/portal-assets/icons/icon-192.png',
     data: { url: destination(payload?.url) },

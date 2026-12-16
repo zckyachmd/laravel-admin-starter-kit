@@ -9,7 +9,7 @@ test('auth links stay in one document and localize the page title', async ({ pag
     }
   });
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-    json: { data: { portal_prefix: '', password_recovery: 'preview', passkey_sign_in: false } },
+    json: { data: { app_name: 'Laravel Portal Starter Kit', portal_prefix: '', password_recovery: 'preview', passkey_sign_in: false } },
   }));
   await page.goto('/login?lang=id');
   await expect(page).toHaveTitle('Masuk - Laravel Portal Starter Kit');
@@ -46,7 +46,7 @@ test('recovery Back restores the guest frame before the server finishes rechecki
     }
   });
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-    json: { data: { portal_prefix: '', password_recovery: 'preview', passkey_sign_in: true, remember_session: true } },
+    json: { data: { app_name: 'Laravel Portal Starter Kit', portal_prefix: '', password_recovery: 'preview', passkey_sign_in: true, remember_session: true } },
   }));
   await page.route('**/api/v1/auth/session', async (route) => {
     if (hold && new URL(page.url()).pathname === '/login') {
@@ -80,7 +80,7 @@ test('recovery Back restores the guest frame before the server finishes rechecki
 test('mobile recovery uses the login card width and top edge without forcing its height', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-    json: { data: { portal_prefix: '', password_recovery: 'preview', passkey_sign_in: false } },
+    json: { data: { app_name: 'Laravel Portal Starter Kit', portal_prefix: '', password_recovery: 'preview', passkey_sign_in: false } },
   }));
   await page.goto('/login?lang=id');
   await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
