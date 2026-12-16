@@ -1240,6 +1240,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teams/{team}/users/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite a registered user to this team */
+        post: operations["inviteTeamMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/team-administration/{team}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite a registered user as an instance administrator */
+        post: operations["inviteTeamMemberAsInstanceAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/users/admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a registered user directly when enabled in Settings */
+        post: operations["addTeamMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/users/admission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read current membership admission options for this team */
+        get: operations["readTeamAdmission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/team-invitations/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Context a team invitation as the registered recipient */
+        post: operations["readTeamInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/team-invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a team invitation as the registered recipient */
+        post: operations["acceptTeamInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/team-invitations/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a team invitation as the registered recipient */
+        post: operations["declineTeamInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1652,6 +1771,22 @@ export interface components {
                 };
             };
         };
+        /** @description Invalid email, password or authenticator code */
+        TeamAdmissionValidation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    message: string;
+                    errors: {
+                        email?: string[];
+                        password?: string[];
+                        totp_code?: string[];
+                    };
+                };
+            };
+        };
         /** @description Validation failure for the name, grants, password, or authenticator proof */
         PortalRoleDefinitionValidation: {
             headers: {
@@ -1693,6 +1828,24 @@ export interface components {
         SessionXsrfToken: string;
     };
     requestBodies: {
+        TeamAdmissionWrite: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    /** Format: password */
+                    password: string;
+                    totp_code?: string;
+                };
+            };
+        };
+        TeamInvitationToken: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
         TeamRoleDefinitionWrite: {
             content: {
                 "application/json": components["schemas"]["WritePortalRoleDefinition"];
@@ -6323,6 +6476,345 @@ export interface operations {
                 content?: never;
             };
             /** @description Invalid proof */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    inviteTeamMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TeamAdmissionWrite"];
+        responses: {
+            /** @description Invitation submission accepted without identifying the recipient account */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team authority or deployment setting does not allow this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This operation is not available for the target */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["TeamAdmissionValidation"];
+        };
+    };
+    inviteTeamMemberAsInstanceAdmin: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TeamAdmissionWrite"];
+        responses: {
+            /** @description Invitation submission accepted without identifying the recipient account */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team authority or deployment setting does not allow this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This operation is not available for the target */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["TeamAdmissionValidation"];
+        };
+    };
+    addTeamMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TeamAdmissionWrite"];
+        responses: {
+            /** @description Membership active without a role */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team authority or deployment setting does not allow this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This operation is not available for the target */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["TeamAdmissionValidation"];
+        };
+    };
+    readTeamAdmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Membership admission options */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_invite: boolean;
+                            can_add_directly: boolean;
+                            requires_totp: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team authority required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team admission is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readTeamInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TeamInvitationToken"];
+        responses: {
+            /** @description Verified pending invitation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            team_name: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verification required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invitation unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    acceptTeamInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TeamInvitationToken"];
+        responses: {
+            /** @description Invitation decision recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verification required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invitation unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    declineTeamInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TeamInvitationToken"];
+        responses: {
+            /** @description Invitation decision recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verification required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invitation unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request */
             422: {
                 headers: {
                     [name: string]: unknown;

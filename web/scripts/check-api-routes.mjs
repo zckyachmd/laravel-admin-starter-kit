@@ -37,6 +37,13 @@ for (const path of paths.members) {
 }
 
 const configuredOnly = new Set([
+  'GET /api/v1/teams/{team}/users/admission',
+  'POST /api/v1/teams/{team}/users/admissions',
+  'POST /api/v1/teams/{team}/users/invitations',
+  'POST /api/v1/team-administration/{team}/invitations',
+  'POST /api/v1/auth/team-invitations/context',
+  'POST /api/v1/auth/team-invitations/accept',
+  'POST /api/v1/auth/team-invitations/decline',
   'GET /api/v1/teams/{team}/users',
   'GET /api/v1/teams/{team}/users/export',
   'GET /api/v1/teams/{team}/roles',
@@ -82,6 +89,7 @@ const configuredOnly = new Set([
 const flags = {
   TEAM_ACCESS_REQUESTS_ENABLED: 'true',
   TEAM_WORKSPACE_ENABLED: 'true',
+  TEAM_MEMBER_ADMISSION_ENABLED: 'true',
   AUTH_TOTP_ENROLLMENT: 'true',
   AUTH_TOTP_BACKUP_CODES: 'true',
   AUTH_PASSKEY_ENABLED: 'true',

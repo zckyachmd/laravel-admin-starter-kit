@@ -6,6 +6,7 @@ import { RoleAssignmentDialog } from '@/features/users/components/role-assignmen
 import { RoleManagement } from '@/features/users/components/role-management';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
+import { TeamAdmission } from './team-admission';
 import type { Locale } from '@/locales';
 
 type DirectoryPage = operations['listTeamUsers']['responses'][200]['content']['application/json'];
@@ -49,7 +50,10 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession }: {
   }
 
   return <>
-    <h1 className="ui-title">{text.title}{teamName && <> · {teamName}</>}</h1>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="ui-title">{text.title}{teamName && <> · {teamName}</>}</h1>
+      <TeamAdmission team={teamId} {...{ teamName, locale, expireSession }} refreshMembers={() => setQuery((previous) => ({ ...previous }))} />
+    </div>
     <section className="ui-panel mt-4 grid gap-3" aria-busy={!selected}>
       <form className="flex flex-wrap items-end gap-2" onSubmit={search} role="search">
         <label className="ui-field min-w-0 flex-1"><span>{text.search}</span><input name="q" type="search" className="ui-input" maxLength={100} /></label>

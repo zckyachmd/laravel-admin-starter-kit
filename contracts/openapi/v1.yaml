@@ -2741,6 +2741,135 @@ paths:
         '409': { description: Removing this membership would violate a team invariant }
         '422': { description: Invalid proof }
 
+  /api/v1/teams/{team}/users/invitations:
+    post:
+      operationId: inviteTeamMember
+      summary: Invite a registered user to this team
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        $ref: '#/components/requestBodies/TeamAdmissionWrite'
+      responses:
+        '202': { description: Invitation submission accepted without identifying the recipient account }
+        '401': { description: Authentication required }
+        '403': { description: Team authority or deployment setting does not allow this action }
+        '404': { description: This operation is not available for the target }
+        '422':
+          $ref: '#/components/responses/TeamAdmissionValidation'
+  /api/v1/team-administration/{team}/invitations:
+    post:
+      operationId: inviteTeamMemberAsInstanceAdmin
+      summary: Invite a registered user as an instance administrator
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        $ref: '#/components/requestBodies/TeamAdmissionWrite'
+      responses:
+        '202': { description: Invitation submission accepted without identifying the recipient account }
+        '401': { description: Authentication required }
+        '403': { description: Team authority or deployment setting does not allow this action }
+        '404': { description: This operation is not available for the target }
+        '422':
+          $ref: '#/components/responses/TeamAdmissionValidation'
+  /api/v1/teams/{team}/users/admissions:
+    post:
+      operationId: addTeamMember
+      summary: Add a registered user directly when enabled in Settings
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        $ref: '#/components/requestBodies/TeamAdmissionWrite'
+      responses:
+        '204': { description: Membership active without a role }
+        '401': { description: Authentication required }
+        '403': { description: Team authority or deployment setting does not allow this action }
+        '404': { description: This operation is not available for the target }
+        '422':
+          $ref: '#/components/responses/TeamAdmissionValidation'
+  /api/v1/teams/{team}/users/admission:
+    get:
+      operationId: readTeamAdmission
+      summary: Read current membership admission options for this team
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+      responses:
+        '200':
+          description: Membership admission options
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [can_invite, can_add_directly, requires_totp]
+                    properties:
+                      can_invite: { type: boolean }
+                      can_add_directly: { type: boolean }
+                      requires_totp: { type: boolean }
+        '401': { description: Authentication required }
+        '403': { description: Team authority required }
+        '404': { description: Team admission is unavailable }
+  /api/v1/auth/team-invitations/context:
+    post:
+      operationId: readTeamInvitation
+      summary: Context a team invitation as the registered recipient
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        $ref: '#/components/requestBodies/TeamInvitationToken'
+      responses:
+        '200':
+          description: Verified pending invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [team_name, expires_at]
+                    properties:
+                      team_name: { type: string }
+                      expires_at: { type: string, format: date-time }
+        '401': { description: Authentication required }
+        '403': { description: Verification required }
+        '404': { description: Invitation unavailable }
+        '422': { description: Invalid request }
+  /api/v1/auth/team-invitations/accept:
+    post:
+      operationId: acceptTeamInvitation
+      summary: Accept a team invitation as the registered recipient
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        $ref: '#/components/requestBodies/TeamInvitationToken'
+      responses:
+        '204': { description: Invitation decision recorded }
+        '401': { description: Authentication required }
+        '403': { description: Verification required }
+        '404': { description: Invitation unavailable }
+        '422': { description: Invalid request }
+  /api/v1/auth/team-invitations/decline:
+    post:
+      operationId: declineTeamInvitation
+      summary: Decline a team invitation as the registered recipient
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        $ref: '#/components/requestBodies/TeamInvitationToken'
+      responses:
+        '204': { description: Invitation decision recorded }
+        '401': { description: Authentication required }
+        '403': { description: Verification required }
+        '404': { description: Invitation unavailable }
+        '422': { description: Invalid request }
+
 components:
   parameters:
     TeamMemberId:
@@ -2774,6 +2903,26 @@ components:
       schema:
         type: string
   requestBodies:
+    TeamAdmissionWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password]
+            properties:
+              email: { type: string, format: email }
+              password: { type: string, format: password }
+              totp_code: { type: string }
+    TeamInvitationToken:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token]
+            properties:
+              token: { type: string }
     TeamRoleDefinitionWrite:
       required: true
       content:
@@ -3291,6 +3440,21 @@ components:
             properties:
               data:
                 $ref: '#/components/schemas/PortalRoleDefinition'
+    TeamAdmissionValidation:
+      description: Invalid email, password or authenticator code
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message, errors]
+            properties:
+              message: { type: string }
+              errors:
+                type: object
+                properties:
+                  email: { type: array, items: { type: string } }
+                  password: { type: array, items: { type: string } }
+                  totp_code: { type: array, items: { type: string } }
     PortalRoleDefinitionValidation:
       description: Validation failure for the name, grants, password, or authenticator proof
       content:
