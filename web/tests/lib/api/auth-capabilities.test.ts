@@ -41,10 +41,21 @@ it.each([
 it.each([[15, false], [16, true], [64, true], [65, false]] as const)(
   'follows the OpenAPI realtime key bounds for %i characters', async (length, supported) => {
     const { authCapabilities, loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
-    const inbox_realtime = { key: 'a'.repeat(length), path: '/realtime' };
-    mockGet.mockResolvedValue({ response: new Response(), data: { data: { ...closed, inbox_realtime } } });
+    const realtime = { key: 'a'.repeat(length), path: '/realtime' };
+    mockGet.mockResolvedValue({ response: new Response(), data: { data: { ...closed, realtime } } });
 
     await loadAuthCapabilities();
-    expect(authCapabilities().inbox_realtime).toEqual(supported ? inbox_realtime : undefined);
+    expect(authCapabilities().realtime).toEqual(supported ? realtime : undefined);
   },
 );
+
+it('does not recognize or retain the retired inbox capability', async () => {
+  const { authCapabilities, loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
+  mockGet.mockResolvedValue({ response: new Response(), data: { data: {
+    ...closed, inbox_realtime: { key: 'a'.repeat(16), path: '/realtime' },
+  } } });
+
+  await loadAuthCapabilities();
+  expect(authCapabilities().realtime).toBeUndefined();
+  expect(authCapabilities()).not.toHaveProperty('inbox_realtime');
+});

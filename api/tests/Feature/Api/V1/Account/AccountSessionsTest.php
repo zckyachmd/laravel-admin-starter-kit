@@ -8,10 +8,13 @@ use App\Platform\Auth\SessionRealtime;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 use Tests\TestCase;
 
 class AccountSessionsTest extends TestCase
@@ -97,7 +100,7 @@ class AccountSessionsTest extends TestCase
         $secret = str_repeat('q', 32);
         config([
             'app.url' => $origin,
-            'notifications-realtime.enabled' => true,
+            'realtime.enabled' => true,
             'session.secure' => true,
             'queue.default' => 'database',
             'broadcasting.connections.reverb.app_id' => 'fixture',
@@ -131,6 +134,28 @@ class AccountSessionsTest extends TestCase
         Queue::assertPushedOn('portal-realtime', BroadcastSessionRevoked::class,
             fn (BroadcastSessionRevoked $job): bool => $job->channel === SessionRealtime::channel($otherId));
         Queue::assertCount(1);
+    }
+
+    public function test_failed_realtime_enqueue_does_not_undo_a_committed_revocation_or_log_its_session_id(): void
+    {
+        $this->enableSessionRealtime();
+        Log::spy();
+        $admin = $this->signIn();
+        $target = str_repeat('t', 40);
+        $this->sessionRow($admin, self::CURRENT);
+        $this->sessionRow($admin, $target);
+        $token = $this->getJson(self::PATH)->assertOk()->json('data.1.session_token');
+
+        Bus::shouldReceive('dispatch')->once()->andReturnUsing(function (BroadcastSessionRevoked $job) use ($target): never {
+            $this->assertSame(0, $this->sessions()->getConnection()->transactionLevel());
+            $this->assertSame(SessionRealtime::channel($target), $job->channel);
+            $this->assertStringNotContainsString($target, serialize($job));
+            throw new RuntimeException($target);
+        });
+
+        $this->postJson(self::PATH.'/revoke', ['session_token' => $token])->assertNoContent();
+        $this->assertFalse($this->sessions()->where('id', $target)->exists());
+        Log::shouldHaveReceived('warning')->once()->with('auth.session.revocation_signal_failed', ['failures' => 1]);
     }
 
     public function test_selector_cannot_be_reused_by_another_account_or_for_a_reassigned_record(): void

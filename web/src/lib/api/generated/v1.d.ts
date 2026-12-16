@@ -2491,7 +2491,7 @@ export interface operations {
                             password_recovery: "off" | "preview" | "email";
                             passkey_sign_in: boolean;
                             remember_session?: boolean;
-                            inbox_realtime?: {
+                            realtime?: {
                                 key: string;
                                 /** @enum {string} */
                                 path: "/realtime";

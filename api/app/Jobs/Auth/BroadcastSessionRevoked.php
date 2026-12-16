@@ -3,9 +3,8 @@
 namespace App\Jobs\Auth;
 
 use App\Platform\Auth\SessionRealtime;
-use App\Platform\Notifications\RealtimeInbox;
+use App\Platform\Realtime\ReverbTransport;
 use Illuminate\Broadcasting\BroadcastManager;
-use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -24,8 +23,8 @@ final class BroadcastSessionRevoked implements ShouldQueue
 
     public function handle(BroadcastManager $broadcast): void
     {
-        if (RealtimeInbox::enabled()) {
-            $broadcast->connection('reverb')->broadcast([new PrivateChannel($this->channel)], SessionRealtime::EVENT);
+        if (ReverbTransport::enabled()) {
+            ReverbTransport::publishPrivate($broadcast, $this->channel, SessionRealtime::EVENT);
         }
     }
 }

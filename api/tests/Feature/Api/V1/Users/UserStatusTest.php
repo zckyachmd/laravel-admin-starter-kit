@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Api\V1\Users;
 
+use App\Jobs\Auth\BroadcastSessionRevoked;
 use App\Models\User;
+use App\Platform\Auth\SessionRealtime;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
@@ -28,6 +31,8 @@ class UserStatusTest extends TestCase
 
     public function test_transitions_revoke_only_target_credentials_and_audit_once_per_change(): void
     {
+        $this->enableSessionRealtime();
+        Queue::fake();
         $this->freezeSecond();
         $actor = $this->signIn();
         $target = User::factory()->create(['remember_token' => 'fixture-target-token']);
@@ -49,6 +54,9 @@ class UserStatusTest extends TestCase
             ]]);
         $this->assertNull($target->refresh()->remember_token);
         $this->assertDatabaseMissing('sessions', ['user_id' => $target->id]);
+        Queue::assertPushedOn('portal-realtime', BroadcastSessionRevoked::class,
+            fn (BroadcastSessionRevoked $job): bool => $job->channel === SessionRealtime::channel(str_repeat('t', 40)));
+        Queue::assertCount(1);
         $this->assertDatabaseHas('audit_log', [
             'causer_id' => $actor->id,
             'subject_id' => $target->id,
@@ -64,6 +72,7 @@ class UserStatusTest extends TestCase
         $this->patchJson($path, ['is_disabled' => true])->assertOk();
         $this->assertEquals($updatedAt, $target->refresh()->updated_at);
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
+        Queue::assertCount(1);
         $this->assertDatabaseCount('audit_log', 1);
 
         $target->forceFill(['remember_token' => 'fixture-stale-token'])->save();
@@ -221,6 +230,8 @@ class UserStatusTest extends TestCase
 
     public function test_audit_failure_rolls_back_status_token_and_session_deletion(): void
     {
+        $this->enableSessionRealtime();
+        Queue::fake();
         $this->signIn();
         $target = User::factory()->create(['remember_token' => 'fixture-token']);
         $this->sessionRow($target, 't');
@@ -236,6 +247,7 @@ class UserStatusTest extends TestCase
         $this->assertSame('fixture-token', $target->getRememberToken());
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
         $this->assertDatabaseCount('audit_log', 0);
+        Queue::assertNothingPushed();
     }
 
     private function signIn(): User

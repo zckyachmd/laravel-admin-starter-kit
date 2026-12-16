@@ -157,6 +157,14 @@ all devices; the inbox remains shared. A different team workspace does not
 get to claim the item. Sound for system notifications follows OS/browser
 settings. No Web Push is sent just to wake a visible client.
 
+The alert ledger records an exclusive routing decision, not proof of display.
+If focus changes or the tab closes after a foreground claim commits but
+before Sonner displays, the inbox still contains the notification; that
+installation may not get a toast or push. Provider timeouts are also ambiguous.
+Don't retry blindly or treat the ledger as a delivery receipt. A stronger
+alert-delivery guarantee requires an explicit lease/acknowledgment design and
+a test for blur/close between claim and display.
+
 Enable private Reverb in production for prompt foreground delivery. Without
 Reverb, inbox refresh on opening or regaining focus remains available and
 background push can win the alert claim. No polling is used in development

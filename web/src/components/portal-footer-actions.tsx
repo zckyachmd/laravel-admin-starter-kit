@@ -1,6 +1,6 @@
 import type { Locale } from '@/locales';
 import type { ConnectivityStatus } from '@/features/health/use-portal-connectivity';
-import type { InboxRealtimeStatus } from '@/features/notifications/use-inbox-realtime';
+import type { RealtimeStatus } from '@/lib/realtime/use-realtime';
 import { connectivityCopy } from '@/locales/connectivity';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
@@ -9,7 +9,7 @@ import './portal-tools.css';
 export function PortalFooterActions({ locale, status, realtime = 'not-expected' }: {
   locale: Locale;
   status: ConnectivityStatus;
-  realtime?: InboxRealtimeStatus;
+  realtime?: RealtimeStatus;
 }) {
   const t = portalToolsCopy[locale];
   const version = import.meta.env.VITE_APP_VERSION || '—';

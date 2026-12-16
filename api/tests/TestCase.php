@@ -40,6 +40,19 @@ abstract class TestCase extends BaseTestCase
         InstallationState::query()->update(['payload->permission_catalog_ready_at' => null]);
     }
 
+    protected function enableSessionRealtime(): void
+    {
+        config([
+            'realtime.enabled' => true,
+            'realtime.origin' => 'https://portal.example.test',
+            'session.secure' => true,
+            'queue.default' => 'database',
+            'broadcasting.connections.reverb.app_id' => 'fixture',
+            'broadcasting.connections.reverb.key' => 'fixture_realtime_key',
+            'broadcasting.connections.reverb.secret' => str_repeat('x', 32),
+        ]);
+    }
+
     /** @param array<string, mixed> $attributes */
     protected function createPortalAdmin(array $attributes = []): User
     {

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\SessionInvalidation;
 use DomainException;
 use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Support\Facades\Session;
@@ -70,7 +71,7 @@ final readonly class ChangeUserStatus
             $target->setRememberToken(null);
             abort_unless($target->save(), 500);
 
-            $connection->table(config('session.table'))->where('user_id', $target->id)->delete();
+            SessionInvalidation::delete($connection->table(config('session.table'))->where('user_id', $target->id));
 
             $this->audit->record($connection, $actor->id, $target->id, 'user_status_changed', 'User status changed', [
                 'old' => ['is_disabled' => $previous],

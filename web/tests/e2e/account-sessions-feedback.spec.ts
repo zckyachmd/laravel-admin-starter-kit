@@ -62,7 +62,7 @@ test('a private revocation signal sends the ended client to login without reload
     await targetPage.route('**/api/v1/auth/capabilities', async (route) => {
       const response = await route.fetch();
       const json = await response.json();
-      await route.fulfill({ response, json: { ...json, data: { ...json.data, inbox_realtime: { key: 'fixture_realtime_01', path: '/realtime' } } } });
+      await route.fulfill({ response, json: { ...json, data: { ...json.data, realtime: { key: 'fixture_realtime_01', path: '/realtime' } } } });
     });
     await targetPage.route('**/api/v1/auth/session', async (route) => {
       const response = await route.fetch();

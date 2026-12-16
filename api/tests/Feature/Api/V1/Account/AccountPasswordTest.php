@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Api\V1\Account;
 
+use App\Jobs\Auth\BroadcastSessionRevoked;
 use App\Models\User;
+use App\Platform\Auth\SessionRealtime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -30,6 +33,35 @@ class AccountPasswordTest extends TestCase
         $this->assertNotSame($replacement, $admin->password);
         $this->assertTrue(Hash::check($replacement, $admin->password));
         $this->assertNull($admin->remember_token);
+        $this->assertGuest('web');
+    }
+
+    public function test_password_change_revokes_other_live_sessions_without_signalling_the_requesting_device(): void
+    {
+        $this->enableSessionRealtime();
+        Queue::fake();
+        config(['session.driver' => 'database', 'session.connection' => null, 'session.lottery' => [0, 100]]);
+        $admin = $this->admin();
+        $unrelated = User::factory()->create();
+        $current = str_repeat('a', 40);
+        $other = str_repeat('b', 40);
+        $expired = str_repeat('c', 40);
+        $outside = str_repeat('d', 40);
+        foreach ([$current => $admin, $other => $admin, $expired => $admin, $outside => $unrelated] as $id => $user) {
+            DB::table('sessions')->insert([
+                'id' => $id, 'user_id' => $user->id, 'payload' => base64_encode(serialize([])),
+                'last_activity' => $id === $expired ? now()->subDays(2)->timestamp : now()->timestamp,
+            ]);
+        }
+
+        $this->withCredentials()->withCookie(config('session.cookie'), $current)->actingAs($admin, 'web')
+            ->putJson(self::PATH, self::payload())->assertNoContent();
+
+        $this->assertDatabaseMissing('sessions', ['user_id' => $admin->id]);
+        $this->assertDatabaseHas('sessions', ['id' => $outside, 'user_id' => $unrelated->id]);
+        Queue::assertPushedOn('portal-realtime', BroadcastSessionRevoked::class,
+            fn (BroadcastSessionRevoked $job): bool => $job->channel === SessionRealtime::channel($other));
+        Queue::assertCount(1);
         $this->assertGuest('web');
     }
 

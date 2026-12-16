@@ -29,9 +29,10 @@ export async function loadAuthCapabilities() {
     || (value.remember_session !== undefined && typeof value.remember_session !== 'boolean')) {
     throw new Error('Invalid authentication capabilities');
   }
-  const realtime: unknown = 'inbox_realtime' in value ? value.inbox_realtime : undefined;
-  const inbox_realtime = realtime && typeof realtime === 'object' && 'key' in realtime && 'path' in realtime
-    && typeof realtime.key === 'string' && /^[a-zA-Z0-9_-]{16,64}$/.test(realtime.key) && realtime.path === '/realtime'
-    ? { key: realtime.key, path: '/realtime' as const } : undefined;
-  current = { ...value, inbox_realtime };
+  const candidate: unknown = 'realtime' in value ? value.realtime : undefined;
+  const realtime = candidate && typeof candidate === 'object' && 'key' in candidate && 'path' in candidate
+    && typeof candidate.key === 'string' && /^[a-zA-Z0-9_-]{16,64}$/.test(candidate.key) && candidate.path === '/realtime'
+    ? { key: candidate.key, path: '/realtime' as const } : undefined;
+  const { portal_prefix, password_recovery, passkey_sign_in, remember_session } = value;
+  current = { portal_prefix, password_recovery, passkey_sign_in, remember_session, realtime };
 }

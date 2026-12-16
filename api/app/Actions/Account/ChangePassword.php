@@ -4,6 +4,7 @@ namespace App\Actions\Account;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\SessionInvalidation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -11,9 +12,10 @@ use Illuminate\Validation\ValidationException;
 
 class ChangePassword
 {
-    public function __invoke(int|string $userId, string $currentPassword, string $password): void
+    public function __invoke(int|string $userId, string $currentPassword, string $password, ?string $currentSession = null): void
     {
-        DB::transaction(function () use ($userId, $currentPassword, $password): void {
+        $connection = DB::connection();
+        $connection->transaction(function () use ($connection, $userId, $currentPassword, $password, $currentSession): void {
             $user = User::query()->lockForUpdate()->find($userId);
             abort_if($user === null, 401);
             Gate::forUser($user)->authorize(PermissionCatalog::MANAGE_OWN_ACCOUNT);
@@ -34,7 +36,16 @@ class ChangePassword
             $user->setRememberToken(null);
             abort_unless($user->save(), 500);
 
-            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            $connection->table('password_reset_tokens')->where('email', $user->email)->delete();
+
+            if (config('session.driver') === 'database' && $user->getConnection() === $connection
+                && (config('session.connection') ?? $connection->getName()) === $connection->getName()) {
+                $sessions = $connection->table(config('session.table'))->where('user_id', $user->getKey());
+                if ($currentSession !== null) {
+                    $sessions->where('id', '!=', $currentSession);
+                }
+                SessionInvalidation::delete($sessions);
+            }
         });
     }
 }

@@ -6,8 +6,8 @@ use App\Http\Middleware\RequireRecoveryContext;
 use App\Platform\Auth\PasskeySignInContext;
 use App\Platform\Auth\RecoveryAvailability;
 use App\Platform\Auth\RememberedSession;
-use App\Platform\Notifications\RealtimeInbox;
 use App\Platform\PortalPaths;
+use App\Platform\Realtime\ReverbTransport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,14 +19,14 @@ final class ReadAuthCapabilities
             ? (RecoveryAvailability::preview() ? 'preview' : 'email')
             : 'off';
 
-        $realtime = RealtimeInbox::capability($request);
+        $realtime = ReverbTransport::capability($request);
 
         return response()->json(['data' => [
             'portal_prefix' => PortalPaths::prefix(),
             'password_recovery' => $recovery,
             'passkey_sign_in' => PasskeySignInContext::available($request),
             'remember_session' => RememberedSession::available(),
-            ...($realtime !== null ? ['inbox_realtime' => $realtime] : []),
+            ...($realtime !== null ? ['realtime' => $realtime] : []),
         ]]);
     }
 }

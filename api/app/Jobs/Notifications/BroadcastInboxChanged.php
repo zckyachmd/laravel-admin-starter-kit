@@ -6,8 +6,8 @@ use App\Models\User;
 use App\Platform\Notifications\InboxScope;
 use App\Platform\Notifications\NotificationType;
 use App\Platform\Notifications\RealtimeInbox;
+use App\Platform\Realtime\ReverbTransport;
 use Illuminate\Broadcasting\BroadcastManager;
-use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -31,7 +31,7 @@ final class BroadcastInboxChanged implements ShouldQueue
 
     public function handle(BroadcastManager $broadcast): void
     {
-        if (! RealtimeInbox::enabled() || now()->timestamp - $this->queuedAt > 60) {
+        if (! ReverbTransport::enabled() || now()->timestamp - $this->queuedAt > 60) {
             return;
         }
 
@@ -41,8 +41,8 @@ final class BroadcastInboxChanged implements ShouldQueue
         }
 
         try {
-            $broadcast->connection('reverb')->broadcast(
-                [new PrivateChannel(RealtimeInbox::channel($this->recipientId, $this->teamId))], RealtimeInbox::EVENT,
+            ReverbTransport::publishPrivate(
+                $broadcast, RealtimeInbox::channel($this->recipientId, $this->teamId), RealtimeInbox::EVENT,
             );
         } catch (Throwable) {
             Log::warning('The Portal realtime inbox signal could not be delivered.');

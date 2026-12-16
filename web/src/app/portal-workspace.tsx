@@ -1,3 +1,6 @@
+import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { useRealtimeTransport } from '@/lib/realtime/use-realtime';
+import { useSessionRealtime } from '@/features/auth/hooks/use-session-realtime';
 import { accountSectionFromHash } from '@/features/account/account-sections';
 import { accountLayoutCopy } from '@/locales/account';
 import { Component, Suspense, type ReactNode, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
@@ -126,11 +129,17 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const t = workspaceCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
   const accountLoading = page === 'account' ? <AccountPageSkeleton hash={location.hash} /> : undefined;
+  const transport = useRealtimeTransport(authCapabilities().realtime, identity.id);
+  const sessionRealtime = useSessionRealtime(transport, identity.realtime_session_channel, expireSession, recheckSession);
   const inbox = useNotificationInbox({
     identityId: identity.id, teamId: identity.active_team_id ?? undefined, teamName: identity.active_team_name,
     readOnly: teamReadOnly, enabled: !loading && !busy && !teamReadOnly,
-    sessionChannel: identity.realtime_session_channel, expireSession, recheckSession,
+    transport,
   });
+  const realtimeStatuses = [sessionRealtime.status, inbox.realtimeStatus];
+  const realtime = realtimeStatuses.includes('unavailable') ? 'unavailable'
+    : realtimeStatuses.includes('connecting') ? 'connecting'
+      : realtimeStatuses.includes('connected') ? 'connected' : 'not-expected';
   const languageQuery = override ? `?lang=${override}` : '';
   const notificationReviewHref = workspacePaths.users + languageQuery + '#users-access-requests';
   useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined);
@@ -204,7 +213,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         {preferenceError && <Alert variant="destructive"><AlertDescription>{t.preferenceError}</AlertDescription></Alert>}
         {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
       </>}
-      footerActions={<PortalFooterActions locale={locale} status={connectivity.status} realtime={inbox.realtimeStatus} />}
+      footerActions={<PortalFooterActions locale={locale} status={connectivity.status} realtime={realtime} />}
       currentTitle={accountSection ? accountLayoutCopy[locale][accountSection] : currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {

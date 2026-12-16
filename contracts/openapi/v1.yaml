@@ -214,7 +214,7 @@ paths:
                         enum: [off, preview, email]
                       passkey_sign_in: { type: boolean }
                       remember_session: { type: boolean }
-                      inbox_realtime:
+                      realtime:
                         type: [object, 'null']
                         required: [key, path]
                         additionalProperties: false

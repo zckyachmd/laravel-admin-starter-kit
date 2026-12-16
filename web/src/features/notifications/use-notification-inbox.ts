@@ -1,3 +1,4 @@
+import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -9,15 +10,13 @@ function accessDenied(error: unknown) {
   return error instanceof ApiHttpError && (error.status === 401 || error.status === 403);
 }
 
-export function useNotificationInbox({ identityId, teamId, teamName, readOnly, enabled, sessionChannel, expireSession, recheckSession }: {
+export function useNotificationInbox({ identityId, teamId, teamName, readOnly, enabled, transport }: {
   identityId: number;
   teamId?: number;
   teamName?: string;
   readOnly: boolean;
   enabled: boolean;
-  sessionChannel?: string;
-  expireSession?: () => void;
-  recheckSession?: () => void;
+  transport: RealtimeTransport;
 }) {
   const scope = JSON.stringify([identityId, teamId ?? teamName, readOnly]);
   const [feed, setFeed] = useState<{ scope: string; page: NotificationPage }>();
@@ -66,7 +65,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
   }, [scope, updateFeed, setWebPushConfiguration]);
 
   const { live, realtimeStatus } = useInboxRealtime(
-    error === 'forbidden' || !enabled ? undefined : identityId, refresh, teamId, sessionChannel, expireSession, recheckSession,
+    transport, error === 'forbidden' || !enabled ? undefined : identityId, refresh, teamId,
   );
 
   useEffect(() => {

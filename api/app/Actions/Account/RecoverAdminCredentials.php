@@ -4,6 +4,7 @@ namespace App\Actions\Account;
 
 use App\Models\User;
 use App\Platform\Auth\RecoveryAvailability;
+use App\Platform\Auth\SessionInvalidation;
 use Closure;
 use Illuminate\Auth\Passwords\DatabaseTokenRepository;
 use Illuminate\Auth\Passwords\PasswordBroker;
@@ -54,7 +55,7 @@ class RecoverAdminCredentials
                     throw new RuntimeException('Credential recovery failed.');
                 }
 
-                $connection->table('sessions')->where('user_id', $account->getKey())->delete();
+                SessionInvalidation::delete($connection->table('sessions')->where('user_id', $account->getKey()));
             });
         }) ?? PasswordBroker::INVALID_USER;
     }

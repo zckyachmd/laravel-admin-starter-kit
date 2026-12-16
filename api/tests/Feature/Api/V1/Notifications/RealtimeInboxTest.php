@@ -29,16 +29,17 @@ final class RealtimeInboxTest extends TestCase
 
     public function test_capability_is_off_by_default_and_only_exposes_public_values_at_the_canonical_origin(): void
     {
-        $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertJsonMissingPath('data.inbox_realtime');
+        $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertJsonMissingPath('data.realtime');
 
         $this->enableRealtime();
         $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')
-            ->assertJsonPath('data.inbox_realtime', ['key' => self::KEY, 'path' => '/realtime'])
+            ->assertJsonPath('data.realtime', ['key' => self::KEY, 'path' => '/realtime'])
+            ->assertJsonMissingPath('data.inbox_realtime')
             ->assertDontSee(self::SECRET)
             ->assertHeader('Cache-Control', 'no-store, private');
-        $this->getJson('https://portal.example.test/api/v1/auth/capabilities')->assertJsonMissingPath('data.inbox_realtime');
+        $this->getJson('https://portal.example.test/api/v1/auth/capabilities')->assertJsonMissingPath('data.realtime');
         config(['queue.default' => 'sync']);
-        $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertJsonMissingPath('data.inbox_realtime');
+        $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertJsonMissingPath('data.realtime');
     }
 
     public function test_preview_override_accepts_forwarded_https_only_from_a_pinned_proxy(): void
@@ -46,18 +47,18 @@ final class RealtimeInboxTest extends TestCase
         $this->enableRealtime();
         config([
             'app.url' => 'http://localhost:19015',
-            'notifications-realtime.origin' => self::ORIGIN,
-            'notifications-realtime.proxy_ip' => '172.20.0.7',
+            'realtime.origin' => self::ORIGIN,
+            'realtime.proxy_ip' => '172.20.0.7',
         ]);
 
         $http = 'http://portal.example.test:19415/api/v1/auth/capabilities';
         $header = ['X-Forwarded-Proto' => 'https'];
-        $this->getJson($http, $header)->assertJsonMissingPath('data.inbox_realtime');
+        $this->getJson($http, $header)->assertJsonMissingPath('data.realtime');
         $this->withServerVariables(['REMOTE_ADDR' => '172.20.0.7']);
-        $this->getJson($http, ['X-Forwarded-Proto' => 'https, http'])->assertJsonMissingPath('data.inbox_realtime');
-        $this->getJson($http, $header)->assertJsonPath('data.inbox_realtime.path', '/realtime');
+        $this->getJson($http, ['X-Forwarded-Proto' => 'https, http'])->assertJsonMissingPath('data.realtime');
+        $this->getJson($http, $header)->assertJsonPath('data.realtime.path', '/realtime');
         config(['session.secure' => false]);
-        $this->getJson($http, $header)->assertJsonMissingPath('data.inbox_realtime');
+        $this->getJson($http, $header)->assertJsonMissingPath('data.realtime');
     }
 
     public function test_broadcast_auth_signs_only_the_session_owners_channel_and_requires_csrf(): void
@@ -137,7 +138,7 @@ final class RealtimeInboxTest extends TestCase
     {
         config([
             'app.url' => self::ORIGIN,
-            'notifications-realtime.enabled' => true,
+            'realtime.enabled' => true,
             'session.secure' => true,
             'queue.default' => 'database',
             'broadcasting.connections.reverb.app_id' => 'fixture',

@@ -18,7 +18,7 @@ for (const enabled of [false, true]) {
     await page.route('**/api/v1/auth/capabilities', async (route) => {
       const response = await route.fetch();
       const payload = await response.json();
-      await route.fulfill({ response, json: { data: { ...payload.data, inbox_realtime: enabled ? { key: 'fixture_realtime_01', path: '/realtime' } : null } } });
+      await route.fulfill({ response, json: { data: { ...payload.data, realtime: enabled ? { key: 'fixture_realtime_01', path: '/realtime' } : null } } });
     });
     let reads = 0;
     let unread = 0;

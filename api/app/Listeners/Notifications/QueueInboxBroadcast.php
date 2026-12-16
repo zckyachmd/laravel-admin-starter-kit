@@ -5,7 +5,7 @@ namespace App\Listeners\Notifications;
 use App\Events\NotificationCreated;
 use App\Jobs\Notifications\BroadcastInboxChanged;
 use App\Platform\Notifications\NotificationType;
-use App\Platform\Notifications\RealtimeInbox;
+use App\Platform\Realtime\ReverbTransport;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -13,7 +13,7 @@ final class QueueInboxBroadcast
 {
     public function handle(NotificationCreated $event): void
     {
-        if (NotificationType::tryFrom($event->type) === null || ! RealtimeInbox::enabled()) {
+        if (NotificationType::tryFrom($event->type) === null || ! ReverbTransport::enabled()) {
             return;
         }
 

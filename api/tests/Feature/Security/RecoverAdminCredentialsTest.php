@@ -4,7 +4,9 @@ namespace Tests\Feature\Security;
 
 use App\Actions\Account\ChangePassword;
 use App\Actions\Account\RecoverAdminCredentials;
+use App\Jobs\Auth\BroadcastSessionRevoked;
 use App\Models\User;
+use App\Platform\Auth\SessionRealtime;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Database\Events\QueryExecuted;
@@ -12,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use LogicException;
@@ -38,10 +41,14 @@ class RecoverAdminCredentialsTest extends TestCase
 
     public function test_issued_token_resets_only_the_named_admin_and_is_consumed(): void
     {
+        $this->enableSessionRealtime();
+        Queue::fake();
         $admin = $this->createPortalAdmin(['email' => 'admin@example.test']);
         $other = $this->createPortalAdmin(['email' => 'other@example.test']);
-        $this->persistSession('admin-first', $admin);
-        $this->persistSession('admin-second', $admin);
+        $first = str_repeat('a', 40);
+        $second = str_repeat('b', 40);
+        $this->persistSession($first, $admin);
+        $this->persistSession($second, $admin);
         $this->persistSession('other', $other);
         $this->persistSession('guest');
 
@@ -64,6 +71,9 @@ class RecoverAdminCredentialsTest extends TestCase
         $this->assertDatabaseHas('sessions', ['id' => 'other', 'user_id' => $other->getKey()]);
         $this->assertDatabaseHas('sessions', ['id' => 'guest', 'user_id' => null]);
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $admin->email]);
+        Queue::assertCount(2);
+        $this->assertEqualsCanonicalizing([SessionRealtime::channel($first), SessionRealtime::channel($second)],
+            Queue::pushed(BroadcastSessionRevoked::class)->pluck('channel')->all());
 
         $this->assertSame(PasswordBroker::INVALID_TOKEN, $recovery->reset(
             $admin->email, $token, 'Another synthetic password',
@@ -165,8 +175,11 @@ class RecoverAdminCredentialsTest extends TestCase
 
     public function test_failed_token_consumption_rolls_back_password_and_session_changes(): void
     {
+        $this->enableSessionRealtime();
+        Queue::fake();
         $admin = $this->createPortalAdmin(['email' => 'admin@example.test']);
-        $this->persistSession('admin', $admin);
+        $id = str_repeat('a', 40);
+        $this->persistSession($id, $admin);
         $recovery = new RecoverAdminCredentials;
         $issued = $recovery->issue($admin->email);
         $this->assertNotNull($issued);
@@ -191,11 +204,15 @@ class RecoverAdminCredentialsTest extends TestCase
         $current = $admin->fresh();
         $this->assertSame($admin->getAuthPassword(), $current->getAuthPassword());
         $this->assertSame($admin->getRememberToken(), $current->getRememberToken());
-        $this->assertDatabaseHas('sessions', ['id' => 'admin', 'user_id' => $admin->getKey()]);
+        $this->assertDatabaseHas('sessions', ['id' => $id, 'user_id' => $admin->getKey()]);
+        Queue::assertNothingPushed();
         $this->assertTrue(Password::broker('users')->tokenExists($admin, $token));
         $this->assertSame(PasswordBroker::PASSWORD_RESET, $recovery->reset($admin->email, $token, 'New synthetic password'));
         $this->assertTrue(Hash::check('New synthetic password', $admin->fresh()->getAuthPassword()));
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $admin->email]);
+        Queue::assertPushedOn('portal-realtime', BroadcastSessionRevoked::class,
+            fn (BroadcastSessionRevoked $job): bool => $job->channel === SessionRealtime::channel($id));
+        Queue::assertCount(1);
     }
 
     public function test_only_enabled_admins_are_eligible(): void

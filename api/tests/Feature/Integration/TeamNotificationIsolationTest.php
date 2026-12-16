@@ -109,7 +109,7 @@ final class TeamNotificationIsolationTest extends TestCase
         [$reviewer, $other, $design, $support] = $this->prepareTeams();
         config([
             'app.url' => self::ORIGIN,
-            'notifications-realtime.enabled' => true,
+            'realtime.enabled' => true,
             'session.secure' => true,
             'queue.default' => 'database',
             'broadcasting.connections.reverb.app_id' => 'fixture',

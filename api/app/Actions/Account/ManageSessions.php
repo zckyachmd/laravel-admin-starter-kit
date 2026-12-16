@@ -2,9 +2,7 @@
 
 namespace App\Actions\Account;
 
-use App\Jobs\Auth\BroadcastSessionRevoked;
-use App\Platform\Auth\SessionRealtime;
-use App\Platform\Notifications\RealtimeInbox;
+use App\Platform\Auth\SessionInvalidation;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -52,16 +50,7 @@ class ManageSessions
         abort_unless(preg_match('/\A[a-zA-Z0-9]{40}\z/', $sessionId) === 1, 404);
         abort_if($sessionId === $currentId, 409);
 
-        abort_unless($query->where('id', $sessionId)->delete() === 1, 404);
-
-        if (RealtimeInbox::enabled()) {
-            try {
-                BroadcastSessionRevoked::dispatch(SessionRealtime::channel($sessionId))->afterCommit();
-            } catch (\Throwable $error) {
-                // Session deletion stays authoritative even when realtime delivery fails.
-                report($error);
-            }
-        }
+        abort_unless(SessionInvalidation::delete($query->where('id', $sessionId)) === 1, 404);
     }
 
     private function recentQuery(string $userId): Builder

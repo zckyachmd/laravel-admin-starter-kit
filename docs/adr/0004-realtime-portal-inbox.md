@@ -1,53 +1,64 @@
-# ADR 0004: Realtime Portal inbox with a pull fallback
+# ADR 0004: Shared realtime transport with domain-owned channels
 
-Status: implemented behind an operator flag and verified in a private preview.
-Production and default installs keep realtime disabled.
+**Accepted.** Reverb carries committed change signals for the signed-in
+workspace. HTTP commands and reads remain authoritative. The production
+overlay is opt-in; an installation without WSS still works over HTTP.
 
-## Scope
+## One transport, independent subscriptions
 
-Use one Laravel Reverb connection per eligible signed-in Portal tab when an
-operator enables realtime. Start after the workspace is ready; closing the
-inbox panel leaves the connection open so the bell's unread count stays current.
-An initial HTTP inbox read seeds the count, then each channel subscription
-reconciles once to cover the authorization window and reconnects. Without a
-ready connection the panel still revalidates over HTTP when opened, and inbox
-data remains in memory only. Web Push independently handles OS notifications.
+- Use one signed-in WebSocket per mounted client. The shared client owns the
+  connection and reconnect lifecycle; each feature owns its subscription,
+  authorization endpoint, handlers, and reconciliation. Do not create an
+  additional transport per domain or open one during the auth screen.
+- The session channel is tied to the exact session. The notification inbox
+  channel is tied to the authenticated recipient and selected workspace.
+  Switching teams only swaps the inbox subscription; it must not interrupt
+  the session channel. Removing a feature subscription must not disconnect
+  unrelated domains. Logout or session identity change closes the old transport.
+- Transport connected is not subscription ready. Track each expected channel
+  independently and degrade the status if a required channel is unavailable.
+  Reconcile via an authenticated read after joining/rejoining a channel. Do not
+  replace missed hints with interval polling.
+- Session revocation is authoritative in the database before broadcast. The
+  targeted channel gets an empty signal; only the matching client signs out.
+  An offline client detects it on reconnect or its next authenticated read.
+  A realtime failure cannot undo the committed revocation.
 
-## Data and authorization
+## Persist before fan-out
 
-- Use the existing `NotificationCreated` event, which runs after the
-  transaction commits. Add a separate broadcast listener with bounded retries.
-  A WebSocket service failure must not roll back a notification or prevent Web
-  Push delivery.
-- Broadcast only `inbox.changed` on a private per-recipient channel. Send no
-  notification IDs, contents, counts, actor information, team data, session
-  details, or subscription endpoints in the event payload.
-- Channel authentication must apply the existing Portal and notification
-  permissions, same-origin session and CSRF protections, exact recipient
-  matching, and throttling. Re-check recipient access before publishing; close
-  the client connection on logout, identity change, or authoritative denial.
-  Initial subscription authorization is not perpetual authorization.
-- A signal only schedules a coalesced authenticated read. On reconnect, read
-  once to recover signals missed while disconnected. Never replay a write or
-  persist inbox records in a page, SW cache or browser storage.
+- Notify only after the database transaction commits. Inbox invalidation
+  sends no notification IDs, contents, counts, policy data, or credentials.
+  The browser coalesces hints and reads its authorized HTTP inbox. Web Push is
+  a separate delivery mechanism; realtime clients do not publish events into
+  Reverb. Authentication is exact-channel, same-origin, session + CSRF, and
+  scoped by the owning authorization policy.
+- A future chat feature may register an account-scoped chat-list channel or an
+  authorized active-room subscription when justified. It must not subscribe to
+  every room at login. Persist messages with server-assigned sequence/cursor
+  and idempotent writes; recover gaps through an authorized paged history
+  endpoint after join/reconnect. Do not treat a received frame as proof that a
+  message was persisted, displayed, read, or delivered to every device.
+- Keep chat's payload, retention, typing/presence and membership-revocation
+  policies in the Chat module. Initially use minimal invalidation hints and
+  HTTP reads; add direct payloads only with an explicit policy and a measured
+  need. No chat tables, public client events, or adapter placeholders are added
+  by this decision.
 
-## Operations and verification
+## Operational bounds
 
-Use an opt-in WSS route behind the HTTPS edge, an exact origin allowlist, and
-internal service ports. Keep Vite HMR separate. Use one Reverb process to start;
-only add Redis if multiple Reverb instances need it. Existing non-WebSocket
-installs and the current production image must still work unchanged.
+Use one Reverb process first, with internal publishing, an exact HTTPS
+origin, bounded connections/channels and short WS auth timeouts. The current
+channel budget is two (session + inbox); increase it only with a matching
+authorized feature and a same-socket integration test. Keep provider push,
+database writes and job delivery independent of the public socket. Reserve
+queue capacity for security signals only if load tests show contention; measure
+enqueue-to-publish latency, reconnects, authorization failures and HTTP
+reconciliation, without raw channel IDs, payloads or credentials in logs.
 
-Observe aggregate delivery, rejected authorization, reconnect, and API refresh
-outcomes in structured logs and counters. Do not collect raw channel names,
-browser endpoints, event payloads, or credentials. Report service reachability
-separately from queue readiness and delivery success.
-
-Before enabling in preview: prove committed and rolled-back events; two-account
-channel isolation; stale session and permission revocation; substantially
-delayed or dropped connections; bounded reconnect and one reconciliation fetch;
-and existing Web Push behavior. Do not expose or publish the WSS endpoint until
-the operator approves the deployment and TLS/origin configuration.
-
-References: [Laravel Broadcasting](https://laravel.com/docs/13.x/broadcasting),
-[Laravel Reverb](https://laravel.com/docs/13.x/reverb).
+Add Redis-backed Reverb scaling only when a second Reverb node is needed for
+availability or measured load. Scaling coordinates live fan-out, not message
+durability. Changing the Laravel queue backend is a separate decision. Before
+enabling additional capacity, verify multi-node publish/reconnect, connection
+budget, membership removal, backup/restore, and rollback. Refer to
+[production release](../operations/release.md) and
+[notification delivery](../development/notification-delivery.md).
