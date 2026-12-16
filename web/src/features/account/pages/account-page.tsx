@@ -1,7 +1,7 @@
-import { PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../index';
+import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../index';
 import { Link, useLocation } from 'react-router';
 import { accountLayoutCopy } from '@/locales/account';
-import type { Identity } from '../../auth';
+import { readSession, type Identity } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { PasskeyPanel } from '../../passkeys';
@@ -34,6 +34,12 @@ export function AccountPage({
   const section = sections.find((key) => location.hash === `#account-${key}`) ?? 'profile';
   const labels = accountLayoutCopy[locale];
   const title = portalToolsCopy[locale].account;
+
+  function refreshEmailIdentity() {
+    void readSession().then((current) => {
+      if (current?.id === identity.id) updateIdentity(current);
+    }).catch(() => { /* The email panel independently revalidates its confirmed address. */ });
+  }
   return (
     <div className="portal-account-page">
       <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{portalToolsCopy[locale].accountDescription}</p></header>
@@ -44,7 +50,8 @@ export function AccountPage({
       <section className="portal-account-panels" aria-label={t.workspace}>
         {section === 'profile' && <div className="portal-account-anchor" id="account-profile" tabIndex={-1}>
           <ProfilePanel avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
-            controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />
+            controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)}
+            email={<AccountEmailPanel key={identity.id} accountId={identity.id} locale={locale} onVerified={refreshEmailIdentity} />} />
         </div>}
         {section === 'appearance' && <div className="portal-account-anchor" id="account-appearance" tabIndex={-1}>
           <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
@@ -55,7 +62,7 @@ export function AccountPage({
             <header className="account-card-header"><h2>{labels.securityTitle}</h2><p>{labels.securityDescription}</p></header>
             <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
               controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
-          {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale}
+          {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale} accountLabel={identity.email}
             controlsDisabled={controlsDisabled} running={action === 'totp'} run={(run) => runAction('totp', run)}
             onEnrolled={authenticatorEnabled ?? expireSession} expireSession={expireSession} />}
           {identity.totp_backup_codes === true && (

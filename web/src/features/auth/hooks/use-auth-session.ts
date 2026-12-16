@@ -173,8 +173,8 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     identity: session.identity,
     initialPreferences: session.initialPreferences,
     signOut: () => submitSignOut(session.identity),
-    updateIdentity: (identity: Identity) => setSession((current) => current.status === 'signed-in'
-      ? { status: 'signed-in', identity: { ...current.identity, ...identity } }
+    updateIdentity: (identity: Identity) => setSession((current) => current.status === 'signed-in' && current.identity.id === identity.id
+      ? { ...current, identity: { ...current.identity, ...identity } }
       : current),
     expireSession: () => setSession({ status: 'signed-out', notice: 'expired' }),
     passwordChanged: () => setSession({ status: 'signed-out', notice: 'passwordChanged' }),

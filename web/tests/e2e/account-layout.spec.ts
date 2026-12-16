@@ -36,7 +36,7 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   await expect(topbarAvatar).toHaveCount(0);
 
   await tabs.getByRole('link', { name: 'Preferences' }).click();
-  const zone = page.getByRole('textbox', { name: /Time zone/ });
+  const zone = page.getByLabel(/Time zone/);
   const save = page.getByRole('button', { name: 'Save preferences' });
   await zone.fill('Not/AZone');
   await save.click();
