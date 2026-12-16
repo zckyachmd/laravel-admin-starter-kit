@@ -174,9 +174,7 @@ export const accountLayoutCopy = {
   en: {
     label: 'Account settings', profile: 'Profile', appearance: 'Preferences', security: 'Security', sessions: 'Sessions',
     profileLabel: 'Personal profile', profileHint: 'The name that appears in your workspace.', editProfile: 'Edit profile', editEmailHint: 'Use Change email to update this address.',
-    managePhoto: 'Manage photo', addPhoto: 'Add photo', identity: 'Account identity', identityHint: 'Information used to sign in.',
-    related: 'Related settings', relatedHint: 'Manage how you sign in and how the workspace looks.',
-    securityHint: 'Password, authenticator and passkeys', preferencesHint: 'Language, appearance and time',
+    managePhoto: 'Manage photo', addPhoto: 'Add photo', identity: 'Account identity', identityHint: 'The email and username you can use to sign in.',
     preferencesLabel: 'Account settings', preferencesTitle: 'Language, appearance and time', preferenceDescription: 'Choose how the workspace looks to you.',
     localeDescription: 'Menus, labels and notifications.', themeDescription: 'Match the device or choose a fixed appearance.',
     timezone: 'Time zone', timezoneDescription: 'Choose a fixed zone for all devices, or follow each device.',
@@ -198,9 +196,7 @@ export const accountLayoutCopy = {
   id: {
     label: 'Pengaturan akun', profile: 'Profil', appearance: 'Preferensi', security: 'Keamanan', sessions: 'Sesi',
     profileLabel: 'Profil pribadi', profileHint: 'Nama yang tampil di ruang kerja Anda.', editProfile: 'Edit profil', editEmailHint: 'Gunakan Ganti email untuk mengubah alamat ini.',
-    managePhoto: 'Kelola foto', addPhoto: 'Tambah foto', identity: 'Identitas akun', identityHint: 'Informasi yang digunakan untuk masuk.',
-    related: 'Pengaturan terkait', relatedHint: 'Kelola cara masuk dan tampilan Anda.',
-    securityHint: 'Kata sandi, autentikator, dan passkey', preferencesHint: 'Bahasa, tampilan, dan waktu',
+    managePhoto: 'Kelola foto', addPhoto: 'Tambah foto', identity: 'Identitas akun', identityHint: 'Email dan nama pengguna yang bisa dipakai untuk masuk.',
     preferencesLabel: 'Setelan akun', preferencesTitle: 'Bahasa, tampilan, dan waktu', preferenceDescription: 'Atur cara ruang kerja tampil untuk Anda.',
     localeDescription: 'Menu, label, dan pemberitahuan.', themeDescription: 'Ikuti tema perangkat atau pilih tampilan tetap.',
     timezone: 'Zona waktu', timezoneDescription: 'Pilih zona tetap untuk semua perangkat, atau ikuti tiap perangkat.',

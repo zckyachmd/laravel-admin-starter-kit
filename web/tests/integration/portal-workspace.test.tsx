@@ -28,6 +28,8 @@ test('mounts only the active account section and guards duplicate actions', asyn
   expect(markup).toContain('>Account</h1>');
   expect(markup).toMatch(/<strong title="Saved Name">Saved Name<\/strong>/);
   expect(markup).toContain('>Account identity</h2>');
+  expect(markup).not.toContain('Related settings');
+  expect(markup).toContain('class="account-identity-grid"');
   expect(markup).not.toContain('>Sign-in methods</h2>');
   expect(markup).not.toContain('>Devices and sessions</h2>');
 

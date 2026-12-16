@@ -221,7 +221,7 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
       <h3 id={id} className="font-semibold">{t.title}</h3>
       <small>{status === 'enrolled' ? t.enabled : status === 'available' ? t.description : t.unavailable}</small>
     </div>
-    {status === 'available' && <TotpDialog open={open} setOpen={close} trigger={copy.setup} disabled={disabled}
+    {status === 'available' && <TotpDialog primary open={open} setOpen={close} trigger={copy.setup} disabled={disabled}
       title={title} description={description} locale={locale} busy={running}>
       <form method="post" ref={formRef} tabIndex={-1} onSubmit={submit} aria-busy={running}>
         <div className="totp-dialog-body">

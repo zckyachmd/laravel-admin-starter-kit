@@ -21,9 +21,10 @@ export function AccountPageSkeleton({ hash }: { hash: string }) {
         <Skeleton className="size-14 rounded-xl" />
         <div className="grid gap-2"><Skeleton className="h-5 w-2/3 max-w-52" /><Skeleton className="h-3 w-4/5 max-w-64" /></div>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">{[0, 1].map((card) => <div key={card} className="ui-panel p-4">
-        <Skeleton className="mb-3 h-4 w-28" /><AccountPendingRows count={2} />
-      </div>)}</div>
+      <div className="ui-panel p-4">
+        <div className="mb-4 grid gap-2"><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-56 max-w-full" /></div>
+        <div className="grid gap-3 md:grid-cols-2"><AccountPendingRows count={1} /><AccountPendingRows count={1} actions={false} /></div>
+      </div>
     </> : <div className="ui-panel p-4">
       <div className="mb-4 grid gap-2"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-56 max-w-full" /></div>
       <AccountPendingRows />

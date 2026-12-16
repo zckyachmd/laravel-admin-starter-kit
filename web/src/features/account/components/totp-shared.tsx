@@ -17,12 +17,12 @@ export function TotpAlert({ title, children, success = false, warning = false }:
   </Alert>;
 }
 
-export function TotpDialog({ open, setOpen, trigger, disabled, title, description, children, locale, busy }: {
+export function TotpDialog({ open, setOpen, trigger, disabled, title, description, children, locale, busy, primary = false }: {
   open: boolean; setOpen: (open: boolean) => void; trigger: string; disabled: boolean; title: string;
-  description: string; children: ReactNode; locale: Locale; busy: boolean;
+  description: string; children: ReactNode; locale: Locale; busy: boolean; primary?: boolean;
 }) {
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button variant="secondary" disabled={disabled}>{trigger}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant={primary ? "default" : "secondary"} disabled={disabled}>{trigger}</Button></DialogTrigger>
     <DialogContent placement="responsive" className="totp-dialog" onOpenAutoFocus={(event) => {
         const content = event.target;
         const password = content instanceof HTMLElement ? content.querySelector<HTMLInputElement>('input[name="password"]') : null;
