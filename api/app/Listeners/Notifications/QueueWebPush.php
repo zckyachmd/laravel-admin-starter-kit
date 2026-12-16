@@ -16,7 +16,7 @@ final class QueueWebPush
         $type = NotificationType::tryFrom($event->type);
         if ($event->webPush && $type !== null && WebPushConfiguration::vapid() !== null) {
             try {
-                SendWebPush::dispatch($event->recipientId, now()->timestamp, $type);
+                SendWebPush::dispatch($event->recipientId, now()->timestamp, $type, $event->teamId);
             } catch (Throwable) {
                 // The inbox row already committed. Do not fail the public request or expose queue internals.
                 Log::warning('portal.web_push.queue_unavailable');

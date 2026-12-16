@@ -18,7 +18,7 @@ final class QueueInboxBroadcast
         }
 
         try {
-            BroadcastInboxChanged::dispatch($event->recipientId, now()->timestamp);
+            BroadcastInboxChanged::dispatch($event->recipientId, now()->timestamp, $event->teamId);
         } catch (Throwable) {
             // The notification is already durable. A delivery hint is not the inbox.
             Log::warning('The Portal realtime inbox signal could not be queued.');

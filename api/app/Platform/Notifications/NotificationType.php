@@ -25,8 +25,16 @@ enum NotificationType: string
     }
 
     /** @return array{title: string, body: string, url: string} */
-    public function pushMessage(): array
+    public function pushMessage(?int $teamId = null): array
     {
+        if ($teamId !== null) {
+            return [
+                'title' => 'New notification',
+                'body' => 'Open the Portal to view.',
+                'url' => PortalPaths::path('dashboard'),
+            ];
+        }
+
         // Do not put recipient or business record details on the lock screen.
         return match ($this) {
             self::AccessRequestSubmitted => [

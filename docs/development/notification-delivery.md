@@ -10,18 +10,19 @@ next cursor and continuation job. Realtime and push events run only after a
 batch commits. There is no public broadcast endpoint or shared socket channel;
 Reverb emits only an empty invalidation on each recipient's private channel.
 
-- Global means eligible Portal accounts, not every user or every tenant.
-- Team targeting uses explicit membership. Role targeting uses the exact
-  Spatie role ID, web guard, matching assignment and user morph type. In
-  installed teams mode the role and assignment must also match the explicit
-  team and the user must belong to it. In teams-disabled mode pass no team
-  for role targeting; team audiences are unsupported.
-- An audience never grants access. The only registered notification type is
-  access requests, so the existing review permission still applies to every
-  recipient. Team targeting does not change the default-team access model or
-  give data isolation across organizations. Add a type, inbox/API display
-  contract and explicit permission before using the service for another
-  business event.
+- Instance notifications retain the existing eligibility policy, not every
+  account. An instance inbox never returns team notification rows. Rows written
+  before the scope migration stay instance-wide; no team is inferred.
+- In installed teams mode, `team($id)`, `role($roleId, $teamId)`, and
+  `user($userId, $teamId)` accept explicit team IDs. A team send also requires
+  the authorized `initiator` argument. Spatie role IDs and membership must
+  match the requested team; the initiator and each recipient are rechecked when
+  handling a batch. Teams-disabled installs reject team audiences.
+- An audience never grants access. Access requests remain the only registered
+  type. Both the team portal entry permission and the type review permission
+  are required. Team authorization does not grant instance permissions.
+  Add a type, inbox/API display contract and explicit permission before using
+  the service for another business event.
 - Web Push is requested by default, with an explicit `webPush: false`
   option for inbox-only delivery. It still needs deployment configuration,
   a registered device, and an enabled account preference at delivery time.
@@ -46,6 +47,26 @@ separately from external push latency. Drain and restart workers when changing
 job payload classes or queue names. When upgrading from the old `portal-inbox`
 queue, drain it before switching to `notifications`. The notification job
 does not store chat messages; a future chat module owns its own message delivery.
+
+## Team inbox activation
+
+The staged team endpoints use the team in the URL, not session or client
+selection: `/api/v1/teams/{team}/notifications`, its mark-read route, and
+`/broadcast-auth` underneath the same prefix. Mount them only with the
+session API, CSRF/rate limits used by the instance inbox, and verified
+`ResolveTeamContext` membership. The instance URLs and private channel
+are unchanged. Each team uses the exact private channel
+`private-portal.inbox.{user}.team.{team}`; no shared team channel is signed.
+A team invalidation never includes inbox contents, and a scoped push contains
+no team, record, or event details. Push subscriptions are account-owned.
+
+Before activating these routes, drain old queued team fan-outs under the
+old release. Migration `000057` has no trustworthy source for historical
+inbox row scopes or sender proof. A queued team job without a matching
+durable checkpoint scope is refused rather than treated as an instance send.
+Pause queue consumers while applying `000057` and restart them with the
+new code. Do not roll back the schema with team notification rows or
+checkpoints still present.
 
 ## Job-class and dispatch-table cutover
 

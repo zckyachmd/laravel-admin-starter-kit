@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Notifications;
 
 use App\Models\User;
+use App\Platform\Notifications\InboxScope;
 use App\Platform\Notifications\NotificationType;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\JsonResponse;
@@ -22,8 +23,10 @@ final class NotificationsController
         ]);
     }
 
-    public function read(Request $request, string $notification): JsonResponse
+    public function read(Request $request): JsonResponse
     {
+        $notification = $request->route('notification');
+        abort_unless(is_string($notification), 404);
         $owned = $this->inbox($request)->whereKey($notification);
         // Compare and set keeps the original read time even when two tabs mark the same row.
         (clone $owned)->whereNull('read_at')->update(['read_at' => now()]);
@@ -35,11 +38,14 @@ final class NotificationsController
     /** @return MorphMany<DatabaseNotification, User> */
     private function inbox(Request $request): MorphMany
     {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
-
-        $notifications = $user->notifications();
+        $scope = InboxScope::forRequest($request);
+        $notifications = $scope->user->notifications();
         $notifications->reorder()->where('type', NotificationType::AccessRequestSubmitted->value);
+        if ($scope->teamId === null) {
+            $notifications->whereNull('team_id');
+        } else {
+            $notifications->where('team_id', $scope->teamId);
+        }
 
         return $notifications;
     }

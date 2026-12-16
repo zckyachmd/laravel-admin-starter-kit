@@ -5,12 +5,12 @@ namespace App\Jobs\Notifications;
 use App\Actions\Account\GetAccountPreferences;
 use App\Models\User;
 use App\Models\WebPushSubscription;
+use App\Platform\Notifications\InboxScope;
 use App\Platform\Notifications\NotificationType;
 use App\Platform\Push\WebPushConfiguration;
 use App\Platform\Push\WebPushTransport;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -22,11 +22,15 @@ final class SendWebPush implements ShouldQueue
 
     public int $tries = 1;
 
+    private ?int $teamId = null;
+
     public function __construct(
         public readonly int $recipientId,
         public readonly int $queuedAt,
         public readonly NotificationType $type,
+        ?int $teamId = null,
     ) {
+        $this->teamId = $teamId;
         $this->onQueue('web-push');
     }
 
@@ -38,7 +42,7 @@ final class SendWebPush implements ShouldQueue
         }
 
         $recipient = User::query()->find($this->recipientId);
-        if ($recipient === null || Gate::forUser($recipient)->denies($this->type->permission())) {
+        if ($recipient === null || ! InboxScope::allows($recipient, $this->teamId, $this->type)) {
             return;
         }
 
@@ -46,7 +50,7 @@ final class SendWebPush implements ShouldQueue
             return;
         }
 
-        $payload = json_encode($this->type->pushMessage(), JSON_THROW_ON_ERROR);
+        $payload = json_encode($this->type->pushMessage($this->teamId), JSON_THROW_ON_ERROR);
 
         $started = hrtime(true);
         $counts = [
@@ -61,6 +65,9 @@ final class SendWebPush implements ShouldQueue
             ->where('vapid_fingerprint', hash('sha256', $vapid['publicKey']))
             ->where(fn ($row) => $row->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->limit(8)->get() as $subscription) {
+            if ($this->teamId !== null && ! InboxScope::allows($recipient, $this->teamId, $this->type)) {
+                break;
+            }
             try {
                 $status = $transport->send($subscription, $payload, $vapid);
                 if ($status === 404 || $status === 410) {

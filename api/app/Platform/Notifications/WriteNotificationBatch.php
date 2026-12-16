@@ -4,8 +4,10 @@ namespace App\Platform\Notifications;
 
 use App\Events\NotificationCreated;
 use App\Jobs\Notifications\WriteNotificationInbox;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,7 @@ final class WriteNotificationBatch
 {
     private const int BATCH_SIZE = 100;
 
-    public function __construct(private readonly PortalPermissions $permissions) {}
+    public function __construct(private readonly PortalPermissions $permissions, private readonly TeamPermissions $teams) {}
 
     public function writeBatch(WriteNotificationInbox $job): void
     {
@@ -30,7 +32,21 @@ final class WriteNotificationBatch
                 return;
             }
 
-            $scope = $this->permissions->roleDefinitionScope();
+            $teamId = $state->team_id === null ? null : (int) $state->team_id;
+            if ($teamId !== $job->audience->teamId) {
+                // Legacy team dispatches had no durable scope. Do not turn them into instance sends.
+                throw new RuntimeException('Notification dispatch does not match its stored scope.');
+            }
+            if ($teamId !== null && (Team::query()->active()->whereKey($teamId)->lockForUpdate()->first(['id']) === null
+                || $state->initiator_user_id === null
+                || $this->teams->allowedAccountIds($teamId, [(int) $state->initiator_user_id], $job->type->permission()) === [])) {
+                // The actor no longer holds permission, or the team is no longer available.
+                $dispatch->delete();
+
+                return;
+            }
+
+            $scope = $teamId === null ? $this->permissions->roleDefinitionScope() : ['team_id' => $teamId];
             if ($scope === null) {
                 throw new RuntimeException('The Portal permission catalog is not ready for inbox fan-out.');
             }
@@ -42,7 +58,9 @@ final class WriteNotificationBatch
                 ->orderBy('id')->limit(self::BATCH_SIZE)->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
             // A matching audience is not a grant of Portal or notification access.
-            $allowed = $this->permissions->allowedRecipientIds($candidates, $job->type->permission());
+            $allowed = $teamId === null
+                ? $this->permissions->allowedRecipientIds($candidates, $job->type->permission())
+                : $this->teams->allowedAccountIds($teamId, $candidates, $job->type->permission());
             if ($allowed !== []) {
                 $now = now();
                 $morph = (new User)->getMorphClass();
@@ -52,12 +70,13 @@ final class WriteNotificationBatch
                     $rows[] = [
                         'id' => (string) Str::uuid7(), 'type' => $job->type->value,
                         'notifiable_type' => $morph, 'notifiable_id' => $recipientId, 'data' => $data,
+                        'team_id' => $teamId,
                         'created_at' => $now, 'updated_at' => $now,
                     ];
                 }
                 DB::table('notifications')->insert($rows);
                 foreach ($rows as $row) {
-                    NotificationCreated::dispatch($row['id'], $row['notifiable_id'], $job->type->value, $job->webPush);
+                    NotificationCreated::dispatch($row['id'], $row['notifiable_id'], $job->type->value, $job->webPush, $teamId);
                 }
             }
 
@@ -76,7 +95,9 @@ final class WriteNotificationBatch
     /** @return Builder<User> */
     private function candidates(NotificationAudience $audience, bool $teams): Builder
     {
-        $users = User::query()->where('is_admin', true)->where('is_disabled', false)->where('requires_setup', false)
+        $users = User::query()
+            ->when($audience->teamId === null, fn (Builder $query) => $query->where('is_admin', true))
+            ->where('is_disabled', false)->where('requires_setup', false)
             ->select('id');
 
         if ($audience->teamId !== null) {

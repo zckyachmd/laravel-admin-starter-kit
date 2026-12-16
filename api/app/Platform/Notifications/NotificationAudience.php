@@ -27,9 +27,9 @@ final readonly class NotificationAudience
         return new self('role', $roleId, $teamId);
     }
 
-    public static function user(int $userId): self
+    public static function user(int $userId, ?int $teamId = null): self
     {
-        return new self('user', $userId);
+        return new self('user', $userId, $teamId);
     }
 
     public function validateTeamScope(bool $teams): void

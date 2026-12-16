@@ -14,5 +14,6 @@ final class NotificationCreated implements ShouldDispatchAfterCommit
         public readonly int $recipientId,
         public readonly string $type,
         public readonly bool $webPush = true,
+        public readonly ?int $teamId = null,
     ) {}
 }

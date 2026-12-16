@@ -222,6 +222,42 @@ final class WebPushTest extends TestCase
         $this->assertDatabaseHas('web_push_subscriptions', ['user_id' => $other->id]);
     }
 
+    public function test_scoped_worker_rechecks_team_membership_and_sends_generic_opt_in_only(): void
+    {
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+
+        $teamId = (int) DB::table('teams')->insertGetId(['slug' => 'private-team', 'name' => 'Private Team']);
+        $role = Role::create(['team_id' => $teamId, 'name' => 'reviewer', 'guard_name' => 'web']);
+        $role->givePermissionTo(PermissionCatalog::ACCESS, PermissionCatalog::CHANGE_MEMBER_STATUS);
+        DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $admin->id]);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $teamId, 'role_id' => $role->id, 'model_type' => $admin->getMorphClass(), 'model_id' => $admin->id,
+        ]);
+        $job = new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted, $teamId);
+        $transport = $this->mock(WebPushTransport::class);
+        $transport->shouldReceive('send')->once()->withArgs(function (WebPushSubscription $subscription, string $payload) use ($admin): bool {
+            $this->assertSame($admin->id, $subscription->user_id);
+            $this->assertSame([
+                'title' => 'New notification',
+                'body' => 'Open the Portal to view.',
+                'url' => '/dashboard',
+            ], json_decode($payload, true, flags: JSON_THROW_ON_ERROR));
+
+            return true;
+        })->andReturn(201);
+
+        $preferences = ['theme' => 'system', 'locale' => 'en'];
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false])->assertOk();
+        $job->handle($transport);
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true])->assertOk();
+        $job->handle($transport);
+        DB::table('team_memberships')->where('team_id', $teamId)->where('user_id', $admin->id)->delete();
+        $job->handle($transport);
+        $this->assertDatabaseCount('web_push_subscriptions', 1);
+    }
+
     public function test_worker_logs_only_bounded_outcome_counts_and_duration(): void
     {
         $this->enablePush();
