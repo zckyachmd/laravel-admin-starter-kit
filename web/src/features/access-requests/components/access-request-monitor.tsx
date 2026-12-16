@@ -121,7 +121,7 @@ export function AccessRequestMonitor({ locale, expireSession, teamId }: {
         </select>
       </label>
       {loading && <p role="status">{t.checking}</p>}
-      {feedback === 'saved' && <Alert role="status" variant="success"><AlertDescription>{t.saved}</AlertDescription></Alert>}
+      {feedback === 'saved' && <Alert role="status" variant="success" autoDismiss><AlertDescription>{t.saved}</AlertDescription></Alert>}
       {(hasError || feedback === 'resolveFailed') && <Alert variant="destructive">
         <AlertDescription>{feedback === 'resolveFailed' ? t.resolveFailed : t.loadFailed}</AlertDescription>
       </Alert>}

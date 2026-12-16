@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { reduceMotionOnDevice, setReduceMotionOnDevice } from '@/lib/motion-preference';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AccountPendingRows } from './account-page-skeleton';
 import { AccountTimeZonePicker } from './account-time-zone-picker';
@@ -38,9 +38,9 @@ export function PreferencesPanel({ state, ...props }: PanelProps) {
     {preferences && <PreferencesForm {...props} state={state} preferences={preferences} />}
     {!preferences && !loadError && <div role="status"><span className="sr-only">{t.loading}</span>
       <AccountPendingRows /></div>}
-    {loadError && <Alert variant="destructive"><AlertDescription>{loadError === 'checkFailed' ? t.checkFailed : authCopy[props.locale][loadError]}
-      <Button variant="secondary" disabled={props.controlsDisabled} onClick={retry}>{t.retry}</Button>
-    </AlertDescription></Alert>}
+    {loadError && <Alert variant="destructive"><AlertDescription>{loadError === 'checkFailed' ? t.checkFailed : authCopy[props.locale][loadError]}</AlertDescription>
+      <AlertAction><Button variant="secondary" disabled={props.controlsDisabled} onClick={retry}>{t.retry}</Button></AlertAction>
+    </Alert>}
   </section>;
 }
 

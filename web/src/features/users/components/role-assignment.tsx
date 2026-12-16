@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PasswordInput } from '@/components/password-input';
 import { roleAssignmentCopy as text } from '@/locales/users';
 export { roleAssignmentLabel } from '@/locales/users';
@@ -129,8 +130,8 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
     )}
     {canEdit && <p className="text-sm">{teamId === undefined ? t.note : locale === 'id' ? 'Peran ini hanya mengubah akses anggota di tim yang dipilih.' : 'These roles only change access within the selected team.'}</p>}
     {canEdit && !data && !error && <p role="status">{t.loading}</p>}
-    {saved && !error && <p role="status">{t.saved}</p>}
-    {error && <p className="ui-error" role="alert" id={title + '-error'}>{saved ? t.refreshFailed : t[error]}</p>}
+    {saved && !error && <Alert role="status" variant="success" autoDismiss><AlertDescription>{t.saved}</AlertDescription></Alert>}
+    {error && <Alert variant="destructive" id={title + '-error'} dismissible={error !== 'invalidPassword' && error !== 'invalidTotp'}><AlertDescription>{saved ? t.refreshFailed : t[error]}</AlertDescription></Alert>}
     {(error && (saved || error === 'conflict' || error === 'failed')) && <Button variant="secondary" className="mt-2" onClick={reload}>{t.retry}</Button>}
     {data && data.roles.length === 0 && <p>{t.empty}</p>}
     {data && <ul className="mt-3 divide-y divide-[var(--line)]">{data.roles.map((role) => {

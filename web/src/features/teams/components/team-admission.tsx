@@ -51,7 +51,7 @@ export function TeamAdmission({ team, teamName, locale, expireSession, refreshMe
         completed={() => { setFeedback('add'); refreshMembers(); }}
         unavailable={() => setOptions((previous) => previous && { ...previous, can_add_directly: false })} />}
     </div>}
-    {feedback && <p role="status" className="text-sm">{text[feedback].done}</p>}
+    {feedback && <Alert role="status" variant="success" autoDismiss><AlertDescription>{text[feedback].done}</AlertDescription></Alert>}
   </>;
 }
 
@@ -121,7 +121,7 @@ function AdmissionDialog({ mode, team, teamName, locale, needsTotp, expireSessio
         {(needsTotp || requestTotp) && <label className="ui-field"><span>{text.code}</span>
           <input className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required disabled={busy} />
         </label>}
-        {error && <p className="ui-error" role="alert">{text[error]}</p>}
+        {error && <Alert variant="destructive"><AlertDescription>{text[error]}</AlertDescription></Alert>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" type="button" onClick={() => {
             setOpen(false); if (error === 'unavailable') unavailable?.(); setError(undefined); setRequestTotp(false);

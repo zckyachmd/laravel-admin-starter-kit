@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BellIcon, BellOffIcon, KeyRoundIcon } from 'lucide-react';
 import { Link } from 'react-router';
@@ -135,7 +136,7 @@ export function NotificationMenu({ locale, reviewHref, onNavigate, inbox, webPus
               </Link>
             </li>)}
           </NotificationList>}
-          {markFailed && <p className="portal-notification-message" role="alert">{copy.markFailed}</p>}
+          {markFailed && <Alert variant="destructive"><AlertDescription>{copy.markFailed}</AlertDescription></Alert>}
         </>}
       </>}
     </div>)}

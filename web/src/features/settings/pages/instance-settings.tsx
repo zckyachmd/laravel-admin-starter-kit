@@ -1,3 +1,4 @@
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { PasswordInput } from '@/components/password-input';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
@@ -58,16 +59,16 @@ export function InstanceSettingsPage({ locale, expireSession }: { locale: Locale
     <h1 className="ui-title">{t.title}</h1>
     <p className="ui-muted">{t.description}</p>
     {!data && !error && <p className="mt-4" role="status">{t.loading}</p>}
-    {error && <div className="mt-4">
-      <p className="ui-error" role="alert">{t[error]}</p>
-      {error === 'failed' && <Button className="mt-2" variant="secondary" onClick={reload}>{t.retry}</Button>}
-    </div>}
+    {error && <Alert variant="destructive" className="mt-4">
+      <AlertDescription>{t[error]}</AlertDescription>
+      {error === 'failed' && <AlertAction><Button variant="secondary" onClick={reload}>{t.retry}</Button></AlertAction>}
+    </Alert>}
     {data && <section className="ui-panel mt-5" aria-label={t.title}>
       <SettingsSwitches settings={data.settings} draft={draft} locale={locale} change={(key, value) => {
         setSaved(false);
         setDraft((old) => ({ ...old, [key]: value }));
       }} />
-      {saved && <p role="status" className="mt-3">{t.done}</p>}
+      {saved && <Alert role="status" variant="success" autoDismiss className="mt-3"><AlertDescription>{t.done}</AlertDescription></Alert>}
       <div className="mt-4 flex justify-end">
         <Button ref={trigger} disabled={!Object.keys(changes).length} onClick={() => setReview(changes)}>{t.save}</Button>
       </div>
@@ -162,7 +163,7 @@ export function SettingsProofDialog({ locale, settings, changes, requiresTotp, c
       </div>
       {needsTotp && <label className="grid gap-1"><span>{t.totp}</span>
         <input className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving || blocked} /></label>}
-      {error && <p className="ui-error" role="alert">{t[error]}</p>}
+      {error && <Alert variant="destructive"><AlertDescription>{t[error]}</AlertDescription></Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={closeDialog} disabled={saving}>{t.cancel}</Button>
         {blocked ? <Button variant="secondary" onClick={reload}>{t.retry}</Button> : <Button type="submit" disabled={saving}>{saving ? t.saving : t.submit}</Button>}

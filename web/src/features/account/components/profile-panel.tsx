@@ -134,7 +134,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
                 }} />
               <small id={usernameHelpId}>{profile.usernameHint}</small>
             </div>
-            {error && <Alert id={nameErrorId} variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+            {error && <Alert id={nameErrorId} variant="destructive" dismissible={false}><AlertDescription>{error}</AlertDescription></Alert>}
             <div className="account-dialog-footer">
               <Button variant="secondary" disabled={saving} onClick={() => setEdit(false)}>{t.cancel}</Button>
               <Button type="submit" disabled={controlsDisabled}>{saving ? profile.saving : profile.save}</Button>

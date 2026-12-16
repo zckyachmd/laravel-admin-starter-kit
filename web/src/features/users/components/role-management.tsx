@@ -1,3 +1,4 @@
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { PasswordInput } from '@/components/password-input';
 import { roleManagementCopy as text } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -40,17 +41,17 @@ export function RoleManagement({ locale, expireSession, teamId }: { locale: Loca
 
   if (catalog === null) return null;
   if (!catalog) return <p role="status" className="mt-4 text-sm text-[var(--muted)]">{t.loading}</p>;
-  if (catalog === 'failed') return <div className="mt-4">
-    <p role="alert" className="ui-error">{t.failed}</p>
-    <Button variant="secondary" onClick={() => { setCatalog(undefined); setAttempt((current) => current + 1); }}>{t.retry}</Button>
-  </div>;
+  if (catalog === 'failed') return <Alert variant="destructive" className="mt-4">
+    <AlertDescription>{t.failed}</AlertDescription>
+    <AlertAction><Button variant="secondary" onClick={() => { setCatalog(undefined); setAttempt((current) => current + 1); }}>{t.retry}</Button></AlertAction>
+  </Alert>;
 
   return <section className="mt-5 border-t border-[var(--line)] pt-4" aria-labelledby={heading}>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h3 id={heading} className="font-semibold">{t.title}</h3><p className="text-sm text-[var(--muted)]">{t.description}</p></div>
       <Button variant="secondary" onClick={(event) => { trigger.current = event.currentTarget; setSaved(false); setEditor('new'); }}>{t.add}</Button>
     </div>
-    {saved && <p role="status" className="mt-3">{t.success}</p>}
+    {saved && <Alert role="status" variant="success" autoDismiss className="mt-3"><AlertDescription>{t.success}</AlertDescription></Alert>}
     {!catalog.roles.length && <p className="mt-3 text-sm text-[var(--muted)]">{t.empty}</p>}
     <RoleList locale={locale} roles={catalog.roles} edit={(role, element) => { trigger.current = element; setSaved(false); setEditor(role); }} />
     {lastPage > 1 && <div className="mt-3 flex gap-2">
@@ -157,7 +158,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
         <PasswordInput id="role-definition-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
       </div>
       {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="ui-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
-      {error && <p className="ui-error" role="alert">{error}</p>}
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={close} disabled={saving}>{t.cancel}</Button>
         <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>
       </div>

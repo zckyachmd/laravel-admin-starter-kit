@@ -132,7 +132,7 @@ export function AccountAvatarDialog({ locale, accountId, avatar, name, email, ha
         }}><span><ImagePlus size={16} aria-hidden="true" />{t.photoFile}</span>
           <input className="ui-input" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
             onChange={(event) => { void select(event.currentTarget.files?.[0]); }} /></label>}
-        {busy && <Alert role="status"><AlertDescription>{deleting ? t.deletePhoto : t.photoUploading}</AlertDescription></Alert>}
+        {busy && <Alert role="status" dismissible={false}><AlertDescription>{deleting ? t.deletePhoto : t.photoUploading}</AlertDescription></Alert>}
         {error && <Alert variant="destructive"><AlertDescription>{t[error]}</AlertDescription></Alert>}
         <div className="account-dialog-footer">
           {!deleting && hasAvatar && <Button className="mr-auto account-danger" variant="secondary" disabled={busy || preparing}

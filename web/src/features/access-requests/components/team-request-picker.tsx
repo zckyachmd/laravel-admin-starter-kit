@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -52,7 +53,7 @@ export function TeamRequestPicker({ locale, selected, update, revision, disabled
       </div>
     </div>
     {!current && <p role="status" className="text-sm">{t.checking}</p>}
-    {current && !current.page && <p role="alert" className="text-sm">{t.teamLoadFailed}</p>}
+    {current && !current.page && <Alert variant="destructive"><AlertDescription>{t.teamLoadFailed}</AlertDescription></Alert>}
     {current?.page?.data.length === 0 && <p className="text-sm">{t.teamsEmpty}</p>}
     {current?.page && current.page.data.length > 0 && <>
       <ul className="grid max-h-48 gap-1 overflow-y-auto rounded-lg border p-2">

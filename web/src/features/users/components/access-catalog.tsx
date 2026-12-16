@@ -1,3 +1,4 @@
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { accessCatalogCopy as copy } from '@/locales/users';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { api } from '../../../lib/api/client';
@@ -48,13 +49,13 @@ function AccessCatalogContent({ locale, expireSession }: { locale: Locale; expir
       <p className="text-sm text-[var(--muted)]">{t.description}</p>
       {!result && <p role="status">{t.loading}</p>}
       {result === 'failed' ? (
-        <div className="mt-2">
-          <p role="alert" className="ui-error">{t.failed}</p>
-          <button className="ui-button-secondary mt-2" type="button" onClick={() => {
+        <Alert variant="destructive" className="mt-2">
+          <AlertDescription>{t.failed}</AlertDescription>
+          <AlertAction><button className="ui-button-secondary" type="button" onClick={() => {
             setResult(undefined);
             setAttempt((current) => current + 1);
-          }}>{t.retry}</button>
-        </div>
+          }}>{t.retry}</button></AlertAction>
+        </Alert>
       ) : result && (
         <table className="mt-3 w-full text-left" aria-label={t.title}>
           <thead><tr>

@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { diagnosticsCopy as copy, diagnosticsTitle } from '@/locales/diagnostics';
 export { diagnosticsTitle } from '@/locales/diagnostics';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -47,7 +48,7 @@ export function Diagnostics({ locale, expireSession }: { locale: keyof typeof co
         <Button variant="secondary" aria-disabled={state === 'pending'} aria-busy={state === 'pending'} onClick={() => void check()}>{t.refresh}</Button>
         <p className="mt-4" role="status">{state === 'idle' || state === 'pending' || state === 'ok' ? t[state] : ''}</p>
         {state === 'ok' && <p className="ui-muted">{t.database}</p>}
-        {(state === 'failed' || state === 'denied') && <p className="ui-error" role="alert">{t[state]}</p>}
+        {(state === 'failed' || state === 'denied') && <Alert className="mt-2" variant="destructive"><AlertDescription>{t[state]}</AlertDescription></Alert>}
       </section>
     </>
   );

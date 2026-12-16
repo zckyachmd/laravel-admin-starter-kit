@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { usersDirectoryCopy } from '@/locales/users';
@@ -54,7 +54,7 @@ export function InstanceRoleAssignments({ locale, expireSession }: { locale: Loc
     </form>
     {!current && <p role="status">{t.loading}</p>}
     {current === 'failed' && <Alert variant="warning"><AlertDescription>{t.failed}</AlertDescription>
-      <Button variant="secondary" onClick={() => { show(undefined); reload((revision) => revision + 1); }}>{t.retry}</Button>
+      <AlertAction><Button variant="secondary" onClick={() => { show(undefined); reload((revision) => revision + 1); }}>{t.retry}</Button></AlertAction>
     </Alert>}
     {rows && (rows.length > 0 ? <ul className="divide-y divide-[var(--line)]">
       {rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2">

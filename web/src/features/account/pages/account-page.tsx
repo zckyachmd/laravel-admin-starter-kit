@@ -65,7 +65,7 @@ export function AccountPage({
     <div className="portal-account-page">
       <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{workspaceToolsCopy[locale].accountDescription}</p></header>
       {section === 'profile' && confirmedAccountId === identity.id && (
-        <Alert variant="success" role="status" aria-atomic="true">
+        <Alert variant="success" role="status" aria-atomic="true" autoDismiss>
           <CircleCheckIcon size={19} aria-hidden="true" />
           <AlertTitle>{accountEmailCopy[locale].done}</AlertTitle>
           <AlertDescription>{accountEmailCopy[locale].doneDescription}</AlertDescription>

@@ -38,3 +38,45 @@
 .ui-alert--destructive { --alert-border: var(--alert-danger-border); --alert-surface: var(--alert-danger-surface); --alert-icon: var(--alert-danger-text); }
 .ui-alert--success { --alert-border: var(--alert-success-border); --alert-surface: var(--alert-success-surface); --alert-icon: var(--alert-success-text); }
 .ui-alert--warning { --alert-border: var(--alert-warning-border); --alert-surface: var(--alert-warning-surface); --alert-icon: var(--alert-warning-text); }
+
+.ui-alert[hidden] { display: none; }
+.ui-alert[data-dismissible]:not([data-dismissed]) { min-block-size: 50px; padding-inline-end: 3rem; }
+.ui-alert[data-dismissed] {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.ui-alert[data-dismissed] .ui-alert-action { margin: 0; }
+.ui-alert-close {
+  position: absolute;
+  inset-block-start: .1875rem;
+  inset-inline-end: .25rem;
+  inline-size: 44px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ui-alert-close-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 7px;
+}
+.ui-alert-close:hover .ui-alert-close-icon { background: var(--alert-icon-surface); color: var(--text); }
+.ui-alert-close:focus-visible { outline: 2px solid var(--ring); outline-offset: -4px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-alert-close { opacity: 0; }
+  .ui-alert:is(:hover, :focus-within) > .ui-alert-close,
+  .ui-alert-close:focus-visible { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .ui-alert-close { transition: opacity 120ms ease-out; }
+}
