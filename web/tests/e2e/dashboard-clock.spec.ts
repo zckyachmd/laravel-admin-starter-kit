@@ -51,13 +51,15 @@ test('saved time zone changes workspace displays without changing UTC event time
   await expect(clock).toHaveText('09.00');
   await expect(clock).toHaveAttribute('datetime', /^2026-12-16T02:00:/);
 
-  // Exercise the real preferences endpoint in the disposable fixture before
-  // the final preference UI ships. Browser timezone remains Asia/Jakarta.
+  // Update the fixture account directly while leaving its browser timezone at Asia/Jakarta.
   expect((await page.request.get('/api/v1/auth/csrf')).status()).toBe(204);
   const cookie = (await context.cookies()).find(({ name }) => name === 'XSRF-TOKEN');
   if (!cookie) throw Error('Missing disposable fixture CSRF cookie.');
+  const session = await page.request.get('/api/v1/auth/session', { headers: { Accept: 'application/json' } });
+  expect(session.status()).toBe(200);
+  const { data: { id } } = await session.json();
   const saved = await page.request.put('/api/v1/account/preferences', {
-    headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.value) },
+    headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.value), 'X-Expected-Account': String(id) },
     data: { locale: 'id', theme: 'system', timezone: 'UTC' },
   });
   expect(saved.status()).toBe(200);
