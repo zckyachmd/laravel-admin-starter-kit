@@ -11,24 +11,55 @@ for (const width of [320, 1440]) {
     await page.locator('[name=password]').fill(password);
     await page.locator('button[type=submit]').click();
     await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+    await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
+      email: 'browser-fixture@example.test', status: 'verified', pending_email: null, pending_expired: false, can_deliver: true,
+    } } }));
     await page.goto('/account?lang=id#account-profile');
     const tabs = page.getByRole('navigation', { name: 'Pengaturan akun' });
     const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
     await expect(page.getByText('browser-fixture@example.test', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(page.getByText(/Pengiriman email tidak tersedia/)).toHaveCount(0);
+    const address = page.locator('.account-email-row .account-row-copy');
+    await expect(address.getByText('Terverifikasi', { exact: true })).toBeVisible();
+    await expect(page.locator('.account-email-actions').getByRole('button', { name: 'Ganti email' })).toBeVisible();
+    const related = page.locator('.account-related');
+    await expect(related.getByRole('heading', { name: 'Pengaturan terkait' })).toBeVisible();
+    const identityCard = (await page.locator('.account-identity').boundingBox())!;
+    const relatedCard = (await related.boundingBox())!;
+    if (width < 500) expect(relatedCard.y).toBeGreaterThan(identityCard.y);
+    else expect(relatedCard.y).toBe(identityCard.y);
     if (capture) await page.screenshot({ path: `${capture}/profil-${width}.png`, animations: 'disabled' });
-    await tabs.getByRole('link', { name: 'Preferensi' }).click();
+    await related.getByRole('link', { name: /^Preferensi/ }).click();
     const language = page.getByRole('combobox', { name: 'Bahasa', exact: true });
     await expect(language).toHaveAttribute('data-slot', 'select-trigger');
-    await expect(page.getByText(/^Contoh tampilan waktu:/)).toHaveCSS('font-size', '12px');
+    await expect(page.getByText(/^Contoh tampilan waktu:/)).toHaveCount(0);
+    const card = page.locator('.portal-account-anchor > .ui-panel');
+    const treatment = () => card.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const icon = element.querySelector('.account-card-icon')!.getBoundingClientRect();
+      return [style.padding, style.borderRadius, style.backgroundColor, style.borderColor, icon.width, icon.height];
+    });
+    const preferencesCard = await treatment();
     if (capture) await page.screenshot({ path: `${capture}/preferensi-${width}.png`, animations: 'disabled' });
     await language.press('Space');
     await expect(page.getByRole('listbox')).toBeVisible();
     if (capture) await page.screenshot({ path: `${capture}/select-${width}.png`, animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(language).toBeFocused();
-    await tabs.getByRole('link', { name: 'Sesi', exact: true }).click();
+    await tabs.getByRole('link', { name: 'Keamanan', exact: true }).click();
+    await expect(card.getByRole('heading', { name: 'Cara masuk' })).toBeVisible();
+    expect(await treatment()).toEqual(preferencesCard);
+    const methods = card.locator(':scope > .account-row > button');
+    expect(await methods.count()).toBeGreaterThanOrEqual(2);
+    const actionRects = await methods.evaluateAll((buttons) => buttons.map((button) => {
+      const { x, width, height } = button.getBoundingClientRect();
+      return [x, width, height];
+    }));
+    expect(actionRects.every((rect) => rect[0] === actionRects[0]![0] && rect[1] === actionRects[0]![1] && rect[2] === actionRects[0]![2])).toBe(true);
+    if (capture) await page.screenshot({ path: `${capture}/keamanan-${width}.png`, animations: 'disabled' });
+    await page.getByRole('link', { name: 'Periksa perangkat yang masih masuk' }).click();
     await expect(page.getByText('Sesi ini', { exact: true })).toBeVisible();
+    expect(await treatment()).toEqual(preferencesCard);
     const refresh = page.getByRole('button', { name: 'Muat ulang sesi' });
     if (width < 500) {
       expect((await refresh.boundingBox())?.height).toBeGreaterThanOrEqual(44);

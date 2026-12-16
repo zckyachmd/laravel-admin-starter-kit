@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { MailIcon } from 'lucide-react';
+import { CircleCheck, MailIcon } from 'lucide-react';
 import { PasswordInput } from '@/components/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
@@ -98,8 +98,11 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
           <span className="account-row-icon"><MailIcon aria-hidden="true" /></span>
           <span className="account-row-copy">
             <strong>{copy.label}</strong>
-            <small>{identity.email}</small>
-            <small>{identity.pending_expired ? copy.expired : copy[identity.status]}</small>
+            <small className="account-email-address">{identity.email}</small>
+            <small className="account-email-status" data-verified={identity.status === 'verified'}>
+              {identity.status === 'verified' && <CircleCheck size={13} aria-hidden="true" />}
+              {identity.pending_expired ? copy.expired : copy[identity.status]}
+            </small>
           </span>
           {identity.can_deliver && <div className="account-actions account-email-actions">
             <DialogTrigger asChild>

@@ -1,4 +1,4 @@
-import { Globe, Sun, Timer } from 'lucide-react';
+import { Globe, Settings2, Sun, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -10,7 +10,7 @@ import { authError } from '@/features/auth/api/auth-api';
 import { localeNames, parseLocale, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
-import { resolveDisplayTimeZone } from '@/lib/display-time-zone';
+import { AccountCardHeading } from './account-card-heading';
 import type { Preferences } from '../api/preferences-api';
 import type { usePreferences } from '../hooks/use-preferences';
 
@@ -31,10 +31,7 @@ export function PreferencesPanel({ state, ...props }: PanelProps) {
   const heading = useId();
   const { preferences, loadError, retry } = state;
   return <section className="ui-panel account-preferences" aria-labelledby={heading}>
-    <header className="account-card-header">
-      <p className="account-eyebrow">{layout.preferencesLabel}</p>
-      <h2 id={heading}>{layout.preferencesTitle}</h2><p>{layout.preferenceDescription}</p>
-    </header>
+    <AccountCardHeading id={heading} icon={Settings2} title={layout.preferencesTitle} description={layout.preferenceDescription} />
     {preferences && <PreferencesForm key={JSON.stringify([preferences, props.override])} {...props} state={state} preferences={preferences} />}
     {!preferences && !loadError && <div role="status"><span className="sr-only">{t.loading}</span>
       <AccountPendingRows /></div>}
@@ -56,8 +53,6 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const languageId = useId();
   const themeId = useId();
   const errorId = useId();
-  const validZone = resolveDisplayTimeZone(zone.trim());
-  const preview = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: validZone });
   const error = feedback === 'saveFailed' || feedback === 'invalid' ? t[feedback] : feedback ? authCopy[locale][feedback] : undefined;
   const changed = language !== preferences.locale || theme !== preferences.theme || zone.trim() !== (preferences.timezone ?? '') || !!override;
 
@@ -101,9 +96,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       </fieldset>
     </div>
     <div className="account-row"><span className="account-row-icon"><Timer aria-hidden="true" /></span>
-      <span className="account-row-copy"><strong>{layout.timezone}</strong><small>{layout.timezoneDescription}</small>
-        <small className="account-time-example">{layout.timePreview}: <span>{preview.format(new Date())}</span></small>
-      </span>
+      <span className="account-row-copy"><strong>{layout.timezone}</strong><small>{layout.timezoneDescription}</small></span>
       <AccountTimeZonePicker locale={locale} value={zone} disabled={controlsDisabled} onChange={setZone} />
     </div>
     {error && <Alert variant="destructive" id={errorId}><AlertDescription>{error}</AlertDescription></Alert>}

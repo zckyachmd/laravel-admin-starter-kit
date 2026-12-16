@@ -1,9 +1,9 @@
 export const totpCopy = {
   en: {
-    setup: 'Set up authenticator', setupHelp: 'Confirm your current password to create a setup key.',
+    setup: 'Set up authenticator', setupAction: 'Set up', active: 'Active', setupHelp: 'Confirm your current password to create a setup key.',
     apps: 'Recommended apps', appsHelp: 'You can also use another authenticator app you already have.',
     appPlatform: 'Android and iOS', openApp: 'View app', password: 'Current password', next: 'Continue',
-    connect: 'Connect and verify', connectHelp: 'Open your authenticator app, choose Add account, and scan the QR below.',
+    connect: 'Connect and verify', connectHelp: 'Add an account in your authenticator app. Scan the QR code or enter the setup key.',
     steps: ['Set up', 'Connect and verify', 'Backup codes'], qrAlt: 'Authenticator setup QR code',
     scanHelp: 'Don’t share this QR code or setup key.',
     zoom: 'Enlarge QR', downloadQr: 'Download QR', manual: 'Use setup key', showQr: 'Show QR',
@@ -35,10 +35,10 @@ export const totpCopy = {
     done: 'Done',
   },
   id: {
-    setup: 'Siapkan autentikator', setupHelp: 'Konfirmasi kata sandi saat ini untuk membuat kunci penyiapan.',
+    setup: 'Siapkan autentikator', setupAction: 'Siapkan', active: 'Aktif', setupHelp: 'Konfirmasi kata sandi saat ini untuk membuat kunci penyiapan.',
     apps: 'Rekomendasi aplikasi', appsHelp: 'Anda juga bisa memakai aplikasi autentikator lain yang sudah ada.',
     appPlatform: 'Android dan iOS', openApp: 'Lihat aplikasi', password: 'Kata sandi saat ini', next: 'Lanjutkan',
-    connect: 'Hubungkan dan verifikasi', connectHelp: 'Buka aplikasi autentikator, pilih Tambah akun, lalu pindai QR di bawah.',
+    connect: 'Hubungkan dan verifikasi', connectHelp: 'Tambahkan akun di aplikasi autentikator. Pindai QR atau masukkan kunci penyiapan.',
     steps: ['Siapkan', 'Hubungkan dan verifikasi', 'Cadangan'], qrAlt: 'QR penyiapan autentikator',
     scanHelp: 'Jangan bagikan QR atau kunci ini.',
     zoom: 'Perbesar QR', downloadQr: 'Unduh QR', manual: 'Pakai kunci teks', showQr: 'Tampilkan QR',

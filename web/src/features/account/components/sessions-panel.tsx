@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
+import { AccountCardHeading } from './account-card-heading';
 import { AccountPendingRows } from './account-page-skeleton';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
@@ -106,13 +107,11 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
   }
 
   return <section className="ui-panel account-sessions" aria-labelledby={titleId}>
-    <header className="account-card-header account-sessions-header">
-      <div><h2 id={titleId} ref={title} tabIndex={-1}>{t.heading}</h2><p className="ui-muted">{layout.sessionDescription}</p></div>
-      <Button variant="secondary" className="account-sessions-refresh" aria-label={loadError ? t.retryList : t.refresh}
+    <AccountCardHeading icon={Laptop} id={titleId} titleRef={title} title={t.heading} description={layout.sessionDescription}
+      action={<Button variant="secondary" className="account-sessions-refresh" aria-label={loadError ? t.retryList : t.refresh}
         title={loadError ? t.retryList : t.refresh} aria-disabled={blocked} onClick={refresh}>
         <RefreshCwIcon size={16} aria-hidden="true" /><span>{loadError ? t.retryList : t.refresh}</span>
-      </Button>
-    </header>
+      </Button>} />
     <p className="sr-only" role="status">{loading ? t.loading : revoking ? t.revoking : ''}</p>
     {loadError && <Alert variant="destructive"><AlertDescription>{errorText(loadError)}</AlertDescription></Alert>}
     {!sessions && loading && <AccountPendingRows />}

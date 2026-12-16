@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { CheckIcon, ExternalLinkIcon, ShieldCheckIcon, SmartphoneIcon } from 'lucide-react';
+import { CheckIcon, CopyIcon, ExternalLinkIcon, ShieldCheckIcon, SmartphoneIcon } from 'lucide-react';
 import { totpEnrollmentCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { authError } from '../../auth';
@@ -85,23 +85,24 @@ function ProvisionAuthenticator({ secret, label, zoom, setZoom, disabled, locale
   return <>
     {showManual ? <div className="totp-manual">
       <strong>{copy.key}</strong>
-      <code>{secret}</code>
       <p className="ui-muted">{copy.manualHelp}</p>
+      <div className="totp-key-field">
+        <code>{secret}</code>
+        <Button variant="secondary" disabled={disabled || copying} onClick={() => void copyKey()}>
+          {feedback === 'success' ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+          {feedback === 'success' ? copy.copied : copy.copyKey}
+        </Button>
+      </div>
     </div> : <div className="totp-qr-frame"><img src={qr} alt={copy.qrAlt} /></div>}
-    <div className="totp-inline-actions totp-qr-actions">
-      {showManual
-        ? <>
-          <Button variant="secondary" disabled={disabled || copying} onClick={() => void copyKey()}>
-            {feedback === 'success' && <CheckIcon aria-hidden="true" />}{feedback === 'success' ? copy.copied : copy.copyKey}
-          </Button>
-          {qr && <Button variant="secondary" disabled={disabled} onClick={() => { setManual(false); setFeedback(undefined); }}>{copy.showQr}</Button>}
-        </>
-        : <>
-          <Button variant="secondary" disabled={disabled} onClick={() => setZoom(true)}>{copy.zoom}</Button>
-          <Button variant="secondary" disabled={disabled} onClick={download}>{copy.downloadQr}</Button>
-          <Button variant="secondary" disabled={disabled} onClick={() => { setManual(true); setFeedback(undefined); }}>{copy.manual}</Button>
-        </>}
-    </div>
+    {qr && <div className="totp-inline-actions totp-qr-actions">
+      {!showManual && <>
+        <Button variant="secondary" disabled={disabled} onClick={() => setZoom(true)}>{copy.zoom}</Button>
+        <Button variant="secondary" disabled={disabled} onClick={download}>{copy.downloadQr}</Button>
+      </>}
+      <Button variant="secondary" disabled={disabled} onClick={() => { setManual(!showManual); setFeedback(undefined); }}>
+        {showManual ? copy.showQr : copy.manual}
+      </Button>
+    </div>}
     {feedback === 'error' || feedback === 'downloadError' || !qr
       ? <TotpAlert title={copy.error}>{feedback === 'error' ? copy.copyError : feedback === 'downloadError' ? copy.downloadError : copy.qrError}</TotpAlert>
       : <span className="sr-only" role="status">{feedback === 'success' ? copy.copied : ''}</span>}
@@ -221,7 +222,8 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
       <h3 id={id} className="font-semibold">{t.title}</h3>
       <small>{status === 'enrolled' ? t.enabled : status === 'available' ? t.description : t.unavailable}</small>
     </div>
-    {status === 'available' && <TotpDialog primary open={open} setOpen={close} trigger={copy.setup} disabled={disabled}
+    {status === 'enrolled' && <span className="account-method-status"><CheckIcon size={14} aria-hidden="true" />{copy.active}</span>}
+    {status === 'available' && <TotpDialog primary open={open} setOpen={close} trigger={copy.setup} actionLabel={copy.setupAction} disabled={disabled}
       title={title} description={description} locale={locale} busy={running}>
       <form method="post" ref={formRef} tabIndex={-1} onSubmit={submit} aria-busy={running}>
         <div className="totp-dialog-body">

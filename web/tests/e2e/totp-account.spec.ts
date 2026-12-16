@@ -66,13 +66,23 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   expect((await qr.boundingBox())!.width).toBeGreaterThan(normal);
   await dialog.getByRole('button', { name: 'Back' }).click();
   await dialog.getByRole('button', { name: 'Use setup key' }).click();
-  await dialog.getByRole('button', { name: 'Copy key' }).click();
+  const setupKey = dialog.locator('.totp-key-field');
+  await expect(setupKey.getByText(secret, { exact: true })).toBeVisible();
+  await expect(qr).toHaveCount(0);
+  const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
+  if (capture) await setupKey.locator('..').screenshot({ path: `${capture}/2fa-salin-kunci.png`, animations: 'disabled' });
+  await setupKey.getByRole('button', { name: 'Copy key' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Could not copy');
   await expect(dialog.getByRole('button', { name: 'Copied' })).toHaveCount(0);
   await page.evaluate(() => document.body.setAttribute('data-clipboard-allowed', ''));
   await dialog.getByRole('button', { name: 'Copy key' }).click();
   await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
   await expect(page.locator('body')).toHaveAttribute('data-clipboard-proof', String(secret.length));
+
+  if (capture) await page.screenshot({ path: `${capture}/2fa-kunci-teks-390.png`, animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Show QR' }).click();
+  await expect(qr).toBeVisible();
+  await expect(dialog.getByText(secret, { exact: true })).toHaveCount(0);
 
   const input = dialog.getByLabel('Authenticator code');
   await input.fill('111 111');
@@ -101,6 +111,7 @@ test('desktop rotation uses password only and explains immediate invalidation', 
     expect(route.request().postDataJSON()).toEqual({ password: 'test-rotation-password' });
     await route.fulfill({ status: 200, json: { data: { codes } } });
   });
+  await expect(page.locator('.account-method-status')).toHaveText('Active');
   const launch = page.getByRole('button', { name: 'Regenerate backup codes' });
   await launch.click();
   const dialog = page.getByRole('dialog');

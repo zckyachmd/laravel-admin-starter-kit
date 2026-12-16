@@ -20,7 +20,8 @@ test.each([
 
 test('an enrolled account displays status without an enrollment trigger', () => {
   const markup = renderToStaticMarkup(<TotpEnrollmentPanel {...props} status="enrolled" locale="en" />);
-  expect(markup).toContain('Your authenticator is enabled.');
+  expect(markup).toContain('Enter a code from your app when signing in.');
+  expect(markup).toContain('>Active</span>');
   expect(markup).not.toContain('Set up authenticator');
 });
 

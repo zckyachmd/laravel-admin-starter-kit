@@ -1,4 +1,5 @@
-import { ImagePlus, Mail, Pencil, UserRound } from 'lucide-react';
+import { ChevronRight, ImagePlus, Mail, Pencil, Settings2, ShieldCheck, UserRound } from 'lucide-react';
+import { Link, useLocation } from 'react-router';
 import { AccountAvatar } from '@/components/account-avatar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
   controlsDisabled: boolean;
   runSave: (save: () => Promise<void>) => Promise<void>;
 }) {
+  const location = useLocation();
   const profile = profileCopy[locale];
   const t = accountLayoutCopy[locale];
   const [edit, setEdit] = useState(false);
@@ -79,15 +81,31 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
     {(feedback === 'saved' || photoStatus) && <Alert variant="success" role="status"><AlertDescription>
       {photoStatus ? t[photoStatus] : profile.saved}
     </AlertDescription></Alert>}
-    <section className="ui-panel account-identity">
-      <header className="account-card-header"><h2>{t.identity}</h2><p>{t.identityHint}</p></header>
-      <div className="account-identity-grid">
-        {email ?? <div className="account-row"><span className="account-row-icon"><Mail aria-hidden="true" /></span>
-          <span className="account-row-copy"><strong>{profile.email}</strong><small>{identity.email}</small></span></div>}
-        <div className="account-row"><span className="account-row-icon"><UserRound aria-hidden="true" /></span>
-          <span className="account-row-copy"><strong>{profile.username}</strong><small>{identity.username || t.unset}</small></span></div>
-      </div>
-    </section>
+    <div className="account-profile-details">
+      <section className="ui-panel account-identity">
+        <header className="account-card-header"><h2>{t.identity}</h2><p>{t.identityHint}</p></header>
+        <div className="account-identity-grid">
+          {email ?? <div className="account-row"><span className="account-row-icon"><Mail aria-hidden="true" /></span>
+            <span className="account-row-copy"><strong>{profile.email}</strong><small>{identity.email}</small></span></div>}
+          <div className="account-row"><span className="account-row-icon"><UserRound aria-hidden="true" /></span>
+            <span className="account-row-copy"><strong>{profile.username}</strong><small>{identity.username || t.unset}</small></span></div>
+        </div>
+      </section>
+      <section className="ui-panel account-related">
+        <header className="account-card-header"><h2>{t.relatedTitle}</h2><p>{t.relatedHint}</p></header>
+        {([
+          { key: 'security', icon: ShieldCheck, description: t.relatedSecurity },
+          { key: 'appearance', icon: Settings2, description: t.relatedPreferences },
+        ] as const).map(({ key, icon: Icon, description }) => (
+          <Link key={key} className="account-row account-related-link" preventScrollReset
+            to={{ pathname: location.pathname, search: location.search, hash: `#account-${key}` }}>
+            <span className="account-row-icon"><Icon aria-hidden="true" /></span>
+            <span className="account-row-copy"><strong>{t[key]}</strong><small>{description}</small></span>
+            <ChevronRight size={16} className="account-related-chevron" aria-hidden="true" />
+          </Link>
+        ))}
+      </section>
+    </div>
     <Dialog open={edit} onOpenChange={(open) => { if (!saving) setEdit(open); }}>
       <DialogContent aria-describedby={editDescription} onCloseAutoFocus={(event) => { event.preventDefault(); editTrigger.current?.focus(); }}>
         <DialogHeader title={t.editProfile} closeLabel={t.close} />

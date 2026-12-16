@@ -1,11 +1,12 @@
 import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, TotpRecoveryPanel, type usePreferences } from '../index';
-import { ShieldCheckIcon } from 'lucide-react';
+import { ArrowRight, Laptop, ShieldCheckIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { accountLayoutCopy } from '@/locales/account';
 import { readSession, type Identity } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { PasskeyPanel } from '../../passkeys';
+import { AccountCardHeading } from '../components/account-card-heading';
 import './account-page.css';
 
 export type AccountAction = 'profile' | 'password' | 'revoke' | 'preferences' | 'totp' | 'totp-backup' | 'passkeys';
@@ -60,10 +61,7 @@ export function AccountPage({
         </div>}
         {section === 'security' && <div className="portal-account-anchor account-security" id="account-security" tabIndex={-1}>
           <div className="ui-panel account-signin-methods">
-            <header className="account-card-header account-security-heading">
-              <span className="account-security-mark"><ShieldCheckIcon aria-hidden="true" size={21} /></span>
-              <div><h2>{labels.securityTitle}</h2><p className="ui-muted">{labels.securityDescription}</p></div>
-            </header>
+            <AccountCardHeading icon={ShieldCheckIcon} title={labels.securityTitle} description={labels.securityDescription} />
             <PasswordPanel locale={locale} passwordChanged={passwordChanged} expireSession={expireSession}
               controlsDisabled={controlsDisabled} changing={action === 'password'} runSave={(save) => runAction('password', save)} />
             {identity.totp_enrollment && <TotpEnrollmentPanel status={identity.totp_enrollment} locale={locale} accountLabel={identity.email}
@@ -78,6 +76,12 @@ export function AccountPage({
                 run={(run) => runAction('passkeys', run)} expireSession={expireSession} />
             )}
           </div>
+          <Link className="account-session-link" preventScrollReset
+            to={{ pathname: location.pathname, search: location.search, hash: '#account-sessions' }}>
+            <Laptop size={18} aria-hidden="true" />
+            <span>{labels.reviewSessions}</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>}
         {section === 'sessions' && <div className="portal-account-anchor" id="account-sessions" tabIndex={-1}><SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
           revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} /></div>}
