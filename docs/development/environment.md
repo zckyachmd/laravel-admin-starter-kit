@@ -6,9 +6,11 @@
 | Laravel API on the host | `api/.env.example` | `api/.env` |
 | Vite on the host | `web/.env.example` | `web/.env` (optional overrides) |
 
-The files do not replace each other. Compose reads the root file to configure
-its services; the production image does not copy private environment files.
-Do not commit credentials or copy deployment secrets into the web directory.
+The files contain only the core starter settings and do not replace one
+another. Defaults and feature-specific inputs live in the references below.
+Compose reads the root file to configure its services; the production image
+does not copy private environment files. Do not commit credentials or copy
+deployment secrets into the web directory.
 
 ## Docker wrapper
 

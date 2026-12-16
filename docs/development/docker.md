@@ -198,7 +198,7 @@ their development headers or Composer.
 
 ### Optional authentication, access, and mail
 
-The [root environment template](../../.env.example) lists every Compose input.
+The [optional environment reference](#optional-compose-environment-reference) lists Compose inputs beyond the root template.
 Set Teams and role-management ceilings explicitly when the deployment needs
 them; instance settings cannot activate a feature denied by its ceiling.
 Production defaults to secure database sessions, database cache and queues,
@@ -374,6 +374,11 @@ into production. Options under Development affect only the dev override.
 
 ```dotenv
 # Application and database defaults (both modes).
+APP_NAME=Laravel
+# Optional API-owned public release label. Blank hides the version.
+APP_VERSION=
+# If changing the dev browser port, update APP_URL to match it.
+PORTAL_PORT=19014
 APP_LOCALE=en
 APP_FALLBACK_LOCALE=en
 SESSION_LIFETIME=120
