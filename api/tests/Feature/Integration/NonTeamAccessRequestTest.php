@@ -5,6 +5,8 @@ namespace Tests\Feature\Integration;
 use App\Actions\Access\ManageUserAccessRequests;
 use App\Models\User;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
@@ -13,6 +15,10 @@ final class NonTeamAccessRequestTest extends TestCase
 {
     use FreshPermissionSchema;
 
+    // Eloquent caches a model's guardable column names for the process lifetime.
+    // An instance-only installation must not prime later team-schema fixtures.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function test_roleless_user_can_request_instance_access_without_team_storage(): void
     {
         config(['permission.teams' => false, 'auth.access.team_requests_allowed' => true]);
