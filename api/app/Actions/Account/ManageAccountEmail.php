@@ -2,17 +2,19 @@
 
 namespace App\Actions\Account;
 
+use App\Jobs\Auth\DeliverAccountEmailVerification;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\PortalPaths;
+use App\Platform\Auth\AccountEmailAvailability;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Mail\Message;
+use Illuminate\Queue\DatabaseQueue;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use SensitiveParameter;
 use Throwable;
 
@@ -24,74 +26,108 @@ final class ManageAccountEmail
         $pending = $this->pending($user->id)->first();
         $valid = $pending !== null && hash_equals($pending->identity_version, $this->version($user));
 
+        $expired = $valid && ! Carbon::parse($pending->expires_at, 'UTC')->greaterThan(now('UTC'))
+            && ! $this->delivery($user->id)->where('expires_at', '>', now('UTC'))->exists();
+
         return [
             'email' => $user->email,
             'status' => $valid ? 'pending' : ($user->email_verified_at === null ? 'unverified' : 'verified'),
             'pending_email' => $valid ? $pending->email : null,
-            'pending_expired' => $valid && ! Carbon::parse($pending->expires_at, 'UTC')->greaterThan(now('UTC')),
+            'pending_expired' => $expired,
         ];
     }
 
-    public function request(User $user, string $mailer, #[SensitiveParameter] string $email, #[SensitiveParameter] string $password): void
+    public function request(User $user, string $requestId, #[SensitiveParameter] string $email, #[SensitiveParameter] string $password): void
     {
-        $this->send($user->id, $mailer, $email, $password);
+        $this->enqueue($user->id, $requestId, $email, $password);
     }
 
-    public function resend(User $user, string $mailer): void
+    public function resend(User $user, string $requestId): void
     {
-        $this->send($user->id, $mailer);
+        $this->enqueue($user->id, $requestId);
     }
 
-    private function send(int $userId, string $mailer, #[SensitiveParameter] ?string $email = null, #[SensitiveParameter] ?string $password = null): void
+    private function enqueue(int $userId, string $requestId, #[SensitiveParameter] ?string $email = null, #[SensitiveParameter] ?string $password = null): void
     {
+        $connection = AccountEmailAvailability::queueConnection();
+        abort_if($connection === null, 503);
+        $queue = Queue::connection($connection);
+        abort_unless($queue instanceof DatabaseQueue && $queue->getDatabase() === DB::connection(), 503);
         $token = bin2hex(random_bytes(32));
         $digest = hash('sha256', $token);
+        $expiresAt = now('UTC')->addMinutes(30);
+
         try {
-            [$destination, $version, $previousDigest] = DB::transaction(function () use ($userId, $email, $password): array {
+            DB::transaction(function () use ($userId, $email, $password, $digest, $expiresAt, $connection, $token, $requestId): void {
                 $user = $this->lockEditableAccount($userId);
                 $current = $this->pending($userId)->lockForUpdate()->first();
                 $version = $this->version($user);
+                $sameIdentity = $current !== null && hash_equals($current->identity_version, $version);
 
                 if ($email !== null) {
                     abort_unless($password !== null && Hash::check($password, $user->password), 422);
                 } else {
-                    $email = $current !== null && hash_equals($current->identity_version, $version) ? $current->email : $user->email;
+                    $email = $sameIdentity ? $current->email : $user->email;
                     abort_if($email === $user->email && $user->email_verified_at !== null, 409);
                 }
 
                 $this->ensureAvailable($userId, $email);
-
-                return [$email, $version, $current?->digest];
-            }, attempts: 3);
-        } catch (QueryException) {
-            abort(503);
-        }
-
-        $link = config('app.url').PortalPaths::path('account').'?section=profile#verify-email='.$token;
-        try {
-            $sent = Mail::mailer($mailer)->raw('Open this link to confirm your account email: '.$link,
-                fn (Message $message) => $message->to($destination)->subject('Verify your account email'));
-        } catch (Throwable) {
-            // Provider exceptions may include recipient addresses or their headers. Never report the raw exception.
-            abort(503);
-        }
-        abort_if($sent === null, 503);
-
-        try {
-            DB::transaction(function () use ($userId, $destination, $version, $previousDigest, $digest): void {
-                $user = $this->lockEditableAccount($userId);
-                $current = $this->pending($userId)->lockForUpdate()->value('digest');
-                // While SMTP was in flight, another request may have replaced or consumed the previous proof.
-                abort_unless(hash_equals($version, $this->version($user)) && $current === $previousDigest, 409);
-                $this->ensureAvailable($userId, $destination);
-                DB::table('account_email_verifications')->updateOrInsert(['user_id' => $userId], [
-                    'email' => $destination, 'digest' => $digest, 'identity_version' => $version,
-                    'expires_at' => now('UTC')->addMinutes(30),
+                if (! $sameIdentity || $current->email !== $email) {
+                    DB::table('account_email_verifications')->updateOrInsert(['user_id' => $userId], [
+                        'email' => $email, 'digest' => $digest, 'identity_version' => $version, 'expires_at' => $expiresAt,
+                    ]);
+                }
+                DB::table('account_email_verification_deliveries')->updateOrInsert(['user_id' => $userId], [
+                    'digest' => $digest, 'expires_at' => $expiresAt,
                 ]);
+
+                try {
+                    // Encrypted and written through the same open DB transaction, never a post-commit dispatch.
+                    Bus::dispatch((new DeliverAccountEmailVerification($userId, $token, config('app.url'), $requestId))
+                        ->onConnection($connection)->onQueue(DeliverAccountEmailVerification::QUEUE)->beforeCommit());
+                } catch (Throwable) {
+                    abort(503);
+                }
             }, attempts: 3);
         } catch (QueryException) {
             abort(503);
         }
+    }
+
+    public function deliveryRecipient(int $userId, string $digest): ?string
+    {
+        return DB::transaction(function () use ($userId, $digest): ?string {
+            $user = User::query()->lockForUpdate()->find($userId);
+            $candidate = $this->delivery($userId)->first();
+            $pending = $this->pending($userId)->first();
+
+            if ($user === null || ! $this->editable($user) || $pending === null
+                || ! hash_equals($pending->identity_version, $this->version($user))
+                || ! $this->proofMatches($candidate, $digest)
+                || User::query()->where('email', $pending->email)->whereKeyNot($userId)->exists()) {
+                return null;
+            }
+
+            return $pending->email;
+        }, attempts: 3);
+    }
+
+    public function finishDelivery(int $userId, string $digest, bool $accepted): void
+    {
+        DB::transaction(function () use ($userId, $digest, $accepted): void {
+            $user = User::query()->lockForUpdate()->find($userId);
+            $candidate = $this->delivery($userId)->where('digest', $digest)->first();
+            if ($user === null || $candidate === null) {
+                return;
+            }
+
+            if ($accepted) {
+                $this->pending($userId)->where('identity_version', $this->version($user))->update([
+                    'digest' => $digest, 'expires_at' => $candidate->expires_at,
+                ]);
+            }
+            $this->delivery($userId)->where('digest', $digest)->delete();
+        }, attempts: 3);
     }
 
     public function confirm(User $actor, #[SensitiveParameter] string $token): void
@@ -100,9 +136,9 @@ final class ManageAccountEmail
             DB::transaction(function () use ($actor, $token): void {
                 $user = $this->lockEditableAccount($actor->id);
                 $pending = $this->pending($user->id)->lockForUpdate()->first();
-                abort_unless($pending !== null && hash_equals($pending->digest, hash('sha256', $token))
-                    && hash_equals($pending->identity_version, $this->version($user))
-                    && Carbon::parse($pending->expires_at, 'UTC')->greaterThan(now('UTC')), 422);
+                $digest = hash('sha256', $token);
+                abort_unless($pending !== null && hash_equals($pending->identity_version, $this->version($user))
+                    && ($this->proofMatches($pending, $digest) || $this->proofMatches($this->delivery($user->id)->first(), $digest)), 422);
 
                 if ($pending->email !== $user->email) {
                     // A reset token requested before the switch must not authorize either mailbox afterwards.
@@ -124,9 +160,25 @@ final class ManageAccountEmail
     private function lockEditableAccount(int $userId): User
     {
         $user = User::query()->lockForUpdate()->findOrFail($userId);
-        abort_if($user->is_disabled || $user->requires_setup || ! $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT), 403);
+        abort_unless($this->editable($user), 403);
 
         return $user;
+    }
+
+    private function editable(User $user): bool
+    {
+        return ! $user->is_disabled && ! $user->requires_setup && $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT);
+    }
+
+    private function proofMatches(?object $proof, string $digest): bool
+    {
+        return $proof !== null && hash_equals($proof->digest, $digest)
+            && Carbon::parse($proof->expires_at, 'UTC')->greaterThan(now('UTC'));
+    }
+
+    private function delivery(int $userId): Builder
+    {
+        return DB::table('account_email_verification_deliveries')->where('user_id', $userId);
     }
 
     private function ensureAvailable(int $userId, #[SensitiveParameter] string $email): void

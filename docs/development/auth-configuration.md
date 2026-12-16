@@ -70,6 +70,30 @@ or backup-code confirmation. Sign-out, session revocation, account disablement,
 password changes and expiry keep their existing behavior. Browser settings can
 still clear cookies or restore a browser session independently of the Portal.
 
+## Account email verification and changes
+
+Request and resend return HTTP 204 after a same-database transaction records a
+pending proof and enqueues encrypted delivery on `account-email`. That status
+does not confirm provider acceptance. Use a supervised database queue on the
+application's connection; a synchronous or separate queue cannot accept these
+requests. Deploy migrations before accepting requests and keep both API and
+workers on the same release and application key.
+
+The worker rechecks the pending proof, account eligibility, matching origin,
+and configured mailer before sending. It releases the database lock before
+SMTP. Successful resend replaces the previous link for that address; an
+unsuccessful resend leaves the previous link valid until its original expiry.
+Changing the destination supersedes earlier requests. Provider acceptance
+cannot be atomic with a subsequent account change: a message already in flight
+may arrive, but its superseded or consumed proof cannot be confirmed.
+
+Delivery makes one attempt; use **Resend** after correcting the underlying
+configuration. Pending candidate hashes expire after 30 minutes; run
+`php artisan schedule:run` each minute on one application instance for hourly
+pruning of expired reservations. Delivery outcomes use `account.email.delivery`
+with the initiating request ID and an outcome only. No mailbox, proof, message,
+or provider exception is logged.
+
 ## Portal access requests
 
 An enabled account that completes its normal sign-in (including any required

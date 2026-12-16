@@ -250,8 +250,10 @@ Email verification, password recovery, and Team invitations all use one
 does not select SMTP. The sender name inherits `APP_NAME` unless overridden
 with `MAIL_FROM_NAME`. Recovery defaults
 to `configured_mail` when enabled; do not use `local_log` in production.
-The bundled database worker consumes both the `password-recovery` and
-`team-invitations` queues. Use the same production env for API and worker;
+The bundled database worker consumes `password-recovery`, `account-email`,
+and `team-invitations`. For account email reservation cleanup, configure the
+[Laravel scheduler](auth-configuration.md#account-email-verification-and-changes)
+on one application instance. Use the same production env for API and worker;
 do not put credentials in the web image. Third-party adapters require a derived image/configuration.
 
 Use the same `AUTH_*` and `WEB_PUSH_*` keys for dev and production, but use a

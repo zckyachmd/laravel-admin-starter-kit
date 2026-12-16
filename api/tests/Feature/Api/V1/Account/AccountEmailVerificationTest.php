@@ -3,12 +3,17 @@
 namespace Tests\Feature\Api\V1\Account;
 
 use App\Actions\Account\ManageAccountEmail;
+use App\Jobs\Auth\DeliverAccountEmailVerification;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Queue\DatabaseQueue;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Mockery;
 use RuntimeException;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\SentMessage;
@@ -29,7 +34,7 @@ final class AccountEmailVerificationTest extends TestCase
         parent::setUp();
         config([
             'app.url' => 'https://portal.example.test', 'app.debug' => false, 'session.secure' => true,
-            'auth.account_email.enabled' => true, 'mail.default' => 'smtp',
+            'auth.account_email.enabled' => true, 'mail.default' => 'smtp', 'queue.default' => 'database',
         ]);
     }
 
@@ -50,6 +55,7 @@ final class AccountEmailVerificationTest extends TestCase
             $this->headers($owner))->assertNoContent();
         $this->assertSame('old@example.test', $owner->refresh()->email);
         $this->getJson(self::URL)->assertJsonPath('data.status', 'pending')->assertJsonPath('data.pending_email', 'new@example.test');
+        $this->workDelivery();
         $token = $this->token($mail);
         $this->assertDatabaseHas('account_email_verifications', ['user_id' => $owner->id, 'digest' => hash('sha256', $token)]);
         $this->assertDatabaseMissing('account_email_verifications', ['digest' => $token]);
@@ -82,11 +88,13 @@ final class AccountEmailVerificationTest extends TestCase
         config(['auth.account_email.enabled' => true]);
 
         $this->postJson(self::URL.'/resend', [], $this->headers($owner))->assertNoContent();
+        $this->workDelivery();
         $stale = $this->token($mail);
         DB::table('account_email_verifications')->where('user_id', $owner->id)->update(['expires_at' => now()->subMinute()]);
         $this->getJson(self::URL)->assertJsonPath('data.pending_expired', true);
         $this->postJson(self::URL.'/confirm', ['token' => $stale], $this->headers($owner))->assertUnprocessable();
         $this->postJson(self::URL.'/resend', [], $this->headers($owner))->assertNoContent();
+        $this->workDelivery();
         $new = $this->token($mail);
         $this->assertNotSame($stale, $new);
         $this->postJson(self::URL.'/confirm', ['token' => $new], $this->headers($owner))->assertNoContent();
@@ -101,6 +109,7 @@ final class AccountEmailVerificationTest extends TestCase
         $this->actingAs($owner)->postJson(self::URL.'/request', [
             'email' => 'new@example.test', 'current_password' => self::PASSWORD,
         ], $this->headers($owner))->assertNoContent();
+        $this->workDelivery();
         $token = $this->token($mail);
         User::factory()->create(['email' => 'new@example.test']);
         $this->postJson(self::URL.'/confirm', ['token' => $token], $this->headers($owner))->assertConflict();
@@ -115,6 +124,7 @@ final class AccountEmailVerificationTest extends TestCase
         $this->actingAs($owner)->postJson(self::URL.'/request', [
             'email' => 'new@example.test', 'current_password' => self::PASSWORD,
         ], $this->headers($owner))->assertNoContent();
+        $this->workDelivery();
         $token = $this->token($mail);
         $initial = DB::table('account_email_verifications')->where('user_id', $owner->id)->sole();
         Mail::mailer('smtp')->setSymfonyTransport(new class extends ArrayTransport
@@ -125,8 +135,8 @@ final class AccountEmailVerificationTest extends TestCase
             }
         });
 
-        $this->postJson(self::URL.'/resend', [], $this->headers($owner))->assertServiceUnavailable()
-            ->assertDontSee('private envelope details')->assertDontSee($token);
+        $this->postJson(self::URL.'/resend', [], $this->headers($owner))->assertNoContent();
+        $this->workDelivery();
         $this->assertDatabaseHas('account_email_verifications', (array) $initial);
         $this->getJson(self::URL)->assertJsonPath('data.status', 'pending')
             ->assertJsonPath('data.pending_email', 'new@example.test')->assertJsonPath('data.pending_expired', false);
@@ -140,6 +150,7 @@ final class AccountEmailVerificationTest extends TestCase
         Mail::mailer('smtp')->setSymfonyTransport($mail);
         $owner = $this->createPortalAdmin(['email_verified_at' => null]);
         $this->actingAs($owner)->postJson(self::URL.'/resend', [], $this->headers($owner))->assertNoContent();
+        $this->workDelivery();
         $token = $this->token($mail);
         $interleaved = new class(fn () => app(ManageAccountEmail::class)->confirm($owner, $token)) extends ArrayTransport
         {
@@ -157,10 +168,78 @@ final class AccountEmailVerificationTest extends TestCase
         };
         Mail::mailer('smtp')->setSymfonyTransport($interleaved);
 
-        $this->postJson(self::URL.'/resend', [], $this->headers($owner))->assertConflict();
+        $this->postJson(self::URL.'/resend', [], $this->headers($owner))->assertNoContent();
+        $this->workDelivery();
         $this->assertNotNull($owner->refresh()->email_verified_at);
         $this->assertDatabaseMissing('account_email_verifications', ['user_id' => $owner->id]);
         $this->postJson(self::URL.'/confirm', ['token' => $this->token($interleaved)], $this->headers($owner))->assertUnprocessable();
+    }
+
+    public function test_superseded_request_and_missing_provider_are_not_sent(): void
+    {
+        $mail = new ArrayTransport;
+        Mail::mailer('smtp')->setSymfonyTransport($mail);
+        $owner = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $this->actingAs($owner)->postJson(self::URL.'/request', [
+            'email' => 'first@example.test', 'current_password' => self::PASSWORD,
+        ], $this->headers($owner))->assertNoContent();
+        $this->postJson(self::URL.'/request', [
+            'email' => 'second@example.test', 'current_password' => self::PASSWORD,
+        ], $this->headers($owner))->assertNoContent();
+        $this->assertCount(0, $mail->messages());
+        $this->assertDatabaseCount('jobs', 2);
+        $this->assertStringNotContainsString('first@example.test', DB::table('jobs')->orderBy('id')->value('payload'));
+        $this->workDelivery();
+        $this->assertCount(0, $mail->messages());
+        config(['mail.default' => 'log']);
+        $this->workDelivery();
+        $this->assertCount(0, $mail->messages());
+        $this->assertDatabaseCount('account_email_verification_deliveries', 0);
+    }
+
+    public function test_failed_queue_write_rolls_back_verification_reservation(): void
+    {
+        $owner = $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $queue = Mockery::mock(DatabaseQueue::class);
+        $queue->shouldReceive('getDatabase')->andReturn(DB::connection());
+        $queue->shouldReceive('push')->once()->andThrow(new RuntimeException('Synthetic queue failure'));
+        Queue::shouldReceive('connection')->twice()->with('database')->andReturn($queue);
+
+        $this->actingAs($owner)->postJson(self::URL.'/request', [
+            'email' => 'rollback@example.test', 'current_password' => self::PASSWORD,
+        ], $this->headers($owner))->assertServiceUnavailable()->assertDontSee('Synthetic queue failure');
+
+        $this->assertDatabaseCount('account_email_verifications', 0);
+        $this->assertDatabaseCount('account_email_verification_deliveries', 0);
+    }
+
+    public function test_delivery_log_correlates_to_trusted_request_id_without_address_or_proof(): void
+    {
+        $mail = new ArrayTransport;
+        Mail::mailer('smtp')->setSymfonyTransport($mail);
+        Log::spy();
+        $owner = $this->createPortalAdmin(['email_verified_at' => null]);
+        $requestId = '0123456789abcdef0123456789abcdef';
+        $this->withServerVariables(['PORTAL_REQUEST_ID' => $requestId])->actingAs($owner)
+            ->postJson(self::URL.'/resend', [], $this->headers($owner) + [
+                'X-Request-ID' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            ])->assertNoContent();
+
+        $payload = DB::table('jobs')->sole()->payload;
+        $this->workDelivery();
+        $token = $this->token($mail);
+        $this->assertStringNotContainsString($token, $payload);
+        Log::shouldHaveReceived('log')->with('info', 'account.email.delivery', [
+            'request_id' => $requestId, 'outcome' => 'accepted',
+        ])->once();
+    }
+
+    private function workDelivery(): void
+    {
+        $job = Queue::connection('database')->pop(DeliverAccountEmailVerification::QUEUE);
+        $this->assertNotNull($job);
+        $job->fire();
+        $job->delete();
     }
 
     /** @return array<string, string> */

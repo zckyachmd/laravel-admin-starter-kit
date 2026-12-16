@@ -3,6 +3,7 @@
 namespace App\Platform\Auth;
 
 use App\Jobs\Auth\DeliverPasswordRecovery;
+use App\Platform\Mail\ConfiguredMailer;
 
 final class RecoveryAvailability
 {
@@ -31,7 +32,7 @@ final class RecoveryAvailability
 
     public static function deliveryMailer(): ?string
     {
-        return AccountMail::mailer();
+        return ConfiguredMailer::mailer();
     }
 
     public static function deliveryQueue(): ?string
@@ -51,18 +52,10 @@ final class RecoveryAvailability
 
     private static function canonicalHttpsOrigin(): bool
     {
-        $origin = config('app.url');
-        if (! is_string($origin) || filter_var($origin, FILTER_VALIDATE_URL) === false) {
-            return false;
-        }
+        $parts = CanonicalHttpsOrigin::parseDns(config('app.url'));
 
-        $host = parse_url($origin, PHP_URL_HOST);
-        $port = parse_url($origin, PHP_URL_PORT);
-
-        return is_string($host) && str_contains($host, '.')
-            && filter_var($host, FILTER_VALIDATE_IP) === false
-            && filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
-            && ($port === null || ($port > 0 && $port !== 443))
-            && $origin === 'https://'.strtolower($host).($port === null ? '' : ':'.$port);
+        return $parts !== null
+            && filter_var($parts['host'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
+            && ($parts['port'] === null || ($parts['port'] > 0 && $parts['port'] !== 443));
     }
 }

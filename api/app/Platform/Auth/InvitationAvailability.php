@@ -2,6 +2,7 @@
 
 namespace App\Platform\Auth;
 
+use App\Platform\Mail\ConfiguredMailer;
 use Illuminate\Http\Request;
 
 final class InvitationAvailability
@@ -32,23 +33,11 @@ final class InvitationAvailability
 
     public static function deliveryMailer(): ?string
     {
-        return AccountMail::mailer();
+        return ConfiguredMailer::mailer();
     }
 
     private static function canonicalHttpsOrigin(): bool
     {
-        $origin = config('app.url');
-        if (! is_string($origin) || filter_var($origin, FILTER_VALIDATE_URL) === false) {
-            return false;
-        }
-
-        $host = parse_url($origin, PHP_URL_HOST);
-        $port = parse_url($origin, PHP_URL_PORT);
-
-        // Deployment requires a DNS host; reject URLs with path, query, userinfo, or fragments.
-        return is_string($host)
-            && str_contains($host, '.')
-            && filter_var($host, FILTER_VALIDATE_IP) === false
-            && $origin === 'https://'.strtolower($host).($port === null ? '' : ':'.$port);
+        return CanonicalHttpsOrigin::parseDns(config('app.url')) !== null;
     }
 }

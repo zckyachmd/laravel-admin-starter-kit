@@ -3,9 +3,9 @@
 namespace Tests\Feature\Api\V1\Auth;
 
 use App\Platform\Auth\AccountEmailAvailability;
-use App\Platform\Auth\AccountMail;
 use App\Platform\Auth\InvitationAvailability;
 use App\Platform\Auth\RecoveryAvailability;
+use App\Platform\Mail\ConfiguredMailer;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -58,7 +58,7 @@ final class AccountMailTest extends TestCase
         ]);
         config($config);
 
-        self::assertNull(AccountMail::mailer());
+        self::assertNull(ConfiguredMailer::mailer());
     }
 
     public static function invalidConfigurations(): array
@@ -87,12 +87,12 @@ final class AccountMailTest extends TestCase
             'mail.default' => 'smtp',
             'mail.mailers.smtp.url' => 'smtp://mail.example.test:587',
         ]);
-        self::assertSame('smtp', AccountMail::mailer());
+        self::assertSame('smtp', ConfiguredMailer::mailer());
 
         config(['mail.default' => 'postmark', 'services.postmark.key' => 'synthetic-test-key']);
-        self::assertSame('postmark', AccountMail::mailer());
+        self::assertSame('postmark', ConfiguredMailer::mailer());
 
         config(['mail.default' => 'ses']);
-        self::assertSame('ses', AccountMail::mailer());
+        self::assertSame('ses', ConfiguredMailer::mailer());
     }
 }

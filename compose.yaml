@@ -97,7 +97,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 55s
     working_dir: /var/www/starter/api
-    command: [php, artisan, "queue:work", database, "--queue=portal-realtime,password-recovery,notifications,default,web-push,team-invitations", "--sleep=1", "--timeout=45"]
+    command: [php, artisan, "queue:work", database, "--queue=portal-realtime,password-recovery,account-email,notifications,default,web-push,team-invitations", "--sleep=1", "--timeout=45"]
     environment: *api-environment
     volumes:
       - storage:/var/www/starter/api/storage

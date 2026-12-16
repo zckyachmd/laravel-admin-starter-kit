@@ -56,7 +56,7 @@ assert services["api"]["environment"].get("APP_LOCALE") is None
 assert services["api"]["environment"].get("SESSION_LIFETIME") is None
 assert services["worker"]["environment"]["ACCOUNT_PASSWORD_RECOVERY_DELIVERY"] == "configured_mail"
 queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["command"] if arg.startswith("--queue="))
-assert queues.split(",") == ["portal-realtime", "password-recovery", "notifications", "default", "web-push", "team-invitations"], queues
+assert queues.split(",") == ["portal-realtime", "password-recovery", "account-email", "notifications", "default", "web-push", "team-invitations"], queues
 '
 
 for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE APP_NAME DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME PORTAL_PORT; do

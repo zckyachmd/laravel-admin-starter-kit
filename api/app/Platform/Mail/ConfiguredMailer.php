@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Platform\Auth;
+namespace App\Platform\Mail;
 
 use Illuminate\Support\ConfigurationUrlParser;
 use InvalidArgumentException;
 
-final class AccountMail
+final class ConfiguredMailer
 {
     public static function mailer(): ?string
     {
