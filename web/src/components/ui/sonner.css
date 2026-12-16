@@ -8,6 +8,7 @@
 .portal-toaster [data-sonner-toast][data-styled="true"] [data-description] { color: var(--muted); }
 .portal-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
   display: grid;
+  place-content: center;
   place-items: center;
   inline-size: 28px;
   block-size: 28px;
@@ -15,7 +16,12 @@
   border-radius: 7px;
   background: var(--canvas);
 }
-.portal-toaster [data-sonner-toast][data-styled="true"] [data-icon] svg { margin: 0; }
+.portal-toaster [data-sonner-toast][data-styled="true"] [data-icon] svg {
+  display: block;
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+}
 .portal-toaster [data-sonner-toast][data-styled="true"] [data-action] {
   border-radius: 7px;
   min-block-size: 28px;

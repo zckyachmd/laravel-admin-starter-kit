@@ -94,7 +94,13 @@ for (const enabled of [false, true]) {
       if (round === 1) {
         const card = page.locator('[data-sonner-toast]').filter({ hasText: 'New Portal access request' });
         await expect(card).toHaveCSS('border-top-left-radius', '12px');
-        await expect(card.locator('[data-icon] .lucide-bell')).toBeVisible();
+        const iconSlot = card.locator('[data-icon]');
+        const glyph = iconSlot.locator('.lucide-bell');
+        await expect(glyph).toBeVisible();
+        const slotBox = (await iconSlot.boundingBox())!;
+        const glyphBox = (await glyph.boundingBox())!;
+        expect(Math.abs(slotBox.x + slotBox.width / 2 - glyphBox.x - glyphBox.width / 2)).toBeLessThan(1);
+        expect(Math.abs(slotBox.y + slotBox.height / 2 - glyphBox.y - glyphBox.height / 2)).toBeLessThan(1);
         await expect(card.getByRole('button', { name: 'View', exact: true })).toBeVisible();
         await expect(card.getByRole('button', { name: 'Dismiss message' })).toHaveCSS('opacity', '0');
         await card.hover();
@@ -142,6 +148,7 @@ for (const enabled of [false, true]) {
     await bodyLink.press('Enter');
     await expect(page).toHaveURL(/\/users(?:\?lang=en)?#users-access-requests$/);
     await expect(summary).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1, name: /User Directory|Team members/i })).toBeVisible();
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();
