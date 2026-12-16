@@ -3,11 +3,11 @@ import type { Preferences } from '@/features/account/api/preferences-api';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryAfterTime } from '@/lib/api/connection-retry';
 import { ApiHttpError } from '@/lib/api/errors';
-import { authError, completeAuthenticator, PortalAccessDenied, readSessionDetails, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
+import { authError, cancelAuthenticator, completeAuthenticator, PortalAccessDenied, readAuthSessionState, readSessionDetails, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
 import { showPasskeySignIn, signInWithPasskey, type PasskeySignInPhase } from '../api/passkey-sign-in-api';
 
 export type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
-type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed' | 'passkeyUnavailable' | 'passkeyConnection';
+type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed' | 'authenticatorCancelFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed' | 'passkeyUnavailable' | 'passkeyConnection';
 type Session =
   | { status: 'checking' }
   | { status: 'offline' }
@@ -64,16 +64,20 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       let retryDelay: number | undefined;
       setRechecking(true);
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
-      readSessionDetails(signal, includeInitialPreferences && !resumed).then((result) => {
+      readAuthSessionState(signal, includeInitialPreferences && !resumed).then((result) => {
         if (request.signal.aborted || pending.current) return;
-        const identity = result?.data;
+        const identity = result && 'data' in result ? result.data : undefined;
         setCheckedOffline(false);
         setSessionPaused(false);
         setSession((current) => {
+          if (result && 'twoFactor' in result) {
+            return current.status === 'authenticator' && current.recoveryAvailable === result.recoveryAvailable
+              ? current : { status: 'authenticator', recoveryAvailable: result.recoveryAvailable };
+          }
           if (resumed && (current.status === 'authenticator' || (!identity && current.status === 'signed-out'))) return current;
           return identity ? {
             status: 'signed-in', identity,
-            initialPreferences: result.meta?.account_preferences ?? (current.status === 'signed-in' && current.identity.id === identity.id ? current.initialPreferences : undefined),
+            initialPreferences: (result && 'meta' in result ? result.meta?.account_preferences : undefined) ?? (current.status === 'signed-in' && current.identity.id === identity.id ? current.initialPreferences : undefined),
           } : {
             status: 'signed-out', notice: current.status === 'signed-in' ? 'expired' : signedOutNotice,
           };
@@ -210,6 +214,21 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     }
   }
 
+  async function leaveAuthenticator() {
+    if (pending.current || session.status !== 'authenticator') return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      await cancelAuthenticator();
+      setSession({ status: 'signed-out' });
+    } catch (error) {
+      setSession({ ...session, notice: authError(error, 'authenticatorCancelFailed') });
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
   async function submitSignOut(identity?: Identity) {
     if (pending.current) return;
     pending.current = true;
@@ -260,6 +279,6 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     retry: () => retry.current(), checkedOffline, rechecking,
     clearAuthenticatorNotice: () => setSession((current) =>
       current.status === 'authenticator' ? { status: 'authenticator', recoveryAvailable: current.recoveryAvailable } : current),
-    leaveAuthenticator: () => setSession({ status: 'signed-out' }),
+    leaveAuthenticator,
   };
 }

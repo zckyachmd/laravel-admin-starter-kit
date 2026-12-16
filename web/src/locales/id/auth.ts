@@ -46,6 +46,7 @@ export const authCopy = {
   authenticatorInvalid: 'Kode tidak cocok. Masukkan kode terbaru.',
   authenticatorEnded: 'Sesi verifikasi berakhir. Silakan masuk lagi.',
   authenticatorFailed: 'Kode belum dapat diverifikasi. Coba lagi.',
+  authenticatorCancelFailed: 'Tidak dapat keluar dari verifikasi. Coba lagi.',
   authenticatorBack: 'Kembali ke Masuk',
   signOut: 'Keluar',
   session: 'Sesi aktif',

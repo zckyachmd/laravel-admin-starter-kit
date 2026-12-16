@@ -376,6 +376,51 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->browserAuth('POST', '/logout', $authenticated)->assertNoContent();
     }
 
+    public function test_browser_session_reports_only_live_challenge_and_can_cancel_it(): void
+    {
+        config(['app.debug' => false, 'session.driver' => 'database', 'session.secure' => true]);
+        $password = 'Synthetic pending authenticator password';
+        $admin = $this->createPortalAdmin(['password' => $password]);
+        app(EnableTwoFactorAuthentication::class)($admin);
+        $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
+        $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $this->app->instance('env', 'local');
+        $challenge = function () use ($admin, $password): array {
+            $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+
+            return $this->browserCookies($this->browserAuth('POST', '/login', $guest, [
+                'email' => $admin->email, 'password' => $password,
+            ])->assertOk());
+        };
+
+        $this->browserAuth('GET', '/session')->assertUnauthorized()->assertJsonMissingPath('two_factor');
+        $pending = $challenge();
+        $this->browserAuth('GET', '/session', $pending)->assertUnauthorized()->assertExactJson([
+            'two_factor' => true, 'recovery_code_available' => true,
+        ]);
+        $this->browserAuth('GET', '/account/preferences', $pending)->assertUnauthorized();
+        $this->browserAuth('POST', '/two-factor-challenge/cancel', $pending)->assertNoContent();
+        $this->browserAuth('GET', '/session', $pending)->assertUnauthorized()->assertJsonMissingPath('two_factor');
+
+        $pending = $challenge();
+        $this->travel(TotpContext::LIFETIME)->seconds();
+        $this->browserAuth('GET', '/session', $pending)->assertUnauthorized()->assertJsonMissingPath('two_factor');
+        $this->browserAuth('POST', '/two-factor-challenge/cancel', $pending)->assertNoContent();
+
+        $pending = $challenge();
+        $this->browserAuth('GET', '/session', $pending)->assertUnauthorized()->assertJsonPath('two_factor', true);
+        $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $pending, [
+            'code' => (new Google2FA)->getCurrentOtp($secret),
+        ])->assertNoContent());
+        $this->browserAuth('GET', '/session', $signedIn)->assertOk()->assertJsonPath('data.id', $admin->id)->assertJsonMissingPath('two_factor');
+
+        // A real authenticated session must win over any challenge metadata remaining in that session.
+        $this->actingAs($admin)->withSession(['login.id' => $admin->id, 'auth.totp' => [
+            'expires_at' => now()->timestamp + TotpContext::LIFETIME,
+            'fingerprint' => TotpContext::fingerprint($admin->refresh()),
+        ]])->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $admin->id)->assertJsonMissingPath('two_factor');
+    }
+
     public function test_pending_challenge_respects_native_rehash_and_requires_a_fresh_password_after_rotation(): void
     {
         config([

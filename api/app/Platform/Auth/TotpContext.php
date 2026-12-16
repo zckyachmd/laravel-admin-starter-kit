@@ -76,6 +76,21 @@ final class TotpContext
         return ! $user->is_disabled && ! $user->requires_setup && $user->hasEnabledTwoFactorAuthentication();
     }
 
+    public static function pendingAccount(Request $request): ?User
+    {
+        $pending = $request->session()->get('auth.totp');
+        $id = $request->session()->get('login.id');
+        if (! is_int($id) || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
+            || $pending['expires_at'] <= now()->timestamp || ! is_string($pending['fingerprint'] ?? null)) {
+            return null;
+        }
+
+        $account = User::query()->find($id);
+
+        return $account !== null && self::canVerify($account)
+            && hash_equals($pending['fingerprint'], self::fingerprint($account)) ? $account : null;
+    }
+
     public static function fingerprint(User $user): string
     {
         return hash_hmac('sha256', json_encode([

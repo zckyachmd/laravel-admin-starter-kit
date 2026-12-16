@@ -95,3 +95,50 @@ test('a user-verified passkey signs in a real TOTP account, while password still
     await cdp.detach();
   }
 });
+
+test('refresh resumes the real authenticator challenge; Back clears it', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Missing disposable fixture.');
+  const email = 'second-browser-fixture@example.test';
+  await page.goto('/login?lang=en');
+  expect((await post(page, 'auth/login', { email, password })).status).toBe(200);
+  const enrollment = await post(page, 'account/totp-enrollment', { password });
+  expect(enrollment.status).toBe(200);
+  const { enrollment_id, secret } = enrollment.data.data;
+  const setupProof = await post(page, 'account/totp-enrollment/verify', { enrollment_id, code: authenticatorCode(secret) });
+  expect(setupProof.status).toBe(200);
+  const recoveryCode = setupProof.data.data.codes[0] as string;
+  expect((await post(page, 'account/totp-enrollment/confirm', { enrollment_id, backup_codes_saved: true })).status).toBe(204);
+  expect((await post(page, 'auth/logout', {})).status).toBe(204);
+  await page.goto('/login?lang=en');
+  const heading = page.getByRole('heading', { name: 'Verify your identity' });
+  async function begin() {
+    await page.getByLabel('Email address or username').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(password!);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(heading).toBeVisible();
+  }
+  await begin();
+  await page.reload();
+  await expect(heading).toBeVisible();
+  const pending = await page.request.get('/api/v1/auth/session');
+  expect(pending.status()).toBe(401);
+  expect(await pending.json()).toEqual({ two_factor: true, recovery_code_available: true });
+  await page.route('**/api/v1/auth/two-factor-challenge/cancel', (route) => route.fulfill({ status: 503 }));
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Couldn’t leave verification. Try again.');
+  await expect(heading).toBeVisible();
+  await page.unroute('**/api/v1/auth/two-factor-challenge/cancel');
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await expect(page.getByLabel('Email address or username')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Email address or username')).toBeVisible();
+  await begin();
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await page.getByRole('button', { name: 'Use a recovery code' }).click();
+  await expect(page.getByLabel('Recovery code', { exact: true })).toBeVisible();
+  await page.getByLabel('Recovery code', { exact: true }).fill(recoveryCode);
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\?lang=en$/);
+});

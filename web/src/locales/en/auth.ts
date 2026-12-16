@@ -46,6 +46,7 @@ export const authCopy = {
   authenticatorInvalid: 'That code didn’t work. Enter a new code from your authenticator.',
   authenticatorEnded: 'The verification session ended. Sign in again.',
   authenticatorFailed: 'We couldn’t verify your code. Try again.',
+  authenticatorCancelFailed: 'Couldn’t leave verification. Try again.',
   authenticatorBack: 'Back to sign in',
   signOut: 'Sign out',
   session: 'Signed-in session',

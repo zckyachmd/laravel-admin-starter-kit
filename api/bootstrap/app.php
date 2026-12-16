@@ -3,6 +3,7 @@
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\ApplySessionCookieLifetime;
 use App\Http\Middleware\CheckPasskeySignInSession;
+use App\Http\Middleware\ReportPendingTotp;
 use App\Http\Middleware\TraceApiContext;
 use App\Http\Middleware\TrustDevelopmentTls;
 use App\Listeners\TraceApiRequest;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Keep CSRF validation before API authentication when the api and web groups are combined.
         $middleware->prependToPriorityList(AuthenticatesRequests::class, PreventRequestForgery::class);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ApplySessionApiPolicy::class);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, ReportPendingTotp::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

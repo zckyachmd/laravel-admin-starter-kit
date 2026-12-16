@@ -171,6 +171,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/two-factor-challenge/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel this browser session's pending authenticator challenge */
+        post: operations["cancelAuthenticatorChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/two-factor-recovery": {
         parameters: {
             query?: never;
@@ -2759,6 +2776,48 @@ export interface operations {
             };
         };
     };
+    cancelAuthenticatorChallenge: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No pending challenge remains */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Browser request is from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Session CSRF proof is missing or stale */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many cancellation requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     redeemLocalTotpRecoveryCode: {
         parameters: {
             query?: never;
@@ -4193,12 +4252,19 @@ export interface operations {
                     };
                 };
             };
-            /** @description No authenticated session or session expired */
+            /** @description No authenticated session. A valid pending authenticator challenge in this browser may be reported without account details. */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        message?: string;
+                        /** @constant */
+                        two_factor?: true;
+                        recovery_code_available?: boolean;
+                    };
+                };
             };
             /** @description Account disabled, admin access denied, or browser request from another origin */
             403: {

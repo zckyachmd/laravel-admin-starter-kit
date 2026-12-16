@@ -25,9 +25,18 @@ export async function sessionConfirmedExpired(signal?: AbortSignal): Promise<boo
 }
 
 export async function readSessionDetails(signal?: AbortSignal, includePreferences = false) {
+  const result = await readAuthSessionState(signal, includePreferences);
+  return result && 'data' in result ? result : null;
+}
+
+export async function readAuthSessionState(signal?: AbortSignal, includePreferences = false) {
   const params = includePreferences ? { header: { Prefer: 'include-account-preferences' as const } } : undefined;
-  const { response, data } = await api.GET('/api/v1/auth/session', { signal, params });
-  if (response.status === 401) return null;
+  const { response, data, error } = await api.GET('/api/v1/auth/session', { signal, params });
+  if (response.status === 401) {
+    return error?.two_factor === true && typeof error.recovery_code_available === 'boolean'
+      ? { twoFactor: true as const, recoveryAvailable: error.recovery_code_available }
+      : null;
+  }
   if (response.status === 403) throw new PortalAccessDenied();
   if (response.status === 200) {
     if (!data) throw new InvalidApiResponse();
@@ -47,6 +56,13 @@ export async function signIn(body: Credentials) {
   if (data?.two_factor === true) return data.recovery_code_available === true
     ? 'recovery-available' as const : 'authenticator-required' as const;
   return readSession();
+}
+
+export async function cancelAuthenticator() {
+  const { response } = await api.POST('/api/v1/auth/two-factor-challenge/cancel', {
+    params: { header: await csrfHeaders() },
+  });
+  if (response.status !== 204) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
 }
 
 export async function completeAuthenticator(code: string) {
@@ -80,7 +96,7 @@ export async function signOut() {
   }
 }
 
-type Failure = 'authenticatorFailed' | 'checkFailed' | 'signInFailed' | 'signOutFailed';
+type Failure = 'authenticatorCancelFailed' | 'authenticatorFailed' | 'checkFailed' | 'signInFailed' | 'signOutFailed';
 
 export function authError<Fallback extends Failure | 'saveFailed'>(error: unknown, fallback: Fallback) {
   switch (error instanceof ApiHttpError ? error.status : undefined) {
