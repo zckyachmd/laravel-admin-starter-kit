@@ -18,11 +18,6 @@
   for ESLint, TypeScript, and drift between OpenAPI and generated types.
   Vitest and Chrome remain part of the full QA above. No second JavaScript
   hook manager or formatter is required.
-- To opt in to the versioned pre-commit hook, use
-  `git config --local core.hooksPath .githooks` from this repo. On Windows,
-  use Git Bash or WSL. Do not overwrite an existing custom hook path without
-  reviewing it. The hook selects tasks from the staged diff and checks the
-  working tree; it neither fixes files nor stashes unstaged changes.
 
 ## Route inventory and generated types
 

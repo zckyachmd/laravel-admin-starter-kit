@@ -134,18 +134,14 @@ intend to delete it.
 
 ## Production deployment
 
-The [publish workflow](../../.github/workflows/publish-containers.yml) builds
-the PHP API and Nginx + React images for Linux amd64 and arm64 and pushes both
-to GitHub Container Registry when a reviewed version tag (for example
-`v1.2.3`) is pushed. It uses the repository's workflow token. Ordinary pushes
-to `main` do not publish images. Publish a tag only after the [release gate](../operations/release.md)
-passes. Wait for the workflow to succeed for both images; there is no `latest`
-tag. The workflow summary prints the matching image digests.
+After the [release gate](../operations/release.md) passes, publish the API
+and web image targets from `docker/Dockerfile` through your release pipeline.
+The repository has no automatic image publishing workflow; pushing a Git tag
+alone does not publish images.
 
 Copy the [root template](../../.env.example) to `.env.compose.prod` and set
 independent credentials. Set `PORTAL_API_IMAGE` and `PORTAL_WEB_IMAGE` to the
-two references from the **same release**. Prefer the digests in the workflow
-summary to mutable tags. Both are required for production, and may point to
+two references from the **same release**. Prefer immutable digests to mutable tags. Both are required for production, and may point to
 any trusted OCI registry. For a private package, authenticate Docker to the
 registry with read-only package access before starting; a public GHCR package
 can be pulled anonymously. Set `APP_URL` to the canonical HTTPS origin and

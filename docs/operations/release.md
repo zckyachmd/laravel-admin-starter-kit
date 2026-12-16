@@ -13,12 +13,12 @@ renders production and development, verifies that production cannot build and
 requires both registry refs, and verifies that dev keeps bind mounts and local
 build targets. It does not run Docker services or prove image availability.
 
-After QA, push a version tag at the reviewed commit. The publish workflow
-builds both image targets and reports their immutable digests; deploy only
-after both succeed. Do not combine an API ref from one workflow with a web
-ref from another. Record the approved Git revision, both digests, and
-image-based smoke evidence. For pull, install and release rollback guidance,
-see [Docker deployment](../development/docker.md#production-deployment).
+After QA, publish both image targets from the same reviewed commit using your
+release pipeline. No repository workflow publishes container images. Record
+the Git revision, both immutable digests, and image-based smoke evidence.
+See [Docker deployment](../development/docker.md#production-deployment) for
+pull, install, and rollback guidance.
+
 
 ## Existing installations: schema and worker cutover
 
