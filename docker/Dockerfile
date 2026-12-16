@@ -24,6 +24,9 @@ FROM php-runtime AS php
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 FROM php-runtime AS api
+ARG RELEASE_REVISION
+LABEL org.opencontainers.image.revision="$RELEASE_REVISION" \
+      io.starter-kit.component="api"
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY --chmod=0644 docker/php/production.ini /usr/local/etc/php/conf.d/portal-production.ini
 COPY --chmod=0644 docker/php/production-fpm.conf /usr/local/etc/php-fpm.d/zz-portal.conf
@@ -42,6 +45,9 @@ RUN --mount=type=bind,from=composer:2,source=/usr/bin/composer,target=/usr/bin/c
 USER www-data
 
 FROM nginx:stable-alpine AS web
+ARG RELEASE_REVISION
+LABEL org.opencontainers.image.revision="$RELEASE_REVISION" \
+      io.starter-kit.component="web"
 ENV PORTAL_REALTIME_ORIGIN="" PORTAL_REALTIME_PUBLIC_KEY="" NGINX_ENVSUBST_FILTER="^PORTAL_REALTIME_"
 COPY --chmod=0755 docker/nginx/15-validate-realtime.sh /docker-entrypoint.d/15-validate-realtime.sh
 COPY --chmod=0644 docker/nginx/realtime.conf.template /etc/nginx/templates/realtime.conf.template

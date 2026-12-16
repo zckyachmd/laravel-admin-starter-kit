@@ -74,5 +74,11 @@ php -r '
 export DB_HOST=localhost DB_PORT=0 DB_SOCKET="$scratch/mysql.sock" DB_USERNAME=root DB_PASSWORD= DB_URL=
 export SESSION_CONNECTION=mysql LARAVEL_STORAGE_PATH="$scratch/storage"
 export APP_CONFIG_CACHE="$scratch/config.php" APP_ROUTES_CACHE="$scratch/routes.php"
-filter=${1:-'AuthTest|AccountPasswordTest|AccountPreferencesTest|AccountProfileTest|AccountSessionsTest|UserDirectoryTest|UserStatusTest|UserStatusHistoryTest|TeamLifecycleTest|NotificationDispatchMigrationTest'}
-php vendor/bin/phpunit --configuration "$scratch/phpunit.xml" --filter "$filter"
+classes='AuthTest AccountPasswordTest AccountPreferencesTest AccountProfileTest AccountSessionsTest UserDirectoryTest UserStatusTest UserStatusHistoryTest DatabaseInstallTest TeamLifecycleTest TeamGlobalAccountStatusTest TeamNotificationIsolationTest NotificationRecipientPermissionsTest RealtimeInboxTest'
+for class in $classes; do
+    [ -n "$(find tests -name "$class.php")" ] ||
+        { printf 'Required MySQL checkpoint is missing: %s\n' "$class" >&2; exit 1; }
+done
+default_filter=$(printf '%s' "$classes" | tr ' ' '|')
+filter=${1:-$default_filter}
+php vendor/bin/phpunit --configuration "$scratch/phpunit.xml" --fail-on-empty-test-suite --filter "$filter"

@@ -14,6 +14,7 @@
     "qa:static": "npm run lint && npm run typecheck && npm run api:check",
     "test:contract": "sh scripts/test-cross-app.sh --project=contract",
     "test:e2e": "sh scripts/test-cross-app.sh --project=browser",
+    "test:webkit": "CROSS_APP_WEBKIT=true sh scripts/test-cross-app.sh --project=webkit",
     "test:integration": "sh scripts/test-cross-app.sh"
   },
   "dependencies": {

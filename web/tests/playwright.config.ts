@@ -15,6 +15,8 @@ export default defineConfig({
   projects: [
     { name: 'contract', testMatch: 'contract/**/*.spec.ts' },
     { name: 'browser', testMatch: 'e2e/**/*.spec.ts', use: { channel: 'chrome' } },
+    ...(process.env.CROSS_APP_WEBKIT === 'true'
+      ? [{ name: 'webkit', testMatch: 'webkit/**/*.spec.ts', use: { browserName: 'webkit' as const } }] : []),
   ],
   webServer: {
     command: 'sh scripts/serve-cross-app-fixture.sh',

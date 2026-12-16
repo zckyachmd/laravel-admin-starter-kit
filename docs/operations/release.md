@@ -1,7 +1,7 @@
 # Verification and release
 
 - Reproduce installs from both locks, audit the dependency trees, check Composer platform requirements and test build/HTTP health on loopback. Record environment, explicit test commands and verified statuses.
-- SQLite validates only the local smoke flow. Run MySQL 8.4 migration and concurrency tests before claiming deployment readiness. Use disposable environments; never run restore or test setup against live databases.
+- SQLite validates only the local smoke flow. Run the disposable PostgreSQL 17 database/restore checks and test the selected production engine before claiming deployment readiness. Use disposable environments; never run restore or test setup against live databases.
 - Production artifact includes matching PHP API code, static React entry and hashed assets. Publish only api/public and keep env, storage and private artifacts outside the web root. APP_DEBUG=false, TLS, scoped credentials, backups and health are required. Validate known assets and real 404s before routing traffic.
 - If a release is unhealthy, roll back code and assets together if the DB schema is compatible. DB restore is a distinct approval-gated operation. Keep worker jobs and migration compatibility in the rollback plan.
 - Report vulnerability advisories with package/version and remediation; audits are scoped evidence, never a security guarantee.
@@ -11,13 +11,47 @@
 Run `./scripts/check-compose.sh` with Docker Compose v2 and Python 3. It
 renders production and development, verifies that production cannot build and
 requires both registry refs, verifies that dev keeps bind mounts and local
-build targets, and checks the optional private Reverb overlay. It does not run Docker services or prove image availability.
+build targets, and checks the optional private Reverb profile. It does not run Docker services or prove image availability.
 
-After QA, publish both image targets from the same reviewed commit using your
-release pipeline. No repository workflow publishes container images. Record
-the Git revision, both immutable digests, and image-based smoke evidence.
-See [Docker deployment](../development/docker.md#production-deployment) for
-pull, install, and rollback guidance.
+The repository QA workflow runs native locked dependencies, static and
+contract checks, compiled Chromium and a desktop WebKit smoke, and disposable
+PostgreSQL test/restore. It grants no publishing permission and deploys
+nothing.
+
+After QA, build both image targets from the same reviewed commit with
+`--build-arg RELEASE_REVISION=<full-reviewed-sha>`. No repository workflow
+publishes container images. The release system should record the exact
+immutable references and any external attestations. After pulling both,
+run the pairing gate locally with explicit reviewed values:
+
+```sh
+python3 scripts/check-release-images.py "$release_sha" "$api_image_digest_ref" "$web_image_digest_ref"
+```
+
+This checks installed image digest references, component and revision labels;
+it is not a signature or provenance verifier. Use a trusted registry and
+your normal signature/attestation policy.
+
+### Before routing production traffic
+
+- Use a staging database matching the chosen external production driver,
+  version and TLS configuration. Verify backups and an isolated restore.
+  Do not point the fresh-install command at old schemas or existing MySQL
+  data; any engine conversion needs a reviewed migration and rollback plan.
+- From the candidate API container, run `php artisan app:ready` after the
+  approved install. It checks the recorded schema, team mode/access catalog
+  and database queue storage without enqueueing or mutating anything.
+  Public liveness remains unchanged and does not imply this gate is green.
+- Start the candidate worker and confirm a harmless staging job is consumed,
+  then verify notification, Web Push or private WSS separately if enabled.
+  Catalog/queue-table readiness does not prove a worker process is running.
+- Exercise login/account flows, manifest and logout on Chrome and desktop
+  WebKit. Verify installed Home Screen PWA safe areas, foreground/background
+  delivery, offline reconnect and upgrade on a physical iPhone separately.
+  A desktop WebKit engine with a touch viewport is not iOS.
+- Record results without logs that contain credentials, raw payloads or
+  private account data. See [Docker deployment](../development/docker.md#production-deployment)
+  for candidate startup and rollback steps.
 
 
 ## Earlier installations
@@ -86,7 +120,22 @@ The rehearsal demonstrates a local artifact switch with one compatible fixture. 
 - [ ] Rehearse installation using only the proposed public files and documented defaults. Check the README commands, migration/seed behavior, production build, and a fresh Portal login. Published instructions must distinguish default-off features from deployed services and identify which login and recovery flows have been verified on a deployment-shaped environment.
 - [ ] Confirm the repository owner, name and public visibility before the first push. Push only the reviewed branch, not all refs or tags. Afterwards, compare the remote default branch's tree to the approved tree and check that the README and license are accessible without authentication. A public source handoff is not a production deployment.
 
-## Disposable MySQL verification
+## Disposable database verification
+
+PostgreSQL 17 is the default Compose development engine. From a disposable
+checkout with PHP PDO PostgreSQL and Docker, run:
+
+```sh
+docker pull postgres:17-alpine
+./scripts/check-postgres-local.sh
+./scripts/check-postgres-restore.sh
+```
+
+The scripts use isolated synthetic schemas and never connect to live
+infrastructure. Production can use another supported Laravel database
+driver; the MySQL 8.4 native lane below remains an optional parity check.
+
+
 
 On a development host with MySQL 8.4 binaries and PHP with PDO MySQL, run
 `MYSQL_BIN_DIR=/path/to/mysql-8.4/bin ./scripts/check-mysql-local.sh` from a

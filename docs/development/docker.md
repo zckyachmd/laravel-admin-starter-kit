@@ -170,8 +170,11 @@ For a **fresh install only**, use the base file:
 
 ```sh
 docker compose --env-file .env.compose.prod -p starter-prod pull
-docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never
+# Verify the immutable image pairing before starting services (see release guide).
+docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never api web
 docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:install --force
+docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:ready
+docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never worker
 ```
 
 The explicit pull verifies image availability before starting any containers;
