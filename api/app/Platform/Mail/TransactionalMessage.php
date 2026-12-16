@@ -20,7 +20,7 @@ enum TransactionalMessage: string
         $brand = config()->string('app.public_name');
 
         return Mail::mailer($mailer)->send(
-            ['html' => 'mail.transactional', 'text' => 'mail.transactional-text'],
+            ['html' => 'mail.default', 'text' => 'mail.default-text'],
             ['brand' => $brand, 'copy' => $copy, 'locale' => $locale, 'url' => $url,
                 'fallback' => __('mail.fallback', locale: $locale), 'logo' => self::logo()],
             fn (Message $message) => $message->to($recipient)->subject($copy['subject']),
