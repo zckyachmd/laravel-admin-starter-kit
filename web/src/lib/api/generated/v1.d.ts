@@ -1504,6 +1504,11 @@ export interface components {
         OwnAccessRequests: {
             /** @description Instance request, or null when absent or submitting only to teams */
             data: components["schemas"]["PortalAccessRequest"] | null;
+            /**
+             * @description Team mode eligibility for the dedicated no-access page; existing memberships or roles block new submissions
+             * @enum {string}
+             */
+            request_eligibility?: "eligible" | "waiting_for_role" | "already_assigned";
             /** @description Instance submission eligibility when team requests are available */
             can_request_instance?: boolean;
             /** @description Latest request per team for this account, present only when team requests are available */

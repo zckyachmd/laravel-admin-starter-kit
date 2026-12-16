@@ -4,7 +4,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { AccessRequestMonitor } from '@/features/access-requests/components/access-request-monitor';
-import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
 import type { Identity } from '@/features/auth';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
@@ -14,12 +13,12 @@ const labels = {
   en: {
     title: 'Switch team', close: 'Close', help: 'Your account stays signed in. Access is checked separately for each team.',
     none: 'No active team', active: 'Active team', unavailable: 'This team is no longer available. Refresh the page to check your access.',
-    failed: 'We couldn’t change teams. Try again.', request: 'Request access to another team', back: 'Back to teams',
+    failed: 'We couldn’t change teams. Try again.',
   },
   id: {
     title: 'Ganti tim', close: 'Tutup', help: 'Anda tetap masuk. Akses diperiksa terpisah untuk setiap tim.',
     none: 'Belum ada tim aktif', active: 'Tim aktif', unavailable: 'Tim ini sudah tidak tersedia. Muat ulang halaman untuk memeriksa akses.',
-    failed: 'Tim belum berhasil diganti. Coba lagi.', request: 'Ajukan akses ke tim lain', back: 'Kembali ke daftar tim',
+    failed: 'Tim belum berhasil diganti. Coba lagi.',
   },
 };
 
@@ -34,7 +33,6 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<number>();
   const [error, setError] = useState<'unavailable' | 'failed'>();
-  const [requesting, setRequesting] = useState(false);
   const mutation = useRef<AbortController>(null);
   useEffect(() => () => mutation.current?.abort(), []);
 
@@ -68,7 +66,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
   return <Dialog open={open} onOpenChange={(next) => {
     if (mutation.current) return;
     setOpen(next);
-    if (!next) { setRequesting(false); setError(undefined); }
+    if (!next) setError(undefined);
   }}>
     <DialogTrigger asChild>
       <Button variant="ghost" className="portal-active-team w-full text-left" aria-label={`${t.title}: ${teamName}`} disabled={disabled}>
@@ -78,13 +76,9 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
       </Button>
     </DialogTrigger>
     <DialogContent placement="responsive">
-      <DialogHeader title={requesting ? t.request : t.title} closeLabel={t.close} />
+      <DialogHeader title={t.title} closeLabel={t.close} />
       <DialogDescription className="text-sm">{t.help}</DialogDescription>
       {error && <Alert variant="destructive"><AlertDescription>{t[error]}</AlertDescription></Alert>}
-      {requesting ? <>
-        <AccessRequestPanel locale={locale} disabled={disabled} recheckAccess={() => window.location.reload()} />
-        <Button variant="secondary" onClick={() => setRequesting(false)}>{t.back}</Button>
-      </> : <>
         <ul className="grid max-h-72 gap-1 overflow-y-auto" aria-busy={pending !== undefined}>
           {identity.teams?.map((team) => {
             const active = team.id === identity.active_team_id;
@@ -97,10 +91,8 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
             </li>;
           })}
         </ul>
-        <Button variant="ghost" disabled={pending !== undefined || disabled} onClick={() => setRequesting(true)}>{t.request}</Button>
         {identity.active_team_id && <AccessRequestMonitor key={identity.active_team_id} teamId={identity.active_team_id}
           locale={locale} expireSession={expireSession} />}
-      </>}
     </DialogContent>
   </Dialog>;
 }

@@ -28,10 +28,11 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
   const [formError, setFormError] = useState<'pendingConflict' | 'unavailableTeams'>();
   const records = state.status === 'ready' ? state.requests : undefined;
   const teamMode = records?.team_requests !== undefined;
-  const instanceAvailable = !!records && records.can_request_instance !== false && records.data?.status !== 'pending';
+  const accessConfigured = records?.request_eligibility === undefined || records.request_eligibility === 'eligible';
+  const instanceAvailable = accessConfigured && !!records && records.can_request_instance !== false && records.data?.status !== 'pending';
   const pending = new Set(records?.team_requests?.filter((item) => item.status === 'pending').map((item) => item.team_id));
-  const canSubmit = (selected.length > 0 && teamMode && !selected.some((team) => pending.has(team.id)))
-    || (selected.length === 0 && instanceAvailable);
+  const canSubmit = accessConfigured && ((selected.length > 0 && teamMode && !selected.some((team) => pending.has(team.id)))
+    || (selected.length === 0 && instanceAvailable));
   const [retry, setRetry] = useState(0);
   const retryAction = useRef(recheckAccess);
   useEffect(() => { retryAction.current = recheckAccess; }, [recheckAccess]);
@@ -111,10 +112,16 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
     <section className="mt-5 grid gap-3" aria-labelledby={id} aria-busy={busy}>
       <h2 id={id} className="font-semibold">{t.title}</h2>
       {state.status === 'error' && <Alert variant="destructive"><AlertDescription>{t[state.message]}</AlertDescription></Alert>}
+      {records?.request_eligibility === 'waiting_for_role' && <Alert role="status">
+        <AlertTitle>{t.waitingForRole}</AlertTitle><AlertDescription>{t.waitingForRoleHelp}</AlertDescription>
+      </Alert>}
+      {records?.request_eligibility === 'already_assigned' && <Alert role="status">
+        <AlertTitle>{t.alreadyAssigned}</AlertTitle><AlertDescription>{t.alreadyAssignedHelp}</AlertDescription>
+      </Alert>}
       {formError && <Alert variant="destructive"><AlertDescription>{t[formError]}</AlertDescription></Alert>}
       {records?.data && <RequestStatus record={records.data} label={teamMode ? t.generalScope : undefined} locale={locale} />}
       {records?.team_requests?.map((item) => <RequestStatus key={item.team_id} record={item} label={item.team_name} locale={locale} />)}
-      {records && (instanceAvailable || teamMode) && (
+      {records && accessConfigured && (instanceAvailable || teamMode) && (
         <form method="post" className="grid gap-3" onSubmit={(event) => void submit(event)}>
           <p id={id + '-notes'}>{t.explanation}</p>
           {teamMode && <fieldset className="grid gap-2 rounded-lg border p-3" disabled={disabled || busy}>

@@ -3073,6 +3073,10 @@ components:
             - $ref: '#/components/schemas/PortalAccessRequest'
             - type: 'null'
           description: Instance request, or null when absent or submitting only to teams
+        request_eligibility:
+          type: string
+          enum: [eligible, waiting_for_role, already_assigned]
+          description: Team mode eligibility for the dedicated no-access page; existing memberships or roles block new submissions
         can_request_instance:
           type: boolean
           description: Instance submission eligibility when team requests are available
