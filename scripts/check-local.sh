@@ -48,7 +48,7 @@ npm --prefix web run test
 # Keep the HTTP profile closed without overriding PHPUnit fixture flags.
 export ACCOUNT_PASSWORD_RECOVERY_ENABLED=false AUTH_PASSKEY_ENABLED=false PORTAL_REALTIME_ENABLED=false
 export TEAM_WORKSPACE_ENABLED=false TEAM_ACCESS_REQUESTS_ENABLED=false TEAM_MEMBER_ADMISSION_ENABLED=false
-export PORTAL_ROLE_DEFINITIONS_ENABLED=false PORTAL_ROLE_ASSIGNMENTS_ENABLED=false
+export ROLE_DEFINITIONS_ENABLED=false ROLE_ASSIGNMENTS_ENABLED=false
 export WEB_PUSH_ENABLED=false SESSION_EXPIRE_ON_CLOSE=false
 
 smoke_email=profile-smoke@example.test

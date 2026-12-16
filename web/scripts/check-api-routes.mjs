@@ -105,8 +105,8 @@ const flags = {
   MAIL_MAILER: 'smtp',
   MAIL_HOST: 'smtp.example.test',
   MAIL_PORT: '587',
-  PORTAL_ROLE_DEFINITIONS_ENABLED: 'true',
-  PORTAL_ROLE_ASSIGNMENTS_ENABLED: 'true',
+  ROLE_DEFINITIONS_ENABLED: 'true',
+  ROLE_ASSIGNMENTS_ENABLED: 'true',
 };
 
 function difference(left, right) {

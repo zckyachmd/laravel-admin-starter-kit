@@ -114,6 +114,20 @@ of separate fields. Configure driver-appropriate database TLS. Use
 `LOG_CHANNEL=stderr` and `LOG_LEVEL=info` if your platform captures process
 logs; otherwise choose and rotate an appropriate sink.
 
+## Role management switches
+
+`ROLE_DEFINITIONS_ENABLED` gates creating or editing custom role definitions.
+`ROLE_ASSIGNMENTS_ENABLED` gates assigning or revoking existing custom roles.
+These switches apply to the default-scope management screens and API. They are
+independent: set definitions to `false` and assignments to `true` to keep role
+definitions fixed while authorized administrators manage default-scope grants.
+Instance settings and authorization still apply. Explicit team workspaces
+continue to follow their own team settings and policies.
+
+The examples enable both switches; Laravel and Compose default them to
+`false` if the keys are absent. Before deploying, rename any older role switches
+that used the `PORTAL_` prefix in your private env. Only the names above are read.
+
 ## Standalone API key reference
 
 The example shows only common starting values. The files below are the

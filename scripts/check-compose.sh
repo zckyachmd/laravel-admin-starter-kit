@@ -7,7 +7,7 @@ export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
 unset PORTAL_DEV_LOG_DIR TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
 unset COMPOSE_PROFILES AUTH_TOTP_ENROLLMENT AUTH_TOTP_BACKUP_CODES AUTH_PASSKEY_ENABLED AUTH_PASSKEY_SIGN_IN_ENABLED
-unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED PORTAL_ROLE_DEFINITIONS_ENABLED PORTAL_ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
+unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
 # Saved production credentials must not activate or leak into a disabled stack.
 export REVERB_APP_ID=compose-check REVERB_APP_KEY=compose-check-public-key
 export REVERB_APP_SECRET=compose-check-private-placeholder-not-used
@@ -30,7 +30,7 @@ for name in ("api", "worker"):
     for flag in ("TEAM_WORKSPACE_ENABLED", "TEAM_ACCESS_REQUESTS_ENABLED", "TEAM_MEMBER_ADMISSION_ENABLED",
                  "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_SIGN_IN_ENABLED",
                  "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED",
-                 "PORTAL_ROLE_DEFINITIONS_ENABLED", "PORTAL_ROLE_ASSIGNMENTS_ENABLED"):
+                 "ROLE_DEFINITIONS_ENABLED", "ROLE_ASSIGNMENTS_ENABLED"):
         assert services[name]["environment"][flag] == "false", flag
     assert not any(volume["target"].endswith("/storage/logs") for volume in services[name]["volumes"]), name
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
@@ -155,7 +155,7 @@ printf '%s\n' "Compose production, development and optional production realtime 
     export AUTH_TOTP_ENROLLMENT=true AUTH_TOTP_BACKUP_CODES=true
     export AUTH_PASSKEY_ENABLED=true AUTH_PASSKEY_SIGN_IN_ENABLED=true AUTH_PASSKEY_ORIGIN=https://starter.example.test AUTH_PASSKEY_RP_ID=starter.example.test
     export AUTH_PASSKEY_USER_HANDLE_SECRET=qa-prod-passkey-placeholder-not-used
-    export PORTAL_ROLE_DEFINITIONS_ENABLED=true PORTAL_ROLE_ASSIGNMENTS_ENABLED=true
+    export ROLE_DEFINITIONS_ENABLED=true ROLE_ASSIGNMENTS_ENABLED=true
     export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true ACCOUNT_EMAIL_VERIFICATION_MAILER=smtp
     export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true ACCOUNT_PASSWORD_RECOVERY_DELIVERY=configured_mail ACCOUNT_PASSWORD_RECOVERY_MAILER=smtp
     export MAIL_MAILER=smtp MAIL_HOST=smtp.example.test MAIL_PORT=465 MAIL_SCHEME=smtps MAIL_USERNAME=qa-user MAIL_PASSWORD=qa-not-used-prod-mail
@@ -171,7 +171,7 @@ services = json.load(sys.stdin)["services"]
 for name in ("api", "worker"):
     env = services[name]["environment"]
     assert env["APP_VERSION"] == "1.4.0"
-    assert env["PORTAL_ROLE_DEFINITIONS_ENABLED"] == env["PORTAL_ROLE_ASSIGNMENTS_ENABLED"] == "true"
+    assert env["ROLE_DEFINITIONS_ENABLED"] == env["ROLE_ASSIGNMENTS_ENABLED"] == "true"
     assert env["SESSION_DRIVER"] == env["QUEUE_CONNECTION"] == "database"
     if sys.argv[1] == "prod":
         for key in ("APP_PREVIOUS_KEYS", "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES",

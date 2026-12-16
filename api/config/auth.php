@@ -65,10 +65,10 @@ return [
         'team_member_admission_allowed' => env('TEAM_MEMBER_ADMISSION_ENABLED', false),
         // TEAM_ACCESS_REQUESTS_ENABLED: let eligible users request access to teams as well as instance access.
         'team_requests_allowed' => env('TEAM_ACCESS_REQUESTS_ENABLED', false),
-        // PORTAL_ROLE_DEFINITIONS_ENABLED: allow managing custom role definitions, subject to instance settings and policies.
-        'role_definitions_allowed' => env('PORTAL_ROLE_DEFINITIONS_ENABLED', false),
-        // PORTAL_ROLE_ASSIGNMENTS_ENABLED: allow assigning scoped roles, subject to instance settings and policies.
-        'role_assignments_allowed' => env('PORTAL_ROLE_ASSIGNMENTS_ENABLED', false),
+        // ROLE_DEFINITIONS_ENABLED: allow custom role definitions in the default scope, subject to settings and policies.
+        'role_definitions_allowed' => env('ROLE_DEFINITIONS_ENABLED', false),
+        // ROLE_ASSIGNMENTS_ENABLED: allow custom role assignment in the default scope, subject to settings and policies.
+        'role_assignments_allowed' => env('ROLE_ASSIGNMENTS_ENABLED', false),
     ],
 
     /*
