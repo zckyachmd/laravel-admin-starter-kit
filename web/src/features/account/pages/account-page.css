@@ -234,7 +234,7 @@
   grid-template-columns: 34px minmax(0, 1fr) minmax(0, 10.5rem);
 }
 .account-signin-methods .account-row-copy :is(h3, strong) { margin: 0; font-size: .9375rem; font-weight: 650; }
-:is(.account-signin-methods > .account-row, .account-method-actions) > button {
+:is(.account-signin-methods > .account-row > button, .account-method-menu-trigger) {
   inline-size: 100%;
   min-block-size: 42px;
   padding-inline: .5rem;
@@ -243,6 +243,22 @@
   white-space: normal;
 }
 .account-method-actions { min-inline-size: 0; }
+.account-method-menu-trigger { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; }
+.account-method-menu-trigger svg { flex: none; }
+.portal-popover-content.account-method-menu { width: min(15rem, calc(100vw - 2rem)); max-width: none; }
+.account-method-menu > button {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  width: 100%;
+  min-block-size: 44px;
+  padding-inline: .625rem;
+  text-align: start;
+  border-radius: 8px;
+  font-size: .85rem;
+}
+.account-method-menu > button > svg { flex: none; }
+.account-method-menu > button:not(:disabled):hover { background: var(--canvas); }
 .account-method-heading {
   display: flex;
   flex-wrap: wrap;
@@ -277,6 +293,8 @@
     grid-template-columns: 30px minmax(0, 1fr) clamp(5.25rem, 24vw, 9rem);
     gap: .5rem;
   }
+  .account-method-menu-trigger { gap: .2rem; }
+  .account-method-menu-trigger svg { inline-size: 12px; }
   .account-signin-methods .account-row-icon { inline-size: 30px; block-size: 30px; }
-  :is(.account-signin-methods > .account-row, .account-method-actions) > button { min-block-size: 50px; font-size: .8rem; }
+  :is(.account-signin-methods > .account-row > button, .account-method-menu-trigger) { min-block-size: 50px; font-size: .8rem; }
 }

@@ -1,20 +1,22 @@
 import { XIcon } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { usePortalMobile } from './use-portal-mobile';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
-export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, descriptionId, panelClassName, desktopHeader = false, children }: {
+export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, descriptionId, panelClassName, desktopHeader = false, triggerClassName, triggerRef, triggerVariant = 'ghost', disabled, children }: {
   label: string; icon: ReactNode; open: boolean;
   toggle: () => void; close: () => void;
   side?: 'below' | 'right'; active?: boolean; mobileSheet?: boolean; closeLabel?: string; descriptionId?: string; panelClassName?: string; desktopHeader?: boolean;
+  triggerClassName?: string; triggerRef?: RefObject<HTMLButtonElement | null>; triggerVariant?: 'ghost' | 'secondary'; disabled?: boolean;
   children: (afterAction: () => void) => ReactNode;
 }) {
   const id = useId();
   const showSheet = usePortalMobile() && mobileSheet;
   const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const defaultTrigger = useRef<HTMLButtonElement>(null);
+  const trigger = triggerRef ?? defaultTrigger;
   const panel = useRef<HTMLDivElement>(null);
   const options = () => Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []);
 
@@ -44,7 +46,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [open, side]);
+  }, [open, side, trigger]);
 
   function restoreFocus() {
     trigger.current?.focus();
@@ -52,15 +54,15 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
   }
 
   if (showSheet) return <Dialog open={open} onOpenChange={(next) => next ? toggle() : close()}>
-    <DialogTrigger asChild><Button variant="ghost" className="portal-shell-icon" aria-label={label} aria-describedby={descriptionId}>{icon}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant={triggerVariant} disabled={disabled} ref={trigger} className={triggerClassName ?? "portal-shell-icon"} aria-label={label} aria-describedby={descriptionId}>{icon}</Button></DialogTrigger>
     <DialogContent className={panelClassName ? `portal-action-sheet ${panelClassName}` : "portal-action-sheet"} placement="sheet">
       <DialogHeader title={label} closeLabel={closeLabel ?? label} />
       <DialogDescription className="sr-only">{label}</DialogDescription>
       <div className="portal-action-sheet-body">{children(close)}</div>
     </DialogContent>
   </Dialog>;
-  const button = <Button variant="ghost" ref={trigger}
-    className={side === 'right' ? 'portal-nav-item portal-nav-rail-group' : 'portal-shell-icon'} aria-label={label} aria-describedby={descriptionId}
+  const button = <Button variant={triggerVariant} ref={trigger} disabled={disabled}
+    className={triggerClassName ?? (side === 'right' ? 'portal-nav-item portal-nav-rail-group' : 'portal-shell-icon')} aria-label={label} aria-describedby={descriptionId}
     aria-expanded={open} aria-controls={id} data-active={active || undefined} onClick={toggle}>
     {icon}
   </Button>;
@@ -74,7 +76,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
           event.preventDefault();
           restoreFocus();
         }
-        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        if (disabled || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
         if (open && options().length === 0) return;
         event.preventDefault();
         const key = event.key;

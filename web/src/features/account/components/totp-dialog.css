@@ -202,16 +202,3 @@
   .totp-dialog-actions button { flex: 1; min-height: 44px; }
   .totp-inline-actions button, .totp-key-field button { min-height: 44px; }
 }
-
-.totp-manage-options { gap: .375rem; }
-.totp-manage-options > button {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 15px;
-  align-items: center;
-  gap: .75rem;
-  min-block-size: 44px;
-  padding: .5rem .625rem;
-  text-align: start;
-  border-radius: 9px;
-}
-.totp-manage-options > button:not(:disabled):hover { background: var(--canvas); }
