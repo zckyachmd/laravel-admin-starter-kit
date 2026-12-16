@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
-final class PortalRoleDefinitionsTest extends TestCase
+final class RoleDefinitionsTest extends TestCase
 {
     private const PATH = '/api/v1/access/roles';
 

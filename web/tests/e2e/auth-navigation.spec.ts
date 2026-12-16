@@ -58,7 +58,7 @@ test('recovery Back restores the guest frame before the server finishes rechecki
   try {
     await page.goto('/login?lang=en');
     await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();
-    const card = page.locator('.portal-auth-body');
+    const card = page.locator('.auth-body');
     const login = await card.boundingBox();
     await page.getByRole('link', { name: 'Forgot password?' }).click();
     await page.getByRole('heading', { name: 'Forgot your password?' }).waitFor();
@@ -70,7 +70,7 @@ test('recovery Back restores the guest frame before the server finishes rechecki
     await expect.poll(() => held).toBeGreaterThan(0);
     await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();
     expect(await card.boundingBox()).toEqual(login);
-    await expect(page.locator('.portal-auth--gate')).toHaveCount(0);
+    await expect(page.locator('.auth--gate')).toHaveCount(0);
     expect(documents).toEqual(['/login']);
   } finally {
     resolveCheck?.();
@@ -84,7 +84,7 @@ test('mobile recovery uses the login card width and top edge without forcing its
   }));
   await page.goto('/login?lang=id');
   await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
-  const card = page.locator('.portal-auth-body');
+  const card = page.locator('.auth-body');
   const login = await card.boundingBox();
   await page.getByRole('link', { name: 'Lupa kata sandi?' }).click();
   await page.getByRole('heading', { name: 'Lupa kata sandi?' }).waitFor();

@@ -73,32 +73,32 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
     });
   }
 
-  return <section className="portal-panel" aria-labelledby={id}>
+  return <section className="ui-panel" aria-labelledby={id}>
     <h2 id={id}>{t.title}</h2>
     {status === 'enrolled' ? <p>{t.enabled}</p>
       : status === 'unavailable' ? <p>{t.unavailable}</p> : <>
         <p>{setup ? t.instructions : t.description}</p>
-        <form key={setup ? 'confirm' : 'start'} method="post" className="portal-form" onSubmit={submit} aria-busy={running}>
+        <form key={setup ? 'confirm' : 'start'} method="post" className="ui-form" onSubmit={submit} aria-busy={running}>
           {setup ? <>
             <div><strong>{t.key}</strong><p className="wrap-anywhere"><code>{setup.secret}</code></p><p>{t.expires}</p></div>
-            <label className="portal-field">
+            <label className="ui-field">
               <span>{t.code}</span>
-              <input className="portal-input" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
+              <input className="ui-input" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
                 pattern="[0-9]{6}" maxLength={6} disabled={controlsDisabled} required />
             </label>
             <p>{t.next}</p>
-            <button className="portal-button" type="submit" disabled={controlsDisabled}>{t.confirm}</button>
-            <button className="portal-secondary" type="button" disabled={controlsDisabled} onClick={cancel}>{t.cancel}</button>
+            <button className="ui-button" type="submit" disabled={controlsDisabled}>{t.confirm}</button>
+            <button className="ui-button-secondary" type="button" disabled={controlsDisabled} onClick={cancel}>{t.cancel}</button>
           </> : <>
-            <div className="portal-field">
+            <div className="ui-field">
               <label htmlFor="totp-enrollment-password">{t.password}</label>
               <PasswordInput id="totp-enrollment-password" locale={locale} name="password" autoComplete="current-password"
                 disabled={controlsDisabled} required />
             </div>
-            <button className="portal-button" type="submit" disabled={controlsDisabled}>{t.start}</button>
+            <button className="ui-button" type="submit" disabled={controlsDisabled}>{t.start}</button>
           </>}
         </form>
-        {error && <p className="portal-error" role="alert">{error}</p>}
+        {error && <p className="ui-error" role="alert">{error}</p>}
       </>}
   </section>;
 }

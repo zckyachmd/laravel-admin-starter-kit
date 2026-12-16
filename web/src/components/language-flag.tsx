@@ -1,7 +1,7 @@
 import type { Locale } from '@/locales';
 
 export function LanguageFlag({ locale }: { locale: Locale }) {
-  const dimensions = { 'aria-hidden': true, width: 20, height: 14, viewBox: '0 0 20 14', className: 'portal-auth-flag' } as const;
+  const dimensions = { 'aria-hidden': true, width: 20, height: 14, viewBox: '0 0 20 14', className: 'auth-flag' } as const;
   if (locale === 'id') return (
     <svg {...dimensions}><path fill="#fff" d="M0 0h20v14H0z" /><path fill="#d6202b" d="M0 0h20v7H0z" /></svg>
   );

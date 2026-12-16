@@ -41,13 +41,13 @@ export function Diagnostics({ locale, expireSession }: { locale: keyof typeof co
 
   return (
     <>
-      <h1 className="portal-title">{diagnosticsTitle[locale]}</h1>
-      <p className="portal-muted">{t.description}</p>
-      <section className="portal-panel mt-6" aria-label={diagnosticsTitle[locale]}>
+      <h1 className="ui-title">{diagnosticsTitle[locale]}</h1>
+      <p className="ui-muted">{t.description}</p>
+      <section className="ui-panel mt-6" aria-label={diagnosticsTitle[locale]}>
         <Button variant="secondary" aria-disabled={state === 'pending'} aria-busy={state === 'pending'} onClick={() => void check()}>{t.refresh}</Button>
         <p className="mt-4" role="status">{state === 'idle' || state === 'pending' || state === 'ok' ? t[state] : ''}</p>
-        {state === 'ok' && <p className="portal-muted">{t.database}</p>}
-        {(state === 'failed' || state === 'denied') && <p className="portal-error" role="alert">{t[state]}</p>}
+        {state === 'ok' && <p className="ui-muted">{t.database}</p>}
+        {(state === 'failed' || state === 'denied') && <p className="ui-error" role="alert">{t[state]}</p>}
       </section>
     </>
   );

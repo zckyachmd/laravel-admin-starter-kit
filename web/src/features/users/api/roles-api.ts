@@ -3,7 +3,7 @@ import { csrfHeaders, readSession } from '@/features/auth';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/generated/v1';
 
-export type PortalRole = components['schemas']['PortalRoleDefinition'];
+export type RoleDefinition = components['schemas']['PortalRoleDefinition'];
 export type RoleCatalog = components['schemas']['PortalRoleDefinitionCatalog'];
 type RoleFields = components['schemas']['WritePortalRoleDefinition'];
 
@@ -21,7 +21,7 @@ export async function readRoles(signal: AbortSignal): Promise<RoleCatalog | null
   return result.data.data;
 }
 
-export async function saveRole(id: number | undefined, fields: RoleFields, signal: AbortSignal): Promise<PortalRole> {
+export async function saveRole(id: number | undefined, fields: RoleFields, signal: AbortSignal): Promise<RoleDefinition> {
   const header = await csrfHeaders(signal);
   const result = id === undefined
     ? await api.POST('/api/v1/access/roles', { params: { header }, body: fields, signal })

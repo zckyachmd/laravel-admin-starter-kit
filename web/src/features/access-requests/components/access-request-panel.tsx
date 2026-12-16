@@ -104,7 +104,7 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
           <p id={id + '-notes'}>{t.explanation}</p>
           <Field>
             <FieldLabel htmlFor={id + '-reason'}>{t.reason}</FieldLabel>
-            <textarea id={id + '-reason'} className="portal-input" rows={3} maxLength={500} required disabled={disabled || busy}
+            <textarea id={id + '-reason'} className="ui-input" rows={3} maxLength={500} required disabled={disabled || busy}
               value={reason} onChange={(event) => setReason(event.target.value)} aria-describedby={id + '-reason-help'} />
             <p className="text-xs font-normal" id={id + '-reason-help'}>{t.reasonHelp}</p>
           </Field>

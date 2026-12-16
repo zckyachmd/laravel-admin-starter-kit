@@ -90,15 +90,15 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
   }
 
   return (
-    <section className="portal-panel" aria-labelledby={titleId}>
+    <section className="ui-panel" aria-labelledby={titleId}>
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id={titleId} ref={title} tabIndex={-1}>{t.heading}</h2>
-        <button className="portal-secondary" type="button" aria-disabled={blocked} onClick={refresh}>
+        <button className="ui-button-secondary" type="button" aria-disabled={blocked} onClick={refresh}>
           {loadError ? t.retryList : t.refresh}
         </button>
       </header>
       <p role="status">{loading ? t.loading : revoking ? t.revoking : feedback === 'ended' ? t.ended : ''}</p>
-      {loadError && <p className="portal-error" role="alert">{errorText(loadError)}</p>}
+      {loadError && <p className="ui-error" role="alert">{errorText(loadError)}</p>}
       {sessions?.length === 0 && <p>{t.empty}</p>}
       {!!sessions?.length && (
         <ul role="list" className="mt-3 space-y-3">
@@ -117,7 +117,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
                 </div>
                 <p className="text-sm">{t.lastActive}{' '}<time dateTime={session.last_active_at}>{dateTime.format(new Date(session.last_active_at))}</time></p>
                 {!session.is_current && session.session_token && (
-                  <button ref={isSelected ? trigger : undefined} className="portal-secondary mt-2" type="button"
+                  <button ref={isSelected ? trigger : undefined} className="ui-button-secondary mt-2" type="button"
                     aria-label={`${t.revoke} · ${browser}`} aria-expanded={isSelected}
                     disabled={blocked || !!loadError || needsRefresh}
                     onClick={() => { setSelected(isSelected ? undefined : session); setFeedback(undefined); }}>
@@ -126,15 +126,15 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
                 )}
                 {isSelected && (
                   <InlineConfirmation prompt={t.confirm}>
-                    {feedback && feedback !== 'ended' && <p className="portal-error" role="alert">{errorText(feedback)}</p>}
+                    {feedback && feedback !== 'ended' && <p className="ui-error" role="alert">{errorText(feedback)}</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button className="portal-secondary" type="button" aria-disabled={controlsDisabled} onClick={() => {
+                      <button className="ui-button-secondary" type="button" aria-disabled={controlsDisabled} onClick={() => {
                         if (controlsDisabled) return;
                         (needsRefresh ? title.current : trigger.current)?.focus();
                         setSelected(undefined);
                         if (!needsRefresh) setFeedback(undefined);
                       }}>{t.cancel}</button>
-                      <button className="portal-button" type="button" aria-disabled={blocked || needsRefresh}
+                      <button className="ui-button" type="button" aria-disabled={blocked || needsRefresh}
                         onClick={(event) => confirmRevoke(event.currentTarget)}>{feedback && !needsRefresh ? t.retryRevoke : t.submit}</button>
                     </div>
                   </InlineConfirmation>
@@ -144,7 +144,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
           })}
         </ul>
       )}
-      {!selected && needsRefresh && <p className="portal-error" role="alert">{errorText(feedback)}</p>}
+      {!selected && needsRefresh && <p className="ui-error" role="alert">{errorText(feedback)}</p>}
     </section>
   );
 }

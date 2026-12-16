@@ -4,13 +4,13 @@ import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
-import { readRoles, RoleWriteError, saveRole, type PortalRole, type RoleCatalog } from '../api/roles-api';
+import { readRoles, RoleWriteError, saveRole, type RoleDefinition, type RoleCatalog } from '../api/roles-api';
 
 export function RoleManagement({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = text[locale];
   const [catalog, setCatalog] = useState<RoleCatalog | null | 'failed'>();
   const [attempt, setAttempt] = useState(0);
-  const [editor, setEditor] = useState<PortalRole | 'new'>();
+  const [editor, setEditor] = useState<RoleDefinition | 'new'>();
   const [saved, setSaved] = useState(false);
   const heading = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -31,7 +31,7 @@ export function RoleManagement({ locale, expireSession }: { locale: Locale; expi
   if (catalog === null) return null;
   if (!catalog) return <p role="status" className="mt-4 text-sm text-[var(--muted)]">{t.loading}</p>;
   if (catalog === 'failed') return <div className="mt-4">
-    <p role="alert" className="portal-error">{t.failed}</p>
+    <p role="alert" className="ui-error">{t.failed}</p>
     <Button variant="secondary" onClick={() => { setCatalog(undefined); setAttempt((current) => current + 1); }}>{t.retry}</Button>
   </div>;
 
@@ -54,7 +54,7 @@ export function RoleManagement({ locale, expireSession }: { locale: Locale; expi
   </section>;
 }
 
-export function RoleList({ locale, roles, edit }: { locale: Locale; roles: PortalRole[]; edit: (role: PortalRole, trigger: HTMLButtonElement) => void }) {
+export function RoleList({ locale, roles, edit }: { locale: Locale; roles: RoleDefinition[]; edit: (role: RoleDefinition, trigger: HTMLButtonElement) => void }) {
   const t = text[locale];
   return (
     <ul className="mt-3 divide-y divide-[var(--line)]">
@@ -71,7 +71,7 @@ export function RoleList({ locale, roles, edit }: { locale: Locale; roles: Porta
 }
 
 export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession }: {
-  locale: Locale; role?: PortalRole; catalog: RoleCatalog; close: () => void; onSaved: (role: PortalRole) => void; expireSession: () => void;
+  locale: Locale; role?: RoleDefinition; catalog: RoleCatalog; close: () => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
 }) {
   const t = text[locale];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -122,11 +122,11 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
   }
 
   return <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) close(); }}
-    className="portal-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
+    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
     <h3 id={heading} className="text-lg font-semibold">{role ? t.editRole : t.add}</h3>
     <p className="mt-1 text-sm text-[var(--muted)]">{t.description}</p>
     <form className="mt-4 grid gap-4" onSubmit={submit}>
-      <label className="grid gap-1"><span>{t.name}</span><input className="portal-input" name="name" defaultValue={role?.name} required pattern="[a-z][a-z0-9]*(?:[.\-][a-z0-9]+)*" maxLength={64} disabled={saving} />
+      <label className="grid gap-1"><span>{t.name}</span><input className="ui-input" name="name" defaultValue={role?.name} required pattern="[a-z][a-z0-9]*(?:[.\-][a-z0-9]+)*" maxLength={64} disabled={saving} />
         <span className="text-xs text-[var(--muted)]">{t.nameHint}</span></label>
       <fieldset className="grid gap-2" disabled={saving}><legend>{t.permissions}</legend>
         {catalog.permissions.length === 0 && <p>{t.noPermissions}</p>}
@@ -141,8 +141,8 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
         <label htmlFor="role-definition-password">{t.password}</label>
         <PasswordInput id="role-definition-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
       </div>
-      {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="portal-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
-      {error && <p className="portal-error" role="alert">{error}</p>}
+      {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="ui-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
+      {error && <p className="ui-error" role="alert">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={close} disabled={saving}>{t.cancel}</Button>
         <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>
       </div>

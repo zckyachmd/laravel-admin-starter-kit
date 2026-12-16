@@ -20,7 +20,7 @@ use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
-final class PortalNotificationDeliveryTest extends TestCase
+final class NotificationDeliveryTest extends TestCase
 {
     use FreshPermissionSchema;
 

@@ -11,7 +11,7 @@ export function UserImportHistory({ locale, expireSession }: { locale: Locale; e
 
   return (
     <details className="mt-4" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="portal-secondary cursor-pointer">{t.title}</summary>
+      <summary className="ui-button-secondary cursor-pointer">{t.title}</summary>
       {open && <UserImportHistoryList locale={locale} expireSession={expireSession} />}
     </details>
   );
@@ -38,7 +38,7 @@ function UserImportHistoryList({ locale, expireSession }: { locale: Locale; expi
   if (result === 'failed') return (
     <div className="mt-3">
       <p role="alert">{t.failed}</p>
-      <button type="button" className="portal-secondary" onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>{t.retry}</button>
+      <button type="button" className="ui-button-secondary" onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>{t.retry}</button>
     </div>
   );
   if (!result.length) return <p role="status" className="mt-3">{t.none}</p>;

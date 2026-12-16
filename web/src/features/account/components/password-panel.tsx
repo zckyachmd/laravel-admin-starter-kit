@@ -51,31 +51,31 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
   }
 
   return (
-    <section className="portal-panel" aria-labelledby={securityTitleId}>
+    <section className="ui-panel" aria-labelledby={securityTitleId}>
       <h2 id={securityTitleId}>{security.heading}</h2>
       <p id={securityHintId}>{security.warning} {security.policy}</p>
-      <form className="portal-form" method="post" onSubmit={submitPassword}
+      <form className="ui-form" method="post" onSubmit={submitPassword}
         onChange={() => setRotationError(undefined)} aria-describedby={securityHintId} aria-busy={changing} noValidate>
-        <div className="portal-field">
+        <div className="ui-field">
           <label htmlFor="account-current-password">{security.current}</label>
           <PasswordInput id="account-current-password" locale={locale} name="current_password" autoComplete="current-password"
             disabled={controlsDisabled} required />
         </div>
-        <div className="portal-field">
+        <div className="ui-field">
           <label htmlFor="account-new-password">{security.replacement}</label>
           <PasswordInput id="account-new-password" locale={locale} name="password" autoComplete="new-password"
             disabled={controlsDisabled} required />
         </div>
-        <div className="portal-field">
+        <div className="ui-field">
           <label htmlFor="account-password-confirmation">{security.confirmation}</label>
           <PasswordInput id="account-password-confirmation" locale={locale} name="password_confirmation" autoComplete="new-password"
             disabled={controlsDisabled} required />
         </div>
-        <button className="portal-button" type="submit" disabled={controlsDisabled}>
+        <button className="ui-button" type="submit" disabled={controlsDisabled}>
           {changing ? security.submitting : security.submit}
         </button>
       </form>
-      {rotationError && <p className="portal-error" role="alert">{
+      {rotationError && <p className="ui-error" role="alert">{
         rotationError === 'csrf' || rotationError === 'forbidden' || rotationError === 'limited'
           ? authCopy[locale][rotationError]
           : security[rotationError]

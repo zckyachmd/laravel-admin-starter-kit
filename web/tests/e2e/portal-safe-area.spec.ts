@@ -9,8 +9,8 @@ test('Portal keeps header controls, drawer and command above the iPhone display 
     await page.goto('/login?lang=en');
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
     await page.addStyleTag({ content: ':root { --portal-safe-top: 47px; --portal-safe-bottom: 34px; }' });
-    await expect(page.locator('.portal-auth-header')).toBeVisible();
-    expect((await page.locator('.portal-auth-header').boundingBox())!.y).toBe(47);
+    await expect(page.locator('.auth-header')).toBeVisible();
+    expect((await page.locator('.auth-header').boundingBox())!.y).toBe(47);
     await page.getByLabel('Email address or username', { exact: true }).fill('browser-fixture@example.test');
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();

@@ -34,8 +34,8 @@ test.each(['en', 'id'] as const)('renders the localized recovery shell without e
   expect(missing).not.toContain('<form');
 
   const valid = renderToStaticMarkup(<ResetPasswordForm {...navigation} link={link} reset={reset} onRequestNewLink={onRequestNewLink} />);
-  expect(valid).toContain('class="portal-auth-header"');
-  expect(valid).toContain('class="portal-auth-footer"');
+  expect(valid).toContain('class="auth-header"');
+  expect(valid).toContain('class="auth-footer"');
   expect(valid).toContain(copy.back);
   expect(valid.match(/name="password(?:_confirmation)?"/g)).toEqual(['name="password"', 'name="password_confirmation"']);
   expect(valid.match(/type="password"/g)).toHaveLength(2);

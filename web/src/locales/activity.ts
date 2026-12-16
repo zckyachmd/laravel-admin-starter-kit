@@ -1,4 +1,4 @@
-export const portalActivityCopy = {
+export const activityCopy = {
   en: {
     title: 'Activity', description: 'Review recent module visits and selected Portal actions.',
     filter: 'Filter activity', filters: { all: 'All', actions: 'Actions', visits: 'Visits' },

@@ -20,7 +20,7 @@ final class RealtimeInbox
         $id = config('broadcasting.connections.reverb.app_id');
         $secret = config('broadcasting.connections.reverb.secret');
 
-        return config('portal-realtime.enabled') === true
+        return config('notifications-realtime.enabled') === true
             && config('session.secure') === true
             && in_array($driver, ['database', 'redis', 'sqs', 'beanstalkd'], true)
             && self::origin() !== null
@@ -42,7 +42,7 @@ final class RealtimeInbox
     private static function requestOrigin(Request $request): string
     {
         if (! $request->isSecure()) {
-            $proxy = config('portal-realtime.proxy_ip');
+            $proxy = config('notifications-realtime.proxy_ip');
             if (is_string($proxy) && filter_var($proxy, FILTER_VALIDATE_IP) !== false
                 && $request->server('REMOTE_ADDR') === $proxy
                 && $request->headers->all('X-Forwarded-Proto') === ['https']) {
@@ -55,7 +55,7 @@ final class RealtimeInbox
 
     private static function origin(): ?string
     {
-        $configured = config('portal-realtime.origin') ?: config('app.url');
+        $configured = config('notifications-realtime.origin') ?: config('app.url');
 
         return is_string($configured) && preg_match('~\Ahttps://[a-z0-9.-]+(?::[1-9][0-9]{0,4})?/?\z~', $configured) === 1
             ? rtrim($configured, '/')

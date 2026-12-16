@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-final class PortalAccessCatalogTest extends TestCase
+final class AccessCatalogTest extends TestCase
 {
     use RefreshDatabase;
 

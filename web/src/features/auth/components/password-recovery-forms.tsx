@@ -114,35 +114,35 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   }
 
   return (
-    <div className="portal-auth portal-auth--design" lang={locale}>
-      <a className="portal-auth-skip" href="#portal-recovery-content">{auth.skip}</a>
+    <div className="auth auth--design" lang={locale}>
+      <a className="auth-skip" href="#auth-recovery-content">{auth.skip}</a>
       <AuthHeader locale={locale} onChangeLocale={onChangeLocale} disabled={busy} />
-      <main className="portal-auth-content" id="portal-recovery-content" tabIndex={-1}>
-        <section className="portal-auth-card" aria-labelledby={titleId}>
-          <div className="portal-auth-intro" aria-hidden="true">
-            <p className="portal-auth-eyebrow">{auth.workspace}</p>
-            <p className="portal-auth-welcome">{auth.welcome}</p>
-            <p className="portal-auth-intro-note">{auth.introNote}</p>
-            <svg className="portal-auth-motif" viewBox="0 0 420 292" fill="none" stroke="currentColor" strokeWidth="1.2">
+      <main className="auth-content" id="auth-recovery-content" tabIndex={-1}>
+        <section className="auth-card" aria-labelledby={titleId}>
+          <div className="auth-intro" aria-hidden="true">
+            <p className="auth-eyebrow">{auth.workspace}</p>
+            <p className="auth-welcome">{auth.welcome}</p>
+            <p className="auth-intro-note">{auth.introNote}</p>
+            <svg className="auth-motif" viewBox="0 0 420 292" fill="none" stroke="currentColor" strokeWidth="1.2">
               <path d="M12 103 210 20l198 83-198 83ZM12 132l198-83 198 83-198 83ZM12 161l198-83 198 83-198 83ZM12 190l198-83 198 83-198 83Z" />
             </svg>
           </div>
-          <div className="portal-auth-body">
-            <AuthBackButton ref={invalidLink || complete ? undefined : nextAction} className="portal-auth-back--top" disabled={busy}
+          <div className="auth-body">
+            <AuthBackButton ref={invalidLink || complete ? undefined : nextAction} className="auth-back--top" disabled={busy}
               aria-describedby={unavailable ? statusId : undefined} onClick={() => { if (!pending.current) onBack(); }}>
               {copy.back}
             </AuthBackButton>
-            {complete && <span className="portal-recovery-confirm-icon" data-recovery-mode={mode} aria-hidden="true">
+            {complete && <span className="auth-recovery-confirm-icon" data-recovery-mode={mode} aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                 {isReset ? <path d="m5 12 4 4L19 6" /> : <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></>}
               </svg>
             </span>}
-            <h1 id={titleId} className="portal-title">{title}</h1>
-            {showForm && <p className="portal-muted">{copy[isReset ? 'resetDescription' : 'requestDescription']}</p>}
+            <h1 id={titleId} className="ui-title">{title}</h1>
+            {showForm && <p className="ui-muted">{copy[isReset ? 'resetDescription' : 'requestDescription']}</p>}
             {errorMessage && <AuthNotice id={statusId} tone="destructive">{errorMessage}</AuthNotice>}
             {statusMessage && <AuthNotice id={statusId} tone={isReset ? 'success' : 'default'}>{statusMessage}</AuthNotice>}
             {showForm && (
-              <form method="post" className="portal-form" onSubmit={handleSubmit} aria-busy={busy}
+              <form method="post" className="ui-form" onSubmit={handleSubmit} aria-busy={busy}
                 onChange={() => {
                   if (fieldError) setError(undefined);
                 }}>
@@ -166,7 +166,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
                 ) : (
                   <Field>
                     <FieldLabel htmlFor={prefix + '-email'}>{copy.email}</FieldLabel>
-                    <input id={prefix + '-email'} className="portal-input" name="email" type="email" autoComplete="email"
+                    <input id={prefix + '-email'} className="ui-input" name="email" type="email" autoComplete="email"
                       required readOnly={busy} aria-invalid={emailError || undefined} aria-describedby={emailError ? fieldErrorId : undefined} />
                     {emailError && <FieldError id={fieldErrorId}>{copy[error]}</FieldError>}
                   </Field>
@@ -181,14 +181,14 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
                 {copy.requestNewLink}
               </Button>
             )}
-            {complete && <div className="portal-recovery-next">
-              {!isReset && !preview && <p className="portal-muted">{copy.checkSpam}</p>}
+            {complete && <div className="auth-recovery-next">
+              {!isReset && !preview && <p className="ui-muted">{copy.checkSpam}</p>}
               <Button ref={nextAction} aria-describedby={statusId} onClick={onBack}>{copy.returnToSignIn}</Button>
             </div>}
           </div>
         </section>
       </main>
-      <footer className="portal-auth-footer">© {new Date().getFullYear()} Laravel Portal Starter Kit</footer>
+      <footer className="auth-footer">© {new Date().getFullYear()} Laravel Portal Starter Kit</footer>
     </div>
   );
 }

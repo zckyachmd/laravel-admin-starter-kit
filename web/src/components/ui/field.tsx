@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 export function Field({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="field" className={cn('portal-field', className)} {...props} />;
+  return <div data-slot="field" className={cn('ui-field', className)} {...props} />;
 }
 
 export function FieldLabel(props: ComponentProps<'label'>) {
@@ -10,5 +10,5 @@ export function FieldLabel(props: ComponentProps<'label'>) {
 }
 
 export function FieldError({ className, ...props }: ComponentProps<'p'>) {
-  return <p data-slot="field-error" role="alert" className={cn('portal-field-error', className)} {...props} />;
+  return <p data-slot="field-error" role="alert" className={cn('ui-field-error', className)} {...props} />;
 }

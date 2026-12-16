@@ -87,12 +87,12 @@ export function SignInForm({ locale, auth, notice }: {
 
   return (
     <>
-      {passkey && <AuthBackButton className="portal-auth-back--top" disabled={auth.busy}
+      {passkey && <AuthBackButton className="auth-back--top" disabled={auth.busy}
         onClick={() => selectMethod('password')}>{copy.passkeyBack}</AuthBackButton>}
-      <h1 ref={heading} tabIndex={-1} id="portal-auth-title" className="portal-title">
+      <h1 ref={heading} tabIndex={-1} id="auth-title" className="ui-title">
         {passkey ? copy.passkeySignIn : signInAgain ? copy.signInAgain : copy.signInTitle}
       </h1>
-      <p className="portal-muted portal-sign-in-description">{passkey ? copy.passkeyDescription : copy.description}</p>
+      <p className="ui-muted portal-sign-in-description">{passkey ? copy.passkeyDescription : copy.description}</p>
       {!passkey && visibleNotice && (
         visibleNotice === 'passwordChanged' || visibleNotice === 'authenticatorEnabled' || visibleNotice === 'expired'
           ? <AuthNotice>{copy[visibleNotice]}</AuthNotice>
@@ -100,12 +100,12 @@ export function SignInForm({ locale, auth, notice }: {
       )}
 
       {passkey ? (
-        <div className="portal-form">
-          <div className="portal-passkey-panel">
-            <span className="portal-passkey-icon"><KeyIcon /></span>
+        <div className="ui-form">
+          <div className="auth-passkey-panel">
+            <span className="auth-passkey-icon"><KeyIcon /></span>
             <div>
-              <p className="portal-passkey-title">{copy.passkeyDeviceTitle}</p>
-              <p className="portal-muted text-sm">{copy.passkeyDeviceHint}</p>
+              <p className="auth-passkey-title">{copy.passkeyDeviceTitle}</p>
+              <p className="ui-muted text-sm">{copy.passkeyDeviceHint}</p>
             </div>
           </div>
           {visibleNotice && <AuthNotice tone="destructive">{copy[visibleNotice]}</AuthNotice>}
@@ -127,10 +127,10 @@ export function SignInForm({ locale, auth, notice }: {
           )}
         </div>
       ) : (
-        <form method="post" noValidate className="portal-form" onSubmit={submitPassword} aria-busy={auth.busy}>
+        <form method="post" noValidate className="ui-form" onSubmit={submitPassword} aria-busy={auth.busy}>
           <Field>
             <FieldLabel htmlFor={identifierId}>{copy.identifier}</FieldLabel>
-            <input className="portal-input" id={identifierId} name="identifier" type="text" autoCapitalize="none" spellCheck={false}
+            <input className="ui-input" id={identifierId} name="identifier" type="text" autoCapitalize="none" spellCheck={false}
               maxLength={254} autoComplete="username" required disabled={auth.busy} value={identifier}
               aria-invalid={error === 'identifier' || undefined}
               aria-describedby={error === 'identifier' ? identifierId + '-error' : undefined}

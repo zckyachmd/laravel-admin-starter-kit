@@ -9,7 +9,7 @@ async function box(page: Page, selector: string): Promise<Box> {
 }
 
 async function geometry(page: Page) {
-  return Promise.all(['.portal-auth-card', '.portal-auth-body', '[name=identifier]', 'button[type=submit]']
+  return Promise.all(['.auth-card', '.auth-body', '[name=identifier]', 'button[type=submit]']
     .map((selector) => box(page, selector)));
 }
 
@@ -42,15 +42,15 @@ for (const width of [1440, 390, 320]) {
     }
     expect(await font('h1')).toBe(enFont);
     expect(await font('[name=identifier]')).toBe(enFont);
-    const auth = await box(page, '.portal-auth');
-    sameBand(await box(page, '.portal-auth-header'), auth);
-    sameBand(await box(page, '.portal-auth-footer'), auth);
+    const auth = await box(page, '.auth');
+    sameBand(await box(page, '.auth-header'), auth);
+    sameBand(await box(page, '.auth-footer'), auth);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
     await page.getByRole('link', { name: 'Lupa kata sandi?' }).click();
     await expect(page.getByRole('heading', { name: 'Lupa kata sandi?' })).toBeVisible();
-    sameBand(await box(page, '.portal-auth-header'), auth);
-    sameBand(await box(page, '.portal-auth-footer'), auth);
+    sameBand(await box(page, '.auth-header'), auth);
+    sameBand(await box(page, '.auth-footer'), auth);
   });
 }
 

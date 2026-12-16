@@ -7,7 +7,7 @@ import { invitationCopy } from '@/locales/invitations';
 import { settingsTitle } from '@/locales/settings';
 import { startupCopy } from '@/locales/startup';
 import { workspaceCopy } from '@/locales/workspace';
-import { portalActivityCopy } from '@/locales/activity';
+import { activityCopy } from '@/locales/activity';
 import { usersTitle } from '@/locales/users';
 import { workspacePaths } from './portal-paths';
 import { portalToolsCopy } from '@/locales/portal-tools';
@@ -48,7 +48,7 @@ export function RouteChrome() {
     [workspacePaths.invitation]: invitationCopy[locale].title,
     [workspacePaths.dashboard]: workspaceCopy[locale].dashboard,
     [workspacePaths.users]: usersTitle[locale],
-    [workspacePaths.activity]: portalActivityCopy[locale].title,
+    [workspacePaths.activity]: activityCopy[locale].title,
     [workspacePaths.account]: portalToolsCopy[locale].account,
     [workspacePaths.help]: portalToolsCopy[locale].help,
     [workspacePaths.settings]: settingsTitle[locale],

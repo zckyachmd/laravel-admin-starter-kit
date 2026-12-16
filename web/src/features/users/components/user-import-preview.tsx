@@ -17,7 +17,7 @@ export function UserImportPreview({ locale, expireSession, onApplied }: {
 
   return (
     <div className="mt-4">
-      <button type="button" className="portal-secondary" aria-expanded={open} aria-controls={previewId}
+      <button type="button" className="ui-button-secondary" aria-expanded={open} aria-controls={previewId}
         disabled={applying} onClick={() => setOpen(!open)}>{open ? t.close : t.title}</button>
       <div id={previewId} hidden={!open}>
         {open && <ImportPreviewForm locale={locale} expireSession={expireSession} inputRef={upload}
@@ -104,18 +104,18 @@ function ImportPreviewForm({ locale, expireSession, inputRef, applying, setApply
   }
 
   return (
-    <section className="portal-panel mt-4" aria-label={t.title}>
+    <section className="ui-panel mt-4" aria-label={t.title}>
       <form onSubmit={(event) => void validateFile(event)} className="flex flex-wrap items-end gap-3">
-        <label className="portal-field min-w-0 flex-1 basis-56">
+        <label className="ui-field min-w-0 flex-1 basis-56">
           <span>{t.file}</span>
-          <input className="portal-input w-full" type="file" name="file" accept=".csv,text/csv" required
+          <input className="ui-input w-full" type="file" name="file" accept=".csv,text/csv" required
             aria-describedby={fileHelp} aria-invalid={!!error} ref={inputRef} disabled={pending || applying}
             onChange={() => { setError(undefined); clearResults(); }} />
         </label>
-        <button type="submit" className="portal-button" disabled={pending || applying}>{t.submit}</button>
+        <button type="submit" className="ui-button" disabled={pending || applying}>{t.submit}</button>
       </form>
       <p id={fileHelp} className="mt-2 text-sm text-[var(--muted)]">{t.help}</p>
-      {error && <p className="portal-error mt-2" role="alert">{error}</p>}
+      {error && <p className="ui-error mt-2" role="alert">{error}</p>}
       <p className="mt-2" role="status">{applying ? t.applying : pending ? t.checking :
         outcome ? t.outcome(outcome.counts, outcome.batch_id) : rows ? (rows.length ? t.summary(valid, rows.length - valid) : t.empty) : ''}</p>
       {outcome && (
@@ -155,7 +155,7 @@ function ImportPreviewForm({ locale, expireSession, inputRef, applying, setApply
               onChange={(event) => setConfirmed(event.currentTarget.checked)} />
             <span>{t.confirm}</span>
           </label>
-          <button type="submit" className="portal-button" disabled={!confirmed || applying}>{t.apply}</button>
+          <button type="submit" className="ui-button" disabled={!confirmed || applying}>{t.apply}</button>
         </form>
       )}
     </section>

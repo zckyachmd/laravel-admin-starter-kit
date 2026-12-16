@@ -14,7 +14,7 @@ export function AccessCatalog({ locale, expireSession }: { locale: Locale; expir
 
   return (
     <div className="mt-4">
-      <button type="button" className="portal-secondary" aria-expanded={open} aria-controls={id}
+      <button type="button" className="ui-button-secondary" aria-expanded={open} aria-controls={id}
         onClick={() => setOpen(!open)}>{t.title}</button>
       <div id={id} hidden={!open}>
         {open && <AccessCatalogContent locale={locale} expireSession={expireSession} />}
@@ -42,13 +42,13 @@ function AccessCatalogContent({ locale, expireSession }: { locale: Locale; expir
   }, [attempt]);
 
   return (
-    <section className="portal-panel mt-4" aria-label={t.title}>
+    <section className="ui-panel mt-4" aria-label={t.title}>
       <p className="text-sm text-[var(--muted)]">{t.description}</p>
       {!result && <p role="status">{t.loading}</p>}
       {result === 'failed' ? (
         <div className="mt-2">
-          <p role="alert" className="portal-error">{t.failed}</p>
-          <button className="portal-secondary mt-2" type="button" onClick={() => {
+          <p role="alert" className="ui-error">{t.failed}</p>
+          <button className="ui-button-secondary mt-2" type="button" onClick={() => {
             setResult(undefined);
             setAttempt((current) => current + 1);
           }}>{t.retry}</button>

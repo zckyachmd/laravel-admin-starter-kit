@@ -63,21 +63,21 @@ export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
   }
 
   return (
-    <header className="portal-auth-header">
+    <header className="auth-header">
       <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span><span>Laravel Portal Starter Kit</span></div>
-      <div className="portal-auth-header-controls">
-        <div className="portal-auth-language-menu" ref={disclosure} onKeyDown={handleKeyboard}
+      <div className="auth-header-controls">
+        <div className="auth-language-menu" ref={disclosure} onKeyDown={handleKeyboard}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
           }}>
-          <Button ref={trigger} variant="secondary" className="portal-auth-language-trigger" disabled={disabled}
+          <Button ref={trigger} variant="secondary" className="auth-language-trigger" disabled={disabled}
             aria-label={copy.language + ': ' + localeNames[locale]} aria-expanded={open} aria-controls={id}
             onClick={() => setOpen(!open)}>
             <LanguageFlag locale={locale} />
           </Button>
-          <div id={id} hidden={!open} className="portal-auth-language-options" role="group" aria-label={copy.language}>
+          <div id={id} hidden={!open} className="auth-language-options" role="group" aria-label={copy.language}>
             {languages.map((language) => (
-              <button type="button" key={language} lang={language} className="portal-auth-language-option"
+              <button type="button" key={language} lang={language} className="auth-language-option"
                 aria-pressed={language === locale} disabled={disabled}
                 ref={(node) => {
                   if (node) options.current[language] = node;

@@ -14,20 +14,20 @@ export function HelpPage({ locale, links }: { locale: Locale; links: readonly st
   const topics = t.guide.map((guide, index) => ({ ...guide, href: links[index] }))
     .filter(({ href, title, body }) => Boolean(href) && (title + ' ' + body).toLocaleLowerCase(locale).includes(search));
   return <section className="portal-help">
-    <header><h1 className="portal-title">{t.help}</h1><p className="portal-muted">{t.helpDescription}</p></header>
-    <label className="portal-field"><span>{t.topicsLabel}</span>
-      <input type="search" className="portal-input" value={query} placeholder={t.placeholder} maxLength={96} onChange={(event) => setQuery(event.currentTarget.value)}/>
+    <header><h1 className="ui-title">{t.help}</h1><p className="ui-muted">{t.helpDescription}</p></header>
+    <label className="ui-field"><span>{t.topicsLabel}</span>
+      <input type="search" className="ui-input" value={query} placeholder={t.placeholder} maxLength={96} onChange={(event) => setQuery(event.currentTarget.value)}/>
     </label>
-    {topics.length ? <div className="portal-help-topics">{topics.map(({ title, body, href }) => <article key={title} className="portal-panel">
+    {topics.length ? <div className="portal-help-topics">{topics.map(({ title, body, href }) => <article key={title} className="ui-panel">
       <h2><Link to={href!}>{title}</Link></h2><p>{body}</p>
-    </article>)}</div> : <p className="portal-muted" role="status">{search ? t.noMatches(query.trim()) : t.noPages}</p>}
-    <section className="portal-panel portal-help-shortcuts" aria-label={t.shortcutsHeading}>
+    </article>)}</div> : <p className="ui-muted" role="status">{search ? t.noMatches(query.trim()) : t.noPages}</p>}
+    <section className="ui-panel portal-help-shortcuts" aria-label={t.shortcutsHeading}>
       <h2>{t.shortcutsHeading}</h2>
       <dl>
         <div><dt>{t.command}</dt><dd><Kbd apple="⌘ K">Ctrl+K</Kbd></dd></div>
         <div><dt>{t.kioskShortcut}</dt><dd><Kbd apple="⌥⇧K">Alt+Shift+K</Kbd></dd></div>
       </dl>
     </section>
-    <aside className="portal-panel"><h2>{t.contact}</h2><p>{t.contactDescription}</p>{email && <p><a href={`mailto:${email}`}>{email}</a></p>}</aside>
+    <aside className="ui-panel"><h2>{t.contact}</h2><p>{t.contactDescription}</p>{email && <p><a href={`mailto:${email}`}>{email}</a></p>}</aside>
   </section>;
 }

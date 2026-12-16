@@ -33,7 +33,7 @@ export function AuthThemeToggle({ locale }: { locale: Locale }) {
   const next = current === 'dark' ? 'light' : 'dark';
   const label = authAppearanceCopy[locale][next];
 
-  return <Button variant="secondary" className="portal-auth-theme" aria-label={label} title={label} data-auth-theme={theme}
+  return <Button variant="secondary" className="auth-theme" aria-label={label} title={label} data-auth-theme={theme}
     onClick={(event) => void revealTheme(() => {
       setTheme(next);
       try { localStorage.setItem(storageKey, next); } catch { /* The switch still works. */ }

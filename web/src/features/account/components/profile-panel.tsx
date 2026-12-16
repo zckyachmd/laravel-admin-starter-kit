@@ -49,12 +49,12 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
   }
 
   return (
-    <div className="portal-panel">
+    <div className="ui-panel">
       <h2>{profile.heading}</h2>
-      <form className="portal-form" method="post" onSubmit={saveProfile} aria-busy={saving}>
-        <label className="portal-field">
+      <form className="ui-form" method="post" onSubmit={saveProfile} aria-busy={saving}>
+        <label className="ui-field">
           <span>{profile.name}</span>
-          <input className="portal-input" name="name" autoComplete="name" required maxLength={255}
+          <input className="ui-input" name="name" autoComplete="name" required maxLength={255}
             value={name} disabled={controlsDisabled} aria-invalid={feedback === 'invalid' || undefined}
             aria-describedby={feedback === 'invalid' ? nameErrorId : undefined}
             onChange={(event) => {
@@ -62,13 +62,13 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
               setFeedback(undefined);
             }} />
         </label>
-        <label className="portal-field">
+        <label className="ui-field">
           <span>{profile.email}</span>
-          <input className="portal-input" type="email" value={identity.email} readOnly />
+          <input className="ui-input" type="email" value={identity.email} readOnly />
         </label>
-        <div className="portal-field">
+        <div className="ui-field">
           <label htmlFor={usernameId}>{profile.username}</label>
-          <input className="portal-input" id={usernameId} name="username" autoComplete="username" autoCapitalize="none"
+          <input className="ui-input" id={usernameId} name="username" autoComplete="username" autoCapitalize="none"
             spellCheck={false} maxLength={32} value={username} disabled={controlsDisabled}
             aria-describedby={usernameHelpId} onChange={(event) => {
               setUsername(event.target.value);
@@ -77,11 +77,11 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
             }} />
           <small id={usernameHelpId}>{profile.usernameHint}</small>
         </div>
-        <button className="portal-button" type="submit" disabled={controlsDisabled}>
+        <button className="ui-button" type="submit" disabled={controlsDisabled}>
           {saving ? profile.saving : profile.save}
         </button>
       </form>
-      {error && <p id={nameErrorId} className="portal-error" role="alert">{error}</p>}
+      {error && <p id={nameErrorId} className="ui-error" role="alert">{error}</p>}
       <p role="status">{feedback === 'saved' ? profile.saved : ''}</p>
     </div>
   );

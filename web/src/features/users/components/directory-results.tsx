@@ -55,8 +55,8 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
 
   if (typeof result === 'string') return (
     <>
-      <p className="portal-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t.failed}</p>
-      {result === 'failed' && <button className="portal-secondary mt-3" type="button" onClick={() => {
+      <p className="ui-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t.failed}</p>
+      {result === 'failed' && <button className="ui-button-secondary mt-3" type="button" onClick={() => {
         setAttempt((value) => value + 1);
       }}>{t.retry}</button>}
     </>
@@ -72,11 +72,11 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
       {selected && (
         <InlineConfirmation prompt={selected.is_disabled ? t.confirmActivate(selected.name) : t.confirmDeactivate(selected.name)}>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button className="portal-secondary" type="button" ref={cancel} disabled={pending} onClick={() => {
+            <button className="ui-button-secondary" type="button" ref={cancel} disabled={pending} onClick={() => {
               setSelected(undefined);
               trigger.current?.focus();
             }}>{t.cancel}</button>
-            <button className="portal-button" type="button" disabled={blocked}
+            <button className="ui-button" type="button" disabled={blocked}
               onClick={() => void changeStatus(selected)}>{feedback === 'updateFailed' ? t.retry : t.confirm}</button>
           </div>
         </InlineConfirmation>
@@ -103,7 +103,7 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
                         disabled={blocked} expireSession={expireSession} />
                       : <div>{user.is_disabled ? t.disabled : t.active}</div>}
                     {!user.is_admin && user.requires_setup !== true && (
-                      <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
+                      <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-expanded={selected?.id === user.id}
                         aria-label={`${user.is_disabled ? t.activate : t.deactivate} · ${user.name}`}
                         onClick={(event) => {
@@ -112,13 +112,13 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
                         }}>{user.is_disabled ? t.activate : t.deactivate}</button>
                     )}
                     {canAssignRoles && !user.is_admin && !user.is_disabled && user.requires_setup !== true && (
-                      <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
+                      <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-haspopup="dialog" aria-label={`${roleAssignmentLabel[locale]} · ${user.name}`}
                         onClick={(event) => { roleTrigger.current = event.currentTarget; setRoleUser(user); }}>
                         {roleAssignmentLabel[locale]}
                       </button>
                     )}
-                    <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button"
+                    <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button"
                       aria-expanded={historyUser?.id === user.id}
                       aria-controls={historyUser?.id === user.id ? historyId : undefined}
                       aria-label={`${statusHistoryLabel[locale]} · ${user.name}`}
@@ -135,9 +135,9 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
       )}
       {result && (last > 1 || current > 1) && (
         <nav className="mt-3 flex flex-wrap gap-2" aria-label={t.pages}>
-          <button className="portal-secondary" type="button" disabled={pending || current <= 1}
+          <button className="ui-button-secondary" type="button" disabled={pending || current <= 1}
             onClick={() => setPage(Math.min(current - 1, last))}>{t.previous}</button>
-          <button className="portal-secondary" type="button" disabled={pending || current >= last}
+          <button className="ui-button-secondary" type="button" disabled={pending || current >= last}
             onClick={() => setPage(current + 1)}>{t.next}</button>
         </nav>
       )}

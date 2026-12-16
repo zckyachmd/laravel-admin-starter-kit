@@ -34,7 +34,7 @@ import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceTitle } from './route-chrome';
 import { ModuleVisit, type ActivityModule } from '@/features/activity/module-visit';
-import { portalActivityCopy } from '@/locales/activity';
+import { activityCopy } from '@/locales/activity';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
@@ -144,7 +144,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   const languageQuery = override ? `?lang=${override}` : '';
-  const currentTitle = page === 'activity' ? portalActivityCopy[locale].title : page === 'account' ? tools.account : page === 'help' ? tools.help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
+  const currentTitle = page === 'activity' ? activityCopy[locale].title : page === 'account' ? tools.account : page === 'help' ? tools.help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
   useWorkspaceTitle(currentTitle);
 
   const sections: PortalNavigationSection[] = [
@@ -163,7 +163,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
     }, {
-      name: portalActivityCopy[locale].title,
+      name: activityCopy[locale].title,
       path: workspacePaths.activity,
       icon: <ActivityIcon aria-hidden="true" size={17} />,
     }, {

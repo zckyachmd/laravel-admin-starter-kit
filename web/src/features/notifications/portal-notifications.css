@@ -51,7 +51,7 @@
 .push-controls > svg { color: var(--muted); margin-top: 2px; }
 .push-controls strong { font-size: .8125rem; }
 .push-controls p { color: var(--muted); font-size: .75rem; }
-.push-controls .portal-button { margin-top: 8px; }
+.push-controls .ui-button { margin-top: 8px; }
 .portal-notification-skeleton {
   --inbox-placeholder-tone: color-mix(in oklab, var(--panel), var(--text) 11%);
   opacity: 0; animation: portal-inbox-placeholder 1ms step-end 160ms forwards;

@@ -102,7 +102,7 @@ export function AccessRequestMonitor({ locale, expireSession }: {
 
   if (!available) return null;
   return (
-    <section className="portal-panel mt-6 grid gap-4" aria-labelledby={title} aria-busy={busy || loading}>
+    <section className="ui-panel mt-6 grid gap-4" aria-labelledby={title} aria-busy={busy || loading}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id={title}>{t.adminTitle}</h2>
@@ -110,9 +110,9 @@ export function AccessRequestMonitor({ locale, expireSession }: {
         </div>
         <Button variant="secondary" disabled={busy || loading} onClick={refresh}>{t.refresh}</Button>
       </header>
-      <label className="portal-field w-fit">
+      <label className="ui-field w-fit">
         <span>{t.filter}</span>
-        <select className="portal-input" value={selection.status} disabled={busy}
+        <select className="ui-input" value={selection.status} disabled={busy}
           onChange={(event) => choose({ page: 1, status: event.target.value === 'resolved' ? 'resolved' : 'pending' })}>
           <option value="pending">{t.pending}</option>
           <option value="resolved">{t.resolved}</option>

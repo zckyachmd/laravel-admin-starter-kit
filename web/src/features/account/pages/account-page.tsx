@@ -28,8 +28,8 @@ export function AccountPage({
   const title = portalToolsCopy[locale].account;
   return (
     <div className="portal-account-page">
-      <header><h1 className="portal-title">{title}</h1><p className="portal-muted">{portalToolsCopy[locale].accountDescription}</p></header>
-      <section className="portal-panels portal-account-panels" aria-label={t.workspace}>
+      <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{portalToolsCopy[locale].accountDescription}</p></header>
+      <section className="ui-panels portal-account-panels" aria-label={t.workspace}>
         <div className="portal-account-anchor" id="account-profile" tabIndex={-1}>
           <ProfilePanel identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
             controlsDisabled={controlsDisabled} saving={action === 'profile'} runSave={(save) => runAction('profile', save)} />

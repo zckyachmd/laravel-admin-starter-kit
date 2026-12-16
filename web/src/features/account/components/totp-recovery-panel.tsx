@@ -70,7 +70,7 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
   }
 
   return (
-    <section className="portal-panel" aria-labelledby={title}>
+    <section className="ui-panel" aria-labelledby={title}>
       <h2 id={title} ref={heading} tabIndex={-1}>{t.title}</h2>
       {codes ? (
         <>
@@ -78,7 +78,7 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
           <ul aria-label={t.title} className="my-3 grid gap-2 font-mono sm:grid-cols-2">
             {codes.map((code) => <li key={code}>{code}</li>)}
           </ul>
-          <button className="portal-button" type="button" onClick={() => {
+          <button className="ui-button" type="button" onClick={() => {
             setCodes(undefined);
             heading.current?.focus();
           }}>{t.acknowledge}</button>
@@ -86,17 +86,17 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
       ) : (
         <>
           <p>{t.description}</p>
-          <form method="post" className="portal-form" onSubmit={submit} aria-busy={running}>
-            <div className="portal-field"><label htmlFor="totp-recovery-password">{t.password}</label>
+          <form method="post" className="ui-form" onSubmit={submit} aria-busy={running}>
+            <div className="ui-field"><label htmlFor="totp-recovery-password">{t.password}</label>
               <PasswordInput id="totp-recovery-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
             </div>
-            <label className="portal-field"><span>{t.code}</span>
-              <input className="portal-input" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
+            <label className="ui-field"><span>{t.code}</span>
+              <input className="ui-input" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
                 autoComplete="one-time-code" required disabled={disabled} />
             </label>
-            <button className="portal-button" type="submit" disabled={disabled}>{running ? t.generating : t.generate}</button>
+            <button className="ui-button" type="submit" disabled={disabled}>{running ? t.generating : t.generate}</button>
           </form>
-          {error && <p className="portal-error" role="alert">{error}</p>}
+          {error && <p className="ui-error" role="alert">{error}</p>}
         </>
       )}
     </section>

@@ -35,10 +35,10 @@ export function DirectoryExport({ locale, q, status, expireSession }: Pick<Retur
 
   return (
     <div>
-      <button type="button" className="portal-secondary" disabled={pending} onClick={() => void exportCsv()}>
+      <button type="button" className="ui-button-secondary" disabled={pending} onClick={() => void exportCsv()}>
         {pending ? t.exporting : t.export}
       </button>
-      {error && <p className="portal-error mt-2" role="alert">{error}</p>}
+      {error && <p className="ui-error mt-2" role="alert">{error}</p>}
     </div>
   );
 }

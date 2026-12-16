@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
 import type { Locale } from '@/locales';
-import { portalActivityCopy as copy } from '@/locales/activity';
+import { activityCopy as copy } from '@/locales/activity';
 
 type ListActivity = operations['listPortalActivity'];
 type Activity = ListActivity['responses'][200]['content']['application/json'];
@@ -46,9 +46,9 @@ export function ActivityPage({ locale, expireSession }: { locale: Locale; expire
   }, [attempt, kind]);
 
   return <>
-    <h1 className="portal-title">{t.title}</h1>
-    <p className="portal-muted">{t.description}</p>
-    <section className="portal-panel mt-5" aria-label={t.title}>
+    <h1 className="ui-title">{t.title}</h1>
+    <p className="ui-muted">{t.description}</p>
+    <section className="ui-panel mt-5" aria-label={t.title}>
       <div role="group" aria-label={t.filter}
         className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-[var(--line)] bg-[var(--canvas)] p-1">
         {kinds.map((value) => <Button key={value} variant={value === kind ? 'secondary' : 'ghost'}
@@ -81,7 +81,7 @@ export function ActivityPage({ locale, expireSession }: { locale: Locale; expire
             setAttempt((current) => current + 1);
           }}>{t.retry}</Button></AlertAction>
         </Alert>
-      ) : result && (result.data.length === 0 ? <p className="portal-muted mt-3" role="status">{t.empty[kind]}</p> : (
+      ) : result && (result.data.length === 0 ? <p className="ui-muted mt-3" role="status">{t.empty[kind]}</p> : (
         <>
           <div className="mt-3 overflow-x-auto">
             <table role="table" className="w-full table-fixed text-left text-sm max-sm:block" aria-label={t.title}>
@@ -105,7 +105,7 @@ export function ActivityPage({ locale, expireSession }: { locale: Locale; expire
               })}</tbody>
             </table>
           </div>
-          {result.has_more && <p className="portal-muted mt-3 text-sm">{t.limited}</p>}
+          {result.has_more && <p className="ui-muted mt-3 text-sm">{t.limited}</p>}
         </>
       ))}
     </section>

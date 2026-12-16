@@ -21,7 +21,7 @@ use Mockery;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
-final class PortalWebPushTest extends TestCase
+final class WebPushTest extends TestCase
 {
     use RefreshDatabase;
 

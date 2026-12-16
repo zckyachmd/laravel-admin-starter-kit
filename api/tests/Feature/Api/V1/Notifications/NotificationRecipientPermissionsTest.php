@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
-final class PortalNotificationRecipientPermissionsTest extends TestCase
+final class NotificationRecipientPermissionsTest extends TestCase
 {
     #[DataProvider('teamsModes')]
     public function test_batch_eligibility_matches_account_policy_without_per_recipient_queries(bool $teams): void

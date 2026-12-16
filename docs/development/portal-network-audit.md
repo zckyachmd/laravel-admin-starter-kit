@@ -42,7 +42,7 @@ Keep the three-arrival sequence covered in `portal-inbox-realtime.spec.ts`.
 Advance to the next signal only after the prior badge is visible; do not wait
 20 seconds in CI. Keep the panel closed through all three updates, then verify
 the unread tab and recovery after reconnect. The Chromium suite uses a fake
-WebSocket and inbox responses. The PHP `PortalWebPushTest` advances a fake
+WebSocket and inbox responses. The PHP `WebPushTest` advances a fake
 clock through 0, 20, and 40 seconds and checks one queued delivery per event
 against a fake push transport. Never send live device push from CI.
 

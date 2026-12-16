@@ -36,7 +36,7 @@ test('Appearance follows live system changes until explicitly toggled', async ({
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/login');
   await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
-  const currentBackground = () => page.locator('.portal-auth').evaluate((node) => getComputedStyle(node).backgroundColor);
+  const currentBackground = () => page.locator('.auth').evaluate((node) => getComputedStyle(node).backgroundColor);
   const darkBackground = await currentBackground();
   const login = page.getByLabel('Email address or username');
   await login.fill('fixture-user');

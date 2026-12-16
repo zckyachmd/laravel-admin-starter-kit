@@ -65,36 +65,36 @@ export function InvitationPage({ locale, token, clearToken, onChangeLocale }: {
 
   const message = notice === 'csrf' || notice === 'limited' ? auth[notice] : notice ? t[notice] : undefined;
   return (
-    <div className="portal-auth" lang={locale}>
-      <header className="portal-auth-header">
+    <div className="auth" lang={locale}>
+      <header className="auth-header">
         <div className="portal-brand"><span aria-hidden="true" className="portal-mark">P</span> Laravel Portal Starter Kit</div>
-        {onChangeLocale && <button type="button" className="portal-secondary portal-auth-language" disabled={busy}
+        {onChangeLocale && <button type="button" className="ui-button-secondary auth-language" disabled={busy}
           aria-label={localeNames[nextLocale]}
           onClick={() => onChangeLocale(nextLocale)}>{nextLocale.toUpperCase()}</button>}
       </header>
-      <main className="portal-auth-content">
-        <section className="portal-panel mx-auto w-full max-w-xl" aria-labelledby="portal-invitation-title">
-          <h1 id="portal-invitation-title" className="portal-title">{t.title}</h1>
+      <main className="auth-content">
+        <section className="ui-panel mx-auto w-full max-w-xl" aria-labelledby="portal-invitation-title">
+          <h1 id="portal-invitation-title" className="ui-title">{t.title}</h1>
           {complete ? <p role="status">{t.complete}</p> : !token && !unavailable
-            ? <p className="portal-error" role="alert">{t.missing}</p> : !unavailable && <>
+            ? <p className="ui-error" role="alert">{t.missing}</p> : !unavailable && <>
               <p>{t.description}</p>
-              <form method="post" className="portal-form" onSubmit={submit} aria-busy={busy}>
-                <div className="portal-field">
+              <form method="post" className="ui-form" onSubmit={submit} aria-busy={busy}>
+                <div className="ui-field">
                   <label htmlFor="invitation-password">{t.password}</label>
                   <PasswordInput id="invitation-password" locale={locale} name="password" autoComplete="new-password"
                     aria-describedby="portal-invitation-password-help" required disabled={busy} />
                 </div>
-                <p id="portal-invitation-password-help" className="portal-muted">{t.passwordHelp}</p>
-                <div className="portal-field">
+                <p id="portal-invitation-password-help" className="ui-muted">{t.passwordHelp}</p>
+                <div className="ui-field">
                   <label htmlFor="invitation-password-confirmation">{t.confirmation}</label>
                   <PasswordInput id="invitation-password-confirmation" locale={locale} name="password_confirmation" autoComplete="new-password"
                     required disabled={busy} />
                 </div>
-                <button className="portal-button" type="submit" disabled={busy}>{busy ? t.submitting : t.submit}</button>
+                <button className="ui-button" type="submit" disabled={busy}>{busy ? t.submitting : t.submit}</button>
               </form>
             </>}
-          {message && <p className="portal-error" role="alert">{message}</p>}
-          <Link viewTransition className="portal-secondary mt-4 inline-flex items-center" to={link}
+          {message && <p className="ui-error" role="alert">{message}</p>}
+          <Link viewTransition className="ui-button-secondary mt-4 inline-flex items-center" to={link}
             onClick={clearToken}>{auth.signIn}</Link>
         </section>
       </main>

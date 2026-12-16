@@ -30,11 +30,11 @@ test.each([
   const markup = renderToStaticMarkup(
     <MemoryRouter><AuthScreen auth={auth} locale={locale} onChangeLocale={() => undefined} /></MemoryRouter>,
   );
-  expect(markup).toContain(`href="#portal-auth-content">${skip}</a>`);
-  expect(markup).toContain('id="portal-auth-content" tabindex="-1"');
-  expect(markup).toContain('aria-labelledby="portal-auth-title"');
+  expect(markup).toContain(`href="#auth-content">${skip}</a>`);
+  expect(markup).toContain('id="auth-content" tabindex="-1"');
+  expect(markup).toContain('aria-labelledby="auth-title"');
   expect(markup).toContain(`aria-label="${language}" aria-expanded="false"`);
-  expect(markup).toContain('lang="en" class="portal-auth-language-option"');
-  expect(markup).toContain('lang="id" class="portal-auth-language-option"');
-  expect(markup).toContain('<footer class="portal-auth-footer">');
+  expect(markup).toContain('lang="en" class="auth-language-option"');
+  expect(markup).toContain('lang="id" class="auth-language-option"');
+  expect(markup).toContain('<footer class="auth-footer">');
 });

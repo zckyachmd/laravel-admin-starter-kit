@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 const buttonVariants = cva('', {
   variants: {
-    variant: { default: 'portal-button', secondary: 'portal-secondary', ghost: 'portal-ghost' },
+    variant: { default: 'ui-button', secondary: 'ui-button-secondary', ghost: 'portal-ghost' },
   },
   defaultVariants: { variant: 'default' },
 });

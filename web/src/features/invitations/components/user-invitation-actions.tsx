@@ -96,7 +96,7 @@ export function UserInvitationActions({ locale, user, available, emailAvailable 
 
   if (user.requires_setup !== true) return null;
 
-  const button = 'portal-secondary max-w-full whitespace-normal';
+  const button = 'ui-button-secondary max-w-full whitespace-normal';
   const status = notice === 'limited' || notice === 'csrf' || notice === 'forbidden' ? authCopy[locale][notice]
     : notice ? t[notice] : undefined;
   const success = notice === 'emailed' || notice === 'copied' || notice === 'previewLog';
@@ -111,9 +111,9 @@ export function UserInvitationActions({ locale, user, available, emailAvailable 
         <button className={button} type="button" disabled={disabled || busy}
           aria-label={`${t.copy} · ${user.name}`} onClick={() => void issue('link')}>{t.copy}</button>
       </div>}
-      {busy && <p role="status" className="portal-muted">{t.copying}</p>}
-      {status && <p className={success ? 'portal-muted' : 'portal-error'} role={success ? 'status' : 'alert'}>{status}</p>}
-      {date && <p className="portal-muted">{t.expires}: {date}</p>}
+      {busy && <p role="status" className="ui-muted">{t.copying}</p>}
+      {status && <p className={success ? 'ui-muted' : 'ui-error'} role={success ? 'status' : 'alert'}>{status}</p>}
+      {date && <p className="ui-muted">{t.expires}: {date}</p>}
       {pendingCopy && <div className="flex flex-wrap gap-2">
         <button className={button} type="button" disabled={disabled || busy}
           onClick={() => void retryCopy()}>{t.retryCopy}</button>

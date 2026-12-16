@@ -75,23 +75,23 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
     else if (supported) execute((signal) => enrollPasskey(String(data.get('name') ?? ''), password, signal), t.saved, true);
   }
 
-  return <section className="portal-panel" aria-labelledby={id} aria-busy={running}>
+  return <section className="ui-panel" aria-labelledby={id} aria-busy={running}>
     <h2 id={id}>{t.title}</h2>
     <p>{t.description}</p>
-    {!supported && <p className="portal-muted">{t.unsupported}</p>}
+    {!supported && <p className="ui-muted">{t.unsupported}</p>}
     {keys?.length ? <ul className="mt-3 grid gap-2">
       {keys.map((key) => <li key={key.id} className="flex flex-wrap items-center justify-between gap-2">
         <span className="wrap-anywhere">{key.name}</span>
         <Button variant="secondary" disabled={disabled}
           aria-label={`${t.remove} · ${key.name}`} onClick={() => setSelected(key)}>{t.remove}</Button>
       </li>)}
-    </ul> : <p className="portal-muted">{keys ? t.empty : notice?.error ? '' : t.loading}</p>}
+    </ul> : <p className="ui-muted">{keys ? t.empty : notice?.error ? '' : t.loading}</p>}
     {supported && !!keys?.length && <Button variant="secondary" className="mt-3" disabled={disabled}
       onClick={() => execute(verifyPasskey, t.verified, false)}>{t.verify}</Button>}
 
     {selected ? <InlineConfirmation prompt={t.confirm(selected.name)}>
-      <form key={selected.id} method="post" className="portal-form" onSubmit={submit}>
-        <div className="portal-field"><label htmlFor="remove-passkey-password">{t.password}</label>
+      <form key={selected.id} method="post" className="ui-form" onSubmit={submit}>
+        <div className="ui-field"><label htmlFor="remove-passkey-password">{t.password}</label>
           <PasswordInput id="remove-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -100,18 +100,18 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
         </div>
       </form>
     </InlineConfirmation> : supported && keys && keys.length < 10 && (
-      <form method="post" className="portal-form" onSubmit={submit}>
-        <label className="portal-field"><span>{t.name}</span>
-          <input className="portal-input" name="name" type="text" maxLength={64} required disabled={disabled} />
+      <form method="post" className="ui-form" onSubmit={submit}>
+        <label className="ui-field"><span>{t.name}</span>
+          <input className="ui-input" name="name" type="text" maxLength={64} required disabled={disabled} />
         </label>
-        <div className="portal-field"><label htmlFor="enroll-passkey-password">{t.password}</label>
+        <div className="ui-field"><label htmlFor="enroll-passkey-password">{t.password}</label>
           <PasswordInput id="enroll-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
         </div>
         <Button type="submit" disabled={disabled}>{t.enroll}</Button>
       </form>
     )}
-    {running && <p className="portal-muted" role="status">{t.working}</p>}
-    {notice && <p className={notice.error ? 'portal-error' : 'portal-muted'}
+    {running && <p className="ui-muted" role="status">{t.working}</p>}
+    {notice && <p className={notice.error ? 'ui-error' : 'ui-muted'}
       role={notice.error ? 'alert' : 'status'}>{notice.message}</p>}
   </section>;
 }

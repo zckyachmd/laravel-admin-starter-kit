@@ -11,7 +11,7 @@ test.each([
       expireSession={vi.fn()} passwordChanged={vi.fn()} runSave={async () => {}} />,
   );
 
-  expect(markup).toMatch(new RegExp(`<section class="portal-panel" aria-labelledby="[^"]+"><h2 id="[^"]+">${heading}</h2>`));
+  expect(markup).toMatch(new RegExp(`<section class="ui-panel" aria-labelledby="[^"]+"><h2 id="[^"]+">${heading}</h2>`));
   expect(markup).toContain(warning);
 
   for (const [label, id, name, autocomplete] of [

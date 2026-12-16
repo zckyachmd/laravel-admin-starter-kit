@@ -75,7 +75,7 @@ export function UsersDirectory({ locale, expireSession }: { locale: Locale; expi
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="portal-title" ref={title} tabIndex={-1}>{t.title}</h1>
+        <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
         <DirectoryExport key={JSON.stringify([q, status])} locale={locale} q={q} status={status} expireSession={expireSession} />
       </div>
       <UserImportPreview locale={locale} expireSession={expireSession}
@@ -83,27 +83,27 @@ export function UsersDirectory({ locale, expireSession }: { locale: Locale; expi
       <div id="users-imports" tabIndex={-1}><UserImportHistory key={revision} locale={locale} expireSession={expireSession} /></div>
       <div id="users-access-requests" tabIndex={-1}><AccessRequestMonitor locale={locale} expireSession={expireSession} /></div>
       <div id="users-roles" tabIndex={-1}><AccessCatalog locale={locale} expireSession={expireSession} /></div>
-      <section className="portal-panel mt-6">
+      <section className="ui-panel mt-6">
         <form key={key} className="flex flex-wrap items-end gap-4" role="search" aria-label={t.title} onSubmit={apply}>
-          <label className="portal-field min-w-0 flex-1 basis-56">
+          <label className="ui-field min-w-0 flex-1 basis-56">
             <span>{t.search}</span>
-            <input className="portal-input" name="q" type="search" disabled={pending} defaultValue={q ?? ''} maxLength={maxSearchLength} />
+            <input className="ui-input" name="q" type="search" disabled={pending} defaultValue={q ?? ''} maxLength={maxSearchLength} />
           </label>
-          <label className="portal-field">
+          <label className="ui-field">
             <span>{t.status}</span>
-            <select className="portal-input bg-[var(--panel)]" name="status" disabled={pending} defaultValue={status ?? ''}>
+            <select className="ui-input bg-[var(--panel)]" name="status" disabled={pending} defaultValue={status ?? ''}>
               <option value="">{t.all}</option>
               <option value="active">{t.active}</option>
               <option value="disabled">{t.disabled}</option>
             </select>
           </label>
-          <button className="portal-button" type="submit" disabled={pending}>{t.apply}</button>
+          <button className="ui-button" type="submit" disabled={pending}>{t.apply}</button>
         </form>
         <p role="status">{pending ? t.saving : feedback === 'saved' ? t.saved : ''}</p>
         {feedback && feedback !== 'saved' && (
           <div className="mt-3">
-            <p className="portal-error" role="alert">{t[feedback]}</p>
-            <button className="portal-secondary mt-2 max-w-full whitespace-normal" type="button" onClick={reload}>{t.reload}</button>
+            <p className="ui-error" role="alert">{t[feedback]}</p>
+            <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" onClick={reload}>{t.reload}</button>
           </div>
         )}
         <DirectoryResults key={JSON.stringify([q, status, page])} locale={locale} q={q} status={status} page={page}

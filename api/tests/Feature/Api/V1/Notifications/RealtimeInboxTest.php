@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Queue;
 use RuntimeException;
 use Tests\TestCase;
 
-final class PortalRealtimeInboxTest extends TestCase
+final class RealtimeInboxTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -46,8 +46,8 @@ final class PortalRealtimeInboxTest extends TestCase
         $this->enableRealtime();
         config([
             'app.url' => 'http://localhost:19015',
-            'portal-realtime.origin' => self::ORIGIN,
-            'portal-realtime.proxy_ip' => '172.20.0.7',
+            'notifications-realtime.origin' => self::ORIGIN,
+            'notifications-realtime.proxy_ip' => '172.20.0.7',
         ]);
 
         $http = 'http://portal.example.test:19415/api/v1/auth/capabilities';
@@ -137,7 +137,7 @@ final class PortalRealtimeInboxTest extends TestCase
     {
         config([
             'app.url' => self::ORIGIN,
-            'portal-realtime.enabled' => true,
+            'notifications-realtime.enabled' => true,
             'session.secure' => true,
             'queue.default' => 'database',
             'broadcasting.connections.reverb.app_id' => 'fixture',

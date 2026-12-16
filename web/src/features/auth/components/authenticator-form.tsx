@@ -60,14 +60,14 @@ export function AuthenticatorForm({
 
   return (
     <>
-      <AuthBackButton className="portal-auth-back--top" onClick={onBack} disabled={busy}>{copy.authenticatorBack}</AuthBackButton>
-      <h1 className="portal-title" id="portal-auth-title">{copy.authenticator}</h1>
-      <p className="portal-muted">{recovery ? copy.recoveryCodeDescription : copy.authenticatorDescription}</p>
-      <form method="post" className="portal-form gap-3!" onSubmit={submit} aria-busy={busy}>
-        <div className="portal-field">
+      <AuthBackButton className="auth-back--top" onClick={onBack} disabled={busy}>{copy.authenticatorBack}</AuthBackButton>
+      <h1 className="ui-title" id="auth-title">{copy.authenticator}</h1>
+      <p className="ui-muted">{recovery ? copy.recoveryCodeDescription : copy.authenticatorDescription}</p>
+      <form method="post" className="ui-form gap-3!" onSubmit={submit} aria-busy={busy}>
+        <div className="ui-field">
           <label htmlFor={id}>{recovery ? copy.recoveryCodeLabel : copy.authenticatorCode}</label>
           {recovery ? (
-            <input key="recovery" {...fieldProps} className="portal-input h-12 text-left aria-invalid:border-[var(--destructive)]!"
+            <input key="recovery" {...fieldProps} className="ui-input h-12 text-left aria-invalid:border-[var(--destructive)]!"
               type="text" autoComplete="off" autoCapitalize="none" pattern="[A-Za-z0-9]{10}-[A-Za-z0-9]{10}"
               maxLength={21} placeholder={copy.recoveryCodePlaceholder} onChange={(event) => setCode(event.target.value)} />
           ) : (

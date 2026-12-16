@@ -326,9 +326,9 @@ body:has(.portal-drawer[open]) { overflow: hidden; }
     background: var(--canvas);
     box-shadow: none;
   }
-  .portal-content :is(.portal-panel:not(dialog), .dashboard-overview-card) { box-shadow: var(--portal-card-shadow); }
-  .portal-content .portal-panel:not(dialog) { padding: 20px; }
-  .portal-content :is(h1.portal-title, .dashboard-page-heading h1) {
+  .portal-content :is(.ui-panel:not(dialog), .dashboard-overview-card) { box-shadow: var(--portal-card-shadow); }
+  .portal-content .ui-panel:not(dialog) { padding: 20px; }
+  .portal-content :is(h1.ui-title, .dashboard-page-heading h1) {
     font-size: var(--portal-heading-size);
     line-height: 1.18;
     font-weight: 720;

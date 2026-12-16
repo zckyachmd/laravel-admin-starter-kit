@@ -106,12 +106,12 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession }: {
   }
 
   return <dialog ref={dialog} aria-labelledby={title} onCancel={(event) => { event.preventDefault(); if (!saving) close(); }}
-    className="portal-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
+    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
     <h2 id={title}>{t.title}: {user.name}</h2>
     <p className="text-sm">{t.note}</p>
     {!data && !error && <p role="status">{t.loading}</p>}
     {saved && <p role="status">{t.saved}</p>}
-    {error && <p className="portal-error" role="alert">{t[error]}</p>}
+    {error && <p className="ui-error" role="alert">{t[error]}</p>}
     {(error === 'conflict' || error === 'failed') && <Button variant="secondary" className="mt-2" onClick={reload}>{t.retry}</Button>}
     {data && data.roles.length === 0 && <p>{t.empty}</p>}
     {data && <ul className="mt-3 divide-y divide-[var(--line)]">{data.roles.map((role) => {
@@ -133,7 +133,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession }: {
           <PasswordInput id="role-assignment-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
         </div>
         {(data?.requires_totp || needsCode) && <label className="grid gap-1"><span>{t.totp}</span>
-          <input className="portal-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
+          <input className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" disabled={saving} onClick={() => { setPending(undefined); setError(undefined); }}>{t.cancel}</Button>
           <Button type="submit" disabled={saving}>{saving ? t.saving : pending.assigned ? t.remove : t.assign}</Button>

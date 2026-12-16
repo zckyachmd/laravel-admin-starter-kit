@@ -55,14 +55,14 @@ export function InstanceSettingsPage({ locale, expireSession }: { locale: Locale
 
   const changes = data ? changedSettings(data.settings, draft) : {};
   return <>
-    <h1 className="portal-title">{t.title}</h1>
-    <p className="portal-muted">{t.description}</p>
+    <h1 className="ui-title">{t.title}</h1>
+    <p className="ui-muted">{t.description}</p>
     {!data && !error && <p className="mt-4" role="status">{t.loading}</p>}
     {error && <div className="mt-4">
-      <p className="portal-error" role="alert">{t[error]}</p>
+      <p className="ui-error" role="alert">{t[error]}</p>
       {error === 'failed' && <Button className="mt-2" variant="secondary" onClick={reload}>{t.retry}</Button>}
     </div>}
-    {data && <section className="portal-panel mt-5" aria-label={t.title}>
+    {data && <section className="ui-panel mt-5" aria-label={t.title}>
       <SettingsSwitches settings={data.settings} draft={draft} locale={locale} change={(key, value) => {
         setSaved(false);
         setDraft((old) => ({ ...old, [key]: value }));
@@ -149,7 +149,7 @@ export function SettingsProofDialog({ locale, settings, changes, requiresTotp, c
   }
 
   return <dialog ref={element} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) closeDialog(); }}
-    className="portal-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
+    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
     <h2 id={heading}>{t.proof}</h2>
     <ul className="my-3 grid gap-2">{switches.map((key) => changes[key] === undefined ? null : <li key={key}>
       {settings[key].labels[locale].name}: <span className="font-semibold">{changes[key] ? t.on : t.off}</span>
@@ -160,8 +160,8 @@ export function SettingsProofDialog({ locale, settings, changes, requiresTotp, c
         <PasswordInput id="settings-proof-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving || blocked} />
       </div>
       {needsTotp && <label className="grid gap-1"><span>{t.totp}</span>
-        <input className="portal-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving || blocked} /></label>}
-      {error && <p className="portal-error" role="alert">{t[error]}</p>}
+        <input className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving || blocked} /></label>}
+      {error && <p className="ui-error" role="alert">{t[error]}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={closeDialog} disabled={saving}>{t.cancel}</Button>
         {blocked ? <Button variant="secondary" onClick={reload}>{t.retry}</Button> : <Button type="submit" disabled={saving}>{saving ? t.saving : t.submit}</Button>}
