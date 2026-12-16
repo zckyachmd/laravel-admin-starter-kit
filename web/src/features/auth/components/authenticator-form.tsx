@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { authenticatorMethodCopy } from '@/locales/authenticator';
+import { authenticatorMethodCopy as enAuthenticatorMethodCopy } from '@/locales/en/authenticator';
+import { authenticatorMethodCopy as idAuthenticatorMethodCopy } from '@/locales/id/authenticator';
 import { cn } from '@/lib/utils';
 import { AuthBackButton } from './auth-back-button';
 
@@ -20,7 +21,7 @@ export function AuthenticatorForm({
   locale, recoveryAvailable, busy, notice, onVerify, onChangeMethod, onBack,
 }: AuthenticatorFormProps) {
   const copy = authCopy[locale];
-  const methodCopy = authenticatorMethodCopy[locale];
+  const methodCopy = locale === 'id' ? idAuthenticatorMethodCopy : enAuthenticatorMethodCopy;
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [method, setMethod] = useState<'totp' | 'recovery'>('totp');

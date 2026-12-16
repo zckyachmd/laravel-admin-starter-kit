@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { RequestPasswordResetForm, ResetPasswordForm } from '@/features/auth/components/password-recovery-forms';
-import { recoveryCopy } from '@/locales/password-recovery';
+import { recoveryCopy as enRecoveryCopy } from '@/locales/en/password-recovery';
+import { recoveryCopy as idRecoveryCopy } from '@/locales/id/password-recovery';
 import { parseRecoveryFragment, recoveryError } from '@/features/auth/password-recovery';
 
 const link = { email: 'demo+reset@example.test', token: 'synthetic%+fixture' };
@@ -23,7 +24,7 @@ test.each(['en', 'id'] as const)('renders the localized recovery shell without e
   const onRequestNewLink = vi.fn();
   const reset = vi.fn();
   const request = vi.fn();
-  const copy = recoveryCopy[locale];
+  const copy = locale === 'id' ? idRecoveryCopy : enRecoveryCopy;
   const missing = renderToStaticMarkup(<ResetPasswordForm {...navigation} link={null} reset={reset} onRequestNewLink={onRequestNewLink} />);
   expect(missing).toContain(copy.invalidLinkTitle);
   expect(missing).toContain('data-slot="alert" role="alert"');

@@ -2,7 +2,8 @@ import { useId, useState, type ComponentProps } from 'react';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 
 import type { Locale } from '@/locales';
-import { passwordVisibilityCopy } from '@/locales/components';
+import { passwordVisibilityCopy as enPasswordVisibilityCopy } from '@/locales/en/components';
+import { passwordVisibilityCopy as idPasswordVisibilityCopy } from '@/locales/id/components';
 
 type PasswordInputProps = Omit<ComponentProps<'input'>, 'type'> & {
   locale: Locale;
@@ -13,7 +14,7 @@ export function PasswordInput({ id, disabled, readOnly, locale, ...props }: Pass
   const inputId = id ?? fallbackId;
   const [visible, setVisible] = useState(false);
   const shown = visible && !disabled && !readOnly;
-  const copy = passwordVisibilityCopy[locale];
+  const copy = locale === 'id' ? idPasswordVisibilityCopy : enPasswordVisibilityCopy;
   const toggleLabel = shown ? copy.hide : copy.show;
 
   return (

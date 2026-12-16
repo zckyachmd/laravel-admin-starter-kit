@@ -1,5 +1,6 @@
 import { PasswordInput } from '@/components/password-input';
-import { passkeysCopy as copy } from '@/locales/passkeys';
+import { passkeysCopy as enPasskeysCopy } from '@/locales/en/passkeys';
+import { passkeysCopy as idPasskeysCopy } from '@/locales/id/passkeys';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,7 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
   locale: Locale; disabled: boolean; running: boolean;
   run: (request: () => Promise<void>) => Promise<void>; expireSession: () => void;
 }) {
-  const t = copy[locale];
+  const t = locale === 'id' ? idPasskeysCopy : enPasskeysCopy;
   const common = accountLayoutCopy[locale];
   const [open, setOpen] = useState(false);
   const description = useId();

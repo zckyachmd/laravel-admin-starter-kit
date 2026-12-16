@@ -17,9 +17,10 @@ Write new CSS using one declaration per line, two-space indentation, and logical
 Keep translations under `web/src/locales/en/<feature>.ts` and
 `web/src/locales/id/<feature>.ts`. Match feature files, export names, nested
 keys and interpolation shapes across languages. Keep feature copy out of JSX.
-The small matching selector in `locales/<feature>.ts` assembles
-`featureCopy[locale]` for callers; it does not contain translations or load
-them over the network. The locale contract checks parity and selector wiring.
+If one production component uses a dictionary, import both languages there
+and select using its locale. If multiple components use the same dictionary,
+use a thin `locales/<feature>.ts` selector. Neither approach loads translations
+over the network. The locale contract checks parity and shared selector wiring.
 Split a dictionary by workflow before it becomes a broad catch-all.
 
 ## File and folder naming

@@ -4,7 +4,8 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { PasswordInput } from '@/components/password-input';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { recoveryCopy } from '@/locales/password-recovery';
+import { recoveryCopy as enRecoveryCopy } from '@/locales/en/password-recovery';
+import { recoveryCopy as idRecoveryCopy } from '@/locales/id/password-recovery';
 import { AuthBackButton } from './auth-back-button';
 import { AuthHeader } from './auth-header';
 import { AuthNotice } from './auth-notice';
@@ -39,7 +40,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   onRequestNewLink?: () => void;
   submit: ((fields: FormData) => Promise<{ status: number; passwordPolicy?: boolean }>) | null;
 }) {
-  const copy = recoveryCopy[locale];
+  const copy = locale === 'id' ? idRecoveryCopy : enRecoveryCopy;
   const auth = authCopy[locale];
   const isReset = mode === 'reset';
   const prefix = useId();

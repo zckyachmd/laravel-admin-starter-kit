@@ -25,11 +25,11 @@ describe('feature dictionaries', () => {
       expect(shape(id)).toEqual(shape(en));
     });
 
-    if (feature === 'language.ts') continue; // Autonyms use the common language selector.
+    const selector = selectors[file.replace('/en/', '/')];
+    if (!selector) continue; // Single-consumer dictionaries are selected by their owners.
     it(`${feature} selects the exact language exports`, () => {
-      const selector = selectors[file.replace('/en/', '/')];
       for (const [name, value] of Object.entries(en)) {
-        expect(selector?.[name]).toEqual({ en: value, id: id?.[name] });
+        expect(selector[name]).toEqual({ en: value, id: id?.[name] });
       }
     });
   }

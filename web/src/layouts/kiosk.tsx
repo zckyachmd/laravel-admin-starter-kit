@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MinimizeIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
-import { kioskCopy } from '@/locales/kiosk';
+import { kioskCopy as enKioskCopy } from '@/locales/en/kiosk';
+import { kioskCopy as idKioskCopy } from '@/locales/id/kiosk';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import './kiosk.css';
@@ -22,7 +23,7 @@ export function usePortalKiosk(locale: Locale, disabled: boolean) {
   const ownsFullscreen = useRef(false);
   const pending = useRef(false);
   const mounted = useRef(false);
-  const copy = kioskCopy[locale];
+  const copy = locale === 'id' ? idKioskCopy : enKioskCopy;
   const browserSupportsFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled &&
     typeof document.documentElement.requestFullscreen === 'function';
 

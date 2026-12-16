@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
-import { authAppearanceCopy } from '@/locales/auth-appearance';
+import { authAppearanceCopy as enAuthAppearanceCopy } from '@/locales/en/auth-appearance';
+import { authAppearanceCopy as idAuthAppearanceCopy } from '@/locales/id/auth-appearance';
 import { revealTheme, themeOrigin } from '@/lib/theme-transition';
 
 const storageKey = 'portal.auth.appearance';
@@ -31,7 +32,7 @@ export function AuthThemeToggle({ locale }: { locale: Locale }) {
   const preferred = useSyncExternalStore(subscribeSystemTheme, systemTheme, () => 'light');
   const current = theme ?? preferred;
   const next = current === 'dark' ? 'light' : 'dark';
-  const label = authAppearanceCopy[locale][next];
+  const label = (locale === 'id' ? idAuthAppearanceCopy : enAuthAppearanceCopy)[next];
 
   return <Button variant="secondary" className="auth-theme" aria-label={label} title={label} data-auth-theme={theme}
     onClick={(event) => void revealTheme(() => {
