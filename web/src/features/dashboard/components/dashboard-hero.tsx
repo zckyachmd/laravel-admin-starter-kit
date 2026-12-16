@@ -43,11 +43,6 @@ export function DashboardHero({ name, locale, timeZone }: { name: string; locale
           <use key={offset} href={`#${wave}`} y={offset} stroke="currentColor" />
         ))}
       </svg>
-      <span className="dashboard-hero-home" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" />
-        </svg>
-      </span>
       <div className="dashboard-hero-greeting">
         <h2>{display.greeting}</h2>
         <p>{display.note}</p>

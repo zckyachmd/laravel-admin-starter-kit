@@ -100,6 +100,13 @@ test('keeps the clock clear of first names at desktop and mobile widths', async 
         range.selectNodeContents(node);
         return [...range.getClientRects()].map(({ right }) => right);
       });
+      const greetingInset = await title.evaluate((node) => {
+        const hero = node.closest('.dashboard-hero')!;
+        const styles = getComputedStyle(hero);
+        return node.getBoundingClientRect().left - hero.getBoundingClientRect().left
+          - parseFloat(styles.paddingLeft) - parseFloat(styles.borderLeftWidth);
+      });
+      expect(greetingInset).toBeCloseTo(0, 0);
       const clock = await hero.locator('.dashboard-hero-clock').boundingBox();
       expect(clock).not.toBeNull();
       expect(Math.max(...heading)).toBeLessThanOrEqual(clock!.x);
