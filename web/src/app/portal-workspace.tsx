@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { ActivityIcon, CircleHelpIcon, HistoryIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
+import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 import type { Identity } from '../features/auth';
@@ -71,7 +71,7 @@ class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; m
 function PortalSectionFocus({ hash, pathname }: { hash: string; pathname: string }) {
   useEffect(() => {
     const id = hash.slice(1);
-    if (!/^(account-(profile|appearance|security)|users-(roles|imports|access-requests))$/.test(id)) return;
+    if (!/^(account-(profile|appearance|security)|users-(roles|access-requests))$/.test(id)) return;
     const frame = requestAnimationFrame(() => {
       const element = document.getElementById(id);
       element?.focus({ preventScroll: true });
@@ -160,7 +160,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       children: [
         { name: usersTitle[locale], path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
         { name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> },
-        { name: tools.history, path: workspacePaths.users + '#users-imports', icon: <HistoryIcon aria-hidden="true" size={17} /> },
       ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,

@@ -4,8 +4,6 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import type { Locale } from '@/locales';
 import { usersDirectoryCopy as copy } from '@/locales/users';
-import { UserImportHistory } from '../components/user-import-history';
-import { UserImportPreview } from '../components/user-import-preview';
 import { AccessCatalog } from '../components/access-catalog';
 import { DirectoryExport } from '../components/directory-export';
 import { DirectoryResults, type DirectoryFeedback } from '../components/directory-results';
@@ -78,9 +76,6 @@ export function UsersDirectory({ locale, expireSession }: { locale: Locale; expi
         <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
         <DirectoryExport key={JSON.stringify([q, status])} locale={locale} q={q} status={status} expireSession={expireSession} />
       </div>
-      <UserImportPreview locale={locale} expireSession={expireSession}
-        onApplied={() => setRevision((value) => value + 1)} />
-      <div id="users-imports" tabIndex={-1}><UserImportHistory key={revision} locale={locale} expireSession={expireSession} /></div>
       <div id="users-access-requests" tabIndex={-1}><AccessRequestMonitor locale={locale} expireSession={expireSession} /></div>
       <div id="users-roles" tabIndex={-1}><AccessCatalog locale={locale} expireSession={expireSession} /></div>
       <section className="ui-panel mt-6">
