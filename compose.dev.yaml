@@ -15,6 +15,8 @@ services:
     environment: &api-dev-environment
       APP_ENV: local
       LOG_CHANNEL: stack
+      LOG_STACK: daily
+      LOG_DAILY_DAYS: "7"
       # Ignore saved host caches and do not send external mail from development.
       APP_CONFIG_CACHE: /tmp/starter-config.php
       APP_ROUTES_CACHE: /tmp/starter-routes.php
@@ -32,6 +34,12 @@ services:
     volumes:
       - ./api:/var/www/starter/api
       - vendor:/var/www/starter/api/vendor
+      - &dev-logs
+        type: bind
+        source: ${PORTAL_DEV_LOG_DIR:-./docker/dev-logs}
+        target: /var/www/starter/api/storage/logs
+        bind:
+          create_host_path: false
 
     healthcheck:
       test: ["CMD", "php", "-r", 'exit(@file_get_contents("http://127.0.0.1:8000/api/v1/health") === false ? 1 : 0);']
@@ -51,6 +59,7 @@ services:
     volumes:
       - ./api:/var/www/starter/api
       - vendor:/var/www/starter/api/vendor
+      - *dev-logs
 
   web:
     image: ${COMPOSE_PROJECT_NAME}-web:dev

@@ -47,12 +47,38 @@ Put the generated value in `APP_KEY` in `.env.compose.dev`, set
 port, change both `PORTAL_PORT` and `APP_URL`.
 
 ```sh
+mkdir -p -m 700 docker/dev-logs
 docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml up --build --wait --wait-timeout 360
 ```
 
 Wait for `up` to succeed before starting the installer. The dev health checks
 wait for Composer and npm installs, then check that Vite can reach Laravel.
-If startup fails, inspect `logs api web worker` with the same Compose options.
+API and worker write daily Laravel files into the private host directory
+`docker/dev-logs/` (seven daily files retained). No Docker command is needed
+to inspect them:
+
+```sh
+tail -F "docker/dev-logs/laravel-$(date -u +%F).log"
+```
+
+Use `PORTAL_DEV_LOG_DIR` in the wrapper environment to point to a different
+private, pre-created directory. Both services share it; use a different directory
+for a second development stack. The default path is ignored by Git and the
+image build. Don't share this directory or collect it centrally: local test
+mail logs may contain recovery or invitation links. Only Laravel application
+logs are bound; Vite, MySQL and container startup logs still use Compose
+`logs`. Database, dependencies, and session storage are not exported here.
+Production keeps the container JSON log configuration and no dev bind mount.
+
+For a dev-only rebuild after the folder is created:
+
+```sh
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml build api web
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml up -d --no-deps --no-build --wait --wait-timeout 360 api web worker
+```
+
+This leaves the already-running database container and its volume intact.
+If MySQL is stopped, start it first. Do not use `down -v` for a rebuild.
 
 Run the installer (then open
 [http://localhost:19014/login](http://localhost:19014/login)):
