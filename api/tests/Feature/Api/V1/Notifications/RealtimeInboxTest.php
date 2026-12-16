@@ -44,6 +44,24 @@ final class RealtimeInboxTest extends TestCase
         $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertJsonMissingPath('data.realtime');
     }
 
+    public function test_plain_http_realtime_requires_the_exact_local_loopback_origin(): void
+    {
+        $this->enableRealtime();
+        $path = '/api/v1/auth/capabilities';
+        $origin = 'http://127.0.0.1:19014';
+        config(['app.url' => $origin, 'session.secure' => false]);
+
+        $this->getJson($origin.$path)->assertJsonMissingPath('data.realtime');
+        $this->app->instance('env', 'local');
+        $this->getJson($origin.$path)->assertJsonPath('data.realtime.path', '/realtime');
+        $this->getJson('http://localhost:19014'.$path)->assertJsonMissingPath('data.realtime');
+        $this->getJson('http://127.0.0.1:19015'.$path)->assertJsonMissingPath('data.realtime');
+
+        $lan = 'http://portal.example.test:19014';
+        config(['app.url' => $lan]);
+        $this->getJson($lan.$path)->assertJsonMissingPath('data.realtime');
+    }
+
     public function test_canonical_origin_accepts_forwarded_https_only_from_a_pinned_proxy(): void
     {
         $this->enableRealtime();

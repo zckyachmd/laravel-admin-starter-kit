@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { configDefaults } from 'vitest/config';
 
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
@@ -65,9 +65,39 @@ function applicationHost(origin: string | undefined): string[] {
   return [];
 }
 
+function realtimeDevProxy(env: Record<string, string>): Record<string, ProxyOptions> {
+  const key = env.PORTAL_REALTIME_PUBLIC_KEY ?? '';
+  const origin = env.APP_URL ?? '';
+  if (env.PORTAL_REALTIME_COMPOSE_PROFILE !== 'realtime'
+    || !/^[a-zA-Z0-9_-]{16,64}$/.test(key)
+    || !/^http:\/\/(localhost|127\.0\.0\.1):[1-9][0-9]{0,4}$/.test(origin)) return {};
+
+  const host = origin.slice('http://'.length);
+  const port = Number(host.split(':')[1]);
+  if (port === 80 || port > 65535) return {};
+
+  return {
+    [`^/realtime/app/${key}(?:\\?|$)`]: {
+      target: 'http://reverb:18080',
+      ws: true,
+      configure(proxy) {
+        proxy.on('proxyReqWs', (request) => {
+          request.removeHeader('cookie');
+          request.removeHeader('authorization');
+        });
+      },
+      rewrite: (path) => path.slice('/realtime'.length),
+      bypass(request, response) {
+        if (response || request.method !== 'GET' || request.headers.upgrade?.toLowerCase() !== 'websocket'
+          || request.headers.host !== host || request.headers.origin !== origin) return false;
+      },
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
   const env = command === 'serve'
-    ? loadEnv(mode, webRoot, ['APP_URL', 'VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING'])
+    ? loadEnv(mode, webRoot, ['APP_URL', 'VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING', 'PORTAL_REALTIME_'])
     : {};
 
   const contact = loadEnv(mode, webRoot, ['VITE_SUPPORT_EMAIL']).VITE_SUPPORT_EMAIL?.trim() ?? '';
@@ -92,6 +122,7 @@ export default defineConfig(({ command, mode }) => {
       watch: env.VITE_DEV_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,
       // Keep the browser's Host so Laravel can verify the same-origin dev request.
       proxy: {
+        ...realtimeDevProxy(env),
         '^/(?:[a-z][a-z0-9-]*/)?manifest\\.webmanifest$': {
           target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:19014',
           changeOrigin: false,

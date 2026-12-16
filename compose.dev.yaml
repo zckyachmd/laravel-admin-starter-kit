@@ -59,11 +59,6 @@ services:
       ACCOUNT_EMAIL_VERIFICATION_ENABLED: "false"
       TEAM_INVITATIONS_LOCAL_PREVIEW: "false"
       SESSION_SECURE_COOKIE: "false"
-      PORTAL_REALTIME_ENABLED: "false"
-      REVERB_APP_ID: ""
-      REVERB_APP_KEY: ""
-      REVERB_APP_SECRET: ""
-      REVERB_HOST: "127.0.0.1"
     depends_on:
       database:
         condition: service_healthy
@@ -128,9 +123,6 @@ services:
         sh /usr/local/bin/install-dev-dependencies npm
         && exec npm run dev -- --host 0.0.0.0 --port 8080 --strictPort
     environment:
-      PORTAL_REALTIME_COMPOSE_PROFILE: ""
-      PORTAL_REALTIME_ORIGIN: ""
-      PORTAL_REALTIME_PUBLIC_KEY: ""
       VITE_API_PROXY_TARGET: http://api:8000
       VITE_DEV_POLLING: "true"
       APP_URL: ${APP_URL}
@@ -147,13 +139,22 @@ services:
       retries: 60
 
   reverb:
-    # This production service cannot be selected by a leaked production profile.
-    profiles: !override [disabled-in-development]
+    image: ${COMPOSE_PROJECT_NAME}-api:dev
+    pull_policy: never
+    restart: "no"
     environment:
-      PORTAL_REALTIME_COMPOSE_PROFILE: ""
-      REVERB_APP_ID: ""
-      REVERB_APP_KEY: ""
-      REVERB_APP_SECRET: ""
+      APP_ENV: local
+      APP_CONFIG_CACHE: /tmp/starter-config.php
+      APP_ROUTES_CACHE: /tmp/starter-routes.php
+      APP_EVENTS_CACHE: /tmp/starter-events.php
+      APP_PACKAGES_CACHE: /tmp/starter-packages.php
+      APP_SERVICES_CACHE: /tmp/starter-services.php
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./api:/var/www/starter/api:ro
+      - vendor:/var/www/starter/api/vendor:ro
 
   database:
     image: postgres:17-alpine

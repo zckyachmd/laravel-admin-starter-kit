@@ -72,7 +72,7 @@ for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE APP_NAME DB_CONNECTION DB_HOS
     fi
 done
 
-DB_CONNECTION=mysql VITE_DEV_POLLING=false COMPOSE_PROFILES=realtime docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
+DB_CONNECTION=mysql VITE_DEV_POLLING=false docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
 for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")):
@@ -128,9 +128,31 @@ assert any(mount["type"] == "volume" and mount["source"] == "mailpit_data" and m
 assert "reverb" not in services
 assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
 for name in ("api", "worker"):
-    assert services[name]["environment"]["PORTAL_REALTIME_ENABLED"] == "false", name
+    assert not services[name]["environment"]["PORTAL_REALTIME_ENABLED"], name
     assert not any(services[name]["environment"][field] for field in ("REVERB_APP_ID", "REVERB_APP_KEY", "REVERB_APP_SECRET")), name
 '
+COMPOSE_PROFILES=realtime APP_URL=http://127.0.0.1:19014 docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
+import json, os, sys
+config = json.load(sys.stdin)
+services = config["services"]
+reverb = services["reverb"]
+assert reverb["image"] == services["api"]["image"] == services["worker"]["image"]
+assert reverb["pull_policy"] == "never" and not reverb.get("ports")
+assert reverb["environment"]["APP_ENV"] == "local"
+assert list(reverb["networks"]) == ["realtime"]
+assert config["networks"]["realtime"]["internal"] is True
+assert reverb["depends_on"]["api"]["condition"] == "service_healthy"
+for name in ("api", "worker"):
+    env = services[name]["environment"]
+    assert env["PORTAL_REALTIME_ENABLED"] == "true" and env["REVERB_HOST"] == "reverb"
+    assert env["REVERB_APP_SECRET"] == os.environ["REVERB_APP_SECRET"]
+web = services["web"]["environment"]
+assert web["PORTAL_REALTIME_COMPOSE_PROFILE"] == "realtime"
+assert web["APP_URL"] == web["PORTAL_REALTIME_ORIGIN"] == "http://127.0.0.1:19014"
+assert web["PORTAL_REALTIME_PUBLIC_KEY"] == os.environ["REVERB_APP_KEY"]
+assert "REVERB_APP_SECRET" not in web
+'
+
 COMPOSE_PROFILES=realtime APP_URL=https://starter.example.test:8443 docker compose --env-file /dev/null -p starter-compose-check     -f compose.yaml config --format json | python3 -E -c '
 import json, os, sys
 config = json.load(sys.stdin)
@@ -265,8 +287,8 @@ printf '%s\n' "Compose runtime feature and development isolation bindings valida
         -e 's|^APP_URL=$|APP_URL=https://starter.example.test|' \
         -e 's|^DB_PASSWORD=$|DB_PASSWORD=qa-not-used|' \
         -e 's|^DB_HOST=database$|DB_HOST=postgres.example.test|' \
-        -e 's|^PORTAL_API_IMAGE=$|PORTAL_API_IMAGE=registry.example.test/starter-api:v1.2.3|' \
-        -e 's|^PORTAL_WEB_IMAGE=$|PORTAL_WEB_IMAGE=registry.example.test/starter-web:v1.2.3|' \
+        -e 's|^# PORTAL_API_IMAGE=.*$|PORTAL_API_IMAGE=registry.example.test/starter-api:v1.2.3|' \
+        -e 's|^# PORTAL_WEB_IMAGE=.*$|PORTAL_WEB_IMAGE=registry.example.test/starter-web:v1.2.3|' \
         .env.example > "$sample"
     docker compose --env-file "$sample" -p starter-compose-check -f compose.yaml config --format json | python3 -E -c '
 import json, sys

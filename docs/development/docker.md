@@ -319,8 +319,8 @@ Use the production `compose.yaml` and existing project name. To opt in, set
 value (no lists). The profile starts the private Reverb service and derives the runtime flag
 for API and worker. Do not add a second flag in Compose; standalone Laravel
 uses `PORTAL_REALTIME_ENABLED` and supervises Reverb independently. The CLI
-flag `--profile realtime` alone does not configure the services. The development
-override does not run Reverb. Realtime is independent of Web Push.
+flag `--profile realtime` alone does not configure the services. Realtime is
+independent of Web Push.
 
 Set `APP_URL` to the exact canonical HTTPS origin with no trailing slash
 (`https://portal.example.test:8443` if the public TLS port is not 443).
@@ -371,6 +371,28 @@ has no data volume.
 Then clear `COMPOSE_PROFILES` in the production env and recreate API/worker/web,
 following the same queue cutover procedure. Reverb credentials are not injected
 while the profile is disabled.
+
+### Optional development realtime
+
+The default development stack does not start Reverb. To opt in, use the
+existing dev project and a private dev env file:
+
+- Use a literal loopback origin with the published app port, for example
+  `APP_URL=http://127.0.0.1:19014`. Open that exact URL (do not alternate
+  between `localhost` and `127.0.0.1` or expose it through a LAN/tunnel).
+- Set `COMPOSE_PROFILES=realtime` and provide the three separate
+  development `REVERB_APP_*` values above. Generate fresh app credentials
+  for development rather than copying production values.
+- Run the normal dev command with both Compose files; no extra registry
+  image, proxy container, or published Reverb port is needed.
+
+```sh
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml up -d --build --wait
+```
+
+Vite accepts the WebSocket upgrade only for that origin and public key.
+The Laravel API still authorizes each private channel. This HTTP exception
+is local only; it does not enable realtime on HTTP in production.
 
 ## Inspect development mail and S3
 

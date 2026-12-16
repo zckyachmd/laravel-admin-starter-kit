@@ -17,10 +17,12 @@ final class ReverbTransport
         $id = config('broadcasting.connections.reverb.app_id');
         $secret = config('broadcasting.connections.reverb.secret');
 
+        $origin = self::origin();
+
         return config('realtime.enabled') === true
-            && config('session.secure') === true
+            && $origin !== null
+            && (config('session.secure') === true || str_starts_with($origin, 'http://'))
             && in_array($driver, ['database', 'redis', 'sqs', 'beanstalkd'], true)
-            && self::origin() !== null
             && is_string($key) && preg_match('/\A[A-Za-z0-9_-]{16,64}\z/', $key) === 1
             && is_string($id) && preg_match('/\A[A-Za-z0-9_-]{1,64}\z/', $id) === 1
             && is_string($secret) && strlen($secret) >= 32;
@@ -67,6 +69,15 @@ final class ReverbTransport
     private static function origin(): ?string
     {
         $configured = config('app.url');
+
+        // Plain WebSockets are only supported on a local loopback dev origin.
+        if (app()->environment('local') && is_string($configured)
+            && preg_match('~\Ahttp://(?:127\.0\.0\.1|localhost):[1-9][0-9]{0,4}\z~D', $configured) === 1) {
+            $port = (int) parse_url($configured, PHP_URL_PORT);
+            if ($port !== 80 && $port <= 65535) {
+                return $configured;
+            }
+        }
 
         return is_string($configured) && preg_match('~\Ahttps://[a-z0-9.-]+(?::[1-9][0-9]{0,4})?\z~', $configured) === 1
             ? $configured
