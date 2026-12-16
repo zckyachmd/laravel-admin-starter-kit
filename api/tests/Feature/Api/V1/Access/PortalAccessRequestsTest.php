@@ -178,7 +178,7 @@ final class PortalAccessRequestsTest extends TestCase
 
         $this->browser('GET', $inbox)->assertUnauthorized();
         $this->browser('GET', $inbox, $requesterCookies)->assertForbidden();
-        $this->browser('GET', $inbox, $reviewerCookies)->assertExactJson(['data' => [], 'meta' => ['unread_count' => 0]]);
+        $this->browser('GET', $inbox, $reviewerCookies)->assertExactJson(['data' => [], 'meta' => ['unread_count' => 0, 'next_cursor' => null]]);
         $this->browser('POST', self::OWN, $requesterCookies, ['reason' => 'Private synthetic request.'])->assertCreated();
         $this->browser('POST', self::OWN, $requesterCookies, ['reason' => 'Duplicate pending.'])->assertConflict();
 

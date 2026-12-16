@@ -577,9 +577,17 @@ paths:
     get:
       operationId: listNotifications
       summary: Read the signed-in reviewer's notifications
+      parameters:
+        - in: query
+          name: filter
+          schema: { type: string, enum: [all, unread], default: all }
+        - in: query
+          name: cursor
+          description: Opaque continuation from this account, inbox scope and filter.
+          schema: { type: string, maxLength: 1024 }
       responses:
         '200':
-          description: Up to 25 latest notifications and the total number of unread notifications owned by this account
+          description: Up to 25 notifications, an optional continuation, and the total unread count for this scope
           content:
             application/json:
               schema:
@@ -593,13 +601,17 @@ paths:
                       $ref: '#/components/schemas/PortalNotification'
                   meta:
                     type: object
-                    required: [unread_count]
+                    required: [unread_count, next_cursor]
                     properties:
                       unread_count: { type: integer, minimum: 0 }
+                      next_cursor: { type: [string, "null"] }
         '401':
           description: No authenticated session
         '403':
           description: Account cannot review Portal access requests
+        '422':
+          description: Invalid filter or cursor
+
   /api/v1/notifications/broadcast-auth:
     post:
       operationId: authorizeInboxBroadcast
@@ -684,15 +696,20 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: Owned notification with its read timestamp
+          description: Owned notification with its read timestamp and current scoped unread count
           content:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required: [data, meta]
                 properties:
                   data:
                     $ref: '#/components/schemas/PortalNotification'
+                  meta:
+                    type: object
+                    required: [unread_count]
+                    properties:
+                      unread_count: { type: integer, minimum: 0 }
         '401':
           description: No authenticated session
         '403':
@@ -2634,9 +2651,16 @@ paths:
       summary: Read the signed-in reviewer's notifications
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
+        - in: query
+          name: filter
+          schema: { type: string, enum: [all, unread], default: all }
+        - in: query
+          name: cursor
+          description: Opaque continuation from this account, inbox scope and filter.
+          schema: { type: string, maxLength: 1024 }
       responses:
         '200':
-          description: Up to 25 latest notifications and the total number of unread notifications owned by this account
+          description: Up to 25 notifications, an optional continuation, and the total unread count for this scope
           content:
             application/json:
               schema:
@@ -2650,13 +2674,17 @@ paths:
                       $ref: '#/components/schemas/PortalNotification'
                   meta:
                     type: object
-                    required: [unread_count]
+                    required: [unread_count, next_cursor]
                     properties:
                       unread_count: { type: integer, minimum: 0 }
+                      next_cursor: { type: [string, "null"] }
         '401':
           description: No authenticated session
         '403':
           description: Account cannot review Portal access requests
+        '422':
+          description: Invalid filter or cursor
+
   /api/v1/teams/{team}/notifications/broadcast-auth:
     post:
       operationId: authorizeTeamInboxBroadcast
@@ -2744,15 +2772,20 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: Owned notification with its read timestamp
+          description: Owned notification with its read timestamp and current scoped unread count
           content:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required: [data, meta]
                 properties:
                   data:
                     $ref: '#/components/schemas/PortalNotification'
+                  meta:
+                    type: object
+                    required: [unread_count]
+                    properties:
+                      unread_count: { type: integer, minimum: 0 }
         '401':
           description: No authenticated session
         '403':

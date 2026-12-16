@@ -188,3 +188,7 @@ When the unread count increases in the same visible inbox, only the count
 badge animates, once. The first load, a scope change, and marking items read
 do not animate it. Reduced motion suppresses both badge movement and the
 moving timer line.
+
+### Inbox pagination
+
+Instance and team inbox reads return at most 25 rows ordered by descending creation time and ID. `filter=unread` applies before paging; the default is `all`. Return the opaque `meta.next_cursor` as `cursor` with the same filter and inbox path; `null` means the last page. The server verifies the current permission and binds each cursor to the authenticated recipient and instance/team scope. Each response and successful mark-read returns the total unread count for that scope, not the size of the loaded page.

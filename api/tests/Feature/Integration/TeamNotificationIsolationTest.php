@@ -81,6 +81,71 @@ final class TeamNotificationIsolationTest extends TestCase
         $this->actingAs($other)->getJson($designUri)->assertForbidden();
     }
 
+    public function test_inbox_paginates_older_unread_and_rejects_cursors_outside_their_authorized_scope(): void
+    {
+        [$reviewer, $other, $design, $support] = $this->prepareTeams();
+        $secondReviewer = $this->createPortalAdmin();
+        $uuid = static fn (int $number): string => sprintf('00000000-0000-4000-8000-%012d', $number);
+        $seed = static function (int $number, ?int $team, bool $read = false) use ($reviewer, $uuid): array {
+            return [
+                'id' => $uuid($number), 'type' => NotificationType::AccessRequestSubmitted->value,
+                'notifiable_type' => $reviewer->getMorphClass(), 'notifiable_id' => $reviewer->id,
+                'team_id' => $team, 'data' => '{}',
+                'created_at' => $number <= 15 ? '2026-12-16 08:00:00' : '2026-12-16 09:00:00',
+                'read_at' => $read ? '2026-12-16 10:00:00' : null,
+            ];
+        };
+        DB::table('notifications')->insert([
+            ...array_map(fn (int $n): array => $seed($n, $design, $n > 30), range(1, 60)),
+            ...array_map(fn (int $n): array => $seed($n, null), range(101, 130)),
+            $seed(201, $support),
+        ]);
+
+        $this->actingAs($reviewer);
+        $designUri = "/api/v1/teams/$design/notifications";
+        $instanceUri = '/api/v1/notifications';
+        $query = static fn (string $filter, string $cursor): string => '?'.http_build_query(['filter' => $filter, 'cursor' => $cursor]);
+
+        $all = $this->getJson($designUri)->assertOk()->assertJsonCount(25, 'data')
+            ->assertJsonPath('meta.unread_count', 30)->assertJsonPath('data.0.id', $uuid(60))
+            ->assertJsonPath('data.24.id', $uuid(36))->json('meta.next_cursor');
+        $this->assertIsString($all);
+        $this->getJson($designUri.$query('all', $all))->assertOk()->assertJsonCount(25, 'data')
+            ->assertJsonPath('data.0.id', $uuid(35))->assertJsonPath('data.24.id', $uuid(11));
+        $this->getJson($designUri.$query('unread', $all))->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $this->getJson($instanceUri.$query('all', $all))->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $this->getJson("/api/v1/teams/$support/notifications".$query('all', $all))
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+
+        $unread = $this->getJson("$designUri?filter=unread")->assertOk()->assertJsonCount(25, 'data')
+            ->assertJsonPath('data.0.id', $uuid(30))->assertJsonPath('data.24.id', $uuid(6))->json('meta.next_cursor');
+        $this->assertIsString($unread);
+        $this->getJson($designUri.$query('unread', $unread))->assertOk()->assertJsonCount(5, 'data')
+            ->assertJsonPath('data.0.id', $uuid(5))->assertJsonPath('data.4.id', $uuid(1))
+            ->assertJsonPath('meta.next_cursor', null);
+        $older = $uuid(1);
+        $this->patchJson("$instanceUri/$older/read")->assertNotFound();
+        $marked = $this->patchJson("$designUri/$older/read")->assertOk()
+            ->assertJsonPath('meta.unread_count', 29)->json('data.read_at');
+        $this->assertIsString($marked);
+        $this->patchJson("$designUri/$older/read")->assertOk()
+            ->assertJsonPath('data.read_at', $marked)->assertJsonPath('meta.unread_count', 29);
+        $this->getJson($designUri.$query('unread', $unread))->assertOk()->assertJsonCount(4, 'data')
+            ->assertJsonPath('meta.unread_count', 29);
+        $this->getJson($designUri.$query('unread', $unread.'invalid'))->assertUnprocessable()
+            ->assertJsonValidationErrors('cursor');
+        $this->getJson("$designUri?filter=other")->assertUnprocessable()->assertJsonValidationErrors('filter');
+
+        $instanceCursor = $this->getJson($instanceUri)->assertOk()->assertJsonPath('meta.unread_count', 30)
+            ->json('meta.next_cursor');
+        $this->assertIsString($instanceCursor);
+        $this->getJson($instanceUri.$query('all', $instanceCursor))->assertOk()->assertJsonCount(5, 'data')
+            ->assertJsonPath('data.0.id', $uuid(105))->assertJsonPath('meta.next_cursor', null);
+        $this->actingAs($secondReviewer)->getJson($instanceUri.$query('all', $instanceCursor))
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $this->actingAs($other)->getJson($designUri.$query('all', $all))->assertForbidden();
+    }
+
     public function test_sender_and_recipient_revocation_are_rechecked_at_delivery(): void
     {
         [$reviewer, $other, $design, $support] = $this->prepareTeams();
