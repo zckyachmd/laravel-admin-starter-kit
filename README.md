@@ -26,11 +26,13 @@ Install runs migrations, calls the default seeder, provisions the first administ
 
 Open `http://127.0.0.1:19014/login` to sign in as the newly provisioned admin. The dashboard and profile updates require an active admin session. `/up` and `/api/v1/health` report liveness without exposing account data. For frontend iteration, the loopback Vite server proxies `/api` to Laravel on port 19014. Verify sessions and protected page loads via the built, same-origin local web gateway before review. Plain `php artisan serve` is API-only; use `sh scripts/serve-local.sh` for the full app. Do not run Vite’s development server in production. See [portal URL configuration](docs/development/http-routing.md#urls) to change the protected page prefix without changing API URLs.
 
-## Work from here
+## Documentation
 
 - [Architecture and source ownership](docs/architecture.md)
 - [Decisions and tradeoffs](docs/adr/0001-greenfield-portal-first.md)
 - [Developer playbook](docs/development/feature-playbook.md)
+- [Visual baseline and review checklist](docs/design/visual-parity.md)
+- [Web styling and copy ownership](docs/design/web-styling.md)
 - [Environment files and separate API/web development](docs/development/environment.md)
 - [Feature phases and status](docs/features/scope.md)
 - [Admin user guide](docs/guides/portal.md)
@@ -39,8 +41,6 @@ Open `http://127.0.0.1:19014/login` to sign in as the newly provisioned admin. T
 - [AI working rules](AGENTS.md) and [OpenAPI](contracts/openapi/v1.yaml)
 
 MIT for original starter-kit code. Third-party dependencies retain their own licenses. See [notices for adapted code](docs/licenses/README.md). No publication or remote is required for local development.
-
-UI and interaction decisions: [Visual parity](docs/design/visual-parity.md).
 
 ## Docker
 

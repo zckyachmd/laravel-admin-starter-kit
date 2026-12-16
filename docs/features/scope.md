@@ -24,12 +24,11 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 - Enabled administrators can check if the application responds. Database health is explicitly not checked. See [operator diagnostics](operator-diagnostics.md).
 
-## Verified checkpoint
+## Review gates
 
-- The install, sign-in, account and directory baseline is running on the same origin. Verified features include browser sign-in/sign-out, profile display name, password change, own-session review/revocation, saved language/theme, and activate/deactivate for non-admin accounts. See [verification evidence](../operations/baseline-evidence.md).
-- Keep invite or reset mail limited to test transports until delivery settings have been explicitly configured. Do not expose account recovery, enrollment, MFA, or passkey controls before their end-to-end paths are verified.
-- Keep permission design explicit: use the existing administrator gate until a role and permission catalog has a product decision. Do not add open registration, expose account contacts in audit exports, or change who can enter the workspace as a side effect of design work.
-- Keep export and release evidence separate from visual parity. Record a verified restore into a disposable environment before considering production readiness. Visual parity is a later review against the [legacy UI reference](../design/portal-ui-review.md), using shared primitives and a single semantic palette.
+- Keep mail delivery on test transports unless the operator deliberately enables and verifies live delivery. Exercise account recovery, MFA and passkey flows before enabling them for real users.
+- Keep authorization explicit. Visual or navigation changes do not expand workspace access or expose contact details in audit exports.
+- Review UI changes against the [visual baseline](../design/visual-parity.md). Release verification, including a restore into a disposable environment, is a separate gate.
 
 ### Portal focus and fullscreen
 
@@ -48,12 +47,18 @@ The no-access screen uses the server's `can_request_team` capability to offer te
 
 ## Portal notifications
 
-V1 inbox records one generic event per eligible reviewer only when a Portal access request is newly accepted. The notification contains no request reason, identifier of the requester, or grant. Its receiver must currently have the existing access-review permission within the active Portal authorization scope to read it. Entries are account-owned; list returns the latest 25 and total unread, and marking read does not change the original read time on retry. A pending duplicate or rolled-back request does not generate more entries. Notification creation commits with the request and audit; optional transports consume the after-commit event and must separately verify delivery eligibility.
+A committed access request can enqueue a generic notification for eligible
+reviewers. The inbox is account-owned and scoped to the current workspace.
+It returns the latest 25 entries and total unread; marking one read is
+idempotent. The browser retains authorized rows in workspace memory only.
+Transient request failures can retain those rows, while an authorization
+failure clears them.
 
-The client keeps the last successful inbox only in the signed-in workspace memory. Reopening the panel renders it immediately and revalidates through the normal authorized API. A transient refresh failure keeps the previous contents and offers a retry; an authentication or permission failure clears them. No inbox data is written to browser storage or prefetched in the background. Device notification availability follows the same workspace-only pattern: reopening keeps the last result while checking browser permission and the server registration again. Device activation still requires an explicit click.
-
-The notification panel keeps a stable heading and close action while it loads. Only an unverified inbox shows the row skeleton, delayed 160 ms; device controls wait for a real availability result instead of flashing a second loading message. The mobile sheet scrolls its body rather than moving the heading.
-
+Reverb sends private invalidation hints, not notification contents. Device
+push requires a supported browser, opt-in and account preference.
+See the [realtime decision](../adr/0004-realtime-portal-inbox.md) and
+[notification delivery](../development/notification-delivery.md) for the
+transport and queue guarantees.
 
 ### Portal team in the sidebar
 

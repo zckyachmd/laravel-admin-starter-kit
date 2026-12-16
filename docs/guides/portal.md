@@ -20,9 +20,9 @@
 
 ## Profil / Profile
 
-**EN**: In the dashboard’s **Account** panel, edit and save your display name. Profile and photo changes are confirmed with a toast. Use **Change email** separately for your sign-in address. If email delivery is unavailable, the dialog explains why you cannot send a verification link. If your session expires, sign in again before saving any changes.
+**EN**: Open **Account → Profile** to edit your display name or photo. Profile and photo changes are confirmed with a toast. Use **Change email** separately for your sign-in address. If email delivery is unavailable, the dialog explains why you cannot send a verification link. If your session expires, sign in again before saving any changes.
 
-**ID**: Di bagian **Akun** pada dasbor, ubah dan simpan nama tampilan. Perubahan profil dan foto dikonfirmasi lewat toast. Gunakan **Ganti email** untuk mengubah alamat masuk. Jika email tidak bisa dikirim, penjelasannya hanya muncul di dialog. Jika sesi berakhir, masuk lagi sebelum menyimpan perubahan.
+**ID**: Buka **Akun → Profil** untuk mengubah nama tampilan atau foto. Perubahan profil dan foto dikonfirmasi lewat toast. Gunakan **Ganti email** untuk mengubah alamat masuk. Jika email tidak bisa dikirim, penjelasannya hanya muncul di dialog. Jika sesi berakhir, masuk lagi sebelum menyimpan perubahan.
 
 ## Preferences / Preferensi
 
@@ -36,9 +36,9 @@
 
 ## Change password / Ganti kata sandi
 
-**EN**: Open **Security** in the dashboard. Enter your current password, a different new password, and its confirmation. Use at least 8 characters and no more than 72 UTF-8 bytes. After saving, sign in again with your new password on each device. This is not a forgotten-password flow.
+**EN**: Open **Account → Security**. Enter your current password, a different new password, and its confirmation. Use at least 8 characters and no more than 72 UTF-8 bytes. After saving, sign in again with your new password on each device. This is not a forgotten-password flow.
 
-**ID**: Buka **Keamanan** di dasbor. Masukkan kata sandi lama, kata sandi baru yang berbeda, dan konfirmasinya. Gunakan minimal 8 karakter dan maksimal 72 byte UTF-8. Setelah menyimpan, masuk lagi dengan kata sandi baru di setiap perangkat. Ini bukan alur untuk lupa kata sandi.
+**ID**: Buka **Akun → Keamanan**. Masukkan kata sandi lama, kata sandi baru yang berbeda, dan konfirmasinya. Gunakan minimal 8 karakter dan maksimal 72 byte UTF-8. Setelah menyimpan, masuk lagi dengan kata sandi baru di setiap perangkat. Ini bukan alur untuk lupa kata sandi.
 
 ## Recent sessions / Sesi terbaru
 
@@ -64,9 +64,9 @@
 
 ## Sign out / Keluar
 
-**EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again. Public registration, password recovery, multi-factor authentication, and role editing are not included in this checkpoint.
+**EN**: Select **Sign out** to end the current session. Protected pages require you to sign in again.
 
-**ID**: Pilih **Keluar** untuk mengakhiri sesi saat ini. Halaman yang dilindungi akan meminta kamu masuk lagi. Pendaftaran publik, pemulihan kata sandi, autentikasi multi-faktor, dan pengeditan peran belum tersedia pada tahap ini.
+**ID**: Pilih **Keluar** untuk mengakhiri sesi saat ini. Halaman yang dilindungi akan meminta kamu masuk lagi.
 
 ## Role access / Akses peran
 

@@ -8,7 +8,7 @@ Configure `.env`, `APP_KEY`, and a fresh database first. From an interactive
 terminal in `api/`, run `php artisan app:install`. It applies pending migrations,
 calls `DatabaseSeeder`, syncs settings defaults, provisions the first administrator,
 and reconciles the [access catalog](#access-catalog). Provide the admin name,
-email, an optional username, and a unique password of 16 characters or more
+email, an optional username, and a unique password of 8 characters or more
 (up to 72 UTF-8 bytes). Password prompts are hidden. A rerun preserves the first
 admin and never promotes an existing user.
 
@@ -30,11 +30,12 @@ cookies after either mutation. Configure HTTPS and `SESSION_SECURE_COOKIE=true`
 for deployments, with a host-only session cookie and SameSite Lax. The session
 cookie is HttpOnly. A session expires according to the server session lifetime.
 
-`GET /api/v1/auth/session` returns the enabled admin's ID, name, and email
-only. A missing or expired session returns 401. A signed-in non-admin or an
-account denied access by the admin gate returns 403. A session revoked when an
-account is deactivated returns 401. Invalid and disabled sign-ins share the same
-failure response. Public registration, password recovery, persistent sign-in and MFA are not part of this checkpoint.
+`GET /api/v1/auth/session` returns the authenticated account and workspace
+context. A missing, expired or revoked session returns 401. A signed-in
+account without workspace access returns 403. Invalid and disabled sign-ins
+share the same failure response. See [OpenAPI](../contracts/openapi/v1.yaml)
+for the response shape and [account policy](../docs/features/account-policy.md)
+for available verification features.
 
 The automated suite verifies sequential retries and runs CSRF through the HTTP
 kernel with actual middleware and database-backed sessions. Before migrations,

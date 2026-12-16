@@ -6,8 +6,8 @@ The frontend is a static React/TypeScript application deployed on the same origi
 |---|---|
 | `src/main.tsx` | Mount React and load global styles. |
 | `src/app/` | Compose the router and the dashboard, directory, and diagnostics pages; derive portal URLs from the server-provided prefix. |
-| `src/layouts/PortalLayout.tsx` | Reusable authenticated shell: navigation, account and sign-out chrome, mobile menu, breadcrumbs and landmarks. Feature content is passed as children. |
-| `src/features/` | Keep each feature's API calls, UI, copy and hooks together. For example, `users/` uses `api/`, `components/` and `pages/`; `account/` adds a `hooks/` only because it owns preference state. Small features can stay flat. |
+| `src/layouts/portal-layout.tsx` | Reusable authenticated shell: navigation, account and sign-out chrome, mobile menu, breadcrumbs and landmarks. Feature content is passed as children. |
+| `src/features/` | Keep a feature’s API calls, UI, and hooks together. Keep translated copy in `src/locales/`. For example, `users/` uses `api/`, `components/` and `pages/`; `account/` adds a `hooks/` only because it owns preference state. Small features can stay flat. |
 | `src/components/ui/`, `src/styles/` | Common UI primitives and global styles. Put reused feature-independent composites directly in `components/`. |
 | `src/lib/api/` | The common fetch client and types generated from `../contracts/openapi/v1.yaml`. Feature-specific calls stay in their features. |
 
@@ -17,6 +17,6 @@ From `web/`: `npm run api:generate` refreshes `src/lib/api/generated`. Check dri
 
 ## Lint and shared UI
 
-Run `npm run lint` for the flat ESLint configuration. It uses the recommended JavaScript and TypeScript rules and checks the Rules of Hooks and exhaustive dependencies. Generated OpenAPI types and production assets are excluded because they are regenerated, not maintained by hand. Hook compiler migration rules are not part of this baseline.
+Run `npm run lint` for the flat ESLint configuration. It uses the recommended JavaScript and TypeScript rules and checks the Rules of Hooks and exhaustive dependencies. Generated OpenAPI types and production assets are excluded because they are regenerated, not maintained by hand.
 
-`components.json` and `@/*` prepare this Vite project for shadcn/ui component imports. The first primitive, `@/components/ui/button`, is maintained as local source and maps its variants to the existing portal CSS. Browser controls retain their native semantics. This setup does not install a shadcn CLI at runtime or modify the portal theme; review any future generated components and tokens before adding them.
+`components.json` and `@/*` prepare this Vite project for shadcn/ui component imports. The shared primitives are maintained as local source. Use the [web styling guide](../docs/design/web-styling.md) for token and CSS ownership.
