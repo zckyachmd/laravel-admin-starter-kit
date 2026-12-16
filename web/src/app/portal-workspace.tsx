@@ -141,7 +141,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const teamName = identity.active_team_name?.trim();
   const teamInitials = teamName?.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
   const teamLabel = `${t.activeTeam}: ${teamName}`;
-  const team = identity.teams
+  const team = identity.teams && (teamName || identity.can_use_instance || identity.teams.length > 0)
     ? <TeamSwitcher key={identity.id} identity={identity} locale={locale} disabled={controlsDisabled || connectivity.status === 'offline'}
         updateIdentity={updateIdentity} expireSession={expireSession} />
     : teamName && <div className="portal-active-team" role="group" aria-label={teamLabel} title={teamLabel}>
