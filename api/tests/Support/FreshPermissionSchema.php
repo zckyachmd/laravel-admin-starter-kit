@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 trait FreshPermissionSchema
 {
-    private function migratePermissionSchema(): void
+    private function migratePermissionSchema(?string $path = null): void
     {
         $connection = DB::connection();
         $disposable = match ($connection->getDriverName()) {
@@ -17,6 +17,6 @@ trait FreshPermissionSchema
         };
 
         $this->assertTrue(app()->environment('testing') && $disposable, 'Refusing to reset a non-QA database.');
-        $this->artisan('migrate:fresh')->assertSuccessful();
+        $this->artisan('migrate:fresh', $path === null ? [] : ['--path' => $path])->assertSuccessful();
     }
 }

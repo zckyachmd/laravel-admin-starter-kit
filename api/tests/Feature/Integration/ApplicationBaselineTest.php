@@ -17,10 +17,12 @@ final class ApplicationBaselineTest extends TestCase
 {
     use FreshPermissionSchema;
 
+    private const string MIGRATION = '2026_12_16_000073_create_application_baseline';
+
     public function test_partial_schema_cannot_be_silently_adopted_or_changed(): void
     {
-        $this->migratePermissionSchema();
-        $baseline = require database_path('migrations/2026_12_16_000073_create_application_baseline.php');
+        $this->migratePermissionSchema('database/migrations/'.self::MIGRATION.'.php');
+        $baseline = require database_path('migrations/'.self::MIGRATION.'.php');
         DB::table('migrations')->delete();
         Schema::create('synthetic_unmanaged', fn (Blueprint $table) => $table->id());
 
@@ -46,7 +48,8 @@ final class ApplicationBaselineTest extends TestCase
             ->andReturn('Synthetic installer password never printed 42!');
         $options = ['--no-interaction' => true, '--password-stdin' => true];
         $this->artisan('app:install', $options)->assertSuccessful();
-        $this->assertSame(['2026_12_16_000073_create_application_baseline'], DB::table('migrations')->pluck('migration')->all());
+        $this->assertDatabaseHas('migrations', ['migration' => self::MIGRATION]);
+        $this->assertDatabaseMissing('migrations', ['migration' => '2026_12_16_000072_add_notification_foreground_receipts']);
         $this->assertSame($teams, InstallationState::read()?->permission_teams);
         $this->assertSame($teams, Schema::hasTable('teams'));
         $owner = User::query()->sole();
@@ -59,7 +62,8 @@ final class ApplicationBaselineTest extends TestCase
     public function test_baseline_structure_matches_frozen_fresh_legacy_schema(bool $teams): void
     {
         config(['permission.teams' => $teams]);
-        $this->migratePermissionSchema();
+        // Later migrations, such as chat tables, are not part of this baseline comparison.
+        $this->migratePermissionSchema('database/migrations/'.self::MIGRATION.'.php');
         $baseline = $this->schema();
         $this->artisan('migrate:fresh', ['--path' => 'database/legacy-migrations'])->assertSuccessful();
         $this->assertSame($baseline, $this->schema());
