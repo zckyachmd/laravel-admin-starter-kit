@@ -109,8 +109,8 @@ final class PortalActivityTest extends TestCase
         $this->actingAs($admin)->patchJson('/api/v1/account/profile', ['name' => 'After'])->assertOk();
         $this->patchJson('/api/v1/account/profile', ['name' => 'After'])->assertOk();
 
-        $this->assertDatabaseCount('account_profile_audits', 1);
-        $this->assertDatabaseHas('account_profile_audits', ['actor_id' => $admin->id]);
+        $this->assertDatabaseCount('activity_log', 1);
+        $this->assertDatabaseHas('activity_log', ['causer_id' => $admin->id, 'event' => PortalHistory::DISPLAY_NAME_CHANGED]);
         $this->getJson(self::ACTIVITY)
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
@@ -131,9 +131,7 @@ final class PortalActivityTest extends TestCase
         $admin = $this->createPortalAdmin();
         $start = now('UTC')->setDate(2026, 12, 15)->setTime(0, 0);
         foreach (range(1, 52) as $offset) {
-            DB::table('account_profile_audits')->insert([
-                'actor_id' => $admin->id, 'created_at' => $start->copy()->addSeconds($offset),
-            ]);
+            DB::table('activity_log')->insert($this->profileActivity($admin->id, $start->copy()->addSeconds($offset)));
         }
 
         $this->actingAs($admin)->getJson(self::ACTIVITY)->assertOk()
@@ -184,13 +182,13 @@ final class PortalActivityTest extends TestCase
         $deletedId = $deleted->id;
         $deleted->delete();
         $start = now('UTC')->setDate(2026, 12, 15)->setTime(0, 0, 0);
-        $rows = [['actor_id' => $outOfPage->id, 'created_at' => $start]];
+        $rows = [$this->profileActivity($outOfPage->id, $start)];
         foreach (range(1, 48) as $offset) {
-            $rows[] = ['actor_id' => $actor->id, 'created_at' => $start->copy()->addSeconds($offset)];
+            $rows[] = $this->profileActivity($actor->id, $start->copy()->addSeconds($offset));
         }
-        $rows[] = ['actor_id' => $disabled->id, 'created_at' => $start->copy()->addSeconds(49)];
-        $rows[] = ['actor_id' => $deletedId, 'created_at' => $start->copy()->addSeconds(50)];
-        DB::table('account_profile_audits')->insert($rows);
+        $rows[] = $this->profileActivity($disabled->id, $start->copy()->addSeconds(49));
+        $rows[] = $this->profileActivity($deletedId, $start->copy()->addSeconds(50));
+        DB::table('activity_log')->insert($rows);
 
         $this->actingAs($admin);
         $connection = DB::connection();
@@ -211,6 +209,14 @@ final class PortalActivityTest extends TestCase
         $this->assertFalse(collect($connection->getQueryLog())->contains(
             static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select id, name from users'),
         ));
+    }
+
+    /** @return array<string, mixed> */
+    private function profileActivity(int $id, \DateTimeInterface $time): array
+    {
+        return ['log_name' => PortalHistory::ACTIVITY, 'event' => PortalHistory::DISPLAY_NAME_CHANGED,
+            'description' => 'Synthetic name change', 'causer_id' => $id,
+            'causer_type' => (new User)->getMorphClass(), 'created_at' => $time];
     }
 
     public function test_activity_requires_an_enabled_admin_and_does_not_change_public_health(): void

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Account;
 use App\Actions\Account\SaveAccountProfile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\Account\UpdateAccountProfileRequest;
+use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -20,7 +21,7 @@ class UpdateAccountProfile extends Controller
         abort_if($expectedAccount !== null && $expectedAccount !== (string) $user->getKey(), 409);
 
         try {
-            $updated = $update($user, $request->validated('profile'));
+            $updated = $update($user, $request->validated('profile'), TraceApiRequest::requestId($request));
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['profile.username' => [__('validation.unique', ['attribute' => 'username'])]]);
         }

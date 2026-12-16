@@ -5,12 +5,18 @@ namespace App\Platform\Activity;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\Cache;
+use LogicException;
+use Spatie\Activitylog\Models\Activity;
 
 final class PortalHistory
 {
     public const string ACTIVITY = 'portal_activity';
 
     public const string DIRECTORY_EXPORTED = 'user_directory_exported';
+
+    public const string ACCOUNT_PROFILE_UPDATED = 'account_profile_updated';
+
+    public const string DISPLAY_NAME_CHANGED = 'display_name_changed';
 
     public const string MODULE_VISITED = 'module_visited';
 
@@ -35,6 +41,19 @@ final class PortalHistory
             ->withProperties(['module' => $module, 'request_id' => $requestId])
             ->event(self::MODULE_VISITED)
             ->log('Portal module visited');
+    }
+
+    public function profileUpdated(User $actor, bool $nameChanged, string $requestId): void
+    {
+        $entry = activity(self::ACTIVITY)
+            ->causedBy($actor)
+            ->withProperty('request_id', $requestId)
+            ->event($nameChanged ? self::DISPLAY_NAME_CHANGED : self::ACCOUNT_PROFILE_UPDATED)
+            ->log($nameChanged ? 'Display name changed' : 'Account profile updated');
+
+        if (! $entry instanceof Activity || ! $entry->exists) {
+            throw new LogicException('Profile activity record was not written.');
+        }
     }
 
     public function directoryExported(User $actor, string $requestId): void

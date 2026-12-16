@@ -3,8 +3,14 @@
 namespace Tests\Feature\Api\V1\Account;
 
 use App\Models\User;
+use App\Platform\Activity\PortalHistory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Activitylog\Actions\LogActivityAction;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class AccountProfileTest extends TestCase
@@ -46,7 +52,7 @@ class AccountProfileTest extends TestCase
         $this->actingAs($first, 'web')->patchJson(self::PATH, ['name' => 'First', 'username' => null])
             ->assertOk()->assertJsonMissingPath('data.username');
         $this->assertNull($first->fresh()->username);
-        $this->assertDatabaseCount('account_profile_audits', 3);
+        $this->assertDatabaseCount('activity_log', 3);
     }
 
     public function test_display_name_write_rejects_an_account_switch_without_touching_either_profile(): void
@@ -60,7 +66,59 @@ class AccountProfileTest extends TestCase
 
         $this->assertSame($first->name, $first->fresh()->name);
         $this->assertSame($current->name, $current->fresh()->name);
+        $this->assertDatabaseCount('activity_log', 0);
+    }
+
+    public function test_username_only_records_redacted_profile_activity_and_unchanged_profile_does_not(): void
+    {
+        $admin = $this->createPortalAdmin(['name' => 'Existing Display Name']);
+        $requestId = str_repeat('a', 32);
+        $input = ['name' => $admin->name, 'username' => 'new.username'];
+        $this->actingAs($admin)->withServerVariables(['PORTAL_REQUEST_ID' => $requestId])->patchJson(self::PATH, $input)->assertOk();
+        $this->patchJson(self::PATH, $input)->assertOk();
+        $entry = Activity::query()->sole();
+        $this->assertSame(PortalHistory::ACCOUNT_PROFILE_UPDATED, $entry->event);
+        $this->assertSame(['request_id' => $requestId], $entry->properties?->all());
+        $this->assertEmpty($entry->attribute_changes);
+        $this->assertNull($entry->subject_id);
+        $this->getJson('/api/v1/activity?kind=actions')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.event', PortalHistory::ACCOUNT_PROFILE_UPDATED)
+            ->assertJsonMissingPath('data.0.request_id')->assertDontSee('new.username');
+        $this->getJson('/api/v1/activity?kind=visits')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertDatabaseCount('audit_log', 0);
+    }
+
+    public function test_failed_activity_rolls_back_profile_write(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $this->mock(LogActivityAction::class)->shouldReceive('execute')->once()->andReturn(new Activity);
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($admin)->patchJson(self::PATH, ['name' => 'Uncommitted name', 'username' => 'new.username']);
+            $this->fail('Profile write must fail when its activity cannot be saved.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Profile activity record was not written.', $exception->getMessage());
+        }
+
+        $this->assertSame($admin->name, $admin->fresh()->name);
+        $this->assertNull($admin->fresh()->username);
+        $this->assertDatabaseCount('activity_log', 0);
+    }
+
+    public function test_retiring_legacy_profile_table_does_not_copy_or_restore_its_rows(): void
+    {
+        $migration = require database_path('migrations/2026_12_16_000043_drop_account_profile_audits.php');
+        $this->assertFalse(Schema::hasTable('account_profile_audits'));
+        $migration->down();
+        DB::table('account_profile_audits')->insert(['actor_id' => 123, 'created_at' => now('UTC')]);
+
+        $migration->up();
+        $this->assertFalse(Schema::hasTable('account_profile_audits'));
+        $this->assertDatabaseCount('activity_log', 0);
+        $migration->down();
         $this->assertDatabaseCount('account_profile_audits', 0);
+        $migration->up();
     }
 
     #[DataProvider('invalidPayloads')]

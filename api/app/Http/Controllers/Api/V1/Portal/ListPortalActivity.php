@@ -70,27 +70,24 @@ final class ListPortalActivity
         // Bound each indexed source before combining; do not copy the existing status audit.
         $status = $connection->table('user_status_audits')->orderByDesc('created_at')->orderByDesc('id')
             ->limit(self::LIMIT + 1)->get(['id', 'actor_id', 'new_is_disabled', 'created_at']);
-        $profile = $connection->table('account_profile_audits')->orderByDesc('created_at')->orderByDesc('id')
-            ->limit(self::LIMIT + 1)->get(['id', 'actor_id', 'created_at']);
-
         foreach ($status as $entry) {
             $entries[] = $this->entry('status', (int) $entry->id, (int) $entry->actor_id,
                 $entry->new_is_disabled ? 'user_deactivated' : 'user_activated', (string) $entry->created_at);
         }
 
-        foreach ($profile as $entry) {
-            $entries[] = $this->entry('profile', (int) $entry->id, (int) $entry->actor_id,
-                'display_name_changed', (string) $entry->created_at);
-        }
+        foreach ([
+            'profile' => PortalHistory::DISPLAY_NAME_CHANGED,
+            'profile-update' => PortalHistory::ACCOUNT_PROFILE_UPDATED,
+            'export' => PortalHistory::DIRECTORY_EXPORTED,
+        ] as $source => $event) {
+            $rows = $connection->table('activity_log')
+                ->where('log_name', PortalHistory::ACTIVITY)->where('event', $event)
+                ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
+                ->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'created_at']);
 
-        $exports = $connection->table('activity_log')
-            ->where('log_name', PortalHistory::ACTIVITY)->where('event', PortalHistory::DIRECTORY_EXPORTED)
-            ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
-            ->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'created_at']);
-
-        foreach ($exports as $entry) {
-            $entries[] = $this->entry('export', (int) $entry->id, (int) $entry->causer_id,
-                PortalHistory::DIRECTORY_EXPORTED, (string) $entry->created_at);
+            foreach ($rows as $entry) {
+                $entries[] = $this->entry($source, (int) $entry->id, (int) $entry->causer_id, $event, (string) $entry->created_at);
+            }
         }
 
         return $entries;
