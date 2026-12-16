@@ -1104,7 +1104,7 @@ export interface paths {
         };
         /**
          * Download the filtered directory as CSV for an enabled administrator
-         * @description Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status, with a header row even when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
+         * @description Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status. Role is the platform role code or blank, not the Admin provisioning flag. The header is still returned when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
          */
         get: operations["exportPortalUsers"];
         put?: never;
@@ -3104,14 +3104,18 @@ export interface operations {
     };
     listNotifications: {
         parameters: {
-            query?: never;
+            query?: {
+                filter?: "all" | "unread";
+                /** @description Opaque continuation from this account, inbox scope and filter. */
+                cursor?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Up to 25 latest notifications and the total number of unread notifications owned by this account */
+            /** @description Up to 25 notifications, an optional continuation, and the total unread count for this scope */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3121,6 +3125,7 @@ export interface operations {
                         data: components["schemas"]["PortalNotification"][];
                         meta: {
                             unread_count: number;
+                            next_cursor: string | null;
                         };
                     };
                 };
@@ -3134,6 +3139,13 @@ export interface operations {
             };
             /** @description Account cannot review Portal access requests */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid filter or cursor */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3295,7 +3307,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Owned notification with its read timestamp */
+            /** @description Owned notification with its read timestamp and current scoped unread count */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3303,6 +3315,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PortalNotification"];
+                        meta: {
+                            unread_count: number;
+                        };
                     };
                 };
             };
@@ -6180,6 +6195,8 @@ export interface operations {
             query?: {
                 /** @description Match actions, visits, or both before applying the result limit. */
                 kind?: "all" | "actions" | "visits";
+                /** @description Opaque continuation returned by the previous page; bound to this scope and kind. */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -6187,7 +6204,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Up to 50 newest events with Cache-Control private, no-store */
+            /** @description Up to 50 events with Cache-Control private, no-store. A bounded scan may return an empty page with a continuation. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6195,6 +6212,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         has_more: boolean;
+                        /** @description Returned only when has_more is true. */
+                        next_cursor?: string;
                         data: {
                             actor_id: number;
                             /** @description Current display name for an enabled actor, only returned when the reader also has users.read. */
@@ -6223,7 +6242,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid activity kind */
+            /** @description Invalid activity kind or cursor */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6632,7 +6651,11 @@ export interface operations {
     };
     listTeamNotifications: {
         parameters: {
-            query?: never;
+            query?: {
+                filter?: "all" | "unread";
+                /** @description Opaque continuation from this account, inbox scope and filter. */
+                cursor?: string;
+            };
             header?: never;
             path: {
                 team: components["parameters"]["WorkspaceTeamId"];
@@ -6641,7 +6664,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Up to 25 latest notifications and the total number of unread notifications owned by this account */
+            /** @description Up to 25 notifications, an optional continuation, and the total unread count for this scope */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6651,6 +6674,7 @@ export interface operations {
                         data: components["schemas"]["PortalNotification"][];
                         meta: {
                             unread_count: number;
+                            next_cursor: string | null;
                         };
                     };
                 };
@@ -6664,6 +6688,13 @@ export interface operations {
             };
             /** @description Account cannot review Portal access requests */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid filter or cursor */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6830,7 +6861,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Owned notification with its read timestamp */
+            /** @description Owned notification with its read timestamp and current scoped unread count */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6838,6 +6869,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PortalNotification"];
+                        meta: {
+                            unread_count: number;
+                        };
                     };
                 };
             };
@@ -6883,6 +6917,8 @@ export interface operations {
             query?: {
                 /** @description Match actions, visits, or both before applying the result limit. */
                 kind?: "all" | "actions" | "visits";
+                /** @description Opaque continuation returned by the previous page; bound to this scope and kind. */
+                cursor?: string;
             };
             header?: never;
             path: {
@@ -6892,7 +6928,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Up to 50 newest events with Cache-Control private, no-store */
+            /** @description Up to 50 events with Cache-Control private, no-store. A bounded scan may return an empty page with a continuation. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6900,9 +6936,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         has_more: boolean;
+                        /** @description Returned only when has_more is true. */
+                        next_cursor?: string;
                         data: {
                             actor_id: number;
-                            /** @description Current display name for an enabled actor, only returned when the reader also has users.read. */
+                            /** @description Reserved optional field; the team-scoped feed currently omits actor names. */
                             actor_name?: string;
                             /** @enum {string} */
                             event: "display_name_changed" | "account_profile_updated" | "user_activated" | "user_deactivated" | "user_directory_exported" | "module_visited";
@@ -6928,7 +6966,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid activity kind */
+            /** @description Invalid activity kind or cursor */
             422: {
                 headers: {
                     [name: string]: unknown;
