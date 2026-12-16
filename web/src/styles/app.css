@@ -44,7 +44,7 @@
     --portal-safe-height: calc(100dvh - var(--portal-safe-top) - var(--portal-safe-bottom));
     background:
       linear-gradient(var(--panel), var(--panel)) top / 100% var(--portal-safe-top) no-repeat,
-      linear-gradient(var(--panel), var(--panel)) bottom / 100% var(--portal-safe-bottom) no-repeat;
+      linear-gradient(var(--canvas), var(--canvas)) bottom / 100% var(--portal-safe-bottom) no-repeat;
   }
 }
 
