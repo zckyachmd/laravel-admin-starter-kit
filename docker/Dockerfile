@@ -20,8 +20,8 @@ WORKDIR /var/www/starter/api
 
 FROM php AS api
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
-COPY docker/php/production.ini /usr/local/etc/php/conf.d/portal-production.ini
-COPY docker/php/production-fpm.conf /usr/local/etc/php-fpm.d/zz-portal.conf
+COPY --chmod=0644 docker/php/production.ini /usr/local/etc/php/conf.d/portal-production.ini
+COPY --chmod=0644 docker/php/production-fpm.conf /usr/local/etc/php-fpm.d/zz-portal.conf
 COPY api/composer.json api/composer.lock ./
 RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader
 COPY api/ ./
@@ -36,11 +36,11 @@ USER www-data
 
 FROM nginx:stable-alpine AS web
 ENV PORTAL_REALTIME_ORIGIN="" PORTAL_REALTIME_PUBLIC_KEY="" NGINX_ENVSUBST_FILTER="^PORTAL_REALTIME_"
-COPY docker/nginx/15-validate-realtime.sh /docker-entrypoint.d/15-validate-realtime.sh
-COPY docker/nginx/realtime.conf.template /etc/nginx/templates/realtime.conf.template
-COPY docker/nginx/realtime-routes.conf /etc/nginx/realtime-routes.conf
-COPY docker/nginx/portal-routes.conf /etc/nginx/portal-routes.conf
-COPY docker/nginx/site.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=0755 docker/nginx/15-validate-realtime.sh /docker-entrypoint.d/15-validate-realtime.sh
+COPY --chmod=0644 docker/nginx/realtime.conf.template /etc/nginx/templates/realtime.conf.template
+COPY --chmod=0644 docker/nginx/realtime-routes.conf /etc/nginx/realtime-routes.conf
+COPY --chmod=0644 docker/nginx/portal-routes.conf /etc/nginx/portal-routes.conf
+COPY --chmod=0644 docker/nginx/site.conf /etc/nginx/conf.d/default.conf
 RUN sed -i '/fastcgi_pass/i\    fastcgi_param HTTPS $portal_https;' /etc/nginx/portal-routes.conf \
     && sed -i 's/127\.0\.0\.1:9000/api:9000/' /etc/nginx/portal-routes.conf
 COPY --from=frontend /workspace/web/dist /var/www/starter/api/public/portal-assets
