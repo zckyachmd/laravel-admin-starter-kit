@@ -20,7 +20,7 @@ test('only announces Portal connectivity recovery after the health probe succeed
   let probes = 0;
   await page.evaluate(() => {
     document.body.dataset.portalRecoveryCount = '0';
-    window.addEventListener('portal:connection-restored', () => {
+    window.addEventListener('health:connection-restored', () => {
       document.body.dataset.portalRecoveryCount = String(Number(document.body.dataset.portalRecoveryCount) + 1);
     });
   });

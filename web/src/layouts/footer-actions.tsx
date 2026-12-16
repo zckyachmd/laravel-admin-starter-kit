@@ -1,5 +1,5 @@
 import type { Locale } from '@/locales';
-import type { ConnectivityStatus } from '@/features/health/use-portal-connectivity';
+import type { ConnectivityStatus } from '@/features/health/use-connectivity';
 import type { RealtimeStatus } from '@/lib/realtime/use-realtime';
 import { connectivityCopy } from '@/locales/connectivity';
 import { workspaceToolsCopy } from '@/locales/workspace-tools';

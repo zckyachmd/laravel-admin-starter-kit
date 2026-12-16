@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { portalConnectionRestoredEvent, portalServiceFailureEvent } from '@/lib/connectivity-events';
+import { connectionRestoredEvent, apiServiceFailureEvent } from '@/lib/connectivity-events';
 import { readHealth } from './health-api';
 
 export type ConnectivityStatus = 'connected' | 'offline' | 'checking' | 'reconnecting' | 'unreachable';
@@ -7,7 +7,7 @@ export type ConnectivityStatus = 'connected' | 'offline' | 'checking' | 'reconne
 const retryDelays = [1000, 2500];
 const probeTimeout = 3000;
 
-export function usePortalConnectivity() {
+export function useConnectivity() {
   const [status, setStatus] = useState<ConnectivityStatus>(() => navigator.onLine === false ? 'offline' : 'checking');
   const [retryRequest, setRetryRequest] = useState(0);
 
@@ -52,7 +52,7 @@ export function usePortalConnectivity() {
         unavailable = false;
         recoveringInProgress = false;
         setStatus('connected');
-        if (recovering) window.dispatchEvent(new Event(portalConnectionRestoredEvent));
+        if (recovering) window.dispatchEvent(new Event(connectionRestoredEvent));
       } else if (recovering && attempt < retryDelays.length) {
         retryTimer = setTimeout(() => void check(attempt + 1, recovering), retryDelays[attempt]);
       } else {
@@ -81,7 +81,7 @@ export function usePortalConnectivity() {
       void check(0, false);
     }
 
-    window.addEventListener(portalServiceFailureEvent, recheckAfterServiceFailure);
+    window.addEventListener(apiServiceFailureEvent, recheckAfterServiceFailure);
     window.addEventListener('offline', offline);
     window.addEventListener('online', online);
     queueMicrotask(() => {
@@ -94,7 +94,7 @@ export function usePortalConnectivity() {
     return () => {
       disposed = true;
       stop();
-      window.removeEventListener(portalServiceFailureEvent, recheckAfterServiceFailure);
+      window.removeEventListener(apiServiceFailureEvent, recheckAfterServiceFailure);
       window.removeEventListener('offline', offline);
       window.removeEventListener('online', online);
     };

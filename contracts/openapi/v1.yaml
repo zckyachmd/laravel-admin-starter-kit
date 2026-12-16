@@ -579,7 +579,7 @@ paths:
   /api/v1/notifications:
     get:
       operationId: listNotifications
-      summary: Read the signed-in reviewer's notifications
+      summary: Read the signed-in account’s notifications
       parameters:
         - in: query
           name: filter
@@ -611,7 +611,7 @@ paths:
         '401':
           description: No authenticated session
         '403':
-          description: Account cannot review Portal access requests
+          description: The account cannot access this inbox
         '422':
           description: Invalid filter or cursor
 
@@ -716,7 +716,7 @@ paths:
         '401':
           description: No authenticated session
         '403':
-          description: Account cannot review Portal access requests
+          description: The account cannot update this inbox
         '404':
           description: Notification missing or not owned by this account
         '419':
@@ -2247,7 +2247,7 @@ paths:
     get:
       operationId: readPortalAccessCatalog
       summary: Read the built-in Admin access summary
-      description: Only Admin is built in. Non-admin account status is separate from role assignment. This endpoint does not grant or edit access.
+      description: Shows whether the baseline Admin role can sign in and enter the workspace. It is not a complete role listing and does not grant or edit access.
       responses:
         '200':
           description: Built-in role overview, with Cache-Control private, no-store
@@ -2726,7 +2726,7 @@ paths:
   /api/v1/teams/{team}/notifications:
     get:
       operationId: listTeamNotifications
-      summary: Read the signed-in reviewer's notifications
+      summary: Read the signed-in account’s notifications in this team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - in: query
@@ -2759,7 +2759,7 @@ paths:
         '401':
           description: No authenticated session
         '403':
-          description: Account cannot review Portal access requests
+          description: The account cannot access this team inbox
         '422':
           description: Invalid filter or cursor
 
@@ -2867,7 +2867,7 @@ paths:
         '401':
           description: No authenticated session
         '403':
-          description: Account cannot review Portal access requests
+          description: The account cannot update this team inbox
         '404':
           description: Notification missing or not owned by this account
         '419':

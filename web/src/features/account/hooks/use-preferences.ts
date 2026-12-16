@@ -55,11 +55,11 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
   useLayoutEffect(() => {
     if (!theme) return;
     const root = document.documentElement;
-    const previous = root.getAttribute('data-portal-theme');
-    root.setAttribute('data-portal-theme', theme);
+    const previous = root.getAttribute('data-app-theme');
+    root.setAttribute('data-app-theme', theme);
     return () => {
-      if (previous === null) root.removeAttribute('data-portal-theme');
-      else root.setAttribute('data-portal-theme', previous);
+      if (previous === null) root.removeAttribute('data-app-theme');
+      else root.setAttribute('data-app-theme', previous);
     };
   }, [theme]);
 

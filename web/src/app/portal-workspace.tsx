@@ -19,7 +19,7 @@ import { FooterActions } from '@/layouts/footer-actions';
 import { PortalConnectivity } from '@/features/health/connection-status';
 import { useConnectivityToast } from '@/features/health/use-connectivity-toast';
 import { pauseWorkspaceWrites } from '@/lib/api/session-write-gate';
-import { usePortalConnectivity } from '@/features/health/use-portal-connectivity';
+import { useConnectivity } from '@/features/health/use-connectivity';
 import { usePortalKiosk } from '@/layouts/kiosk';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
@@ -110,7 +110,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
   const preferredZone = preferences.preferences?.timezone;
   const timeZone = useMemo(() => resolveDisplayTimeZone(preferredZone), [preferredZone]);
-  const connectivity = usePortalConnectivity();
+  const connectivity = useConnectivity();
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
   useConnectivityToast(locale, connectivity.status, sessionPaused);
   const serviceStatus = connectivity.status === 'connected' && sessionPaused ? 'unreachable' : connectivity.status;

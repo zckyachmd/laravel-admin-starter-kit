@@ -1,11 +1,11 @@
 /* Reveal the new scheme over a stationary snapshot of the previous scheme. */
-:root.portal-theme-reveal::view-transition { pointer-events: none; }
-:root.portal-theme-reveal::view-transition-group(root) { animation: none; }
-:root.portal-theme-reveal::view-transition-image-pair(root) { isolation: auto; }
-:root.portal-theme-reveal::view-transition-old(root),
-:root.portal-theme-reveal::view-transition-new(root) {
+:root.app-theme-reveal::view-transition { pointer-events: none; }
+:root.app-theme-reveal::view-transition-group(root) { animation: none; }
+:root.app-theme-reveal::view-transition-image-pair(root) { isolation: auto; }
+:root.app-theme-reveal::view-transition-old(root),
+:root.app-theme-reveal::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-:root.portal-theme-reveal::view-transition-old(root) { z-index: 0; }
-:root.portal-theme-reveal::view-transition-new(root) { z-index: 1; }
+:root.app-theme-reveal::view-transition-old(root) { z-index: 0; }
+:root.app-theme-reveal::view-transition-new(root) { z-index: 1; }

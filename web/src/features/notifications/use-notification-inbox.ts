@@ -1,6 +1,6 @@
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { portalConnectionRestoredEvent } from '@/lib/connectivity-events';
+import { connectionRestoredEvent } from '@/lib/connectivity-events';
 import { ApiHttpError } from '@/lib/api/errors';
 import { markNotificationRead, readNotifications, type NotificationFilter, type NotificationPage } from './notifications-api';
 import type { WebPushConfiguration } from './web-push-controls';
@@ -109,13 +109,13 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     function onPageShow(event: PageTransitionEvent) {
       if (event.persisted) recheckAfterResume();
     }
-    window.addEventListener(portalConnectionRestoredEvent, refresh);
+    window.addEventListener(connectionRestoredEvent, refresh);
     window.addEventListener('focus', recheckAfterResume);
     window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', recheckAfterResume);
     return () => {
       window.clearTimeout(wakeTimer);
-      window.removeEventListener(portalConnectionRestoredEvent, refresh);
+      window.removeEventListener(connectionRestoredEvent, refresh);
       window.removeEventListener('focus', recheckAfterResume);
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', recheckAfterResume);

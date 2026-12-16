@@ -16,7 +16,7 @@ export const usersDirectoryCopy = {
 };
 
 export const accessCatalogCopy = {
-  title: 'Akses peran', description: 'Admin adalah satu-satunya peran bawaan Portal. Peran khusus tidak membuka akses Portal.',
+  title: 'Akses peran', description: 'Lihat apakah peran dasar Admin dapat masuk dan membuka ruang kerja. Definisi dan penetapan peran dikelola terpisah.',
   role: 'Peran', admin: 'Admin', signIn: 'Masuk', adminAccess: 'Akses Portal',
   yes: 'Diizinkan', no: 'Tidak diizinkan', loading: 'Memeriksa akses…', failed: 'Akses peran tidak dapat dimuat.', retry: 'Coba lagi',
 };

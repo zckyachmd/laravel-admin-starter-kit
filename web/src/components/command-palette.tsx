@@ -107,7 +107,7 @@ export function CommandPalette({ locale, sections, languageQuery, mobile }: {
       if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.shiftKey ||
           event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey) || (!open && editable)) return;
       // Do not open a second modal over a confirmation or mobile navigation dialog.
-      if (!open && document.querySelector('[role="dialog"][aria-modal="true"], dialog[open], [data-portal-overlay-open]')) return;
+      if (!open && document.querySelector('[role="dialog"][aria-modal="true"], dialog[open], [data-overlay-open]')) return;
       event.preventDefault();
       setOpen((current) => !current);
       setQuery('');

@@ -117,9 +117,9 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(account).toHaveAttribute('aria-expanded', 'false');
 
   const toggleTheme = page.getByRole('button', { name: 'Switch appearance' });
-  const originalTheme = await page.locator('html').getAttribute('data-portal-theme');
+  const originalTheme = await page.locator('html').getAttribute('data-app-theme');
   await toggleTheme.click();
-  await expect(page.locator('html')).toHaveAttribute('data-portal-theme', originalTheme === 'dark' ? 'light' : 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', originalTheme === 'dark' ? 'light' : 'dark');
   await account.click();
   await expect(page.getByRole('link', { name: 'Help', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Appearance', exact: true })).toHaveCount(0);
@@ -177,7 +177,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await page.goto('/account#account-appearance');
   await page.locator('input[name=theme][value=system] + span').click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'system');
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'system');
 });
 
 test('pins the team footer while navigation scrolls in the desktop rail and mobile drawer', async ({ page }, testInfo) => {

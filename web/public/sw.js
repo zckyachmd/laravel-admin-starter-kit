@@ -28,7 +28,7 @@ self.addEventListener('push', (event) => {
   } catch { /* A payload-free push shows the generic notification. */ }
 
   event.waitUntil(self.registration.showNotification(plainText(payload?.title, 70, 'Notification'), {
-    body: plainText(payload?.body, 160, 'Open Portal to review your updates.'),
+    body: plainText(payload?.body, 160, 'Open the app to review your updates.'),
     icon: '/portal-assets/icons/icon-192.png',
     data: { url: destination(payload?.url) },
   }));

@@ -31,7 +31,7 @@ test('reveals either appearance from the clicked point and keyboard center', asy
   const first = (await ripples())[0];
   expect(first?.paths[0]).toBe(`circle(0px at ${Math.round(pointer.x + 5)}px ${Math.round(pointer.y + 6)}px)`);
   expect(first?.duration).toBe(480);
-  await expect(page.locator('html')).not.toHaveClass(/portal-theme-reveal/);
+  await expect(page.locator('html')).not.toHaveClass(/app-theme-reveal/);
 
   const light = page.getByRole('button', { name: 'Switch to light theme' });
   const button = await light.boundingBox();
@@ -41,7 +41,7 @@ test('reveals either appearance from the clicked point and keyboard center', asy
   const center = (await ripples())[1]?.paths[0];
   expect(center).toBe(`circle(0px at ${button.x + button.width / 2}px ${button.y + button.height / 2}px)`);
   await expect(dark).toBeVisible();
-  await expect(page.locator('html')).not.toHaveClass(/portal-theme-reveal/);
+  await expect(page.locator('html')).not.toHaveClass(/app-theme-reveal/);
 });
 
 test('reduced-motion changes appearance without opening a View Transition', async ({ page }) => {
@@ -51,7 +51,7 @@ test('reduced-motion changes appearance without opening a View Transition', asyn
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expect(page.getByRole('button', { name: 'Switch to light theme' })).toHaveAttribute('data-auth-theme', 'dark');
   expect(await ripples()).toEqual([]);
-  await expect(page.locator('html')).not.toHaveClass(/portal-theme-reveal/);
+  await expect(page.locator('html')).not.toHaveClass(/app-theme-reveal/);
 });
 
 test('reveals the saved Portal appearance and preserves it on reload', async ({ page }) => {
@@ -67,15 +67,15 @@ test('reveals the saved Portal appearance and preserves it on reload', async ({ 
   await page.goto('/account?lang=en#account-appearance');
   const save = page.getByRole('button', { name: 'Save preferences' });
   await expect(save).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'system');
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'system');
   expect(await ripples()).toEqual([]);
   await page.locator('input[name=theme][value=dark] + span').click();
   await save.click();
   await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'dark');
   await expect.poll(ripples).toHaveLength(1);
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'dark');
 });
 
 test('falls back to the normal switch without a View Transition API', async ({ page }) => {
@@ -86,7 +86,7 @@ test('falls back to the normal switch without a View Transition API', async ({ p
   await page.goto('/?lang=en');
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expect(page.getByRole('button', { name: 'Switch to light theme' })).toHaveAttribute('data-auth-theme', 'dark');
-  await expect(page.locator('html')).not.toHaveClass(/portal-theme-reveal/);
+  await expect(page.locator('html')).not.toHaveClass(/app-theme-reveal/);
 });
 
 test('Portal theme unlocks after the reveal, serializes saves and restores the last confirmed theme on failure', async ({ page }) => {
@@ -102,7 +102,7 @@ test('Portal theme unlocks after the reveal, serializes saves and restores the l
   const toggle = page.getByRole('button', { name: 'Switch appearance' });
   await expect(toggle).toBeEnabled();
   const html = page.locator('html');
-  const saved = await html.getAttribute('data-portal-theme');
+  const saved = await html.getAttribute('data-app-theme');
   expect(saved).toMatch(/^(system|light|dark)$/);
   const nextTheme = saved === 'dark' ? 'light' : 'dark';
 
@@ -127,31 +127,31 @@ test('Portal theme unlocks after the reveal, serializes saves and restores the l
 
   try {
     await toggle.click();
-    await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
+    await expect(html).toHaveAttribute('data-app-theme', nextTheme);
     await expect.poll(() => writes.length).toBe(1);
     await expect(toggle).toBeEnabled();
 
     await toggle.click();
-    await expect(html).toHaveAttribute('data-portal-theme', reverseTheme);
+    await expect(html).toHaveAttribute('data-app-theme', reverseTheme);
     await expect(toggle).toBeEnabled();
     expect(writes).toHaveLength(1);
     releaseFirst();
 
     await expect.poll(() => writes.length).toBe(2);
     expect(writes[1]).toEqual({ ...writes[0], theme: reverseTheme });
-    await expect(html).toHaveAttribute('data-portal-theme', reverseTheme);
+    await expect(html).toHaveAttribute('data-app-theme', reverseTheme);
     await expect(toggle).toBeEnabled();
   } finally {
     releaseFirst();
     releaseSecond();
   }
 
-  await expect(html).toHaveAttribute('data-portal-theme', nextTheme);
+  await expect(html).toHaveAttribute('data-app-theme', nextTheme);
   await expect(page.getByText('Could not save preferences. Try again.', { exact: true })).toBeVisible();
   await toggle.click();
   await expect.poll(() => writes.length).toBe(3);
-  await expect(html).toHaveAttribute('data-portal-theme', reverseTheme);
+  await expect(html).toHaveAttribute('data-app-theme', reverseTheme);
   await expect(toggle).toBeEnabled();
   await page.reload();
-  await expect(html).toHaveAttribute('data-portal-theme', reverseTheme);
+  await expect(html).toHaveAttribute('data-app-theme', reverseTheme);
 });

@@ -16,7 +16,7 @@ export const usersDirectoryCopy = {
 };
 
 export const accessCatalogCopy = {
-  title: 'Role access', description: 'Admin is the only built-in Portal role. Custom roles do not grant Portal access.',
+  title: 'Role access', description: 'Check whether the baseline Admin role can sign in and open the workspace. Manage role definitions and assignments separately.',
   role: 'Role', admin: 'Admin', signIn: 'Sign in', adminAccess: 'Access the Portal',
   yes: 'Allowed', no: 'Not allowed', loading: 'Checking access…', failed: 'Could not load role access.', retry: 'Try again',
 };

@@ -159,6 +159,21 @@ final class RequestTraceTest extends TestCase
         }
     }
 
+    public function test_access_catalog_request_is_classified_as_access_without_renaming_the_route(): void
+    {
+        $log = Log::spy();
+
+        $this->getJson('/api/v1/access-catalog')->assertUnauthorized();
+
+        $log->shouldHaveReceived('log')->once()->withArgs(
+            fn (string $level, string $event, array $context): bool => $event === 'portal.http.request'
+                && $context['route'] === 'api.v1.portal.access-catalog'
+                && $context['route_template'] === '/api/v1/access-catalog'
+                && $context['module'] === 'access'
+                && $context['status'] === 401,
+        );
+    }
+
     #[DataProvider('requestModuleCases')]
     public function test_module_follows_named_operation_not_nesting_or_route_identifiers(string $name, string $module): void
     {

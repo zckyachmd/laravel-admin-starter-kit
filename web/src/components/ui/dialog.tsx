@@ -18,7 +18,7 @@ export function DialogContent({ placement = 'center', className, ...props }: Dia
   return (
     <Primitive.Portal>
       <Primitive.Overlay className="ui-dialog-overlay" />
-      <Primitive.Content data-slot="dialog-content" data-portal-overlay-open="" data-placement={placement}
+      <Primitive.Content data-slot="dialog-content" data-overlay-open="" data-placement={placement}
         className={cn('ui-dialog-content', className)} {...props} />
     </Primitive.Portal>
   );

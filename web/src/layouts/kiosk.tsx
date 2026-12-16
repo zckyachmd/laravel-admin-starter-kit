@@ -11,7 +11,7 @@ type Mode = 'fullscreen' | 'focus';
 
 function overlayOpen() {
   return document.querySelector(
-    'dialog[open], [role="dialog"][aria-modal="true"], [data-portal-overlay-open], .portal-popover-content:not([hidden])',
+    'dialog[open], [role="dialog"][aria-modal="true"], [data-overlay-open], .portal-popover-content:not([hidden])',
   );
 }
 

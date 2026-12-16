@@ -37,12 +37,12 @@ export async function revealTheme(update: () => void, origin?: ThemeOrigin): Pro
     flushSync(update);
   };
 
-  root.classList.add('portal-theme-reveal');
+  root.classList.add('app-theme-reveal');
   let transition: ViewTransition;
   try {
     transition = start.call(document, commit);
   } catch {
-    root.classList.remove('portal-theme-reveal');
+    root.classList.remove('app-theme-reveal');
     commit();
     return;
   }
@@ -58,7 +58,7 @@ export async function revealTheme(update: () => void, origin?: ThemeOrigin): Pro
   const finish = () => {
     if (active?.transition !== transition) return;
     active = undefined;
-    root.classList.remove('portal-theme-reveal');
+    root.classList.remove('app-theme-reveal');
   };
   void transition.finished.then(finish, finish);
   await transition.updateCallbackDone;

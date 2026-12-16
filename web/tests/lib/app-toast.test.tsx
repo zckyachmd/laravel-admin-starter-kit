@@ -21,7 +21,7 @@ test('leaves normal notices on the toaster timer and preserves icon and action s
 test('persistent notices have a dismiss button and no automatic timeout', () => {
   showAppToast('Keep this visible', { persistent: true });
   expect(toastMock.mock.calls[0]?.[1]).toMatchObject({
-    duration: Infinity, closeButton: true, className: 'portal-toast-persistent',
+    duration: Infinity, closeButton: true, className: 'app-toast-persistent',
   });
 });
 

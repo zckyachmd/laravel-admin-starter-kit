@@ -23,4 +23,4 @@
 ) { transition: none !important; }
 
 :root[data-reduce-motion] .portal-drawer::backdrop { transition: none !important; }
-:root[data-reduce-motion] .portal-toaster [data-sonner-toast] { transition-duration: 1ms !important; }
+:root[data-reduce-motion] .app-toaster [data-sonner-toast] { transition-duration: 1ms !important; }

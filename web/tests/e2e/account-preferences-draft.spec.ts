@@ -38,6 +38,6 @@ test('a topbar theme change preserves unsaved preferences and is not undone when
   expect((await saved).request().postDataJSON()).toMatchObject({ theme: 'dark', timezone: 'Asia/Jakarta' });
   await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
   await expect(zone).toHaveText('Asia/Jakarta');
-  await expect(page.locator('html')).toHaveAttribute('data-portal-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'dark');
   await page.unrouteAll({ behavior: 'wait' });
 });

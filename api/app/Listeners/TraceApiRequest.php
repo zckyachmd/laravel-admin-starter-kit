@@ -99,8 +99,9 @@ final class TraceApiRequest
             str_starts_with($name, 'api.v1.auth.') => 'auth',
             str_starts_with($name, 'api.v1.account.') => 'account',
             str_starts_with($name, 'api.v1.portal.notifications.'), str_starts_with($name, 'api.v1.teams.notifications.'), str_starts_with($name, 'api.v1.portal.push.') => 'notifications',
-            // Assignment routes live under users, but their request semantics are access management.
+            // The catalog and assignment routes have a different naming prefix from other access operations.
             in_array($name, [
+                'api.v1.portal.access-catalog',
                 'api.v1.teams.users.role-assignment.index',
                 'api.v1.teams.users.role-assignment.update',
                 'api.v1.portal.users.custom-roles.index',

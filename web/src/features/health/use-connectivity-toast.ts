@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { connectivityCopy } from '@/locales/connectivity';
 import type { Locale } from '@/locales';
-import type { ConnectivityStatus } from './use-portal-connectivity';
+import type { ConnectivityStatus } from './use-connectivity';
 
-const toastId = 'portal-connectivity';
+const toastId = 'connectivity-status';
 
 export function useConnectivityToast(locale: Locale, status: ConnectivityStatus, sessionPaused: boolean) {
   const lastOfflineNotice = useRef<number | undefined>(undefined);
@@ -19,7 +19,7 @@ export function useConnectivityToast(locale: Locale, status: ConnectivityStatus,
         if (last !== undefined && Date.now() - last < 15_000) return;
         lastOfflineNotice.current = Date.now();
         notifiedOffline.current = true;
-        toast.warning(copy.offline, { id: toastId, duration: Infinity, className: 'portal-toast-persistent' });
+        toast.warning(copy.offline, { id: toastId, duration: Infinity, className: 'app-toast-persistent' });
       }, 700);
     } else if (status === 'connected' && !sessionPaused && notifiedOffline.current) {
       timer = setTimeout(() => {

@@ -1,7 +1,7 @@
 import { WifiOffIcon } from 'lucide-react';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import type { ConnectivityStatus } from './use-portal-connectivity';
+import type { ConnectivityStatus } from './use-connectivity';
 import type { Locale } from '@/locales';
 import { connectivityCopy } from '@/locales/connectivity';
 import './connection-status.css';
@@ -9,7 +9,7 @@ import './connection-status.css';
 export function PortalConnectivity({ locale, status, retry }: { locale: Locale; status: ConnectivityStatus; retry: () => void }) {
   const copy = connectivityCopy[locale];
   return <div role="status" aria-live="polite" aria-atomic="true">
-    {status !== 'connected' && status !== 'checking' && <Alert role="none" variant="warning" className="portal-connectivity-banner">
+    {status !== 'connected' && status !== 'checking' && <Alert role="none" variant="warning" className="connectivity-banner">
       <WifiOffIcon size={18} aria-hidden="true" />
       <AlertDescription>{copy[status]}</AlertDescription>
       {status === 'unreachable' && <AlertAction>

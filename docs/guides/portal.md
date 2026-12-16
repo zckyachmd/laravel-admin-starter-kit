@@ -70,9 +70,9 @@
 
 ## Role access / Akses peran
 
-**EN**: In **User Directory → Role access**, Admin is the only built-in role. An active non-admin can authenticate, but cannot enter the Portal. Custom roles can be defined and assigned where the deployment permits; they do not grant Portal access. Role changes and account status are separate operations.
+**EN**: In **User Directory → Role access**, The overview shows whether the baseline Admin role can sign in and enter the workspace. It is not a complete list of application or team roles. Define and assign custom roles separately where the deployment allows it. Role changes and account status are separate operations.
 
-**ID**: Di **Daftar Pengguna → Akses peran**, Admin adalah satu-satunya peran bawaan. Akun non-admin yang aktif bisa masuk, tetapi tidak bisa membuka Portal. Jika diizinkan oleh deployment, peran khusus bisa dibuat dan ditetapkan tanpa memberikan akses Portal. Perubahan peran terpisah dari status akun.
+**ID**: Di **Daftar Pengguna → Akses peran**, Ringkasan menunjukkan apakah peran dasar Admin dapat masuk dan membuka ruang kerja. Ini bukan daftar lengkap peran aplikasi atau tim. Kelola definisi dan penetapan peran khusus secara terpisah jika diizinkan oleh deployment. Perubahan peran terpisah dari status akun.
 
 ## Instance Settings / Pengaturan Instans
 

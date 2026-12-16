@@ -9,21 +9,21 @@ type AppToastOptions = Omit<ExternalToast, 'action'> & {
 let toastSequence = 0;
 
 export function showAppToast(title: string, { persistent, className, bodyAction, ...options }: AppToastOptions = {}) {
-  const id = options.id ?? `portal-toast:${++toastSequence}`;
+  const id = options.id ?? `app-toast:${++toastSequence}`;
   const activate = () => {
     bodyAction?.run?.();
     toast.dismiss(id);
   };
   const content = !bodyAction ? title : bodyAction.to !== undefined
-    ? <Link className="portal-toast-body-action" to={bodyAction.to} onClick={(event) => {
+    ? <Link className="app-toast-body-action" to={bodyAction.to} onClick={(event) => {
       if (bodyAction.canActivate && !bodyAction.canActivate()) event.preventDefault();
       activate();
     }}>{title}</Link>
-    : <button type="button" className="portal-toast-body-action" onClick={activate}>{title}</button>;
+    : <button type="button" className="app-toast-body-action" onClick={activate}>{title}</button>;
   return toast(content, {
     ...options,
     id,
-    className: [className, persistent && 'portal-toast-persistent'].filter(Boolean).join(' '),
+    className: [className, persistent && 'app-toast-persistent'].filter(Boolean).join(' '),
     ...(persistent ? { duration: Infinity, closeButton: true } : {}),
   });
 }

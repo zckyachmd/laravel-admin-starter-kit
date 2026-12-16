@@ -10,8 +10,8 @@
   line-height: var(--line-height-app);
   background: var(--canvas); color: var(--text);
 }
-:root[data-portal-theme="light"] { color-scheme: light; }
-:root[data-portal-theme="dark"] { color-scheme: dark; }
+:root[data-app-theme="light"] { color-scheme: light; }
+:root[data-app-theme="dark"] { color-scheme: dark; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 
 .portal-brand { display: flex; gap: 10px; align-items: center; font-weight: 700; letter-spacing: -.02em; }

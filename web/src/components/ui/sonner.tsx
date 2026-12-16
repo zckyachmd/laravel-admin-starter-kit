@@ -4,7 +4,7 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import './sonner.css';
 
 function readPortalTheme() {
-  const theme = document.documentElement.dataset.portalTheme;
+  const theme = document.documentElement.dataset.appTheme;
   return theme === 'light' || theme === 'dark' ? theme : 'system';
 }
 
@@ -19,7 +19,7 @@ function readVisibility() {
 
 function watchPortalTheme(notify: () => void) {
   const observer = new MutationObserver(notify);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-portal-theme'] });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-app-theme'] });
   return () => observer.disconnect();
 }
 
@@ -32,7 +32,7 @@ export function Toaster({ style, duration = 5000, closeButton = true, ...props }
       theme={theme}
       duration={duration}
       closeButton={closeButton}
-      className={`portal-toaster toaster group${hidden ? ' portal-toaster-paused' : ''}`}
+      className={`app-toaster toaster group${hidden ? ' app-toaster-paused' : ''}`}
       icons={{
         success: <CircleCheckIcon className="size-4 text-[var(--service-connected)]" />,
         info: <InfoIcon className="size-4" />,
@@ -44,7 +44,7 @@ export function Toaster({ style, duration = 5000, closeButton = true, ...props }
         '--normal-bg': 'var(--popover, var(--panel))',
         '--normal-text': 'var(--popover-foreground, var(--text))',
         '--normal-border': 'var(--border, var(--line))',
-        '--portal-toast-duration': `${duration}ms`,
+        '--app-toast-duration': `${duration}ms`,
         '--width': '20rem',
         fontFamily: 'var(--font-app)',
         ...style,

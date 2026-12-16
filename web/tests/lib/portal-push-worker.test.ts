@@ -42,6 +42,7 @@ it.each(['https://example.test/', 'https://example.test/portal/'])('handles only
 
   await worker.dispatch('push', { data: { json: () => { throw new Error('invalid json'); } } });
   expect(worker.registration.showNotification).toHaveBeenLastCalledWith('Notification', expect.objectContaining({
+    body: 'Open the app to review your updates.',
     data: { url: new URL('dashboard', scope).href },
   }));
 
