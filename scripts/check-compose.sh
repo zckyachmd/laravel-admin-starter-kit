@@ -145,6 +145,7 @@ reverb = services["reverb"]
 assert reverb["image"] == services["api"]["image"] == services["worker"]["image"]
 assert reverb["pull_policy"] == "never" and not reverb.get("ports")
 assert reverb["environment"]["APP_ENV"] == "local"
+assert reverb["environment"]["CACHE_STORE"] == "array"
 assert list(reverb["networks"]) == ["realtime"]
 assert config["networks"]["realtime"]["internal"] is True
 assert reverb["depends_on"]["api"]["condition"] == "service_healthy"
@@ -170,6 +171,7 @@ assert list(reverb["networks"]) == ["realtime"]
 assert config["networks"]["realtime"]["internal"] is True
 assert not reverb.get("ports") and not reverb.get("volumes")
 assert not any(key.startswith("DB_") for key in reverb["environment"])
+assert reverb["environment"]["CACHE_STORE"] == "array"
 assert reverb["environment"]["REVERB_SERVER_HOST"] == "0.0.0.0"
 assert reverb["environment"]["APP_URL"] == "https://starter.example.test:8443"
 assert "PORTAL_REALTIME_ORIGIN" not in reverb["environment"]

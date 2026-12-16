@@ -159,6 +159,8 @@ services:
       APP_KEY: ${APP_KEY:?Set APP_KEY in your Compose env file}
       LOG_CHANNEL: stderr_json
       LOG_LEVEL: info
+      # One private Reverb process; telemetry and protocol counters do not need the application DB.
+      CACHE_STORE: array
       REVERB_SERVER_HOST: "0.0.0.0"
     networks: [realtime]
     logging:
