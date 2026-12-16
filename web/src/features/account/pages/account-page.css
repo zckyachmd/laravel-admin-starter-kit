@@ -55,3 +55,16 @@ a.account-row:hover .account-row-copy strong { text-decoration: underline; }
 .account-signin-methods { padding: 14px 16px; }
 .account-signin-methods > .ui-panel { background: transparent; border: 0; border-radius: 0; box-shadow: none; border-top: 1px solid var(--line); padding: 8px 0; }
 .account-signin-methods > .ui-panel:last-child { padding-bottom: 0; }
+.account-zone-dialog { display: flex; flex-direction: column; }
+.account-zone-body { min-height: 0; display: flex; flex-direction: column; }
+.account-zone-search { position: relative; margin: 10px 0; }
+.account-zone-search > svg { position: absolute; inset: 13px auto auto 10px; color: var(--muted); pointer-events: none; }
+.account-zone-search > input { padding-inline-start: 33px; }
+.account-zone-options { overflow: auto; overscroll-behavior: contain; min-height: 65px; max-height: min(37dvh, 18rem); }
+.account-zone-options input { accent-color: var(--primary); }
+.account-zone-options label { cursor: pointer; }
+.account-zone-options > .account-row { padding-inline: 3px; }
+@media (max-width: 767px) {
+  .account-zone-dialog[data-placement] { width: min(100vw - 16px, 32rem); }
+  .account-zone-search input { font-size: 1rem; }
+}

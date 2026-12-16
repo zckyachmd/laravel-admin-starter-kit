@@ -2,6 +2,7 @@ import { Globe, Sun, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AccountTimeZonePicker } from './account-time-zone-picker';
 import { accountLayoutCopy, accountPreferencesCopy as copy } from '@/locales/account';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { authError } from '@/features/auth/api/auth-api';
@@ -13,7 +14,6 @@ import type { Preferences } from '../api/preferences-api';
 import type { usePreferences } from '../hooks/use-preferences';
 
 const themes = ['system', 'light', 'dark'] as const;
-const zones = ['UTC', ...(Intl.supportedValuesOf('timeZone'))];
 
 type PanelProps = {
   state: ReturnType<typeof usePreferences>;
@@ -50,21 +50,18 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const [theme, setTheme] = useState(preferences.theme);
   const [zone, setZone] = useState(preferences.timezone ?? '');
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<'saved' | 'invalidZone' | ReturnType<typeof authError<'saveFailed'>>>();
+  const [feedback, setFeedback] = useState<'saved' | ReturnType<typeof authError<'saveFailed'>>>();
   const origin = useRef<ThemeOrigin>(undefined);
-  const zoneId = useId();
   const themeId = useId();
   const errorId = useId();
   const validZone = resolveDisplayTimeZone(zone.trim());
   const preview = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: validZone });
-  const error = feedback === 'invalidZone' ? layout.invalidZone : feedback === 'saveFailed' || feedback === 'invalid' ? t[feedback]
-    : feedback && feedback !== 'saved' ? authCopy[locale][feedback] : undefined;
+  const error = feedback === 'saveFailed' || feedback === 'invalid' ? t[feedback] : feedback ? authCopy[locale][feedback] : undefined;
   const changed = language !== preferences.locale || theme !== preferences.theme || zone.trim() !== (preferences.timezone ?? '') || !!override;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (controlsDisabled || !changed) return;
-    if (zone.trim() && (!validZone || /^[+-]/.test(zone.trim()))) { setFeedback('invalidZone'); return; }
     const clickOrigin = origin.current;
     origin.current = undefined;
     void runSave(async () => {
@@ -97,14 +94,10 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
           checked={theme === choice} onChange={() => setTheme(choice)} /><span>{t[choice]}</span></label>)}
       </fieldset>
     </div>
-    <label className="account-row" htmlFor={zoneId}><span className="account-row-icon"><Timer aria-hidden="true" /></span>
+    <div className="account-row"><span className="account-row-icon"><Timer aria-hidden="true" /></span>
       <span className="account-row-copy"><strong>{layout.timezone}</strong><small>{layout.timezoneDescription}</small></span>
-      <input id={zoneId} className="ui-input" list={`${zoneId}-values`} name="timezone" placeholder={layout.deviceZone}
-        type="text" autoComplete="off" spellCheck={false} value={zone} disabled={controlsDisabled}
-        aria-invalid={feedback === 'invalidZone' || undefined} aria-describedby={feedback === 'invalidZone' ? errorId : undefined}
-        onChange={(event) => { setFeedback(undefined); setZone(event.target.value); }} />
-      <datalist id={`${zoneId}-values`}>{zones.map((timeZone) => <option key={timeZone} value={timeZone} />)}</datalist>
-    </label>
+      <AccountTimeZonePicker locale={locale} value={zone} disabled={controlsDisabled} onChange={setZone} />
+    </div>
     <div className="account-preference-preview"><span className="account-eyebrow">{layout.timePreview}</span>
       <strong>{preview.format(new Date())}</strong><span className="ui-muted text-xs">{validZone ?? layout.deviceZone}</span></div>
     {error && <Alert variant="destructive" id={errorId}><AlertDescription>{error}</AlertDescription></Alert>}

@@ -36,20 +36,26 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   await expect(topbarAvatar).toHaveCount(0);
 
   await tabs.getByRole('link', { name: 'Preferences' }).click();
-  const zone = page.getByLabel(/Time zone/);
+  const zone = page.getByRole('button', { name: /^Time zone:/ });
   const save = page.getByRole('button', { name: 'Save preferences' });
-  await zone.fill('Not/AZone');
-  await save.click();
-  await expect(zone).toHaveAttribute('aria-invalid', 'true');
-  await zone.fill('Asia/Jakarta');
+  await zone.click();
+  const picker = page.getByRole('dialog', { name: 'Choose a time zone' });
+  const zoneSearch = picker.getByRole('searchbox');
+  await zoneSearch.fill('Not/AZone');
+  await expect(picker.getByRole('status')).toHaveText('No time zones match your search.');
+  await zoneSearch.fill('Jak');
+  await picker.getByRole('radio', { name: /Jakarta/ }).check();
+  await picker.getByRole('button', { name: 'Use this time zone' }).click();
   await save.click();
   await expect(page.getByRole('status').filter({ hasText: 'Preference saved.' })).toBeVisible();
   await page.reload();
-  await expect(zone).toHaveValue('Asia/Jakarta');
+  await expect(zone).toHaveText('Asia/Jakarta');
 
   await page.setViewportSize({ width: 320, height: 780 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await zone.clear();
+  await zone.click();
+  await picker.getByRole('radio', { name: /Follow device/ }).check();
+  await picker.getByRole('button', { name: 'Use this time zone' }).click();
   await save.click();
   await expect(page.getByRole('status').filter({ hasText: 'Preference saved.' })).toBeVisible();
   await tabs.getByRole('link', { name: 'Security' }).click();
