@@ -17,6 +17,7 @@ test('the real active team stays in the desktop, collapsed and mobile sidebar fo
   const footer = page.getByRole('contentinfo');
   const left = (await teamRow.boundingBox())!;
   const right = (await footer.boundingBox())!;
+  expect(right.height).toBe(36);
   expect(left.y).toBeCloseTo(right.y, 0);
   expect(left.y + left.height).toBeCloseTo(right.y + right.height, 0);
   const centerY = (box: { y: number; height: number }) => box.y + box.height / 2;
@@ -33,6 +34,7 @@ test('the real active team stays in the desktop, collapsed and mobile sidebar fo
   expect(centerY(icon)).toBeCloseTo(centerY(support), 0);
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(footer).toHaveCSS('height', '44px');
   await expect(footer.getByText('V. 1.2.3-qa.1', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('group', { name: 'Active team: Default team' })).toBeVisible();

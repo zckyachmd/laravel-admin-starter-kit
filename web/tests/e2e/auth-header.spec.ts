@@ -75,12 +75,24 @@ test('auth controls share geometry, and contact appears only in the full page fo
   const footer = page.getByRole('contentinfo');
   const contact = footer.getByRole('link', { name: 'Contact admin' });
   await expect(footer).toHaveCSS('width', '390px');
+  await expect(footer).toHaveCSS('height', '45px');
   await expect(footer).toContainText('©');
   await expect(page.getByRole('main').getByRole('link', { name: 'Contact admin' })).toHaveCount(0);
   if (process.env.VITE_SUPPORT_EMAIL) {
     await expect(contact).toHaveAttribute('href', `mailto:${process.env.VITE_SUPPORT_EMAIL}`);
+    await expect(contact).toHaveCSS('height', '44px');
     const box = (await contact.boundingBox())!;
     expect(box.x).toBeGreaterThan(195);
   } else await expect(contact).toHaveCount(0);
   if (process.env.AUTH_CAPTURE_DIR) await page.screenshot({ path: `${process.env.AUTH_CAPTURE_DIR}/login-en-390.png` });
+  await page.addStyleTag({ content: ':root { --portal-safe-bottom: 34px; }' });
+  const safeFooter = (await footer.boundingBox())!;
+  expect(safeFooter.height).toBe(45);
+  expect(safeFooter.y + safeFooter.height).toBe(844 - 34);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/login?lang=id');
+  await expect(footer).toHaveCSS('height', '36px');
+  const localizedContact = footer.getByRole('link', { name: 'Hubungi admin' });
+  if (process.env.VITE_SUPPORT_EMAIL) await expect(localizedContact).toBeVisible();
+  else await expect(localizedContact).toHaveCount(0);
 });

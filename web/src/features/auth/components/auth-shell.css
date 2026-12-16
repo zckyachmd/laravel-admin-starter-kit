@@ -1,10 +1,14 @@
 .auth { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; }
 .auth-content { width: min(calc(100% - 2rem), 64rem); margin-inline: auto; }
-.auth-header, .auth-footer { display: flex; align-items: center; width: 100%; min-height: 4.25rem; padding: .5rem max(1rem, calc((100% - 64rem) / 2)); }
-.auth-header { justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--line); }
-.auth-footer { justify-content: space-between; flex-wrap: wrap; column-gap: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
-.auth-footer a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--text); text-decoration: underline; text-underline-offset: .2em; }
+.auth-header, .auth-footer { display: flex; align-items: center; width: 100%; padding-inline: max(1rem, calc((100% - 64rem) / 2)); }
+.auth-header { min-height: 4.25rem; padding-block: .5rem; justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--line); }
+.auth-footer { min-block-size: 36px; justify-content: space-between; flex-wrap: wrap; column-gap: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
+.auth-footer a { display: inline-flex; align-items: center; min-block-size: 34px; color: var(--text); text-decoration: underline; text-underline-offset: .2em; }
 .auth-footer span { overflow-wrap: anywhere; }
+@media (max-width: 767px), (any-pointer: coarse) {
+  .auth-footer { min-block-size: 45px; }
+  .auth-footer a { min-block-size: 44px; }
+}
 .auth-content { display: grid; align-content: center; padding-block: clamp(2.5rem, 6vw, 5.5rem); }
 .auth .auth-language { display: inline-grid; flex: none; min-width: 44px; min-height: 44px; place-items: center; }
 .auth-skip:not(:focus) { position: absolute; clip-path: inset(50%); }
@@ -27,7 +31,7 @@
 }
 
 /* Auth visual reference R15/R16, scoped to the guest/challenge shell. */
-.auth--design .auth-header, .auth--design .auth-footer { min-height: 3.75rem; }
+.auth--design .auth-header { min-height: 3.75rem; }
 .auth--design .auth-content { padding-block: clamp(1.25rem, 4vw, 3rem); }
 .auth--design .auth-card { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 56rem); gap: clamp(1rem, 3vw, 1.75rem); background: none; border: 0; align-items: stretch; }
 .auth--design .auth-intro, .auth--design .auth-body { border: 1px solid var(--line); border-radius: 16px; padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
