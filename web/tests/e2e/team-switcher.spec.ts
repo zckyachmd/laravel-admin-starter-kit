@@ -117,6 +117,7 @@ test('drawer motion is short and reversible, and reduced motion skips both anima
   await expect(panel).toHaveCSS('animation-duration', '0.14s');
   const back = panel.getByRole('button', { name: 'Back to menu' });
   const exit = await back.evaluate(async (button) => {
+    if (!(button instanceof HTMLButtonElement)) throw new Error('Expected a Back button');
     button.click();
     await new Promise(requestAnimationFrame);
     const panel = button.closest<HTMLElement>('.team-switch-panel');
