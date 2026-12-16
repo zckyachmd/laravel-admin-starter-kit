@@ -182,7 +182,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       teamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} onNotificationsOpen={inbox.opened}
-      notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inbox.scope} inbox={inbox} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
+      notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inbox.scope} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
       alerts={<>
         {connectivity.status === 'unreachable' && <PortalConnectivity locale={locale} {...connectivity} />}
         {preferences.loadError && page !== 'account' && <Alert variant="warning">

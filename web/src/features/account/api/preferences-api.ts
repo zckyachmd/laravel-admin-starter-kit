@@ -17,11 +17,19 @@ export async function readPreferences(signal: AbortSignal) {
   throw new ApiHttpError(response.status);
 }
 
-export async function savePreferences({ locale, theme }: Pick<Preferences, 'locale' | 'theme'>, signal: AbortSignal, timezone?: string | null) {
+export async function savePreferences(
+  { locale, theme }: Pick<Preferences, 'locale' | 'theme'>,
+  signal: AbortSignal,
+  { timezone, web_push_enabled }: Pick<Preferences, 'timezone' | 'web_push_enabled'> = {},
+) {
   try {
     const headers = await csrfHeaders(signal);
     signal.throwIfAborted();
-    const { response, data } = await api.PUT(endpoint, { signal, params: { header: headers }, body: { locale, theme, ...(timezone === undefined ? {} : { timezone }) } });
+    const { response, data } = await api.PUT(endpoint, { signal, params: { header: headers }, body: {
+      locale, theme,
+      ...(timezone === undefined ? {} : { timezone }),
+      ...(web_push_enabled === undefined ? {} : { web_push_enabled }),
+    } });
     if (response.status === 200) {
       if (!data) throw new InvalidApiResponse();
       return data.data;

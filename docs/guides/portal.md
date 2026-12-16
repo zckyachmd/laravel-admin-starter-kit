@@ -30,6 +30,10 @@
 
 **ID**: Setelah masuk sebagai admin, gunakan **Preferensi** untuk menyimpan bahasa dan tema ruang kerja akun sendiri. Setelan awalnya adalah bahasa Inggris dan tema **Sistem**, yang mengikuti setelan terang atau gelap perangkat. Parameter `?lang=en` atau `?lang=id` di URL mengutamakan bahasa tersebut pada halaman itu. Menyimpan bahasa ruang kerja tidak mengubah bahasa halaman masuk bagi pengunjung. **Kurangi animasi** langsung berlaku di browser atau aplikasi terpasang ini; jika dimatikan, animasi kembali mengikuti perangkat.
 
+**EN**: Use **Push notifications** in Preferences to allow or pause delivery to your registered devices. The in-app inbox is not affected. Device permission is enabled separately from the notifications menu.
+
+**ID**: Gunakan **Notifikasi push** di Preferensi untuk mengizinkan atau menjeda pengiriman ke perangkat terdaftar. Kotak masuk di aplikasi tetap aktif. Aktifkan izin perangkat secara terpisah lewat menu notifikasi.
+
 ## Change password / Ganti kata sandi
 
 **EN**: Open **Security** in the dashboard. Enter your current password, a different new password, and its confirmation. Use at least 8 characters and no more than 72 UTF-8 bytes. After saving, sign in again with your new password on each device. This is not a forgotten-password flow.

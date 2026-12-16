@@ -39,6 +39,8 @@ export const accountPasswordCopy = {
 
 export const accountPreferencesCopy = {
   en: {
+    webPush: 'Push notifications',
+    webPushHint: 'Send push notifications to your enabled devices. The in-app inbox stays on.',
     reduceMotion: 'Reduce motion',
     reduceMotionHint: 'Applies immediately on this device. When off, motion follows your system settings.',
     heading: 'Preferences', loading: 'Loading preferences…', checkFailed: 'We couldn’t load your preferences.',
@@ -47,6 +49,8 @@ export const accountPreferencesCopy = {
     invalid: 'Choose a supported language and theme.', saveFailed: 'We couldn’t confirm your preference was saved. Try again.',
   },
   id: {
+    webPush: 'Notifikasi push',
+    webPushHint: 'Kirim notifikasi ke perangkat yang sudah diaktifkan. Kotak masuk notifikasi di aplikasi tetap aktif.',
     reduceMotion: 'Kurangi animasi',
     reduceMotionHint: 'Langsung berlaku di perangkat ini. Saat nonaktif, animasi mengikuti pengaturan sistem.',
     heading: 'Preferensi', loading: 'Memuat preferensi…', checkFailed: 'Preferensi Anda tidak dapat dimuat.',

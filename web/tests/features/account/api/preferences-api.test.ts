@@ -56,9 +56,23 @@ test.each(['Asia/Jakarta', null])('writes the timezone only when explicitly chan
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({
     response: new Response(), data: { data: { ...preferences, timezone } },
   });
-  await expect(savePreferences(preferences, signal, timezone)).resolves.toMatchObject({ timezone });
+  await expect(savePreferences(preferences, signal, { timezone })).resolves.toMatchObject({ timezone });
   expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, {
     signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token' } }, body: { ...preferences, timezone },
+  });
+});
+
+test.each([false, true])('writes the explicit Web Push preference (%s)', async (web_push_enabled) => {
+  const signal = new AbortController().signal;
+  mockCsrf();
+  const payload = { ...preferences, web_push_enabled };
+  const stored = { ...payload, timezone: null };
+  const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({
+    response: new Response(), data: { data: stored },
+  });
+  await expect(savePreferences(preferences, signal, { web_push_enabled })).resolves.toEqual(stored);
+  expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, {
+    signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token' } }, body: payload,
   });
 });
 

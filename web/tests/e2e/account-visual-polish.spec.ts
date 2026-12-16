@@ -145,5 +145,20 @@ for (const width of [320, 1440]) {
     await expect.poll(heartbeat).toBe('none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect.poll(heartbeat).toBe('portal-service-heartbeat');
+    if (width === 1440) {
+      const push = page.getByRole('switch', { name: 'Notifikasi push' });
+      await expect(push).toBeChecked();
+      await push.press('Space');
+      const persisted = page.waitForResponse((response) => response.url().endsWith('/api/v1/account/preferences')
+        && response.request().method() === 'PUT');
+      await save.click();
+      const response = await persisted;
+      expect(response.ok()).toBe(true);
+      expect(response.request().postDataJSON()).toMatchObject({ web_push_enabled: false });
+      expect(await response.json()).toMatchObject({ data: { web_push_enabled: false } });
+      await page.reload();
+      await expect(push).not.toBeChecked();
+      await expect(page.getByRole('button', { name: 'Notifikasi', exact: true })).toBeVisible();
+    }
   });
 }

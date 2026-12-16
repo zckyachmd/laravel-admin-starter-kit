@@ -31,8 +31,9 @@ function NotificationList({ children, count, onEndChange }: { children: ReactNod
   return <ul ref={list} className="portal-notification-list" onScroll={measure}>{children}</ul>;
 }
 
-export function PortalNotifications({ locale, reviewHref, onNavigate, inbox }: {
+export function PortalNotifications({ locale, reviewHref, onNavigate, inbox, webPushEnabled }: {
   inbox: NotificationInbox;
+  webPushEnabled: boolean;
   locale: Locale;
   reviewHref: string;
   onNavigate: () => void;
@@ -118,7 +119,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox }: {
         </>}
       </>}
     </div>)}
-    {loaded && <WebPushControls locale={locale} configuration={webPushConfiguration} setConfiguration={setWebPushConfiguration} />}
+    {loaded && webPushEnabled && <WebPushControls locale={locale} configuration={webPushConfiguration} setConfiguration={setWebPushConfiguration} />}
     {atEnd && !!visible?.length && <footer className="portal-notification-list-end">{copy.listEnd}</footer>}
   </div>;
 }

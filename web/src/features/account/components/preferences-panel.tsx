@@ -1,4 +1,4 @@
-import { Activity, Clock, Globe, Settings2, Sun } from 'lucide-react';
+import { Activity, Bell, Clock, Globe, Settings2, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -49,6 +49,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const layout = accountLayoutCopy[locale];
   const [language, setLanguage] = useState(override ?? preferences.locale);
   const [theme, setTheme] = useState(preferences.theme);
+  const [push, setPush] = useState(preferences.web_push_enabled ?? true);
   const [reduced, setReduced] = useState(reduceMotionOnDevice);
   const [zone, setZone] = useState(preferences.timezone ?? '');
   const [saving, setSaving] = useState(false);
@@ -58,9 +59,12 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const themeId = useId();
   const errorId = useId();
   const motionId = useId();
+  const pushId = useId();
+  const pushDescriptionId = useId();
   const motionDescriptionId = useId();
   const error = feedback === 'saveFailed' || feedback === 'invalid' ? t[feedback] : feedback ? authCopy[locale][feedback] : undefined;
-  const changed = language !== preferences.locale || theme !== preferences.theme || zone.trim() !== (preferences.timezone ?? '') || !!override;
+  const changed = language !== preferences.locale || theme !== preferences.theme || zone.trim() !== (preferences.timezone ?? '')
+    || push !== (preferences.web_push_enabled ?? true) || !!override;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,7 +75,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       setSaving(true);
       setFeedback(undefined);
       try {
-        const saved = await state.save({ locale: language, theme, timezone: zone.trim() || null }, clickOrigin);
+        const saved = await state.save({ locale: language, theme, timezone: zone.trim() || null, web_push_enabled: push }, clickOrigin);
         if (saved) {
           clearOverride();
           toast.success(copy[saved.locale].saved, { id: 'account-preferences-saved' });
@@ -115,6 +119,12 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
         setReduceMotionOnDevice(next);
         setReduced(next);
       }} />
+    </label>
+    <label className="account-row">
+      <span className="account-row-icon"><Bell aria-hidden="true" /></span>
+      <span className="account-row-copy"><strong id={pushId}>{t.webPush}</strong><small id={pushDescriptionId}>{t.webPushHint}</small></span>
+      <Switch checked={push} disabled={controlsDisabled} aria-labelledby={pushId} aria-describedby={pushDescriptionId}
+        onChange={(event) => setPush(event.target.checked)} />
     </label>
     {error && <Alert variant="destructive" id={errorId}><AlertDescription>{error}</AlertDescription></Alert>}
     <div className="account-dialog-footer">{changed &&
