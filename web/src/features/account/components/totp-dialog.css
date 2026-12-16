@@ -147,7 +147,6 @@
   font-variant-numeric: tabular-nums;
 }
 .totp-otp input[aria-invalid="true"] ~ .totp-otp-slots span { border-color: var(--destructive); }
-.totp-otp:focus-within .totp-otp-slots span[data-current="true"] { outline: 2px solid var(--ring); }
 .totp-backup-sheet {
   overflow: hidden;
   border: 1px solid var(--line);

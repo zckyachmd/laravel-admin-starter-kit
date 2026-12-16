@@ -51,6 +51,15 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
   // Simulate a browser extension filling the real field.
   await otp.click();
   await expect(otp).toBeFocused();
+  await otp.focus();
+  expect(await otp.evaluate((element) => {
+    const active = element.parentElement?.querySelector('[data-current="true"]');
+    const inactive = element.parentElement?.querySelector('[data-current="false"]');
+    return Boolean(active && inactive
+      && getComputedStyle(element).outlineStyle === 'none'
+      && getComputedStyle(active).outlineStyle === 'none'
+      && getComputedStyle(active).backgroundColor !== getComputedStyle(inactive).backgroundColor);
+  })).toBe(true);
   await otp.evaluate((element, code) => {
     const rect = element.getBoundingClientRect();
     if (getComputedStyle(element).opacity !== '1'

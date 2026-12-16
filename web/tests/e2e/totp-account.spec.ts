@@ -113,6 +113,15 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   await page.setViewportSize({ width: 390, height: 650 });
   // Simulate a browser extension filling the real field.
   await input.scrollIntoViewIfNeeded();
+  await input.focus();
+  expect(await input.evaluate((element) => {
+    const active = element.parentElement?.querySelector('[data-current="true"]');
+    const inactive = element.parentElement?.querySelector('[data-current="false"]');
+    return Boolean(active && inactive
+      && getComputedStyle(element).outlineStyle === 'none'
+      && getComputedStyle(active).outlineStyle === 'none'
+      && getComputedStyle(active).backgroundColor !== getComputedStyle(inactive).backgroundColor);
+  })).toBe(true);
   await input.evaluate((element, code) => {
     const rect = element.getBoundingClientRect();
     if (getComputedStyle(element).opacity !== '1'

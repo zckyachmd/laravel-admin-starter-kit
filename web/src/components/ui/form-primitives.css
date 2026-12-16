@@ -58,3 +58,15 @@ select.ui-input { background: var(--panel); }
   cursor: text;
   outline: none;
 }
+
+.ui-otp-entry:focus-visible { outline: none; }
+.ui-otp-entry:focus ~ [aria-hidden="true"] [data-current="true"] {
+  background: color-mix(in srgb, var(--ring) 22%, var(--canvas));
+}
+@media (forced-colors: active) {
+  .ui-otp-entry:focus ~ [aria-hidden="true"] [data-current="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -67,7 +67,7 @@ export function AuthenticatorForm({
       <form method="post" className="ui-form gap-3!" onSubmit={submit} aria-busy={busy}>
         <div className="ui-field">
           <label htmlFor={id}>{recovery ? copy.recoveryCodeLabel : copy.authenticatorCode}</label>
-          <div className="group relative w-full">
+          <div className="relative w-full">
             {recovery ? (
               <input key="recovery" {...fieldProps} className="ui-input absolute inset-0 h-full text-left aria-invalid:border-[var(--destructive)]!"
                 type="text" autoComplete="off" autoCapitalize="none" pattern="[A-Za-z0-9]{10}-[A-Za-z0-9]{10}"
@@ -79,10 +79,9 @@ export function AuthenticatorForm({
             )}
             <div className={cn('grid w-full grid-cols-[repeat(3,minmax(0,1fr))_auto_repeat(3,minmax(0,1fr))] gap-1.5 before:col-start-4 before:row-start-1 before:self-center before:text-[var(--muted)] before:content-["-"] sm:gap-2', recovery && 'invisible')} aria-hidden="true">
               {Array.from({ length: 6 }, (_, index) => (
-                <span key={index} className={cn(
+                <span key={index} data-current={index === Math.min(code.length, 5)} className={cn(
                   'grid h-[clamp(52px,8vw,60px)] min-w-0 place-items-center rounded-lg border text-xl tabular-nums',
                   invalid ? 'border-[var(--destructive)]' : 'border-[var(--control)]',
-                  index === Math.min(code.length, 5) && 'group-focus-within:outline-2 group-focus-within:outline-offset-1 group-focus-within:outline-[var(--ring)]',
                 )}>{recovery ? null : code[index]}</span>
               ))}
             </div>
