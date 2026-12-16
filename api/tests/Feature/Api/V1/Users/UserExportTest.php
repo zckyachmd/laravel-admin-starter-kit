@@ -3,6 +3,8 @@
 namespace Tests\Feature\Api\V1\Users;
 
 use App\Models\User;
+use App\Platform\Auth\Access\PlatformRoles;
+use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -49,14 +51,28 @@ class UserExportTest extends TestCase
 
         $this->actingAs($admin, 'web')->get(self::PATH)
             ->assertOk()
-            ->assertStreamedContent("Name,Role,Status\r\n\"' =Example\",Member,Active\r\nAlex,Member,Disabled\r\nAlex,Member,Active\r\nOther,Member,Disabled\r\nZoe,Admin,Active\r\n\"Zz Éva, \"\"Example\"\"\nRow\",Member,Disabled\r\n");
+            ->assertStreamedContent("Name,Role,Status\r\n\"' =Example\",,Active\r\nAlex,,Disabled\r\nAlex,,Active\r\nOther,,Disabled\r\nZoe,super-admin,Active\r\n\"Zz Éva, \"\"Example\"\"\nRow\",,Disabled\r\n");
 
         $search = http_build_query(['q' => ' MATCH%_! ', 'status' => 'disabled']);
         $this->get(self::PATH.'?'.$search)->assertOk()
-            ->assertStreamedContent("Name,Role,Status\r\n\"Zz Éva, \"\"Example\"\"\nRow\",Member,Disabled\r\n");
+            ->assertStreamedContent("Name,Role,Status\r\n\"Zz Éva, \"\"Example\"\"\nRow\",,Disabled\r\n");
 
         $this->get(self::PATH.'?q=Alex&status=active')->assertOk()
-            ->assertStreamedContent("Name,Role,Status\r\nAlex,Member,Active\r\n");
+            ->assertStreamedContent("Name,Role,Status\r\nAlex,,Active\r\n");
+    }
+
+    public function test_export_uses_the_same_real_platform_role_as_the_directory(): void
+    {
+        $admin = $this->createPortalAdmin(['name' => 'Zoe']);
+        $flagOnly = User::factory()->create(['name' => 'Flag', 'is_admin' => true]);
+        $appAdmin = User::factory()->create(['name' => 'App', 'is_admin' => false]);
+        DB::transaction(fn () => app(PortalPermissions::class)->grant($appAdmin, PlatformRoles::APP_ADMIN));
+
+        $this->actingAs($admin, 'web')->getJson('/api/v1/users')
+            ->assertOk()->assertJsonFragment(['id' => $appAdmin->id, 'platform_role' => 'app-admin'])
+            ->assertJsonFragment(['id' => $flagOnly->id, 'platform_role' => null]);
+        $this->get(self::PATH)->assertOk()
+            ->assertStreamedContent("Name,Role,Status\r\nApp,app-admin,Active\r\nFlag,,Active\r\nZoe,super-admin,Active\r\n");
     }
 
     public function test_invalid_filters_return_json_without_an_attachment(): void
@@ -89,7 +105,7 @@ class UserExportTest extends TestCase
 
         $this->actingAs($admin, 'web')->get(self::PATH)
             ->assertOk()
-            ->assertStreamedContent("Name,Role,Status\r\n".str_repeat("Sample,Member,Active\r\n", 999)."Zoe,Admin,Active\r\n");
+            ->assertStreamedContent("Name,Role,Status\r\n".str_repeat("Sample,,Active\r\n", 999)."Zoe,super-admin,Active\r\n");
 
         User::factory()->create(['name' => 'Extra', 'is_disabled' => true]);
 
@@ -100,6 +116,6 @@ class UserExportTest extends TestCase
             ->assertJsonValidationErrors('export');
 
         $this->get(self::PATH.'?status=disabled')->assertOk()
-            ->assertStreamedContent("Name,Role,Status\r\nExtra,Member,Disabled\r\n");
+            ->assertStreamedContent("Name,Role,Status\r\nExtra,,Disabled\r\n");
     }
 }
