@@ -3,6 +3,7 @@
 namespace App\Actions\Access;
 
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
@@ -18,7 +19,7 @@ final class ManageRoleAssignments
 {
     private const ALLOWED = ['users.read', 'access.read', 'activity.read'];
 
-    public function __construct(private PortalPermissions $portal, private SensitiveActionProof $proof) {}
+    public function __construct(private PortalPermissions $portal, private SensitiveActionProof $proof, private AuditLogWriter $audit) {}
 
     public function availableFor(User $actor): bool
     {
@@ -86,11 +87,11 @@ final class ManageRoleAssignments
                 $entry = $this->identity($scope, $target) + [$this->roleKey() => $roleId];
                 $changed = $assign ? $this->pivots()->insert($entry) : $this->pivots()->where($entry)->delete() === 1;
                 abort_unless($changed, 503, __('role-definitions.unavailable'));
-                $audited = DB::table('portal_role_assignment_audits')->insert([
-                    'actor_id' => $actor->id, 'target_id' => $target->id, 'role_id' => $roleId,
-                    'assigned' => $assign, 'created_at' => now('UTC'),
-                ]);
-                abort_unless($audited, 503, __('role-definitions.unavailable'));
+                $this->audit->record(
+                    DB::connection(), $actor->id, $target->id, 'portal_role_assignment_changed', 'Portal role assignment changed',
+                    ['old' => ['assigned' => $wasAssigned], 'attributes' => ['assigned' => $assign]],
+                    ['role_id' => $roleId],
+                );
             }
 
             return ['role_id' => $roleId, 'assigned' => $assign];

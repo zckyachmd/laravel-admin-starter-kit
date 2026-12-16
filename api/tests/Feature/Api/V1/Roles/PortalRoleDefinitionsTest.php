@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Roles;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Console\Kernel;
@@ -55,17 +56,20 @@ final class PortalRoleDefinitionsTest extends TestCase
 
         $scope = $teams ? ['team_id' => DB::table('portal_teams')->where('slug', 'default')->value('id')] : [];
         $this->assertDatabaseHas('roles', $scope + ['id' => $id, 'guard_name' => 'web', 'name' => 'review-team']);
-        $this->assertDatabaseCount('portal_role_definition_audits', 2);
-        $this->assertDatabaseHas('portal_role_definition_audits', [
-            'actor_id' => $admin->id, 'role_id' => $id, 'action' => 'updated', 'old_permission_count' => 1,
-            'new_permission_count' => 2, 'name_changed' => true, 'permissions_changed' => true,
-        ]);
+        $this->assertSame(2, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
+        $audit = AuditLog::query()->where('event', 'portal_role_definition_updated')->sole();
+        $this->assertSame($admin->id, $audit->causer_id);
+        $this->assertNull($audit->subject_id);
+        $this->assertSame($id, $audit->properties->get('role_id'));
+        $this->assertTrue($audit->properties->get('name_changed'));
+        $this->assertTrue($audit->properties->get('permissions_changed'));
+        $this->assertSame(['old' => ['permission_count' => 1], 'attributes' => ['permission_count' => 2]], $audit->attribute_changes->all());
 
         $member = User::factory()->create();
         DB::table('model_has_roles')->insert($scope + ['role_id' => $id, 'model_id' => $member->id, 'model_type' => $member->getMorphClass()]);
         $this->patchJson(self::PATH.'/'.$id, $this->form('assigned', []))->assertConflict();
         $this->deleteJson(self::PATH.'/'.$id)->assertMethodNotAllowed();
-        $this->assertDatabaseCount('portal_role_definition_audits', 2);
+        $this->assertSame(2, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
     }
 
     public function test_cross_team_api_guard_scope_and_system_roles_are_immutable(): void
@@ -84,7 +88,7 @@ final class PortalRoleDefinitionsTest extends TestCase
         $this->postJson(self::PATH, $this->form('member', []))->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->postJson(self::PATH, $this->form('full-admin', ['portal.access']))->assertUnprocessable()->assertJsonValidationErrors('permissions');
         $this->postJson(self::PATH, $this->form('not-catalog', ['roles.manage']))->assertUnprocessable()->assertJsonValidationErrors('permissions');
-        $this->assertDatabaseCount('portal_role_definition_audits', 0);
+        $this->assertSame(0, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
     }
 
     public function test_write_requires_current_password_and_confirmed_authenticator_when_the_actor_has_one(): void
@@ -117,7 +121,7 @@ final class PortalRoleDefinitionsTest extends TestCase
         $clock->step += 2;
         $this->postJson(self::PATH, $this->form('with-proof', ['users.read']) + ['totp_code' => $clock->getCurrentOtp($secret)])
             ->assertCreated();
-        $this->assertDatabaseCount('portal_role_definition_audits', 2);
+        $this->assertSame(2, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
     }
 
     public function test_gate_refuses_unreconciled_install_or_incomplete_full_role_and_remains_opt_in(): void
@@ -150,7 +154,7 @@ final class PortalRoleDefinitionsTest extends TestCase
             'X-XSRF-TOKEN' => $xsrf, 'Origin' => 'https://different.example.test',
         ])->assertForbidden();
         $this->postJson(self::PATH, $this->form('protection-check', []), ['X-XSRF-TOKEN' => $xsrf])->assertCreated();
-        $this->assertDatabaseCount('portal_role_definition_audits', 1);
+        $this->assertSame(1, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
     }
 
     private function install(bool $teams): User

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Roles;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Contracts\Console\Kernel;
@@ -57,10 +58,12 @@ final class PortalRoleAssignmentsTest extends TestCase
         $this->deleteJson($url.'/'.$reader->getKey(), $proof)->assertOk()
             ->assertExactJson(['data' => ['role_id' => $reader->getKey(), 'assigned' => false]]);
         $this->deleteJson($url.'/'.$reader->getKey(), $proof)->assertOk();
-        $this->assertDatabaseCount('portal_role_assignment_audits', 2);
-        $this->assertDatabaseHas('portal_role_assignment_audits', [
-            'actor_id' => $admin->id, 'target_id' => $member->id, 'role_id' => $reader->getKey(), 'assigned' => false,
-        ]);
+        $this->assertSame(2, DB::table('audit_log')->where('event', 'like', 'portal_role_assignment_changed')->count());
+        $audit = AuditLog::query()->where('event', 'portal_role_assignment_changed')->latest('id')->firstOrFail();
+        $this->assertSame($admin->id, $audit->causer_id);
+        $this->assertSame($member->id, $audit->subject_id);
+        $this->assertSame($reader->getKey(), $audit->properties->get('role_id'));
+        $this->assertSame(['old' => ['assigned' => true], 'attributes' => ['assigned' => false]], $audit->attribute_changes->all());
     }
 
     public function test_flag_proof_reserved_role_and_foreign_team_constraints(): void
@@ -80,7 +83,7 @@ final class PortalRoleAssignmentsTest extends TestCase
         config(['auth.access.role_assignments_allowed' => false]);
         $this->getJson($url)->assertNotFound();
         $this->getJson('/api/v1/users')->assertOk()->assertJsonMissingPath('meta.custom_role_assignment_available');
-        $this->assertDatabaseCount('portal_role_assignment_audits', 0);
+        $this->assertSame(0, DB::table('audit_log')->where('event', 'like', 'portal_role_assignment_changed')->count());
     }
 
     /** @return array<string, array{bool}> */

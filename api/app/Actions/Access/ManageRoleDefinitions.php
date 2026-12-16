@@ -3,6 +3,7 @@
 namespace App\Actions\Access;
 
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
@@ -25,7 +26,7 @@ final class ManageRoleDefinitions
         'users.change-member-status', 'users.invite-member', 'access.read', 'activity.read',
     ];
 
-    public function __construct(private PortalPermissions $portal, private SensitiveActionProof $proof) {}
+    public function __construct(private PortalPermissions $portal, private SensitiveActionProof $proof, private AuditLogWriter $audit) {}
 
     /** @return array{roles: list<array{id:int,name:string,permissions:list<string>,is_system:bool}>,permissions:list<string>,requires_totp:bool} */
     public function catalog(User $actor): array
@@ -93,17 +94,16 @@ final class ManageRoleDefinitions
                 $role->name = $name;
                 abort_unless($role->save(), 503, __('role-definitions.unavailable'));
                 $role->permissions()->sync($grants->modelKeys());
-                $audited = DB::table('portal_role_definition_audits')->insert([
-                    'actor_id' => $actor->id,
-                    'role_id' => $role->getKey(),
-                    'action' => $previous === null ? 'created' : 'updated',
-                    'old_permission_count' => $previous === null ? null : count($previous['permissions']),
-                    'new_permission_count' => count($permissions),
-                    'name_changed' => $nameChanged,
-                    'permissions_changed' => $permissionsChanged,
-                    'created_at' => now('UTC'),
-                ]);
-                abort_unless($audited, 503, __('role-definitions.unavailable'));
+                $this->audit->record(
+                    DB::connection(), $actor->id, null,
+                    $previous === null ? 'portal_role_definition_created' : 'portal_role_definition_updated',
+                    $previous === null ? 'Portal role definition created' : 'Portal role definition updated',
+                    [
+                        'old' => ['permission_count' => $previous === null ? null : count($previous['permissions'])],
+                        'attributes' => ['permission_count' => count($permissions)],
+                    ],
+                    ['role_id' => $role->getKey(), 'name_changed' => $nameChanged, 'permissions_changed' => $permissionsChanged],
+                );
 
                 return $this->present($role->load('permissions'), $systemNames);
             });
