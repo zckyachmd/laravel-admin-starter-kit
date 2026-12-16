@@ -70,7 +70,11 @@ if (is_string($path) && preg_match('~\A/portal-assets/assets/[a-zA-Z0-9._-]+\.(?
 if (!is_string($path) || !preg_match('~\A'.preg_quote($prefix, '~').'/(?:'.$documents.')/?\z~D', $path)) {
     http_response_code(404);
 
-    return true;
+    // Cold document navigation can render the error view without changing the status.
+    if (!is_string($path) || $path === '/portal-assets' || str_starts_with($path, '/portal-assets/')
+        || stripos($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html') === false) {
+        return true;
+    }
 }
 
 $entry = $public.'/portal-assets/index.html';

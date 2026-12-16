@@ -55,6 +55,7 @@ COPY --chmod=0755 docker/nginx/15-validate-realtime.sh docker/nginx/16-configure
 COPY --chmod=0644 docker/nginx/realtime.conf.template /etc/nginx/templates/realtime.conf.template
 COPY --chmod=0644 docker/nginx/realtime-routes.conf /etc/nginx/realtime-routes.conf
 COPY --chmod=0644 docker/nginx/portal-routes.conf /etc/nginx/portal-routes.conf
+COPY --chmod=0644 docker/nginx/portal-document-headers.conf /etc/nginx/portal-document-headers.conf
 COPY --chmod=0644 docker/nginx/site.conf /etc/nginx/conf.d/default.conf
 RUN sed -i '/fastcgi_pass/i\    fastcgi_param HTTPS $portal_https;' /etc/nginx/portal-routes.conf \
     && sed -i 's/127\.0\.0\.1:9000/api:9000/' /etc/nginx/portal-routes.conf

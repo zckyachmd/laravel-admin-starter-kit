@@ -68,7 +68,10 @@ inside the canonical HTTPS server block and set its release root/PHP-FPM
 address for your deployment. Keep the HTML entry, manifest, hashed assets
 and PHP code in one release. The web server serves only the built HTML
 entry for matching Portal document routes and real files under the hashed
-asset path, plus the explicitly allowlisted Portal manifest and install icons. Never forward API misses or missing assets to `index.html`.
+asset path, plus the explicitly allowlisted Portal manifest and install icons.
+Unknown browser document requests may render the same public error shell, but
+must retain HTTP 404 and the document security headers. API misses and missing
+assets never fall back to `index.html`.
 The shared HTML declares the tab icon and opts out of indexing, link following,
 snippets and image indexing. The gateway mirrors those directives in
 `X-Robots-Tag`. Laravel serves the origin-root `/robots.txt` without a
