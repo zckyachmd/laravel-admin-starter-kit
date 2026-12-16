@@ -1,5 +1,4 @@
 import type { Identity } from '@/features/auth';
-import { TeamSwitcher } from '@/features/teams/components/team-switcher';
 import { accountSectionFromHash, accountSectionHash, accountSectionId } from '@/features/account/account-sections';
 import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
 import { accountLayoutCopy } from '@/locales/account';
@@ -66,8 +65,8 @@ export function workspaceAccess(identity: NavigationIdentity) {
   };
 }
 const accessTitles = {
-  en: { roles: 'Roles', teams: 'Teams', accessRequests: 'Access requests', selectTeam: 'Choose a team to manage its members and invitations.' },
-  id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', selectTeam: 'Pilih tim untuk mengelola anggota dan undangannya.' },
+  en: { roles: 'Roles', teams: 'Teams', accessRequests: 'Access requests', selectTeam: 'Use the workspace switcher to choose a team.' },
+  id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', selectTeam: 'Gunakan pengalih ruang kerja untuk memilih tim.' },
 } satisfies Record<Locale, Record<string, string>>;
 
 function UsersRoute() {
@@ -76,7 +75,7 @@ function UsersRoute() {
 }
 
 function TeamsRoute() {
-  const { identity, locale, expireSession, updateIdentity, controlsDisabled } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
   const teamId = identity.active_team_id;
   const readOnly = identity.active_team_read_only === true;
   return teamId
@@ -84,7 +83,6 @@ function TeamsRoute() {
         teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />
     : <><h1 className="ui-title">{accessTitles[locale].teams}</h1><section className="ui-panel mt-4 grid w-fit gap-3">
       <p>{accessTitles[locale].selectTeam}</p>
-      <TeamSwitcher identity={identity} locale={locale} disabled={controlsDisabled} updateIdentity={updateIdentity} expireSession={expireSession} />
     </section></>;
 }
 
