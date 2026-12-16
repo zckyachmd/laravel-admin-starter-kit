@@ -29,6 +29,7 @@ final class ClientErrorReportTest extends TestCase
         $requestId = 'fedcba9876543210fedcba9876543210';
         $this->actingAs($user)->withServerVariables(['PORTAL_REQUEST_ID' => $requestId])
             ->postJson(self::PATH, self::EVENT + [
+                'page' => 'dashboard',
                 'actor_id' => 'spoofed',
                 'request_id' => 'spoofed',
                 'message' => 'secret-message',
@@ -38,7 +39,7 @@ final class ClientErrorReportTest extends TestCase
             'request_id' => $requestId,
             'actor_id' => $user->getAuthIdentifier(),
             ...self::EVENT,
-            'page_template' => null,
+            'page_template' => '/dashboard',
             'error_message' => 'The browser received an API server error.',
         ]);
     }
@@ -49,7 +50,7 @@ final class ClientErrorReportTest extends TestCase
         Log::spy();
         $this->actingAs($this->createPortalAdmin())->postJson(self::PATH, [
             'event_id' => self::EVENT['event_id'],
-            'module' => 'dashboard',
+            'module' => 'activity',
             'kind' => 'runtime_error',
             'page_template' => '/private-user?token=secret',
             'message' => 'untrusted message',
@@ -57,8 +58,8 @@ final class ClientErrorReportTest extends TestCase
 
         Log::shouldHaveReceived('warning')->once()->withArgs(
             fn (string $event, array $context): bool => $event === 'portal.client.error'
-                && $context['module'] === 'dashboard'
-                && $context['page_template'] === '/workspace/dashboard'
+                && $context['module'] === 'activity'
+                && $context['page_template'] === '/workspace/activity'
                 && $context['error_message'] === 'Unexpected JavaScript runtime error.'
                 && ! array_key_exists('message', $context),
         );
@@ -83,6 +84,7 @@ final class ClientErrorReportTest extends TestCase
     {
         $this->actingAs($this->createPortalAdmin());
         $this->postJson(self::PATH, [...self::EVENT, 'module' => 'unknown'])->assertUnprocessable();
+        $this->postJson(self::PATH, [...self::EVENT, 'page' => '/users?secret=invalid'])->assertUnprocessable();
         $this->postJson(self::PATH, [...self::EVENT, 'api_request_id' => 'contents'])->assertUnprocessable();
         $this->postJson(self::PATH, [...self::EVENT, 'status' => 401])->assertUnprocessable();
         $this->postJson(self::PATH, array_diff_key(self::EVENT, ['status' => true]))->assertUnprocessable();

@@ -18,7 +18,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   fakeTime += 60_000;
   vi.setSystemTime(fakeTime);
-  stop = listenForClientErrors('dashboard');
+  stop = listenForClientErrors('dashboard', 1);
 });
 
 afterEach(() => {
@@ -27,8 +27,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function apiResponse(status: number, schemaPath: string, id = '0123456789abcdef0123456789abcdef') {
+function beginApiRequest() {
   const request = new Request('https://example.test/private?id=secret');
+  clientTelemetryMiddleware.onRequest?.({ request } as Parameters<NonNullable<Middleware['onRequest']>>[0]);
+  return request;
+}
+
+function apiResponse(status: number, schemaPath: string, id = '0123456789abcdef0123456789abcdef', request = beginApiRequest()) {
   const response = new Response(null, { status, headers: { 'X-Request-ID': id } });
   clientTelemetryMiddleware.onResponse?.({ request, response, schemaPath } as Parameters<NonNullable<Middleware['onResponse']>>[0]);
 }
@@ -52,7 +57,7 @@ test('correlates API 5xx and never reports expected authentication or its own fa
   expect(fetchReport).not.toHaveBeenCalled();
   apiResponse(503, '/api/v1/notifications/{notification}/read');
   expect(JSON.parse(String(fetchReport.mock.calls[0]?.[1]?.body))).toEqual({
-    module: 'notifications', kind: 'api_server_error', event_id: expect.any(String), status: 503,
+    module: 'notifications', page: 'dashboard', kind: 'api_server_error', event_id: expect.any(String), status: 503,
     api_request_id: '0123456789abcdef0123456789abcdef',
   });
 });
@@ -76,5 +81,38 @@ test('a failing delivery does not recurse or throw', async () => {
   fetchReport.mockRejectedValueOnce(new Error('cannot reach reporter'));
   reportRuntimeError('dashboard', 'runtime_error', new Error('example'));
   await Promise.resolve();
+  expect(fetchReport).toHaveBeenCalledOnce();
+});
+
+test('keeps the page independent of API modules and names Activity runtime errors directly', () => {
+  stop();
+  stop = listenForClientErrors('activity', 1);
+  apiResponse(503, '/api/v1/access-requests');
+  expect(JSON.parse(String(fetchReport.mock.calls[0]?.[1]?.body))).toMatchObject({
+    page: 'activity', module: 'access', kind: 'api_server_error',
+  });
+  vi.advanceTimersByTime(6_000);
+  apiResponse(503, '/api/v1/health');
+  expect(JSON.parse(String(fetchReport.mock.calls[1]?.[1]?.body))).toMatchObject({
+    page: 'activity', module: 'health',
+  });
+  vi.advanceTimersByTime(6_000);
+  reportRuntimeError('activity', 'runtime_error', new Error('private test message'));
+  expect(JSON.parse(String(fetchReport.mock.calls[2]?.[1]?.body))).toMatchObject({
+    module: 'activity', kind: 'runtime_error',
+  });
+});
+
+test('attributes a slow response to its originating page, and never to a switched account', () => {
+  const request = beginApiRequest();
+  stop();
+  stop = listenForClientErrors('activity', 1);
+  apiResponse(503, '/api/v1/notifications', '0123456789abcdef0123456789abcdef', request);
+  expect(JSON.parse(String(fetchReport.mock.calls[0]?.[1]?.body))).toMatchObject({ page: 'dashboard', module: 'notifications' });
+  vi.advanceTimersByTime(6_000);
+  const oldAccount = beginApiRequest();
+  stop();
+  stop = listenForClientErrors('activity', 2);
+  apiResponse(503, '/api/v1/notifications', '0123456789abcdef0123456789abcdef', oldAccount);
   expect(fetchReport).toHaveBeenCalledOnce();
 });

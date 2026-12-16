@@ -3,15 +3,17 @@ import { ApiHttpError } from './errors';
 import type { operations } from './generated/v1';
 
 type Report = operations['reportPortalClientError']['requestBody']['content']['application/json'];
-type Module = Report['module'];
+type Page = NonNullable<Report['page']>;
 type ReportDetails = Omit<Report, 'event_id'>;
 const endpoint = '/api/v1/client-errors';
-let active = false;
+type Workspace = { page: Page; actor: number };
+let activeWorkspace: Workspace | undefined;
+const requestWorkspace = new WeakMap<Request, Workspace>();
 let nextSend = 0;
 const seen = new WeakSet<object>();
 
-export function listenForClientErrors(module: Module) {
-  active = true;
+export function listenForClientErrors(module: Page, actor: number) {
+  activeWorkspace = { page: module, actor };
   const runtime = (event: ErrorEvent) => {
     if (event.error instanceof Error) reportRuntimeError(module, 'runtime_error', event.error);
   };
@@ -21,14 +23,14 @@ export function listenForClientErrors(module: Module) {
   window.addEventListener('error', runtime);
   window.addEventListener('unhandledrejection', rejection);
   return () => {
-    active = false;
+    activeWorkspace = undefined;
     window.removeEventListener('error', runtime);
     window.removeEventListener('unhandledrejection', rejection);
   };
 }
 
-export function reportRuntimeError(module: Module, kind: 'runtime_error' | 'render_error' | 'unhandled_rejection', error: unknown) {
-  if (!active && kind !== 'render_error') return;
+export function reportRuntimeError(module: Page, kind: 'runtime_error' | 'render_error' | 'unhandled_rejection', error: unknown) {
+  if (!activeWorkspace && kind !== 'render_error') return;
   // HTTP failures have their own observation; an unhandled promise must not send them twice.
   if (error instanceof ApiHttpError || (error instanceof Error && error.name === 'AbortError')) return;
   if (typeof error === 'object' && error !== null) {
@@ -38,18 +40,37 @@ export function reportRuntimeError(module: Module, kind: 'runtime_error' | 'rend
   void sendReport({ module, kind });
 }
 
+function apiModule(schemaPath: string): Report['module'] {
+  const [, , , segment] = schemaPath.split('/');
+  switch (segment) {
+    case 'push': return 'notifications';
+    case 'access-requests':
+    case 'access-catalog': return 'access';
+    case 'audit-trail': return 'audit';
+    case 'account':
+    case 'auth':
+    case 'users':
+    case 'settings':
+    case 'diagnostics':
+    case 'activity':
+    case 'access':
+    case 'health':
+    case 'notifications': return segment;
+    default: return 'portal';
+  }
+}
+
 export const clientTelemetryMiddleware: Middleware = {
+  onRequest({ request }) {
+    if (activeWorkspace) requestWorkspace.set(request, activeWorkspace);
+  },
   onResponse({ request, response, schemaPath }) {
-    if (!active || request.signal.aborted || response.status < 500 || response.status > 599 || schemaPath === endpoint || schemaPath === '/api/v1/activity/visits') return;
-    const [, , , firstSegment] = schemaPath.split('/');
-    const module = firstSegment === 'notifications' || firstSegment === 'push' ? 'notifications'
-      : firstSegment === 'access' || firstSegment === 'access-requests' ? 'users'
-      : firstSegment === 'health' ? 'diagnostics'
-      : firstSegment === 'account' || firstSegment === 'auth' || firstSegment === 'users' || firstSegment === 'settings' || firstSegment === 'dashboard'
-        ? firstSegment : 'portal';
+    const workspace = requestWorkspace.get(request);
+    if (!workspace || workspace.actor !== activeWorkspace?.actor || request.signal.aborted || response.status < 500 || response.status > 599
+      || schemaPath === endpoint || schemaPath === '/api/v1/activity/visits') return;
     const requestId = response.headers.get('X-Request-ID');
     const api_request_id = requestId && /^[a-f0-9]{32}$/.test(requestId) ? requestId : undefined;
-    void sendReport({ module, kind: 'api_server_error', status: response.status, api_request_id });
+    void sendReport({ module: apiModule(schemaPath), page: workspace.page, kind: 'api_server_error', status: response.status, api_request_id });
   },
 };
 

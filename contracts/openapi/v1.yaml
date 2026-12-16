@@ -21,7 +21,11 @@ paths:
               required: [event_id, module, kind]
               properties:
                 event_id: { type: string, format: uuid }
-                module: { type: string, enum: [portal, dashboard, account, users, settings, diagnostics, help, notifications, auth] }
+                module: { type: string, enum: [portal, dashboard, account, users, settings, diagnostics, help, notifications, auth, activity, audit, access, health] }
+                page:
+                  description: Optional allowlisted workspace page where an API failure was observed; never a URL.
+                  type: string
+                  enum: [dashboard, account, users, settings, diagnostics, help, activity]
                 kind: { type: string, enum: [render_error, runtime_error, unhandled_rejection, api_server_error] }
                 api_request_id: { type: string, pattern: '^[a-f0-9]{32}$' }
                 status: { type: integer, minimum: 500, maximum: 599 }

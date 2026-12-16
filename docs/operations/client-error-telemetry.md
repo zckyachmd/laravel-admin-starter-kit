@@ -1,8 +1,16 @@
 # Portal client error telemetry
 
-For authenticated Portal sessions, the web client sends bounded categories for React render errors, uncaught JavaScript errors, unhandled rejections, and API HTTP 5xx responses. Reports use the existing same-origin session and XSRF cookie; missing cookies, offline clients, ordinary 4xx responses, and cancelled requests do not trigger retries. Reporting does not block rendering or change how API responses are handled.
+For authenticated Portal sessions, the web client sends bounded categories for React render errors, uncaught JavaScript errors, unhandled rejections, and API HTTP 5xx responses. Reports use the existing same-origin session and XSRF cookie; missing cookies, offline clients, ordinary 4xx responses, and cancelled requests are not reported. Failures are not retried. Reporting does not block rendering or change how API responses are handled.
 
-Search application logs for `portal.client.error`. Each record contains a server-assigned `request_id` for the report itself, a UUID `event_id`, the authenticated `actor_id`, and allowlisted `module` and `kind` values. Where available, an API 5xx record includes the response status and `api_request_id`. Search for that ID in `portal.http.request` and API exception logs to get the originating route, timing, and error details. The correlated ID is supplied by the client and is useful for lookup, not an authorization or identity assertion.
+Search application logs for `portal.client.error`. Each record contains a server-assigned `request_id` for the report itself, a UUID `event_id`, the authenticated `actor_id`, and allowlisted `module` and `kind` values. API 5xx reports include the response status, an allowlisted page key captured
+when the request started, and `api_request_id` when the server supplied it.
+The logged `module` is the API module; the server maps the page key to
+`page_template`, including the configured Portal prefix. For example, a
+Notifications API failure requested from Dashboard has module `notifications`
+and page `/dashboard`, even when the response arrives after navigation. Search
+by `api_request_id` in `portal.http.request` and API exception logs for the
+originating route, timing, and controlled error message. The page and ID are
+client hints for lookup, not authorization or proof of a particular visit.
 
 The browser never sends exception text, stacks, paths/URLs, or request and response bodies. The server selects only validated fields and rate-limits reports by authenticated actor. Keep access to these operational logs restricted and define retention before exporting them to ELK. This feature adds no ELK or OpenTelemetry dependency, no database storage, and no tracking from guest screens.
 
@@ -47,3 +55,9 @@ Unknown routes intentionally have no template. Browser runtime events have a
 page. The browser does not submit the URL or the error message. An API
 failure seen by the browser is joined to the originating API or edge record
 using `api_request_id`; if PHP did not run, only edge timing/status is available.
+
+Troubleshooting: a failure in the background visit POST does not generate a
+second browser error report, but a server-side failure is still in the API
+log under `/api/v1/activity/visits`. A successful visit stores the same
+generated API request ID in `activity_log.properties.request_id` for
+restricted support lookup. The Activity UI does not disclose that field.

@@ -74,3 +74,29 @@ design.
 For future usage dashboards, see the [Portal Analytics implementation plan](portal-analytics-plan.md).
 Activity rows keep locale-independent event and module keys; EN/ID labels
 and dates are rendered in Portal, not recorded as translated event text.
+
+## Existing tables: ownership and cleanup gate
+
+Adding `activity_log` does not replace the pre-existing writers. Preserve:
+
+| Tables | Current responsibility |
+| --- | --- |
+| `account_profile_audits`, `user_status_audits` | Profile and user-status history; both feed Activity and user status additionally has its own endpoint. The profile source does not contain before/after values. |
+| `user_import_audits` | Import run identity and results read by Import History. |
+| `portal_role_definition_audits`, `portal_role_assignment_audits`, `user_role_audits` | Distinct role-definition, custom assignment, and operator role events. |
+| `portal_settings_audits`, `member_invitation_audits` | Portal-wide setting changes and invitation lifecycle, not account Web Push changes. |
+| `console_user_creation_audits`, `console_user_two_factor_reset_audits` | Operator account provisioning and recovery. |
+| `portal_access_request_audits` | Request lifecycle; its uniqueness and business request foreign-key rules are part of that workflow. |
+
+`portal_settings` (without `_audits`) is a separate cleanup candidate. The
+settings runtime uses Spatie's `settings` table; migration 000031 still
+copies legacy data, retains unrecognized keys, and supports rollback.
+Only drop the old table via a new migration after reconciling legacy and new
+keys on a representative upgrade, verifying backup/rollback and fresh
+install, and approving retention. Do not rewrite deployed migrations.
+
+If consolidating histories later, do one case at a time. Map original IDs
+idempotently, verify counts and fields, retain transaction guarantees and
+business uniqueness, and cut over every reader and writer before scheduling
+any removal. Do not synthesize values that were never recorded. This
+inventory is based on code and migrations, not inspection of live rows.

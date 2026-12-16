@@ -52,7 +52,7 @@ class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; m
   }
 
   componentDidCatch(error: Error) {
-    reportRuntimeError(this.props.module === 'activity' ? 'portal' : this.props.module, 'render_error', error);
+    reportRuntimeError(this.props.module, 'render_error', error);
   }
 
   render() {
@@ -86,7 +86,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
   expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: WorkspacePage;
 }) {
-  useEffect(() => listenForClientErrors(page === 'activity' ? 'portal' : page), [page]);
+  useLayoutEffect(() => listenForClientErrors(page, identity.id), [identity.id, page]);
   const inboxScope = JSON.stringify([identity.id, identity.active_team_name]);
   const [inbox, setInbox] = useState<{ scope: string; feed: NotificationPage }>();
   const updateInbox = useCallback((update: (current: NotificationPage | undefined) => NotificationPage | undefined) => {
