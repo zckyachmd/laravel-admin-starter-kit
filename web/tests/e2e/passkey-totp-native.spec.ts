@@ -7,9 +7,12 @@ async function post(page: Page, path: string, body: Record<string, unknown>) {
   return page.evaluate(async ({ path, body }) => {
     await fetch('/api/v1/auth/csrf');
     const token = document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='))?.slice(11) ?? '';
+    const expectedAccount = path === 'auth/logout'
+      ? String((await (await fetch('/api/v1/auth/session')).json()).data.id) : undefined;
     const response = await fetch(`/api/v1/${path}`, {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token),
+        ...(expectedAccount ? { 'X-Expected-Account': expectedAccount } : {}) },
       body: JSON.stringify(body),
     });
     return { status: response.status, data: response.status === 204 ? null : await response.json() };
