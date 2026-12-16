@@ -131,7 +131,7 @@ final readonly class ManageTeamAccess
             $permissionIds = Permission::query()->where('guard_name', 'web')->whereIn('name', $grants)->pluck('id');
             abort_unless($permissionIds->count() === count($grants), 503);
             $role->name = $name;
-            $role->definition_revision = $previous === null ? 0 : $previous['definition_revision'] + 1;
+            $role->setAttribute('definition_revision', $previous === null ? 0 : $previous['definition_revision'] + 1);
             abort_unless($role->save(), 503);
             $role->permissions()->sync($permissionIds);
             $this->audit->record(DB::connection(), $actor->id, null, $previous === null ? 'team_role_created' : 'team_role_updated',
@@ -267,6 +267,6 @@ final readonly class ManageTeamAccess
      */
     private function present(Role $role, array $system): array
     {
-        return ['id' => (int) $role->id, 'name' => $role->name, 'permissions' => $this->grants($role), 'definition_revision' => (int) $role->definition_revision, 'is_system' => in_array($role->name, $system, true)];
+        return ['id' => (int) $role->id, 'name' => $role->name, 'permissions' => $this->grants($role), 'definition_revision' => (int) $role->getAttribute('definition_revision'), 'is_system' => in_array($role->name, $system, true)];
     }
 }

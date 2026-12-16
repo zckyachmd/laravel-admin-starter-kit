@@ -113,7 +113,7 @@ final class ManageRoleDefinitions
                 }
 
                 $role->name = $name;
-                $role->definition_revision = $previous === null ? 0 : $previous['definition_revision'] + 1;
+                $role->setAttribute('definition_revision', $previous === null ? 0 : $previous['definition_revision'] + 1);
                 abort_unless($role->save(), 503, __('role-definitions.unavailable'));
                 $role->permissions()->sync($grants->modelKeys());
                 $this->audit->record(
@@ -171,7 +171,7 @@ final class ManageRoleDefinitions
             'id' => (int) $role->getKey(),
             'name' => $role->name,
             'permissions' => $this->grants($role),
-            'definition_revision' => (int) $role->definition_revision,
+            'definition_revision' => (int) $role->getAttribute('definition_revision'),
             'is_system' => in_array($role->name, $systemNames, true),
         ];
     }
