@@ -47,7 +47,7 @@ final class ManageRoleDefinitions
         return ! $actor->requires_setup && $this->portal->isSuperAdmin($actor);
     }
 
-    /** @return array{roles: list<array{id:int,name:string,permissions:list<string>,is_system:bool}>,permissions:list<string>,requires_totp:bool} */
+    /** @return array{roles: list<array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int}>,permissions:list<string>,requires_totp:bool} */
     public function catalog(User $actor): array
     {
         [$scope, $catalog, $delegable] = $this->authorize($actor);
@@ -62,37 +62,39 @@ final class ManageRoleDefinitions
     }
 
     /** @param list<string> $permissions
-     * @return array{id:int,name:string,permissions:list<string>,is_system:bool}
+     * @return array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int}
      */
     public function write(
         int $actorId,
         ?int $roleId,
+        ?int $expectedRevision,
         string $name,
         array $permissions,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $code,
     ): array {
         try {
-            $result = DB::transaction(function () use ($actorId, $roleId, $name, $permissions, $password, $code): array {
+            $result = DB::transaction(function () use ($actorId, $roleId, $expectedRevision, $name, $permissions, $password, $code): array {
                 $actor = User::query()->lockForUpdate()->findOrFail($actorId);
                 // Serialize definition changes on the installation marker before inspecting name or permission state.
                 InstallationState::read(lock: true);
                 [$scope, $catalog, $delegable] = $this->authorize($actor);
                 $systemNames = array_keys($catalog['roles']);
 
-                $this->proof->verify($actor, $password, $code);
-                if (array_diff($permissions, $delegable) !== []) {
-                    throw ValidationException::withMessages(['permissions' => __('role-definitions.unknown_permissions')]);
-                }
-
                 $role = $roleId === null ? new Role($scope + ['guard_name' => 'web'])
                     : Role::query()->where($scope)->where('guard_name', 'web')->whereNotIn('name', [PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN])->lockForUpdate()->findOrFail($roleId);
                 $previous = $role->exists ? $this->present($role, $systemNames) : null;
                 if ($previous !== null) {
+                    abort_unless($previous['definition_revision'] === $expectedRevision, 412, __('role-definitions.stale_revision'));
                     abort_if($previous['is_system'] || array_diff($previous['permissions'], $delegable) !== []
                         || DB::table(config('permission.table_names.model_has_roles'))
                             ->where(config('permission.column_names.role_pivot_key') ?? 'role_id', $roleId)->exists(),
                         409, __('role-definitions.immutable'));
+                }
+
+                $this->proof->verify($actor, $password, $code);
+                if (array_diff($permissions, $delegable) !== []) {
+                    throw ValidationException::withMessages(['permissions' => __('role-definitions.unknown_permissions')]);
                 }
 
                 if (in_array($name, ['member', PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN], true) || in_array($name, $systemNames, true) || Role::query()->where($scope)->where('guard_name', 'web')
@@ -111,6 +113,7 @@ final class ManageRoleDefinitions
                 }
 
                 $role->name = $name;
+                $role->definition_revision = $previous === null ? 0 : $previous['definition_revision'] + 1;
                 abort_unless($role->save(), 503, __('role-definitions.unavailable'));
                 $role->permissions()->sync($grants->modelKeys());
                 $this->audit->record(
@@ -160,7 +163,7 @@ final class ManageRoleDefinitions
     }
 
     /** @param list<string> $systemNames
-     * @return array{id:int,name:string,permissions:list<string>,is_system:bool}
+     * @return array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int}
      */
     private function present(Role $role, array $systemNames): array
     {
@@ -168,6 +171,7 @@ final class ManageRoleDefinitions
             'id' => (int) $role->getKey(),
             'name' => $role->name,
             'permissions' => $this->grants($role),
+            'definition_revision' => (int) $role->definition_revision,
             'is_system' => in_array($role->name, $systemNames, true),
         ];
     }

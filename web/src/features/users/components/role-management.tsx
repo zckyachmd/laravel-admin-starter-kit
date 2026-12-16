@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
 import { readRoles, RoleWriteError, saveRole, type RoleDefinition, type RoleCatalog } from '../api/roles-api';
 
-export function RoleManagement({ locale, expireSession, teamId }: { locale: Locale; expireSession: () => void; teamId?: number }) {
+export function RoleManagement({ locale, expireSession, teamId, accountId }: { locale: Locale; accountId: number; expireSession: () => void; teamId?: number }) {
   const t = text[locale];
   const [catalog, setCatalog] = useState<RoleCatalog | null | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -58,8 +58,12 @@ export function RoleManagement({ locale, expireSession, teamId }: { locale: Loca
       <Button variant="secondary" disabled={page <= 1} onClick={() => navigate(page - 1)}>{locale === 'id' ? 'Sebelumnya' : 'Previous'}</Button>
       <Button variant="secondary" disabled={page >= lastPage} onClick={() => navigate(page + 1)}>{locale === 'id' ? 'Selanjutnya' : 'Next'}</Button>
     </div>}
-    {editor && <RoleEditor teamId={teamId} locale={locale} role={editor === 'new' ? undefined : editor} catalog={catalog} expireSession={expireSession}
-      close={() => { setEditor(undefined); trigger.current?.focus(); }}
+    {editor && <RoleEditor accountId={accountId} teamId={teamId} locale={locale} role={editor === 'new' ? undefined : editor} catalog={catalog} expireSession={expireSession}
+      close={(reload) => {
+        setEditor(undefined);
+        if (reload) setAttempt((current) => current + 1);
+        trigger.current?.focus();
+      }}
       onSaved={(role) => {
         if (teamId !== undefined) setAttempt((current) => current + 1);
         else setCatalog({ ...catalog, roles: editor === 'new' ? [...catalog.roles, role] : catalog.roles.map((item) => item.id === role.id ? role : item) });
@@ -86,8 +90,8 @@ export function RoleList({ locale, roles, edit }: { locale: Locale; roles: RoleD
   );
 }
 
-export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession, teamId }: {
-  locale: Locale; role?: RoleDefinition; teamId?: number; catalog: RoleCatalog; close: () => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
+export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession, teamId, accountId }: {
+  locale: Locale; accountId: number; role?: RoleDefinition; teamId?: number; catalog: RoleCatalog; close: (reload?: boolean) => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
 }) {
   const t = text[locale];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -97,6 +101,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
   const [totp, setTotp] = useState(catalog.requires_totp === true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [stale, setStale] = useState(false);
 
   useEffect(() => {
     const element = dialog.current;
@@ -106,7 +111,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (current.current) return;
+    if (current.current || stale) return;
     const fields = new FormData(event.currentTarget);
     const passwordInput = event.currentTarget.elements.namedItem('password');
     const codeInput = event.currentTarget.elements.namedItem('totp_code');
@@ -115,10 +120,10 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
     setSaving(true);
     setError('');
     try {
-      const result = await saveRole(role?.id, {
+      const result = await saveRole(role, {
         name: String(fields.get('name') ?? '').trim(), permissions: [...selected], password: String(fields.get('password') ?? ''),
         ...(totp ? { totp_code: String(fields.get('totp_code') ?? '') } : {}),
-      }, request.signal, teamId);
+      }, accountId, request.signal, teamId);
       if (!request.signal.aborted) onSaved(result);
     } catch (reason) {
       if (request.signal.aborted) return;
@@ -127,6 +132,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
       else if (reason instanceof RoleWriteError && reason.field === 'password') setError(t.invalidPassword);
       else if (reason instanceof ApiHttpError && reason.status === 422) setError(t.invalid);
       else if (reason instanceof ApiHttpError && reason.status === 419) setError(t.staleForm);
+      else if (reason instanceof ApiHttpError && reason.status === 412) { setStale(true); setError(t.staleRole); }
       else if (reason instanceof ApiHttpError && reason.status === 409) setError(t.immutable);
       else if (reason instanceof ApiHttpError && [403, 404].includes(reason.status)) setError(t.denied);
       else setError(t.unavailable);
@@ -137,7 +143,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
     }
   }
 
-  return <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) close(); }}
+  return <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) close(stale); }}
     className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-[var(--native-dialog-backdrop)]">
     <h3 id={heading} className="text-lg font-semibold">{role ? t.editRole : t.add}</h3>
     <p className="mt-1 text-sm text-[var(--muted)]">{t.description}</p>
@@ -159,8 +165,9 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
       </div>
       {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="ui-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-      <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={close} disabled={saving}>{t.cancel}</Button>
-        <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>
+      <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={() => close(stale)} disabled={saving}>{t.cancel}</Button>
+        {stale ? <Button type="button" onClick={() => close(true)}>{t.reloadRoles}</Button>
+          : <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>}
       </div>
     </form>
   </dialog>;

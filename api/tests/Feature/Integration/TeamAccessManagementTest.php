@@ -22,7 +22,7 @@ final class TeamAccessManagementTest extends TestCase
     {
         [$admin, $member, $design, $support] = $this->fixtures();
 
-        $this->actingAs($admin)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
         $designUrl = "/api/fixture/teams/{$design}";
         $supportUrl = "/api/fixture/teams/{$support}";
         $this->getJson($designUrl.'/users')->assertOk()->assertJsonPath('meta.can_manage_access', true);
@@ -36,8 +36,8 @@ final class TeamAccessManagementTest extends TestCase
         $this->assertDatabaseHas('audit_log', ['event' => 'team_role_created', 'team_id' => $design,
             'properties->request_id' => str_repeat('a', 32)]);
         $this->getJson($designUrl.'/roles?per_page=1')->assertOk()->assertJsonCount(1, 'data.roles')->assertJsonPath('meta.total', 2);
-        $this->patchJson($supportUrl."/roles/{$designRole}", $this->rolePayload('renamed', []))->assertNotFound();
-        $this->patchJson($supportUrl."/roles/{$supportRole}", $this->rolePayload('editor', [PermissionCatalog::READ_DIAGNOSTICS]))
+        $this->patchJson($supportUrl."/roles/{$designRole}", $this->rolePayload('renamed', []), ['If-Match' => '"0"'])->assertNotFound();
+        $this->patchJson($supportUrl."/roles/{$supportRole}", $this->rolePayload('editor', [PermissionCatalog::READ_DIAGNOSTICS]), ['If-Match' => '"0"'])
             ->assertUnprocessable()->assertJsonValidationErrors('permissions');
         $this->postJson($designUrl.'/roles', $this->rolePayload('editor', []))->assertUnprocessable()->assertJsonValidationErrors('name');
 
@@ -53,11 +53,11 @@ final class TeamAccessManagementTest extends TestCase
         $this->assertFalse($resolver->allows($member, $support));
         $this->travel(61)->seconds();
 
-        $this->patchJson($designUrl."/roles/{$designRole}", $this->rolePayload('edited', []))->assertConflict();
+        $this->patchJson($designUrl."/roles/{$designRole}", $this->rolePayload('edited', []), ['If-Match' => '"0"'])->assertConflict();
         $this->putJson($destination, ['role_id' => $designRole, 'assigned' => false, 'password' => self::PASSWORD])
             ->assertOk()->assertJsonPath('data.assigned', false);
         $this->assertFalse($resolver->allows($member, $design));
-        $this->patchJson($designUrl."/roles/{$designRole}", $this->rolePayload('edited', []))->assertOk();
+        $this->patchJson($designUrl."/roles/{$designRole}", $this->rolePayload('edited', []), ['If-Match' => '"0"'])->assertOk();
         $this->assertDatabaseHas('audit_log', ['event' => 'team_role_updated', 'team_id' => $design,
             'properties->request_id' => str_repeat('a', 32)]);
         $this->assertDatabaseHas('audit_log', ['event' => 'team_role_assignment_changed', 'subject_id' => $member->id, 'team_id' => $design,
@@ -68,11 +68,11 @@ final class TeamAccessManagementTest extends TestCase
     {
         [$admin, $member, $design, $support] = $this->fixtures();
 
-        $this->actingAs($admin)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
         $url = "/api/fixture/teams/{$design}";
         $role = Role::query()->where('team_id', $design)->where('name', 'admin')->sole();
 
-        $this->patchJson($url."/roles/{$role->id}", $this->rolePayload('admin', []))->assertConflict();
+        $this->patchJson($url."/roles/{$role->id}", $this->rolePayload('admin', []), ['If-Match' => '"0"'])->assertConflict();
         $this->putJson($url."/users/{$member->id}/role-assignment", ['role_id' => $role->id, 'assigned' => true, 'password' => self::PASSWORD])
             ->assertConflict();
         $this->deleteJson($url."/users/{$admin->id}", ['password' => self::PASSWORD])->assertConflict();
@@ -89,13 +89,13 @@ final class TeamAccessManagementTest extends TestCase
     {
         [$admin, $member, $design] = $this->fixtures();
         $url = "/api/fixture/teams/{$design}";
-        $permission = $this->actingAs($admin)->postJson($url.'/roles',
+        $permission = $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->postJson($url.'/roles',
             $this->rolePayload('reader', [PermissionCatalog::ACCESS, PermissionCatalog::READ_ACCESS_CATALOG]))
             ->assertCreated()->json('data.id');
         $this->putJson($url."/users/{$member->id}/role-assignment",
             ['role_id' => $permission, 'assigned' => true, 'password' => self::PASSWORD])->assertOk();
 
-        $this->actingAs($member)->getJson($url.'/roles')->assertForbidden();
+        $this->actingAs($member)->withHeader('X-Expected-Account', (string) $member->id)->getJson($url.'/roles')->assertForbidden();
         $this->postJson($url.'/roles', $this->rolePayload('unexpected', []))->assertForbidden();
         $this->assertDatabaseMissing('roles', ['team_id' => $design, 'name' => 'unexpected']);
     }
@@ -106,8 +106,28 @@ final class TeamAccessManagementTest extends TestCase
         Role::query()->where('team_id', $design)->where('name', 'admin')->sole()
             ->revokePermissionTo(PermissionCatalog::READ_DIAGNOSTICS);
 
-        $this->actingAs($admin)->getJson("/api/fixture/teams/{$design}/roles")->assertForbidden();
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson("/api/fixture/teams/{$design}/roles")->assertForbidden();
         $this->getJson("/api/fixture/teams/{$support}/roles")->assertOk();
+    }
+
+    public function test_team_role_editor_rejects_old_revision_and_wrong_account(): void
+    {
+        [$admin, $member, $design] = $this->fixtures();
+        $url = "/api/fixture/teams/{$design}/roles";
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id);
+        $id = $this->postJson($url, $this->rolePayload('editor', []))->assertCreated()
+            ->assertJsonPath('data.definition_revision', 0)->json('data.id');
+        $url .= '/'.$id;
+        $this->patchJson($url, $this->rolePayload('wrong-actor', []), [
+            'If-Match' => '"0"', 'X-Expected-Account' => (string) $member->id,
+        ])->assertConflict();
+        $this->patchJson($url, $this->rolePayload('new-editor', []), ['If-Match' => '"0"'])
+            ->assertOk()->assertJsonPath('data.definition_revision', 1);
+        $this->patchJson($url, $this->rolePayload('stale-editor', []), ['If-Match' => '"0"'])->assertStatus(412);
+        $this->patchJson($url, $this->rolePayload('new-editor', []), ['If-Match' => '"1"'])
+            ->assertOk()->assertJsonPath('data.definition_revision', 1);
+        $this->assertDatabaseHas('roles', ['id' => $id, 'name' => 'new-editor', 'definition_revision' => 1]);
+        $this->assertSame(1, DB::table('audit_log')->where('event', 'team_role_updated')->count());
     }
 
     /** @return array{User,User,int,int} */

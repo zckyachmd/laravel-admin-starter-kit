@@ -8,8 +8,8 @@ import { RoleManagement } from './role-management';
 
 type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content']['application/json']['data'];
 
-export function AccessCatalog({ locale, expireSession, initiallyOpen = false }: {
-  locale: Locale; expireSession: () => void; initiallyOpen?: boolean;
+export function AccessCatalog({ locale, expireSession, accountId, initiallyOpen = false }: {
+  locale: Locale; accountId: number; expireSession: () => void; initiallyOpen?: boolean;
 }) {
   const t = copy[locale];
   const id = useId();
@@ -20,13 +20,13 @@ export function AccessCatalog({ locale, expireSession, initiallyOpen = false }: 
       <button type="button" className="ui-button-secondary" aria-expanded={open} aria-controls={id}
         onClick={() => setOpen(!open)}>{t.title}</button>
       <div id={id} hidden={!open}>
-        {open && <AccessCatalogContent locale={locale} expireSession={expireSession} />}
+        {open && <AccessCatalogContent accountId={accountId} locale={locale} expireSession={expireSession} />}
       </div>
     </div>
   );
 }
 
-function AccessCatalogContent({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
+function AccessCatalogContent({ locale, expireSession, accountId }: { locale: Locale; accountId: number; expireSession: () => void }) {
   const t = copy[locale];
   const [result, setResult] = useState<Catalog | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -72,7 +72,7 @@ function AccessCatalogContent({ locale, expireSession }: { locale: Locale; expir
           ))}</tbody>
         </table>
       )}
-      <RoleManagement locale={locale} expireSession={expireSession} />
+      <RoleManagement accountId={accountId} locale={locale} expireSession={expireSession} />
     </section>
   );
 }

@@ -38,7 +38,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_full_admin_can_create_and_edit_only_an_unassigned_scoped_custom_role(bool $teams): void
     {
         $admin = $this->install($teams);
-        $initial = $this->actingAs($admin)->getJson(self::PATH)->assertOk()
+        $initial = $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson(self::PATH)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('data.requires_totp', false)
             ->assertJsonPath('data.roles.0.name', 'admin')
@@ -50,10 +50,10 @@ final class RoleDefinitionsTest extends TestCase
         $created = $this->postJson(self::PATH, $this->form('reviewer', ['users.read']))->assertCreated()
             ->assertHeader('Cache-Control', 'no-store, private')->assertJsonPath('data.permissions', ['users.read']);
         $id = $created->json('data.id');
-        $this->patchJson(self::PATH.'/'.$id, $this->form('review-team', ['users.read', 'access.read']))->assertOk()
+        $this->patchJson(self::PATH.'/'.$id, $this->form('review-team', ['users.read', 'access.read']), ['If-Match' => '"0"'])->assertOk()
             ->assertJsonPath('data.name', 'review-team')->assertJsonPath('data.permissions', ['access.read', 'users.read'])
-            ->assertJsonPath('data.is_system', false);
-        $this->patchJson(self::PATH.'/'.$id, $this->form('review-team', ['access.read', 'users.read']))->assertOk();
+            ->assertJsonPath('data.is_system', false)->assertJsonPath('data.definition_revision', 1);
+        $this->patchJson(self::PATH.'/'.$id, $this->form('review-team', ['access.read', 'users.read']), ['If-Match' => '"1"'])->assertOk()->assertJsonPath('data.definition_revision', 1);
 
         $scope = $teams ? ['team_id' => DB::table('teams')->where('slug', 'default')->value('id')] : [];
         $this->assertDatabaseHas('roles', $scope + ['id' => $id, 'guard_name' => 'web', 'name' => 'review-team']);
@@ -68,7 +68,7 @@ final class RoleDefinitionsTest extends TestCase
 
         $member = User::factory()->create();
         DB::table('model_has_roles')->insert($scope + ['role_id' => $id, 'model_id' => $member->id, 'model_type' => $member->getMorphClass()]);
-        $this->patchJson(self::PATH.'/'.$id, $this->form('assigned', []))->assertConflict();
+        $this->patchJson(self::PATH.'/'.$id, $this->form('assigned', []), ['If-Match' => '"1"'])->assertConflict();
         $this->deleteJson(self::PATH.'/'.$id)->assertMethodNotAllowed();
         $this->assertSame(2, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
     }
@@ -82,10 +82,10 @@ final class RoleDefinitionsTest extends TestCase
         $nonWeb = DB::table('roles')->insertGetId(['team_id' => $team, 'name' => 'non-web', 'guard_name' => 'api']);
         $adminRole = DB::table('roles')->where('team_id', $team)->where('name', 'admin')->value('id');
 
-        $this->actingAs($admin)->getJson(self::PATH)->assertOk()->assertDontSee('foreign')->assertDontSee('non-web');
-        $this->patchJson(self::PATH.'/'.$foreign, $this->form('rename', []))->assertNotFound();
-        $this->patchJson(self::PATH.'/'.$nonWeb, $this->form('rename', []))->assertNotFound();
-        $this->patchJson(self::PATH.'/'.$adminRole, $this->form('rename', []))->assertConflict();
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson(self::PATH)->assertOk()->assertDontSee('foreign')->assertDontSee('non-web');
+        $this->patchJson(self::PATH.'/'.$foreign, $this->form('rename', []), ['If-Match' => '"0"'])->assertNotFound();
+        $this->patchJson(self::PATH.'/'.$nonWeb, $this->form('rename', []), ['If-Match' => '"0"'])->assertNotFound();
+        $this->patchJson(self::PATH.'/'.$adminRole, $this->form('rename', []), ['If-Match' => '"0"'])->assertConflict();
         $this->postJson(self::PATH, $this->form('member', []))->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->postJson(self::PATH, $this->form('full-admin', ['portal.access']))->assertUnprocessable()->assertJsonValidationErrors('permissions');
         $this->postJson(self::PATH, $this->form('not-catalog', ['roles.manage']))->assertUnprocessable()->assertJsonValidationErrors('permissions');
@@ -95,7 +95,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_write_requires_current_password_and_confirmed_authenticator_when_the_actor_has_one(): void
     {
         $admin = $this->install(false);
-        $this->actingAs($admin);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id);
         $this->postJson(self::PATH, $this->form('needs-proof', []) + ['totp_code' => null])->assertCreated();
         $this->postJson(self::PATH, array_replace($this->form('wrong-password', []), ['password' => 'incorrect']))
             ->assertUnprocessable()->assertJsonValidationErrors('password');
@@ -116,7 +116,7 @@ final class RoleDefinitionsTest extends TestCase
         app(ConfirmTwoFactorAuthentication::class)($admin, $clock->getCurrentOtp($secret));
         $admin->refresh();
 
-        $this->actingAs($admin)->getJson(self::PATH)->assertOk()->assertJsonPath('data.requires_totp', true);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson(self::PATH)->assertOk()->assertJsonPath('data.requires_totp', true);
         $this->postJson(self::PATH, $this->form('missing-proof', []))->assertUnprocessable()->assertJsonValidationErrors('totp_code');
 
         $clock->step += 2;
@@ -128,7 +128,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_gate_refuses_unreconciled_install_or_incomplete_full_role_and_remains_opt_in(): void
     {
         $admin = $this->install(false);
-        $this->actingAs($admin)->getJson(self::PATH)->assertOk();
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson(self::PATH)->assertOk();
         config(['auth.access.role_definitions_allowed' => false]);
         $this->getJson(self::PATH)->assertNotFound();
         config(['auth.access.role_definitions_allowed' => true]);
@@ -145,7 +145,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_role_mutation_uses_existing_browser_csrf_and_same_origin(): void
     {
         $admin = $this->install(false);
-        $this->actingAs($admin);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id);
         $xsrf = $this->getJson('/api/v1/auth/csrf')->assertNoContent()
             ->getCookie('XSRF-TOKEN', false)->getValue();
         $this->app->instance('env', 'local');
@@ -156,6 +156,30 @@ final class RoleDefinitionsTest extends TestCase
         ])->assertForbidden();
         $this->postJson(self::PATH, $this->form('protection-check', []), ['X-XSRF-TOKEN' => $xsrf])->assertCreated();
         $this->assertSame(1, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
+    }
+
+    public function test_a_stale_role_editor_or_account_cannot_change_the_current_definition(): void
+    {
+        $admin = $this->install(false);
+        $this->actingAs($admin);
+        $path = self::PATH;
+        $this->postJson($path, $this->form('unbound', []))->assertConflict();
+        $this->withHeader('X-Expected-Account', (string) $admin->id);
+        $id = $this->postJson($path, $this->form('editor', []))->assertCreated()
+            ->assertJsonPath('data.definition_revision', 0)->json('data.id');
+        $path .= '/'.$id;
+        $this->patchJson($path, $this->form('missing-revision', []))->assertStatus(428);
+        $this->patchJson($path, $this->form('invalid-revision', []), ['If-Match' => '*'])
+            ->assertUnprocessable()->assertJsonValidationErrors('definition_revision');
+        $this->patchJson($path, $this->form('wrong-editor', []), [
+            'X-Expected-Account' => (string) ($admin->id + 1), 'If-Match' => '"0"',
+        ])->assertConflict();
+        $this->patchJson($path, $this->form('first-save', ['users.read']), ['If-Match' => '"0"'])
+            ->assertOk()->assertJsonPath('data.definition_revision', 1);
+        $this->travel(61)->seconds();
+        $this->patchJson($path, $this->form('stale-save', []), ['If-Match' => '"0"'])->assertStatus(412);
+        $this->assertDatabaseHas('roles', ['id' => $id, 'name' => 'first-save', 'definition_revision' => 1]);
+        $this->assertSame(2, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());
     }
 
     private function install(bool $teams): User

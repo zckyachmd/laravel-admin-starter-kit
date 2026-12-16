@@ -63,3 +63,46 @@ for (const wording of [
     await expect(overview.getByRole('rowheader', { name: 'Admin', exact: true })).toBeVisible();
   });
 }
+
+test('an older role dialog cannot overwrite a role saved from a second tab', async ({ context, page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Start with npm run test:e2e.');
+
+  await page.goto('/login');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/roles');
+  const roles = page.getByRole('region', { name: 'Role definitions' });
+  const dialog = page.getByRole('dialog');
+  await roles.getByRole('button', { name: 'Add custom role' }).click();
+  await dialog.getByLabel('Role name').fill('two-tab-editor');
+  await dialog.getByLabel('Confirm your current password').fill(password);
+  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await roles.getByRole('button', { name: 'Edit: two-tab-editor' }).click();
+  await dialog.getByLabel('Role name').fill('old-tab-draft');
+  const second = await context.newPage();
+  await second.goto('/roles');
+  await second.getByRole('button', { name: 'Edit: two-tab-editor' }).click();
+  const fresh = second.getByRole('dialog');
+  await fresh.getByLabel('Role name').fill('new-tab-save');
+  await fresh.getByLabel('Confirm your current password').fill(password);
+  await fresh.getByRole('button', { name: 'Save role' }).click();
+  await expect(fresh).toHaveCount(0);
+  await second.close();
+
+  await dialog.getByLabel('Confirm your current password').fill(password);
+  const conflict = page.waitForResponse((entry) => entry.request().method() === 'PATCH' && entry.url().includes('/api/v1/access/roles/'));
+  await dialog.getByRole('button', { name: 'Save role' }).click();
+  expect((await conflict).status()).toBe(412);
+  await expect(dialog.getByRole('alert')).toContainText('This role changed after you opened it.');
+  await expect(dialog.getByLabel('Role name')).toHaveValue('old-tab-draft');
+  await expect(dialog.getByLabel('Confirm your current password')).toBeEmpty();
+  await expect(dialog.getByRole('button', { name: 'Save role' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Reload role list' }).click();
+  await expect(roles.getByRole('button', { name: 'Edit: new-tab-save' })).toBeVisible();
+  await expect(roles.getByRole('button', { name: 'Edit: old-tab-draft' })).toHaveCount(0);
+});

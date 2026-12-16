@@ -71,7 +71,7 @@ final readonly class TeamAccessController
         [$team, $actor] = $this->scope($request);
 
         return response()->json(['data' => $this->access->writeRole(
-            $team, $actor->id, $roleId, $request->validated('name'), $request->validated('permissions'),
+            $team, $actor->id, $roleId, $request->expectedRevision(), $request->validated('name'), $request->validated('permissions'),
             $request->validated('password'), $request->validated('totp_code'), TraceApiRequest::requestId($request),
         )], $roleId === null ? 201 : 200);
     }

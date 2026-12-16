@@ -82,7 +82,7 @@ final readonly class ManageTeamAccess
         $data = $roles->getCollection()->map(function (Role $role) use ($system, $assignments, $userId, $eligible): array {
             $entry = $this->present($role, $system);
             if ($userId !== null) {
-                unset($entry['is_system']);
+                unset($entry['is_system'], $entry['definition_revision']);
                 $entry['assigned'] = in_array($role->id, $assignments, true);
                 $entry['assignable'] = $eligible && $this->delegable($entry['permissions']);
             }
@@ -98,11 +98,11 @@ final readonly class ManageTeamAccess
     }
 
     /** @param list<string> $grants
-     * @return array{id:int,name:string,permissions:list<string>,is_system:bool}
+     * @return array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int}
      */
-    public function writeRole(Team $team, int $actorId, ?int $roleId, string $name, array $grants, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): array
+    public function writeRole(Team $team, int $actorId, ?int $roleId, ?int $expectedRevision, string $name, array $grants, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): array
     {
-        $entry = DB::transaction(function () use ($team, $actorId, $roleId, $name, $grants, $password, $code, $requestId): array {
+        $entry = DB::transaction(function () use ($team, $actorId, $roleId, $expectedRevision, $name, $grants, $password, $code, $requestId): array {
             $team = $this->lockTeam($team);
             $actor = $this->lockedActor($team, $actorId, 'role_definitions');
             $system = array_keys(PermissionCatalog::configured()['roles']);
@@ -110,6 +110,7 @@ final readonly class ManageTeamAccess
                 ? new Role([$this->teamKey() => $team->id, 'guard_name' => 'web'])
                 : $this->roles($team)->lockForUpdate()->findOrFail($roleId);
             $previous = $role->exists ? $this->present($role, $system) : null;
+            abort_if($previous !== null && $previous['definition_revision'] !== $expectedRevision, 412, __('role-definitions.stale_revision'));
             abort_if($previous !== null && ($previous['is_system'] || ! $this->delegable($previous['permissions'])), 409, __('role-definitions.immutable'));
             sort($grants);
             $this->proof->verify($actor, $password, $code);
@@ -130,13 +131,16 @@ final readonly class ManageTeamAccess
             $permissionIds = Permission::query()->where('guard_name', 'web')->whereIn('name', $grants)->pluck('id');
             abort_unless($permissionIds->count() === count($grants), 503);
             $role->name = $name;
+            $role->definition_revision = $previous === null ? 0 : $previous['definition_revision'] + 1;
             abort_unless($role->save(), 503);
             $role->permissions()->sync($permissionIds);
             $this->audit->record(DB::connection(), $actor->id, null, $previous === null ? 'team_role_created' : 'team_role_updated',
-                'Team role definition changed', ['old' => $previous ?? [], 'attributes' => ['name' => $name, 'permissions' => $grants]],
+                'Team role definition changed', ['old' => $previous === null ? [] : [
+                    'id' => $previous['id'], 'name' => $previous['name'], 'permissions' => $previous['permissions'], 'is_system' => $previous['is_system'],
+                ], 'attributes' => ['name' => $name, 'permissions' => $grants]],
                 ['role_id' => $role->id] + ($requestId === null ? [] : ['request_id' => $requestId]), teamId: $team->id);
 
-            return ['id' => (int) $role->id, 'name' => $name, 'permissions' => $grants, 'is_system' => false];
+            return $this->present($role->load('permissions'), $system);
         });
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -259,10 +263,10 @@ final readonly class ManageTeamAccess
     }
 
     /** @param list<string> $system
-     * @return array{id:int,name:string,permissions:list<string>,is_system:bool}
+     * @return array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int}
      */
     private function present(Role $role, array $system): array
     {
-        return ['id' => (int) $role->id, 'name' => $role->name, 'permissions' => $this->grants($role), 'is_system' => in_array($role->name, $system, true)];
+        return ['id' => (int) $role->id, 'name' => $role->name, 'permissions' => $this->grants($role), 'definition_revision' => (int) $role->definition_revision, 'is_system' => in_array($role->name, $system, true)];
     }
 }

@@ -51,6 +51,7 @@ export const roleManagementCopy = {
   invalid: 'Periksa nama peran dan izin yang dipilih.', invalidPassword: 'Masukkan kembali kata sandi saat ini.',
   invalidTotp: 'Masukkan kode autentikator enam digit yang baru dan kata sandi Anda.', unavailable: 'Peran tidak dapat disimpan. Coba lagi.',
   staleForm: 'Sesi masih aktif. Ulangi konfirmasi lalu simpan lagi.',
+  staleRole: 'Peran ini berubah setelah Anda membukanya. Muat ulang daftar peran sebelum mengedit lagi.', reloadRoles: 'Muat ulang daftar peran',
   immutable: 'Peran sistem atau peran yang sedang dipakai tidak dapat diubah.',
 };
 

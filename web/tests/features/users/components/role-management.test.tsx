@@ -2,11 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { RoleEditor, RoleList, RoleManagement } from '@/features/users/components/role-management';
 
-const system = { id: 1, name: 'Admin', permissions: ['users.view'], is_system: true };
-const custom = { id: 2, name: 'Staff reviewer', permissions: [], is_system: false };
+const system = { id: 1, name: 'Admin', permissions: ['users.view'], is_system: true, definition_revision: 0 };
+const custom = { id: 2, name: 'Staff reviewer', permissions: [], is_system: false, definition_revision: 0 };
 
 test('showing the access panel does not show add or edit before the server grants access', () => {
-  const markup = renderToStaticMarkup(<RoleManagement locale="id" expireSession={vi.fn()} />);
+  const markup = renderToStaticMarkup(<RoleManagement accountId={7} locale="id" expireSession={vi.fn()} />);
   expect(markup).toContain('Memuat definisi peran');
   expect(markup).not.toContain('Tambah peran khusus');
 });
@@ -21,10 +21,10 @@ test('system definitions visibly read only; only custom definitions can be edite
 
 test('editor asks for current password, and only shows TOTP field when required', () => {
   const actions = { close: vi.fn(), expireSession: vi.fn(), onSaved: vi.fn() };
-  const regular = renderToStaticMarkup(<RoleEditor {...actions} role={custom} locale="en" catalog={{ roles: [custom], permissions: [], requires_totp: false }} />);
+  const regular = renderToStaticMarkup(<RoleEditor accountId={7} {...actions} role={custom} locale="en" catalog={{ roles: [custom], permissions: [], requires_totp: false }} />);
   expect(regular).toContain('Confirm your current password');
   expect(regular).not.toContain('name="totp_code"');
-  const stepped = renderToStaticMarkup(<RoleEditor {...actions} locale="id" catalog={{ roles: [], permissions: ['users.view'], requires_totp: true }} />);
+  const stepped = renderToStaticMarkup(<RoleEditor accountId={7} {...actions} locale="id" catalog={{ roles: [], permissions: ['users.view'], requires_totp: true }} />);
   expect(stepped).toContain('Kode autentikator');
   expect(stepped).toContain('name="totp_code"');
 });

@@ -2163,6 +2163,7 @@ paths:
         This does not assign any role to an account.
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
         $ref: '#/components/requestBodies/WritePortalRoleDefinition'
       responses:
@@ -2174,6 +2175,8 @@ paths:
           description: Full Admin access denied or invalid request origin
         '404':
           description: Feature disabled or installed scope unreconciled
+        '409':
+          description: Expected account does not match the authenticated account
         '419':
           description: Missing, invalid, or expired CSRF token
         '422':
@@ -2197,6 +2200,8 @@ paths:
             type: integer
             minimum: 1
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+        - $ref: '#/components/parameters/RoleDefinitionIfMatch'
       requestBody:
         $ref: '#/components/requestBodies/WritePortalRoleDefinition'
       responses:
@@ -2209,9 +2214,13 @@ paths:
         '404':
           description: Role is not in the installed scope, feature disabled, or scope unreconciled
         '409':
-          description: The existing role cannot be edited through the definition API
+          description: Expected account changed or the role is not editable
         '419':
           description: Missing, invalid, or expired CSRF token
+        '412':
+          description: Definition changed since the editor opened; reload before retrying
+        '428':
+          description: The If-Match revision is required
         '422':
           $ref: '#/components/responses/PortalRoleDefinitionValidation'
         '429':
@@ -3249,6 +3258,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
         $ref: '#/components/requestBodies/TeamRoleDefinitionWrite'
       responses:
@@ -3256,7 +3266,7 @@ paths:
           $ref: '#/components/responses/PortalRoleDefinition'
         '403': { description: Team Admin authority required }
         '404': { description: Scope or feature unavailable }
-        '409': { description: Role already exists or is protected }
+        '409': { description: Expected account changed or role is protected }
         '422': { description: Invalid role, grants, or proof }
   /api/v1/teams/{team}/roles/{role}:
     patch:
@@ -3265,6 +3275,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+        - $ref: '#/components/parameters/RoleDefinitionIfMatch'
         - in: path
           name: role
           required: true
@@ -3276,7 +3288,11 @@ paths:
           $ref: '#/components/responses/PortalRoleDefinition'
         '403': { description: Team Admin authority required }
         '404': { description: Role not found in scope }
-        '409': { description: Role assigned, already exists, or is protected }
+        '409': { description: Expected account changed, or role is assigned or protected }
+        '412':
+          description: Definition changed since the editor opened; reload before retrying
+        '428':
+          description: The If-Match revision is required
         '422': { description: Invalid role, grants, or proof }
   /api/v1/teams/{team}/users/{user}/role-assignment:
     get:
@@ -3523,6 +3539,14 @@ components:
       in: path
       required: true
       schema: {type: integer, minimum: 1}
+    RoleDefinitionIfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Quoted definition_revision from the role returned when this editor was opened.
+      schema:
+        type: string
+        pattern: '^"(0|[1-9][0-9]{0,15})"$'
     ExpectedAccount:
       name: X-Expected-Account
       in: header
@@ -4055,7 +4079,7 @@ components:
             id: { $ref: '#/components/schemas/PortalSettingLabel' }
     PortalRoleDefinition:
       type: object
-      required: [id, name, permissions, is_system]
+      required: [id, name, permissions, is_system, definition_revision]
       additionalProperties: false
       properties:
         id:
@@ -4070,6 +4094,11 @@ components:
             type: string
         is_system:
           type: boolean
+        definition_revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Changes when the saved name or permission set changes.
     PortalRoleDefinitionCatalog:
       type: object
       required: [roles, permissions, requires_totp]

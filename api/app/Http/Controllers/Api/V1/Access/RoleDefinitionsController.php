@@ -35,6 +35,7 @@ final class RoleDefinitionsController
         return response()->json(['data' => $definitions->write(
             $request->user()->id,
             $roleId,
+            $request->expectedRevision(),
             $request->validated('name'),
             $request->validated('permissions'),
             $request->validated('password'),

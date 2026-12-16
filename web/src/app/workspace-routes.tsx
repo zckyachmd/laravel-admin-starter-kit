@@ -90,9 +90,9 @@ function RolesRoute() {
   const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
   const teamId = identity.active_team_id ?? undefined;
   return <><h1 className="ui-title">{accessTitles[locale].roles}</h1>
-    {teamId === undefined ? <><AccessCatalog locale={locale} expireSession={expireSession} initiallyOpen />
+    {teamId === undefined ? <><AccessCatalog key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} initiallyOpen />
       {identity.navigation?.users === true && <InstanceRoleAssignments locale={locale} expireSession={expireSession} />}</>
-      : <RoleManagement key={teamId} teamId={teamId} locale={locale} expireSession={expireSession} />}</>;
+      : <RoleManagement key={`${identity.id}:${teamId}`} accountId={identity.id} teamId={teamId} locale={locale} expireSession={expireSession} />}</>;
 }
 
 function AccessRequestsRoute() {

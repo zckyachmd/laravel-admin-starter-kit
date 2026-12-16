@@ -51,6 +51,7 @@ export const roleManagementCopy = {
   invalid: 'Review the role name and selected permissions.', invalidPassword: 'Enter your current password again.',
   invalidTotp: 'Enter a fresh six-digit authenticator code and your password.', unavailable: 'Could not save the role. Try again.',
   staleForm: 'Your session is still active. Re-enter your confirmation and save again.',
+  staleRole: 'This role changed after you opened it. Reload the role list before editing again.', reloadRoles: 'Reload role list',
   immutable: 'A system role or a role in use cannot be changed.',
 };
 

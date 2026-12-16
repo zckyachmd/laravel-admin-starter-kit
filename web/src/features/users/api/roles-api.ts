@@ -24,18 +24,18 @@ export async function readRoles(signal: AbortSignal, teamId?: number, page = 1) 
   return { catalog: result.data.data, lastPage: team?.data?.meta.last_page ?? 1 };
 }
 
-export async function saveRole(id: number | undefined, fields: RoleFields, signal: AbortSignal, teamId?: number): Promise<RoleDefinition> {
-  const header = await csrfHeaders(signal);
+export async function saveRole(role: Pick<RoleDefinition, 'id' | 'definition_revision'> | undefined, fields: RoleFields, accountId: number, signal: AbortSignal, teamId?: number): Promise<RoleDefinition> {
+  const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(accountId) };
   const options = { body: fields, signal };
   const result = teamId === undefined
-    ? id === undefined
+    ? role === undefined
       ? await api.POST('/api/v1/access/roles', { ...options, params: { header } })
-      : await api.PATCH('/api/v1/access/roles/{role}', { ...options, params: { path: { role: id }, header } })
-    : id === undefined
+      : await api.PATCH('/api/v1/access/roles/{role}', { ...options, params: { path: { role: role.id }, header: { ...header, 'If-Match': JSON.stringify(String(role.definition_revision)) } } })
+    : role === undefined
       ? await api.POST('/api/v1/teams/{team}/roles', { ...options, params: { path: { team: teamId }, header } })
-      : await api.PATCH('/api/v1/teams/{team}/roles/{role}', { ...options, params: { path: { team: teamId, role: id }, header } });
+      : await api.PATCH('/api/v1/teams/{team}/roles/{role}', { ...options, params: { path: { team: teamId, role: role.id }, header: { ...header, 'If-Match': JSON.stringify(String(role.definition_revision)) } } });
   const status = result.response.status;
-  if (status === (id === undefined ? 201 : 200) && result.data) return result.data.data;
+  if (status === (role === undefined ? 201 : 200) && result.data) return result.data.data;
   if (status === 419 && await sessionConfirmedExpired(signal)) throw new ApiHttpError(401);
   if (status === 422 && result.error && 'errors' in result.error) {
     const keys = Object.keys(result.error.errors ?? {});

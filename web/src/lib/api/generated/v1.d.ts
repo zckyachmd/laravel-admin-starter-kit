@@ -2015,6 +2015,8 @@ export interface components {
             name: string;
             permissions: string[];
             is_system: boolean;
+            /** @description Changes when the saved name or permission set changes. */
+            definition_revision: number;
         };
         PortalRoleDefinitionCatalog: {
             roles: components["schemas"]["PortalRoleDefinition"][];
@@ -2154,6 +2156,8 @@ export interface components {
         TeamRolePerPage: number;
         WorkspaceTeamId: number;
         PortalRoleAssignmentUser: number;
+        /** @description Quoted definition_revision from the role returned when this editor was opened. */
+        RoleDefinitionIfMatch: string;
         /** @description Account ID known to the current UI to guard against session changes. */
         ExpectedAccount: string;
         /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
@@ -6265,6 +6269,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path?: never;
             cookie?: never;
@@ -6288,6 +6294,13 @@ export interface operations {
             };
             /** @description Feature disabled or installed scope unreconciled */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expected account does not match the authenticated account */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6323,6 +6336,10 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+                /** @description Quoted definition_revision from the role returned when this editor was opened. */
+                "If-Match": components["parameters"]["RoleDefinitionIfMatch"];
             };
             path: {
                 role: number;
@@ -6353,8 +6370,15 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The existing role cannot be edited through the definition API */
+            /** @description Expected account changed or the role is not editable */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Definition changed since the editor opened; reload before retrying */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6368,6 +6392,13 @@ export interface operations {
                 content?: never;
             };
             422: components["responses"]["PortalRoleDefinitionValidation"];
+            /** @description The If-Match revision is required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Too many role-definition mutations */
             429: {
                 headers: {
@@ -7780,6 +7811,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path: {
                 team: components["parameters"]["WorkspaceTeamId"];
@@ -7803,7 +7836,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Role already exists or is protected */
+            /** @description Expected account changed or role is protected */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7825,6 +7858,10 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+                /** @description Quoted definition_revision from the role returned when this editor was opened. */
+                "If-Match": components["parameters"]["RoleDefinitionIfMatch"];
             };
             path: {
                 team: components["parameters"]["WorkspaceTeamId"];
@@ -7849,8 +7886,15 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Role assigned */
+            /** @description Expected account changed */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Definition changed since the editor opened; reload before retrying */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7858,6 +7902,13 @@ export interface operations {
             };
             /** @description Invalid role */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The If-Match revision is required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Access\TeamAccessController;
 use App\Http\Controllers\Api\V1\Users\ListTeamUsers;
+use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireXsrfToken;
 use Illuminate\Support\Facades\Route;
 
@@ -11,7 +12,7 @@ Route::get('/roles', [TeamAccessController::class, 'roles'])->name('roles.index'
 Route::get('/users/{user}/role-assignment', [TeamAccessController::class, 'assignments'])
     ->where('user', '[1-9][0-9]{0,17}')->name('users.role-assignment.index');
 
-Route::middleware([RequireXsrfToken::class, 'throttle:6,1,team-role-definition:'])->group(function (): void {
+Route::middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,team-role-definition:'])->group(function (): void {
     Route::post('/roles', [TeamAccessController::class, 'store'])->name('roles.store');
     Route::patch('/roles/{role}', [TeamAccessController::class, 'update'])
         ->where('role', '[1-9][0-9]{0,17}')->name('roles.update');
