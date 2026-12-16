@@ -3,7 +3,7 @@ import type { ConnectivityStatus } from '@/features/health/use-portal-connectivi
 import type { RealtimeStatus } from '@/lib/realtime/use-realtime';
 import { connectivityCopy } from '@/locales/connectivity';
 import { workspaceToolsCopy } from '@/locales/workspace-tools';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import './footer-actions.css';
 
 export function FooterActions({ locale, status, realtime = 'not-expected', version }: {
