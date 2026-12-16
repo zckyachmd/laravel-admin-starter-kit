@@ -19,8 +19,10 @@ create no audit entry. The preference is account-wide, not team-scoped.
 
 Existing per-domain audits remain authoritative for their existing actions
 and are neither copied nor rewritten. The activity summary combines its
-existing sources with directory export events; the new audit-trail read
-model initially serves Web Push preference changes only.
+existing sources with directory export and module visit events; the audit-trail
+read model initially serves Web Push preference changes only. Add more audit
+events explicitly per case, with a documented subject, permitted before/after
+fields and transaction boundary.
 
 Activity is not a copy of every HTTP request. Record meaningful actions such
 as exports, imports, and security-sensitive operations, with an actor, stable
@@ -31,6 +33,28 @@ business change can produce an activity row in the read model from its audit
 record rather than two source-of-truth writes. Use stable event keys, not frontend inference from URLs or SQL fields.
 The initial list endpoints cap results at 50; add cursor pagination and
 filters before expanding to a full history browser.
+
+## Portal module visits
+
+The signed-in workspace sends one best-effort background event on entering
+Dashboard, Users, Account, Settings, Diagnostics, or Help. Visiting Activity
+itself, background API calls, and edits to locale, theme, query, or hash do
+not count as visits. The backend accepts only a known module key, verifies
+the applicable module permissions, and obtains the actor and request ID
+from the current request. One actor and module are recorded at most once
+per five-minute window in normal operation (using the shared application
+cache). Cache resets or separate cache instances can permit repeats; cache
+or write failures may lose a visit. The browser does not replay offline
+visits or interrupt navigation when reporting fails.
+
+The Activity page reads only the redacted list: actor ID, timestamp, action,
+and module for visit rows. No request identifiers, URL, query, IP, session,
+or client fingerprint are exposed there. This shows that a permitted
+workspace page was opened, not which records were viewed or how long the
+user spent there. The feed follows the existing Portal Admin scope,
+not a team-specific usage report. Configure restricted access and retention
+before production analytics. The technical logs and per-case Audit Trail
+are not fed by this visit endpoint.
 
 Keep the existing `/api/v1/activity` summary behind its read capability. The new
 `/api/v1/audit-trail` requires the separate `audit.read` permission and

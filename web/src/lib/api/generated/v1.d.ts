@@ -786,11 +786,31 @@ export interface paths {
         };
         /**
          * List the latest redacted administrative events
-         * @description Bounded read-only overview of display-name changes, account status actions, and directory exports. No target identifiers, names, email addresses, credentials, or field values.
+         * @description Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. No target identifiers, names, email addresses, credentials, or field values.
          */
         get: operations["listPortalActivity"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activity/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a permitted Portal module visit
+         * @description Best-effort usage signal. The server takes the actor from the authenticated session and deduplicates the same actor and module for five minutes.
+         */
+        post: operations["recordPortalModuleVisit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1001,6 +1021,8 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        PortalActivityModule: "dashboard" | "users" | "account" | "settings" | "diagnostics" | "help";
         PortalNotification: {
             /** Format: uuid */
             id: string;
@@ -4200,7 +4222,9 @@ export interface operations {
                         data: {
                             actor_id: number;
                             /** @enum {string} */
-                            event: "display_name_changed" | "user_activated" | "user_deactivated" | "user_directory_exported";
+                            event: "display_name_changed" | "user_activated" | "user_deactivated" | "user_directory_exported" | "module_visited";
+                            /** @description Present only for module visit events. */
+                            module?: components["schemas"]["PortalActivityModule"];
                             /** Format: date-time */
                             occurred_at: string;
                         }[];
@@ -4216,6 +4240,68 @@ export interface operations {
             };
             /** @description Admin access denied or request from another origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordPortalModuleVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    module: components["schemas"]["PortalActivityModule"];
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted or already recorded in the deduplication window */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Module access denied or request from another origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown module or invalid request body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many visit reports */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

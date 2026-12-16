@@ -42,6 +42,20 @@ final class ListPortalActivity
                 PortalHistory::DIRECTORY_EXPORTED, (string) $entry->created_at);
         }
 
+        $visits = $connection->table('activity_log')
+            ->where('log_name', PortalHistory::ACTIVITY)->where('event', PortalHistory::MODULE_VISITED)
+            ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
+            ->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'properties', 'created_at']);
+
+        foreach ($visits as $visit) {
+            $properties = json_decode((string) $visit->properties, true);
+            $module = is_array($properties) ? ($properties['module'] ?? null) : null;
+            if (is_string($module) && array_key_exists($module, PortalHistory::VISIT_CAPABILITIES)) {
+                $entries[] = $this->entry('visit', (int) $visit->id, (int) $visit->causer_id,
+                    PortalHistory::MODULE_VISITED, (string) $visit->created_at) + ['module' => $module];
+            }
+        }
+
         usort($entries, static fn (array $a, array $b): int => [$b['occurred_at'], $b['_source'], $b['_id']]
             <=> [$a['occurred_at'], $a['_source'], $a['_id']]);
 
@@ -49,6 +63,7 @@ final class ListPortalActivity
             'actor_id' => $entry['actor_id'],
             'event' => $entry['event'],
             'occurred_at' => $entry['occurred_at'],
+            ...(isset($entry['module']) ? ['module' => $entry['module']] : []),
         ], array_slice($entries, 0, self::LIMIT));
 
         return response()->json(['data' => $data, 'has_more' => count($entries) > self::LIMIT]);

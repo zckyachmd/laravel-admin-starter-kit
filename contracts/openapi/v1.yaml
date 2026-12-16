@@ -1662,7 +1662,7 @@ paths:
     get:
       operationId: listPortalActivity
       summary: List the latest redacted administrative events
-      description: Bounded read-only overview of display-name changes, account status actions, and directory exports. No target identifiers, names, email addresses, credentials, or field values.
+      description: Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. No target identifiers, names, email addresses, credentials, or field values.
       responses:
         '200':
           description: Up to 50 newest events with Cache-Control private, no-store
@@ -1687,7 +1687,10 @@ paths:
                           type: integer
                         event:
                           type: string
-                          enum: [display_name_changed, user_activated, user_deactivated, user_directory_exported]
+                          enum: [display_name_changed, user_activated, user_deactivated, user_directory_exported, module_visited]
+                        module:
+                          description: Present only for module visit events.
+                          $ref: '#/components/schemas/PortalActivityModule'
                         occurred_at:
                           type: string
                           format: date-time
@@ -1695,6 +1698,37 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
+  /api/v1/activity/visits:
+    post:
+      operationId: recordPortalModuleVisit
+      summary: Record a permitted Portal module visit
+      description: Best-effort usage signal. The server takes the actor from the authenticated session and deduplicates the same actor and module for five minutes.
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [module]
+              properties:
+                module:
+                  $ref: '#/components/schemas/PortalActivityModule'
+      responses:
+        '204':
+          description: Accepted or already recorded in the deduplication window
+        '401':
+          description: No valid authenticated session
+        '403':
+          description: Module access denied or request from another origin
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Unknown module or invalid request body
+        '429':
+          description: Too many visit reports
   /api/v1/audit-trail:
     get:
       operationId: listPortalAuditTrail
@@ -2368,6 +2402,9 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    PortalActivityModule:
+      type: string
+      enum: [dashboard, users, account, settings, diagnostics, help]
     PortalNotification:
       type: object
       required: [id, type, created_at, read_at]

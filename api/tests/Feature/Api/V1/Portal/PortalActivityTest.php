@@ -3,8 +3,13 @@
 namespace Tests\Feature\Api\V1\Portal;
 
 use App\Models\User;
+use App\Platform\Activity\PortalHistory;
+use App\Platform\Auth\Access\PermissionCatalog;
+use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 final class PortalActivityTest extends TestCase
@@ -12,6 +17,79 @@ final class PortalActivityTest extends TestCase
     use RefreshDatabase;
 
     private const ACTIVITY = '/api/v1/activity';
+
+    private const VISITS = '/api/v1/activity/visits';
+
+    public function test_module_visits_are_deduplicated_and_visible_without_private_metadata(): void
+    {
+        config(['cache.default' => 'database']);
+        $admin = $this->createPortalAdmin();
+        $otherAdmin = $this->createPortalAdmin();
+        $this->travelTo(now('UTC')->setDate(2026, 12, 15)->setTime(0, 0));
+        $id = str_repeat('a', 32);
+
+        $this->actingAs($admin)->withServerVariables(['PORTAL_REQUEST_ID' => $id])
+            ->postJson(self::VISITS, ['module' => 'dashboard'])
+            ->assertNoContent()->assertHeader('X-Request-ID', $id);
+        $this->postJson(self::VISITS, ['module' => 'dashboard'])->assertNoContent();
+        $this->postJson(self::VISITS, ['module' => 'users'])->assertNoContent();
+        $this->actingAs($otherAdmin)->postJson(self::VISITS, ['module' => 'dashboard'])->assertNoContent();
+
+        $this->assertDatabaseCount('activity_log', 3);
+        $visit = Activity::query()->orderBy('id')->firstOrFail();
+        $this->assertSame(PortalHistory::ACTIVITY, $visit->log_name);
+        $this->assertSame(['module' => 'dashboard', 'request_id' => $id], $visit->properties->all());
+        $this->assertSame($admin->id, $visit->causer_id);
+
+        $this->travel(301)->seconds();
+        $this->actingAs($admin)->postJson(self::VISITS, ['module' => 'dashboard'])->assertNoContent();
+        $this->assertDatabaseCount('activity_log', 4);
+        $this->getJson(self::ACTIVITY)->assertOk()->assertJsonCount(4, 'data')
+            ->assertJsonPath('data.0.event', 'module_visited')
+            ->assertJsonPath('data.0.module', 'dashboard')
+            ->assertJsonPath('data.0.actor_id', $admin->id)
+            ->assertJsonMissingPath('data.0.request_id');
+        $this->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_module_visits_reject_guests_extra_data_and_insufficient_permissions(): void
+    {
+        $this->postJson(self::VISITS, ['module' => 'dashboard'])->assertUnauthorized();
+        $this->actingAs(User::factory()->create())->postJson(self::VISITS, ['module' => 'dashboard'])->assertForbidden();
+        $this->actingAs($this->createPortalAdmin());
+        $this->postJson(self::VISITS.'?module=dashboard', [])->assertUnprocessable();
+        $this->postJson(self::VISITS, ['module' => '/users?secret=value'])->assertUnprocessable();
+        $this->postJson(self::VISITS, ['module' => 'dashboard', 'actor_id' => 123])->assertUnprocessable();
+
+        Gate::before(static fn (User $actor, string $ability): ?bool => in_array($ability, [
+            PermissionCatalog::READ_USERS,
+            PermissionCatalog::READ_DIAGNOSTICS,
+            PermissionCatalog::READ_ACCESS_CATALOG,
+            PermissionCatalog::MANAGE_OWN_ACCOUNT,
+            PermissionCatalog::READ_ACTIVITY,
+        ], true) ? false : null);
+        foreach (['users', 'diagnostics', 'settings', 'account'] as $module) {
+            $this->postJson(self::VISITS, ['module' => $module])->assertForbidden();
+        }
+        $this->assertDatabaseCount('activity_log', 0);
+        $this->postJson(self::VISITS, ['module' => 'help'])->assertNoContent();
+        $this->getJson(self::ACTIVITY)->assertForbidden();
+    }
+
+    public function test_visit_requires_same_origin_and_csrf_even_for_a_valid_portal_session(): void
+    {
+        $this->actingAs($this->createPortalAdmin());
+        $this->app->instance('env', 'local');
+        $token = str_repeat('x', 40);
+        $this->withSession(['_token' => $token]);
+        $body = ['module' => 'dashboard'];
+        $this->postJson(self::VISITS, $body)->assertStatus(419);
+        $encrypter = app('encrypter');
+        $headers = ['X-XSRF-TOKEN' => $encrypter->encrypt(CookieValuePrefix::create('XSRF-TOKEN', $encrypter->getKey()).$token, false)];
+        $this->postJson(self::VISITS, $body, $headers + ['Sec-Fetch-Site' => 'cross-site'])->assertForbidden();
+        $this->postJson(self::VISITS, $body, $headers)->assertNoContent();
+        $this->assertDatabaseCount('activity_log', 1);
+    }
 
     public function test_activity_exposes_redacted_profile_and_existing_status_events(): void
     {
