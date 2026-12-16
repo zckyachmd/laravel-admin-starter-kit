@@ -195,7 +195,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         {preferenceError && <Alert variant="destructive"><AlertDescription>{t.preferenceError}</AlertDescription></Alert>}
         {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
       </>}
-      footerActions={<PortalFooterActions locale={locale} status={connectivity.status} />}
+      footerActions={<PortalFooterActions locale={locale} status={connectivity.status} realtime={inbox.realtimeStatus} />}
       currentTitle={currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {

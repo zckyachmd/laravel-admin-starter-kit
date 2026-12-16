@@ -62,7 +62,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     setFailure({ scope, error: 'forbidden' });
   }, [scope, updateFeed, setWebPushConfiguration]);
 
-  const live = useInboxRealtime(error === 'forbidden' || !enabled ? undefined : identityId, refresh, teamId);
+  const { live, realtimeStatus } = useInboxRealtime(error === 'forbidden' || !enabled ? undefined : identityId, refresh, teamId);
 
   useEffect(() => {
     if (!enabled) return;
@@ -190,6 +190,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     setWebPushConfiguration,
     error,
     markFailed,
+    realtimeStatus,
     refresh,
     markRead,
     opened,

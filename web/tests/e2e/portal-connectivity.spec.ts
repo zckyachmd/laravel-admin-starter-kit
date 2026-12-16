@@ -61,7 +61,7 @@ test('bounded probes distinguish an unavailable server from a disconnected brows
   await context.setOffline(false);
   await expect(page.getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toBeVisible();
   expect(probes).toBe(3);
-  await expect(page.locator('.portal-service-status').filter({ hasText: 'Status layanan: Tidak tersedia' })).toHaveAttribute('data-service-status', 'unreachable');
+  await expect(page.locator('.portal-service-status').filter({ hasText: 'Status layanan: Tidak tersedia' })).toHaveAttribute('data-service-status', 'degraded');
   await page.getByRole('button', { name: 'Periksa koneksi' }).click();
   await expect(page.getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toBeHidden();
   await expect.poll(() => probes).toBe(4);

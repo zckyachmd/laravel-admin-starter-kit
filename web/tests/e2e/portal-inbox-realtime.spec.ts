@@ -38,6 +38,7 @@ for (const enabled of [false, true]) {
     const sockets: WebSocketRoute[] = [];
     let subscribedChannel = '';
     let subscriptions = 0;
+    let acceptResubscribe = () => {};
     await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications\/broadcast-auth$/, async (route) => {
       const body = route.request().postDataJSON();
       expect(route.request().method()).toBe('POST');
@@ -51,7 +52,11 @@ for (const enabled of [false, true]) {
         if (event.event !== 'pusher:subscribe') return;
         subscriptions++;
         subscribedChannel = event.data.channel;
-        socket.send(JSON.stringify({ event: 'pusher_internal:subscription_succeeded', channel: subscribedChannel, data: '{}' }));
+        const confirmSubscription = () => socket.send(JSON.stringify({
+          event: 'pusher_internal:subscription_succeeded', channel: subscribedChannel, data: '{}',
+        }));
+        if (subscriptions === 1) confirmSubscription();
+        else acceptResubscribe = confirmSubscription;
       });
       socket.send(JSON.stringify({ event: 'pusher:connection_established', data: JSON.stringify({ socket_id: `${sockets.length}.1`, activity_timeout: 120 }) }));
     });
@@ -63,7 +68,10 @@ for (const enabled of [false, true]) {
     await expect(bell).toBeVisible();
     await expect(bell).toHaveAccessibleDescription('0 unread');
     await expect(bell.locator('.portal-notification-badge')).toHaveCount(0);
+    const service = page.getByRole('contentinfo').locator('.portal-service-status');
     if (!enabled) {
+      await expect(service).toHaveAttribute('data-service-status', 'connected');
+      await expect(service).not.toContainText('WebSocket');
       expect(sockets).toHaveLength(0);
       unread = 1;
       await bell.click();
@@ -76,6 +84,8 @@ for (const enabled of [false, true]) {
 
     await expect.poll(() => subscriptions).toBe(1);
     await expect.poll(() => reads).toBe(2);
+    await expect(service).toHaveAttribute('data-service-status', 'connected');
+    await expect(service).toContainText('App: Online · WebSocket: Connected');
     await expect(bell).toHaveAttribute('aria-expanded', 'false');
     const change = JSON.stringify({ event: 'inbox.changed', channel: subscribedChannel, data: '{}' });
     const arrivals = page.locator('[data-sonner-toast]').getByText('New Portal access request', { exact: true });
@@ -170,6 +180,10 @@ for (const enabled of [false, true]) {
     unread = 6;
     await sockets[0]!.close({ code: 4201 });
     await expect.poll(() => subscriptions, { timeout: 10000 }).toBe(2);
+    await expect(service).toHaveAttribute('data-service-status', 'degraded');
+    await expect(service).toContainText('App: Online · WebSocket: Unavailable');
+    acceptResubscribe();
+    await expect(service).toHaveAttribute('data-service-status', 'connected');
     await expect(bell).toHaveAccessibleDescription('6 unread');
     expect(reads).toBe(7);
     const summary = page.locator('[data-sonner-toast]').filter({ hasText: '2 new notifications' });

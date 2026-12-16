@@ -1,17 +1,36 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { csrfHeaders } from '@/lib/api/csrf';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 
+export type InboxRealtimeStatus = 'not-expected' | 'connecting' | 'connected' | 'unavailable';
+
+const connectionGraceMs = 5000;
+
 export function useInboxRealtime(identityId: number | undefined, invalidate: () => void, teamId?: number) {
   const live = useRef(false);
+  const config = authCapabilities().inbox_realtime;
+  const channelName = identityId === undefined || !config ? undefined
+    : `private-portal.inbox.${identityId}${teamId === undefined ? '' : `.team.${teamId}`}`;
+  const target = useMemo(() => config && channelName ? { config, channelName } : undefined, [channelName, config]);
+  const [connection, setConnection] = useState<{
+    target: NonNullable<typeof target>; status: 'connected' | 'unavailable';
+  }>();
+
   useEffect(() => {
-    const config = authCapabilities().inbox_realtime;
-    if (!config || identityId === undefined) return;
+    if (!target) return;
+    const { config, channelName } = target;
     const lifecycle = new AbortController();
-    const channelName = `private-portal.inbox.${identityId}${teamId === undefined ? '' : `.team.${teamId}`}`;
     const endpoint = teamId === undefined ? '/api/v1/notifications/broadcast-auth' : `/api/v1/teams/${teamId}/notifications/broadcast-auth`;
     let disconnect: (() => void) | undefined;
     let debounce: number | undefined;
+
+    const unavailable = () => {
+      if (lifecycle.signal.aborted) return;
+      live.current = false;
+      window.clearTimeout(grace);
+      setConnection({ target, status: 'unavailable' });
+    };
+    const grace = window.setTimeout(unavailable, connectionGraceMs);
 
     const notify = () => {
       if (lifecycle.signal.aborted || debounce !== undefined) return;
@@ -61,23 +80,34 @@ export function useInboxRealtime(identityId: number | undefined, invalidate: () 
       });
       disconnect = () => pusher.disconnect();
       pusher.connection.bind('state_change', ({ current }: { current: string }) => {
-        if (current !== 'connected') live.current = false;
+        if (current !== 'connected' && (live.current || ['unavailable', 'failed', 'disconnected'].includes(current))) {
+          unavailable();
+        }
       });
       const channel = pusher.subscribe(channelName);
+      channel.bind('pusher:subscription_error', unavailable);
       channel.bind('pusher:subscription_succeeded', () => {
+        if (lifecycle.signal.aborted) return;
         live.current = true;
+        window.clearTimeout(grace);
+        setConnection({ target, status: 'connected' });
         // Reconcile changes made between the first REST read and channel authorization.
         notify();
       });
       channel.bind('inbox.changed', notify);
-    }).catch(() => { /* REST remains available if the optional transport cannot load. */ });
+    }).catch(unavailable); // REST remains available when realtime cannot load.
 
     return () => {
       live.current = false;
       lifecycle.abort();
       window.clearTimeout(debounce);
+      window.clearTimeout(grace);
       disconnect?.();
     };
-  }, [identityId, invalidate, teamId]);
-  return live;
+  }, [target, invalidate, teamId]);
+
+  const status: InboxRealtimeStatus = !target ? 'not-expected'
+    : target === connection?.target ? connection.status : 'connecting';
+
+  return { live, realtimeStatus: status };
 }

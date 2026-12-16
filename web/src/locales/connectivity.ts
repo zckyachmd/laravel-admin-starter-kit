@@ -4,6 +4,10 @@ export const connectivityCopy = {
     reconnecting: 'Connection detected. Checking server availability…',
     unreachable: 'You’re online, but the server isn’t reachable yet.',
     status: { connected: 'Online', checking: 'Checking', reconnecting: 'Checking', offline: 'Offline', unreachable: 'Unavailable' },
+    services: {
+      app: 'App', websocket: 'WebSocket', degraded: 'Limited',
+      realtime: { connecting: 'Connecting', connected: 'Connected', unavailable: 'Unavailable' },
+    },
     retry: 'Check connection',
     restored: 'Reconnected',
     screen: {
@@ -18,6 +22,10 @@ export const connectivityCopy = {
     reconnecting: 'Koneksi terdeteksi. Sedang memeriksa ketersediaan server…',
     unreachable: 'Koneksi tersedia, tetapi server belum bisa dijangkau.',
     status: { connected: 'Daring', checking: 'Memeriksa', reconnecting: 'Memeriksa', offline: 'Luring', unreachable: 'Tidak tersedia' },
+    services: {
+      app: 'Aplikasi', websocket: 'WebSocket', degraded: 'Terganggu',
+      realtime: { connecting: 'Menyambungkan', connected: 'Tersambung', unavailable: 'Tidak tersedia' },
+    },
     retry: 'Periksa koneksi',
     restored: 'Berhasil tersambung kembali',
     screen: {
