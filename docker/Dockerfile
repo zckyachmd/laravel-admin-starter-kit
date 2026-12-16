@@ -51,7 +51,7 @@ ARG RELEASE_REVISION
 LABEL org.opencontainers.image.revision="$RELEASE_REVISION" \
       io.starter-kit.component="web"
 ENV PORTAL_REALTIME_ORIGIN="" PORTAL_REALTIME_PUBLIC_KEY="" NGINX_ENVSUBST_FILTER="^PORTAL_REALTIME_"
-COPY --chmod=0755 docker/nginx/15-validate-realtime.sh /docker-entrypoint.d/15-validate-realtime.sh
+COPY --chmod=0755 docker/nginx/15-validate-realtime.sh docker/nginx/16-configure-ingress.sh /docker-entrypoint.d/
 COPY --chmod=0644 docker/nginx/realtime.conf.template /etc/nginx/templates/realtime.conf.template
 COPY --chmod=0644 docker/nginx/realtime-routes.conf /etc/nginx/realtime-routes.conf
 COPY --chmod=0644 docker/nginx/portal-routes.conf /etc/nginx/portal-routes.conf

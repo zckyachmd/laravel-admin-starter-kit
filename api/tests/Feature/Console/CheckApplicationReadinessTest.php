@@ -24,6 +24,29 @@ final class CheckApplicationReadinessTest extends TestCase
         $this->artisan('app:ready')->expectsOutput('Database queue storage is not ready.')->assertFailed();
     }
 
+    public function test_security_readiness_checks_the_effective_limiter_without_writing_counters(): void
+    {
+        config(['queue.default' => 'database', 'cache.default' => 'array', 'cache.limiter' => 'database']);
+        $this->createPortalAdmin();
+        $this->artisan('app:ready --security')
+            ->expectsOutput('Shared rate-limit store configuration checked. Verify the actual ingress and counter sharing privately before routing traffic.')
+            ->assertSuccessful();
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('cache', 0);
+
+        config(['cache.limiter' => null]);
+        $this->artisan('app:ready --security')
+            ->expectsOutput('Shared rate-limit storage is not configured or its database table is not ready.')
+            ->assertFailed();
+        $this->artisan('app:ready')->assertSuccessful();
+
+        config(['cache.limiter' => 'database', 'cache.stores.database.table' => 'missing_fixture_cache']);
+        $this->artisan('app:ready --security')->assertFailed();
+
+        config(['cache.limiter' => 'redis', 'cache.stores.redis.connection' => 'missing_fixture_redis']);
+        $this->artisan('app:ready --security')->assertFailed();
+    }
+
     public function test_readiness_rejects_incompatible_migration_history_and_team_mode(): void
     {
         config(['queue.default' => 'database']);

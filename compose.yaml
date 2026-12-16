@@ -116,6 +116,7 @@ services:
       api:
         condition: service_started
     environment:
+      INGRESS_PROXY_IP: ${INGRESS_PROXY_IP:-}
       PORTAL_REALTIME_COMPOSE_PROFILE: ${COMPOSE_PROFILES:-}
       PORTAL_REALTIME_ORIGIN: ${COMPOSE_PROFILES:+${APP_URL}}
       PORTAL_REALTIME_PUBLIC_KEY: ${COMPOSE_PROFILES:+${REVERB_APP_KEY}}

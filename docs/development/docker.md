@@ -177,7 +177,7 @@ docker compose --env-file .env.compose.prod -p starter-prod pull
 # Verify the immutable image pairing before starting services (see release guide).
 docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never api web
 docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:install --force
-docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:ready
+docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:ready --security
 docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never worker
 ```
 
@@ -193,9 +193,28 @@ an in-place switch: leave its data/volume untouched and plan a separate
 verified export, conversion and cutover. Do not run separate dev/prod projects on the same host port.
 
 Put an HTTPS reverse proxy on the same host in front of the loopback HTTP port.
-Preserve the original Host and **overwrite** `X-Forwarded-Proto` with the
-connection scheme. Do not publish PHP-FPM or PostgreSQL, or expose the loopback
-backend to untrusted clients. Production enables secure cookies and keeps
+Set `INGRESS_PROXY_IP` to the one exact, dedicated peer address the web
+container observes on that connection after any container-network translation.
+A host's loopback address is not necessarily the address inside the container.
+Confirm the peer privately rather than guessing. With this field blank,
+Nginx ignores forwarded client addresses and scheme; HTTPS-only application
+features will not recognize proxy-terminated TLS. Invalid values fail startup.
+This production gateway setting does not affect the dev Vite HTTPS path.
+
+At the final proxy, preserve only the canonical Host and **overwrite** both
+`X-Real-IP` (the actual verified client address, one IP without a port) and
+`X-Forwarded-Proto` (the TLS connection scheme). Strip client-provided
+`Forwarded` and `X-Forwarded-For` rather than passing them through. With a
+chain of proxies, first resolve the client address through documented trusted
+hops; never select it from an untrusted client's headers. Restrict backend
+access to the configured peer. If translation makes untrusted callers share
+that peer, do not enable trust until the network boundary is isolated.
+Do not publish PHP-FPM or PostgreSQL or expose the loopback backend to other
+clients. On change, recreate the production web service. Before setting any
+rate budgets, verify distinct real clients remain distinct at Laravel and that
+client-supplied forwarding headers cannot affect address or scheme.
+
+Production enables secure cookies and keeps
 `APP_DEBUG` off. The default Portal starts at `/login`. With a custom
 `PORTAL_PREFIX` in the Compose env file, mount a matching `portal-routes.conf` in the web
 container at `/etc/nginx/portal-routes.conf` (read-only). Keep the container
@@ -343,8 +362,7 @@ The API and queue worker publish internally. HTTP and other queue jobs can
 start when Reverb is unavailable. This single-instance service has bounded
 connections, message size, memory and process count; no scaling is configured.
 
-At the TLS edge, preserve the canonical Host and overwrite
-`X-Forwarded-Proto` with the actual connection scheme. Forward HTTP/1.1
+Apply the same trusted ingress and header rules above. Forward HTTP/1.1
 WebSocket Upgrade and Connection headers for the exact
 `/realtime/app/<public-key>` route to the loopback gateway, including when
 `PORTAL_PREFIX` is set. Do not rewrite the Origin or proxy `/apps`. The

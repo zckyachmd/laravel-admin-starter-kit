@@ -44,6 +44,24 @@ indexes if it is not needed for support.
   in the collector. Do not populate `trace_id` with a request ID: no spans
   or OpenTelemetry SDK are installed.
 
+### Rate-limit and readiness monitoring
+
+Count API `429` responses from `portal.http.request` by environment, stable
+`context.route_template`, and `context.status`. Use the edge stream separately
+to identify responses that did not reach Laravel; do not add the edge and app
+counts for the same request. Keep `Retry-After` on the client response. Never
+add raw source IPs, identifiers, tokens, user agents, request bodies, or full
+URLs to alert events. Do not promote every normal `429` to an error. Establish
+an ingress-verified baseline before deciding alert thresholds or changing
+rate budgets.
+
+Confirm alert ownership, routing, collector drop counters, elapsed queue age,
+scheduler heartbeat and private readiness in the actual deployment. In a
+disposable staging rehearsal, confirm a sanitized rate-limit event can be
+collected, alert delivery works, and store or collector outages are noticed.
+This repository provides log records and checks, not a running collector or
+configured alerts.
+
 Example Laravel log (abridged, synthetic):
 
 ```json

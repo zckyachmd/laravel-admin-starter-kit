@@ -62,6 +62,31 @@ final class RequestTraceTest extends TestCase
         );
     }
 
+    public function test_rate_limit_status_keeps_retry_metadata_and_a_privacy_safe_log(): void
+    {
+        Route::get('/api/v1/rate-limit-fixture/{object}', static fn () => abort(429, 'Fixture detail', ['Retry-After' => '6']))
+            ->name('tests.trace.rate_limit');
+        $log = Log::spy();
+        $id = str_repeat('3', 32);
+        $this->withServerVariables(['PORTAL_REQUEST_ID' => $id, 'REQUEST_TIME_FLOAT' => 'not-a-timestamp'])
+            ->getJson('/api/v1/rate-limit-fixture/fixture-user?query=fixture-marker')
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After', '6')
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('X-Request-ID', $id);
+
+        $log->shouldHaveReceived('log')->once()->with('info', 'portal.http.request', [
+            'request_id' => $id,
+            'method' => 'GET',
+            'route' => 'tests.trace.rate_limit',
+            'route_template' => '/api/v1/rate-limit-fixture/{object}',
+            'module' => 'api',
+            'status' => 429,
+            'duration_ms' => null,
+            'error_message' => 'Request rate limit exceeded.',
+        ]);
+    }
+
     public function test_api_database_failures_log_only_safe_metadata_and_the_response_request_id(): void
     {
         config(['app.debug' => false]);

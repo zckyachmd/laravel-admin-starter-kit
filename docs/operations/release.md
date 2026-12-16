@@ -124,10 +124,22 @@ independent builds under controlled inputs if that is a requirement. See
   version and TLS configuration. Verify backups and an isolated restore.
   Do not point the fresh-install command at old schemas or existing MySQL
   data; any engine conversion needs a reviewed migration and rollback plan.
-- From the candidate API container, run `php artisan app:ready` after the
-  approved install. It checks the recorded schema, team mode/access catalog
-  and database queue storage without enqueueing or mutating anything.
-  Public liveness remains unchanged and does not imply this gate is green.
+- Run private `php artisan app:ready --security` in the candidate API
+  container after installation. It checks schema, access catalog, database
+  queue storage, and effective rate-limit store configuration, without putting
+  data on the queue or writing counters. This does not prove shared counters,
+  external Redis reachability, valid proxy identity or production readiness.
+  Keep public liveness data-free.
+- Verify the [production ingress](../development/docker.md#production-deployment)
+  in an isolated candidate stack. Two distinct clients behind the approved
+  proxy must keep independent source identities; only a trusted peer's
+  overwritten forwarding headers may affect address and scheme. Verify the
+  multi-process rate limiter uses the same backend and namespace. Confirm
+  observed addresses and load baselines before changing budgets.
+- Record recovery paths for temporary cache, queue and collector outages.
+  These checks are operator-owned: the app cannot confirm an active
+  scheduler, alert recipient or collector. Rehearse them against a
+  disposable environment and confirm telemetry resumes after recovery.
 - Start the candidate worker and confirm a harmless staging job is consumed,
   then verify notification, Web Push or private WSS separately if enabled.
   Catalog/queue-table readiness does not prove a worker process is running.
