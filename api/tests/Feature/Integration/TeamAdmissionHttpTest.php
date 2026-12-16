@@ -45,27 +45,33 @@ final class TeamAdmissionHttpTest extends TestCase
         $admin = $this->createPortalAdmin();
         $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
         $recipient = User::factory()->create();
-        $url = '/api/v1/teams/'.$team.'/users/'.$recipient->id;
+        $url = '/api/v1/teams/'.$team.'/users/admissions';
 
         $this->actingAs($admin);
-        $this->putJson($url, ['password' => self::PASSWORD])->assertForbidden();
-        $this->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
+        $admission = '/api/v1/teams/'.$team.'/users/admission';
+        $this->getJson($admission)->assertOk()->assertExactJson(['data' => [
+            'can_invite' => true, 'can_add_directly' => false, 'requires_totp' => false,
+        ]]);
+        $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD])->assertForbidden();
+        $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
         $this->getJson('/api/v1/settings')->assertOk()
             ->assertJsonPath('data.settings.team_direct_add.available', true)
             ->assertJsonPath('data.settings.team_direct_add.enabled', false);
 
         $this->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_direct_add' => true]], self::ORIGIN)
             ->assertOk()->assertJsonPath('data.settings.team_direct_add.enabled', true);
-        $this->putJson($url, ['password' => 'wrong'], self::ORIGIN)->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->getJson($admission)->assertOk()->assertJsonPath('data.can_add_directly', true);
+        $this->postJson($url, ['email' => $recipient->email, 'password' => 'wrong'], self::ORIGIN)->assertUnprocessable()->assertJsonValidationErrors('password');
 
-        $this->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertNoContent();
-        $this->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertNoContent();
+        $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent();
+        $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent();
         $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
         $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $recipient->id]);
         $this->assertSame(1, DB::table('audit_log')->where('event', 'team_member_added')->where('team_id', $team)->count());
 
         InstanceSettings::set('team_direct_add', false);
-        $this->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
+        $this->getJson($admission)->assertOk()->assertJsonPath('data.can_add_directly', false);
+        $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
     }
 
     public function test_invite_paths_keep_scope_separate_and_existing_verified_recipient_can_decline(): void
@@ -125,9 +131,9 @@ final class TeamAdmissionHttpTest extends TestCase
         }
         $this->artisan('sync:settings')->assertSuccessful();
         InstanceSettings::set('team_direct_add', true);
-        $url = '/api/v1/teams/'.$team.'/users/'.$recipient->id;
-        $this->actingAs($inviter)->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
-        $this->actingAs($admin)->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertConflict();
+        $url = '/api/v1/teams/'.$team.'/users/admissions';
+        $this->actingAs($inviter)->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
+        $this->actingAs($admin)->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertConflict();
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
     }
 }

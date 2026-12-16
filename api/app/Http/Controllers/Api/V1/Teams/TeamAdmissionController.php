@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Api\V1\Teams;
 use App\Actions\Teams\AddTeamMember;
 use App\Actions\Teams\ManageTeamInvitations;
 use App\Http\Middleware\RequireInvitationContext;
-use App\Http\Requests\V1\Access\WriteRoleAssignmentRequest;
-use App\Http\Requests\V1\Teams\IssueTeamInvitationRequest;
 use App\Http\Requests\V1\Teams\TeamInvitationProofRequest;
+use App\Http\Requests\V1\Teams\WriteTeamAdmissionRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\Team;
 use App\Models\User;
+use App\Platform\Auth\SensitiveActionProof;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,20 +19,34 @@ final readonly class TeamAdmissionController
 {
     public function __construct(private ManageTeamInvitations $invitations, private AddTeamMember $members) {}
 
-    public function add(WriteRoleAssignmentRequest $request): Response
+    public function capabilities(Request $request, SensitiveActionProof $proof): JsonResponse
+    {
+        $team = $request->attributes->get(Team::class);
+        abort_unless($team instanceof Team, 404);
+        $actor = $this->actor($request);
+        $invite = RequireInvitationContext::availableFor($request) && $this->invitations->availableFor($actor, $team->id);
+        $add = $this->members->availableFor($actor, $team->id);
+
+        return response()->json(['data' => [
+            'can_invite' => $invite, 'can_add_directly' => $add,
+            'requires_totp' => ($invite || $add) && $proof->requiresAuthenticator($actor),
+        ]]);
+    }
+
+    public function add(WriteTeamAdmissionRequest $request): Response
     {
         $this->origin($request);
         $team = $request->attributes->get(Team::class);
         abort_unless($team instanceof Team, 404);
         $this->members->execute(
-            $team->id, $this->actor($request)->id, (int) $request->route('user'),
+            $team->id, $this->actor($request)->id, $request->validated('email'),
             $request->validated('password'), $request->validated('totp_code'), TraceApiRequest::requestId($request),
         );
 
         return response()->noContent();
     }
 
-    public function invite(IssueTeamInvitationRequest $request): Response
+    public function invite(WriteTeamAdmissionRequest $request): Response
     {
         $team = $request->attributes->get(Team::class);
         abort_unless($team instanceof Team, 404);
@@ -40,7 +54,7 @@ final readonly class TeamAdmissionController
         return $this->issue($request, $team->id);
     }
 
-    public function inviteFromInstance(IssueTeamInvitationRequest $request): Response
+    public function inviteFromInstance(WriteTeamAdmissionRequest $request): Response
     {
         return $this->issue($request, (int) $request->route('team'), true);
     }
@@ -68,7 +82,7 @@ final readonly class TeamAdmissionController
         return response()->noContent();
     }
 
-    private function issue(IssueTeamInvitationRequest $request, int $teamId, bool $instanceIssuer = false): Response
+    private function issue(WriteTeamAdmissionRequest $request, int $teamId, bool $instanceIssuer = false): Response
     {
         $this->invitationOrigin($request);
         $this->invitations->invite(

@@ -6,7 +6,7 @@ use App\Rules\AccountEmail;
 use App\Rules\BcryptPasswordInput;
 use Illuminate\Foundation\Http\FormRequest;
 
-final class IssueTeamInvitationRequest extends FormRequest
+final class WriteTeamAdmissionRequest extends FormRequest
 {
     public function validationData(): array
     {

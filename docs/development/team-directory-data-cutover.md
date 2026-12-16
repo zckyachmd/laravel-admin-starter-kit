@@ -36,8 +36,8 @@ Existing invitation availability and canonical HTTPS rules still apply.
   expiration to the signed-in matching verified recipient. Post the fragment
   proof as `{ "token": "…" }` to context, `/accept` or `/decline`. Decisions return
   204, consume the proof and award no role. A decline leaves membership unchanged.
-- `PUT /api/v1/teams/{team}/users/{user}` adds an active verified account by known
-  ID only. It requires scoped system Admin, the invite permission and current
+- `POST /api/v1/teams/{team}/users/admissions` adds an active verified account
+  by exact email without exposing an account directory. It requires scoped system Admin, the invite permission and current
   password plus fresh enrolled TOTP. It requires the instance setting
   `team_direct_add` (default off), checked under lock on every call. Existing
   membership is a no-op; detached role or permission rows block addition rather
@@ -46,3 +46,7 @@ Existing invitation availability and canonical HTTPS rules still apply.
 Mutations use session authentication, `X-XSRF-TOKEN`, bounded rate limits and exact
 same-origin requests. The recipient route does not require existing team
 membership. No public onboarding or account-search endpoint is introduced.
+
+`GET /api/v1/teams/{team}/users/admission` reports `can_invite`,
+`can_add_directly` and `requires_totp` for the current actor. It does not inspect
+possible invitees, and the mutation independently checks these permissions.

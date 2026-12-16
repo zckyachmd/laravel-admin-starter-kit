@@ -14,10 +14,11 @@ Route::group([], __DIR__.'/team-access.php');
 Route::get('/users/export', ExportTeamUsers::class)->name('users.export');
 
 if (config('auth.access.team_member_admission_allowed') === true) {
+    Route::get('/users/admission', [TeamAdmissionController::class, 'capabilities'])->name('users.admission.show');
     Route::post('/users/invitations', [TeamAdmissionController::class, 'invite'])
         ->middleware([RequireXsrfToken::class, 'throttle:6,1,team-invitation-issue:'])->name('users.invitations.store');
-    Route::put('/users/{user}', [TeamAdmissionController::class, 'add'])
-        ->where('user', '[1-9][0-9]{0,17}')->middleware([RequireXsrfToken::class, 'throttle:6,1,team-member-add:'])->name('users.store');
+    Route::post('/users/admissions', [TeamAdmissionController::class, 'add'])
+        ->middleware([RequireXsrfToken::class, 'throttle:6,1,team-member-add:'])->name('users.admissions.store');
 }
 
 Route::get('/activity', ListActivity::class)->name('activity.index');

@@ -21,10 +21,22 @@ final readonly class AddTeamMember
         private AuditLogWriter $audit,
     ) {}
 
+    public function availableFor(User $actor, int $teamId): bool
+    {
+        return $this->allowed($actor, $teamId) && InstanceSettings::values()['team_direct_add'] === true;
+    }
+
+    private function allowed(User $actor, int $teamId): bool
+    {
+        return config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true
+            && config('auth.access.team_member_admission_allowed') === true && $actor->email_verified_at !== null
+            && $this->permissions->allows($actor, $teamId, PermissionCatalog::INVITE_MEMBER) && $this->isSystemAdmin($actor, $teamId);
+    }
+
     public function execute(
         int $teamId,
         int $actorId,
-        int $recipientId,
+        #[SensitiveParameter] string $email,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $code,
         string $requestId,
@@ -32,19 +44,20 @@ final readonly class AddTeamMember
         abort_unless(config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true
             && config('auth.access.team_member_admission_allowed') === true, 404);
 
-        DB::transaction(function () use ($teamId, $actorId, $recipientId, $password, $code, $requestId): void {
+        DB::transaction(function () use ($teamId, $actorId, $email, $password, $code, $requestId): void {
             Team::query()->active()->lockForUpdate()->findOrFail($teamId);
+            $email = strtolower(trim($email));
+            $candidates = User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->pluck('id');
+            $recipientId = $candidates->count() === 1 ? (int) $candidates->first() : 0;
             $accounts = User::query()->whereKey([$actorId, $recipientId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $actor = $accounts->get($actorId);
-            abort_unless($actor instanceof User && $actor->email_verified_at !== null
-                && $this->permissions->allows($actor, $teamId, PermissionCatalog::INVITE_MEMBER)
-                && $this->isSystemAdmin($actor, $teamId), 403);
+            abort_unless($actor instanceof User && $this->allowed($actor, $teamId), 403);
             abort_unless((InstanceSettings::lockValues(['team_direct_add'])['team_direct_add'] ?? false) === true, 403);
 
             $this->proof->verify($actor, $password, $code);
             $recipient = $accounts->get($recipientId);
             abort_unless($recipient instanceof User && ! $recipient->is_disabled && ! $recipient->requires_setup
-                && $recipient->email_verified_at !== null, 404);
+                && $recipient->email_verified_at !== null && strtolower($recipient->email) === $email, 404);
             if (self::attach($teamId, $recipient)) {
                 $this->audit->record(DB::connection(), $actorId, $recipientId, 'team_member_added', 'Team member added',
                     properties: ['request_id' => $requestId], teamId: $teamId);

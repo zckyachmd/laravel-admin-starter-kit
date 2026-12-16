@@ -28,6 +28,12 @@ final readonly class ManageTeamInvitations
         private AuditLogWriter $audit,
     ) {}
 
+    public function availableFor(User $actor, int $teamId): bool
+    {
+        return $this->available() && InvitationAvailability::issuingEnabled()
+            && $this->canIssue($actor, $teamId, false);
+    }
+
     public function invite(
         int $teamId,
         int $actorId,
