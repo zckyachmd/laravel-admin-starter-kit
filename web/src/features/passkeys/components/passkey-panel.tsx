@@ -3,14 +3,16 @@ import { passkeysCopy as copy } from '@/locales/passkeys';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Fingerprint } from 'lucide-react';
+import { Fingerprint, KeyRound, Laptop, LoaderCircle } from 'lucide-react';
 import { accountLayoutCopy } from '@/locales/account';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
+import { toast } from 'sonner';
+import './passkey-panel.css';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { browserSupportsPasskeys, enrollPasskey, listPasskeys, removePasskey, verifyPasskey, type AccountPasskey } from '../api/passkeys-api';
+import { browserSupportsPasskeys, enrollPasskey, listPasskeys, removePasskey, type AccountPasskey } from '../api/passkeys-api';
 
 export function PasskeyPanel({ locale, disabled, running, run, expireSession }: {
   locale: Locale; disabled: boolean; running: boolean;
@@ -23,11 +25,19 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
   const id = useId();
   const [keys, setKeys] = useState<AccountPasskey[]>();
   const [selected, setSelected] = useState<AccountPasskey>();
+  const [adding, setAdding] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [name, setName] = useState('');
+  const [passwordError, setPasswordError] = useState(false);
+  const [listError, setListError] = useState(false);
+  const focusTarget = useRef<HTMLInputElement>(null);
+  const addAction = useRef<HTMLButtonElement>(null);
   const [revision, setRevision] = useState(0);
-  const [notice, setNotice] = useState<{ error: boolean; message: string }>();
+  const [notice, setNotice] = useState<{ message: string }>();
+  const nativePrompt = useRef(false);
   const request = useRef<AbortController | undefined>(undefined);
   const expire = useEffectEvent(expireSession);
-  const unavailable = useEffectEvent(() => setNotice({ error: true, message: t.unavailable }));
+  useEffect(() => { if (adding || selected) focusTarget.current?.focus(); }, [adding, selected]);
   const supported = browserSupportsPasskeys();
 
   useEffect(() => () => request.current?.abort(), []);
@@ -35,26 +45,31 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
     if (!open) return;
     const controller = new AbortController();
     listPasskeys(controller.signal).then((data) => {
-      if (!controller.signal.aborted) setKeys(data);
+      if (!controller.signal.aborted) { setKeys(data); setListError(false); }
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof ApiHttpError && error.status === 401) expire();
-      else unavailable();
+      else setListError(true);
     });
     return () => controller.abort();
   }, [revision, open]);
 
-  function execute(operation: (signal: AbortSignal) => Promise<void>, message: string, refresh: boolean) {
+  function execute(operation: (signal: AbortSignal) => Promise<void>, message: string) {
     if (disabled || request.current) return;
     void run(async () => {
       const controller = new AbortController();
       request.current = controller;
       setNotice(undefined);
+      setPasswordError(false);
       try {
         await operation(controller.signal);
         if (controller.signal.aborted) return;
-        setNotice({ error: false, message });
-        if (refresh) { setSelected(undefined); setRevision((value) => value + 1); }
+        toast.success(message);
+        setAdding(false);
+        setSelected(undefined);
+        setName('');
+        setRevision((value) => value + 1);
+        requestAnimationFrame(() => addAction.current?.focus());
       } catch (error) {
         if (controller.signal.aborted) return;
         if (error instanceof ApiHttpError && error.status === 401) {
@@ -65,8 +80,11 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
         const detail = error instanceof DOMException && error.name === 'NotAllowedError' ? t.canceled
           : status === 409 ? t.limit : status === 419 ? authCopy[locale].csrf
             : status === 429 ? authCopy[locale].limited : t.failure;
-        setNotice({ error: true, message: detail });
+        if (status === 422 && (selected || !nativePrompt.current)) setPasswordError(true);
+        else setNotice({ message: detail });
       } finally {
+        setWaiting(false);
+        nativePrompt.current = false;
         request.current = undefined;
       }
     });
@@ -79,53 +97,92 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
     const data = new FormData(form);
     const password = String(data.get('password') ?? '');
     form.reset();
-    if (selected) execute((signal) => removePasskey(selected.id, password, signal), t.removed, true);
-    else if (supported) execute((signal) => enrollPasskey(String(data.get('name') ?? ''), password, signal), t.saved, true);
+    if (selected) execute((signal) => removePasskey(selected.id, password, signal), t.removed);
+    else if (supported && adding) execute((signal) => enrollPasskey(name.trim(), password, signal, () => {
+      nativePrompt.current = true;
+      setWaiting(true);
+    }), t.saved);
   }
 
   return <section className="account-row" aria-labelledby={id}>
     <span className="account-row-icon"><Fingerprint aria-hidden="true" /></span>
     <span className="account-row-copy"><strong id={id}>{t.title}</strong><small>{t.summary}</small></span>
-    <Dialog open={open} onOpenChange={(value) => { if (!running) { setOpen(value); setSelected(undefined); } }}>
+    <Dialog open={open} onOpenChange={(value) => {
+      if (running || request.current) return;
+      setOpen(value);
+      setAdding(false);
+      setSelected(undefined);
+      setNotice(undefined);
+      setPasswordError(false);
+      setName('');
+      if (!value) { setKeys(undefined); setListError(false); }
+    }}>
       <DialogTrigger asChild><Button variant="secondary" disabled={disabled}>{t.manage}</Button></DialogTrigger>
-      <DialogContent aria-describedby={description}>
-        <DialogHeader title={t.title} closeLabel={common.close} />
-        <div className="account-dialog-body" aria-busy={running}>
-          <DialogDescription id={description}>{t.description}</DialogDescription>
-          {!supported && <Alert variant="warning"><AlertDescription>{t.unsupported}</AlertDescription></Alert>}
-          {keys?.length ? <ul className="mt-3">
-            {keys.map((key) => <li key={key.id} className="account-row">
-              <span className="account-row-icon"><Fingerprint aria-hidden="true" /></span>
-              <strong className="account-row-copy">{key.name}</strong>
-              <Button variant="secondary" className="account-danger" disabled={disabled}
-                aria-label={`${t.remove} · ${key.name}`} onClick={() => setSelected(key)}>{t.remove}</Button>
-            </li>)}
-          </ul> : <p className="ui-muted mt-3">{keys ? t.empty : notice?.error ? '' : t.loading}</p>}
-          {!keys && !notice?.error && <Skeleton className="mt-2 h-8 w-full" />}
-          {supported && !!keys?.length && !selected && <Button variant="secondary" className="mt-2" disabled={disabled}
-            onClick={() => execute(verifyPasskey, t.verified, false)}>{t.verify}</Button>}
-          {selected ? <form key={selected.id} method="post" className="ui-form" onSubmit={submit}>
-            <strong>{t.confirm(selected.name)}</strong>
-            <div className="ui-field"><label htmlFor="remove-passkey-password">{t.password}</label>
-              <PasswordInput id="remove-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
-            </div>
-            <div className="account-dialog-footer">
-              <Button variant="secondary" disabled={disabled} onClick={() => setSelected(undefined)}>{t.cancel}</Button>
-              <Button type="submit" className="account-danger" variant="secondary" disabled={disabled}>{t.remove}</Button>
-            </div>
-          </form> : supported && keys && keys.length < 10 && <form method="post" className="ui-form" onSubmit={submit}>
-            <label className="ui-field"><span>{t.name}</span>
-              <input className="ui-input" name="name" type="text" maxLength={64} required disabled={disabled} />
-            </label>
-            <div className="ui-field"><label htmlFor="enroll-passkey-password">{t.password}</label>
-              <PasswordInput id="enroll-passkey-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
-            </div>
-            <div className="account-dialog-footer"><Button type="submit" disabled={disabled}>{t.enroll}</Button></div>
-          </form>}
-          {running && <p className="ui-muted" role="status">{t.working}</p>}
-          {notice && <Alert className="mt-2" variant={notice.error ? 'destructive' : 'success'} role={notice.error ? 'alert' : 'status'}>
-            <AlertDescription>{notice.message}</AlertDescription></Alert>}
-        </div>
+      <DialogContent placement="responsive" className="passkey-dialog" aria-describedby={description}>
+        <DialogHeader title={waiting ? t.deviceTitle : selected ? t.confirm(selected.name) : adding ? t.enroll : t.manage} closeLabel={common.close} />
+        <DialogDescription id={description} className="passkey-description">
+          {waiting ? t.deviceHelp : selected ? t.removeHelp : adding ? t.enrollHelp : t.description}
+        </DialogDescription>
+        {!adding && !selected ? <>
+          <div className="passkey-body">
+            {!supported && <Alert variant="warning"><AlertDescription>{t.unsupported}</AlertDescription></Alert>}
+            {listError ? <Alert variant="destructive"><AlertDescription>{t.unavailable}</AlertDescription></Alert>
+              : !keys ? <div className="passkey-list">
+                <span className="sr-only" role="status">{t.loading}</span>
+                {[0, 1].map((row) => <div key={row} className="passkey-row" aria-hidden="true">
+                  <Skeleton className="size-9" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-7 w-12" />
+                </div>)}
+              </div>
+              : keys.length ? <>
+                <div className="passkey-list-label"><strong>{t.registered}</strong><span>{t.count(keys.length)}</span></div>
+                <ul className="passkey-list">{keys.map((key) => <li key={key.id} className="passkey-row">
+                  <span className="passkey-emblem"><KeyRound size={17} aria-hidden="true" /></span>
+                  <strong>{key.name}</strong>
+                  <Button variant="ghost" className="passkey-remove" disabled={disabled}
+                    aria-label={`${t.remove} · ${key.name}`} onClick={() => setSelected(key)}>{t.remove}</Button>
+                </li>)}</ul>
+              </> : <div className="passkey-empty">
+                <span className="passkey-emblem"><KeyRound size={20} aria-hidden="true" /></span>
+                <strong>{t.empty}</strong><p>{t.emptyHelp}</p>
+              </div>}
+            {!!keys && keys.length >= 10 && <p className="passkey-note">{t.limit}</p>}
+          </div>
+          <footer className="passkey-footer">
+            <DialogClose asChild><Button variant="secondary">{common.close}</Button></DialogClose>
+            {listError && <Button onClick={() => { setListError(false); setRevision((current) => current + 1); }}>{t.retry}</Button>}
+            {supported && !listError && keys && keys.length < 10 && <Button ref={addAction} disabled={disabled}
+              onClick={() => setAdding(true)}>{t.enroll}</Button>}
+          </footer>
+        </> : <form method="post" className="passkey-form" onSubmit={submit} aria-busy={running}>
+          <div className="passkey-body">
+            {waiting ? <div className="passkey-empty" role="status">
+              <span className="passkey-emblem"><LoaderCircle className="motion-safe:animate-spin" size={20} aria-hidden="true" /></span>
+              <strong>{t.working}</strong><p>{t.keepOpen}</p>
+            </div> : <>
+              {adding && <label className="ui-field"><span>{t.name}</span>
+                <input ref={focusTarget} className="ui-input" name="name" type="text" maxLength={64} required disabled={disabled}
+                  placeholder={t.example} value={name} onChange={(event) => setName(event.currentTarget.value)} />
+              </label>}
+              <div className="ui-field"><label htmlFor={id + '-password'}>{t.password}</label>
+                <PasswordInput ref={selected ? focusTarget : undefined} id={id + '-password'} locale={locale} name="password"
+                  autoComplete="current-password" required disabled={disabled} aria-invalid={passwordError || undefined}
+                  aria-describedby={passwordError ? id + '-password-error' : undefined} onChange={() => setPasswordError(false)} />
+                {passwordError && <p className="passkey-field-error" id={id + '-password-error'} role="alert">{t.checkPassword}</p>}
+              </div>
+              {adding && <p className="passkey-note"><Laptop size={17} aria-hidden="true" />{t.deviceHint}</p>}
+              {notice && <Alert variant="destructive"><AlertDescription>{notice.message}</AlertDescription></Alert>}
+            </>}
+          </div>
+          <footer className="passkey-footer">
+            {!waiting && <Button variant="secondary" disabled={running} onClick={() => {
+              setAdding(false); setSelected(undefined); setName(''); setNotice(undefined); setPasswordError(false);
+              requestAnimationFrame(() => addAction.current?.focus());
+            }}>{t.cancel}</Button>}
+            <Button type="submit" className={selected ? 'passkey-remove-confirm' : undefined} disabled={disabled || waiting}>
+              {waiting ? t.working : selected ? t.removeConfirm : notice ? t.retry : t.continue}
+            </Button>
+          </footer>
+        </form>}
       </DialogContent>
     </Dialog>
   </section>;
