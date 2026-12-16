@@ -3,14 +3,72 @@
 namespace Tests\Feature\Integration;
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use LogicException;
 use Tests\TestCase;
 
 final class AuditLogMigrationTest extends TestCase
 {
-    use RefreshDatabase;
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->artisan('migrate:fresh')->assertSuccessful();
+        $this->cleanup()->down();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->artisan('migrate:fresh')->assertSuccessful();
+        parent::tearDown();
+    }
+
+    public function test_cleanup_recreates_empty_legacy_schemas_on_rollback_without_touching_targets(): void
+    {
+        $this->assertTrue(Schema::hasTable('portal_settings'));
+        $this->assertTrue(Schema::hasTable('portal_settings_audits'));
+        $this->push();
+        $this->backfill()->up();
+
+        $this->cleanup()->up();
+        $this->cleanup()->up();
+        $this->assertFalse(Schema::hasTable('portal_settings'));
+        $this->assertFalse(Schema::hasTable('portal_settings_audits'));
+        $this->assertTrue(Schema::hasTable('settings'));
+        $this->assertDatabaseCount('audit_log', 1);
+
+        $this->cleanup()->down();
+        $this->assertDatabaseCount('portal_settings', 0);
+        $this->assertDatabaseCount('portal_settings_audits', 0);
+        $this->assertDatabaseCount('audit_log', 1);
+    }
+
+    public function test_cleanup_refuses_nonempty_sources_before_dropping_either_table(): void
+    {
+        $id = $this->setting('role_definitions');
+        $this->backfill()->up();
+
+        try {
+            $this->cleanup()->up();
+            $this->fail('Cleanup must not drop a populated legacy table.');
+        } catch (LogicException $error) {
+            $this->assertStringContainsString('portal_settings_audits is not empty', $error->getMessage());
+        }
+
+        $this->assertTrue(Schema::hasTable('portal_settings'));
+        $this->assertDatabaseHas('portal_settings_audits', ['id' => $id]);
+        $this->assertDatabaseCount('audit_log', 1);
+        DB::table('portal_settings_audits')->delete();
+        DB::table('portal_settings')->insert(['key' => 'other-app-key', 'value' => false]);
+
+        $this->expectExceptionMessage('portal_settings is not empty');
+        $this->cleanup()->up();
+    }
+
+    private function cleanup(): Migration
+    {
+        return require database_path('migrations/2026_12_16_000042_drop_empty_legacy_portal_settings_tables.php');
+    }
 
     public function test_backfill_preserves_both_sources_and_can_safely_rerun(): void
     {

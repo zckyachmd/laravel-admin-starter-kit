@@ -10,6 +10,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use LogicException;
 use Spatie\Activitylog\Actions\LogActivityAction;
 use Spatie\Activitylog\Models\Activity;
@@ -62,13 +63,13 @@ final class PortalSettingsTest extends TestCase
         $form = ['settings' => ['role_definitions' => false], 'password' => self::PASSWORD];
         $this->patchJson(self::PATH, array_replace($form, ['password' => 'wrong']))->assertUnprocessable()
             ->assertJsonValidationErrors('password');
-        $this->assertDatabaseCount('portal_settings_audits', 0);
+        $this->assertFalse(Schema::hasTable('portal_settings_audits'));
         $saved = $this->patchJson(self::PATH, $form)->assertOk()->assertJsonPath('data.settings.role_definitions.enabled', false);
         $this->getJson('/api/v1/access/roles')->assertNotFound();
         $this->patchJson(self::PATH, $form)->assertOk();
         $this->artisan('sync:settings')->assertSuccessful();
         $this->getJson(self::PATH)->assertJsonPath('data.settings.role_definitions.enabled', false);
-        $this->assertDatabaseCount('portal_settings_audits', 0);
+        $this->assertFalse(Schema::hasTable('portal_settings_audits'));
         $this->assertDatabaseCount('activity_log', 0);
         $audit = AuditLog::query()->where('event', PortalAudit::PORTAL_SETTING_CHANGED)->sole();
         $this->assertSame(['request_id' => $saved->headers->get('X-Request-ID')], $audit->properties?->all());
@@ -110,7 +111,7 @@ final class PortalSettingsTest extends TestCase
 
         $this->assertDatabaseCount('activity_log', 2);
         $this->assertDatabaseCount('audit_log', 2);
-        $this->assertDatabaseCount('portal_settings_audits', 0);
+        $this->assertFalse(Schema::hasTable('portal_settings_audits'));
 
         $this->getJson('/api/v1/activity?kind=actions')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson([
@@ -176,7 +177,7 @@ final class PortalSettingsTest extends TestCase
         $this->getJson(self::PATH)->assertJsonPath('data.requires_totp', true);
         $this->patchJson(self::PATH, $form, ['X-XSRF-TOKEN' => $xsrf])
             ->assertUnprocessable()->assertJsonValidationErrors('totp_code');
-        $this->assertDatabaseCount('portal_settings_audits', 0);
+        $this->assertFalse(Schema::hasTable('portal_settings_audits'));
     }
 
     private function install(): User

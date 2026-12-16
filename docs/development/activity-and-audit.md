@@ -114,6 +114,22 @@ table. A code downgrade would not expose new entries written only to
 retention policy per table. Do not run a blanket Spatie cleanup over the
 mixed historical rows still retained in `activity_log`.
 
+### Retire empty Settings source tables
+
+Migration 000042 checks both legacy tables before dropping either. Fresh
+installs and upgraded installations with empty sources no longer have
+`portal_settings` or `portal_settings_audits`. The migration leaves
+`settings`, `audit_log`, and `activity_log` untouched. Rolling back 000042
+restores only the original empty schemas.
+
+If either source is populated, 000042 intentionally stops. Keep old writers
+drained, reconcile every legacy setting against the 000031 mapping (including
+`legacy-portal`), and compare historical audit values, actor, and timestamp
+using backfill provenance. Archive the exact original data and verify that it
+can be restored before any separately approved cleanup. Don't clear or
+overwrite a source just to make the migration pass. Stop rollback at 000042;
+rolling back earlier historical migrations is a separate operation.
+
 If consolidating histories later, do one case at a time. Map original IDs
 idempotently, verify counts and fields, retain transaction guarantees and
 business uniqueness, and cut over every reader and writer before scheduling
