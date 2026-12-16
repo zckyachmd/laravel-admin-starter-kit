@@ -825,8 +825,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List recent audited Web Push preference changes
-         * @description Requires the audit.read permission. Only allowlisted boolean changes are returned. Existing domain-specific audit histories remain separate.
+         * List recent audited Web Push preference and Portal setting changes
+         * @description Requires the audit.read permission. Only allowlisted boolean changes are returned. Other domain-specific audit histories remain separate.
          */
         get: operations["listPortalAuditTrail"];
         put?: never;
@@ -4333,11 +4333,12 @@ export interface operations {
                         has_more: boolean;
                         data: {
                             actor_id: number;
-                            subject_user_id: number;
+                            /** @description Null for application-wide setting changes. */
+                            subject_user_id: number | null;
                             /** @enum {string} */
-                            event: "web_push_preference_changed";
+                            event: "web_push_preference_changed" | "portal_setting_changed";
                             /** @enum {string} */
-                            field: "web_push_enabled";
+                            field: "web_push_enabled" | "member_invitations" | "role_definitions" | "role_assignments";
                             before: boolean;
                             after: boolean;
                             /** Format: date-time */

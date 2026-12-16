@@ -61,6 +61,6 @@ assets.
 
 ## Activity and analytics
 
-Activity is a bounded administrator timeline, with per-case Audit Trail and
-technical logs kept separate. The [Portal Analytics implementation plan](development/portal-analytics-plan.md)
+Activity is a bounded administrator timeline in `activity_log`. Per-case
+Audit Trail uses `audit_log`, and technical logs stay outside both tables. The [Portal Analytics implementation plan](development/portal-analytics-plan.md)
 defines an opt-in aggregate pipeline; the analytics runtime and dashboard are not installed.

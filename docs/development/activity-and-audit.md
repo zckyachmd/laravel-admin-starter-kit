@@ -8,21 +8,18 @@ These are separate read models, with separate permissions and retention:
 | Audit trail | Which record changed, and what were its previous and new values? | A user moved from active to disabled. |
 | Technical logs and telemetry | Why did a request, client, or job fail? | An API request returned 500; the logs show its safe error code and request ID. |
 
-Spatie Activitylog v5 backs both streams in `activity_log` with separate
-log names (`portal_activity` and `portal_audit`). Use the explicit
-`App\Platform\Activity\PortalHistory` boundary, not model observers
-or raw snapshots. The Users CSV export records that an export was prepared,
-not that the client finished downloading it. No filters or rows are recorded.
-Web Push preference changes store only the boolean before/after values in
-the same transaction; failed writes roll back the preference, and no-ops
-create no audit entry. The preference is account-wide, not team-scoped.
+One Spatie Activitylog dependency powers two physical tables. Activity uses
+the default model and `activity_log`; Audit Trail uses the dedicated
+`App\Models\AuditLog` model and `audit_log`. The shared audit writer
+`App\Platform\Activity\PortalAudit` writes through Spatie without changing
+the global activity model or configuring automatic observers.
 
-Existing per-domain audits remain authoritative for their existing actions
-and are neither copied nor rewritten. The activity summary combines its
-existing sources with directory export and module visit events; the audit-trail
-read model initially serves Web Push preference changes only. Add more audit
-events explicitly per case, with a documented subject, permitted before/after
-fields and transaction boundary.
+The Users CSV export records that an export was prepared, not that the
+client finished downloading it. No filters or rows are recorded. Portal
+Settings and the account-wide Web Push preference record allowlisted boolean
+before/after values in their business transaction. An audit write failure
+rolls back the change; an unchanged value creates no row. Other per-case
+audit sources remain authoritative and are not rewritten.
 
 Activity is not a copy of every HTTP request. Record meaningful actions such
 as exports, imports, and security-sensitive operations, with an actor, stable
@@ -77,14 +74,15 @@ and dates are rendered in Portal, not recorded as translated event text.
 
 ## Existing tables: ownership and cleanup gate
 
-Adding `activity_log` does not replace the pre-existing writers. Preserve:
+Adding `activity_log` did not replace domain history. Preserve the following sources:
 
 | Tables | Current responsibility |
 | --- | --- |
 | `account_profile_audits`, `user_status_audits` | Profile and user-status history; both feed Activity and user status additionally has its own endpoint. The profile source does not contain before/after values. |
 | `user_import_audits` | Import run identity and results read by Import History. |
 | `portal_role_definition_audits`, `portal_role_assignment_audits`, `user_role_audits` | Distinct role-definition, custom assignment, and operator role events. |
-| `portal_settings_audits`, `member_invitation_audits` | Portal-wide setting changes and invitation lifecycle, not account Web Push changes. |
+| `portal_settings_audits` | Retained source of historical Portal setting changes. New writes go only to `audit_log`. |
+| `member_invitation_audits` | Invitation lifecycle, separate from Web Push and Portal Settings. |
 | `console_user_creation_audits`, `console_user_two_factor_reset_audits` | Operator account provisioning and recovery. |
 | `portal_access_request_audits` | Request lifecycle; its uniqueness and business request foreign-key rules are part of that workflow. |
 
@@ -94,6 +92,25 @@ copies legacy data, retains unrecognized keys, and supports rollback.
 Only drop the old table via a new migration after reconciling legacy and new
 keys on a representative upgrade, verifying backup/rollback and fresh
 install, and approving retention. Do not rewrite deployed migrations.
+
+### Upgrade to a dedicated Audit Trail table
+
+Pause Portal Settings and Web Push preference writes (including old
+instances) before the cutover. Migrations 000040–000041 create `audit_log`
+and copy Web Push audit rows from `activity_log` and Portal Settings
+history from `portal_settings_audits`. The source tables are not deleted or
+rewritten. A source table and source ID pair prevents duplicate backfills.
+The copy preserves actors, timestamps, available correlation IDs, and
+allowlisted before/after values. Invalid historical rows abort the copy so
+operators can investigate instead of silently skipping audit history.
+
+After verifying counts per source and testing the read endpoint, deploy
+the new writer and resume writes. Prefer a forward fix if there is a
+problem: the rollback intentionally refuses to drop a non-empty audit
+table. A code downgrade would not expose new entries written only to
+`audit_log`; preserve them before any rollback decision. Apply an explicit
+retention policy per table. Do not run a blanket Spatie cleanup over the
+mixed historical rows still retained in `activity_log`.
 
 If consolidating histories later, do one case at a time. Map original IDs
 idempotently, verify counts and fields, retain transaction guarantees and
