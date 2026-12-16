@@ -24,10 +24,10 @@ services:
       <<: *realtime-app
       REVERB_HOST: reverb
       APP_ENV: production
-      APP_NAME: ${APP_NAME:-Laravel}
+      APP_NAME: ${APP_NAME:?Set APP_NAME in your Compose env file}
       APP_VERSION: ${APP_VERSION:-}
-      APP_LOCALE: ${APP_LOCALE:-en}
-      APP_FALLBACK_LOCALE: ${APP_FALLBACK_LOCALE:-en}
+      APP_LOCALE:
+      APP_FALLBACK_LOCALE:
       APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
       APP_DEBUG: "false"
       LOG_CHANNEL: stderr_json
@@ -52,8 +52,8 @@ services:
       SESSION_CONNECTION: mysql
       SESSION_ENCRYPT: "true"
       SESSION_SECURE_COOKIE: "true"
-      SESSION_LIFETIME: ${SESSION_LIFETIME:-120}
-      SESSION_EXPIRE_ON_CLOSE: ${SESSION_EXPIRE_ON_CLOSE:-false}
+      SESSION_LIFETIME:
+      SESSION_EXPIRE_ON_CLOSE:
       CACHE_STORE: database
       QUEUE_CONNECTION: database
       ACCOUNT_EMAIL_VERIFICATION_ENABLED: ${ACCOUNT_EMAIL_VERIFICATION_ENABLED:-false}
@@ -68,7 +68,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-null}
       ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION: database
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
-      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-${APP_NAME:-Laravel}}
+      MAIL_FROM_NAME:
       WEB_PUSH_ENABLED: ${WEB_PUSH_ENABLED:-false}
       WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
@@ -78,8 +78,8 @@ services:
       DB_SOCKET: ""
       DB_PORT: "3306"
       DB_HOST: database
-      DB_DATABASE: ${DB_DATABASE:-starter}
-      DB_USERNAME: ${DB_USERNAME:-starter}
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in your Compose env file}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in your Compose env file}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your Compose env file}
     depends_on:
       database:
@@ -121,14 +121,14 @@ services:
       PORTAL_REALTIME_PUBLIC_KEY: ${COMPOSE_PROFILES:+${REVERB_APP_KEY}}
     networks: [default, realtime]
     ports:
-      - "127.0.0.1:${PORTAL_PORT:-19014}:8080"
+      - "127.0.0.1:${PORTAL_PORT:?Set PORTAL_PORT in your Compose env file}:8080"
 
   database:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-starter}
-      MYSQL_USER: ${DB_USERNAME:-starter}
+      MYSQL_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in your Compose env file}
+      MYSQL_USER: ${DB_USERNAME:?Set DB_USERNAME in your Compose env file}
       MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your Compose env file}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in your Compose env file}
     healthcheck:

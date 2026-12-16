@@ -26,6 +26,12 @@ cookie and cache/Redis namespaces.
 
 ## Docker wrapper
 
+Keep the root template's explicit app name, database name/user and web port
+in each private env file. The dev override also needs the host database port.
+The documented defaults are values in the template, not duplicate Compose
+fallbacks. Docker-specific controls such as file polling live in the dev
+override; standalone Vite keeps its own optional watcher setting.
+
 Copy the root template to a private env file, generate an application key,
 pick distinct database passwords, and set the browser-facing `APP_URL`. Use
 the [Docker setup](docker.md) for the exact startup and install commands.

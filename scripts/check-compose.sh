@@ -5,8 +5,9 @@ cd "$(dirname "$0")/.."
 sh docker/tests/dev-dependencies.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
+export APP_NAME=Laravel DB_DATABASE=starter DB_USERNAME=starter PORTAL_PORT=19014 PORTAL_DB_PORT=13315
 unset COMPOSE_PROFILES AUTH_TOTP_ENABLED AUTH_PASSKEY_ENABLED
-unset APP_NAME MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY
+unset APP_LOCALE APP_FALLBACK_LOCALE SESSION_LIFETIME SESSION_EXPIRE_ON_CLOSE MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY
 unset TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
 unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
 # Saved production credentials must not activate or leak into a disabled stack.
@@ -44,20 +45,22 @@ assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
 assert not any(key.startswith("VITE_") for key in services["web"]["environment"])
 assert services["api"]["environment"]["MAIL_MAILER"] == "log"
 assert services["api"]["environment"]["MAIL_URL"] == "null"
-assert services["api"]["environment"]["MAIL_FROM_NAME"] == services["api"]["environment"]["APP_NAME"]
+assert services["api"]["environment"].get("MAIL_FROM_NAME") is None
+assert services["api"]["environment"].get("APP_LOCALE") is None
+assert services["api"]["environment"].get("SESSION_LIFETIME") is None
 assert services["worker"]["environment"]["ACCOUNT_PASSWORD_RECOVERY_DELIVERY"] == "configured_mail"
 queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["command"] if arg.startswith("--queue="))
 assert queues.split(",") == ["portal-realtime", "password-recovery", "notifications", "default", "web-push", "team-invitations"], queues
 '
 
-for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE; do
+for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE APP_NAME DB_DATABASE DB_USERNAME PORTAL_PORT; do
     if (unset "$image_var"; docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --quiet) >/dev/null 2>&1; then
         echo "Production Compose must reject a missing $image_var." >&2
         exit 1
     fi
 done
 
-COMPOSE_PROFILES=realtime docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
+VITE_DEV_POLLING=false COMPOSE_PROFILES=realtime docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
 for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")):
@@ -84,7 +87,7 @@ for name in ("api", "worker"):
     assert not any(volume["target"].endswith("/storage/logs") for volume in service["volumes"]), name
     source_mounts[name] = mount["source"]
 assert source_mounts["api"] == source_mounts["worker"]
-assert "VITE_DEV_POLLING" in services["web"]["environment"]
+assert services["web"]["environment"]["VITE_DEV_POLLING"] == "true"
 assert services["web"]["environment"]["APP_URL"] == services["api"]["environment"]["APP_URL"]
 assert "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS" not in services["web"]["environment"]
 assert "reverb" not in services
@@ -204,3 +207,40 @@ for name in ("web", "database"):
 )
 
 printf '%s\n' "Compose runtime feature and development isolation bindings validated."
+
+# Validate the operator's copy, not just shell exports used for feature tests.
+(
+    unset APP_NAME APP_KEY APP_URL DB_DATABASE DB_USERNAME DB_PASSWORD DB_ROOT_PASSWORD PORTAL_PORT PORTAL_DB_PORT PORTAL_API_IMAGE PORTAL_WEB_IMAGE
+    sample=$(mktemp)
+    trap 'rm -f "$sample"' EXIT
+    sed -e 's|^APP_KEY=$|APP_KEY=qa-not-used|' \
+        -e 's|^APP_URL=$|APP_URL=https://starter.example.test|' \
+        -e 's|^DB_PASSWORD=$|DB_PASSWORD=qa-not-used|' \
+        -e 's|^DB_ROOT_PASSWORD=$|DB_ROOT_PASSWORD=qa-root-not-used|' \
+        -e 's|^PORTAL_API_IMAGE=$|PORTAL_API_IMAGE=registry.example.test/starter-api:v1.2.3|' \
+        -e 's|^PORTAL_WEB_IMAGE=$|PORTAL_WEB_IMAGE=registry.example.test/starter-web:v1.2.3|' \
+        .env.example > "$sample"
+    docker compose --env-file "$sample" -p starter-compose-check -f compose.yaml config --format json | python3 -E -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+env = services["api"]["environment"]
+assert env == services["worker"]["environment"]
+assert env["APP_NAME"] == "Laravel" and env["APP_LOCALE"] == "en"
+assert env["SESSION_LIFETIME"] == "120" and env["SESSION_EXPIRE_ON_CLOSE"] == "false"
+assert env["DB_DATABASE"] == services["database"]["environment"]["MYSQL_DATABASE"] == "starter"
+assert env["DB_USERNAME"] == services["database"]["environment"]["MYSQL_USER"] == "starter"
+assert services["web"]["ports"][0]["published"] == "19014"
+assert "VITE_DEV_POLLING" not in services["web"]["environment"]
+'
+    APP_URL=http://localhost:19014 docker compose --env-file "$sample" -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+assert services["database"]["ports"][0]["published"] == "13315"
+assert services["web"]["environment"]["VITE_DEV_POLLING"] == "true"
+'
+)
+if (unset PORTAL_DB_PORT; docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --quiet) >/dev/null 2>&1; then
+    echo "Development Compose must reject a missing PORTAL_DB_PORT." >&2
+    exit 1
+fi
+printf '%s\n' 'Copied Compose environment and required settings validated.'

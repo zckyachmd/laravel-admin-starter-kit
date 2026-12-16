@@ -118,10 +118,9 @@ for compatible component edits and reloads the page when necessary. The
 browser keeps using the same origin for `/api`. No Docker rebuild or container
 restart is needed for source edits. Vite refreshes the document for hook-owning Portal shell and inbox modules to avoid reusing incompatible React state. Style edits still hot-update without a document reload.
 
-Vite polls mounted files by default because Windows/Docker Desktop may not
-forward file-change notifications. To reduce file watching on hosts that
-reliably forward notifications, set `VITE_DEV_POLLING=false` in the Compose
-env file and recreate only the web service.
+The Docker dev override keeps polling enabled because bind mounts may not
+forward file-change notifications. It is not a root env setting; the
+standalone Vite template still allows its own optional watcher override.
 
 Dependency installs are cached in the dedicated `vendor` and `node_modules`
 volumes. On a warm restart, a successful install with unchanged manifests,
@@ -193,9 +192,18 @@ OPcache stays off, and the development PHP target retains Composer and normal
 file-change behavior. The production image contains GD runtime libraries, not
 their development headers or Composer.
 
-The root example writes normal Compose defaults explicitly (ports, session
-lifetime and watcher behavior). Secrets and optional provider
-settings stay blank or commented. The example's feature opt-ins are choices
+The root example owns the normal operator settings. Compose requires
+`APP_NAME`, `DB_DATABASE`, `DB_USERNAME` and `PORTAL_PORT` in both modes;
+`PORTAL_DB_PORT` is required for the dev override only. Add those names to
+existing private env files before restarting. Keep the actual app name,
+database identity, ports and existing Compose project name; don't reset
+volumes or rotate credentials to match an example. If an old installation
+used the previous fallbacks, they were `Laravel`, `starter`, `starter`,
+`19014` and (dev only) `13315`.
+
+Locale and session preferences pass through when set and otherwise use
+Laravel defaults. Docker dev fixes polling internally. Secrets and optional
+provider settings stay blank or commented. The example's feature opt-ins are choices
 for a new env file, not the fallback behavior when values are absent.
 
 Set one base `APP_NAME` in the private Compose env; omit an “API” suffix.
@@ -395,15 +403,15 @@ and credential-dependent features stay unavailable until configured. The
 template sends no external mail or push without valid private settings.
 Reverb and local-only security previews remain separate opt-ins.
 
-The reference below shows **Compose fallback defaults** when a value is not
-supplied, not every value chosen in the template. A blank secret or address
-is intentionally unset. Do not paste dummy credentials
+The reference below shows **example values and optional defaults**. Keep
+the required operator values in the private env file; the Compose files do
+not duplicate them. A blank secret or address is intentionally unset. Do not paste dummy credentials
 into production. Options under Development affect only the dev override.
 
 ### Application, session and database (both modes)
 
 ```dotenv
-# Application and database defaults (both modes).
+# APP_NAME, PORTAL_PORT, DB_DATABASE and DB_USERNAME are required.
 APP_NAME=Laravel
 # Optional API-owned public release label. Blank hides the version.
 APP_VERSION=
@@ -475,7 +483,7 @@ MAIL_PORT=2525
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=hello@example.com
-MAIL_FROM_NAME="Laravel Portal"
+# MAIL_FROM_NAME=  # Optional; defaults to APP_NAME in Laravel.
 ```
 
 ### Production email verification, recovery and invitations
@@ -513,7 +521,6 @@ REVERB_APP_SECRET=
 
 ```dotenv
 # Development override only: local build, host loopback MySQL and host-readable logs.
-VITE_DEV_POLLING=true
 DEV_LOG_LEVEL=info
 DEV_LOG_DAILY_DAYS=7
 PORTAL_DB_PORT=13315

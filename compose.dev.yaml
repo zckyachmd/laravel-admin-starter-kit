@@ -97,7 +97,7 @@ services:
       PORTAL_REALTIME_ORIGIN: ""
       PORTAL_REALTIME_PUBLIC_KEY: ""
       VITE_API_PROXY_TARGET: http://api:8000
-      VITE_DEV_POLLING: ${VITE_DEV_POLLING:-true}
+      VITE_DEV_POLLING: "true"
       APP_URL: ${APP_URL}
     volumes:
       - ./web:/workspace/web
@@ -123,7 +123,7 @@ services:
   database:
     restart: "no"
     ports:
-      - "127.0.0.1:${PORTAL_DB_PORT:-13315}:3306"
+      - "127.0.0.1:${PORTAL_DB_PORT:?Set PORTAL_DB_PORT in your Compose dev env file}:3306"
 
 volumes:
   vendor:
