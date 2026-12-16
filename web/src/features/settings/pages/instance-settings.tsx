@@ -16,7 +16,7 @@ type WriteError = 'writeFailed' | 'forbidden' | 'unavailablePage' | 'stale' | 'b
 export function changedSettings(settings: InstanceSettings['settings'], draft: Changes): Changes {
   return Object.fromEntries(switches.flatMap((key) => {
     const value = draft[key];
-    return settings[key]?.available && value !== undefined && settings[key].enabled !== value ? [[key, value]] : [];
+    return settings[key].available && value !== undefined && settings[key].enabled !== value ? [[key, value]] : [];
   }));
 }
 
@@ -85,7 +85,7 @@ export function SettingsSwitches({ settings, draft, locale, change }: {
   const id = useId();
   return <ul className="divide-y divide-[var(--line)]">{switches.map((key) => {
     const item = settings[key];
-    if (!item || (key === 'team_direct_add' && !item.available)) return null;
+    if (key === 'team_direct_add' && !item.available) return null;
     return <li key={key} className="grid grid-cols-[1fr_auto] items-start gap-4 py-4 first:pt-0">
       <div className="min-w-0">
         <label className="font-semibold" htmlFor={`${id}-${key}`}>{item.labels[locale].name}</label>
@@ -153,7 +153,7 @@ export function SettingsProofDialog({ locale, settings, changes, requiresTotp, c
     className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
     <h2 id={heading}>{t.proof}</h2>
     <ul className="my-3 grid gap-2">{switches.map((key) => changes[key] === undefined ? null : <li key={key}>
-      {settings[key]?.labels[locale].name}: <span className="font-semibold">{changes[key] ? t.on : t.off}</span>
+      {settings[key].labels[locale].name}: <span className="font-semibold">{changes[key] ? t.on : t.off}</span>
     </li>)}</ul>
     <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
       <div className="grid gap-1">

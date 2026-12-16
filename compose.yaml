@@ -21,6 +21,9 @@ services:
       APP_KEY: ${APP_KEY:?Set APP_KEY in your Compose env file}
       APP_URL: ${APP_URL:?Set APP_URL in your Compose env file}
       PORTAL_PREFIX: ${PORTAL_PREFIX:-}
+      TEAM_WORKSPACE_ENABLED: ${TEAM_WORKSPACE_ENABLED:-false}
+      TEAM_ACCESS_REQUESTS_ENABLED: ${TEAM_ACCESS_REQUESTS_ENABLED:-false}
+      TEAM_MEMBER_ADMISSION_ENABLED: ${TEAM_MEMBER_ADMISSION_ENABLED:-false}
       SESSION_DRIVER: database
       SESSION_CONNECTION: mysql
       SESSION_ENCRYPT: "true"

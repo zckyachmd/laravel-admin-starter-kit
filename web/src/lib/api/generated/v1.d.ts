@@ -1363,7 +1363,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        TeamAuditTrailEntry: components["schemas"]["PortalAuditTrailEntry"] | components["schemas"]["TeamAuditRoleDefinition"] | components["schemas"]["TeamAuditRoleAssignment"] | components["schemas"]["TeamAuditMemberRemoved"];
+        TeamAuditTrailEntry: components["schemas"]["PortalAuditTrailEntry"] | components["schemas"]["TeamAuditRoleDefinition"] | components["schemas"]["TeamAuditRoleAssignment"] | components["schemas"]["TeamAuditMemberRemoved"] | components["schemas"]["TeamAuditInvitationIssued"] | components["schemas"]["TeamAuditInvitationDeclined"] | components["schemas"]["TeamAuditMemberAdmitted"];
         TeamAuditRoleDefinition: {
             /** @enum {string} */
             event: "team_role_created" | "team_role_updated";
@@ -1401,6 +1401,32 @@ export interface components {
             after: false;
             /** Format: date-time */
             occurred_at: string;
+        };
+        TeamAuditInvitationIssued: {
+            /** @constant */
+            event: "team_invitation_issued";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: null;
+            /** @enum {string} */
+            issuer_scope: "instance" | "team";
+        };
+        TeamAuditInvitationDeclined: {
+            /** @constant */
+            event: "team_invitation_declined";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: null;
+            subject_user_id: null;
+        };
+        TeamAuditMemberAdmitted: {
+            /** @enum {string} */
+            event: "team_invitation_accepted" | "team_member_added";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
         };
         PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
         PortalAuditWebPushChanged: {
@@ -1739,7 +1765,7 @@ export interface components {
                             member_invitations: components["schemas"]["PortalSetting"];
                             role_definitions: components["schemas"]["PortalSetting"];
                             role_assignments: components["schemas"]["PortalSetting"];
-                            team_direct_add?: components["schemas"]["PortalSetting"];
+                            team_direct_add: components["schemas"]["PortalSetting"];
                         };
                         requires_totp: boolean;
                     };

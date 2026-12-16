@@ -14,6 +14,7 @@ const labels = (name: string, description = 'Fixture description') => ({
 });
 
 const settings = {
+  team_direct_add: { enabled: false, available: false, labels: labels('Tambahkan anggota tanpa undangan') },
   member_invitations: { enabled: false, available: true, labels: labels('Undangan anggota', 'undangan penyiapan akun baru') },
   role_definitions: { enabled: true, available: true, labels: labels('Definisi peran khusus') },
   role_assignments: { enabled: false, available: false, labels: labels('Penetapan peran khusus') },
@@ -32,6 +33,17 @@ test('renders all three localized switches and makes deployment restriction read
   expect(html).toContain('Definisi peran khusus');
   expect(html).toContain('Tidak tersedia pada deployment ini.');
   expect(html).toMatch(/<input id="[^"]*role_assignments"[^>]*disabled=""/);
+});
+
+test('direct membership is hidden without a deployment ceiling and is off by default when available', () => {
+  const hidden = renderToStaticMarkup(<SettingsSwitches locale="id" settings={settings} draft={{}} change={vi.fn()} />);
+  expect(hidden).not.toContain('Tambahkan anggota tanpa undangan');
+  expect(changedSettings(settings, { team_direct_add: true })).toEqual({});
+  const available = { ...settings, team_direct_add: { ...settings.team_direct_add, available: true } };
+  const shown = renderToStaticMarkup(<SettingsSwitches locale="id" settings={available} draft={{}} change={vi.fn()} />);
+  expect(shown).toContain('Tambahkan anggota tanpa undangan');
+  expect(shown).toMatch(/id="[^"]*team_direct_add"[^>]*aria-checked="false"/);
+  expect(changedSettings(available, { team_direct_add: true })).toEqual({ team_direct_add: true });
 });
 
 test('proof dialog summarizes updates and asks for enrolled authenticator when required', () => {

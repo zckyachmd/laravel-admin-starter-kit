@@ -2953,6 +2953,9 @@ components:
         - $ref: '#/components/schemas/TeamAuditRoleDefinition'
         - $ref: '#/components/schemas/TeamAuditRoleAssignment'
         - $ref: '#/components/schemas/TeamAuditMemberRemoved'
+        - $ref: '#/components/schemas/TeamAuditInvitationIssued'
+        - $ref: '#/components/schemas/TeamAuditInvitationDeclined'
+        - $ref: '#/components/schemas/TeamAuditMemberAdmitted'
     TeamAuditRoleDefinition:
       type: object
       additionalProperties: false
@@ -2990,6 +2993,34 @@ components:
         before: { type: boolean, const: true }
         after: { type: boolean, const: false }
         occurred_at: { type: string, format: date-time }
+    TeamAuditInvitationIssued:
+      type: object
+      additionalProperties: false
+      required: [event, occurred_at, actor_id, subject_user_id, issuer_scope]
+      properties:
+        event: { type: string, const: team_invitation_issued }
+        occurred_at: { type: string, format: date-time }
+        actor_id: { type: integer }
+        subject_user_id: { type: 'null' }
+        issuer_scope: { type: string, enum: [instance, team] }
+    TeamAuditInvitationDeclined:
+      type: object
+      additionalProperties: false
+      required: [event, occurred_at, actor_id, subject_user_id]
+      properties:
+        event: { type: string, const: team_invitation_declined }
+        occurred_at: { type: string, format: date-time }
+        actor_id: { type: 'null' }
+        subject_user_id: { type: 'null' }
+    TeamAuditMemberAdmitted:
+      type: object
+      additionalProperties: false
+      required: [event, occurred_at, actor_id, subject_user_id]
+      properties:
+        event: { type: string, enum: [team_invitation_accepted, team_member_added] }
+        occurred_at: { type: string, format: date-time }
+        actor_id: { type: integer }
+        subject_user_id: { type: integer }
     PortalAuditTrailEntry:
       oneOf:
         - $ref: '#/components/schemas/PortalAuditWebPushChanged'
@@ -3408,7 +3439,7 @@ components:
                   settings:
                     type: object
                     additionalProperties: false
-                    required: [member_invitations, role_definitions, role_assignments]
+                    required: [member_invitations, role_definitions, role_assignments, team_direct_add]
                     properties:
                       member_invitations: { $ref: '#/components/schemas/PortalSetting' }
                       role_definitions: { $ref: '#/components/schemas/PortalSetting' }

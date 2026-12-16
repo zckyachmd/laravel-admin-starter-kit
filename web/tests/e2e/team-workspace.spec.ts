@@ -47,3 +47,61 @@ test('switching teams keeps the session and fetches only the explicit new team d
   expect(directoryRequests).toEqual(['Design', 'Support']);
   expect(switchRequests).toBe(1);
 });
+
+test('team admission exposes consent by default and requires the server option for direct add', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  let direct = false;
+  let invited = 0;
+  let added = 0;
+  await page.route('**/api/v1/auth/session', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const payload = await response.json();
+    return route.fulfill({ response, json: { ...payload, data: {
+      ...payload.data, active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }],
+    } } });
+  });
+  await page.route('**/api/v1/teams/11/users?*', (route) =>
+    route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 } } }));
+  await page.route('**/api/v1/teams/11/users/admission', (route) =>
+    route.fulfill({ json: { data: { can_invite: true, can_add_directly: direct, requires_totp: false } } }));
+  for (const [path, status] of [['invitations', 202], ['admissions', 204]] as const) {
+    await page.route(`**/api/v1/teams/11/users/${path}`, (route) => {
+      expect(route.request().method()).toBe('POST');
+      expect(route.request().postDataJSON()).toEqual({ email: 'join@example.test', password });
+      expect(route.request().headers()['x-xsrf-token']).toBeTruthy();
+      if (path === 'invitations') invited++;
+      else added++;
+      return route.fulfill({ status });
+    });
+  }
+
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+  await nav.getByRole('button', { name: 'Users' }).click();
+  await nav.getByRole('link', { name: 'User Directory' }).click();
+
+  const invite = page.getByRole('button', { name: 'Invite member', exact: true });
+  await expect(invite).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add directly' })).toHaveCount(0);
+  await invite.click();
+  const dialog = page.getByRole('dialog', { name: 'Invite member · Design' });
+  await dialog.getByLabel('Registered email').fill('join@example.test');
+  await dialog.getByLabel('Your password').fill(password);
+  await dialog.getByRole('button', { name: 'Invite member', exact: true }).click();
+  await expect(page.getByText('Invitation request received.', { exact: false })).toBeVisible();
+
+  direct = true;
+  await page.reload();
+  await page.getByRole('button', { name: 'Add directly', exact: true }).click();
+  const add = page.getByRole('dialog', { name: 'Add directly · Design' });
+  await add.getByLabel('Registered email').fill('join@example.test');
+  await add.getByLabel('Your password').fill(password);
+  await add.getByRole('button', { name: 'Add directly', exact: true }).click();
+  await expect(page.getByText('Team membership is active. No role was assigned.')).toBeVisible();
+  expect({ invited, added }).toEqual({ invited: 1, added: 1 });
+});
