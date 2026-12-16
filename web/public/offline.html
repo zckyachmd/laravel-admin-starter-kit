@@ -219,7 +219,8 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
       if (selectedLanguage) target.searchParams.set('lang', selectedLanguage);
       navigated = true;
       setState('connected');
-      location.replace(target.href);
+      if (target.href === location.href) location.reload();
+      else location.replace(target.href);
       return;
     }
     if (document.visibilityState === 'hidden' || delays[attempt] === undefined) {

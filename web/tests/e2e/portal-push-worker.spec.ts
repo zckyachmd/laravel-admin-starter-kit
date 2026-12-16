@@ -158,3 +158,20 @@ test('the scoped public fallback retains a manual link without JavaScript', asyn
     await page.close();
   }
 });
+
+test('reconnect reloads an unchanged address with a fragment without an extra click', async ({ context, page, baseURL }) => {
+  const target = baseURL + scope + 'login?lang=id#offline-fragment';
+  await page.goto(target);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+    .toBe(baseURL + scope + 'sw.js');
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Koneksi internet terputus' })).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
+    await expect(page).toHaveURL(target);
+  } finally {
+    await context.setOffline(false);
+  }
+});

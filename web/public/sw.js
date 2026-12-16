@@ -16,7 +16,7 @@ const oldOfflineMarker = '<meta name="starter-offline" content="public-v1">';
 const fallbackHeaders = {
   'Content-Type': 'text/html; charset=UTF-8',
   'Cache-Control': 'no-store',
-  'Content-Security-Policy': "default-src 'none'; script-src 'sha256-/uGiu9LmEyb4d2SxW6WPWWCfI/7oOs4/+SxA9lqYhCM='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'sha256-svng2l5Iy2s6q56ZOTclFI7N7+RGv3sdUTldO943Grs='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
