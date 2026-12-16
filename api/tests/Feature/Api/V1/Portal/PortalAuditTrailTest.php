@@ -86,7 +86,7 @@ final class PortalAuditTrailTest extends TestCase
             $this->assertSame('Web push preference changed audit record was not written.', $exception->getMessage());
         }
 
-        $this->assertDatabaseMissing('account_preferences', ['user_id' => $admin->id, 'web_push_enabled' => false]);
+        $this->assertDatabaseMissing('user_preferences', ['user_id' => $admin->id, 'web_push_enabled' => false]);
         $this->assertDatabaseCount('activity_log', 0);
         $this->assertDatabaseCount('audit_log', 0);
     }

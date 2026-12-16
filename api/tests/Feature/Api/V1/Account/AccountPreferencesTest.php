@@ -27,7 +27,7 @@ class AccountPreferencesTest extends TestCase
         $this->getJson(self::PATH)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => self::DEFAULTS]);
-        $this->assertDatabaseEmpty('account_preferences');
+        $this->assertDatabaseEmpty('user_preferences');
     }
 
     public function test_session_includes_only_current_users_preferences_when_requested_and_authorized(): void
@@ -47,7 +47,7 @@ class AccountPreferencesTest extends TestCase
         $this->getJson($session.'?user_id='.$other->id, $include)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('meta.account_preferences', self::DEFAULTS);
-        $this->assertDatabaseCount('account_preferences', 1);
+        $this->assertDatabaseCount('user_preferences', 1);
 
         $this->putJson(self::PATH, self::PREFERENCES)->assertOk();
         $this->getJson($session, $include)->assertOk()
@@ -76,11 +76,11 @@ class AccountPreferencesTest extends TestCase
         $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
         $this->actingAs($other, 'web')->getJson(self::PATH)->assertOk()
             ->assertExactJson(['data' => ['locale' => 'en', 'theme' => 'light', 'web_push_enabled' => true]]);
-        $this->assertDatabaseCount('account_preferences', 2);
+        $this->assertDatabaseCount('user_preferences', 2);
 
         $owner->delete();
-        $this->assertDatabaseMissing('account_preferences', ['user_id' => $owner->id]);
-        $this->assertDatabaseCount('account_preferences', 1);
+        $this->assertDatabaseMissing('user_preferences', ['user_id' => $owner->id]);
+        $this->assertDatabaseCount('user_preferences', 1);
     }
 
     public function test_web_push_opt_out_is_account_scoped_and_survives_legacy_preference_updates(): void
@@ -112,7 +112,7 @@ class AccountPreferencesTest extends TestCase
             $this->putJson(self::PATH, self::PREFERENCES)->assertForbidden()->assertJsonStructure(['message']);
         }
 
-        $this->assertDatabaseEmpty('account_preferences');
+        $this->assertDatabaseEmpty('user_preferences');
     }
 
     public function test_only_supported_json_fields_are_accepted(): void
@@ -130,7 +130,7 @@ class AccountPreferencesTest extends TestCase
         $this->put(self::PATH, self::PREFERENCES, ['Content-Type' => 'application/x-www-form-urlencoded'])
             ->assertUnprocessable()->assertJsonStructure(['message', 'errors']);
 
-        $this->assertDatabaseEmpty('account_preferences');
+        $this->assertDatabaseEmpty('user_preferences');
     }
 
     public function test_web_push_preference_accepts_only_json_booleans(): void
@@ -142,7 +142,7 @@ class AccountPreferencesTest extends TestCase
                 ->assertUnprocessable()->assertJsonValidationErrors('preferences.web_push_enabled');
         }
 
-        $this->assertDatabaseEmpty('account_preferences');
+        $this->assertDatabaseEmpty('user_preferences');
     }
 
     public function test_put_requires_a_valid_csrf_header_even_for_same_origin(): void
@@ -154,7 +154,7 @@ class AccountPreferencesTest extends TestCase
         $headers = ['Sec-Fetch-Site' => 'same-origin'];
         $this->putJson(self::PATH, self::PREFERENCES, $headers)->assertStatus(419)->assertJsonStructure(['message']);
         $this->putJson(self::PATH, self::PREFERENCES, $headers + ['X-XSRF-TOKEN' => 'invalid'])->assertStatus(419);
-        $this->assertDatabaseEmpty('account_preferences');
+        $this->assertDatabaseEmpty('user_preferences');
 
         $this->putJson(self::PATH, self::PREFERENCES, $headers + ['X-XSRF-TOKEN' => $xsrf])
             ->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);

@@ -44,7 +44,7 @@ See [ADR 0005: Optional Teams](adr/0005-optional-teams-foundation.md) for the pr
 In a compiled-build Chrome fixture at 390 px with an empty HTTP cache,
 a signed-in Dashboard reload made nine same-origin requests: the document,
 five JS/CSS assets, and three GETs. Public capabilities and the router bundle
-start in parallel. The session response includes account preferences; older
+start in parallel. The session response includes account preferences (stored per user in `user_preferences`); older
 backends use a separate preferences GET. Health runs after the workspace is
 visible and does not gate entry. In the same run, navigating to Users fetched
 only its directory and access-request data, not startup again. This is not a

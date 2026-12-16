@@ -141,7 +141,7 @@ if ($phase === 'seed') {
     ]);
     App\Platform\Installation\InstallationState::create(config('permission.teams'));
     $app->make(Database\Seeders\PermissionCatalogSeeder::class)->run();
-    $db::table('account_preferences')->insert([
+    $db::table('user_preferences')->insert([
         'user_id' => $admin->id, 'locale' => 'id', 'theme' => 'dark',
     ]);
     $app->make(App\Actions\Users\ChangeUserStatus::class)->handle($admin->id, $target->id, true);
@@ -178,7 +178,7 @@ if ($migrations === [] || $db::table('migrations')->orderBy('migration')->pluck(
 $admin = $guard->user();
 $target = App\Models\User::query()->where('email', 'restore-target@example.test')->firstOrFail();
 exit($admin->name === 'Restore Admin' && $target->is_disabled
-    && $db::table('account_preferences')->where('user_id', $admin->id)->where('locale', 'id')->where('theme', 'dark')->exists()
+    && $db::table('user_preferences')->where('user_id', $admin->id)->where('locale', 'id')->where('theme', 'dark')->exists()
     && $db::table('user_status_audits')->where('actor_id', $admin->id)->where('target_id', $target->id)
         ->where('old_is_disabled', false)->where('new_is_disabled', true)->whereNotNull('created_at')->exists() ? 0 : 1);
 PHP
