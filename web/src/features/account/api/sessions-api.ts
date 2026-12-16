@@ -2,7 +2,7 @@ import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 import { csrfHeaders } from '@/lib/api/csrf';
-import { readSession } from '@/features/auth/api/auth-api';
+import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 
 export type AccountSession = operations['listAccountSessions']['responses'][200]['content']['application/json']['data'][number];
 type RevokeSession = operations['revokeAccountSession']['requestBody']['content']['application/json'];
@@ -22,7 +22,7 @@ export async function revokeAccountSession(body: RevokeSession) {
     });
     if (response.status !== 204) throw new ApiHttpError(response.status);
   } catch (error) {
-    if (error instanceof ApiHttpError && error.status === 419 && await readSession() === null) {
+    if (error instanceof ApiHttpError && error.status === 419 && await sessionConfirmedExpired()) {
       throw new ApiHttpError(401);
     }
     throw error;

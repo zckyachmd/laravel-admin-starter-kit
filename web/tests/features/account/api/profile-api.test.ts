@@ -37,7 +37,7 @@ test.each([401, 403, 422, 429, 500])('reports HTTP %i without replaying the writ
   expect(patch).toHaveBeenCalledTimes(1);
 });
 
-test.each([200, 401])('checks the session after a 419 without replaying the write (session %i)', async (status) => {
+test.each([200, 401, 403, 503])('checks the session after a 419 without replaying the write (session %i)', async (status) => {
   const get = mockCsrf().mockResolvedValueOnce({
     response: new Response(null, { status }), data: status === 200 ? { data: identity } : undefined,
   });

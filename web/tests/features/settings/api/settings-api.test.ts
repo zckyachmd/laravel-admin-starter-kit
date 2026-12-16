@@ -1,11 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { readSession } from '@/features/auth/api/auth-api';
 import { readInstanceSettings, updateInstanceSettings } from '@/features/settings/api/settings-api';
 
 vi.mock('@/lib/api/csrf', () => ({
   csrfHeaders: vi.fn(async () => ({ 'X-XSRF-TOKEN': 'fixture' })),
 }));
-vi.mock('@/features/auth/api/auth-api', () => ({ readSession: vi.fn() }));
 
 vi.mock('openapi-fetch', async (original) => {
   const module = await original<typeof import('openapi-fetch')>();
@@ -47,11 +45,14 @@ test('saves through the typed settings endpoint and returns only authoritative d
   expect(await request.json()).toEqual({ ...proof, totp_code: '123456' });
 });
 
-test.each([401, 419])('never retries a settings mutation on CSRF expiry (%i)', async (status) => {
+test.each([401, 403, 503, 'network'] as const)('checks the session once without replaying a settings write (%s)', async (status) => {
   const fetch = mock(new Response(null, { status: 419 }));
-  vi.mocked(readSession).mockResolvedValue(status === 401 ? null : { id: 2, name: 'Fixture', email: 'fixture@example.test' });
-  await expect(updateInstanceSettings(proof, signal)).rejects.toMatchObject({ status });
-  expect(fetch).toHaveBeenCalledTimes(1);
+  fetch.mockResolvedValueOnce(new Response(null, { status: 419 }));
+  if (status === 'network') fetch.mockRejectedValueOnce(new TypeError('Network unavailable'));
+  else fetch.mockResolvedValueOnce(new Response(null, { status }));
+  await expect(updateInstanceSettings(proof, signal)).rejects.toMatchObject({ status: status === 401 ? 401 : 419 });
+  const requests = fetch.mock.calls.map(([request]: [Request]) => [request.method, new URL(request.url).pathname]);
+  expect(requests).toEqual([['PATCH', '/api/v1/settings'], ['GET', '/api/v1/auth/session']]);
 });
 
 test('recognizes authenticator proof errors without displaying arbitrary response messages', async () => {

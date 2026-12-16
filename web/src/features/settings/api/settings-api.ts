@@ -1,6 +1,6 @@
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { csrfHeaders } from '@/lib/api/csrf';
-import { readSession } from '@/features/auth/api/auth-api';
+import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
 
@@ -34,7 +34,7 @@ export async function updateInstanceSettings(body: UpdateSettings, signal: Abort
     }
     throw new SettingsWriteError(response.status);
   } catch (error) {
-    if (error instanceof ApiHttpError && error.status === 419 && !signal.aborted && await readSession(signal) === null) {
+    if (error instanceof ApiHttpError && error.status === 419 && !signal.aborted && await sessionConfirmedExpired(signal)) {
       throw new SettingsWriteError(401);
     }
     throw error;

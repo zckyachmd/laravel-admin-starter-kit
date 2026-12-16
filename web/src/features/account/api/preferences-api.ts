@@ -1,6 +1,6 @@
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { csrfHeaders } from '@/lib/api/csrf';
-import { readSession } from '@/features/auth/api/auth-api';
+import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 import { api } from '../../../lib/api/client';
 import type { components } from '../../../lib/api/generated/v1';
 
@@ -36,7 +36,7 @@ export async function savePreferences(
     }
     throw new ApiHttpError(response.status);
   } catch (error) {
-    if (!signal.aborted && error instanceof ApiHttpError && error.status === 419 && await readSession(signal) === null) {
+    if (!signal.aborted && error instanceof ApiHttpError && error.status === 419 && await sessionConfirmedExpired(signal)) {
       throw new ApiHttpError(401);
     }
     throw error;
