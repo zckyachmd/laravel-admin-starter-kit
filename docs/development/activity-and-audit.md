@@ -70,3 +70,7 @@ raw error bodies in the activity/audit tables. Correlate with request IDs where
 available, without copying tokens, SQL bindings, payloads, or untrusted
 browser strings. Do not enable a collector or OpenTelemetry as part of this
 design.
+
+For future usage dashboards, see the [Portal Analytics implementation plan](portal-analytics-plan.md).
+Activity rows keep locale-independent event and module keys; EN/ID labels
+and dates are rendered in Portal, not recorded as translated event text.

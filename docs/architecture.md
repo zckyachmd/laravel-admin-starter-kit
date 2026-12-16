@@ -58,3 +58,9 @@ Use a compiled build for Wi-Fi preview performance checks. Production Nginx
 makes content-hashed static builds immutable for one year; it does not extend
 the lifetime of HTML, API responses, manifest, service worker or unhashed
 assets.
+
+## Activity and analytics
+
+Activity is a bounded administrator timeline, with per-case Audit Trail and
+technical logs kept separate. The [Portal Analytics implementation plan](development/portal-analytics-plan.md)
+defines an opt-in aggregate pipeline; the analytics runtime and dashboard are not installed.

@@ -30,12 +30,13 @@ notification content, or subscription URLs in context.
 Keep effective access separate from activity: Spatie and server policy own what
 an account may use. For what actually happened, record a stable module key and
 a named action at server boundaries, with a pseudonymous account ID and team
-only where legitimately scoped, result, timestamp, and request ID. Denied
-access, sensitive reads, configuration changes, exports, and writes belong in
-the restricted activity audit. Keep trace logs separate from that audit so a
+only where legitimately scoped, result, timestamp, and request ID. Decide which denied actions, sensitive reads, configuration changes, exports,
+and writes need restricted activity or per-case audit records. Keep trace logs separate from that audit so a
 general log viewer cannot reconstruct someone's activity.
 
 ## Analytics and performance
+
+See the separate [Portal Analytics implementation plan](portal-analytics-plan.md) for the event dictionary, metric definitions, permissions, and rollout gates.
 
 For feature usage use a controlled module-entry event, not every API call,
 poll, refresh, or click. Aggregate active accounts, module visits, and denials
