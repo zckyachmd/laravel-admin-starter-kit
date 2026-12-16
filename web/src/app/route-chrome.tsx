@@ -1,16 +1,8 @@
 import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { Outlet, useLocation, useNavigation, useNavigationType } from 'react-router';
+import { Outlet, useLocation, useMatches, useNavigation, useNavigationType } from 'react-router';
 import { useAuthLocale } from '@/locales/auth-language';
-import { authCopy } from '@/locales/auth';
-import { diagnosticsTitle } from '@/locales/diagnostics';
-import { teamInvitationCopy } from '@/locales/team-invitations';
-import { settingsTitle } from '@/locales/settings';
+import type { Locale } from '@/locales';
 import { startupCopy } from '@/locales/startup';
-import { workspaceCopy } from '@/locales/workspace';
-import { activityCopy } from '@/locales/activity';
-import { usersTitle } from '@/locales/users';
-import { workspacePaths } from './portal-paths';
-import { portalToolsCopy } from '@/locales/portal-tools';
 import { Toaster } from '@/components/ui/sonner';
 import './route-chrome.css';
 
@@ -39,23 +31,9 @@ export function RouteChrome() {
   if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: navigationType !== 'REPLACE' });
   const navigation = useNavigation();
   const locale = useAuthLocale(new URLSearchParams(search).get('lang'));
-  const path = pathname.replace(/\/$/, '') || '/';
-  const titles: Record<string, string> = {
-    '/': authCopy[locale].signIn,
-    [workspacePaths.login]: authCopy[locale].signIn,
-    [workspacePaths.forgotPassword]: locale === 'id' ? 'Lupa Kata Sandi' : 'Forgot Password',
-    [workspacePaths.resetPassword]: locale === 'id' ? 'Atur Ulang Kata Sandi' : 'Reset Password',
-    [workspacePaths.teamInvitation]: teamInvitationCopy[locale].title,
-    [workspacePaths.dashboard]: workspaceCopy[locale].dashboard,
-    [workspacePaths.users]: usersTitle[locale],
-    [workspacePaths.activity]: activityCopy[locale].title,
-    [workspacePaths.account]: portalToolsCopy[locale].account,
-    [workspacePaths.help]: portalToolsCopy[locale].help,
-    [workspacePaths.settings]: settingsTitle[locale],
-    [workspacePaths.diagnostics]: diagnosticsTitle[locale],
-  };
+  const route = useMatches().at(-1)?.handle as { title?: (locale: Locale) => string } | undefined;
   const pageTitle = workspaceTitle?.locationKey === key ? workspaceTitle.title
-    : titles[path] ?? startupCopy[locale].pageUnavailable;
+    : route?.title?.(locale) ?? startupCopy[locale].pageUnavailable;
   const title = pageTitle + ' - ' + appName;
   useEffect(() => { document.title = title; }, [title]);
 

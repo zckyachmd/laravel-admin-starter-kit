@@ -18,13 +18,12 @@ export type AuthSession = ReturnType<typeof useAuthSession>;
 type AuthPageProps = {
   locale?: Locale;
   onChangeLocale: (locale: Locale) => void;
-  renderWorkspace?: (state: Workspace) => ReactNode;
+  renderWorkspace: (state: Workspace) => ReactNode;
   signedOutView?: (notice?: SignedOutNotice) => ReactNode;
-  signedOutNotice?: SignedOutNotice;
 };
 
 export function AuthPage(props: AuthPageProps) {
-  const auth = useAuthSession(props.signedOutNotice, undefined, !!props.renderWorkspace);
+  const auth = useAuthSession(undefined, undefined, true);
   return <AuthScreen {...props} auth={auth} />;
 }
 
@@ -37,7 +36,7 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
     session.notice === 'expired' || session.notice === 'passwordChanged' || session.notice === 'authenticatorEnabled' ? session.notice : undefined,
   );
 
-  if (renderWorkspace && workspace) return renderWorkspace(workspace);
+  if (workspace) return renderWorkspace(workspace);
 
   if (session.status === 'checking') return <PortalLoadingScreen locale={locale} />;
 
@@ -90,17 +89,6 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
               <AuthenticatorForm locale={locale} busy={busy} notice={session.notice} recoveryAvailable={session.recoveryAvailable}
                 onVerify={(code, recovery) => void submitAuthenticator(code, recovery)}
                 onChangeMethod={clearAuthenticatorNotice} onBack={leaveAuthenticator} />
-            )}
-            {session.status === 'signed-in' && (
-              <>
-                <div className="wrap-anywhere">
-                  <p className="font-semibold">{session.identity.name}</p>
-                  <p>{session.identity.email}</p>
-                </div>
-                <Button type="button" disabled={busy} onClick={() => void submitSignOut(session.identity)}>
-                  {busy ? copy.signingOut : copy.signOut}
-                </Button>
-              </>
             )}
           </div>
         </section>

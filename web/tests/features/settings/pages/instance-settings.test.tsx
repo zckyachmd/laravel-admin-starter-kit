@@ -1,7 +1,6 @@
 import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
-import { Workspace } from '@/app/portal-workspace';
+import { workspaceFixture } from '../../../support/workspace-fixture';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 
 import { changedSettings, SettingsProofDialog, SettingsSwitches } from '@/features/settings/pages/instance-settings';
@@ -67,10 +66,7 @@ test('mounts settings on its authenticated workspace entry and preserves the loc
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const stream = await renderToReadableStream(<MemoryRouter initialEntries={['/settings?lang=id']}>
-    <Workspace identity={{ id: 1, name: 'Fixture', email: 'fixture@example.test' }} locale="id" page="settings" busy={false}
-      signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
-  </MemoryRouter>);
+  const stream = await renderToReadableStream(workspaceFixture('/settings?lang=id', { locale: 'id' }));
   await stream.allReady;
   const html = await new Response(stream).text();
 

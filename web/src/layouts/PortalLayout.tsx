@@ -59,7 +59,7 @@ function readSidebarPreference(): boolean {
 export function PortalLayout({
   locale, loading, identity, labels: t, sections, languageQuery, sectionTitle, currentTitle,
   controlsDisabled, signingOut, signOut, children, alerts, brand = { ...defaultBrand, tagline: defaultBrand.tagline[locale] },
-  command, notifications, unreadNotifications, onNotificationsOpen, teamSwitcher, mobileTeamSwitcher, footerActions, accountItems = [],
+  command, notifications, unreadNotifications, onNotificationsOpen, teamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
   locale: Locale; loading: boolean; identity: { name: string; email: string };
@@ -68,7 +68,7 @@ export function PortalLayout({
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode; alerts?: ReactNode;
   brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
   unreadNotifications?: number; onNotificationsOpen?: () => void;
-  mobileTeamSwitcher?: ReactNode; footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
+  footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
   changeTheme?: (origin: ThemeOrigin) => void;
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
 }) {
@@ -299,7 +299,7 @@ export function PortalLayout({
               </div>
               {command && <div className="portal-drawer-command" ref={setMobileCommandContainer} />}
               <nav className="portal-nav-groups portal-nav-scroll" aria-label={t.navigation}>{renderLinks(true)}</nav>
-              {mobileTeamSwitcher && <div className="portal-shell-team">{mobileTeamSwitcher}</div>}
+              {teamSwitcher && <div className="portal-shell-team">{teamSwitcher}</div>}
             </div>
           </dialog>
           <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>

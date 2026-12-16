@@ -1,27 +1,21 @@
-import { Component, lazy, Suspense, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Component, Suspense, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 import type { Identity } from '../features/auth';
-import { DashboardPage } from '../features/dashboard';
 import type { AccountAction } from '@/features/account/pages/account-page';
-import { Diagnostics, diagnosticsTitle } from '../features/diagnostics';
 
-import { usersTitle } from '@/locales/users';
 import { PortalLayout, PortalNavIcon, type PortalNavigationSection } from '../layouts/PortalLayout';
 import { parseLocale, type Locale } from '@/locales';
-import { settingsTitle } from '@/locales/settings';
 import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
-import { HelpPage } from '@/features/help/help-page';
 import { PortalCommand } from '@/components/portal-command';
 import type { PortalCommandSection } from '@/components/portal-command-matches';
 import { PortalFooterActions } from '@/components/portal-footer-actions';
 import { PortalConnectivity } from '@/components/portal-connectivity';
 import { usePortalConnectivity } from '@/features/health/use-portal-connectivity';
 import { usePortalKiosk } from '@/components/portal-kiosk';
-import { portalHref } from '@/layouts/portal-navigation';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
@@ -31,20 +25,13 @@ import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceTitle } from './route-chrome';
-import { ModuleVisit, type ActivityModule } from '@/features/activity/module-visit';
+import { ModuleVisit } from '@/features/activity/module-visit';
 import { TeamSwitcher } from '@/features/teams/components/team-switcher';
-import { activityCopy } from '@/locales/activity';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
-const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
-const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
-const TeamDirectory = lazy(() => import('@/features/teams/components/team-directory').then((module) => ({ default: module.TeamDirectory })));
-const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
-const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
+import { workspacePages, type WorkspaceRouteHandle } from './workspace-routes';
 
-type WorkspacePage = ActivityModule | 'activity';
-
-class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: WorkspacePage; children: ReactNode }, { failed: boolean }> {
+class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: WorkspaceRouteHandle['module']; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -82,10 +69,24 @@ function PortalSectionFocus({ hash, pathname }: { hash: string; pathname: string
 
 type Action = AccountAction | 'logout';
 
-export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice, page = 'dashboard' }: {
+export type WorkspaceOutletContext = Pick<WorkspaceProps, 'identity' | 'locale' | 'updateIdentity' | 'expireSession' | 'passwordChanged' | 'authenticatorEnabled'> & {
+  preferences: ReturnType<typeof usePreferences>;
+  override?: Locale;
+  clearOverride: () => void;
+  action?: Action;
+  controlsDisabled: boolean;
+  runAction: (action: AccountAction, run: () => Promise<void>) => Promise<void>;
+  languageQuery: string;
+};
+
+type WorkspaceProps = {
   identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: WorkspacePage;
-}) {
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en'];
+};
+
+export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice }: WorkspaceProps) {
+  const route = useMatches().at(-1)?.handle as WorkspaceRouteHandle;
+  const page = route.module;
   useLayoutEffect(() => listenForClientErrors(page, identity.id), [identity.id, page]);
   const teamReadOnly = identity.active_team_read_only === true;
   const location = useLocation();
@@ -135,40 +136,40 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   const languageQuery = override ? `?lang=${override}` : '';
-  const currentTitle = page === 'activity' ? activityCopy[locale].title : page === 'account' ? tools.account : page === 'help' ? tools.help : page === 'settings' ? settingsTitle[locale] : page === 'diagnostics' ? diagnosticsTitle[locale] : page === 'users' ? usersTitle[locale] : t.dashboard;
+  const currentTitle = route.title(locale);
   useWorkspaceTitle(currentTitle);
 
   const sections: PortalNavigationSection[] = [
     { label: t.workspace, items: [{
-      name: t.dashboard,
+      name: workspacePages.dashboard.title(locale),
       path: workspacePaths.dashboard,
       icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     }] },
     { label: t.administration, items: [{
       name: tools.usersGroup,
       children: [
-        { name: usersTitle[locale], path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
+        { name: workspacePages.users.title(locale), path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
         ...(teamReadOnly ? [] : [{ name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> }]),
       ],
       path: workspacePaths.users,
       icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
     }, ...(teamReadOnly ? [] : [{
-      name: activityCopy[locale].title,
+      name: workspacePages.activity.title(locale),
       path: workspacePaths.activity,
       icon: <ActivityIcon aria-hidden="true" size={17} />,
     }]), {
-      name: diagnosticsTitle[locale],
+      name: workspacePages.diagnostics.title(locale),
       path: workspacePaths.diagnostics,
       icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
     }, {
-      name: settingsTitle[locale],
+      name: workspacePages.settings.title(locale),
       path: workspacePaths.settings,
       icon: <><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="var(--panel)"/><circle cx="15" cy="17" r="2" fill="var(--panel)"/></>,
     }] },
   ];
 
   const appearanceItem = { name: tools.appearance, path: workspacePaths.account + '#account-appearance', icon: <MonitorIcon aria-hidden="true" /> };
-  const helpItem = { name: tools.help, path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> };
+  const helpItem = { name: workspacePages.help.title(locale), path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> };
   const accountLinks = [
     { name: tools.profile, path: workspacePaths.account + '#account-profile', icon: <UserRoundIcon aria-hidden="true" /> },
     { name: tools.security, path: workspacePaths.account + '#account-security', icon: <ShieldCheckIcon aria-hidden="true" /> },
@@ -178,7 +179,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children, icon }) => children
       ? children.map((item) => ({ ...item, group: name }))
       : [{ name, path, icon: <PortalNavIcon>{icon}</PortalNavIcon> }]) })),
-    { label: locale === 'id' ? 'Akun' : 'Account', items: [...accountLinks, appearanceItem] },
+    { label: workspacePages.account.title(locale), items: [...accountLinks, appearanceItem] },
     { label: t.workspace, items: [helpItem] },
   ];
 
@@ -195,9 +196,9 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
 
   return (
     <PortalLayout locale={locale} loading={loading} identity={identity} labels={t} sections={sections}
-      languageQuery={languageQuery} sectionTitle={page === 'dashboard' || page === 'help' || page === 'account' ? t.workspace : t.administration}
+      languageQuery={languageQuery} sectionTitle={t[route.section]}
       accountItems={accountItems}
-      teamSwitcher={team} mobileTeamSwitcher={team}
+      teamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} onNotificationsOpen={inbox.opened}
       notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inbox.scope} inbox={inbox} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
@@ -223,25 +224,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
           {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && connectivity.status === 'connected'} />}
-          {page === 'activity' ? (teamReadOnly ? <p className="ui-muted">{locale === 'id' ? 'Aktivitas tidak tersedia dalam akses hanya baca.' : 'Activity is unavailable in read-only access.'}</p> : <ActivityPage key={identity.active_team_id ?? "instance"} teamId={identity.active_team_id ?? undefined} locale={locale} expireSession={expireSession} />) : page === 'help' ? <HelpPage locale={locale} links={[
-            workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
-          ].map((link) => portalHref(link, languageQuery))} /> : page === 'settings' ? <InstanceSettingsPage locale={locale} expireSession={expireSession} /> : page === 'diagnostics' ? (
-            <Diagnostics locale={locale} expireSession={expireSession} />
-          ) : page === 'users' ? (
-            (identity.active_team_id ? <TeamDirectory key={`${identity.active_team_id}:${teamReadOnly}`} teamId={identity.active_team_id} readOnly={teamReadOnly}
-              teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />
-              : <UsersDirectory locale={locale} expireSession={expireSession} />)
-          ) : page === 'account' ? (
-            <AccountPage identity={identity} locale={locale} copy={t}
-              preferences={preferences} override={override} clearOverride={clearOverride} action={action}
-              controlsDisabled={controlsDisabled || preferences.themeSaving || preferences.themeAnimating} runAction={runAction} updateIdentity={updateIdentity}
-              expireSession={expireSession} passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />
-          ) : (
-            <DashboardPage identity={identity} locale={locale}
-              links={{ users: workspacePaths.users + languageQuery, settings: workspacePaths.settings + languageQuery,
-                profile: portalHref(workspacePaths.account + '#account-profile', languageQuery),
-                security: portalHref(workspacePaths.account + '#account-security', languageQuery) }} />
-          )}
+          <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
+            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery } satisfies WorkspaceOutletContext} />
         </Suspense>
       </PortalPageBoundary>
     </PortalLayout>

@@ -7,7 +7,7 @@ test.each([
   ['en', 'Getting your workspace ready.'],
   ['id', 'Menyiapkan ruang kerja Anda.'],
 ] as const)('shows an accessible session check before rendering credentials in %s', (locale, message) => {
-  const markup = renderToStaticMarkup(<AuthPage locale={locale} onChangeLocale={() => undefined} />);
+  const markup = renderToStaticMarkup(<AuthPage locale={locale} onChangeLocale={() => undefined} renderWorkspace={() => null} />);
   expect(markup).toContain(`lang="${locale}"`);
   expect(markup).toContain('role="status"');
   expect(markup).toContain(`${message}</p>`);
@@ -28,7 +28,7 @@ test.each([
     retry: vi.fn(), clearAuthenticatorNotice: vi.fn(), leaveAuthenticator: vi.fn(),
   };
   const markup = renderToStaticMarkup(
-    <MemoryRouter><AuthScreen auth={auth} locale={locale} onChangeLocale={() => undefined} /></MemoryRouter>,
+    <MemoryRouter><AuthScreen auth={auth} locale={locale} onChangeLocale={() => undefined} renderWorkspace={() => null} /></MemoryRouter>,
   );
   expect(markup).toContain(`href="#auth-content">${skip}</a>`);
   expect(markup).toContain('id="auth-content" tabindex="-1"');

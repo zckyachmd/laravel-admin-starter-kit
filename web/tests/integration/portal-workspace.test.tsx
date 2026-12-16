@@ -1,10 +1,9 @@
 import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import { PasswordPanel } from '@/features/account/components/password-panel';
 import { ProfilePanel } from '@/features/account/components/profile-panel';
 import { SessionsPanel } from '@/features/account/components/sessions-panel';
-import { Workspace } from '@/app/portal-workspace';
+import { workspaceFixture } from '../support/workspace-fixture';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 
 vi.mock('@/features/account/hooks/use-preferences', { spy: true });
@@ -19,12 +18,7 @@ test('composes the account panels with the current identity and a shared action 
   const identity = { id: 1, name: 'Saved Name', email: 'admin@example.test' };
   const updateIdentity = vi.fn();
   const passwordChanged = vi.fn();
-  const stream = await renderToReadableStream(
-    <MemoryRouter initialEntries={['/account']}>
-      <Workspace identity={identity} locale="en" busy={false}
-        signOut={vi.fn()} updateIdentity={updateIdentity} expireSession={vi.fn()} passwordChanged={passwordChanged} page="account" />
-    </MemoryRouter>,
-  );
+  const stream = await renderToReadableStream(workspaceFixture('/account', { identity, updateIdentity, passwordChanged }));
 
   await stream.allReady;
   const markup = await new Response(stream).text();
@@ -80,12 +74,7 @@ test.each([
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale, theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const markup = renderToStaticMarkup(
-    <MemoryRouter initialEntries={[url]}>
-      <Workspace identity={{ id: 1, name: 'Test Admin', email: 'admin@example.test' }} locale="en" busy={false}
-        signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
-    </MemoryRouter>,
-  );
+  const markup = renderToStaticMarkup(workspaceFixture(url));
   expect(markup).toContain(`class="portal-workspace" lang="${display}"`);
   expect(markup).toContain(`href="/users${query}"`);
 });
@@ -94,12 +83,7 @@ test('provides a closed mobile menu and a localized landmark and current locatio
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const markup = renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/users?lang=id']}>
-      <Workspace identity={{ id: 1, name: 'Test Admin', email: 'admin@example.test' }} locale="en" busy={false}
-        signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} page="users" />
-    </MemoryRouter>,
-  );
+  const markup = renderToStaticMarkup(workspaceFixture('/users?lang=id'));
 
   expect(markup).toContain('href="#portal-workspace-content">Lewati ke konten</a>');
   expect(markup).toContain('id="portal-workspace-content" tabindex="-1"');

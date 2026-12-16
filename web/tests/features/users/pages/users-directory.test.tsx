@@ -1,7 +1,6 @@
 import { renderToReadableStream } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
-import { Workspace } from '@/app/portal-workspace';
+import { workspaceFixture } from '../../../support/workspace-fixture';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 
 vi.mock('@/features/account/hooks/use-preferences', { spy: true });
@@ -10,12 +9,7 @@ test('renders the localized directory from URL filters inside the workspace', as
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const stream = await renderToReadableStream(
-    <MemoryRouter initialEntries={['/users?lang=id&q=Example&status=disabled&page=3']}>
-      <Workspace identity={{ id: 1, name: 'Example Admin', email: 'admin@example.test' }} locale="id"
-        page="users" busy={false} signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} />
-    </MemoryRouter>,
-  );
+  const stream = await renderToReadableStream(workspaceFixture('/users?lang=id&q=Example&status=disabled&page=3', { locale: 'id' }));
 
   await stream.allReady;
   const markup = await new Response(stream).text();

@@ -1,14 +1,17 @@
-import { createBrowserRouter, Navigate, Outlet, useLocation, useMatch, useOutletContext, useSearchParams } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
 import { AuthPage, AuthScreen, PasswordRecoveryPage, useAuthSession, type AuthSession } from '../features/auth';
 import { consumeInvitationLocation } from '../features/invitations';
 import { TeamInvitationPage } from '../features/invitations/pages/team-invitation-page';
 import { parseLocale, type Locale } from '@/locales';
 import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { authCopy } from '@/locales/auth';
+import { teamInvitationCopy } from '@/locales/team-invitations';
 import { startupCopy } from '@/locales/startup';
 import { configurePortalPaths, workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
 import { RouteChrome } from './route-chrome';
+import { createWorkspaceRoutes } from './workspace-routes';
 
 // Keep the guest session check alive across recovery routes. A path transition
 // still rechecks the server, but a verified guest does not flash the startup gate.
@@ -20,39 +23,37 @@ function GuestSessionLayout() {
   return <Outlet context={auth} />;
 }
 
-function SessionEntry({ showWorkspace = false }: { showWorkspace?: boolean }) {
-  const isActivity = useMatch(workspacePaths.activity);
-  const isUsers = useMatch(workspacePaths.users);
-  const isDiagnostics = useMatch(workspacePaths.diagnostics);
-  const isSettings = useMatch(workspacePaths.settings);
-  const isAccount = useMatch(workspacePaths.account);
-  const isHelp = useMatch(workspacePaths.help);
-  const page = isActivity ? 'activity' : isAccount ? 'account' : isHelp ? 'help' : isSettings ? 'settings' : isDiagnostics ? 'diagnostics' : isUsers ? 'users' : 'dashboard';
+function useEntryLocale() {
   const [search, setSearch] = useSearchParams();
-  const location = useLocation();
+  const { state } = useLocation();
   const language = parseLocale(search.get('lang'));
   const locale = useAuthLocale(language);
   const query = language ? `?lang=${language}` : '';
 
-  const guestAuth = useOutletContext<AuthSession | null>();
-
-  const changeLocale = (next: Locale) => {
+  function changeLocale(next: Locale) {
     rememberAuthLocale(next);
     setSearch((current) => {
       const params = new URLSearchParams(current);
       params.set('lang', next);
       return params;
-    }, { replace: true, state: location.state });
-  };
-
-  if (!showWorkspace && guestAuth) {
-    return <AuthScreen auth={guestAuth} locale={locale} onChangeLocale={changeLocale}
-      renderWorkspace={() => <Navigate to={workspacePaths.dashboard + query} replace />} />;
+    }, { replace: true, state });
   }
 
+  return { locale, query, changeLocale };
+}
+
+function LoginEntry() {
+  const { locale, query, changeLocale } = useEntryLocale();
+  const auth = useOutletContext<AuthSession>();
+  return <AuthScreen auth={auth} locale={locale} onChangeLocale={changeLocale}
+    renderWorkspace={() => <Navigate to={workspacePaths.dashboard + query} replace />} />;
+}
+
+function WorkspaceEntry() {
+  const { locale, query, changeLocale } = useEntryLocale();
   return <AuthPage locale={locale} onChangeLocale={changeLocale}
     signedOutView={(notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace />}
-    renderWorkspace={(state) => <Workspace key={state.identity.id} {...state} locale={locale} page={page} />} />;
+    renderWorkspace={(state) => <Workspace key={state.identity.id} {...state} locale={locale} />} />;
 }
 
 let initialTeamInvitationToken: string | undefined;
@@ -88,27 +89,21 @@ export function createPortalRouter() {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }
 
+  const signInTitle = { title: (locale: Locale) => authCopy[locale].signIn };
+
   return createBrowserRouter([
     { element: <RouteChrome />, children: [
-      { path: '/', element: <PortalEntry /> },
-      { path: workspacePaths.teamInvitation, element: <TeamInvitationEntry /> },
+      { path: '/', element: <PortalEntry />, handle: signInTitle },
+      { path: workspacePaths.teamInvitation, element: <TeamInvitationEntry />,
+        handle: { title: (locale: Locale) => teamInvitationCopy[locale].title } },
       { element: <GuestSessionLayout />, children: [
-        { path: workspacePaths.login, element: <SessionEntry key="entry" /> },
-        { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage /> },
-        { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage /> },
+        { path: workspacePaths.login, element: <LoginEntry />, handle: signInTitle },
+        { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage />,
+          handle: { title: (locale: Locale) => locale === 'id' ? 'Lupa Kata Sandi' : 'Forgot Password' } },
+        { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage />,
+          handle: { title: (locale: Locale) => locale === 'id' ? 'Atur Ulang Kata Sandi' : 'Reset Password' } },
       ] },
-      {
-        element: <SessionEntry key="workspace" showWorkspace />,
-        children: [
-          { path: workspacePaths.dashboard, element: null },
-          { path: workspacePaths.users, element: null },
-          { path: workspacePaths.activity, element: null },
-          { path: workspacePaths.diagnostics, element: null },
-          { path: workspacePaths.settings, element: null },
-          { path: workspacePaths.account, element: null },
-          { path: workspacePaths.help, element: null },
-        ],
-      },
+      { element: <WorkspaceEntry />, children: createWorkspaceRoutes() },
       { path: '*', element: <UnavailablePage /> },
     ] },
   ]);

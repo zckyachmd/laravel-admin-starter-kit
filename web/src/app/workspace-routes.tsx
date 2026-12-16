@@ -1,0 +1,99 @@
+import { lazy } from 'react';
+import { useOutletContext, type RouteObject } from 'react-router';
+import { DashboardPage } from '@/features/dashboard';
+import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
+import { HelpPage } from '@/features/help/help-page';
+import type { ActivityModule } from '@/features/activity/module-visit';
+import { activityCopy } from '@/locales/activity';
+import { portalToolsCopy } from '@/locales/portal-tools';
+import { settingsTitle } from '@/locales/settings';
+import { usersTitle } from '@/locales/users';
+import { workspaceCopy } from '@/locales/workspace';
+import type { Locale } from '@/locales';
+import { portalHref } from '@/layouts/portal-navigation';
+import { workspacePaths } from './portal-paths';
+import type { WorkspaceOutletContext } from './portal-workspace';
+
+const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
+const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
+const TeamDirectory = lazy(() => import('@/features/teams/components/team-directory').then((module) => ({ default: module.TeamDirectory })));
+const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
+const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
+
+function DashboardRoute() {
+  const { identity, locale, languageQuery } = useOutletContext<WorkspaceOutletContext>();
+  return <DashboardPage identity={identity} locale={locale} links={{
+    users: workspacePaths.users + languageQuery, settings: workspacePaths.settings + languageQuery,
+    profile: portalHref(workspacePaths.account + '#account-profile', languageQuery),
+    security: portalHref(workspacePaths.account + '#account-security', languageQuery),
+  }} />;
+}
+
+function AccountRoute() {
+  const { identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
+    updateIdentity, expireSession, passwordChanged, authenticatorEnabled } = useOutletContext<WorkspaceOutletContext>();
+  return <AccountPage identity={identity} locale={locale} copy={workspaceCopy[locale]}
+    preferences={preferences} override={override} clearOverride={clearOverride} action={action}
+    controlsDisabled={controlsDisabled || preferences.themeSaving || preferences.themeAnimating}
+    runAction={runAction} updateIdentity={updateIdentity} expireSession={expireSession}
+    passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />;
+}
+
+function UsersRoute() {
+  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const teamId = identity.active_team_id;
+  const readOnly = identity.active_team_read_only === true;
+  return teamId
+    ? <TeamDirectory key={`${teamId}:${readOnly}`} teamId={teamId} readOnly={readOnly}
+        teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />
+    : <UsersDirectory locale={locale} expireSession={expireSession} />;
+}
+
+function ActivityRoute() {
+  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  if (identity.active_team_read_only === true) {
+    return <p className="ui-muted">{locale === 'id' ? 'Aktivitas tidak tersedia dalam akses hanya baca.' : 'Activity is unavailable in read-only access.'}</p>;
+  }
+  return <ActivityPage key={identity.active_team_id ?? 'instance'} teamId={identity.active_team_id ?? undefined}
+    locale={locale} expireSession={expireSession} />;
+}
+
+function HelpRoute() {
+  const { locale, languageQuery } = useOutletContext<WorkspaceOutletContext>();
+  return <HelpPage locale={locale} links={[
+    workspacePaths.dashboard, workspacePaths.account + '#account-security', workspacePaths.users, workspacePaths.settings,
+  ].map((link) => portalHref(link, languageQuery))} />;
+}
+
+function SettingsRoute() {
+  const { locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  return <InstanceSettingsPage locale={locale} expireSession={expireSession} />;
+}
+
+function DiagnosticsRoute() {
+  const { locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  return <Diagnostics locale={locale} expireSession={expireSession} />;
+}
+
+export type WorkspaceRouteHandle = {
+  module: ActivityModule | 'activity';
+  section: 'workspace' | 'administration';
+  title: (locale: Locale) => string;
+};
+
+export const workspacePages = {
+  dashboard: { title: (locale) => workspaceCopy[locale].dashboard, section: 'workspace', Component: DashboardRoute },
+  users: { title: (locale) => usersTitle[locale], section: 'administration', Component: UsersRoute },
+  activity: { title: (locale) => activityCopy[locale].title, section: 'administration', Component: ActivityRoute },
+  diagnostics: { title: (locale) => diagnosticsTitle[locale], section: 'administration', Component: DiagnosticsRoute },
+  settings: { title: (locale) => settingsTitle[locale], section: 'administration', Component: SettingsRoute },
+  account: { title: (locale) => portalToolsCopy[locale].account, section: 'workspace', Component: AccountRoute },
+  help: { title: (locale) => portalToolsCopy[locale].help, section: 'workspace', Component: HelpRoute },
+} satisfies Record<WorkspaceRouteHandle['module'], Omit<WorkspaceRouteHandle, 'module'> & Pick<RouteObject, 'Component'>>;
+
+export function createWorkspaceRoutes(): RouteObject[] {
+  return (Object.keys(workspacePages) as (keyof typeof workspacePages)[]).map((module) => {
+    const { title, section, Component } = workspacePages[module];
+    return { path: workspacePaths[module], Component, handle: { module, title, section } satisfies WorkspaceRouteHandle };
+  });
+}

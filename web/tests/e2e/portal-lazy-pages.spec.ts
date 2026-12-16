@@ -41,3 +41,35 @@ test('Dashboard does not fetch heavy page chunks; slow page navigation keeps the
     release();
   }
 });
+
+test('protected history navigation uses the matched title without remounting the mobile shell', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login?lang=id');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+  await expect(page).toHaveTitle('Dasbor - Laravel Portal Starter Kit');
+  await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+  const shell = page.locator('.portal-workspace');
+  await shell.evaluate((node) => node.setAttribute('data-fixture-mounted', 'original'));
+
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const drawer = page.locator('.portal-drawer');
+  await expect(drawer).toBeVisible();
+  await drawer.getByRole('button', { name: 'Pengguna' }).click();
+  await drawer.getByRole('link', { name: 'Daftar Pengguna', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'Daftar Pengguna', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Daftar Pengguna - Laravel Portal Starter Kit');
+  await expect(drawer).not.toBeVisible();
+  await expect(shell).toHaveAttribute('data-fixture-mounted', 'original');
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Dasbor - Laravel Portal Starter Kit');
+  await page.goForward();
+  await expect(page.getByRole('heading', { name: 'Daftar Pengguna', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Daftar Pengguna - Laravel Portal Starter Kit');
+  await expect(shell).toHaveAttribute('data-fixture-mounted', 'original');
+});
