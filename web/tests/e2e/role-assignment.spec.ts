@@ -21,9 +21,10 @@ test('assigning a custom role persists without opening the portal for a member',
   await dialog.getByRole('button', { name: 'Save role' }).click();
   await expect(dialog).toHaveCount(0);
 
-  const manage = page.getByRole('button', { name: 'Custom role · Browser Fixture Member', exact: true });
+  const manage = page.getByRole('button', { name: 'Manage access · Browser Fixture Member', exact: true });
   await manage.click();
-  dialog = page.getByRole('dialog', { name: 'Custom role: Browser Fixture Member' });
+  dialog = page.getByRole('dialog', { name: 'Manage access: Browser Fixture Member' });
+  await expect(dialog).toContainText('Access scope: Application');
   await expect(dialog).toContainText('does not give this member access to the Portal');
   await dialog.getByRole('button', { name: 'Assign: assignment-reviewer', exact: true }).click();
   await dialog.getByLabel('Confirm your current password').fill(password);

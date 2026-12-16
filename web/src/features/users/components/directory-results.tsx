@@ -1,7 +1,7 @@
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { usersDirectoryCopy as copy } from '@/locales/users';
+import { roleAssignmentCopy, usersDirectoryCopy as copy } from '@/locales/users';
 import { InlineConfirmation } from '@/components/inline-confirmation';
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { StatusHistory, statusHistoryLabel } from './status-history';
@@ -62,6 +62,7 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
   );
 
   const canAssignRoles = result?.meta.custom_role_assignment_available === true;
+  const canEditCustom = (user: User) => canAssignRoles && !user.is_admin && !user.platform_role && !user.is_disabled && user.requires_setup !== true;
   const current = result?.meta.current_page ?? page;
   const last = Math.min(result?.meta.last_page ?? 1, maxPage);
   const number = new Intl.NumberFormat(locale);
@@ -94,10 +95,10 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
                 <tr key={user.id} className="border-t border-[var(--line)] align-top">
                   <th scope="row" className="py-3 pr-2 font-semibold">{user.name}</th>
                   <td className="py-3 pr-2">{user.email}</td>
-                  <td className="py-3 pr-2">{user.is_admin ? t.admin : t.member}</td>
+                  <td className="py-3 pr-2">{user.platform_role === 'super-admin' ? roleAssignmentCopy[locale].superAdmin : user.platform_role === 'app-admin' ? roleAssignmentCopy[locale].appAdmin : user.is_admin ? t.admin : t.member}</td>
                   <td className="py-3">
                     <div>{user.requires_setup ? t.setupRequired : user.is_disabled ? t.disabled : t.active}</div>
-                    {!user.is_admin && user.requires_setup !== true && (
+                    {!user.is_admin && !user.platform_role && user.requires_setup !== true && (
                       <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-expanded={selected?.id === user.id}
                         aria-label={`${user.is_disabled ? t.activate : t.deactivate} · ${user.name}`}
@@ -106,7 +107,7 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
                           setSelected(user);
                         }}>{user.is_disabled ? t.activate : t.deactivate}</button>
                     )}
-                    {canAssignRoles && !user.is_admin && !user.is_disabled && user.requires_setup !== true && (
+                    {(user.platform_role !== undefined || canEditCustom(user)) && (
                       <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
                         aria-haspopup="dialog" aria-label={`${roleAssignmentLabel[locale]} · ${user.name}`}
                         onClick={(event) => { roleTrigger.current = event.currentTarget; setRoleUser(user); }}>
@@ -137,6 +138,8 @@ export function DirectoryResults({ locale, q, status, page, expireSession, setPa
         </nav>
       )}
       {roleUser && <RoleAssignmentDialog key={roleUser.id} user={roleUser} locale={locale} expireSession={expireSession}
+        platformRole={roleUser.platform_role}
+        canEdit={canEditCustom(roleUser)}
         close={() => { setRoleUser(undefined); roleTrigger.current?.focus(); }} />}
       {historyUser && (
         <StatusHistory key={historyUser.id} id={historyId} user={historyUser} locale={locale}

@@ -50,7 +50,9 @@ export const accessCatalogCopy = {
 
 export const roleAssignmentCopy = {
   en: {
-    title: 'Custom role', note: 'A custom role does not give this member access to the Portal. A member can have one custom role.',
+    title: 'Manage access', scope: 'Access scope', application: 'Application', team: 'Team',
+    superAdmin: 'Super Admin', appAdmin: 'App Admin', noPlatformRole: 'No application role.',
+    protectedRole: 'Application roles are changed by the deployment operator, not from this screen.', note: 'A custom role does not give this member access to the Portal. A member can have one custom role.',
     loading: 'Loading roles…', empty: 'No custom roles are available.', assigned: 'Assigned', unavailableRole: 'Cannot be assigned',
     assign: 'Assign', remove: 'Remove', close: 'Close', cancel: 'Cancel', retry: 'Reload roles', saved: 'Assignment updated.',
     assignPrompt: (role: string) => `Assign ${role} to this member?`, removePrompt: (role: string) => `Remove ${role} from this member?`,
@@ -64,7 +66,9 @@ export const roleAssignmentCopy = {
     failed: 'Could not confirm the member’s roles. Reload the list before trying again.',
   },
   id: {
-    title: 'Peran khusus', note: 'Peran khusus tidak memberi anggota akses ke Portal. Setiap anggota hanya bisa memiliki satu peran khusus.',
+    title: 'Kelola akses', scope: 'Cakupan akses', application: 'Aplikasi', team: 'Tim',
+    superAdmin: 'Super Admin', appAdmin: 'Admin Aplikasi', noPlatformRole: 'Tidak ada peran aplikasi.',
+    protectedRole: 'Peran aplikasi diubah oleh operator deployment, bukan dari layar ini.', note: 'Peran khusus tidak memberi anggota akses ke Portal. Setiap anggota hanya bisa memiliki satu peran khusus.',
     loading: 'Memuat peran…', empty: 'Tidak ada peran khusus yang tersedia.', assigned: 'Ditetapkan', unavailableRole: 'Tidak dapat ditetapkan',
     assign: 'Tetapkan', remove: 'Lepas', close: 'Tutup', cancel: 'Batal', retry: 'Muat ulang peran', saved: 'Penetapan diperbarui.',
     assignPrompt: (role: string) => `Tetapkan ${role} ke anggota ini?`, removePrompt: (role: string) => `Lepas ${role} dari anggota ini?`,

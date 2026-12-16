@@ -18,7 +18,7 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 ## Instance directory onboarding
 
-- Instance CSV import is retired. Existing pending accounts remain eligible for the invitation flow; legacy batch storage is removed. Separate audit evidence and CSV export remain available. Future import has no committed design.
+- Instance CSV import and invitations to activate an account are retired. Team invitations are a distinct flow for existing active accounts. Historical audit evidence and CSV export remain available. Future import has no committed design.
 
 ## Operator diagnostics
 
@@ -53,9 +53,13 @@ The notification panel keeps a stable heading and close action while it loads. O
 
 ### Portal team in the sidebar
 
-A team-scoped installation shows the active team name from the authenticated Portal
-session in the desktop rail and mobile menu, without an extra request. The slot is
-absent in installations without teams. The current access policy scopes the Portal
-to the default team; the label is read-only and does not offer a team switch.
+When the team workspace is enabled, the sidebar and mobile menu use the
+authenticated session to show the selected context. An application administrator
+starts in **Application** (`active_team_id: null`) unless a valid team was
+explicitly selected. A team-only user enters an eligible team instead. The
+switch does not change the authenticated account, add a membership, or grant a
+role. No switch is shown when Teams is disabled. A deployment with team
+permissions enabled but the team workspace turned off can still display its
+existing default-team label without enabling switching.
 
 Theme changes in an authenticated workspace repaint immediately and save in the background. A failed save restores the last server-confirmed appearance. Other preference values remain confirmed-only, and the client serializes preference writes so one in-flight change cannot overwrite another.

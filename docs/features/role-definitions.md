@@ -1,11 +1,36 @@
-# Portal custom role definitions
+# Role definitions and access scopes
 
-This feature is separate from access assignment and Admin grants. It does not change effective account permissions, give Members portal access, create assignment/deletion endpoints, or expose the operator-only Admin grant command.
+Spatie stores permission and role definitions. A system role such as
+`super-admin` is an application-level definition, not a role in a special team.
+With Teams enabled, an application role definition has a null team key; its user
+assignment is stored in `platform_role_assignments`. Team role assignments use
+Spatie's unmodified team pivot with an actual team ID. Application roles are
+operator-managed, not editable or assignable from **Manage access**.
 
-To expose these routes, allow the feature in `config/auth.php` under `access` and enable it in Instance Settings after `app:install` has reconciled the required Spatie roles and permissions. No authorization fallback is available. With teams enabled, only definitions for the default portal team are available; with teams disabled, only the `web` guard is in scope. There is no browser team switching.
+| Context | Authorization |
+|---|---|
+| Application (`active_team_id: null`) | Application endpoints check the application grant. A null value is not a wildcard and grants no access to team-scoped data. Own-account features stay scoped to the signed-in account. |
+| Selected team, member | Only that team's assigned role and applicable permissions authorize team operations. The same role name in another team can have different permissions. |
+| Selected team, observer | An authorized nonmember application administrator can use the read-only team directory. No export, role write, membership write, or automatic enrollment. |
+| Teams disabled | There is no team picker. Application access continues to work independently of a team. |
 
-- `GET /api/v1/access/roles` returns system and custom role definitions, the permitted custom permission names, and whether the signed-in Admin needs a fresh authenticator code.
-- `POST /api/v1/access/roles` creates an unassigned definition and `PATCH /api/v1/access/roles/{role}` edits an unassigned definition. Both require the current Admin password, then a fresh native TOTP code if any authenticator state is present, plus normal session/CSRF protection.
-- The reserved Admin definition and all configured templates cannot be modified here. Existing custom definitions with assignments or nondelegable privileges cannot be edited here. Catalog validation requires the existing Admin role to retain all configured permissions. New custom definitions accept only explicitly delegable names from the catalog, never portal-entry, diagnostics, system management, role management, or future unreviewed permissions.
+The **Users** menu and **Manage access** action stay in the same place.
+Application scope shows the actual system role as read-only. Team scope shows
+the team name and follows the API's separate access-management capability; an
+observer never sees team grant controls. Switching scope does not promote the
+user, change memberships, or combine permissions.
 
-Audits are written atomically with changes and contain actor ID, role ID, action, changed-field flags, permission counts and time. They do not store text names, passwords, TOTP values or request payloads. No-op edits write no extra audit row.
+## Custom definitions and assignment
+
+Enable team role definition and assignment features in deployment configuration
+and Instance Settings after the access catalog is synchronized. Use the explicit
+`/api/v1/teams/{team}/access/roles` and team user assignment routes when the team
+workspace is active. Application endpoints do not implicitly mutate the default
+team in this mode. Deployments without the team workspace retain their existing
+application custom-role flow subject to its separate authorization.
+
+Team role definitions and grants are limited to the actor's team and permitted
+role/catalog entries. Role mutations continue to require password confirmation
+and a fresh authenticator code when required. The audit and mutation are
+committed together. No authorization fallback, authentication proof, or password
+is stored in the audit.

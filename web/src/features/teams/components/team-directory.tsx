@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState, type FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { AccessRequestMonitor } from '@/features/access-requests/components/access-request-monitor';
-import { RoleAssignmentDialog } from '@/features/users/components/role-assignment';
+import { roleAssignmentLabel, RoleAssignmentDialog } from '@/features/users/components/role-assignment';
 import { RoleManagement } from '@/features/users/components/role-management';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
@@ -13,9 +13,9 @@ type DirectoryPage = operations['listTeamUsers']['responses'][200]['content']['a
 
 const labels = {
   en: { title: 'Team members', readOnly: 'Read-only access', search: 'Search members', apply: 'Search', waiting: 'Loading members…', unavailable: 'This team directory is unavailable.',
-    empty: 'No matching members.', previous: 'Previous', next: 'Next', manageRole: 'Manage roles', name: 'Name', email: 'Email', export: 'Download team directory' },
+    empty: 'No matching members.', previous: 'Previous', next: 'Next', name: 'Name', email: 'Email', export: 'Download team directory' },
   id: { title: 'Anggota tim', readOnly: 'Akses hanya baca', search: 'Cari anggota', apply: 'Cari', waiting: 'Memuat anggota…', unavailable: 'Direktori tim tidak tersedia.',
-    empty: 'Tidak ada anggota yang cocok.', previous: 'Sebelumnya', next: 'Selanjutnya', manageRole: 'Kelola peran', name: 'Nama', email: 'Email', export: 'Unduh direktori tim' },
+    empty: 'Tidak ada anggota yang cocok.', previous: 'Sebelumnya', next: 'Selanjutnya', name: 'Nama', email: 'Email', export: 'Unduh direktori tim' },
 };
 
 export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnly = false }: {
@@ -27,6 +27,7 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnl
   const [result, setResult] = useState<{ query: typeof query; data?: DirectoryPage }>();
   const [assigning, setAssigning] = useState<DirectoryPage['data'][number]>();
   const selected = result?.query === query ? result : undefined;
+  const canManageAccess = !readOnly && selected?.data?.meta.can_manage_access === true;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,7 +70,8 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnl
               <span className="font-medium wrap-anywhere">{member.name}</span>
               <span className="text-sm wrap-anywhere">{member.email}</span>
             </div>
-            {!readOnly && <Button variant="secondary" onClick={() => setAssigning(member)}>{text.manageRole}</Button>}
+            {canManageAccess && <Button variant="secondary" aria-haspopup="dialog"
+              aria-label={`${roleAssignmentLabel[locale]} · ${member.name}`} onClick={() => setAssigning(member)}>{roleAssignmentLabel[locale]}</Button>}
           </li>)}
         </ul>}
         {selected.data.meta.last_page > 1 && <div className="flex gap-2">
@@ -81,6 +83,6 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnl
     </section>
     {!readOnly && <><div id="users-access-requests" tabIndex={-1}><AccessRequestMonitor teamId={teamId} locale={locale} expireSession={expireSession} /></div>
     <div id="users-roles" tabIndex={-1}><RoleManagement teamId={teamId} locale={locale} expireSession={expireSession} /></div>
-    {assigning && <RoleAssignmentDialog teamId={teamId} user={assigning} locale={locale} expireSession={expireSession} close={() => setAssigning(undefined)} />}</>}
+    {canManageAccess && assigning && <RoleAssignmentDialog teamId={teamId} teamName={teamName} user={assigning} locale={locale} expireSession={expireSession} close={() => setAssigning(undefined)} />}</>}
   </>;
 }

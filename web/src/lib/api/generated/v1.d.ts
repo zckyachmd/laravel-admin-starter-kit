@@ -5304,6 +5304,11 @@ export interface operations {
                             name: string;
                             /** Format: email */
                             email: string;
+                            /**
+                             * @description Explicit application role assignment, not a team role or legacy account flag.
+                             * @enum {string|null}
+                             */
+                            platform_role: "super-admin" | "app-admin" | null;
                             is_admin: boolean;
                             is_disabled: boolean;
                             /** @description Present and true for a pending imported account, even if invitation issuance is disabled. */
@@ -5930,7 +5935,14 @@ export interface operations {
                             /** Format: email */
                             email: string;
                         }[];
-                        meta: components["schemas"]["PageMeta"];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            /** @description Same team role assignment eligibility as the management endpoint; false for observers. */
+                            can_manage_access: boolean;
+                        };
                     };
                 };
             };

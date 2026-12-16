@@ -28,7 +28,17 @@ test('switching teams keeps the session and fetches only the explicit new team d
     return route.fulfill({ json: { data: [{ id: isDesign ? 22 : 23,
       name: isDesign ? 'Design Fixture' : 'Support Fixture',
       email: isDesign ? 'design@example.test' : 'support@example.test',
-    }], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 } } });
+    }], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, can_manage_access: true } } });
+  });
+  const assignmentRequests: string[] = [];
+  await page.route(/\/api\/v1\/teams\/\d+\/users\/\d+\/role-assignment(?:\?|$)/, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    assignmentRequests.push(path);
+    const permission = path.includes('/11/') ? 'users.read' : 'activity.read';
+    return route.fulfill({ json: {
+      data: { roles: [{ id: 10, name: 'reviewer', permissions: [permission], assignable: true, assigned: false }], requires_totp: false },
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+    } });
   });
   await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
@@ -39,10 +49,21 @@ test('switching teams keeps the session and fetches only the explicit new team d
   await nav.getByRole('button', { name: 'Users' }).click();
   await nav.getByRole('link', { name: 'User Directory' }).click();
   await expect(page.getByText('Design Fixture', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Manage access · Design Fixture', exact: true }).click();
+  const access = page.getByRole('dialog', { name: /Manage access:/ });
+  await expect(access).toContainText('Access scope: Team: Design');
+  await expect(access.getByText('users.read', { exact: true })).toBeVisible();
+  await access.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Switch team: Design' }).click();
   await page.getByRole('dialog', { name: 'Switch team' }).getByRole('button', { name: 'Support', exact: true }).click();
   await expect(page.getByText('Support Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Design Fixture', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Manage access · Support Fixture', exact: true }).click();
+  await expect(access).toContainText('Access scope: Team: Support');
+  await expect(access.getByText('activity.read', { exact: true })).toBeVisible();
+  await expect(access.getByText('users.read', { exact: true })).toHaveCount(0);
+  await access.getByRole('button', { name: 'Close', exact: true }).click();
+  expect(assignmentRequests).toEqual(['/api/v1/teams/11/users/22/role-assignment', '/api/v1/teams/12/users/23/role-assignment']);
   await expect(page.getByRole('button', { name: 'Switch team: Support' })).toBeVisible();
   expect(directoryRequests).toEqual(['Design', 'Support']);
   expect(switchRequests).toBe(1);
@@ -147,11 +168,16 @@ test('application admin can view a team directory without seeing team actions, t
   await expect(page.getByText('Delivery Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Read-only access', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download team directory' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Manage roles' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Manage access/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Invite member' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Switch team: Delivery' }).click();
   await page.getByRole('dialog', { name: 'Switch team' }).getByRole('button', { name: 'Application' }).click();
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Manage access · Browser Fixture Admin', exact: true }).click();
+  const access = page.getByRole('dialog', { name: 'Manage access: Browser Fixture Admin' });
+  await expect(access).toContainText('Access scope: Application');
+  await expect(access).toContainText('Super Admin');
+  await expect(access.getByRole('button', { name: /^(Assign|Remove):/ })).toHaveCount(0);
 });

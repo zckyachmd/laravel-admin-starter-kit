@@ -25,8 +25,11 @@ export function roleAssignmentAction(role: AssignableRole, hasAssignment: boolea
   if (role.assignable && !hasAssignment) return 'assign';
 }
 
-export function RoleAssignmentDialog({ user, locale, close, expireSession, teamId }: {
-  user: { id: number; name: string }; teamId?: number; locale: Locale; close: () => void; expireSession: () => void;
+type PlatformRole = 'super-admin' | 'app-admin' | null;
+
+export function RoleAssignmentDialog({ user, locale, close, expireSession, teamId, teamName, platformRole, canEdit = true }: {
+  user: { id: number; name: string }; teamId?: number; teamName?: string; platformRole?: PlatformRole;
+  canEdit?: boolean; locale: Locale; close: () => void; expireSession: () => void;
 }) {
   const t = text[locale];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -42,6 +45,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
   const [error, setError] = useState<Problem>();
   const [needsCode, setNeedsCode] = useState(false);
   const expire = useEffectEvent(expireSession);
+  const scope = teamId === undefined ? t.application : teamName ? `${t.team}: ${teamName}` : t.team;
 
   useEffect(() => {
     const element = dialog.current;
@@ -50,6 +54,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
   }, []);
 
   useEffect(() => {
+    if (!canEdit) return;
     const controller = new AbortController();
     readRoleAssignments(user.id, controller.signal, teamId, page).then((result) => {
       if (!controller.signal.aborted) { setData(result.assignments); setLastPage(result.lastPage); }
@@ -59,7 +64,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
       else setError(problem(reason));
     });
     return () => controller.abort();
-  }, [user.id, attempt, teamId, page]);
+  }, [user.id, attempt, teamId, page, canEdit]);
 
   function reload() {
     setData(undefined);
@@ -72,7 +77,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!pending || write.current) return;
+    if (!canEdit || !pending || write.current) return;
     const values = new FormData(event.currentTarget);
     const passwordInput = event.currentTarget.elements.namedItem('password');
     const codeInput = event.currentTarget.elements.namedItem('totp_code');
@@ -111,8 +116,15 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
   return <dialog ref={dialog} aria-labelledby={title} onCancel={(event) => { event.preventDefault(); if (!saving) close(); }}
     className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-black/50">
     <h2 id={title}>{t.title}: {user.name}</h2>
-    <p className="text-sm">{teamId === undefined ? t.note : locale === 'id' ? 'Peran ini hanya mengubah akses anggota di tim yang dipilih.' : 'These roles only change access within the selected team.'}</p>
-    {!data && !error && <p role="status">{t.loading}</p>}
+    <p className="text-sm"><span className="font-medium">{t.scope}:</span> {scope}</p>
+    {teamId === undefined && platformRole !== undefined && (
+      <div className="my-3 grid gap-1 rounded-md border border-[var(--line)] p-3 text-sm">
+        <strong>{platformRole === 'super-admin' ? t.superAdmin : platformRole === 'app-admin' ? t.appAdmin : t.noPlatformRole}</strong>
+        <p>{t.protectedRole}</p>
+      </div>
+    )}
+    {canEdit && <p className="text-sm">{teamId === undefined ? t.note : locale === 'id' ? 'Peran ini hanya mengubah akses anggota di tim yang dipilih.' : 'These roles only change access within the selected team.'}</p>}
+    {canEdit && !data && !error && <p role="status">{t.loading}</p>}
     {saved && <p role="status">{t.saved}</p>}
     {error && <p className="ui-error" role="alert">{t[error]}</p>}
     {(error === 'conflict' || error === 'failed') && <Button variant="secondary" className="mt-2" onClick={reload}>{t.retry}</Button>}

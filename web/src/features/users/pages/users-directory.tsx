@@ -23,7 +23,7 @@ export function UsersDirectory({ locale, expireSession }: { locale: Locale; expi
   const [feedback, setFeedback] = useState<DirectoryFeedback>();
 
   async function changeStatus(user: User) {
-    if (writing.current || user.is_admin) return;
+    if (writing.current || user.is_admin || user.platform_role) return;
     writing.current = true;
     setPending(true);
     setFeedback(undefined);
