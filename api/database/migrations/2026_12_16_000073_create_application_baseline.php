@@ -23,8 +23,8 @@ return new class extends Migration
             return;
         }
 
-        foreach (['identity', 'access', 'delivery-and-history'] as $domain) {
-            (require database_path('baseline/'.$domain.'.php'))($teams);
+        foreach (['0000_01_identity', '0000_02_access', '0000_03_delivery-and-history'] as $domain) {
+            (require database_path('baseline/'.$domain.'.php'))->create($teams);
         }
     }
 
