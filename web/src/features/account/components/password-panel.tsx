@@ -17,6 +17,7 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
   const security = securityCopy[locale];
   const securityTitleId = useId();
   const securityHintId = useId();
+  const passwordHintId = useId();
   const [rotationError, setRotationError] = useState<
     ReturnType<typeof passwordError> | ReturnType<typeof authError<'saveFailed'>>
   >();
@@ -53,7 +54,7 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
   return (
     <section className="ui-panel" aria-labelledby={securityTitleId}>
       <h2 id={securityTitleId}>{security.heading}</h2>
-      <p id={securityHintId}>{security.warning} {security.policy}</p>
+      <p id={securityHintId}>{security.warning}</p>
       <form className="ui-form" method="post" onSubmit={submitPassword}
         onChange={() => setRotationError(undefined)} aria-describedby={securityHintId} aria-busy={changing} noValidate>
         <div className="ui-field">
@@ -64,7 +65,8 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
         <div className="ui-field">
           <label htmlFor="account-new-password">{security.replacement}</label>
           <PasswordInput id="account-new-password" locale={locale} name="password" autoComplete="new-password"
-            disabled={controlsDisabled} required />
+            aria-describedby={passwordHintId} disabled={controlsDisabled} required />
+          <small id={passwordHintId}>{security.passwordHint}</small>
         </div>
         <div className="ui-field">
           <label htmlFor="account-password-confirmation">{security.confirmation}</label>

@@ -21,7 +21,7 @@ export function PasswordInput({ id, disabled, readOnly, locale, ...props }: Pass
       <InputGroupInput {...props} id={inputId} disabled={disabled} readOnly={readOnly} type={shown ? 'text' : 'password'} />
       <div data-slot="input-group-addon" data-align="inline-end">
         <InputGroupButton
-          type="button" className="portal-password-toggle" aria-controls={inputId} aria-label={toggleLabel} title={toggleLabel}
+          type="button" tabIndex={-1} className="portal-password-toggle" aria-controls={inputId} aria-label={toggleLabel} title={toggleLabel}
           disabled={disabled || readOnly} onClick={() => setVisible(!shown)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
             {shown ? <>

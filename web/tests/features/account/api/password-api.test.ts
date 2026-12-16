@@ -57,11 +57,11 @@ test.each([200, 401])('checks the session after a 419 (session %i)', async (stat
 });
 
 test.each([
-  ['😀'.repeat(15), 'policy'],
+  ['😀'.repeat(15), 'tooShort'],
   ['😀'.repeat(16), undefined],
   ['é'.repeat(36), undefined],
-  ['é'.repeat(37), 'policy'],
-  [body.password + '\0', 'policy'],
+  ['é'.repeat(37), 'tooLong'],
+  [body.password + '\0', 'invalidFormat'],
   [body.current_password, 'unchanged'],
 ] as const)('validates the new password against the contract', (password, expected) => {
   expect(passwordError({ ...body, password, password_confirmation: password })).toBe(expected);

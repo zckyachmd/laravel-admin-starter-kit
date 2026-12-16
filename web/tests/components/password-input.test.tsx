@@ -8,7 +8,7 @@ test('masks passwords and links a separate non-submit visibility button', () => 
   expect(markup).toContain('data-invalid="true"');
   expect(markup).toContain('type="password"');
   expect(markup).toContain('aria-describedby="password-error"');
-  expect(markup).toContain('type="button"');
+  expect(markup).toMatch(/<button[^>]+type="button"[^>]+tabindex="-1"/i);
   expect(markup).toContain('aria-controls="password" aria-label="Tampilkan kata sandi"');
 });
 
