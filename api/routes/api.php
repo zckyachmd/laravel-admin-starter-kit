@@ -51,6 +51,11 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
         Route::prefix('users')->name('users.')->group(__DIR__.'/api/v1/users.php');
     });
 
+    if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
+        Route::prefix('teams/{team}')->name('teams.')->where(['team' => '[1-9][0-9]{0,17}'])
+            ->middleware(['auth:web', ResolveTeamContext::class])->group(__DIR__.'/api/v1/team-workspace.php');
+    }
+
     if (config('permission.teams') === true && config('auth.access.team_requests_allowed') === true) {
         Route::prefix('teams/{team}/access-requests')->name('teams.access-requests.')
             ->where(['team' => '[1-9][0-9]{0,17}'])->middleware(['auth:web', ResolveTeamContext::class])

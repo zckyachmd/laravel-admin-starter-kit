@@ -7,6 +7,8 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Activity\HistoryTeam;
+use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,10 +16,15 @@ final class ListAuditTrail
 {
     private const int LIMIT = 50;
 
-    public function __invoke(AuditTrailEntry $projection, Request $request): JsonResponse
+    public function __invoke(AuditTrailEntry $projection, Request $request, TeamPermissions $permissions): JsonResponse
     {
         $userClass = (new User)->getMorphClass();
-        $entries = AuditLog::query()->where('team_id', HistoryTeam::id($request))
+        $teamId = HistoryTeam::id($request);
+        if ($teamId !== null) {
+            $actor = $request->user();
+            abort_unless($actor instanceof User && $permissions->allows($actor, $teamId, PermissionCatalog::READ_AUDIT_TRAIL), 403);
+        }
+        $entries = AuditLog::query()->where('team_id', $teamId)
             ->where('log_name', AuditLogWriter::LOG_NAME)
             ->whereIn('event', AuditTrailEntry::EVENTS)
             ->whereNotNull('created_at')

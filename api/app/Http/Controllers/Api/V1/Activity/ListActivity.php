@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Activity\HistoryTeam;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -17,10 +18,14 @@ final class ListActivity
 {
     private const LIMIT = 50;
 
-    public function __invoke(ListActivityRequest $request): JsonResponse
+    public function __invoke(ListActivityRequest $request, TeamPermissions $permissions): JsonResponse
     {
         $connection = (new User)->getConnection();
         $teamId = HistoryTeam::id($request);
+        if ($teamId !== null) {
+            $actor = $request->user();
+            abort_unless($actor instanceof User && $permissions->allows($actor, $teamId, PermissionCatalog::READ_ACTIVITY), 403);
+        }
         $kind = $request->validated('kind', 'all');
         $entries = [
             ...($kind === 'visits' ? [] : $this->actions($connection, $teamId)),
