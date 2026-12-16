@@ -148,6 +148,15 @@ test('application admin can view a team directory without seeing team actions, t
       active_team_name: scope ? team.name : undefined, active_team_read_only: scope ? true : undefined,
     } } });
   });
+  await page.route(/\/api\/v1\/users\?/, async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const body = await response.json();
+    return route.fulfill({ response, json: {
+      ...body, data: body.data.map((user: { email: string }) => user.email === 'browser-fixture@example.test'
+        ? { ...user, platform_role: 'super-admin' } : user),
+    } });
+  });
   await page.route('**/api/v1/auth/team', (route) => {
     scope = route.request().postDataJSON().team_id;
     return route.fulfill({ json: { data: { active_team_id: scope,
@@ -188,9 +197,11 @@ test('application admin can view a team directory without seeing team actions, t
   await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: /Application-wide access/ }).click();
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Manage access/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Role access', exact: true }).click();
-  await expect(page.getByRole('table', { name: 'Role access' })).toBeVisible();
+  await page.getByRole('button', { name: 'Manage access · Browser Fixture Admin', exact: true }).click();
+  const access = page.getByRole('dialog', { name: 'Manage access: Browser Fixture Admin' });
+  await expect(access).toContainText('Access scope: Application');
+  await expect(access).toContainText('Super Admin');
+  await expect(access.getByRole('button', { name: /^(Assign|Remove):/ })).toHaveCount(0);
 });
 
 test('stale team page recovers without clearing search, language or section', async ({ page }) => {
