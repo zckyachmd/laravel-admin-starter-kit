@@ -7,7 +7,7 @@ import type { Locale } from '@/locales';
 import { readInstanceSettings, SettingsWriteError, updateInstanceSettings, type InstanceSettings } from '../api/settings-api';
 import { settingsCopy } from '@/locales/settings';
 
-export const switches = ['member_invitations', 'role_definitions', 'role_assignments', 'team_direct_add'] as const;
+export const switches = ['member_invitations', 'role_definitions', 'role_assignments', 'team_invitations', 'team_direct_add'] as const;
 type SettingKey = typeof switches[number];
 type Changes = Partial<Record<SettingKey, boolean>>;
 type PageError = 'failed' | 'forbidden' | 'unavailablePage';
@@ -85,7 +85,7 @@ export function SettingsSwitches({ settings, draft, locale, change }: {
   const id = useId();
   return <ul className="divide-y divide-[var(--line)]">{switches.map((key) => {
     const item = settings[key];
-    if (key === 'team_direct_add' && !item.available) return null;
+    if ((key === 'team_direct_add' || key === 'team_invitations') && !item.available) return null;
     return <li key={key} className="grid grid-cols-[1fr_auto] items-start gap-4 py-4 first:pt-0">
       <div className="min-w-0">
         <label className="font-semibold" htmlFor={`${id}-${key}`}>{item.labels[locale].name}</label>

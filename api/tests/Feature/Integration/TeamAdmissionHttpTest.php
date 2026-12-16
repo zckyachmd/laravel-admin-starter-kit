@@ -143,6 +143,73 @@ final class TeamAdmissionHttpTest extends TestCase
         $this->assertFalse($actual->requires_setup);
     }
 
+    public function test_pausing_team_invitations_immediately_blocks_both_issuers_decisions_and_queued_delivery(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $recipient = User::factory()->create(['email' => 'linked@example.test']);
+        $pending = User::factory()->create(['email' => 'queued@example.test']);
+        $scoped = '/api/v1/teams/'.$team.'/users/invitations';
+        $operator = '/api/v1/team-administration/'.$team.'/invitations';
+        $this->actingAs($admin);
+        $this->artisan('sync:settings')->assertSuccessful();
+        InstanceSettings::set('team_direct_add', true);
+        $this->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', true);
+
+        $transport = new class implements SendMemberInvitation
+        {
+            /** @var list<string> */
+            public array $urls = [];
+
+            public function handle(string $email, string $url, bool $team = false): string
+            {
+                $this->urls[] = $url;
+
+                return 'test';
+            }
+        };
+        $this->instance(SendMemberInvitation::class, $transport);
+        $runWorker = fn () => $this->artisan('queue:work', [
+            'connection' => 'database', '--queue' => DeliverTeamInvitation::QUEUE,
+            '--once' => true, '--sleep' => 0, '--force' => true,
+        ])->assertSuccessful()->run();
+
+        $this->postJson($scoped, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
+        $runWorker();
+        $this->assertCount(1, $transport->urls);
+        $token = substr((string) parse_url($transport->urls[0], PHP_URL_FRAGMENT), strlen('token='));
+        $this->postJson($operator, ['email' => $pending->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
+        $this->assertDatabaseCount('jobs', 1);
+
+        $this->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_invitations' => false]], self::ORIGIN)
+            ->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', false)
+            ->assertJsonPath('data.settings.member_invitations.enabled', true);
+        $this->getJson('/api/v1/teams/'.$team.'/users/admission')->assertOk()
+            ->assertJsonPath('data.can_invite', false)->assertJsonPath('data.can_add_directly', true);
+        foreach ([$scoped, $operator] as $issue) {
+            $this->postJson($issue, ['email' => 'new@example.test', 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
+        }
+        $this->actingAs($recipient);
+        foreach (['context', 'accept', 'decline'] as $decision) {
+            $this->postJson('/api/v1/auth/team-invitations/'.$decision, ['token' => $token], self::ORIGIN)->assertNotFound();
+        }
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+        $this->assertSame(2, DB::table('team_invitations')->whereNull('accepted_at')->whereNull('declined_at')->count());
+        $runWorker();
+        $this->assertCount(1, $transport->urls);
+        $this->assertDatabaseEmpty('jobs');
+        $this->assertDatabaseEmpty('failed_jobs');
+
+        $this->actingAs($admin)->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_invitations' => true]], self::ORIGIN)
+            ->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', true);
+        $this->getJson('/api/v1/teams/'.$team.'/users/admission')->assertOk()->assertJsonPath('data.can_invite', true);
+        $this->assertDatabaseEmpty('jobs');
+        $this->actingAs($recipient)->postJson('/api/v1/auth/team-invitations/accept', ['token' => $token], self::ORIGIN)->assertNoContent();
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $recipient->id]);
+    }
+
     public static function decisions(): array
     {
         return ['accept existing membership' => ['accept'], 'decline without membership' => ['decline']];

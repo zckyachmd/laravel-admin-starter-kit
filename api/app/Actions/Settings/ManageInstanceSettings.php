@@ -29,12 +29,14 @@ final readonly class ManageInstanceSettings
             && $this->permissions->allows($actor, PermissionCatalog::READ_ACCESS_CATALOG), 403);
     }
 
-    /** @return array{member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
+    /** @return array{team_invitations: bool, member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
     private function availability(Request $request): array
     {
         $reconciled = $this->permissions->roleDefinitionScope() !== null;
 
         return [
+            'team_invitations' => $reconciled && config('permission.teams') === true
+                && config('auth.access.team_workspace_enabled') === true && config('auth.access.team_member_admission_allowed') === true,
             'member_invitations' => RequireInvitationContext::availableFor($request),
             'team_direct_add' => $reconciled && config('permission.teams') === true
                 && config('auth.access.team_workspace_enabled') === true && config('auth.access.team_member_admission_allowed') === true,

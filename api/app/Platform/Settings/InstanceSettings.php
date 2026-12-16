@@ -15,7 +15,7 @@ final class InstanceSettings
         return require __DIR__.'/settings-catalog.php';
     }
 
-    /** @return array{member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
+    /** @return array{team_invitations: bool, member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
     public static function defaults(): array
     {
         $defaults = [];
@@ -29,11 +29,11 @@ final class InstanceSettings
             }
         }
 
-        /** @var array{member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} $defaults */
+        /** @var array{team_invitations: bool, member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} $defaults */
         return $defaults;
     }
 
-    /** @return array{member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
+    /** @return array{team_invitations: bool, member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
     public static function values(): array
     {
         $values = self::defaults();

@@ -1463,7 +1463,7 @@ export interface components {
             actor_id: number;
             subject_user_id: null;
             /** @enum {string} */
-            field: "member_invitations" | "role_definitions" | "role_assignments" | "team_direct_add";
+            field: "member_invitations" | "role_definitions" | "role_assignments" | "team_direct_add" | "team_invitations";
             before: boolean;
             after: boolean;
         };
@@ -1776,6 +1776,7 @@ export interface components {
                             role_definitions: components["schemas"]["PortalSetting"];
                             role_assignments: components["schemas"]["PortalSetting"];
                             team_direct_add: components["schemas"]["PortalSetting"];
+                            team_invitations: components["schemas"]["PortalSetting"];
                         };
                         requires_totp: boolean;
                     };
@@ -2226,6 +2227,7 @@ export interface operations {
                         role_definitions?: boolean;
                         role_assignments?: boolean;
                         team_direct_add?: boolean;
+                        team_invitations?: boolean;
                     };
                     /** Format: password */
                     password: string;

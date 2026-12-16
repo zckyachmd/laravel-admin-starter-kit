@@ -26,7 +26,7 @@ final class CatalogDefinitionTest extends TestCase
     public function test_settings_groups_and_translation_keys_keep_the_existing_api_names(): void
     {
         $catalog = InstanceSettings::catalog();
-        $this->assertSame(['onboarding', 'access'], array_keys($catalog));
+        $this->assertSame(['modules', 'onboarding', 'access'], array_keys($catalog));
         foreach ($catalog as $group => $definitions) {
             foreach (array_keys($definitions) as $key) {
                 foreach (['en', 'id'] as $locale) {
@@ -38,6 +38,7 @@ final class CatalogDefinitionTest extends TestCase
         }
 
         $this->assertSame([
+            'team_invitations' => true,
             'member_invitations' => true,
             'team_direct_add' => false,
             'role_definitions' => true,

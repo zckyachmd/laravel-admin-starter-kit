@@ -11,7 +11,7 @@ final readonly class SettingsAudit
 
     public const string PORTAL_SETTING_CHANGED = 'portal_setting_changed';
 
-    public const array PORTAL_SETTING_FIELDS = ['member_invitations', 'team_direct_add', 'role_definitions', 'role_assignments'];
+    public const array PORTAL_SETTING_FIELDS = ['team_invitations', 'member_invitations', 'team_direct_add', 'role_definitions', 'role_assignments'];
 
     public function __construct(private AuditLogWriter $log) {}
 

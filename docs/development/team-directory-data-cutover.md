@@ -50,3 +50,19 @@ membership. No public onboarding or account-search endpoint is introduced.
 `GET /api/v1/teams/{team}/users/admission` reports `can_invite`,
 `can_add_directly` and `requires_totp` for the current actor. It does not inspect
 possible invitees, and the mutation independently checks these permissions.
+
+### Pause only Team Invitations
+
+An instance administrator can pause **Team Invitations** in **Instance Settings**.
+The switch defaults on where Team admission is deployed. Turning it off stops
+both issuer routes, recipient context and decisions, and queued delivery that
+has not started sending. This does not pause account-setup invitations or change
+the independent direct-add setting. An SMTP message already handed to the
+provider cannot be recalled.
+
+Pausing retains proof state and expiry. An unexpired, otherwise valid link can
+resume when the switch is turned on; jobs consumed while paused are no-ops and
+are not requeued automatically. Re-enabling does not extend any expiry. On an
+installed instance, `sync:settings` provisions a missing default without changing
+saved values. The deployment ceiling and existing scoped permission checks
+still apply, even when the switch is on.

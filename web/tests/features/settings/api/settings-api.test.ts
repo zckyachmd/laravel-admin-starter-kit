@@ -19,6 +19,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 const signal = new AbortController().signal;
 const settings = {
+  team_invitations: { enabled: false, available: false },
   team_direct_add: { enabled: false, available: false },
   member_invitations: { enabled: false, available: false },
   role_definitions: { enabled: true, available: true },

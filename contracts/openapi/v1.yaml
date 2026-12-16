@@ -155,6 +155,7 @@ paths:
                     role_definitions: { type: boolean }
                     role_assignments: { type: boolean }
                     team_direct_add: { type: boolean }
+                    team_invitations: { type: boolean }
                 password: { type: string, format: password }
                 totp_code: { type: string, pattern: '^[0-9]{6}$' }
       responses:
@@ -3091,7 +3092,7 @@ components:
         occurred_at: {type: string, format: date-time}
         actor_id: {type: integer, minimum: 1}
         subject_user_id: {type: 'null'}
-        field: {type: string, enum: [member_invitations, role_definitions, role_assignments, team_direct_add]}
+        field: {type: string, enum: [member_invitations, role_definitions, role_assignments, team_direct_add, team_invitations]}
         before: {type: boolean}
         after: {type: boolean}
     PortalAuditConsoleUserCreated:
@@ -3457,12 +3458,13 @@ components:
                   settings:
                     type: object
                     additionalProperties: false
-                    required: [member_invitations, role_definitions, role_assignments, team_direct_add]
+                    required: [member_invitations, role_definitions, role_assignments, team_direct_add, team_invitations]
                     properties:
                       member_invitations: { $ref: '#/components/schemas/PortalSetting' }
                       role_definitions: { $ref: '#/components/schemas/PortalSetting' }
                       role_assignments: { $ref: '#/components/schemas/PortalSetting' }
                       team_direct_add: { $ref: '#/components/schemas/PortalSetting' }
+                      team_invitations: { $ref: '#/components/schemas/PortalSetting' }
                   requires_totp: { type: boolean }
     PortalRoleAssignment:
       description: Idempotent relationship state; no account or Portal access changes

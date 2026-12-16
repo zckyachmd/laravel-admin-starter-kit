@@ -2,6 +2,7 @@
 
 namespace App\Actions\Teams;
 
+use App\Actions\Settings\SyncSettingsCatalog;
 use App\Jobs\Auth\DeliverTeamInvitation;
 use App\Models\Team;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\InvitationAvailability;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Settings\InstanceSettings;
 use App\Rules\AccountEmail;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -26,12 +28,17 @@ final readonly class ManageTeamInvitations
         private PortalPermissions $instancePermissions,
         private SensitiveActionProof $proof,
         private AuditLogWriter $audit,
+        private SyncSettingsCatalog $sync,
     ) {}
 
     public function availableFor(User $actor, int $teamId): bool
     {
-        return $this->available() && InvitationAvailability::enabled()
-            && $this->canIssue($actor, $teamId, false);
+        return $this->enabled() && $this->canIssue($actor, $teamId, false);
+    }
+
+    public function enabled(): bool
+    {
+        return $this->available() && InvitationAvailability::enabled() && InstanceSettings::values()['team_invitations'];
     }
 
     public function invite(
@@ -43,7 +50,7 @@ final readonly class ManageTeamInvitations
         #[SensitiveParameter] ?string $code,
         bool $instanceIssuer = false,
     ): void {
-        abort_unless($this->available() && InvitationAvailability::enabled(), 404);
+        abort_unless($this->enabled(), 404);
         $validated = Validator::make(['email' => trim($email)], ['email' => AccountEmail::rules(limitFirst: true)])->validate();
         $email = strtolower($validated['email']);
         $origin = (string) config('app.url');
@@ -55,6 +62,7 @@ final readonly class ManageTeamInvitations
             DB::transaction(function () use ($teamId, $actorId, $email, $requestId, $origin, $queue, $password, $code, $instanceIssuer): void {
                 Team::query()->active()->lockForUpdate()->findOrFail($teamId);
                 $actor = User::query()->lockForUpdate()->find($actorId);
+                $this->ensureEnabledForWrite();
                 abort_unless($actor instanceof User && $this->canIssue($actor, $teamId, $instanceIssuer), 403);
                 $this->proof->verify($actor, $password, $code);
 
@@ -133,6 +141,7 @@ final readonly class ManageTeamInvitations
             DB::transaction(function () use ($found, $actorId, $digest, $requestId, $accept): void {
                 $team = Team::query()->active()->lockForUpdate()->find($found);
                 $actor = User::query()->lockForUpdate()->find($actorId);
+                $this->ensureEnabledForWrite();
                 $entry = DB::table('team_invitations')->where('team_id', $found)->where('token_digest', $digest)->lockForUpdate()->first();
                 if ($team === null || ! $actor instanceof User || ! $this->usable($entry)
                     || ! $this->matchesRecipient($actor, $entry->recipient_digest)) {
@@ -156,7 +165,7 @@ final readonly class ManageTeamInvitations
 
     private function tokenDigest(#[SensitiveParameter] string $token): string
     {
-        abort_unless($this->available() && InvitationAvailability::enabled(), 404);
+        abort_unless($this->enabled(), 404);
         if (preg_match('/\A[0-9a-f]{64}\z/', $token) !== 1) {
             $this->invalid();
         }
@@ -174,7 +183,7 @@ final readonly class ManageTeamInvitations
 
     public function deliveryOrigin(int $invitationId, #[SensitiveParameter] string $email, #[SensitiveParameter] string $token): ?string
     {
-        if (! $this->available() || ! InvitationAvailability::enabled()) {
+        if (! $this->enabled()) {
             return null;
         }
         $entry = DB::table('team_invitations')->where('id', $invitationId)->where('token_digest', hash('sha256', $token))->first();
@@ -187,7 +196,7 @@ final readonly class ManageTeamInvitations
             return null;
         }
 
-        return (string) config('app.url');
+        return InstanceSettings::values()['team_invitations'] ? (string) config('app.url') : null;
     }
 
     /** @phpstan-assert-if-true \stdClass $entry */
@@ -209,6 +218,18 @@ final readonly class ManageTeamInvitations
             ? $this->instancePermissions->allows($issuer, PermissionCatalog::INVITE_MEMBER)
                 && Team::query()->active()->whereKey($teamId)->exists()
             : $this->permissions->allows($issuer, $teamId, PermissionCatalog::INVITE_MEMBER);
+    }
+
+    private function ensureEnabledForWrite(): void
+    {
+        // Serialize a concurrent Settings toggle and a mutation on the same stored row.
+        $setting = InstanceSettings::lockValues(['team_invitations']);
+        if (! array_key_exists('team_invitations', $setting)) {
+            ($this->sync)();
+            $setting = InstanceSettings::lockValues(['team_invitations']);
+        }
+
+        abort_unless(($setting['team_invitations'] ?? false) === true, 404);
     }
 
     private function available(): bool

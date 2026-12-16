@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'modules' => [
+        'team_invitations' => [
+            'name' => 'Undangan tim',
+            'description' => 'Jeda pengajuan, pengiriman, dan keputusan undangan tim. Tautan yang masih berlaku bisa dipakai setelah undangan diaktifkan kembali.',
+        ],
+    ],
     'onboarding' => [
         'team_direct_add' => [
             'name' => 'Penambahan anggota tim langsung',

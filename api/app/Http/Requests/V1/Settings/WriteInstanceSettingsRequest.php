@@ -18,7 +18,7 @@ final class WriteInstanceSettingsRequest extends FormRequest
     {
         return [
             'body' => ['array:settings,password,totp_code'],
-            'settings' => ['required', 'array:member_invitations,team_direct_add,role_definitions,role_assignments', 'min:1'],
+            'settings' => ['required', 'array:team_invitations,member_invitations,team_direct_add,role_definitions,role_assignments', 'min:1'],
             'settings.*' => ['required', 'boolean:strict'],
             'password' => BcryptPasswordInput::rules(),
             'totp_code' => ['sometimes', 'string', 'regex:/\A[0-9]{6}\z/D'],

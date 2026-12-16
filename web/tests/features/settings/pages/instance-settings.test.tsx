@@ -14,6 +14,7 @@ const labels = (name: string, description = 'Fixture description') => ({
 });
 
 const settings = {
+  team_invitations: { enabled: false, available: false, labels: labels('Undangan tim') },
   team_direct_add: { enabled: false, available: false, labels: labels('Tambahkan anggota tanpa undangan') },
   member_invitations: { enabled: false, available: true, labels: labels('Undangan anggota', 'undangan penyiapan akun baru') },
   role_definitions: { enabled: true, available: true, labels: labels('Definisi peran khusus') },
@@ -33,6 +34,15 @@ test('renders all three localized switches and makes deployment restriction read
   expect(html).toContain('Definisi peran khusus');
   expect(html).toContain('Tidak tersedia pada deployment ini.');
   expect(html).toMatch(/<input id="[^"]*role_assignments"[^>]*disabled=""/);
+});
+
+test('shows the Team Invitations control separately when its deployment is enabled', () => {
+  const available = { ...settings, team_invitations: { ...settings.team_invitations, enabled: true, available: true } };
+  const html = renderToStaticMarkup(<SettingsSwitches locale="id" settings={available} draft={{}} change={vi.fn()} />);
+  expect(html).toContain('Undangan tim');
+  expect(html).toContain('Undangan anggota');
+  expect(html).not.toContain('Tambahkan anggota tanpa undangan');
+  expect(changedSettings(available, { team_invitations: false })).toEqual({ team_invitations: false });
 });
 
 test('direct membership is hidden without a deployment ceiling and is off by default when available', () => {

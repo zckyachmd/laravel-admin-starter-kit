@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'modules' => [
+        'team_invitations' => [
+            'name' => 'Team invitations',
+            'description' => 'Pause new invitations, delivery and decisions. Unexpired links can be used when invitations resume.',
+        ],
+    ],
     'onboarding' => [
         'team_direct_add' => [
             'name' => 'Direct team member addition',
