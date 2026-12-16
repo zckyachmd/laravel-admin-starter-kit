@@ -1,4 +1,4 @@
-import { Activity, Globe, Settings2, Sun, Timer } from 'lucide-react';
+import { Activity, Clock, Globe, Settings2, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -103,7 +103,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
           checked={theme === choice} onChange={() => setTheme(choice)} /><span>{t[choice]}</span></label>)}
       </fieldset>
     </div>
-    <div className="account-row"><span className="account-row-icon"><Timer aria-hidden="true" /></span>
+    <div className="account-row"><span className="account-row-icon"><Clock aria-hidden="true" /></span>
       <span className="account-row-copy"><strong>{layout.timezone}</strong><small>{layout.timezoneDescription}</small></span>
       <AccountTimeZonePicker locale={locale} value={zone} disabled={controlsDisabled} onChange={setZone} />
     </div>
