@@ -27,6 +27,11 @@ final readonly class InboxScope
         return new self($user, $teamId);
     }
 
+    /**
+     * The persisted grants can change between two delivery attempts.
+     *
+     * @phpstan-impure
+     */
     public static function allows(User $user, ?int $teamId, NotificationType $type): bool
     {
         return $teamId === null
