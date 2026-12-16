@@ -1,4 +1,5 @@
 import { Globe, Settings2, Sun, Timer } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -65,8 +66,10 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       setSaving(true);
       setFeedback(undefined);
       try {
-        if (await state.save({ locale: language, theme, timezone: zone.trim() || null }, clickOrigin)) {
+        const saved = await state.save({ locale: language, theme, timezone: zone.trim() || null }, clickOrigin);
+        if (saved) {
           clearOverride();
+          toast.success(copy[saved.locale].saved, { id: 'account-preferences-saved' });
         }
       } catch (error) {
         setFeedback(authError(error, 'saveFailed'));
@@ -100,8 +103,8 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       <AccountTimeZonePicker locale={locale} value={zone} disabled={controlsDisabled} onChange={setZone} />
     </div>
     {error && <Alert variant="destructive" id={errorId}><AlertDescription>{error}</AlertDescription></Alert>}
-    <div className="account-dialog-footer"><p className="mr-auto self-center text-sm ui-muted" role="status">
-      {changed ? layout.unsaved : t.saved}</p>
+    <div className="account-dialog-footer">{changed &&
+      <p className="mr-auto self-center text-sm ui-muted" role="status">{layout.unsaved}</p>}
       <Button type="submit" disabled={controlsDisabled || !changed}
         onClick={(event) => { origin.current = themeOrigin(event.currentTarget, event); }}>{saving ? t.saving : layout.savePreferences}</Button></div>
   </form>;

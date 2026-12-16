@@ -12,7 +12,7 @@
   background: var(--account-profile-background); color: var(--dashboard-hero-foreground); border: 1px solid var(--dashboard-hero-border);
   border-radius: 16px; min-width: 0;
 }
-.account-profile-hero .portal-avatar { width: 58px; height: 58px; flex-basis: 58px; border-radius: 15px; font-size: 1.125rem; }
+.account-profile-hero .portal-avatar { width: 58px; height: 58px; flex-basis: 58px; border-radius: 50%; font-size: 1.125rem; }
 .account-profile-intro { min-width: 0; flex: 1 1 12rem; }
 .account-profile-intro h2 { display: flex; align-items: center; gap: .4em; font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 750; overflow-wrap: anywhere; margin: 0; }
 .account-profile-email-status {
@@ -46,7 +46,7 @@
 .account-preferences .account-row > fieldset span { display: block; padding: .4rem .6rem; border-radius: 8px; background: var(--canvas); cursor: pointer; }
 .account-preferences .account-row > fieldset :checked + span { background: var(--primary); color: var(--primary-foreground); }
 .account-preferences .account-row > fieldset :focus-visible + span { outline: 2px solid var(--ring); outline-offset: 2px; }
-.account-preview-image { width: 100px; height: 100px; object-fit: cover; border-radius: 16px; margin: 12px auto; }
+.account-preview-image { width: 100px; height: 100px; object-fit: cover; border-radius: 50%; margin: 12px auto; }
 @media (max-width: 540px) {
   .account-preferences .account-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
   .account-preferences .account-row > :is(.account-language-select, input, fieldset, button) { grid-column: 2; }
@@ -194,7 +194,7 @@
   .account-tabs { flex-wrap: nowrap; gap: clamp(.625rem, 3vw, 1rem); }
   .account-tabs > a { font-size: .825rem; min-block-size: 42px; }
   .account-profile-hero { gap: .75rem; }
-  .account-profile-hero .portal-avatar { width: 48px; height: 48px; flex-basis: 48px; border-radius: 12px; }
+  .account-profile-hero .portal-avatar { width: 48px; height: 48px; flex-basis: 48px; }
   .account-profile-intro { flex-basis: 9rem; }
   .account-profile-intro h2 { line-height: 1.2; margin-block: .15rem; }
   .account-profile-intro > p:last-child { font-size: .8rem; }

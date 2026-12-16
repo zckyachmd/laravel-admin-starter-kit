@@ -18,7 +18,7 @@ export function AccountPageSkeleton({ hash }: { hash: string }) {
     </div>
     {profile ? <>
       <div className="grid min-h-30 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4">
-        <Skeleton className="size-14 rounded-xl" />
+        <Skeleton className="size-14 rounded-full" />
         <div className="grid gap-2"><Skeleton className="h-5 w-2/3 max-w-52" /><Skeleton className="h-3 w-4/5 max-w-64" /></div>
       </div>
       <div className="grid gap-3.5 min-[1050px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

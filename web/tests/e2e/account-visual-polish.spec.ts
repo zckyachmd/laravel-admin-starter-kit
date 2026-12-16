@@ -19,6 +19,9 @@ for (const width of [320, 1440]) {
     const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
     await expect(page.getByText('browser-fixture@example.test', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(page.getByText(/Pengiriman email tidak tersedia/)).toHaveCount(0);
+    const avatar = page.locator('.account-profile-hero .portal-avatar');
+    await expect(avatar).toHaveCSS('border-radius', '50%');
+    await expect(avatar).toHaveCSS('overflow', 'hidden');
     const badge = page.getByRole('img', { name: 'Alamat email terverifikasi' });
     await expect(badge).toBeVisible();
     const nameRect = (await page.locator('.account-profile-intro h2 > span:first-child').boundingBox())!;
@@ -56,6 +59,7 @@ for (const width of [320, 1440]) {
     if (capture) await page.screenshot({ path: `${capture}/select-${width}.png`, animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(language).toBeFocused();
+    await expect(card.getByText('Preferensi tersimpan.', { exact: true })).toHaveCount(0);
     await tabs.getByRole('link', { name: 'Keamanan', exact: true }).click();
     await expect(card.getByRole('heading', { name: 'Cara masuk' })).toBeVisible();
     expect(await treatment()).toEqual(preferencesCard);
@@ -77,5 +81,14 @@ for (const width of [320, 1440]) {
     }
     if (capture) await page.screenshot({ path: `${capture}/sesi-${width}.png`, animations: 'disabled' });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 1440) {
+      await tabs.getByRole('link', { name: 'Preferensi' }).click();
+      await page.getByRole('radio', { name: 'Gelap' }).press('Space');
+      await expect(card.getByText('Perubahan belum disimpan.', { exact: true })).toBeVisible();
+      await card.getByRole('button', { name: 'Simpan preferensi' }).click();
+      await expect(page.locator('[data-sonner-toast]').getByText('Preferensi tersimpan.', { exact: true })).toBeVisible();
+      await expect(card.getByText('Preferensi tersimpan.', { exact: true })).toHaveCount(0);
+      await expect(card.getByText('Perubahan belum disimpan.', { exact: true })).toHaveCount(0);
+    }
   });
 }
