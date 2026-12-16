@@ -40,19 +40,19 @@ export const usersDirectoryCopy = {
 export const accessCatalogCopy = {
   en: {
     title: 'Role access', description: 'Admin is the only built-in Portal role. Custom roles do not grant Portal access.',
-    role: 'Role', admin: 'Admin', signIn: 'Sign in', adminAccess: 'Use the admin portal',
+    role: 'Role', admin: 'Admin', signIn: 'Sign in', adminAccess: 'Access the Portal',
     yes: 'Allowed', no: 'Not allowed', loading: 'Checking access…', failed: 'Could not load role access.', retry: 'Try again',
   },
   id: {
     title: 'Akses peran', description: 'Admin adalah satu-satunya peran bawaan Portal. Peran khusus tidak membuka akses Portal.',
-    role: 'Peran', admin: 'Admin', signIn: 'Masuk', adminAccess: 'Menggunakan portal admin',
+    role: 'Peran', admin: 'Admin', signIn: 'Masuk', adminAccess: 'Akses Portal',
     yes: 'Diizinkan', no: 'Tidak diizinkan', loading: 'Memeriksa akses…', failed: 'Akses peran tidak dapat dimuat.', retry: 'Coba lagi',
   },
 };
 
 export const roleAssignmentCopy = {
   en: {
-    title: 'Custom role', note: 'A custom role does not give this member access to the admin portal. A member can have one custom role.',
+    title: 'Custom role', note: 'A custom role does not give this member access to the Portal. A member can have one custom role.',
     loading: 'Loading roles…', empty: 'No custom roles are available.', assigned: 'Assigned', unavailableRole: 'Cannot be assigned',
     assign: 'Assign', remove: 'Remove', close: 'Close', cancel: 'Cancel', retry: 'Reload roles', saved: 'Assignment updated.',
     assignPrompt: (role: string) => `Assign ${role} to this member?`, removePrompt: (role: string) => `Remove ${role} from this member?`,
@@ -66,7 +66,7 @@ export const roleAssignmentCopy = {
     failed: 'Could not confirm the member’s roles. Reload the list before trying again.',
   },
   id: {
-    title: 'Peran khusus', note: 'Peran khusus tidak memberi anggota akses ke portal admin. Setiap anggota hanya bisa memiliki satu peran khusus.',
+    title: 'Peran khusus', note: 'Peran khusus tidak memberi anggota akses ke Portal. Setiap anggota hanya bisa memiliki satu peran khusus.',
     loading: 'Memuat peran…', empty: 'Tidak ada peran khusus yang tersedia.', assigned: 'Ditetapkan', unavailableRole: 'Tidak dapat ditetapkan',
     assign: 'Tetapkan', remove: 'Lepas', close: 'Tutup', cancel: 'Batal', retry: 'Muat ulang peran', saved: 'Penetapan diperbarui.',
     assignPrompt: (role: string) => `Tetapkan ${role} ke anggota ini?`, removePrompt: (role: string) => `Lepas ${role} dari anggota ini?`,

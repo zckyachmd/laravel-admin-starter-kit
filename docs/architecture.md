@@ -1,6 +1,6 @@
 # Architecture
 
-Internal admin portal first. React 19 + TypeScript + Vite + Tailwind on the frontend; Laravel 13, PHP 8.4-compatible source (tested only on the installed Mac runtime unless a matrix says otherwise), Fortify and MySQL 8.4 LTS on the backend. The `access-admin` gate requires an enabled, setup-complete Admin with a reconciled Spatie Admin role and the required permission. The account flag alone cannot grant access. Resolve patches and JS toolchain versions from the repository locks. Node is a build tool, not a production service.
+Internal workspace first. React 19 + TypeScript + Vite + Tailwind on the frontend; Laravel 13, PHP 8.4-compatible source (tested only on the installed Mac runtime unless a matrix says otherwise), Fortify and MySQL 8.4 LTS on the backend. The `access-admin` gate requires an enabled, setup-complete Admin with a reconciled Spatie Admin role and the required permission. The account flag alone cannot grant access. Resolve patches and JS toolchain versions from the repository locks. Node is a build tool, not a production service.
 
 | Location | Responsibility |
 |---|---|
@@ -27,9 +27,7 @@ Organize Actions by responsibility, not by the entry point. `Actions/Users`
 owns managed account changes for both HTTP and Artisan; `Actions/Access`
 owns role mutations and `Actions/Settings` owns settings changes.
 The web server serves the static React entry and hashed assets. Laravel never renders Portal pages.
-`Controllers/Api/V1/Portal` is limited to workspace operations without
-their own resource group; it does not introduce an API URL prefix. Keep
-role and assignment HTTP adapters and their requests under `Access`.
+HTTP adapters live in their owning module (for example `Activity`, `Audit`, `Settings`, `System`, and `Users`). The `portal.php` route file groups routes behind Portal admission without introducing an API URL prefix. Keep role and assignment adapters and their requests under `Access`.
 
 An optional public landing can be build-time React prerendered later. Public components must be renderable without browser globals or privileged state; add request-time SSR only for a real publishing/SEO requirement. The health endpoint serves liveness only; the signed-in workspace is an internal application. Sanctum, a runtime SSR service, Redis, Docker, object storage and a global client store are not added by default.
 
@@ -38,6 +36,8 @@ See [Authentication and access configuration](development/auth-configuration.md)
 See [ADR 0003: Code semantics and ownership](adr/0003-code-semantics-and-boundaries.md) for naming, layer ownership, and review criteria.
 
 See [ADR 0005: Optional Teams](adr/0005-optional-teams-foundation.md) for the proposed instance/team ownership, role scoping and rollout gates.
+
+See [ADR 0006: Portal naming](adr/0006-portal-naming.md) for module names, schema and cutover rules.
 
 ## Portal request and cache budget
 

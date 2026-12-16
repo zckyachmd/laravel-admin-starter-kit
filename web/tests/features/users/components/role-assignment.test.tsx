@@ -15,7 +15,7 @@ test('dialog does not promise portal access or show actions before the authorita
   const markup = renderToStaticMarkup(<RoleAssignmentDialog user={{ id: 3, name: 'Member Fixture' }}
     locale="id" close={vi.fn()} expireSession={vi.fn()} />);
   expect(markup).toContain('Peran khusus: Member Fixture');
-  expect(markup).toContain('tidak memberi anggota akses ke portal admin');
+  expect(markup).toContain('tidak memberi anggota akses ke Portal');
   expect(markup).toContain('Memuat peran');
   expect(markup).not.toContain('>Tetapkan<');
   expect(markup).not.toContain('>Lepas<');

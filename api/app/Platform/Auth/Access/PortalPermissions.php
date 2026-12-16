@@ -95,7 +95,7 @@ final class PortalPermissions
     {
         $scope = $this->readyScope();
         if ($scope === null || ! $this->hasDefaultMembership($scope, $user)) {
-            throw new DomainException('The target must be in the default portal team.');
+            throw new DomainException('The target must be in the default team.');
         }
 
         if ($this->rolePivot()->where($this->identity($user, $scope))->exists()) {
