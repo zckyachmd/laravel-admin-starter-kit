@@ -4,6 +4,7 @@ import { ConnectionStatusScreen } from '../components/connection-status-screen';
 import { Button } from '@/components/ui/button';
 import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { SparklesIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Locale } from '@/locales';
 import { authCopy, authWelcomeCopy } from '@/locales/auth';
@@ -38,7 +39,12 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
     if (welcomeName === undefined) { welcomed.current = false; return; }
     if (welcomed.current) return;
     welcomed.current = true;
-    toast(authWelcomeCopy[locale](welcomeName), { id: 'interactive-sign-in-welcome' });
+    const { title, description } = authWelcomeCopy[locale];
+    toast(title(welcomeName), {
+      id: 'interactive-sign-in-welcome',
+      description,
+      icon: <SparklesIcon aria-hidden="true" className="text-primary" />,
+    });
   }, [locale, welcomeName]);
 
   if (signedOutView && session.status === 'signed-out') return signedOutView(

@@ -134,6 +134,12 @@ export const authCopy = {
 };
 
 export const authWelcomeCopy = {
-  en: (name: string) => name ? `Welcome, ${name}.` : 'Welcome.',
-  id: (name: string) => name ? `Selamat datang, ${name}.` : 'Selamat datang.',
+  en: {
+    title: (name: string) => name ? `Welcome, ${name}.` : 'Welcome.',
+    description: 'Hope you have a good day.',
+  },
+  id: {
+    title: (name: string) => name ? `Selamat datang, ${name}.` : 'Selamat datang.',
+    description: 'Semoga harimu lancar.',
+  },
 };

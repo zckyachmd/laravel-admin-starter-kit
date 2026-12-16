@@ -8,7 +8,9 @@ test('welcomes an interactive sign-in once, without greeting a failed attempt or
   const identifier = page.locator('[name="identifier"]');
   const passwordInput = page.locator('[name="password"]');
   const submit = page.getByRole('button', { name: 'Masuk', exact: true });
-  const welcome = page.locator('[data-sonner-toast]').filter({ hasText: /^Selamat datang, Browser\.$/ });
+  const welcome = page.locator('[data-sonner-toast]').filter({
+    has: page.getByText('Selamat datang, Browser.', { exact: true }),
+  });
 
   await page.route('**/api/v1/auth/login', (route) => route.fulfill({ status: 422, json: {} }), { times: 1 });
   await identifier.fill('browser-fixture@example.test');
@@ -21,6 +23,8 @@ test('welcomes an interactive sign-in once, without greeting a failed attempt or
   await submit.click();
   await expect(page.getByRole('heading', { name: 'Dasbor', level: 1 })).toBeVisible();
   await expect(welcome).toHaveCount(1);
+  await expect(welcome.getByText('Semoga harimu lancar.', { exact: true })).toBeVisible();
+  await expect(welcome.locator('[data-icon] .lucide-sparkles')).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Dasbor', level: 1 })).toBeVisible();
