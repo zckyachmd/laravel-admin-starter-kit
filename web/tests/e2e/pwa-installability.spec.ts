@@ -7,6 +7,8 @@ const segment = process.env.CROSS_APP_PORTAL_PREFIX ?? '';
 const prefix = segment ? `/${segment}` : '';
 
 test('publishes an installable standalone Portal with a scoped authenticated start page', async ({ request, baseURL }) => {
+  // Reserve time for starting a fresh persistent Chrome profile in addition to the journey.
+  test.setTimeout(60_000);
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password || !baseURL) throw new Error('Use the disposable browser fixture.');
 
