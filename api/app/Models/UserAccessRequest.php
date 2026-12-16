@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -16,10 +17,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $requested_at
  * @property Carbon|null $resolved_at
  */
+#[WithoutTimestamps]
 final class UserAccessRequest extends Model
 {
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return ['requested_at' => 'datetime', 'resolved_at' => 'datetime'];

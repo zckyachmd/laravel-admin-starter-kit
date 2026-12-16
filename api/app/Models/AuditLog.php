@@ -2,9 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Spatie\Activitylog\Models\Activity;
 
-final class AuditLog extends Activity
-{
-    protected $table = 'audit_log';
-}
+#[Table('audit_log')]
+final class AuditLog extends Activity {}

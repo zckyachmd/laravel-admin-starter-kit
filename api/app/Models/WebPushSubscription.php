@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -11,12 +13,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $p256dh
  * @property string $auth
  */
+#[Fillable(['user_id', 'endpoint_hash', 'endpoint', 'p256dh', 'auth', 'vapid_fingerprint', 'expires_at'])]
+#[Hidden(['endpoint_hash', 'endpoint', 'p256dh', 'auth', 'vapid_fingerprint'])]
 class WebPushSubscription extends Model
 {
-    protected $fillable = ['user_id', 'endpoint_hash', 'endpoint', 'p256dh', 'auth', 'vapid_fingerprint', 'expires_at'];
-
-    protected $hidden = ['endpoint_hash', 'endpoint', 'p256dh', 'auth', 'vapid_fingerprint'];
-
     protected function casts(): array
     {
         return [
