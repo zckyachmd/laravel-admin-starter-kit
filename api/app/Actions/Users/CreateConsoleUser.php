@@ -83,7 +83,10 @@ final class CreateConsoleUser
                 app(SensitiveActionProof::class)->verify($actor, $actorPassword, $code);
 
                 $user = $this->create($name, $email, $password, firstAdmin: false, username: $username);
-                app(PortalPermissions::class)->syncAccountAccess($user);
+                // A new Workspace account can request access until explicitly enrolled.
+                if (config('permission.teams') !== true || config('auth.access.team_workspace_enabled') !== true) {
+                    app(PortalPermissions::class)->syncAccountAccess($user);
+                }
                 $this->audit($user, $actor);
             });
         } catch (UniqueConstraintViolationException) {

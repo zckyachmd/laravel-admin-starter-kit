@@ -2,17 +2,23 @@
 
 namespace Tests\Feature\Console;
 
+use App\Actions\Access\ManagePortalAccessRequests;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\PendingCommand;
 use Mockery;
+use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
 final class ManageUsersTest extends TestCase
 {
+    use FreshPermissionSchema;
+
     private const PASSWORD = 'disposable-cli-admin-password';
 
     private const MEMBER_PASSWORD = 'disposable-cli-member-password';
@@ -71,6 +77,40 @@ final class ManageUsersTest extends TestCase
             ->expectsOutputToContain('That username is already in use.')->assertFailed();
         $this->assertDatabaseCount('users', 2);
         $this->assertDatabaseCount('audit_log', 2);
+    }
+
+    public function test_workspace_accounts_start_without_membership_and_can_request_a_team(): void
+    {
+        config(['permission.teams' => true]);
+        $this->migratePermissionSchema();
+        $this->firstAdmin()->assertSuccessful();
+        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
+        $defaultTeam = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $this->maintenance(true);
+        $this->member(self::PASSWORD, 'baseline@example.test', 'fixture.baseline')->assertSuccessful();
+        $existing = User::query()->where('email', 'baseline@example.test')->sole();
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $defaultTeam, 'user_id' => $existing->id]);
+
+        config(['auth.access.team_workspace_enabled' => true, 'auth.access.team_requests_allowed' => true]);
+        $this->member(self::PASSWORD)->assertSuccessful();
+        $member = User::query()->where('email', 'member@example.test')->sole();
+        $this->assertDatabaseMissing('team_memberships', ['user_id' => $member->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $member->id, 'model_type' => $member->getMorphClass()]);
+        $this->artisan('sync:access', ['--no-interaction' => true])->assertSuccessful();
+        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
+        $this->assertDatabaseMissing('team_memberships', ['user_id' => $member->id]);
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $defaultTeam, 'user_id' => $existing->id]);
+
+        $this->maintenance(false);
+        Route::prefix('api/v1/auth')->middleware('web')->group(base_path('routes/api/v1/auth.php'));
+        $this->actingAs($member)->getJson('/api/v1/auth/access-request')
+            ->assertOk()->assertJsonPath('request_eligibility', 'eligible');
+        $this->getJson('/api/v1/auth/access-request/teams')
+            ->assertOk()->assertJsonPath('data.0.id', $defaultTeam);
+        $this->postJson('/api/v1/auth/access-request', ['reason' => 'Need team access for my work.', 'team_ids' => [$defaultTeam]])
+            ->assertCreated()->assertJsonCount(1, 'team_requests');
+        $this->assertDatabaseMissing('team_memberships', ['user_id' => $member->id]);
+        $this->assertSame('waiting_for_role', app(ManagePortalAccessRequests::class)->requestEligibility($existing));
     }
 
     public function test_first_admin_cmd_cannot_choose_a_mismatched_migrated_permission_schema(): void
