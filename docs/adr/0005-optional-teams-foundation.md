@@ -1,6 +1,6 @@
 # ADR 0005: Optional team ownership and scoped roles
 
-**Status:** Accepted. Foundation and a read-only Users slice are exercised in isolated fixtures; no live multi-team routes or switcher are enabled. It extends the install contract in [ADR 0002](0002-spatie-rbac-proposal.md).
+**Status:** Accepted. The scoped workspace and switcher exist behind explicit deployment opt-ins; derived installations without Teams keep instance-only behavior. It extends the install contract in [ADR 0002](0002-spatie-rbac-proposal.md).
 
 ## Decision
 
@@ -21,7 +21,7 @@ The access catalog defines stable capability codes (for example, `users.read`) a
 
 Use a unique normalized role key per team and guard in Teams mode, or per guard with Teams off. Role IDs identify records and grants; labels are not policy inputs. Route and write queries must check both ID and ownership. Do not create global templates that automatically apply in team mode. A newly created role grants nothing until assigned to an eligible member within the same scope. Reconcile system grants deliberately; `sync:access` must not replace custom grants. No direct user permission, wildcard, global team-admin bypass, or fallback to a role in another team.
 
-The current Portal uses explicit queries against Spatie tables for the default team; the production `User` model does not use `HasRoles`. The package-and-schema fixture proves role semantics only. In the foundation phase, make one scoped authorization path the owner of effective grants for both account reads and worker batches; do not enable Spatie's automatic Gate shortcut in parallel with the current checks. Revisit whether native package relations can replace the written queries, including bounded batch checks, before keeping either implementation.
+Team permissions resolve against Spatie grants and verified membership for both account reads and worker batches. The production `User` model does not use `HasRoles`; the package fixture separately checks role semantics. Platform roles and grants are distinct from team membership. Do not enable Spatie’s automatic Gate shortcut in parallel with the scoped checks.
 
 Separate the **deployment operator** (instance lifecycle, team creation/recovery, global account disable) from **team Admin** (team-local management). Initial recommendation: only the operator can create/archive a team or appoint/recover its system Admin; team Admin may manage member enrollment and custom roles within its own team, never delegate beyond permissions it can assign. Protect the last active, setup-complete system Admin per active team when removing membership, changing role, archiving, or disabling an account. Check all affected teams on global disable in one transaction; fail without partial changes. The current reserved-Admin/legacy eligibility checks remain in place until the scoped replacement is tested and explicitly activated.
 
@@ -48,13 +48,13 @@ Separate the **deployment operator** (instance lifecycle, team creation/recovery
 
 ## Current rollout boundary
 
-The forward migration adds archival state only to installations with Teams. The request middleware and scoped grant resolver are verified by fixture routes, as is the read-only Users directory. Nothing is mounted on public application routes yet. Keep the existing default-team routes and current permission check unchanged until the remaining team-owned reads, writes, jobs and realtime channels share the same validated scope.
+Install-time Teams mode supplies optional team storage. Deployments that want the scoped workspace must opt in with `TEAM_WORKSPACE_ENABLED`. Team access requests and membership admission have their own deployment switches. The switcher selects an already available scope only; review requests and manage admission in the team directory. Enabling workspace does not replace pre-existing instance administration or relax worker authorization.
 
 ## Delivery sequence and gates
 
 1. **Foundation:** fixtures for mode off, on with one team, and on with two. Implement explicit team context and membership lifecycle. Prove two same-name roles with different grant sets on SQLite and MySQL before adding front-end switching.
 2. **Core module cutover:** Users, Roles, access requests, invite/import/export, audit and notifications. Wire each to the scope matrix. Catalog lint, rollback checks and API contract generation are required. Phase by module in implementation, but never expose a second team in deployment while any reachable team-owned path remains unscoped.
-3. **UI and rollout:** session capability + switcher, clean query/subscription transition, clear permission-loss UX. End-to-end two tabs, two teams, desktop/mobile, with no relogin and no previous-team data. Verify real push/worker behavior in preview. Cut over with documented operator authority, backup, schema/data checks and no permanent compatibility paths. Keep single-default behavior until these gates pass.
+3. **UI and rollout:** session capability + switcher, clean query/subscription transition, clear permission-loss UX. End-to-end two tabs, two teams, desktop/mobile, with no relogin and no previous-team data. Verify real push/worker behavior in preview. Cut over with documented operator authority, backup, schema/data checks and no permanent compatibility paths. Keep the feature switches off in a deployment until its gates pass.
 
 Minimum regression matrix: same role name/different grants; ID from wrong scope denied; role grant removal and membership loss during navigation or queued delivery; cannot remove last eligible Admin, including concurrent updates or global disable; switched/out-of-order tab requests; consecutive jobs after exceptions with no residual team context; fail-closed when no team valid; Teams-off fresh install, idempotent reinstall and mismatch rejection; per-team notification audiences, counts and audit attribution; global/account endpoints remain unchanged.
 

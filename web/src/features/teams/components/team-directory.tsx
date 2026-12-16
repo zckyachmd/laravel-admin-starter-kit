@@ -4,66 +4,72 @@ import { Button } from '@/components/ui/button';
 import { AccessRequestMonitor } from '@/features/access-requests/components/access-request-monitor';
 import { roleAssignmentLabel, RoleAssignmentDialog } from '@/features/users/components/role-assignment';
 import { RoleManagement } from '@/features/users/components/role-management';
-import { api } from '@/lib/api/client';
-import type { operations } from '@/lib/api/generated/v1';
+import { useLocation, useNavigate } from 'react-router';
+import { ApiHttpError } from '@/lib/api/errors';
+import { teamDirectoryCopy } from '@/locales/teams';
+import { maxSearchLength, usersQuery } from '@/features/users/api/users-api';
+import { exportTeamUsersHref, listTeamUsers, type TeamDirectoryPage } from '../api/team-directory-api';
 import { TeamAdmission } from './team-admission';
 import type { Locale } from '@/locales';
-
-type DirectoryPage = operations['listTeamUsers']['responses'][200]['content']['application/json'];
-
-const labels = {
-  en: { title: 'Team members', readOnly: 'Read-only access', search: 'Search members', apply: 'Search', waiting: 'Loading members…', unavailable: 'This team directory is unavailable.',
-    empty: 'No matching members.', previous: 'Previous', next: 'Next', name: 'Name', email: 'Email', export: 'Download team directory' },
-  id: { title: 'Anggota tim', readOnly: 'Akses hanya baca', search: 'Cari anggota', apply: 'Cari', waiting: 'Memuat anggota…', unavailable: 'Direktori tim tidak tersedia.',
-    empty: 'Tidak ada anggota yang cocok.', previous: 'Sebelumnya', next: 'Selanjutnya', name: 'Nama', email: 'Email', export: 'Unduh direktori tim' },
-};
 
 export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnly = false }: {
   teamId: number; teamName?: string; readOnly?: boolean; locale: Locale; expireSession: () => void;
 }) {
-  const text = labels[locale];
+  const text = teamDirectoryCopy[locale];
   const expire = useEffectEvent(expireSession);
-  const [query, setQuery] = useState({ q: '', page: 1 });
-  const [result, setResult] = useState<{ query: typeof query; data?: DirectoryPage }>();
-  const [assigning, setAssigning] = useState<DirectoryPage['data'][number]>();
-  const selected = result?.query === query ? result : undefined;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { q, page } = usersQuery(new URLSearchParams(location.search));
+  const [revision, setRevision] = useState(0);
+  const queryKey = JSON.stringify([teamId, q, page, revision]);
+  const [result, setResult] = useState<{ key: string; data?: TeamDirectoryPage }>();
+  const [assigning, setAssigning] = useState<TeamDirectoryPage['data'][number]>();
+  const selected = result?.key === queryKey ? result : undefined;
   const canManageAccess = !readOnly && selected?.data?.meta.can_manage_access === true;
 
   useEffect(() => {
     const controller = new AbortController();
-    api.GET('/api/v1/teams/{team}/users', {
-      signal: controller.signal,
-      params: { path: { team: teamId }, query: { page: query.page, ...(query.q ? { q: query.q } : {}) } },
-    }).then(({ response, data }) => {
+    listTeamUsers(teamId, { q, page }, controller.signal).then((data) => {
+      if (!controller.signal.aborted) setResult({ key: queryKey, data });
+    }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      if (response.status === 401) expire();
-      setResult({ query, data: response.ok ? data : undefined });
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult({ query });
+      if (error instanceof ApiHttpError && error.status === 401) expire();
+      setResult({ key: queryKey });
     });
     return () => controller.abort();
-  }, [query, teamId]);
+  }, [page, q, queryKey, teamId]);
+
+  function updateQuery(nextSearch: string | undefined, nextPage: number) {
+    const params = new URLSearchParams(location.search);
+    if (nextSearch) params.set('q', nextSearch);
+    else params.delete('q');
+    if (nextPage > 1) params.set('page', String(nextPage));
+    else params.delete('page');
+    if (params.toString() !== new URLSearchParams(location.search).toString()) {
+      void navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { state: location.state });
+    }
+  }
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
-    setQuery({ q, page: 1 });
+    const q = String(new FormData(event.currentTarget).get('q') ?? '');
+    updateQuery(usersQuery(new URLSearchParams({ q })).q, 1);
   }
 
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="ui-title">{text.title}{teamName && <> · {teamName}</>}</h1>
-      {readOnly ? <p className="text-sm">{text.readOnly}</p> : <TeamAdmission team={teamId} {...{ teamName, locale, expireSession }} refreshMembers={() => setQuery((previous) => ({ ...previous }))} />}
+      {readOnly ? <p className="text-sm">{text.readOnly}</p> : <TeamAdmission team={teamId} {...{ teamName, locale, expireSession }} refreshMembers={() => setRevision((revision) => revision + 1)} />}
     </div>
     <section className="ui-panel mt-4 grid gap-3" aria-busy={!selected}>
       <form className="flex flex-wrap items-end gap-2" onSubmit={search} role="search">
-        <label className="ui-field min-w-0 flex-1"><span>{text.search}</span><input name="q" type="search" className="ui-input" maxLength={100} /></label>
+        <label className="ui-field min-w-0 flex-1"><span>{text.search}</span><input key={q} name="q" type="search" className="ui-input" maxLength={maxSearchLength} defaultValue={q} /></label>
         <Button type="submit">{text.apply}</Button>
       </form>
       {!selected && <p role="status">{text.waiting}</p>}
       {selected && !selected.data && <Alert variant="warning"><AlertDescription>{text.unavailable}</AlertDescription></Alert>}
       {selected?.data && <>
-        {!readOnly && <a className="w-fit text-sm underline" href={`/api/v1/teams/${teamId}/users/export${query.q ? '?q=' + encodeURIComponent(query.q) : ''}`}>{text.export}</a>}
+        {!readOnly && <a className="w-fit text-sm underline" href={exportTeamUsersHref(teamId, q)}>{text.export}</a>}
         {selected.data.data.length === 0 ? <p>{text.empty}</p> : <ul className="grid divide-y">
           {selected.data.data.map((member) => <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <div className="grid min-w-0">
@@ -75,9 +81,9 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnl
           </li>)}
         </ul>}
         {selected.data.meta.last_page > 1 && <div className="flex gap-2">
-          <Button variant="secondary" disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>{text.previous}</Button>
-          <Button variant="secondary" disabled={query.page >= selected.data.meta.last_page}
-            onClick={() => setQuery({ ...query, page: query.page + 1 })}>{text.next}</Button>
+          <Button variant="secondary" disabled={page <= 1} onClick={() => updateQuery(q, page - 1)}>{text.previous}</Button>
+          <Button variant="secondary" disabled={page >= selected.data.meta.last_page}
+            onClick={() => updateQuery(q, page + 1)}>{text.next}</Button>
         </div>}
       </>}
     </section>

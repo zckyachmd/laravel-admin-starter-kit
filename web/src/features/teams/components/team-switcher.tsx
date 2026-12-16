@@ -3,24 +3,11 @@ import { ChevronsUpDownIcon } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
-import { AccessRequestMonitor } from '@/features/access-requests/components/access-request-monitor';
 import type { Identity } from '@/features/auth';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
+import { teamSwitcherCopy } from '@/locales/teams';
 import { selectActiveTeam } from '../api/team-session-api';
-
-const labels = {
-  en: {
-    title: 'Switch team', close: 'Close', help: 'Your account stays signed in. Access is checked separately for each team.',
-    instance: 'Application', readOnly: 'Read only', none: 'No active team', active: 'Active team', unavailable: 'This team is no longer available. Refresh the page to check your access.',
-    failed: 'We couldn’t change teams. Try again.',
-  },
-  id: {
-    title: 'Ganti tim', close: 'Tutup', help: 'Anda tetap masuk. Akses diperiksa terpisah untuk setiap tim.',
-    instance: 'Aplikasi', readOnly: 'Hanya baca', none: 'Belum ada tim aktif', active: 'Tim aktif', unavailable: 'Tim ini sudah tidak tersedia. Muat ulang halaman untuk memeriksa akses.',
-    failed: 'Tim belum berhasil diganti. Coba lagi.',
-  },
-};
 
 export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expireSession }: {
   identity: Identity;
@@ -29,7 +16,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
   updateIdentity: (identity: Identity) => void;
   expireSession: () => void;
 }) {
-  const t = labels[locale];
+  const t = teamSwitcherCopy[locale];
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<number | null>();
   const [error, setError] = useState<'unavailable' | 'failed'>();
@@ -96,8 +83,6 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
             </li>;
           })}
         </ul>
-        {identity.active_team_id && !identity.active_team_read_only && <AccessRequestMonitor key={identity.active_team_id} teamId={identity.active_team_id}
-          locale={locale} expireSession={expireSession} />}
     </DialogContent>
   </Dialog>;
 }

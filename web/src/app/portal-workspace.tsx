@@ -1,22 +1,19 @@
 import { Component, Suspense, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
-import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
 import type { Identity } from '../features/auth';
 import type { AccountAction } from '@/features/account/pages/account-page';
 
-import { PortalLayout, PortalNavIcon, type PortalNavigationSection } from '../layouts/PortalLayout';
+import { PortalLayout } from '../layouts/PortalLayout';
 import { parseLocale, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
 import { PortalCommand } from '@/components/portal-command';
-import type { PortalCommandSection } from '@/components/portal-command-matches';
 import { PortalFooterActions } from '@/components/portal-footer-actions';
 import { PortalConnectivity } from '@/components/portal-connectivity';
 import { usePortalConnectivity } from '@/features/health/use-portal-connectivity';
 import { usePortalKiosk } from '@/components/portal-kiosk';
-import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox';
@@ -29,7 +26,8 @@ import { ModuleVisit } from '@/features/activity/module-visit';
 import { TeamSwitcher } from '@/features/teams/components/team-switcher';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
-import { workspacePages, type WorkspaceRouteHandle } from './workspace-routes';
+import { workspaceNavigation } from './workspace-navigation';
+import type { WorkspaceRouteHandle } from './workspace-routes';
 
 class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: WorkspaceRouteHandle['module']; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -98,7 +96,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const connectivity = usePortalConnectivity();
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
   const t = workspaceCopy[locale];
-  const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
   const inbox = useNotificationInbox({
     identityId: identity.id, teamId: identity.active_team_id ?? undefined, teamName: identity.active_team_name,
@@ -139,49 +136,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const currentTitle = route.title(locale);
   useWorkspaceTitle(currentTitle);
 
-  const sections: PortalNavigationSection[] = [
-    { label: t.workspace, items: [{
-      name: workspacePages.dashboard.title(locale),
-      path: workspacePaths.dashboard,
-      icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
-    }] },
-    { label: t.administration, items: [{
-      name: tools.usersGroup,
-      children: [
-        { name: workspacePages.users.title(locale), path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
-        ...(teamReadOnly ? [] : [{ name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> }]),
-      ],
-      path: workspacePaths.users,
-      icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
-    }, ...(teamReadOnly ? [] : [{
-      name: workspacePages.activity.title(locale),
-      path: workspacePaths.activity,
-      icon: <ActivityIcon aria-hidden="true" size={17} />,
-    }]), {
-      name: workspacePages.diagnostics.title(locale),
-      path: workspacePaths.diagnostics,
-      icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
-    }, {
-      name: workspacePages.settings.title(locale),
-      path: workspacePaths.settings,
-      icon: <><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="var(--panel)"/><circle cx="15" cy="17" r="2" fill="var(--panel)"/></>,
-    }] },
-  ];
-
-  const appearanceItem = { name: tools.appearance, path: workspacePaths.account + '#account-appearance', icon: <MonitorIcon aria-hidden="true" /> };
-  const helpItem = { name: workspacePages.help.title(locale), path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> };
-  const accountLinks = [
-    { name: tools.profile, path: workspacePaths.account + '#account-profile', icon: <UserRoundIcon aria-hidden="true" /> },
-    { name: tools.security, path: workspacePaths.account + '#account-security', icon: <ShieldCheckIcon aria-hidden="true" /> },
-  ];
-  const accountItems = [...accountLinks, helpItem];
-  const commandSections = [
-    ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children, icon }) => children
-      ? children.map((item) => ({ ...item, group: name }))
-      : [{ name, path, icon: <PortalNavIcon>{icon}</PortalNavIcon> }]) })),
-    { label: workspacePages.account.title(locale), items: [...accountLinks, appearanceItem] },
-    { label: t.workspace, items: [helpItem] },
-  ];
+  const { sections, accountItems, commandSections } = workspaceNavigation(locale, teamReadOnly);
 
   const teamName = identity.active_team_name?.trim();
   const teamInitials = teamName?.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);

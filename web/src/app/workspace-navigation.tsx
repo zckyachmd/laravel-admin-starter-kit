@@ -1,0 +1,58 @@
+import { ActivityIcon, CircleHelpIcon, MonitorIcon, ShieldCheckIcon, UserRoundIcon, UsersIcon } from 'lucide-react';
+import type { PortalCommandSection } from '@/components/portal-command-matches';
+import { PortalNavIcon, type PortalNavigationSection } from '@/layouts/PortalLayout';
+import type { Locale } from '@/locales';
+import { portalToolsCopy } from '@/locales/portal-tools';
+import { workspaceCopy } from '@/locales/workspace';
+import { workspacePaths } from './portal-paths';
+import { workspacePages } from './workspace-routes';
+
+export function workspaceNavigation(locale: Locale, teamReadOnly: boolean) {
+  const t = workspaceCopy[locale];
+  const tools = portalToolsCopy[locale];
+  const sections: PortalNavigationSection[] = [
+    { label: t.workspace, items: [{
+      name: workspacePages.dashboard.title(locale),
+      path: workspacePaths.dashboard,
+      icon: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
+    }] },
+    { label: t.administration, items: [{
+      name: tools.usersGroup,
+      children: [
+        { name: workspacePages.users.title(locale), path: workspacePaths.users, icon: <UsersIcon aria-hidden="true" size={17} /> },
+        ...(teamReadOnly ? [] : [{ name: tools.roles, path: workspacePaths.users + '#users-roles', icon: <ShieldCheckIcon aria-hidden="true" size={17} /> }]),
+      ],
+      path: workspacePaths.users,
+      icon: <><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 5v2"/></>,
+    }, ...(teamReadOnly ? [] : [{
+      name: workspacePages.activity.title(locale),
+      path: workspacePaths.activity,
+      icon: <ActivityIcon aria-hidden="true" size={17} />,
+    }]), {
+      name: workspacePages.diagnostics.title(locale),
+      path: workspacePaths.diagnostics,
+      icon: <path d="M3 12h4l3-6 4 12 3-6h4" />,
+    }, {
+      name: workspacePages.settings.title(locale),
+      path: workspacePaths.settings,
+      icon: <><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="var(--panel)"/><circle cx="15" cy="17" r="2" fill="var(--panel)"/></>,
+    }] },
+  ];
+
+  const appearanceItem = { name: tools.appearance, path: workspacePaths.account + '#account-appearance', icon: <MonitorIcon aria-hidden="true" /> };
+  const helpItem = { name: workspacePages.help.title(locale), path: workspacePaths.help, icon: <CircleHelpIcon aria-hidden="true" size={17} /> };
+  const accountLinks = [
+    { name: tools.profile, path: workspacePaths.account + '#account-profile', icon: <UserRoundIcon aria-hidden="true" /> },
+    { name: tools.security, path: workspacePaths.account + '#account-security', icon: <ShieldCheckIcon aria-hidden="true" /> },
+  ];
+  const accountItems = [...accountLinks, helpItem];
+  const commandSections = [
+    ...sections.map(({ label, items }) => ({ label, items: items.flatMap<PortalCommandSection['items'][number]>(({ name, path, children, icon }) => children
+      ? children.map((item) => ({ ...item, group: name }))
+      : [{ name, path, icon: <PortalNavIcon>{icon}</PortalNavIcon> }]) })),
+    { label: workspacePages.account.title(locale), items: [...accountLinks, appearanceItem] },
+    { label: t.workspace, items: [helpItem] },
+  ];
+
+  return { sections, accountItems, commandSections };
+}

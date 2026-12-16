@@ -14,3 +14,23 @@ export const teamAdmissionCopy = {
     invalid: 'Periksa email dan detail verifikasi Anda.', failed: 'Permintaan tidak dapat diselesaikan. Coba lagi.',
   },
 } as const;
+
+export const teamSwitcherCopy = {
+  en: {
+    title: 'Switch team', close: 'Close', help: 'Your account stays signed in. Access is checked separately for each team.',
+    instance: 'Application', readOnly: 'Read only', none: 'No active team', active: 'Active team', unavailable: 'This team is no longer available. Refresh the page to check your access.',
+    failed: 'We couldn’t change teams. Try again.',
+  },
+  id: {
+    title: 'Ganti tim', close: 'Tutup', help: 'Anda tetap masuk. Akses diperiksa terpisah untuk setiap tim.',
+    instance: 'Aplikasi', readOnly: 'Hanya baca', none: 'Belum ada tim aktif', active: 'Tim aktif', unavailable: 'Tim ini sudah tidak tersedia. Muat ulang halaman untuk memeriksa akses.',
+    failed: 'Tim belum berhasil diganti. Coba lagi.',
+  },
+} as const;
+
+export const teamDirectoryCopy = {
+  en: { title: 'Team members', readOnly: 'Read-only access', search: 'Search members', apply: 'Search', waiting: 'Loading members…', unavailable: 'This team directory is unavailable.',
+    empty: 'No matching members.', previous: 'Previous', next: 'Next', name: 'Name', email: 'Email', export: 'Download team directory' },
+  id: { title: 'Anggota tim', readOnly: 'Akses hanya baca', search: 'Cari anggota', apply: 'Cari', waiting: 'Memuat anggota…', unavailable: 'Direktori tim tidak tersedia.',
+    empty: 'Tidak ada anggota yang cocok.', previous: 'Sebelumnya', next: 'Selanjutnya', name: 'Nama', email: 'Email', export: 'Unduh direktori tim' },
+} as const;

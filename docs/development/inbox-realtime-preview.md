@@ -29,8 +29,7 @@ least 32 characters long. Only the public key and fixed WSS path are returned.
   The upgrade proxy should clear Cookie and Authorization before passing the
   handshake to Reverb. Private subscription authorization uses the separate
   Laravel HTTP POST. The PHP preview image must include `pcntl`.
-- The auth POST is `/api/v1/notifications/broadcast-auth`, with the ordinary
-  session cookie and XSRF token. It cannot sign another user's channel.
+- The instance auth POST is `/api/v1/notifications/broadcast-auth`; the active team uses `/api/v1/teams/{team}/notifications/broadcast-auth`. Both use the session cookie and XSRF token. A team subscription also requires eligible membership and a scoped grant, and cannot sign a different user or team. The browser drops its old subscription on a scope switch and reconciles unread state against the selected HTTP inbox.
 
 Do not promote to production without proxy, origin, connection-limit and
 worker supervision tests; test access revocation, reconnect, and Web Push
