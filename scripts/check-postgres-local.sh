@@ -23,7 +23,7 @@ php -r '
 ' "$scratch/phpunit.xml"
 
 # Every named checkpoint must exist, so a renamed test does not silently drop coverage.
-classes='DatabaseInstallTest TeamLifecycleTest TeamGlobalAccountStatusTest TeamNotificationIsolationTest NotificationDeliveryTest RealtimeInboxTest RecoverAdminCredentialsTest AccountEmailVerificationTest'
+classes='DatabaseInstallTest TeamLifecycleTest TeamGlobalAccountStatusTest TeamNotificationIsolationTest TeamHistoryScopeTest AuditCursorTest ActivityTest NotificationDeliveryTest RealtimeInboxTest RecoverAdminCredentialsTest AccountEmailVerificationTest'
 for class in $classes; do
     test_file=$(find tests -name "$class.php")
     [ -n "$test_file" ] || fail "Required PostgreSQL checkpoint is missing: $class"
