@@ -6,7 +6,7 @@ import { usePreferences } from '@/features/account/hooks/use-preferences';
 import type { Identity } from '../features/auth';
 import type { AccountAction } from '@/features/account/pages/account-page';
 
-import { PortalLayout } from '../layouts/PortalLayout';
+import { PortalLayout } from '../layouts/portal-layout';
 import { parseLocale, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
@@ -152,7 +152,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const teamName = identity.active_team_name?.trim();
   const teamInitials = teamName?.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
   const teamLabel = `${t.activeTeam}: ${teamName}`;
-  const team = identity.teams
+  const team = identity.teams && (teamName || identity.can_use_instance || identity.teams.length > 0)
     ? <TeamSwitcher key={identity.id} identity={identity} locale={locale} disabled={controlsDisabled || connectivity.status === 'offline'}
         updateIdentity={updateIdentity} expireSession={expireSession} />
     : teamName && <div className="portal-active-team" role="group" aria-label={teamLabel} title={teamLabel}>

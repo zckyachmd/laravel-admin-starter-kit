@@ -1,7 +1,7 @@
 import { renderToReadableStream } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { expect, test, vi } from 'vitest';
-import { TeamDirectory } from '@/features/teams/components/team-directory';
+import { TeamDirectory } from '@/features/teams/pages/team-directory';
 import { exportTeamUsersHref } from '@/features/teams/api/team-directory-api';
 
 test('team directory restores bookmarked search and keeps export scoped to the team', async () => {

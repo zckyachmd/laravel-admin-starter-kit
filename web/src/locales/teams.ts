@@ -17,14 +17,14 @@ export const teamAdmissionCopy = {
 
 export const teamSwitcherCopy = {
   en: {
-    title: 'Switch team', close: 'Close', help: 'Your account stays signed in. Access is checked separately for each team.',
+    title: 'Switch team', back: 'Back to menu', close: 'Close', choose: 'Choose a workspace', help: 'Only workspaces you can access are shown.',
     instance: 'Application', readOnly: 'Read only', none: 'No active team', active: 'Active team', unavailable: 'This team is no longer available. Refresh the page to check your access.',
-    failed: 'We couldn’t change teams. Try again.',
+    failed: 'Couldn’t switch teams', unchanged: 'Your current workspace is still active.', changed: 'Team switched', retry: 'Try again',
   },
   id: {
-    title: 'Ganti tim', close: 'Tutup', help: 'Anda tetap masuk. Akses diperiksa terpisah untuk setiap tim.',
+    title: 'Ganti tim', back: 'Kembali ke menu', close: 'Tutup', choose: 'Pilih ruang kerja', help: 'Hanya tim yang dapat kamu akses.',
     instance: 'Aplikasi', readOnly: 'Hanya baca', none: 'Belum ada tim aktif', active: 'Tim aktif', unavailable: 'Tim ini sudah tidak tersedia. Muat ulang halaman untuk memeriksa akses.',
-    failed: 'Tim belum berhasil diganti. Coba lagi.',
+    failed: 'Belum bisa ganti tim', unchanged: 'Ruang kerja sebelumnya masih aktif.', changed: 'Tim berhasil diganti', retry: 'Coba lagi',
   },
 } as const;
 

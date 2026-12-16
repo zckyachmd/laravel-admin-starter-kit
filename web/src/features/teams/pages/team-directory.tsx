@@ -9,7 +9,7 @@ import { ApiHttpError } from '@/lib/api/errors';
 import { teamDirectoryCopy } from '@/locales/teams';
 import { maxSearchLength, usersQuery } from '@/features/users/api/users-api';
 import { exportTeamUsersHref, listTeamUsers, type TeamDirectoryPage } from '../api/team-directory-api';
-import { TeamAdmission } from './team-admission';
+import { TeamAdmission } from '../components/team-admission';
 import type { Locale } from '@/locales';
 
 export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnly = false }: {

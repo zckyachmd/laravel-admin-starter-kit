@@ -66,3 +66,48 @@ for (const width of [1440, 390]) {
     await expect(page).toHaveURL(/\/login/);
   });
 }
+
+for (const [width, scheme] of [[1440, 'light'], [320, 'dark']] as const) {
+  test(`account menu keeps long identity bounded at ${width}px in ${scheme} mode`, async ({ page }) => {
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw new Error('Use the disposable cross-app fixture.');
+    const identity = {
+      name: 'Very long workspace test name '.repeat(4).trim(),
+      email: `${'test-address-'.repeat(6)}@example.test`,
+    };
+
+    await page.setViewportSize({ width, height: 650 });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.route('**/api/v1/auth/session', async (route) => {
+      const response = await route.fetch();
+      if (response.status() !== 200) return route.fulfill({ response });
+      const body = await response.json();
+      await route.fulfill({ response, json: { ...body, data: { ...body.data, ...identity } } });
+    });
+    await page.goto('/login?lang=en');
+    await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    const trigger = page.getByRole('button', { name: 'Account menu' });
+    await trigger.click();
+    const panel = page.getByRole(width === 1440 ? 'group' : 'dialog', { name: 'Account menu' });
+    await expect(panel.getByText(identity.name)).toHaveAttribute('title', identity.name);
+    const address = panel.getByText(identity.email);
+    await expect(address).toHaveAttribute('title', identity.email);
+    await expect(address).toHaveCSS('text-overflow', 'ellipsis');
+    expect(await address.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    const bounds = (await panel.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    expect(bounds.width).toBeGreaterThan(246);
+    expect(bounds.width).toBeLessThanOrEqual(width === 1440 ? 276 : 304);
+    const signOut = panel.getByRole('button', { name: 'Sign out' });
+    expect((await signOut.boundingBox())!.height).toBeGreaterThanOrEqual(width === 1440 ? 38 : 44);
+    await expect(signOut).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+}

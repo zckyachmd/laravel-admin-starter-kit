@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./theme.css";
+@import "../components/ui/form-primitives.css";
 
 :root {
   color-scheme: light dark;
@@ -11,150 +12,10 @@
 :root[data-portal-theme="light"] { color-scheme: light; }
 :root[data-portal-theme="dark"] { color-scheme: dark; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
-.auth { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; }
-.auth-content { width: min(calc(100% - 2rem), 64rem); margin-inline: auto; }
-.auth-header, .auth-footer { display: flex; align-items: center; width: 100%; min-height: 4.25rem; padding: .5rem max(1rem, calc((100% - 64rem) / 2)); }
-.auth-header { justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--line); }
-.auth-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
-.auth-content { display: grid; align-content: center; padding-block: clamp(2.5rem, 6vw, 5.5rem); }
-.auth .auth-language { display: inline-grid; flex: none; min-width: 44px; min-height: 44px; place-items: center; }
-.auth-skip:not(:focus) { position: absolute; clip-path: inset(50%); }
-.auth-skip:focus { position: absolute; z-index: 1; inset: .5rem auto auto .5rem; padding: .75rem; background: var(--panel); }
+
 .portal-brand { display: flex; gap: 10px; align-items: center; font-weight: 700; letter-spacing: -.02em; }
 .portal-mark, .portal-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 10px; background: var(--primary); color: var(--primary-foreground); font-size: 14px; }
-.auth-card, .ui-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; }
-.ui-panel { padding: 24px; }
-.auth-card { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); width: min(100%, 58rem); justify-self: center; }
-.auth-intro, .auth-body { padding: clamp(1.5rem, 4.5vw, 3rem); overflow-wrap: anywhere; }
-.auth-intro { display: flex; flex-direction: column; min-height: 25rem; position: relative; isolation: isolate; overflow: hidden; border-inline-end: 1px solid var(--line); border-radius: 19px 0 0 19px; background: color-mix(in srgb, var(--canvas) 75%, var(--panel)); }
-.auth-eyebrow { color: var(--muted); font-size: .875rem; font-weight: 650; }
-.auth-welcome { max-width: 16ch; margin-top: .5rem; font-size: clamp(1.65rem, 3.5vw, 2.35rem); line-height: 1.16; font-weight: 750; letter-spacing: -.035em; }
-.auth-motif { position: absolute; z-index: -1; inset: auto -16% -11% auto; width: 110%; color: var(--muted); opacity: .19; pointer-events: none; }
-.auth-intro-note { margin-top: auto; padding-top: 3rem; max-width: 35ch; color: var(--muted); font-size: .8125rem; }
-.auth-body { align-self: center; }
-.auth-body > h1 { font-size: clamp(1.75rem, 3.4vw, 2.4rem); line-height: 1.18; }
-.auth .ui-input, .auth .ui-button { min-height: 44px; }
-.ui-title { font-size: 26px; line-height: 1.25; font-weight: 670; letter-spacing: -.035em; }
-.ui-muted, .ui-panel p { margin-top: 6px; color: var(--muted); }
-.ui-form { display: grid; gap: 16px; margin-top: 24px; }
-.ui-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
-.ui-input, .ui-button, .ui-button-secondary { min-height: 42px; border-radius: 12px; padding: 8px 12px; }
-.ui-input { width: 100%; color: var(--text); border: 1px solid var(--control); font-size: 16px; }
-select.ui-input { background: var(--panel); }
-.ui-button, .ui-button-secondary { font-weight: 650; cursor: pointer; }
-.ui-button { background: var(--primary); color: var(--primary-foreground); }
-.ui-button-secondary { min-height: 38px; border: 1px solid var(--line); font-size: 14px; background: var(--panel); }
-.ui-button:disabled, .ui-button-secondary:disabled { opacity: .6; cursor: wait; }
-.ui-error { margin-top: 14px; color: var(--text); padding: 10px; border: 1px solid var(--destructive); border-radius: 12px; }
 .portal-avatar { border-radius: 50%; }
-.ui-panels { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-top: 24px; }
-.ui-panel h2 { font-size: 17px; font-weight: 650; }
-.ui-panel strong { display: block; margin-top: 2px; font-size: 14px; }
-@media (max-width: 720px) {
-  .ui-panels { grid-template-columns: 1fr; }
-  .auth-content { align-content: start; padding-block-start: clamp(2.5rem, 14vw, 3.5rem); }
-  .auth-card { grid-template-columns: minmax(0, 1fr); max-width: 28rem; }
-  .auth-intro { display: none; }
-  .ui-input, .ui-button, .ui-button-secondary { min-height: 44px; }
-}
-
-/* Auth visual reference R15/R16, scoped to the guest/challenge shell. */
-.auth--design .auth-header, .auth--design .auth-footer { min-height: 3.75rem; }
-.auth--design .auth-content { padding-block: clamp(1.25rem, 4vw, 3rem); }
-.auth--design .auth-card { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 56rem); gap: clamp(1rem, 3vw, 1.75rem); background: none; border: 0; align-items: stretch; }
-.auth--design .auth-intro, .auth--design .auth-body { border: 1px solid var(--line); border-radius: 16px; padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
-.auth--design .auth-intro { min-height: 22rem; justify-content: end; background: var(--auth-hero-background); color: var(--auth-hero-foreground); gap: .25rem; }
-.auth--design .auth-intro .auth-motif { color: var(--auth-hero-motif); inset: -15% -16% auto auto; }
-.auth--design .auth-intro .auth-eyebrow, .auth--design .auth-intro-note { color: var(--auth-hero-muted); }
-.auth--design .auth-intro .auth-intro-note { margin-top: .125rem; padding-top: 0; }
-.auth--design .auth-body { align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--panel); }
-.auth--design .auth-body > .ui-title { font-size: clamp(1.35rem, 2.5vw, 1.9rem); }
-.auth--design .ui-form { margin-top: 1rem; gap: .75rem; }
-/* Reserve two lines for the sign-in descriptions so EN/ID wrapping does not move the controls. */
-.portal-sign-in-description { min-block-size: 3em; }
-.portal-sign-in-options { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .5rem; }
-.portal-sign-in-options > a { grid-column: 2; }
-@media (max-width: 370px) {
-  .portal-sign-in-options { grid-template-columns: minmax(0, 1fr); }
-  .portal-sign-in-options > a { grid-column: 1; }
-}
-.ui-input-group { display: flex; align-items: center; min-width: 0; border: 1px solid var(--control); border-radius: 12px; }
-.ui-input-group:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
-.ui-input-group[data-invalid] { border-color: var(--destructive); }
-.ui-input-group > .ui-input { flex: 1; min-width: 0; width: 100%; border: 0; }
-.ui-input-group > .ui-input:focus-visible { outline: 0; }
-.ui-input-group-action { display: grid; place-items: center; width: 40px; height: 40px; margin-inline-end: 2px; border-radius: 8px; }
-.portal-ghost { background: transparent; color: var(--muted); }
-.portal-ghost:not(:disabled):hover { background: var(--canvas); color: var(--text); }
-.portal-ghost.portal-password-toggle:not(:disabled):hover { background: transparent; }
-.portal-ghost:disabled { opacity: .55; }
-.auth-header-controls { display: flex; align-items: center; gap: .375rem; }
-.auth-theme { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
-@media (max-width: 720px) {
-  .auth--design .auth-card { grid-template-columns: minmax(0,1fr); }
-  .auth--design .auth-content { padding-block-start: 1.5rem; }
-  .ui-input-group-action { width: 44px; height: 44px; }
-}
-:root:has(.auth--design .auth-theme[data-auth-theme="light"]) { color-scheme: light; }
-:root:has(.auth--design .auth-theme[data-auth-theme="dark"]) { color-scheme: dark; }
-.auth--design { background: var(--canvas); color: var(--text); }
-.auth--gate .auth-card { display: block; width: min(100%,27rem); text-align: center; }
-.auth--gate .auth-intro { display: none; }
-.auth--gate .auth-body { min-height: 11rem; gap: .75rem; }
-.auth--gate .auth-body > :is(.ui-button,.ui-button-secondary) { align-self: center; }
-.auth-status-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-inline: auto; border-radius: 12px; background: var(--canvas); color: var(--text); }
-.ui-field-error { color: var(--field-error); font-size: .8125rem; font-weight: 500; }
-
-.auth-back { display: inline-flex; justify-self: start; align-self: start; align-items: center; gap: .45rem; min-height: 44px; padding-inline: .375rem; border-radius: 8px; font-size: .875rem; font-weight: 650; }
-.auth-back svg { flex: none; }
-.auth-back:not(:disabled):hover { background: transparent; color: var(--text); }
-.auth-back:not(:disabled):hover span { text-decoration: underline; text-underline-offset: .2em; }
-.auth-passkey-panel { display: flex; align-items: flex-start; gap: .75rem; padding: .875rem; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
-.auth-passkey-icon { display: grid; place-items: center; flex: 0 0 2.25rem; height: 2.25rem; border-radius: 9px; background: var(--passkey-surface); color: var(--passkey-foreground); }
-.auth-passkey-title { font-size: .9375rem; font-weight: 700; }
-.auth-passkey-panel .ui-muted { margin-top: .15rem; }
-
-.ui-checkbox { display: inline-grid; appearance: none; place-content: center; border: 1px solid var(--control); background: var(--panel); color: var(--primary-foreground); }
-.ui-checkbox:checked { background: var(--primary); border-color: var(--primary); }
-.ui-checkbox:checked::after { content: ""; display: block; width: .52rem; height: .28rem; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-.5px) rotate(-45deg); }
-@media (forced-colors: active) {
-  .ui-checkbox { appearance: auto; }
-  .ui-checkbox:checked::after { content: none; }
-}
-
-/* Shared shadcn/ui Alert slots and overridable semantic tones. */
-.ui-alert {
-  --alert-border: var(--line);
-  --alert-background: var(--panel);
-  --alert-foreground: var(--text);
-  --alert-icon: var(--muted);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: .25rem .625rem;
-  border: 1px solid var(--alert-border);
-  border-radius: 12px;
-  padding: .75rem .875rem;
-  background: var(--alert-background);
-  color: var(--alert-foreground);
-  text-align: start;
-}
-.ui-alert:has(> svg) { grid-template-columns: auto minmax(0, 1fr); }
-.ui-alert > svg { grid-column: 1; grid-row: 1 / span 2; margin-top: .1rem; color: var(--alert-icon); }
-.ui-alert:has(> svg) > :is(.ui-alert-title, .ui-alert-description, .ui-alert-action) { grid-column: 2; }
-.ui-alert-title { font-size: .875rem; font-weight: 700; }
-.ui-alert-description { min-width: 0; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.45; }
-.ui-alert-description a { text-decoration: underline; text-underline-offset: .15em; }
-.ui-alert-action { justify-self: start; }
-.ui-alert--destructive { --alert-border: var(--alert-danger-border); --alert-background: var(--alert-danger-surface); --alert-foreground: var(--alert-danger-text); --alert-icon: var(--alert-foreground); }
-.ui-alert--success { --alert-border: var(--alert-success-border); --alert-background: var(--alert-success-surface); --alert-foreground: var(--alert-success-text); --alert-icon: var(--alert-foreground); }
-.ui-alert--warning { --alert-border: var(--alert-warning-border); --alert-background: var(--alert-warning-surface); --alert-foreground: var(--alert-warning-text); --alert-icon: var(--alert-foreground); }
-.auth-body > .ui-alert { margin-block-start: .75rem; }
-.auth-back--top { margin: -.3rem 0 .45rem -.35rem; padding-inline: .35rem; }
-.auth-recovery-next { display: grid; gap: .625rem; margin-top: .875rem; }
-.auth-recovery-next .ui-muted { margin-top: 0; font-size: .875rem; }
-.auth-recovery-confirm-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-bottom: .65rem; border-radius: 10px; color: var(--recovery-indicator); background: var(--recovery-surface); }
-.auth-recovery-confirm-icon[data-recovery-mode="request"] { color: var(--muted); background: var(--canvas); border: 1px solid var(--line); }
 
 /* Keep controls inside the display cutout and Home indicator, including installed Safari. */
 :root {
@@ -167,7 +28,6 @@ select.ui-input { background: var(--panel); }
 #root {
   padding: var(--portal-safe-top) var(--portal-safe-right) var(--portal-safe-bottom) var(--portal-safe-left);
 }
-.auth { min-height: var(--portal-safe-height); }
 @media (display-mode: standalone) {
   html { -webkit-text-size-adjust: 100%; }
   #root:has(.portal-workspace) {

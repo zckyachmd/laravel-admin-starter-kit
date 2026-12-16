@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, test, vi } from 'vitest';
 import { readDiagnostics } from '@/features/diagnostics/diagnostics-api';
-import { Diagnostics } from '@/features/diagnostics/diagnostics';
+import { Diagnostics } from '@/features/diagnostics/diagnostics-page';
 import { api } from '@/lib/api/client';
 
 afterEach(() => vi.restoreAllMocks());
