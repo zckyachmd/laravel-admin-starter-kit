@@ -72,3 +72,39 @@ test('reset hides link material, offers field-level feedback and lets expired li
   await requestNewLink.click();
   await expect(page).toHaveURL(/\/forgot-password$/);
 });
+
+for (const scenario of [
+  { locale: 'en', password: 'New password', confirmation: 'Confirm new password', submit: 'Reset password',
+    error: 'Choose a password different from your current password.', success: 'Password updated' },
+  { locale: 'id', password: 'Kata sandi baru', confirmation: 'Konfirmasi kata sandi baru', submit: 'Simpan kata sandi',
+    error: 'Pilih kata sandi yang berbeda dari kata sandi saat ini.', success: 'Kata sandi diperbarui' },
+] as const) {
+  test(`a reused password keeps the reset link and points to the password field (${scenario.locale})`, async ({ page }) => {
+    await enableRecovery(page, 'email');
+    const email = 'fixture@example.test';
+    const token = 'only-a-disposable-reset-fixture';
+    let requests = 0;
+    await page.route('**/api/v1/auth/reset-password', (route) => {
+      requests++;
+      expect(route.request().postDataJSON()).toMatchObject({ email, token });
+      return requests === 1
+        ? route.fulfill({ status: 422, json: { errors: { password_reused: ['Ignored backend wording'] } } })
+        : route.fulfill({ status: 204 });
+    });
+    await page.goto(`/reset-password?lang=${scenario.locale}#email=${encodeURIComponent(email)}&token=${token}`);
+    const password = page.getByLabel(scenario.password, { exact: true });
+    const confirmation = page.getByLabel(scenario.confirmation, { exact: true });
+    const submit = page.getByRole('button', { name: scenario.submit, exact: true });
+    await password.fill('synthetic-old-password');
+    await confirmation.fill('synthetic-old-password');
+    await submit.click();
+    await expect(password).toBeFocused();
+    await expect(password).toHaveAccessibleDescription(scenario.error);
+    expect(requests).toBe(1);
+    await password.fill('synthetic-replacement-password');
+    await confirmation.fill('synthetic-replacement-password');
+    await submit.click();
+    await expect(page.getByRole('heading', { name: scenario.success })).toBeVisible();
+    expect(requests).toBe(2);
+  });
+}

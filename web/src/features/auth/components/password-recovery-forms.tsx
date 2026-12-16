@@ -40,7 +40,7 @@ export function ResetPasswordForm({ link, reset, onRequestNewLink, ...navigation
 function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink, mode, submit }: Navigation & {
   mode: 'request' | 'reset';
   onRequestNewLink?: () => void;
-  submit: ((fields: FormData) => Promise<{ status: number; passwordPolicy?: boolean }>) | null;
+  submit: ((fields: FormData) => Promise<{ status: number; passwordPolicy?: boolean; passwordReused?: boolean }>) | null;
 }) {
   const copy = locale === 'id' ? idRecoveryCopy : enRecoveryCopy;
   const auth = authCopy[locale];
@@ -55,14 +55,14 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   const restarting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
-  const [error, setError] = useState<ReturnType<typeof recoveryError> | 'mismatch' | 'passwordTooShort' | 'passwordLength' | 'passwordPolicy'>();
+  const [error, setError] = useState<ReturnType<typeof recoveryError> | 'mismatch' | 'passwordTooShort' | 'passwordLength' | 'passwordPolicy' | 'passwordReused'>();
   const invalidLink = submit === null || error === 'invalidLink';
   const unavailable = error === 'unavailable';
   const showForm = !invalidLink && !unavailable && !complete;
-  const fieldError = error === 'mismatch' || error === 'passwordTooShort' || error === 'passwordLength' || error === 'passwordPolicy' || error === 'invalidEmail';
-  const passwordError = error === 'passwordTooShort' || error === 'passwordLength' || error === 'passwordPolicy';
+  const passwordError = error === 'passwordTooShort' || error === 'passwordLength' || error === 'passwordPolicy' || error === 'passwordReused';
   const confirmationError = error === 'mismatch';
   const emailError = error === 'invalidEmail';
+  const fieldError = passwordError || confirmationError || emailError;
   const errorMessage = invalidLink ? copy.invalidLink : error && !fieldError ? copy[error] : undefined;
   const preview = !isReset && readRecoveryMode() === 'preview';
   const statusMessage = complete ? copy[isReset ? 'resetDone' : preview ? 'requestedPreview' : 'requested'] : undefined;
@@ -80,7 +80,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
     }
   }, [showForm]);
 
-  function markFieldError(form: HTMLFormElement, field: string, value: 'mismatch' | 'passwordTooShort' | 'passwordLength' | 'passwordPolicy' | 'invalidEmail') {
+  function markFieldError(form: HTMLFormElement, field: string, value: 'mismatch' | 'passwordTooShort' | 'passwordLength' | 'passwordPolicy' | 'passwordReused' | 'invalidEmail') {
     setError(value);
     const input = form.elements.namedItem(field);
     if (input instanceof HTMLInputElement) input.focus();
@@ -111,6 +111,8 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
       const result = await submit(fields);
       if (result.status === (isReset ? 204 : 202)) {
         setComplete(true);
+      } else if (result.passwordReused) {
+        markFieldError(form, 'password', 'passwordReused');
       } else if (result.passwordPolicy) {
         markFieldError(form, 'password', 'passwordPolicy');
       } else {

@@ -25,6 +25,7 @@ export const recoveryCopy = {
   invalidLink: 'This reset link is invalid, expired, or already used. Request a new link.',
   invalidEmail: 'Check your email address and try again.',
   mismatch: 'The passwords must match.',
+  passwordReused: 'Choose a password different from your current password.',
   passwordPolicy: 'Choose a longer password that meets the account requirements.',
   passwordTooShort: 'Use at least 8 characters.',
   passwordLength: 'Use no more than 72 bytes and avoid unsupported characters.',

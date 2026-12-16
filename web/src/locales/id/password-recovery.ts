@@ -25,6 +25,7 @@ export const recoveryCopy = {
   invalidLink: 'Tautan ini tidak valid, telah kedaluwarsa, atau sudah digunakan. Minta tautan baru.',
   invalidEmail: 'Periksa alamat email Anda dan coba lagi.',
   mismatch: 'Kedua kata sandi harus sama.',
+  passwordReused: 'Pilih kata sandi yang berbeda dari kata sandi saat ini.',
   passwordPolicy: 'Pilih kata sandi yang lebih panjang dan memenuhi persyaratan akun.',
   passwordTooShort: 'Gunakan minimal 8 karakter.',
   passwordLength: 'Gunakan maksimal 72 byte dan hindari karakter yang tidak didukung.',

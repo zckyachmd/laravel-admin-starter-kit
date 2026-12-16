@@ -35,6 +35,7 @@ export const submitReset: ResetPassword = async (body) => {
     const { response, error } = await api.POST('/api/v1/auth/reset-password', { ...recoveryRequest, body, params: { header: await csrfHeaders() } });
     switch (response.status) {
       case 422: {
+        if (Array.isArray(error?.errors?.password_reused)) return { status: 422, passwordReused: true };
         return { status: 422, passwordPolicy: Array.isArray(error?.errors?.password) ||
           Array.isArray(error?.errors?.password_confirmation) };
       }
