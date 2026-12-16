@@ -15,7 +15,7 @@ final class NotificationDispatchMigrationTest extends TestCase
     public function test_dispatch_rename_preserves_checkpoints_and_primary_key(): void
     {
         $this->migratePermissionSchema();
-        $migration = require database_path('migrations/2026_12_16_000054_rename_portal_notification_dispatches.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000054_rename_portal_notification_dispatches.php');
         $migration->down();
         $migration->down();
 
@@ -45,11 +45,11 @@ final class NotificationDispatchMigrationTest extends TestCase
     public function test_dispatch_rename_refuses_ambiguous_schema(): void
     {
         $this->migratePermissionSchema();
-        $createLegacy = require database_path('migrations/2026_12_15_000038_create_portal_notification_dispatches_table.php');
+        $createLegacy = require database_path('legacy-migrations/2026_12_15_000038_create_portal_notification_dispatches_table.php');
         $createLegacy->up();
 
         try {
-            $rename = require database_path('migrations/2026_12_16_000054_rename_portal_notification_dispatches.php');
+            $rename = require database_path('legacy-migrations/2026_12_16_000054_rename_portal_notification_dispatches.php');
             $this->expectException(LogicException::class);
             $rename->up();
         } finally {

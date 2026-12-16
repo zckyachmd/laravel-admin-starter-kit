@@ -98,3 +98,34 @@ or uses a shared port. An optional PHPUnit filter can select one fresh installer
 test; run separate invocations for fresh-install tests.
 
 For recovery steps and the disposable restore drill, see [Backup and restore](restore.md).
+
+
+### Create-only database baseline
+
+Fresh installs use the single default application migration. Its PHP definitions
+under `api/database/baseline` create only the final tables, with Teams chosen
+before install. `app:install` remains responsible for data, credentials and access
+catalog seeding. Never use `migrate:fresh` on an existing database.
+
+Before moving an existing install to this release, stop old writers and take a
+verified paired application/database backup. From the old release, complete all
+migrations through 000072 with the recorded Teams mode. The unchanged historical
+sequence is kept under `api/database/legacy-migrations` for upgrade verification.
+If the paired previous release is unavailable, only a reviewed operator upgrade
+may run `php artisan migrate --path=database/legacy-migrations --force` against a
+verified backup copy first. Never run this historical path on a database that
+already has the new baseline marker.
+
+Then run the normal forward migration on the new release. It checks the full
+legacy ledger, persistent Teams mode, tables, indexed keys and foreign keys
+before Laravel records the new baseline marker. Automatic adoption is supported
+for the starter kit's standard Spatie table and pivot names. Derived apps with
+custom names should keep their reviewed migration path. Generated foreign-key
+names may differ after historical table renames; compatibility is defined by
+columns, targets, and update/delete behavior, not these generated names.
+Adoption creates no application
+tables and does not copy, alter or delete rows. Historic archive tables retained
+by the prior migration chain remain untouched. A partial legacy install or an
+interrupted fresh MySQL creation fails closed instead of pretending to be
+complete; complete the prior release on a verified copy or restore the paired
+backup. Baseline rollback is deliberately unsupported.

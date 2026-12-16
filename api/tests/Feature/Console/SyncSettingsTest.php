@@ -70,8 +70,8 @@ final class SyncSettingsTest extends TestCase
     public function test_upgrade_preserves_legacy_values_and_custom_rows(): void
     {
         $this->artisan('migrate')->assertSuccessful();
-        (require database_path('migrations/2026_12_16_000042_drop_empty_legacy_portal_settings_tables.php'))->down();
-        $migration = require database_path('migrations/2026_12_15_000031_copy_legacy_portal_settings.php');
+        (require database_path('legacy-migrations/2026_12_16_000042_drop_empty_legacy_portal_settings_tables.php'))->down();
+        $migration = require database_path('legacy-migrations/2026_12_15_000031_copy_legacy_portal_settings.php');
         DB::table('portal_settings')->insert([
             ['key' => 'member_invitations', 'value' => false],
             ['key' => 'role_definitions', 'value' => true],
@@ -91,7 +91,7 @@ final class SyncSettingsTest extends TestCase
         $this->assertDatabaseHas('portal_settings', ['key' => 'role_definitions', 'value' => false]);
         $this->assertDatabaseHas('portal_settings', ['key' => 'other-app-key', 'value' => false]);
 
-        $schema = require database_path('migrations/2026_12_15_000030_create_spatie_settings_table.php');
+        $schema = require database_path('legacy-migrations/2026_12_15_000030_create_spatie_settings_table.php');
         $schema->down();
         $schema->up();
         $migration->up();

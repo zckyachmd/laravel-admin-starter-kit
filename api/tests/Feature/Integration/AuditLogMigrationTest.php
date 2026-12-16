@@ -67,7 +67,7 @@ final class AuditLogMigrationTest extends TestCase
 
     private function cleanup(): Migration
     {
-        return require database_path('migrations/2026_12_16_000042_drop_empty_legacy_portal_settings_tables.php');
+        return require database_path('legacy-migrations/2026_12_16_000042_drop_empty_legacy_portal_settings_tables.php');
     }
 
     public function test_backfill_preserves_both_sources_and_can_safely_rerun(): void
@@ -135,14 +135,14 @@ final class AuditLogMigrationTest extends TestCase
         $this->assertDatabaseCount('audit_log', 1);
 
         /** @var Migration $schema */
-        $schema = require database_path('migrations/2026_12_16_000040_create_audit_log_table.php');
+        $schema = require database_path('legacy-migrations/2026_12_16_000040_create_audit_log_table.php');
         $this->expectExceptionMessage('Cannot drop audit_log while it contains audit history.');
         $schema->down();
     }
 
     private function backfill(): Migration
     {
-        return require database_path('migrations/2026_12_16_000041_backfill_audit_log.php');
+        return require database_path('legacy-migrations/2026_12_16_000041_backfill_audit_log.php');
     }
 
     private function push(): int

@@ -29,8 +29,8 @@ final class TeamLifecycleTest extends TestCase
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
 
-        $migration = require database_path('migrations/2026_12_16_000050_add_portal_team_archival.php');
-        $rename = require database_path('migrations/2026_12_16_000053_rename_team_tables.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000050_add_portal_team_archival.php');
+        $rename = require database_path('legacy-migrations/2026_12_16_000053_rename_team_tables.php');
         $rename->down();
         $migration->down();
         $existing = DB::table('portal_teams')->insertGetId(['slug' => 'default', 'name' => 'Default team']);
@@ -68,7 +68,7 @@ final class TeamLifecycleTest extends TestCase
     {
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
-        $rename = require database_path('migrations/2026_12_16_000053_rename_team_tables.php');
+        $rename = require database_path('legacy-migrations/2026_12_16_000053_rename_team_tables.php');
         $team = DB::table('teams')->insertGetId(['slug' => 'retry', 'name' => 'Retry']);
         $user = User::factory()->create();
         $user->teams()->attach($team);
@@ -98,7 +98,7 @@ final class TeamLifecycleTest extends TestCase
     {
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
-        $rename = require database_path('migrations/2026_12_16_000053_rename_team_tables.php');
+        $rename = require database_path('legacy-migrations/2026_12_16_000053_rename_team_tables.php');
         $rename->down();
         Schema::drop('portal_team_memberships');
 
@@ -117,7 +117,7 @@ final class TeamLifecycleTest extends TestCase
     {
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
-        $rename = require database_path('migrations/2026_12_16_000053_rename_team_tables.php');
+        $rename = require database_path('legacy-migrations/2026_12_16_000053_rename_team_tables.php');
         $rename->down();
         InstallationState::create(true);
         config(['permission.teams' => false]);
@@ -146,8 +146,8 @@ final class TeamLifecycleTest extends TestCase
         $this->assertSame([$active], $user->teams()->active()->get()->modelKeys());
         $this->assertSame([$user->id], $team->members()->get()->modelKeys());
 
-        $migration = require database_path('migrations/2026_12_16_000050_add_portal_team_archival.php');
-        $rename = require database_path('migrations/2026_12_16_000053_rename_team_tables.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000050_add_portal_team_archival.php');
+        $rename = require database_path('legacy-migrations/2026_12_16_000053_rename_team_tables.php');
         $rename->down();
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Removing team archival would reactivate archived teams.');

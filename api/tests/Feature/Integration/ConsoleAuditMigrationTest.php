@@ -18,7 +18,7 @@ final class ConsoleAuditMigrationTest extends TestCase
         DB::table('console_user_creation_audits')->insert(['id' => 7, 'actor_id' => null, 'user_id' => 21, 'first_admin' => true, 'created_at' => $stamp]);
         DB::table('console_user_two_factor_reset_audits')->insert(['id' => 7, 'actor_id' => 21, 'target_id' => 22, 'created_at' => $stamp]);
         DB::table('user_role_audits')->insert(['id' => 7, 'actor_id' => 21, 'target_id' => 23, 'old_is_admin' => false, 'new_is_admin' => true, 'created_at' => $stamp]);
-        $migration = require database_path('migrations/2026_12_16_000044_backfill_console_audits.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000044_backfill_console_audits.php');
         $migration->up();
         $migration->up();
         $migration->down();

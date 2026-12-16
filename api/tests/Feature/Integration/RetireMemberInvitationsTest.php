@@ -35,7 +35,7 @@ final class RetireMemberInvitationsTest extends TestCase
         ]);
         $auditCount = DB::table('audit_log')->count();
 
-        $migration = require database_path('migrations/2026_12_16_000065_retire_member_invitations.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000065_retire_member_invitations.php');
         $migration->up();
         $migration->up();
 

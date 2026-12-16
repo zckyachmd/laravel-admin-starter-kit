@@ -18,7 +18,7 @@ final class LegacyAuditSchema
         ];
         foreach ($tables as $table) {
             if (! Schema::hasTable($table)) {
-                $migration = require database_path('migrations/'.$migrations[$table]);
+                $migration = require database_path('legacy-migrations/'.$migrations[$table]);
                 $migration->up();
             }
         }

@@ -19,7 +19,7 @@ final class InstallationStateMigrationTest extends TestCase
     {
         $this->beforeCutover($teams);
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams, 'permission_catalog_ready_at' => $ready]);
-        $migration = require database_path('migrations/2026_12_16_000051_move_installation_state_to_settings.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000051_move_installation_state_to_settings.php');
         $migration->up();
         $migration->up();
 
@@ -33,7 +33,7 @@ final class InstallationStateMigrationTest extends TestCase
     {
         $this->beforeCutover(true);
         DB::table('first_admin_claims')->insert(['id' => 1]);
-        $migration = require database_path('migrations/2026_12_16_000051_move_installation_state_to_settings.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000051_move_installation_state_to_settings.php');
         try {
             $migration->up();
             $this->fail('Cutover must not adopt the boot configuration.');
@@ -51,7 +51,7 @@ final class InstallationStateMigrationTest extends TestCase
         $ready = '2026-12-16 02:30:00';
         DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => true, 'permission_catalog_ready_at' => $ready]);
         InstallationState::create(true);
-        $migration = require database_path('migrations/2026_12_16_000051_move_installation_state_to_settings.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000051_move_installation_state_to_settings.php');
 
         try {
             $migration->up();

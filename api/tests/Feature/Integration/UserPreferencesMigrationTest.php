@@ -15,7 +15,7 @@ final class UserPreferencesMigrationTest extends TestCase
     public function test_table_rename_preserves_existing_preferences_and_user_cascade(): void
     {
         $this->migratePermissionSchema();
-        $migration = require database_path('migrations/2026_12_16_000052_rename_account_preferences_to_user_preferences.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000052_rename_account_preferences_to_user_preferences.php');
         $migration->down();
         $migration->down();
         $this->assertFalse(Schema::hasTable('user_preferences'));
@@ -51,7 +51,7 @@ final class UserPreferencesMigrationTest extends TestCase
     public function test_timezone_migration_preserves_old_preferences_and_can_resume(): void
     {
         $this->migratePermissionSchema();
-        $migration = require database_path('migrations/2026_12_16_000068_add_timezone_to_user_preferences.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000068_add_timezone_to_user_preferences.php');
         $migration->down();
 
         $existing = ['user_id' => User::factory()->create()->id, 'locale' => 'id', 'theme' => 'dark', 'web_push_enabled' => false];

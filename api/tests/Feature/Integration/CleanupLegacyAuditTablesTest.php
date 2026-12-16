@@ -17,7 +17,7 @@ final class CleanupLegacyAuditTablesTest extends TestCase
     {
         $this->prepareSource();
         DB::table('user_role_audits')->insert(['actor_id' => 42, 'target_id' => 77, 'old_is_admin' => false, 'new_is_admin' => true, 'created_at' => '2026-12-16 00:01:02']);
-        $migration = require database_path('migrations/2026_12_16_000049_drop_verified_legacy_audit_tables.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000049_drop_verified_legacy_audit_tables.php');
         $migration->up();
         $migration->up();
 
@@ -35,7 +35,7 @@ final class CleanupLegacyAuditTablesTest extends TestCase
         DB::table('audit_log')->where('legacy_source', 'console_user_creation_audits')
             ->update(['properties' => '{"first_admin":true,"unexpected":"value"}']);
 
-        $migration = require database_path('migrations/2026_12_16_000049_drop_verified_legacy_audit_tables.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000049_drop_verified_legacy_audit_tables.php');
         try {
             $migration->up();
             $this->fail('Expected provenance mismatch to stop cleanup.');
@@ -50,7 +50,7 @@ final class CleanupLegacyAuditTablesTest extends TestCase
     {
         LegacyAuditSchema::create('console_user_creation_audits', 'console_user_two_factor_reset_audits', 'user_role_audits');
         DB::table('console_user_creation_audits')->insert(['actor_id' => null, 'user_id' => 42, 'first_admin' => true, 'created_at' => '2026-12-16 00:01:02']);
-        $backfill = require database_path('migrations/2026_12_16_000044_backfill_console_audits.php');
+        $backfill = require database_path('legacy-migrations/2026_12_16_000044_backfill_console_audits.php');
         $backfill->up();
     }
 }

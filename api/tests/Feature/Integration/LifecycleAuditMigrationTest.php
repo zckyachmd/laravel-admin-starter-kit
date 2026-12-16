@@ -18,7 +18,7 @@ final class LifecycleAuditMigrationTest extends TestCase
         parent::setUp();
 
         $paths = array_values(array_filter(
-            glob(database_path('migrations/*.php')) ?: [],
+            glob(database_path('legacy-migrations/*.php')) ?: [],
             fn (string $path): bool => basename($path) < self::FILE,
         ));
         $this->artisan('migrate:fresh', ['--realpath' => true, '--path' => $paths])->assertSuccessful();
@@ -91,6 +91,6 @@ final class LifecycleAuditMigrationTest extends TestCase
 
     private function migration(): Migration
     {
-        return require database_path('migrations/'.self::FILE);
+        return require database_path('legacy-migrations/'.self::FILE);
     }
 }

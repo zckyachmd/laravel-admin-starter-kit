@@ -24,7 +24,7 @@ final class RoleAuditBackfillTest extends TestCase
             'actor_id' => 12, 'role_id' => 34, 'action' => 'created', 'old_permission_count' => null,
             'new_permission_count' => 2, 'name_changed' => false, 'permissions_changed' => true, 'created_at' => $time,
         ]);
-        $migration = require database_path('migrations/2026_12_16_000045_backfill_role_audits.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000045_backfill_role_audits.php');
         $migration->up();
         $migration->down();
         $migration->up();

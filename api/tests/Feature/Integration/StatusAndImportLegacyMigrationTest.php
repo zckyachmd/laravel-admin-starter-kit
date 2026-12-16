@@ -24,14 +24,14 @@ final class StatusAndImportLegacyMigrationTest extends TestCase
     public function test_status_backfill_keeps_audit_identity_and_can_be_repeated(): void
     {
         if (! Schema::hasTable('user_status_audits')) {
-            (require database_path('migrations/2026_12_14_000001_create_user_status_audits_table.php'))->up();
+            (require database_path('legacy-migrations/2026_12_14_000001_create_user_status_audits_table.php'))->up();
         }
         $stamp = '2026-12-16 00:00:00';
         DB::table('user_status_audits')->insert([
             'id' => 17, 'actor_id' => 9, 'target_id' => 11,
             'old_is_disabled' => false, 'new_is_disabled' => true, 'created_at' => $stamp,
         ]);
-        $migration = require database_path('migrations/2026_12_16_000047_backfill_user_status_audit_log.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000047_backfill_user_status_audit_log.php');
         $migration->up();
         $migration->up();
 
@@ -50,8 +50,8 @@ final class StatusAndImportLegacyMigrationTest extends TestCase
         $this->assertFalse(Schema::hasTable('user_import_audits'));
 
         // Recreate the last installed predecessor schema to exercise a populated upgrade.
-        (require database_path('migrations/2026_12_15_000001_create_user_import_audits_table.php'))->up();
-        (require database_path('migrations/2026_12_16_000048_rename_user_import_runs.php'))->up();
+        (require database_path('legacy-migrations/2026_12_15_000001_create_user_import_audits_table.php'))->up();
+        (require database_path('legacy-migrations/2026_12_16_000048_rename_user_import_runs.php'))->up();
         $user = User::factory()->create();
         DB::table('user_import_runs')->insert([
             'id' => 12, 'actor_id' => $user->id, 'created' => 2, 'skipped' => 3, 'rejected' => 1,
@@ -61,7 +61,7 @@ final class StatusAndImportLegacyMigrationTest extends TestCase
             'log_name' => 'audit', 'description' => 'Historical audit event', 'event' => 'historical_import',
         ]);
 
-        $migration = require database_path('migrations/2026_12_16_000063_drop_retired_user_import_runs.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000063_drop_retired_user_import_runs.php');
         $migration->up();
         $migration->up();
 

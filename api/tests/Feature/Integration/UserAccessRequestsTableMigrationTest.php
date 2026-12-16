@@ -21,7 +21,7 @@ final class UserAccessRequestsTableMigrationTest extends TestCase
     {
         config(['permission.teams' => $teams]);
         $this->migratePermissionSchema();
-        $migration = require database_path('migrations/2026_12_16_000062_rename_user_access_requests.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000062_rename_user_access_requests.php');
         $this->assertFalse(Schema::hasTable('portal_access_requests'));
         $migration->down();
 
@@ -57,7 +57,7 @@ final class UserAccessRequestsTableMigrationTest extends TestCase
     public function test_resume_refuses_a_destination_missing_the_pending_constraint(): void
     {
         $this->migratePermissionSchema();
-        $migration = require database_path('migrations/2026_12_16_000062_rename_user_access_requests.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000062_rename_user_access_requests.php');
         Schema::table('user_access_requests', function (Blueprint $table): void {
             $table->dropUnique('access_requests_scope_pending_unique');
         });
@@ -76,7 +76,7 @@ final class UserAccessRequestsTableMigrationTest extends TestCase
     public function test_rename_refuses_when_both_source_and_destination_exist(): void
     {
         $this->migratePermissionSchema();
-        $migration = require database_path('migrations/2026_12_16_000062_rename_user_access_requests.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000062_rename_user_access_requests.php');
         Schema::create('portal_access_requests', function (Blueprint $table): void {
             $table->id();
         });

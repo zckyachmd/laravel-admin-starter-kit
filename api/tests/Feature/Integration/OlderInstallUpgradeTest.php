@@ -62,13 +62,14 @@ final class OlderInstallUpgradeTest extends TestCase
         DB::table('notification_alert_deliveries')->insert(['notification_id' => $id, 'recipient_key' => $key, 'channel' => 'push']);
         // Simulate interruption after the first 000072 column, before the migration was recorded.
         Schema::table('notification_alert_deliveries', fn (Blueprint $table) => $table->char('receipt_hash', 64)->nullable());
+        $this->artisan('migrate', ['--realpath' => true, '--path' => $this->paths(72)])->assertSuccessful();
         $this->artisan('migrate')->assertSuccessful();
         $this->assertDatabaseHas('notifications', ['id' => $id, 'read_at' => $ready, 'team_id' => null]);
         $this->assertFalse(Schema::hasColumn('notifications', 'alert_channel'));
         $this->assertDatabaseHas('notification_alert_deliveries', ['notification_id' => $id, 'recipient_key' => $key, 'channel' => 'push',
             'receipt_hash' => null, 'lease_expires_at' => null]);
 
-        $step = require database_path('migrations/2026_12_16_000072_add_notification_foreground_receipts.php');
+        $step = require database_path('legacy-migrations/2026_12_16_000072_add_notification_foreground_receipts.php');
         $step->up();
         Schema::table('notification_alert_deliveries', fn (Blueprint $table) => $table->dropColumn('receipt_hash'));
         $step->down();
@@ -80,7 +81,7 @@ final class OlderInstallUpgradeTest extends TestCase
     /** @return list<string> */
     private function paths(int $end): array
     {
-        return array_values(array_filter(glob(database_path('migrations/*.php')) ?: [],
+        return array_values(array_filter(glob(database_path('legacy-migrations/*.php')) ?: [],
             static fn (string $path): bool => basename($path) <= sprintf('2026_12_16_%06d_zzzz.php', $end)));
     }
 

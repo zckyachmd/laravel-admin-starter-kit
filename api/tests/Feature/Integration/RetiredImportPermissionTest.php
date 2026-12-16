@@ -36,7 +36,7 @@ final class RetiredImportPermissionTest extends TestCase
 
         DB::table('audit_log')->insert(['log_name' => 'audit', 'description' => 'Historic import', 'event' => 'historical_import']);
 
-        $migration = require database_path('migrations/2026_12_16_000060_retire_user_import_permission.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000060_retire_user_import_permission.php');
         $migration->up();
         $migration->up();
 

@@ -120,8 +120,8 @@ class PermissionCatalogSeederTest extends TestCase
             $table->unsignedInteger('id')->primary();
         });
         DB::table('first_admin_claims')->insert(['id' => 1]);
-        $migration = require database_path('migrations/2026_12_15_000013_remove_reserved_member_role.php');
-        $rename = require database_path('migrations/2026_12_16_000053_rename_team_tables.php');
+        $migration = require database_path('legacy-migrations/2026_12_15_000013_remove_reserved_member_role.php');
+        $rename = require database_path('legacy-migrations/2026_12_16_000053_rename_team_tables.php');
         $rename->down();
         $migration->up();
         $migration->up();
@@ -152,7 +152,7 @@ class PermissionCatalogSeederTest extends TestCase
             $table->unsignedInteger('id')->primary();
         });
         DB::table('first_admin_claims')->insert(['id' => 1]);
-        $migration = require database_path('migrations/2026_12_15_000013_remove_reserved_member_role.php');
+        $migration = require database_path('legacy-migrations/2026_12_15_000013_remove_reserved_member_role.php');
         DB::table('model_has_roles')->insert($unexpected);
 
         $reject = function () use ($migration, $role): void {

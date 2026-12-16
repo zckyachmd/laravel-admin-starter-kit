@@ -14,7 +14,7 @@ trait LegacyRoleAuditSchema
             'portal_role_assignment_audits' => '2026_12_15_000012_create_portal_role_assignment_audits.php',
         ] as $table => $migration) {
             if (! Schema::hasTable($table)) {
-                (require database_path('migrations/'.$migration))->up();
+                (require database_path('legacy-migrations/'.$migration))->up();
             }
         }
     }

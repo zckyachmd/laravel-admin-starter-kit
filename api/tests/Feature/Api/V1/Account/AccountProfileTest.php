@@ -108,7 +108,7 @@ class AccountProfileTest extends TestCase
 
     public function test_retiring_legacy_profile_table_does_not_copy_or_restore_its_rows(): void
     {
-        $migration = require database_path('migrations/2026_12_16_000043_drop_account_profile_audits.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000043_drop_account_profile_audits.php');
         $this->assertFalse(Schema::hasTable('account_profile_audits'));
         $migration->down();
         DB::table('account_profile_audits')->insert(['actor_id' => 123, 'created_at' => now('UTC')]);

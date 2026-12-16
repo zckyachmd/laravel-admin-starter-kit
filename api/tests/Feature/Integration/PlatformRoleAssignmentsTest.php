@@ -93,7 +93,7 @@ final class PlatformRoleAssignmentsTest extends TestCase
         }
         DB::table('model_has_roles')->insert($scope + ['model_type' => $mixed->getMorphClass(), 'model_id' => $mixed->id, 'role_id' => $extra->id]);
 
-        $migration = require database_path('migrations/2026_12_16_000064_create_platform_role_assignments.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000064_create_platform_role_assignments.php');
         $migration->up();
         $registry = DB::table(PlatformRoles::ROLES)->orderBy('name')->get()->all();
         $migration->up(); // Backfill committed before the framework recorded the migration ledger.
@@ -105,7 +105,7 @@ final class PlatformRoleAssignmentsTest extends TestCase
         $policy = app(PortalPermissions::class);
         DB::transaction(fn () => $policy->grant($limited, PlatformRoles::APP_ADMIN));
         $before = DB::table(PlatformRoles::ASSIGNMENTS)->orderBy('user_id')->get()->all();
-        $retire = require database_path('migrations/2026_12_16_000066_retire_platform_role_registry.php');
+        $retire = require database_path('legacy-migrations/2026_12_16_000066_retire_platform_role_registry.php');
         $retire->up();
         $retire->up();
         $this->assertEquals($before, DB::table(PlatformRoles::ASSIGNMENTS)->orderBy('user_id')->get()->all());
@@ -125,7 +125,7 @@ final class PlatformRoleAssignmentsTest extends TestCase
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
         InstallationState::query()->update(['locked' => false]);
-        $migration = require database_path('migrations/2026_12_16_000064_create_platform_role_assignments.php');
+        $migration = require database_path('legacy-migrations/2026_12_16_000064_create_platform_role_assignments.php');
 
         try {
             $migration->up();
