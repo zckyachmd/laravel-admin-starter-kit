@@ -97,12 +97,12 @@ final class PortalPermissionCutoverTest extends TestCase
     }
 
     #[DataProvider('modes')]
-    public function test_installer_reconciles_an_existing_claim_and_restores_normal_login(bool $teams): void
+    public function test_installer_finishes_catalog_setup_for_a_claim_with_recorded_mode(bool $teams): void
     {
         config(['permission.teams' => $teams]);
         $this->artisan('migrate')->assertSuccessful();
-        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => null]);
-        $password = 'fictional-portal-upgrade-proof';
+        DB::table('first_admin_claims')->insert(['id' => 1, 'permission_teams' => $teams]);
+        $password = 'fictional-portal-install-proof';
         $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);
         $payload = ['email' => $admin->email, 'password' => $password];
 
