@@ -12,9 +12,13 @@ Write new CSS using one declaration per line, two-space indentation, and logical
 
 ## Locales
 
-Keep English and Indonesian together **by feature or workflow**, accessed via `featureCopy[locale]`. Feature copy belongs in `web/src/locales/`, not hardcoded in JSX. Use the same key and interpolation shapes for both languages. The locale contract test inspects each exported `*Copy` dictionary for EN/ID key parity, including nested keys.
-
-If one feature starts mixing several unrelated workflows, split by workflow first, keeping EN/ID side by side. If the dictionaries become large across languages or need separate translators, move them to `locales/<feature>/{en,id}.ts` and keep the existing `featureCopy[locale]` export in that folder's `index.ts`. This is a local refactor, not a change to the component API.
+Keep translations under `web/src/locales/en/<feature>.ts` and
+`web/src/locales/id/<feature>.ts`. Match feature files, export names, nested
+keys and interpolation shapes across languages. Keep feature copy out of JSX.
+The small matching selector in `locales/<feature>.ts` assembles
+`featureCopy[locale]` for callers; it does not contain translations or load
+them over the network. The locale contract checks parity and selector wiring.
+Split a dictionary by workflow before it becomes a broad catch-all.
 
 ## File and folder naming
 

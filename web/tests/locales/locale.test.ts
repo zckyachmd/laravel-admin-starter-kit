@@ -15,3 +15,12 @@ test('language switching uses the shared names of the target locale', () => {
   expect(localeNames[alternativeLocale('en')]).toBe('Bahasa Indonesia');
   expect(localeNames[alternativeLocale('id')]).toBe('English');
 });
+
+test('feature lookups retain localized count and query interpolation', async () => {
+  const { notificationsCopy } = await import('@/locales/notifications');
+  const { portalToolsCopy } = await import('@/locales/portal-tools');
+  expect(notificationsCopy.en.unread(3)).toBe('3 unread');
+  expect(notificationsCopy.id.unread(3)).toBe('3 belum dibaca');
+  expect(portalToolsCopy.en.noMatches('Access')).toBe('No results for “Access”');
+  expect(portalToolsCopy.id.noMatches('Akses')).toBe('Tidak ada hasil untuk “Akses”');
+});

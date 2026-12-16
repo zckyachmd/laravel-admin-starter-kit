@@ -1,4 +1,4 @@
-export const startupCopy = {
-  en: { loading: 'Loading Portal…', loadingPage: 'Loading page…', pageLoadFailed: 'This page could not load. Try again once you’re connected.', preparing: 'Getting your workspace ready.', preferencesUnavailable: 'Preferences could not be loaded. You can still use the Portal.', unavailable: 'Portal is unavailable.', retry: 'Try again', pageUnavailable: 'This page is unavailable.' },
-  id: { loading: 'Memuat Portal…', loadingPage: 'Memuat halaman…', pageLoadFailed: 'Halaman belum bisa dimuat. Coba lagi setelah tersambung.', preparing: 'Menyiapkan ruang kerja Anda.', preferencesUnavailable: 'Preferensi belum bisa dimuat. Portal tetap bisa digunakan.', unavailable: 'Portal belum bisa dibuka.', retry: 'Coba lagi', pageUnavailable: 'Halaman ini tidak tersedia.' },
-} as const;
+import * as en from './en/startup';
+import * as id from './id/startup';
+
+export const startupCopy = { en: en.startupCopy, id: id.startupCopy } as const;

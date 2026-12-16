@@ -1,4 +1,4 @@
-export const authenticatorMethodCopy = {
-  en: { useRecovery: 'Use a recovery code', useTotp: 'Use a 2FA code' },
-  id: { useRecovery: 'Gunakan kode cadangan', useTotp: 'Gunakan kode 2FA' },
-} as const;
+import * as en from './en/authenticator';
+import * as id from './id/authenticator';
+
+export const authenticatorMethodCopy = { en: en.authenticatorMethodCopy, id: id.authenticatorMethodCopy } as const;

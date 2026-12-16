@@ -1,0 +1,18 @@
+export const passkeysCopy = {
+  manage: 'Kelola passkey',
+  title: 'Passkey', summary: 'Kelola passkey pada perangkat.', description: 'Gunakan passkey untuk masuk di perangkat yang mendukung.',
+  unsupported: 'Browser ini tidak dapat membuat passkey pada koneksi ini.', loading: 'Memuat passkey…', empty: 'Belum ada passkey terdaftar.',
+  registered: 'Passkey terdaftar', count: (count: number) => `${count} passkey`,
+  emptyHelp: 'Tambahkan passkey untuk masuk dengan kunci layar, sidik jari, atau PIN perangkat.',
+  enrollHelp: 'Beri nama passkey, lalu konfirmasi kata sandi Anda.', example: 'Laptop kerja',
+  deviceHint: 'Berikutnya, perangkat akan meminta konfirmasi, misalnya dengan sidik jari atau PIN.',
+  deviceTitle: 'Konfirmasi di perangkat', deviceHelp: 'Ikuti permintaan sistem perangkat untuk membuat passkey.',
+  keepOpen: 'Jangan tutup halaman saat perangkat mengonfirmasi.', removeHelp: 'Passkey ini tidak lagi bisa dipakai untuk masuk. Metode masuk lain tetap tersedia.',
+  removeConfirm: 'Hapus passkey', continue: 'Lanjutkan', retry: 'Coba lagi',
+  name: 'Nama passkey', password: 'Kata sandi saat ini', enroll: 'Tambah passkey', remove: 'Hapus',
+  confirm: (name: string) => `Hapus “${name}” dari akun Anda?`, cancel: 'Batal', working: 'Menunggu konfirmasi perangkat…', saving: 'Menyimpan passkey…', expired: 'Permintaan passkey berakhir. Coba lagi.',
+  saved: 'Passkey ditambahkan.', removed: 'Passkey dihapus.',
+  failure: 'Permintaan passkey tidak dapat dikonfirmasi. Mulai permintaan baru.',
+  canceled: 'Permintaan browser dibatalkan atau kedaluwarsa.', checkPassword: 'Periksa kata sandi saat ini dan coba lagi.',
+  unavailable: 'Passkey tidak tersedia pada koneksi ini.', limit: 'Permintaan berakhir atau batas jumlah passkey tercapai.',
+};

@@ -1,0 +1,18 @@
+export const notificationsCopy = {
+  all: 'Semua', unreadTab: 'Belum dibaca', filters: 'Filter notifikasi', listEnd: 'Akhir daftar',
+  unreadEmpty: 'Tidak ada yang belum dibaca.',
+  unreadOlder: 'Tidak ada yang belum dibaca di 25 notifikasi terbaru.',
+  loading: 'Memuat notifikasi…', empty: 'Belum ada notifikasi.', failure: 'Tidak bisa memuat notifikasi.',
+  refreshFailed: 'Tidak bisa memperbarui notifikasi.',
+  notAvailable: 'Notifikasi tidak tersedia untuk akun ini.', retry: 'Coba lagi',
+  accessRequest: 'Ada pengajuan akses baru', review: 'Lihat', inApp: 'Notifikasi Portal',
+  newArrivals: (count: number) => `${count} notifikasi baru`,
+  emptyHint: 'Pengajuan akses baru muncul di sini.',
+  unread: (count: number) => `${count} belum dibaca`,
+  markFailed: 'Belum berhasil ditandai dibaca.',
+  push: 'Notifikasi perangkat', enable: 'Aktifkan', enabling: 'Mengaktifkan…',
+  pushOff: 'Tetap terima saat Portal tertutup.',
+  pushReadFailed: 'Tidak bisa memeriksa perangkat', pushFailed: 'Tidak bisa mengaktifkan',
+  pushDenied: 'Izin notifikasi diblokir', pushDeniedHint: 'Izinkan di pengaturan browser.',
+  pushUnsupported: 'Browser ini belum mendukung', pushIosHint: 'Di iPhone atau iPad, buka Portal dari Layar Utama.',
+} as const;

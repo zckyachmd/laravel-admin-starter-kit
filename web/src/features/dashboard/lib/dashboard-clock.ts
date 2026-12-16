@@ -17,6 +17,7 @@ export function dashboardClock(locale: Locale, preferredTimeZone?: string) {
   const clock = new Intl.DateTimeFormat(language, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' });
   const date = new Intl.DateTimeFormat(language, { timeZone, weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
   const calendar = new Intl.DateTimeFormat('en', { timeZone, calendar: 'gregory', numberingSystem: 'latn', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const notes = dailyNotes[locale];
   const get = (parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
 
   return (now: Date, name: string) => {
@@ -27,14 +28,14 @@ export function dashboardClock(locale: Locale, preferredTimeZone?: string) {
     const dateParts = calendar.formatToParts(now);
     const dateKey = [get(dateParts, 'year').padStart(4, '0'), get(dateParts, 'month'), get(dateParts, 'day')].join('-');
     const day = (Date.parse(`${dateKey}T00:00:00Z`) - noteEpoch) / dayMs;
-    const index = ((day % dailyNotes.length) + dailyNotes.length) % dailyNotes.length;
+    const index = ((day % notes.length) + notes.length) % notes.length;
     const firstName = name.trim().split(/\s+/u)[0] ?? '';
     const period = hour < 5 || hour >= 18 ? 'night' : hour < (locale === 'id' ? 11 : 12) ? 'morning' : hour < 15 ? 'midday' : 'afternoon';
     const salutation = dashboardGreeting[locale][period];
 
     return {
       greeting: `${salutation}${firstName ? `, ${firstName}` : ''}.`,
-      note: dailyNotes[index]?.[locale === 'id' ? 0 : 1] ?? '',
+      note: notes[index] ?? '',
       time: `${hours}${locale === 'id' ? '.' : ':'}${minutes}`,
       date: date.format(now),
       dateKey,

@@ -1,38 +1,4 @@
-export const notificationsCopy = {
-  id: {
-    all: 'Semua', unreadTab: 'Belum dibaca', filters: 'Filter notifikasi', listEnd: 'Akhir daftar',
-    unreadEmpty: 'Tidak ada yang belum dibaca.',
-    unreadOlder: 'Tidak ada yang belum dibaca di 25 notifikasi terbaru.',
-    loading: 'Memuat notifikasi…', empty: 'Belum ada notifikasi.', failure: 'Tidak bisa memuat notifikasi.',
-    refreshFailed: 'Tidak bisa memperbarui notifikasi.',
-    notAvailable: 'Notifikasi tidak tersedia untuk akun ini.', retry: 'Coba lagi',
-    accessRequest: 'Ada pengajuan akses baru', review: 'Lihat', inApp: 'Notifikasi Portal',
-    newArrivals: (count: number) => `${count} notifikasi baru`,
-    emptyHint: 'Pengajuan akses baru muncul di sini.',
-    unread: (count: number) => `${count} belum dibaca`,
-    markFailed: 'Belum berhasil ditandai dibaca.',
-    push: 'Notifikasi perangkat', enable: 'Aktifkan', enabling: 'Mengaktifkan…',
-    pushOff: 'Tetap terima saat Portal tertutup.',
-    pushReadFailed: 'Tidak bisa memeriksa perangkat', pushFailed: 'Tidak bisa mengaktifkan',
-    pushDenied: 'Izin notifikasi diblokir', pushDeniedHint: 'Izinkan di pengaturan browser.',
-    pushUnsupported: 'Browser ini belum mendukung', pushIosHint: 'Di iPhone atau iPad, buka Portal dari Layar Utama.',
-  },
-  en: {
-    all: 'All', unreadTab: 'Unread', filters: 'Notification filters', listEnd: 'End of list',
-    unreadEmpty: 'No unread notifications.',
-    unreadOlder: 'None of the 25 most recent notifications are unread.',
-    loading: 'Loading notifications…', empty: 'No notifications yet.', failure: 'Could not load notifications.',
-    refreshFailed: 'Could not refresh notifications.',
-    notAvailable: 'Notifications are not available for this account.', retry: 'Try again',
-    accessRequest: 'New Portal access request', review: 'View', inApp: 'Portal notification',
-    newArrivals: (count: number) => `${count} new notifications`,
-    emptyHint: 'New access requests will appear here.',
-    unread: (count: number) => `${count} unread`,
-    markFailed: 'The notification could not be marked as read.',
-    push: 'Device notifications', enable: 'Enable', enabling: 'Enabling…',
-    pushOff: 'Get notifications even when the Portal is closed.',
-    pushReadFailed: 'Could not check this device', pushFailed: 'Could not enable notifications',
-    pushDenied: 'Notifications are blocked', pushDeniedHint: 'Allow notifications in your browser settings.',
-    pushUnsupported: 'This browser does not support push', pushIosHint: 'On iPhone or iPad, open Portal from the Home Screen.',
-  },
-} as const;
+import * as en from './en/notifications';
+import * as id from './id/notifications';
+
+export const notificationsCopy = { en: en.notificationsCopy, id: id.notificationsCopy } as const;

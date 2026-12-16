@@ -1,4 +1,4 @@
-export const authAppearanceCopy = {
-  en: { light: 'Switch to light theme', dark: 'Switch to dark theme' },
-  id: { light: 'Gunakan tema terang', dark: 'Gunakan tema gelap' },
-};
+import * as en from './en/auth-appearance';
+import * as id from './id/auth-appearance';
+
+export const authAppearanceCopy = { en: en.authAppearanceCopy, id: id.authAppearanceCopy };

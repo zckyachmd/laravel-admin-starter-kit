@@ -1,4 +1,4 @@
-export const workspaceCopy = {
-  id: { activeTeam: 'Tim aktif', expandSidebar: 'Lebarkan sidebar', collapseSidebar: 'Ciutkan sidebar', closeMenu: 'Tutup menu', language: 'Bahasa', appearance: 'Ganti tampilan', accountMenu: 'Menu akun', preferenceError: 'Preferensi belum tersimpan. Coba lagi.', loading: 'Memuat preferensi…', navigation: 'Navigasi utama', menu: 'Menu', administration: 'Administrasi', skip: 'Lewati ke konten', location: 'Lokasi halaman', workspace: 'Ruang kerja', dashboard: 'Dasbor', signOut: 'Keluar', signOutTitle: 'Keluar dari Portal?', signOutDescription: 'Masuk kembali untuk melanjutkan pekerjaan di Portal.', signOutCancel: 'Batal', signingOut: 'Sedang keluar…', welcome: 'Selamat datang', description: 'Kelola aplikasi dari ruang kerja admin.' },
-  en: { activeTeam: 'Active team', expandSidebar: 'Expand sidebar', collapseSidebar: 'Collapse sidebar', closeMenu: 'Close menu', language: 'Language', appearance: 'Switch appearance', accountMenu: 'Account menu', preferenceError: 'Could not save preferences. Try again.', loading: 'Loading preferences…', navigation: 'Primary navigation', menu: 'Menu', administration: 'Administration', skip: 'Skip to content', location: 'Page location', workspace: 'Workspace', dashboard: 'Dashboard', signOut: 'Sign out', signOutTitle: 'Sign out of Portal?', signOutDescription: 'Sign in again to continue working in Portal.', signOutCancel: 'Cancel', signingOut: 'Signing out…', welcome: 'Welcome', description: 'Manage your application from the administration workspace.' },
-};
+import * as en from './en/workspace';
+import * as id from './id/workspace';
+
+export const workspaceCopy = { en: en.workspaceCopy, id: id.workspaceCopy };

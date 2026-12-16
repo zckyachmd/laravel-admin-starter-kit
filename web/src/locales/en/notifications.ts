@@ -1,0 +1,18 @@
+export const notificationsCopy = {
+  all: 'All', unreadTab: 'Unread', filters: 'Notification filters', listEnd: 'End of list',
+  unreadEmpty: 'No unread notifications.',
+  unreadOlder: 'None of the 25 most recent notifications are unread.',
+  loading: 'Loading notifications…', empty: 'No notifications yet.', failure: 'Could not load notifications.',
+  refreshFailed: 'Could not refresh notifications.',
+  notAvailable: 'Notifications are not available for this account.', retry: 'Try again',
+  accessRequest: 'New Portal access request', review: 'View', inApp: 'Portal notification',
+  newArrivals: (count: number) => `${count} new notifications`,
+  emptyHint: 'New access requests will appear here.',
+  unread: (count: number) => `${count} unread`,
+  markFailed: 'The notification could not be marked as read.',
+  push: 'Device notifications', enable: 'Enable', enabling: 'Enabling…',
+  pushOff: 'Get notifications even when the Portal is closed.',
+  pushReadFailed: 'Could not check this device', pushFailed: 'Could not enable notifications',
+  pushDenied: 'Notifications are blocked', pushDeniedHint: 'Allow notifications in your browser settings.',
+  pushUnsupported: 'This browser does not support push', pushIosHint: 'On iPhone or iPad, open Portal from the Home Screen.',
+} as const;

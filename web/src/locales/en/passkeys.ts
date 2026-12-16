@@ -1,0 +1,18 @@
+export const passkeysCopy = {
+  manage: 'Manage passkeys',
+  title: 'Passkeys', summary: 'Manage passkeys for your devices.', description: 'Use a passkey to sign in on a supported device.',
+  unsupported: 'This browser cannot create passkeys on this connection.', loading: 'Loading passkeys…', empty: 'No passkeys registered.',
+  registered: 'Registered passkeys', count: (count: number) => `${count} ${count === 1 ? 'passkey' : 'passkeys'}`,
+  emptyHelp: 'Add a passkey to sign in with your device’s screen lock, fingerprint, or PIN.',
+  enrollHelp: 'Name your passkey, then confirm your current password.', example: 'Work laptop',
+  deviceHint: 'Next, your device will ask you to confirm, for example with a fingerprint or PIN.',
+  deviceTitle: 'Confirm on your device', deviceHelp: 'Follow the system prompt to create your passkey.',
+  keepOpen: 'Keep this page open while your device confirms.', removeHelp: 'This passkey will stop working. Other sign-in methods stay the same.',
+  removeConfirm: 'Remove passkey', continue: 'Continue', retry: 'Try again',
+  name: 'Passkey name', password: 'Current password', enroll: 'Add passkey', remove: 'Remove',
+  confirm: (name: string) => `Remove “${name}” from your account?`, cancel: 'Cancel', working: 'Waiting for your device…', saving: 'Saving passkey…', expired: 'This passkey request ended. Try again.',
+  saved: 'Passkey added.', removed: 'Passkey removed.',
+  failure: 'The passkey request could not be confirmed. Start a new request.',
+  canceled: 'The browser request was canceled or expired.', checkPassword: 'Check your current password and try again.',
+  unavailable: 'Passkeys are unavailable on this connection.', limit: 'Request expired or no more passkeys can be added.',
+};

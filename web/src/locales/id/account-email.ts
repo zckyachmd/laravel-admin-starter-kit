@@ -1,0 +1,18 @@
+export const accountEmailCopy = {
+  label: 'Alamat email', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', pending: 'Menunggu verifikasi', expired: 'Tautan verifikasi kedaluwarsa',
+  help: 'Email lama tetap dipakai untuk masuk dan pemulihan sampai email baru terverifikasi.',
+  newEmail: 'Alamat email baru', password: 'Kata sandi saat ini', request: 'Kirim tautan verifikasi',
+  resend: 'Kirim ulang tautan', verify: 'Verifikasi email', sent: 'Tautan verifikasi dikirim. Periksa kotak masuk tujuan.',
+  pendingAddress: 'Verifikasi alamat ini:', unavailable: 'Pengiriman email tidak tersedia. Tautan verifikasi belum bisa dikirim.',
+  failure: 'Permintaan belum berhasil. Periksa alamat dan kata sandi, lalu coba lagi.',
+  invalid: 'Tautan tidak valid, kedaluwarsa, atau untuk akun lain. Minta tautan baru.',
+  confirm: 'Konfirmasi alamat email', proof: 'Verifikasi kotak masuk akun yang sedang Anda gunakan.',
+  done: 'Email terverifikasi.', loading: 'Memeriksa status email…', retry: 'Coba lagi',
+  change: 'Ganti email', cancel: 'Batal', close: 'Tutup', sending: 'Mengirim…',
+  verifyHelp: 'Kirim tautan verifikasi ke alamat email pada akun ini.',
+  newEmailNotice: 'Tautan verifikasi akan dikirim ke alamat baru.',
+  addressError: 'Gunakan alamat email lain yang tersedia.',
+  passwordError: 'Kata sandi tidak dapat diverifikasi. Periksa dan coba lagi.',
+  limited: 'Terlalu banyak percobaan. Tunggu satu menit sebelum mencoba lagi.',
+  signIn: 'Masuk', reopen: 'Masuk dengan akun semula, lalu buka kembali tautan verifikasi dari email.',
+} as const;

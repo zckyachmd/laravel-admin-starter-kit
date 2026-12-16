@@ -1,23 +1,36 @@
 import { describe, expect, it } from 'vitest';
 
-const modules = import.meta.glob<Record<string, unknown>>('../../src/locales/**/*.ts', { eager: true });
+const english = import.meta.glob<Record<string, unknown>>('../../src/locales/en/*.ts', { eager: true });
+const indonesian = import.meta.glob<Record<string, unknown>>('../../src/locales/id/*.ts', { eager: true });
+const selectors = import.meta.glob<Record<string, unknown>>('../../src/locales/*.ts', { eager: true });
 
-function leafTypes(input: unknown, path = ''): string[] {
-  if (input === null || typeof input !== 'object') return [path + ':' + typeof input];
-  return Object.entries(input).flatMap(([key, value]) => leafTypes(value, path ? path + '.' + key : key)).sort();
+function shape(input: unknown): unknown {
+  if (Array.isArray(input)) return input.map(shape);
+  if (input === null || typeof input !== 'object') return typeof input;
+  return Object.fromEntries(Object.entries(input).map(([key, value]) => [key, shape(value)]));
 }
 
 describe('feature dictionaries', () => {
-  for (const [file, module] of Object.entries(modules)) {
-    for (const [name, dictionary] of Object.entries(module)) {
-      if (!name.endsWith('Copy')) continue;
+  it('keeps the same feature files in both languages', () => {
+    expect(Object.keys(english).map((file) => file.split('/').at(-1)).sort())
+      .toEqual(Object.keys(indonesian).map((file) => file.split('/').at(-1)).sort());
+  });
 
-      it(`${file} ${name} has the same localized keys in English and Indonesian`, () => {
-        expect(dictionary).not.toBeNull();
-        expect(Object.keys(dictionary as object).sort()).toEqual(['en', 'id']);
-        const { en, id } = dictionary as Record<'en' | 'id', unknown>;
-        expect(leafTypes(id)).toEqual(leafTypes(en));
-      });
-    }
+  for (const [file, en] of Object.entries(english)) {
+    const idFile = file.replace('/en/', '/id/');
+    const feature = file.split('/').at(-1);
+    const id = indonesian[idFile];
+
+    it(`${feature} has matching keys, arrays and function leaves`, () => {
+      expect(shape(id)).toEqual(shape(en));
+    });
+
+    if (feature === 'language.ts') continue; // Autonyms use the common language selector.
+    it(`${feature} selects the exact language exports`, () => {
+      const selector = selectors[file.replace('/en/', '/')];
+      for (const [name, value] of Object.entries(en)) {
+        expect(selector?.[name]).toEqual({ en: value, id: id?.[name] });
+      }
+    });
   }
 });
