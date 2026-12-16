@@ -72,7 +72,7 @@ final class TransactionalMessageTest extends TestCase
 
     public function test_template_can_render_the_brand_name_without_an_image(): void
     {
-        $html = view('mail.default', [
+        $html = view('mail.layouts.default', [
             'locale' => 'en',
             'brand' => 'Fixture',
             'copy' => __('mail.account_email', locale: 'en'),
