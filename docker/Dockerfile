@@ -10,8 +10,9 @@ RUN npm run build
 FROM php:8.4-fpm-bookworm AS php-runtime
 COPY --from=busybox:1.37.0-musl /bin/busybox /usr/local/bin/busybox
 RUN ln -s /usr/local/bin/busybox /usr/local/bin/unzip \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends \
+    && sed -i "s|http://deb.debian.org|https://deb.debian.org|g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::https::Timeout=15 -o Acquire::Retries=2 update \
+    && apt-get -o Acquire::https::Timeout=15 -o Acquire::Retries=2 install -y --no-install-recommends \
         libjpeg62-turbo libpng16-16 libwebp7 libpq5 \
         libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
