@@ -3,6 +3,7 @@
 namespace App\Actions\Account;
 
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Contracts\Session\Session;
@@ -13,6 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
+use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\RecoveryCode;
 use SensitiveParameter;
@@ -87,6 +89,38 @@ final class ManageTotpEnrollment
             abort_unless($user->save(), 500);
             DB::table(config('session.table'))->where('user_id', $user->getKey())->delete();
             DB::afterCommit(fn () => TwoFactorAuthenticationConfirmed::dispatch($user));
+        });
+
+        $this->cancel($session);
+    }
+
+    public function disable(
+        Session $session,
+        User $admin,
+        #[SensitiveParameter] string $password,
+        AuditLogWriter $audit,
+    ): void {
+        $this->requireDatabaseSessions();
+        $connection = $admin->getConnection();
+        $connection->transaction(function () use ($connection, $admin, $password, $audit): void {
+            $user = User::query()->lockForUpdate()->findOrFail($admin->getAuthIdentifier());
+            Gate::forUser($user)->authorize(PermissionCatalog::MANAGE_OWN_ACCOUNT);
+            abort_unless($user->hasEnabledTwoFactorAuthentication(), 409);
+            if (! Hash::check($password, $user->getAuthPassword())) {
+                throw ValidationException::withMessages(['password' => __('auth.failed')]);
+            }
+
+            $user->forceFill([
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
+            ]);
+            $user->setRememberToken(Str::random(60));
+            abort_unless($user->save(), 500);
+
+            $connection->table(config('session.table'))->where('user_id', $user->getKey())->delete();
+            $audit->record($connection, $user->id, $user->id, 'account_two_factor_disabled', 'Account two-factor authentication disabled');
+            $connection->afterCommit(fn () => TwoFactorAuthenticationDisabled::dispatch($user));
         });
 
         $this->cancel($session);

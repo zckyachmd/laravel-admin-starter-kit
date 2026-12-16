@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Account;
 
 use App\Actions\Account\ManageTotpEnrollment;
 use App\Http\Requests\V1\Account\ManageTotpEnrollmentRequest;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\PasskeySignInContext;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,18 @@ final class TotpEnrollmentController
         // The verified authenticator now replaces the passkey sign-in binding.
         $request->session()->forget(PasskeySignInContext::SESSION);
         $request->session()->regenerate(true);
+
+        return response()->noContent();
+    }
+
+    public function disable(
+        ManageTotpEnrollmentRequest $request,
+        ManageTotpEnrollment $enrollment,
+        AuditLogWriter $audit,
+    ): Response {
+        $session = $request->session();
+        $enrollment->disable($session, $request->user(), $request->validated('password'), $audit);
+        $session->regenerate(true);
 
         return response()->noContent();
     }

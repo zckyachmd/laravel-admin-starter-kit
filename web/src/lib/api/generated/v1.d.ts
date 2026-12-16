@@ -493,6 +493,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disable the current account authenticator and invalidate its backup codes
+         * @description Requires the current password from an authenticated session. The verified browser remains signed in with a rotated session. Other sessions and remembered sign-ins are revoked.
+         */
+        delete: operations["disableAccountTotp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/totp-enrollment": {
         parameters: {
             query?: never;
@@ -1509,7 +1529,7 @@ export interface components {
             actor_id: number;
             subject_user_id: number;
         };
-        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
+        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAccountTwoFactorDisabled"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
         PortalAuditWebPushChanged: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1559,6 +1579,17 @@ export interface components {
              * @enum {string}
              */
             event: "console_user_two_factor_reset";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+        };
+        PortalAuditAccountTwoFactorDisabled: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "account_two_factor_disabled";
             /** Format: date-time */
             occurred_at: string;
             actor_id: number;
@@ -3752,6 +3783,89 @@ export interface operations {
             };
             /** @description Invalid team ID */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disableAccountTotp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Authenticator disabled, session rotated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in again */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authenticator management unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No confirmed authenticator */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CSRF check failed */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Password not accepted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Session storage unsuitable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1047,6 +1047,41 @@ paths:
           description: Missing, invalid, or expired CSRF token
         '422':
           description: Invalid team ID
+  /api/v1/account/totp:
+    delete:
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      operationId: disableAccountTotp
+      summary: Disable the current account authenticator and invalidate its backup codes
+      description: Requires the current password from an authenticated session. The verified browser remains signed in with a rotated session. Other sessions and remembered sign-ins are revoked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, writeOnly: true }
+      responses:
+        '204':
+          description: Authenticator disabled, session rotated
+        '401':
+          description: Sign in again
+        '403':
+          description: Access denied
+        '404':
+          description: Authenticator management unavailable
+        '409':
+          description: No confirmed authenticator
+        '419':
+          description: CSRF check failed
+        '422':
+          description: Password not accepted
+        '429':
+          description: Too many attempts
+        '503':
+          description: Session storage unsuitable
   /api/v1/account/totp-enrollment:
     post:
       parameters:
@@ -3210,6 +3245,7 @@ components:
         - $ref: '#/components/schemas/PortalAuditPortalSettingChanged'
         - $ref: '#/components/schemas/PortalAuditConsoleUserCreated'
         - $ref: '#/components/schemas/PortalAuditConsoleUserTwoFactorReset'
+        - $ref: '#/components/schemas/PortalAuditAccountTwoFactorDisabled'
         - $ref: '#/components/schemas/PortalAuditAdminRoleGranted'
         - $ref: '#/components/schemas/PortalAuditRoleAssignmentChanged'
         - $ref: '#/components/schemas/PortalAuditRoleDefinitionCreated'
@@ -3226,6 +3262,7 @@ components:
           portal_setting_changed: '#/components/schemas/PortalAuditPortalSettingChanged'
           console_user_created: '#/components/schemas/PortalAuditConsoleUserCreated'
           console_user_two_factor_reset: '#/components/schemas/PortalAuditConsoleUserTwoFactorReset'
+          account_two_factor_disabled: '#/components/schemas/PortalAuditAccountTwoFactorDisabled'
           admin_role_granted: '#/components/schemas/PortalAuditAdminRoleGranted'
           portal_role_assignment_changed: '#/components/schemas/PortalAuditRoleAssignmentChanged'
           portal_role_definition_created: '#/components/schemas/PortalAuditRoleDefinitionCreated'
@@ -3277,6 +3314,15 @@ components:
       required: [event, occurred_at, actor_id, subject_user_id]
       properties:
         event: {type: string, enum: [console_user_two_factor_reset]}
+        occurred_at: {type: string, format: date-time}
+        actor_id: {type: integer, minimum: 1}
+        subject_user_id: {type: integer, minimum: 1}
+    PortalAuditAccountTwoFactorDisabled:
+      type: object
+      additionalProperties: false
+      required: [event, occurred_at, actor_id, subject_user_id]
+      properties:
+        event: {type: string, enum: [account_two_factor_disabled]}
         occurred_at: {type: string, format: date-time}
         actor_id: {type: integer, minimum: 1}
         subject_user_id: {type: integer, minimum: 1}

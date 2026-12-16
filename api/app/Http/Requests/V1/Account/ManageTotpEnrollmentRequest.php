@@ -17,7 +17,7 @@ final class ManageTotpEnrollmentRequest extends FormRequest
 
     public function rules(): array
     {
-        if ($this->routeIs('api.v1.account.totp.start')) {
+        if ($this->routeIs('api.v1.account.totp.start', 'api.v1.account.totp.disable')) {
             return ['password' => BcryptPasswordInput::rules()];
         }
 

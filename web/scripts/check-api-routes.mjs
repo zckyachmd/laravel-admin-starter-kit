@@ -71,6 +71,7 @@ const configuredOnly = new Set([
   'POST /api/v1/account/passkeys/verification-options',
   'POST /api/v1/account/passkeys/verify',
   'DELETE /api/v1/account/passkeys/{key}',
+  'DELETE /api/v1/account/totp',
   'POST /api/v1/account/totp-enrollment',
   'DELETE /api/v1/account/totp-enrollment',
   'POST /api/v1/account/totp-enrollment/confirm',

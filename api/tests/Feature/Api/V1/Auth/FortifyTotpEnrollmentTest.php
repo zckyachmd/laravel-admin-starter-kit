@@ -7,6 +7,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
@@ -26,6 +27,7 @@ class FortifyTotpEnrollmentTest extends TestCase
     {
         $variables = match ($this->name()) {
             'test_confirmed_synthetic_admin_completes_native_browser_challenge',
+            'test_self_service_disable_requires_current_password_in_an_authenticated_session',
             'test_verified_setup_cannot_be_activated_from_replaced_or_expired_attempt' => ['AUTH_LOCAL_TOTP' => 'true'],
             'test_local_backup_code_rotation_and_password_then_recovery_sign_in' => ['AUTH_LOCAL_TOTP_RECOVERY_CODES' => 'true'],
             'test_deployment_can_enroll_rotate_and_recover_with_explicit_opt_ins' => [
@@ -53,6 +55,7 @@ class FortifyTotpEnrollmentTest extends TestCase
     public function test_native_enrollment_confirms_a_synthetic_authenticator_and_hides_credentials(): void
     {
         $this->assertFalse(config('auth.totp.local_enrollment'));
+        $this->assertFalse(Route::has('api.v1.account.totp.disable'));
         $this->assertTrue(Features::enabled(Features::twoFactorAuthentication()));
 
         $user = $this->createPortalAdmin(['email' => 'totp-proof@example.test']);
@@ -204,6 +207,66 @@ class FortifyTotpEnrollmentTest extends TestCase
             'totp_enrollment' => 'enrolled',
         ]]);
         $this->browserAuth('POST', '/logout', $signedIn)->assertNoContent();
+    }
+
+    public function test_self_service_disable_requires_current_password_in_an_authenticated_session(): void
+    {
+        $this->app->instance('env', 'local');
+        config(['app.debug' => false, 'session.driver' => 'database', 'session.secure' => true, 'cache.default' => 'database']);
+        $authenticator = new class extends Google2FA
+        {
+            public int $step = 60_000_000;
+
+            public function getTimestamp(): int
+            {
+                return $this->step;
+            }
+        };
+        $this->app->instance(Google2FA::class, $authenticator);
+        $password = 'disposable-disable-proof-passphrase';
+        $admin = $this->createPortalAdmin(['email' => 'totp-disable@example.test', 'password' => $password]);
+        app(EnableTwoFactorAuthentication::class)($admin);
+        $secret = Fortify::currentEncrypter()->decrypt($admin->refresh()->two_factor_secret);
+        $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $credentials = ['email' => $admin->email, 'password' => $password];
+        $signIn = function () use ($credentials, $authenticator, $secret): array {
+            $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+            $challenge = $this->browserCookies($this->browserAuth('POST', '/login', $guest, $credentials)
+                ->assertOk()->assertJsonPath('two_factor', true));
+            $authenticator->step += 2;
+
+            return $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $challenge, [
+                'code' => $authenticator->getCurrentOtp($secret),
+            ])->assertNoContent());
+        };
+
+        $other = $signIn();
+        $current = $signIn();
+        $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+        $this->browserAuth('DELETE', '/account/totp', $guest, ['password' => $password])->assertUnauthorized();
+        $this->browserAuth('DELETE', '/account/totp', $current, [])->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->browserAuth('DELETE', '/account/totp', $current, [
+            'password' => 'incorrect-password',
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertTrue($admin->refresh()->hasEnabledTwoFactorAuthentication());
+
+        $rotated = $this->browserCookies($this->browserAuth('DELETE', '/account/totp', $current, [
+            'password' => $password,
+        ])->assertNoContent());
+        $this->assertNotSame($current['XSRF-TOKEN'], $rotated['XSRF-TOKEN']);
+        $this->browserAuth('GET', '/session', $current)->assertUnauthorized();
+        $this->browserAuth('GET', '/session', $other)->assertUnauthorized();
+        $this->browserAuth('GET', '/session', $rotated)->assertOk()->assertJsonPath('data.totp_enrollment', 'available')
+            ->assertJsonMissingPath('data.totp_backup_codes');
+        $this->assertNull($admin->refresh()->two_factor_secret);
+        $this->assertNull($admin->two_factor_confirmed_at);
+        $this->assertNull($admin->two_factor_recovery_codes);
+        $this->assertNotEmpty($admin->getRememberToken());
+        $this->assertSame(1, DB::table('audit_log')->where('event', 'account_two_factor_disabled')
+            ->where('causer_id', $admin->id)->where('subject_id', $admin->id)->whereNull('properties')->count());
+
+        $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
+        $this->browserAuth('POST', '/login', $guest, $credentials)->assertOk()->assertExactJson(['two_factor' => false]);
     }
 
     public function test_confirmed_factor_remains_required_when_enrollment_is_off(): void

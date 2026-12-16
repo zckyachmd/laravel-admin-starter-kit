@@ -17,6 +17,11 @@ use App\Platform\Auth\TotpContext;
 use Illuminate\Support\Facades\Route;
 
 if (TotpContext::enrollmentRoutesConfigured()) {
+    Route::delete('/totp', [TotpEnrollmentController::class, 'disable'])
+        ->middleware([RequireXsrfToken::class, 'throttle:5,1,totp-disable:'])
+        ->block(10, 5)
+        ->name('totp.disable');
+
     Route::prefix('totp-enrollment')->name('totp.')
         ->middleware([RequireXsrfToken::class, 'throttle:8,1,totp-enrollment:'])
         ->group(function (): void {
