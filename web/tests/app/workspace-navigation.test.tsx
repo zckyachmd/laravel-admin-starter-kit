@@ -57,3 +57,11 @@ test('team switcher recipients can open Teams from instance without granting ins
   expect(nav.destinationFor('/teams')?.name).toBe('Teams');
   expect(nav.destinationFor('/users')).toBeUndefined();
 });
+
+test('orders access links as teams, roles then users in sidebar and command search', () => {
+  const view = workspaceNavigation('id', { navigation: { ...navigation, roles: true, users: true }, teams: [{ id: 1, name: 'Example' }] });
+  const access = view.sections.find(({ label }) => label === 'Akses');
+  expect(access?.items.slice(0, 3).map(({ path }) => path)).toEqual(['/teams', '/roles', '/users']);
+  expect(view.commandSections.find(({ label }) => label === 'Akses')?.items.slice(0, 3).map(({ path }) => path))
+    .toEqual(['/teams', '/roles', '/users']);
+});
