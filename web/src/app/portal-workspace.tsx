@@ -17,7 +17,7 @@ import { parseLocale, type Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
 import { CommandPalette } from '@/components/command-palette';
-import { PortalFooterActions } from '@/components/portal-footer-actions';
+import { FooterActions } from '@/layouts/footer-actions';
 import { PortalConnectivity } from '@/features/health/connection-status';
 import { useConnectivityToast } from '@/features/health/use-connectivity-toast';
 import { pauseWorkspaceWrites } from '@/lib/api/session-write-gate';
@@ -213,7 +213,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
         {preferenceError && <Alert variant="destructive"><AlertDescription>{t.preferenceError}</AlertDescription></Alert>}
         {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
       </>}
-      footerActions={<PortalFooterActions locale={locale} status={connectivity.status} realtime={realtime} version={authCapabilities().app_version} />}
+      footerActions={<FooterActions locale={locale} status={connectivity.status} realtime={realtime} version={authCapabilities().app_version} />}
       currentTitle={accountSection ? accountLayoutCopy[locale][accountSection] : currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {

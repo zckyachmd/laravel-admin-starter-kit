@@ -6,7 +6,7 @@ import { portalToolsCopy } from '@/locales/portal-tools';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import './footer-actions.css';
 
-export function PortalFooterActions({ locale, status, realtime = 'not-expected', version }: {
+export function FooterActions({ locale, status, realtime = 'not-expected', version }: {
   locale: Locale;
   status: ConnectivityStatus;
   realtime?: RealtimeStatus;
