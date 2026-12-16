@@ -14,8 +14,6 @@ class PermissionCatalog
 
     public const string EXPORT_USERS = 'users.export';
 
-    public const string IMPORT_USERS = 'users.import';
-
     public const string CHANGE_MEMBER_STATUS = 'users.change-member-status';
 
     public const string INVITE_MEMBER = 'users.invite-member';
@@ -36,7 +34,6 @@ class PermissionCatalog
             self::MANAGE_OWN_ACCOUNT,
             self::READ_USERS,
             self::EXPORT_USERS,
-            self::IMPORT_USERS,
             self::CHANGE_MEMBER_STATUS,
             self::INVITE_MEMBER,
             self::READ_ACCESS_CATALOG,

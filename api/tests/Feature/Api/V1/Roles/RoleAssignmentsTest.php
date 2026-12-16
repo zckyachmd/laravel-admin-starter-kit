@@ -36,7 +36,7 @@ final class RoleAssignmentsTest extends TestCase
         [$admin, $member, $scope] = $this->install($teams);
         $reader = $this->role($scope, 'read-users', 'users.read');
         $activity = $this->role($scope, 'read-activity', 'activity.read');
-        $unsafe = $this->role($scope, 'mutating-role', 'users.import');
+        $unsafe = $this->role($scope, 'mutating-role', 'users.change-member-status');
         $url = '/api/v1/users/'.$member->id.'/custom-roles';
         $proof = ['password' => self::PASSWORD];
         $before = $member->getAttributes();

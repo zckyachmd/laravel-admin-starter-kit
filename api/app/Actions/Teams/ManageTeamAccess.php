@@ -23,7 +23,7 @@ final readonly class ManageTeamAccess
 {
     private const DELEGABLE = [
         PermissionCatalog::ACCESS, PermissionCatalog::READ_USERS, PermissionCatalog::MANAGE_OWN_ACCOUNT,
-        PermissionCatalog::EXPORT_USERS, PermissionCatalog::IMPORT_USERS, PermissionCatalog::INVITE_MEMBER,
+        PermissionCatalog::EXPORT_USERS, PermissionCatalog::INVITE_MEMBER,
         PermissionCatalog::READ_ACCESS_CATALOG, PermissionCatalog::READ_ACTIVITY,
     ];
 

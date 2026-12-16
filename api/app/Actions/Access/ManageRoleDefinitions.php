@@ -23,7 +23,7 @@ final class ManageRoleDefinitions
     // Do not automatically delegate newly configured abilities. Portal access, diagnostics,
     // system operations, and role management intentionally have no delegated entry here.
     private const DELEGABLE = [
-        'account.manage-own', 'users.read', 'users.export', 'users.import',
+        'account.manage-own', 'users.read', 'users.export',
         'users.change-member-status', 'users.invite-member', 'access.read', 'activity.read',
     ];
 

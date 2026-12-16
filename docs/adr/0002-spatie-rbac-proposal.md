@@ -13,7 +13,6 @@ Keep exactly two persisted roles initially: `admin` and `member`. Names below ar
 | Own profile/preferences/password/sessions and configured factor management | `account.manage-own` plus self scope and existing proof gates | No portal/account endpoint access | No |
 | User directory and status history | `users.read` | No | No |
 | User CSV export | `users.export` | No | No |
-| Team bulk invitations and import history | `users.import` | No | No |
 | Activate/deactivate an existing Member | `users.change-member-status`; never an Admin target | No | No |
 | Issue a scoped setup invitation to an eligible imported Member | `users.invite-member` plus delivery and target gates | No | No |
 | Access catalog, redacted activity, diagnostics | `access.read`, `activity.read`, `diagnostics.read` | No | No |

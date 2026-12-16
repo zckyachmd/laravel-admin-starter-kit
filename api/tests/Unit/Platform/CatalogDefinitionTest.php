@@ -11,7 +11,7 @@ final class CatalogDefinitionTest extends TestCase
     public function test_default_access_catalog_keeps_existing_permission_keys_and_only_the_reserved_admin(): void
     {
         $keys = [
-            'portal.access', 'account.manage-own', 'users.read', 'users.export', 'users.import',
+            'portal.access', 'account.manage-own', 'users.read', 'users.export',
             'users.change-member-status', 'users.invite-member', 'access.read', 'activity.read', 'diagnostics.read', 'audit.read',
         ];
 
