@@ -1,10 +1,16 @@
 import { expect, test } from '@playwright/test';
 
-for (const state of ['guest', 'signed-in', 'wrong-account', 'malformed'] as const) {
+for (const state of ['guest', 'signed-in', 'signed-in-id', 'wrong-account', 'malformed'] as const) {
   test(`opening an email verification link verifies once after sign-in (${state})`, async ({ page }) => {
     const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
     if (!password) throw new Error('Run with the disposable cross-app fixture.');
     const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
+    const id = state === 'signed-in-id';
+    const locale = id ? 'id' : 'en';
+    if (id) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ colorScheme: 'dark' });
+    }
     const token = 'e'.repeat(64);
     const actualProof = state === 'malformed' ? 'not-a-proof' : token;
     const email = state === 'wrong-account' ? 'second-browser-fixture@example.test' : 'browser-fixture@example.test';
@@ -23,34 +29,46 @@ for (const state of ['guest', 'signed-in', 'wrong-account', 'malformed'] as cons
       await route.fulfill(verified ? { status: 204 } : { status: 422, json: { message: 'Invalid proof' } });
     });
     async function login() {
-      await page.getByLabel('Email address or username').fill(email);
-      await page.getByLabel('Password', { exact: true }).fill(password!);
-      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await page.getByLabel(id ? 'Alamat email atau nama pengguna' : 'Email address or username').fill(email);
+      await page.getByLabel(id ? 'Kata sandi' : 'Password', { exact: true }).fill(password!);
+      await page.getByRole('button', { name: id ? 'Masuk' : 'Sign in', exact: true }).click();
     }
     if (state !== 'guest') {
-      await page.goto(prefix + '/login?lang=en');
+      await page.goto(prefix + '/login?lang=' + locale);
       await login();
       await expect(page).toHaveURL(/\/dashboard/);
     }
-    await page.goto(`${prefix}/account?section=profile&lang=en#verify-email=${actualProof}`);
+    await page.goto(`${prefix}/account?section=profile&lang=${locale}#verify-email=${actualProof}`);
     if (state === 'guest') {
       await expect(page).toHaveURL(/\/login\?lang=en$/);
       expect(requests).toBe(0);
       await login();
     }
     await expect(page).toHaveURL(/\/account(?:\?|$)/);
-    const panel = page.getByRole('region', { name: 'Email address', exact: true });
-    await expect(panel.getByRole('alert')).toHaveText(
-      state === 'wrong-account' || state === 'malformed'
-        ? 'This link is invalid, expired, or for another account. Sign in with the account that requested it or request a new link.'
-        : 'Email verified.',
-    );
+    const panel = page.getByRole('region', { name: id ? 'Alamat email' : 'Email address', exact: true });
+    const success = page.locator('.portal-account-page > [data-slot="alert"]');
+    if (state === 'wrong-account' || state === 'malformed') {
+      await expect(panel.getByRole('alert')).toHaveText(
+        'This link is invalid, expired, or for another account. Sign in with the account that requested it or request a new link.',
+      );
+      await expect(success).toHaveCount(0);
+    } else {
+      const title = id ? 'Email terverifikasi.' : 'Email verified.';
+      await expect(success).toHaveAttribute('role', 'status');
+      await expect(success.locator('[data-slot="alert-title"]')).toHaveText(title);
+      await expect(success.locator('[data-slot="alert-description"]')).toBeVisible();
+      await expect(page.getByText(title, { exact: true })).toHaveCount(1);
+      await expect(panel.getByRole('alert')).toHaveCount(0);
+      const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
+      if (capture) await page.screenshot({ path: `${capture}/account-email-success-${locale}.png` });
+    }
     expect(page.url()).not.toContain('verify-email');
     expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state]))).not.toContain(actualProof);
     await expect(page.getByRole('button', { name: 'Confirm email address' })).toHaveCount(0);
     expect(requests).toBe(state === 'malformed' ? 0 : 1);
     await page.reload();
     await expect(panel.getByText(email, { exact: true })).toBeVisible();
+    await expect(success).toHaveCount(0);
     expect(requests).toBe(state === 'malformed' ? 0 : 1);
   });
 }

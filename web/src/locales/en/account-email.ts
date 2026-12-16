@@ -8,6 +8,7 @@ export const accountEmailCopy = {
   invalid: 'This link is invalid, expired, or for another account. Sign in with the account that requested it or request a new link.',
   verifying: 'Verifying your email address…',
   done: 'Email verified.', loading: 'Checking email status…', retry: 'Try again',
+  doneDescription: 'You can use this address to sign in and recover your account.',
   change: 'Change email', cancel: 'Cancel', close: 'Close', sending: 'Sending…',
   verifyHelp: 'Send a verification link to the email address on this account.',
   newEmailNotice: 'We’ll send the verification link to the new address.',

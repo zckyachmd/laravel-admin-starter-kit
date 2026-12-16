@@ -8,6 +8,7 @@ export const accountEmailCopy = {
   invalid: 'Tautan tidak valid, kedaluwarsa, atau untuk akun lain. Masuk dengan akun yang memintanya atau minta tautan baru.',
   verifying: 'Memverifikasi alamat email…',
   done: 'Email terverifikasi.', loading: 'Memeriksa status email…', retry: 'Coba lagi',
+  doneDescription: 'Alamat ini bisa digunakan untuk masuk dan memulihkan akun.',
   change: 'Ganti email', cancel: 'Batal', close: 'Tutup', sending: 'Mengirim…',
   verifyHelp: 'Kirim tautan verifikasi ke alamat email pada akun ini.',
   newEmailNotice: 'Tautan verifikasi akan dikirim ke alamat baru.',

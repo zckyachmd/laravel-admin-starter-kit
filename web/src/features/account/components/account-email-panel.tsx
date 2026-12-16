@@ -16,7 +16,7 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
   const copy = accountEmailCopy[locale];
   const [identity, setIdentity] = useState<Awaited<ReturnType<typeof readAccountEmail>>>();
   const [verifying, setVerifying] = useState(hasAccountEmailLink);
-  const [notice, setNotice] = useState<'done' | 'failure' | 'invalid' | 'unavailable' | 'limited'>();
+  const [notice, setNotice] = useState<'failure' | 'invalid' | 'unavailable' | 'limited'>();
   const [editor, setEditor] = useState<'change' | 'resend'>();
   const [fieldError, setFieldError] = useState<'email' | 'password'>();
   const [editorError, setEditorError] = useState<'failure' | 'unavailable' | 'limited'>();
@@ -57,7 +57,6 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
       if (controller.signal.aborted) return;
       if (action === 'confirm') {
         onVerified?.();
-        setNotice('done');
       } else {
         toast.success(copy.requested, { id: 'account-email-verification-request' });
       }
@@ -174,7 +173,7 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
       </>}
     </Dialog>
     {identity && verifying && <p role="status">{copy.verifying}</p>}
-    {notice && <Alert variant={notice === 'done' ? 'success' : 'destructive'}>
+    {notice && <Alert variant="destructive">
       <AlertDescription>{copy[notice]}</AlertDescription></Alert>}
   </section>;
 }

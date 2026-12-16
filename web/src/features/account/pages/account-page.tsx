@@ -1,9 +1,11 @@
 import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, type usePreferences } from '../index';
-import { ArrowRight, Laptop, ShieldCheckIcon } from 'lucide-react';
+import { ArrowRight, CircleCheckIcon, Laptop, ShieldCheckIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { accountSectionFromHash, accountSectionHash, accountSectionId, accountSections } from '../account-sections';
 import { accountLayoutCopy } from '@/locales/account';
+import { accountEmailCopy } from '@/locales/account-email';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { readSession, type Identity } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
 import { workspaceToolsCopy } from '@/locales/workspace-tools';
@@ -37,6 +39,7 @@ export function AccountPage({
   const location = useLocation();
   const securityHeading = useRef<HTMLHeadingElement>(null);
   const [verifiedEmail, setVerifiedEmail] = useState<string>();
+  const [confirmedAccountId, setConfirmedAccountId] = useState<number>();
   const section = accountSectionFromHash(location.hash) ?? 'profile';
   const labels = accountLayoutCopy[locale];
   const title = workspaceToolsCopy[locale].account;
@@ -47,6 +50,11 @@ export function AccountPage({
       if (current?.id === identity.id) updateIdentity(current);
     }).catch(() => { /* The email panel independently revalidates its confirmed address. */ });
   }
+  function handleEmailVerified() {
+    setConfirmedAccountId(identity.id);
+    refreshAccountIdentity();
+  }
+
   function authenticatorDisabled() {
     updateIdentity({ ...identity, totp_enrollment: 'available', totp_backup_codes: false });
     refreshAccountIdentity();
@@ -56,6 +64,13 @@ export function AccountPage({
   return (
     <div className="portal-account-page">
       <header><h1 className="ui-title">{title}</h1><p className="ui-muted">{workspaceToolsCopy[locale].accountDescription}</p></header>
+      {section === 'profile' && confirmedAccountId === identity.id && (
+        <Alert variant="success" role="status" aria-atomic="true">
+          <CircleCheckIcon size={19} aria-hidden="true" />
+          <AlertTitle>{accountEmailCopy[locale].done}</AlertTitle>
+          <AlertDescription>{accountEmailCopy[locale].doneDescription}</AlertDescription>
+        </Alert>
+      )}
       <nav className="account-tabs" aria-label={labels.label}>
         {accountSections.map((key) => <Link key={key} to={{ pathname: location.pathname, search: location.search, hash: accountSectionHash(key) }}
           preventScrollReset aria-current={section === key ? 'page' : undefined}>{labels[key]}</Link>)}
@@ -64,7 +79,7 @@ export function AccountPage({
         {section === 'profile' && <div className="portal-account-anchor" id={accountSectionId('profile')} tabIndex={-1}>
           <ProfilePanel avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} updateIdentity={updateIdentity} expireSession={expireSession}
             controlsDisabled={controlsDisabled} saving={action === 'profile'} emailVerified={verifiedEmail === identity.email} runSave={(save) => runAction('profile', save)}
-            email={<AccountEmailPanel key={identity.id} accountId={identity.id} sessionEmail={identity.email} locale={locale} onVerified={refreshAccountIdentity} onStatus={setVerifiedEmail} />} />
+            email={<AccountEmailPanel key={identity.id} accountId={identity.id} sessionEmail={identity.email} locale={locale} onVerified={handleEmailVerified} onStatus={setVerifiedEmail} />} />
         </div>}
         {section === 'appearance' && <div className="portal-account-anchor" id={accountSectionId('appearance')} tabIndex={-1}>
           <PreferencesPanel state={preferences} locale={locale} override={override} clearOverride={clearOverride}
