@@ -1,3 +1,4 @@
+import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { directorySectionHash } from '@/features/users/directory-sections';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useRealtimeTransport } from '@/lib/realtime/use-realtime';
@@ -127,7 +128,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const preferredZone = preferences.preferences?.timezone;
   const timeZone = useMemo(() => resolveDisplayTimeZone(preferredZone), [preferredZone]);
   const connectivity = useConnectivity();
-  const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
+  const resolvedLocale = override ?? savedLocale ?? (preferences.loadError ? fallbackLocale : undefined);
+  const locale = resolvedLocale ?? fallbackLocale;
   const serviceStatus = connectivity.status === 'connected' && sessionPaused ? 'unreachable' : connectivity.status;
   function retryConnection() {
     connectivity.retry();
@@ -199,7 +201,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     ...(group ? [{ label: group }] : []),
     ...(anchorTitle ? [{ label: currentTitle, path: routePath }] : []),
   ];
-  useWorkspacePresentation(currentTitle, locale);
+  useWorkspacePresentation(currentTitle, resolvedLocale);
 
   const teamName = identity.active_team_name?.trim();
   const teamInitials = teamName?.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
@@ -211,6 +213,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     <span className="portal-team-mark" aria-hidden="true">{teamInitials}</span>
     <span className="portal-nav-name">{teamName}</span>
   </div>;
+
+  if (!resolvedLocale) return <AppLoadingScreen locale={fallbackLocale} />;
 
   return (
     <DisplayTimeZone value={timeZone}><PortalLayout avatar={avatar} locale={locale} loading={loading && page !== 'account'} identity={identity} labels={t} sections={sections}

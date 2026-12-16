@@ -26,7 +26,7 @@ function initialLocale(): Locale {
   return localeFromBrowser(languages?.length ? languages : [language]);
 }
 
-function subscribeLocale(listener: () => void): () => void {
+export function subscribeAuthLocale(listener: () => void): () => void {
   function onStorage(event: StorageEvent) {
     if ((event.key === storageKey || event.key === null) && event.storageArea === window.localStorage) {
       inactiveStorageLocale = undefined;
@@ -49,7 +49,7 @@ export function readAuthLocale(explicit: unknown): Locale {
 }
 
 export function useAuthLocale(explicit: unknown): Locale {
-  const preferred = useSyncExternalStore(subscribeLocale, initialLocale, () => defaultLocale);
+  const preferred = useSyncExternalStore(subscribeAuthLocale, initialLocale, () => defaultLocale);
   return parseLocale(explicit) ?? preferred;
 }
 

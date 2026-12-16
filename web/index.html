@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -59,12 +59,21 @@
       @keyframes portal-boot-indicator-static { to { opacity: 1; } }
     </style>
     <noscript><style>#root { display: none; }</style></noscript>
-    <title>Application</title>
+    <title>…</title>
     <script>
+      const supported = (value) => value === 'en' || value === 'id';
+      const explicit = new URLSearchParams(location.search).get('lang');
+      let savedLocale, name;
       try {
-        const name = localStorage.getItem('starter:public-app-name');
-        if (name && name.length <= 120 && name === name.trim() && !/[\p{Cc}\p{Cf}]/u.test(name)) document.title = name;
+        savedLocale = localStorage.getItem('portal.auth.language');
+        name = localStorage.getItem('starter:public-app-name');
       } catch { /* Storage may be unavailable on the first request. */ }
+      const browser = Array.from(navigator.languages?.length ? navigator.languages : [navigator.language])
+        .map((value) => value.toLowerCase().split(/[-_]/, 1)[0]).find(supported);
+      const locale = supported(explicit) ? explicit : supported(savedLocale) ? savedLocale : browser ?? 'en';
+      document.documentElement.lang = locale;
+      document.title = name && name.length <= 120 && name === name.trim() && !/[\p{Cc}\p{Cf}]/u.test(name)
+        ? name : locale === 'id' ? 'Aplikasi' : 'Application';
     </script>
   </head>
   <body>

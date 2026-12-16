@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, nosnippet, noimageindex">
-<meta name="starter-offline" content="public-v2">
-<title>Offline</title>
+<meta name="starter-offline" content="public-v3">
+<title>…</title>
 <style>
 :root{color-scheme:light dark;font:15px/1.6 system-ui,sans-serif;--canvas:light-dark(#f6f7f9,#141518);--text:light-dark(#18181b,#f4f4f5);--line:light-dark(#e1e4eb,#36383f);--muted:light-dark(#525863,#b7b8c0);--status-bg:light-dark(#f8ead7,#43352a);--status-text:light-dark(#76440e,#ffd3a4)}
 :root[data-theme=light]{color-scheme:light}
@@ -53,6 +53,24 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
 .node{fill:var(--canvas);stroke:var(--line);stroke-width:1}.interrupt{fill:var(--status-bg);stroke:none}.mark{stroke:var(--status-text)}
 @media(max-width:767px){main{grid-template-columns:minmax(0,1fr);gap:1.35rem;margin:0 auto;padding-block:clamp(2rem,8svh,4.75rem) 1.75rem;align-content:start}h1{font-size:clamp(2rem,8.4vw,2.5rem);max-inline-size:14ch}a{width:100%}.diagram{min-height:7.5rem}.diagram svg{max-height:7.2rem}}
 </style>
+<script>
+(() => {
+  const supported = (value) => value === 'en' || value === 'id';
+  const explicit = new URLSearchParams(location.search).get('lang');
+  let saved, name;
+  try {
+    saved = localStorage.getItem('portal.auth.language');
+    name = localStorage.getItem('starter:public-app-name');
+  } catch { /* Storage is optional. */ }
+  const device = Array.from(navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((value) => value.toLowerCase().split(/[-_]/, 1)[0]).find(supported) ?? 'en';
+  const locale = supported(explicit) ? explicit : supported(saved) ? saved : device;
+  document.documentElement.lang = locale;
+  const title = locale === 'id' ? 'Koneksi terputus' : 'Offline';
+  const brand = name && name.length <= 120 && name === name.trim() && !/[\p{Cc}\p{Cf}]/u.test(name);
+  document.title = brand ? title + ' · ' + name : title;
+})();
+</script>
 </head>
 <body>
 <header>
@@ -124,7 +142,6 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
   function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
   function save(key, value) { try { localStorage.setItem(key, value); } catch { /* Keep the current view usable. */ } }
   const explicitLanguage = new URL(location.href).searchParams.get('lang');
-  const rememberedLanguage = read(keys.language);
   const name = read('starter:public-app-name');
   const brand = name && name.length <= 120 && name === name.trim() && !/[\p{Cc}\p{Cf}]/u.test(name) ? name : undefined;
   if (brand) {
@@ -136,8 +153,9 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
     logo.addEventListener('error', () => logo.remove(), { once: true });
     if (logo.complete && !logo.naturalWidth) logo.remove();
   }
-  const deviceLocale = /^id(?:-|$)/i.test(navigator.language) ? 'id' : 'en';
-  let locale = validLanguage(explicitLanguage) ? explicitLanguage : validLanguage(rememberedLanguage) ? rememberedLanguage : deviceLocale;
+  const deviceLocale = Array.from(navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((value) => value.toLowerCase().split(/[-_]/, 1)[0]).find(validLanguage) ?? 'en';
+  let locale = validLanguage(root.lang) ? root.lang : deviceLocale;
   let selectedLanguage;
   const storedTheme = read(keys.theme);
   let theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : undefined;

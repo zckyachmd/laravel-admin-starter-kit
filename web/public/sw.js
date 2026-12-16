@@ -10,13 +10,14 @@ const knownPages = new Set([
 ]);
 const offlineUrl = new URL('offline.html', scope).href;
 const cachePrefix = `starter-offline:${scope.pathname}:`;
-const cacheName = cachePrefix + '5';
-const offlineMarker = '<meta name="starter-offline" content="public-v2">';
-const oldOfflineMarker = '<meta name="starter-offline" content="public-v1">';
+const logoCacheSuffix = ''; // Replaced by Vite for deployments with a custom logo.
+const cacheName = cachePrefix + '6' + logoCacheSuffix;
+const offlineMarker = '<meta name="starter-offline" content="public-v3">';
+const oldOfflineMarkers = ['public-v2', 'public-v1'].map((version) => `<meta name="starter-offline" content="${version}">`);
 const fallbackHeaders = {
   'Content-Type': 'text/html; charset=UTF-8',
   'Cache-Control': 'no-store',
-  'Content-Security-Policy': "default-src 'none'; script-src 'sha256-ZiB/hyXJtQoFjC7frj7AJST9hucCMwu0GI7r1gwZh4g='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'sha256-orVLP1U0khiWFGq2MIKQmwDr3F8H8V0NF9GxPw9wWzg=' 'sha256-edI4InSzyJusCP3cJBURf8bDvtntzYmkdDoMz8uemCA=' 'sha256-ZiB/hyXJtQoFjC7frj7AJST9hucCMwu0GI7r1gwZh4g='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -63,7 +64,7 @@ async function readPublicOfflinePage() {
   for (const key of await previousOfflineCaches()) {
     const previous = await (await caches.open(key)).match(offlineUrl);
     const html = await previous?.text();
-    if (html?.includes(offlineMarker) || html?.includes(oldOfflineMarker)) return html;
+    if (html && (html.includes(offlineMarker) || oldOfflineMarkers.some((marker) => html.includes(marker)))) return html;
   }
 }
 
@@ -96,6 +97,7 @@ self.addEventListener('fetch', (event) => {
         ? language : /^id(?:-|$)/i.test(self.navigator.language) ? 'id' : 'en';
       const login = new URL('login', scope).pathname;
       const html = fallback
+        .replace('<html>', '<html data-offline-fallback="controlled">')
         .replace('<html lang="en">', `<html lang="${locale}" data-offline-fallback="controlled">`)
         .replaceAll('href="./login?', `href="${login}?`)
         .replace('<title>Offline</title>', locale === 'id' ? '<title>Koneksi terputus</title>' : '<title>Offline</title>');

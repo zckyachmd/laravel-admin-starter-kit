@@ -1,9 +1,8 @@
-import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Outlet, useLocation, useMatches, useNavigation, useNavigationType } from 'react-router';
 import { useAuthLocale } from '@/locales/auth-language';
 import type { Locale } from '@/locales';
-import { startupCopy } from '@/locales/startup';
+import { useDocumentPresentation } from '@/lib/document-presentation';
 import { Toaster } from '@/components/ui/sonner';
 import './route-chrome.css';
 
@@ -30,12 +29,12 @@ export function WorkspaceRoutePending({ label, children }: { label: string; chil
   return <><span className="sr-only" data-workspace-route-pending role="status">{label}</span>{children}</>;
 }
 
-export function useWorkspacePresentation(title: string, locale: Locale) {
+export function useWorkspacePresentation(title: string, locale?: Locale) {
   const setWorkspacePresentation = useContext(WorkspacePresentationContext);
   const { key: locationKey } = useLocation();
 
   useLayoutEffect(() => {
-    if (!setWorkspacePresentation) return;
+    if (!setWorkspacePresentation || !locale) return;
     const current = { locationKey, title, locale };
     setWorkspacePresentation(current);
     return () => setWorkspacePresentation((previous) => previous === current ? null : previous);
@@ -55,13 +54,10 @@ export function RouteChrome() {
   const activeWorkspace = workspacePresentation?.locationKey === key ? workspacePresentation : undefined;
   const locale = activeWorkspace?.locale ?? fallbackLocale;
   const phone = useSyncExternalStore(watchToastViewport, readToastViewport, () => false);
-  const route = useMatches().at(-1)?.handle as { title?: (locale: Locale) => string } | undefined;
-  const pageTitle = activeWorkspace?.title ?? route?.title?.(locale) ?? startupCopy[locale].pageUnavailable;
-  const title = pageTitle + ' - ' + authCapabilities().app_name;
-  useLayoutEffect(() => {
-    document.documentElement.lang = locale;
-    document.title = title;
-  }, [locale, title]);
+  const route = useMatches().at(-1)?.handle as { title?: (locale: Locale) => string; module?: string } | undefined;
+  // Protected pages only publish their title once the current Workspace knows its locale.
+  const pageTitle = activeWorkspace?.title ?? (route?.module ? undefined : route?.title?.(locale));
+  useDocumentPresentation(pageTitle, locale);
 
   // Suspense can start after the router has committed the new location.
   const pending = (navigation.state !== 'idle' && navigation.location?.pathname !== pathname)

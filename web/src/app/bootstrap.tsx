@@ -3,10 +3,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { authCapabilities, loadAuthCapabilities } from '@/lib/api/auth-capabilities';
-import { readAuthLocale, rememberAuthLocale } from '@/locales/auth-language';
+import { readAuthLocale, rememberAuthLocale, subscribeAuthLocale } from '@/locales/auth-language';
 import { ConnectionStatusScreen } from '@/features/health/connection-status-screen';
 import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryAfterTime } from '@/lib/api/connection-retry';
-import type { Locale } from '@/locales';
+import { parseLocale, type Locale } from '@/locales';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { prefersReducedMotion, restoreMotionPreference } from '@/lib/motion-preference';
 import { observeDialogViewport } from '@/components/ui/dialog-viewport';
@@ -48,6 +48,7 @@ export function bootstrapApplication() {
   }
 
   let startupPending = false;
+  let startupCheckedOffline = false;
   let startupReady = false;
   type StartupFailure = 'offline' | 'unavailable' | 'reload';
   class StartupAssetError extends Error {}
@@ -58,15 +59,15 @@ export function bootstrapApplication() {
 
   function showStartupFailure(screen: StartupFailure, checkedOffline = false) {
     startupScreen = screen;
+    startupCheckedOffline = checkedOffline;
     client.render(<ConnectionStatusScreen locale={locale} offline={screen === 'offline'} checkedOffline={checkedOffline} reloadRequired={screen === 'reload'}
       checking={startupPending} onChangeLocale={(next: Locale) => {
-        locale = next;
-        document.documentElement.lang = next;
-        rememberAuthLocale(next);
         const url = new URL(window.location.href);
-        url.searchParams.set('lang', next);
-        window.history.replaceState(window.history.state, '', url);
-        showStartupFailure(screen, checkedOffline);
+        if (parseLocale(url.searchParams.get('lang'))) {
+          url.searchParams.set('lang', next);
+          window.history.replaceState(window.history.state, '', url);
+        }
+        rememberAuthLocale(next);
       }} retry={() => {
         if (startupPending) return;
         if (screen === 'reload') { window.location.reload(); return; }
@@ -105,6 +106,7 @@ export function bootstrapApplication() {
       startupReady = true;
       clearOfflineResumeGuard();
       window.removeEventListener('online', resumeStartup);
+      stopWatchingLocale();
       client.render(<StrictMode><RouterProvider router={router} /></StrictMode>);
     } catch (error) {
       startupPending = false;
@@ -126,6 +128,15 @@ export function bootstrapApplication() {
   function resumeStartup() {
     if (startupScreen) void start();
   }
+
+  const stopWatchingLocale = subscribeAuthLocale(() => {
+    const next = readAuthLocale(new URLSearchParams(window.location.search).get('lang'));
+    if (locale === next) return;
+    locale = next;
+    document.documentElement.lang = locale;
+    if (startupScreen) showStartupFailure(startupScreen, startupCheckedOffline);
+    else if (startupPending) client.render(<AppLoadingScreen locale={locale} />);
+  });
 
   restoreMotionPreference();
   observeDialogViewport();

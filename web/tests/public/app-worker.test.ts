@@ -78,13 +78,13 @@ test('only network failure on a known document uses the snapshot, never actual H
   expect(fallback?.status).toBe(503);
   expect(fallback?.headers.get('X-Robots-Tag')).toContain('noindex');
   const html = await fallback?.text();
-  expect(html).toContain('<html lang="id" data-offline-fallback="controlled">');
+  expect(html).toContain('<html data-offline-fallback="controlled">');
   expect(html).toContain('href="/workspace/login?lang=id"');
 });
 
 test('an incomplete update preserves the previous public snapshot until warm-up succeeds', async () => {
   const { scope, cache, get, remove, dispatch, navigate, previous, claim } = setup();
-  previous.set(scope + 'offline.html', new Response(offline.replace('public-v2', 'public-v1').replace(/<script>[\s\S]*?<\/script>/, '')));
+  previous.set(scope + 'offline.html', new Response(offline.replace('public-v3', 'public-v1').replace(/<script>[\s\S]*?<\/script>/g, '')));
   get.mockResolvedValueOnce(new Response('<title>Unexpected</title>', { headers: { 'Content-Type': 'text/html' } }));
   await dispatch('install').pending;
   await dispatch('activate').pending;
@@ -99,14 +99,28 @@ test('an incomplete update preserves the previous public snapshot until warm-up 
   expect(remove.mock.calls).toEqual([['starter-offline:/workspace/:1']]);
 });
 
-test('the inline reconnect script is hash-pinned at all four delivery points', () => {
-  const script = /<script>([\s\S]*?)<\/script>/.exec(offline)?.[1];
-  expect(script).toBeDefined();
-  const hash = createHash('sha256').update(script!).digest('base64');
-  const sources = [source, ...[
+test('both offline scripts are hash-pinned at all four delivery points', () => {
+  const scripts = [...offline.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  expect(scripts).toHaveLength(2);
+  const deliveries = [source, ...[
     '../../vite.config.ts',
     '../../../scripts/local-http-router.php',
     '../../../docker/nginx/portal-routes.conf',
   ].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))];
-  for (const delivery of sources) expect(delivery).toContain(`script-src 'sha256-${hash}'`);
+  for (const delivery of deliveries) {
+    const scriptSources = /script-src ([^;]+);/.exec(delivery)?.[1];
+    for (const [, script] of scripts) {
+      const hash = createHash('sha256').update(script!).digest('base64');
+      expect(scriptSources).toContain(`'sha256-${hash}'`);
+    }
+  }
+});
+
+test('the portal document pins the inline language bootstrap in production CSP', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const nginx = readFileSync(new URL('../../../docker/nginx/portal-document-headers.conf', import.meta.url), 'utf8');
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1];
+  expect(script).toBeDefined();
+  const hash = createHash('sha256').update(script!).digest('base64');
+  expect(nginx).toContain(`script-src 'self' 'sha256-${hash}'`);
 });

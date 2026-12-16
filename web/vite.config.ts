@@ -32,7 +32,7 @@ function publicBrandLogo(): string {
 function portalInstallAssets(logo: string): Plugin {
   const logoVersion = logo && createHash('sha256').update(logo).digest('hex').slice(0, 12);
   const worker = () => readFileSync(new URL('./public/sw.js', import.meta.url), 'utf8')
-    .replace("cachePrefix + '5'", "cachePrefix + '5" + (logoVersion ? "-" + logoVersion : "") + "'");
+    .replace("const logoCacheSuffix = '';", `const logoCacheSuffix = '${logoVersion ? '-' + logoVersion : ''}';`);
   const offline = () => readFileSync(new URL('./public/offline.html', import.meta.url), 'utf8').replace(
     '<!-- Public brand logo -->', logo ? '<img class="brand-image" src="' + logo + '" alt="" width="36" height="36">' : '',
   );
@@ -64,7 +64,7 @@ function portalInstallAssets(logo: string): Plugin {
           }
           response.setHeader('Content-Type', 'text/html; charset=UTF-8');
           response.setHeader('Cache-Control', 'no-store');
-          response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'sha256-ZiB/hyXJtQoFjC7frj7AJST9hucCMwu0GI7r1gwZh4g='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+          response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'sha256-orVLP1U0khiWFGq2MIKQmwDr3F8H8V0NF9GxPw9wWzg=' 'sha256-edI4InSzyJusCP3cJBURf8bDvtntzYmkdDoMz8uemCA='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
           response.setHeader('Referrer-Policy', 'no-referrer');
           response.setHeader('X-Frame-Options', 'DENY');
           response.setHeader('X-Content-Type-Options', 'nosniff');

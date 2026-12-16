@@ -42,3 +42,11 @@ account-bound API. The signal stores no actor, cookie or preference values.
 There is no polling or cross-device push: another device sees new settings on
 its next authenticated preferences load (for example, after reopening or
 refreshing the workspace). System appearance still follows each device.
+
+The document starts with the known public brand (or a localized generic app
+label), not the title of a route that may redirect. A workspace title is first
+published after resolving its authenticated account language or an explicit
+URL override; within the workspace the previous title stays until the next
+route has a title ready. Error screens publish their own title. The offline
+document uses the public/browser language only, and no account language or
+identity is written to storage to produce a warmer boot.

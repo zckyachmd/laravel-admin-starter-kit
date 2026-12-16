@@ -2,6 +2,7 @@ import { ResendRegistration } from '../components/resend-registration';
 import { RegistrationVerification } from '../components/registration-verification';
 import { pendingRegistrationConfirmation, clearRegistrationConfirmation } from '../api/registration-api';
 import { AuthLayout } from '../components/auth-layout';
+import { useDocumentPresentation } from '@/lib/document-presentation';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { ConnectionStatusScreen } from '@/features/health/connection-status-screen';
 import { Button } from '@/components/ui/button';
@@ -51,11 +52,19 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
     });
   }, [locale, welcomeName]);
 
+  const verifyingEmail = !verificationClosed && pendingRegistrationConfirmation() && ['signed-in', 'access-denied'].includes(session.status);
+  const authTitle = verifyingEmail ? (locale === 'id' ? 'Verifikasi email' : 'Email verification')
+    : session.status === 'signed-out' && !signedOutView ? copy.signIn
+    : session.status === 'authenticator' ? copy.authenticator
+    : session.status === 'access-denied' ? copy.accessDeniedTitle
+    : undefined;
+  useDocumentPresentation(authTitle, locale);
+
   if (signedOutView && session.status === 'signed-out') return signedOutView(
     session.notice === 'expired' || session.notice === 'passwordChanged' || session.notice === 'authenticatorEnabled' ? session.notice : undefined,
   );
 
-  if (!verificationClosed && pendingRegistrationConfirmation() && ['signed-in', 'access-denied'].includes(session.status)) {
+  if (verifyingEmail) {
     return <RegistrationVerification locale={locale} onChangeLocale={onChangeLocale} onContinue={() => {
       clearRegistrationConfirmation();
       closeVerification(true);
