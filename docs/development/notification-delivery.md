@@ -184,6 +184,9 @@ worker and web build together, then verify mixed foreground/background
 delivery and the push opt-out before reopening traffic. To roll back this lease
 migration, stop mixed-version workers and traffic first. The down migration
 removes unacknowledged reservations only; finalized routing rows remain.
+If migration 000071 stops on an incomplete ledger schema, restore the expected
+primary and cascading foreign keys (or restore the pre-cutover backup) before
+retrying. Do not drop the legacy alert column by hand.
 
 ### Foreground toast presentation
 

@@ -3,6 +3,8 @@
 namespace Tests\Feature\Integration;
 
 use App\Models\User;
+use DomainException;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
@@ -12,6 +14,28 @@ use Tests\TestCase;
 final class NotificationScopeMigrationTest extends TestCase
 {
     use FreshPermissionSchema;
+
+    public function test_incomplete_delivery_ledger_does_not_discard_legacy_alert_data(): void
+    {
+        $this->migratePermissionSchema();
+        $receipt = require database_path('migrations/2026_12_16_000072_add_notification_foreground_receipts.php');
+        $ledger = require database_path('migrations/2026_12_16_000071_create_notification_alert_deliveries.php');
+        $receipt->down();
+        $ledger->down();
+        Schema::create('notification_alert_deliveries', function (Blueprint $table): void {
+            $table->uuid('notification_id');
+            $table->char('recipient_key', 64);
+            $table->string('channel', 16);
+            $table->primary(['notification_id', 'recipient_key']);
+        });
+
+        try {
+            $ledger->up();
+            $this->fail('A MySQL cutover interrupted before the foreign key must stop safely.');
+        } catch (DomainException) {
+            $this->assertTrue(Schema::hasColumn('notifications', 'alert_channel'));
+        }
+    }
 
     public function test_upgrade_keeps_prior_rows_instance_scoped_and_rollback_will_not_declassify_team_rows(): void
     {

@@ -17,6 +17,17 @@ return new class extends Migration
             });
         }
 
+        // MySQL may have committed CREATE TABLE before adding the foreign key.
+        // Leave the legacy alert column intact if the new ledger is incomplete.
+        $hasCascade = collect(Schema::getForeignKeys('notification_alert_deliveries'))->contains(
+            fn (array $key): bool => $key['columns'] === ['notification_id'] && $key['foreign_table'] === 'notifications'
+                && $key['foreign_columns'] === ['id'] && strtolower($key['on_delete'] ?? '') === 'cascade',
+        );
+        if (! Schema::hasColumns('notification_alert_deliveries', ['notification_id', 'recipient_key', 'channel'])
+            || ! Schema::hasIndex('notification_alert_deliveries', ['notification_id', 'recipient_key'], 'primary') || ! $hasCascade) {
+            throw new DomainException('Notification alert ledger is incomplete; restore its schema before retrying the migration.');
+        }
+
         if (Schema::hasColumn('notifications', 'alert_channel')) {
             Schema::table('notifications', function (Blueprint $table): void {
                 $table->dropColumn('alert_channel');
