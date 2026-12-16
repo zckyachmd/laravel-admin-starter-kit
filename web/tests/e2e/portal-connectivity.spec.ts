@@ -59,10 +59,13 @@ test('bounded probes distinguish an unavailable server from a disconnected brows
   await context.setOffline(true);
   await expect(page.getByText('Koneksi terputus.', { exact: false })).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toBeVisible();
+  const unavailable = page.locator('[data-sonner-toast]').filter({ hasText: 'Koneksi tersedia, tetapi server belum bisa dijangkau.' });
+  await expect(unavailable).toHaveCount(1);
+  await expect(unavailable).toBeVisible();
+  await expect(page.locator('main').getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toHaveCount(0);
   expect(probes).toBe(3);
   await expect(page.locator('.portal-service-status').filter({ hasText: 'Status layanan: Tidak tersedia' })).toHaveAttribute('data-service-status', 'degraded');
-  await page.getByRole('button', { name: 'Periksa koneksi' }).click();
+  await unavailable.getByRole('button', { name: 'Periksa koneksi' }).click();
   await expect(page.getByText('Koneksi tersedia, tetapi server belum bisa dijangkau.')).toBeHidden();
   await expect.poll(() => probes).toBe(4);
   await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
@@ -120,7 +123,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(status).toHaveAttribute('data-service-status', 'connected');
 
     await context.setOffline(true);
-    await expect(page.getByText('Koneksi terputus.', { exact: false })).toBeVisible();
+    const offline = page.locator('[data-sonner-toast]').filter({ hasText: 'Koneksi terputus.' });
+    await expect(offline).toHaveCount(1);
+    await expect(offline).toBeVisible();
+    await expect(page.locator('main').getByText('Koneksi terputus.', { exact: false })).toHaveCount(0);
     await expect(status).toHaveAttribute('data-service-status', 'offline');
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
     await expect(page.getByRole('button', { name: 'Periksa koneksi' })).toHaveCount(0);

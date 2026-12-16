@@ -16,7 +16,6 @@ import { authCopy } from '@/locales/auth';
 import { workspaceCopy } from '@/locales/workspace';
 import { CommandPalette } from '@/components/command-palette';
 import { FooterActions } from '@/layouts/footer-actions';
-import { PortalConnectivity } from '@/features/health/connection-status';
 import { useConnectivityToast } from '@/features/health/use-connectivity-toast';
 import { pauseWorkspaceWrites } from '@/lib/api/session-write-gate';
 import { useConnectivity } from '@/features/health/use-connectivity';
@@ -114,12 +113,12 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const timeZone = useMemo(() => resolveDisplayTimeZone(preferredZone), [preferredZone]);
   const connectivity = useConnectivity();
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
-  useConnectivityToast(locale, connectivity.status, sessionPaused);
   const serviceStatus = connectivity.status === 'connected' && sessionPaused ? 'unreachable' : connectivity.status;
   function retryConnection() {
     connectivity.retry();
     if (sessionPaused) recheckSession?.();
   }
+  useConnectivityToast(locale, serviceStatus, retryConnection);
   const connectionPaused = sessionPaused || connectivity.status === 'offline';
   const blocker = useBlocker(({ currentLocation, nextLocation }) => connectionPaused
     && currentLocation.pathname !== nextLocation.pathname);
@@ -214,7 +213,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} notificationScope={inbox.scope} onNotificationsOpen={inbox.opened}
       notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} onNavigate={close} />}
       alerts={<>
-        {serviceStatus === 'unreachable' && <PortalConnectivity locale={locale} status={serviceStatus} retry={retryConnection} />}
         {preferences.loadError && page !== 'account' && <Alert variant="warning">
           <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
           <AlertAction><Button variant="ghost" onClick={preferences.retry}>{startupCopy[locale].retry}</Button></AlertAction>
