@@ -215,7 +215,7 @@ for (const enabled of [false, true]) {
     await bodyLink.press('Enter');
     await expect(page).toHaveURL(/\/access-requests(?:\?lang=en)?$/);
     await expect(summary).toBeHidden();
-    await expect(page.getByRole('heading', { level: 1, name: /User Directory|Team members/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Access requests' })).toBeVisible();
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.getByRole('alertdialog', { name: 'Sign out of Portal?' }).getByRole('button', { name: 'Sign out', exact: true }).click();
