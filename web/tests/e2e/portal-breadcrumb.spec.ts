@@ -15,6 +15,7 @@ test(`topbar breadcrumb navigates account and Dashboard with prefix ${prefix || 
   await page.goto(`${prefix}/account?lang=id#account-security`);
   const trail = page.getByRole('navigation', { name: 'Lokasi halaman' });
   await expect(trail.locator('[aria-current="page"]')).toHaveText('Keamanan');
+  await expect(page.locator('#account-security')).toBeFocused();
   await expect(trail.getByRole('link', { name: 'Akun', exact: true })).toHaveAttribute('href', `${prefix}/account?lang=id`);
   await expect(trail.getByRole('link', { name: 'Dasbor' })).toHaveAttribute('href', `${prefix}/dashboard?lang=id`);
   await page.setViewportSize({ width: 320, height: 820 });
@@ -27,6 +28,13 @@ test(`topbar breadcrumb navigates account and Dashboard with prefix ${prefix || 
   await account.focus();
   await page.keyboard.press('Enter');
   await expect(trail.locator('[aria-current="page"]')).toHaveText('Akun');
+  const sections = page.getByRole('navigation', { name: 'Pengaturan akun' });
+  for (const section of ['profile', 'appearance', 'security', 'sessions']) {
+    const hash = `#account-${section}`;
+    await sections.locator(`a[href$="${hash}"]`).click();
+    await expect(page.locator(hash)).toBeFocused();
+    await expect(page).toHaveURL((url) => url.pathname + url.search + url.hash === `${prefix}/account?lang=id${hash}`);
+  }
   await trail.getByRole('link', { name: 'Dasbor' }).click();
   await expect(trail.locator('[aria-current="page"]')).toHaveText('Dasbor');
   await expect(trail.getByRole('link')).toHaveCount(0);

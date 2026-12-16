@@ -59,10 +59,13 @@ test('uses the route scope and keeps deduplication separate per active team', ()
   trackModuleVisit(49, users, true, 2);
   trackModuleVisit(49, { module: 'settings', scope: 'instance' }, true, 2);
   trackModuleVisit(49, users, true);
-  const paths = post.mock.calls.map(([path]) => path);
-  expect(paths).toEqual([
-    '/api/v1/teams/{team}/activity/visits', '/api/v1/teams/{team}/activity/visits', '/api/v1/activity/visits', '/api/v1/activity/visits',
-  ]);
-  expect(post.mock.calls[0]?.[1]).toMatchObject({ params: { path: { team: 1 } } });
-  expect(post.mock.calls[1]?.[1]).toMatchObject({ params: { path: { team: 2 } } });
+  expect(post).toHaveBeenCalledTimes(4);
+  expect(post).toHaveBeenNthCalledWith(1, '/api/v1/teams/{team}/activity/visits',
+    expect.objectContaining({ params: expect.objectContaining({ path: { team: 1 } }) }));
+  expect(post).toHaveBeenNthCalledWith(2, '/api/v1/teams/{team}/activity/visits',
+    expect.objectContaining({ params: expect.objectContaining({ path: { team: 2 } }) }));
+  expect(post).toHaveBeenNthCalledWith(3, '/api/v1/activity/visits',
+    expect.objectContaining({ body: { module: 'settings' } }));
+  expect(post).toHaveBeenNthCalledWith(4, '/api/v1/activity/visits',
+    expect.objectContaining({ body: { module: 'users' } }));
 });

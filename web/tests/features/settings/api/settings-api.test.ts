@@ -51,7 +51,10 @@ test.each([401, 403, 503, 'network'] as const)('checks the session once without 
   if (status === 'network') fetch.mockRejectedValueOnce(new TypeError('Network unavailable'));
   else fetch.mockResolvedValueOnce(new Response(null, { status }));
   await expect(updateInstanceSettings(proof, signal)).rejects.toMatchObject({ status: status === 401 ? 401 : 419 });
-  const requests = fetch.mock.calls.map(([request]: [Request]) => [request.method, new URL(request.url).pathname]);
+  const requests = fetch.mock.calls.map(([value]) => {
+    const request = value as Request;
+    return [request.method, new URL(request.url).pathname];
+  });
   expect(requests).toEqual([['PATCH', '/api/v1/settings'], ['GET', '/api/v1/auth/session']]);
 });
 
