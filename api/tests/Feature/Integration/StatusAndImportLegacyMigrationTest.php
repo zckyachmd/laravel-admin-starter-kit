@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature\Integration;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+final class StatusAndImportLegacyMigrationTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->artisan('migrate:fresh')->assertSuccessful();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->artisan('migrate:fresh')->assertSuccessful();
+        parent::tearDown();
+    }
+
+    public function test_status_backfill_keeps_audit_identity_and_can_be_repeated(): void
+    {
+        if (! Schema::hasTable('user_status_audits')) {
+            (require database_path('migrations/2026_12_14_000001_create_user_status_audits_table.php'))->up();
+        }
+        $stamp = '2026-12-16 00:00:00';
+        DB::table('user_status_audits')->insert([
+            'id' => 17, 'actor_id' => 9, 'target_id' => 11,
+            'old_is_disabled' => false, 'new_is_disabled' => true, 'created_at' => $stamp,
+        ]);
+        $migration = require database_path('migrations/2026_12_16_000047_backfill_user_status_audit_log.php');
+        $migration->up();
+        $migration->up();
+
+        $event = DB::table('audit_log')->where('legacy_source', 'user_status_audits')->where('legacy_id', 17)->sole();
+        $this->assertSame('user_status_changed', $event->event);
+        $this->assertSame([9, 11], [(int) $event->causer_id, (int) $event->subject_id]);
+        $this->assertSame($stamp, $event->created_at);
+        $this->assertSame(['old' => ['is_disabled' => false], 'attributes' => ['is_disabled' => true]],
+            json_decode($event->attribute_changes, true, flags: JSON_THROW_ON_ERROR));
+        $this->assertDatabaseCount('activity_log', 0);
+    }
+
+    public function test_import_run_ids_and_totals_survive_rename_and_rollback(): void
+    {
+        $migration = require database_path('migrations/2026_12_16_000048_rename_user_import_runs.php');
+        $record = ['id' => 12, 'actor_id' => 9, 'created' => 2, 'skipped' => 3, 'rejected' => 1, 'created_at' => '2026-12-16 00:00:00'];
+        $migration->down();
+        DB::table('user_import_audits')->insert($record);
+        $migration->up();
+        $this->assertFalse(Schema::hasTable('user_import_audits'));
+        $this->assertDatabaseHas('user_import_runs', $record);
+        $migration->down();
+        $this->assertDatabaseHas('user_import_audits', $record);
+        $migration->up();
+    }
+}
