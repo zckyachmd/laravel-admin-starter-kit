@@ -53,3 +53,28 @@ test('a delayed session snapshot does not restore an older account name', async 
     await expect(page.getByRole('heading', { name: 'Updated Fixture Name' })).toBeVisible();
   } finally { release(); }
 });
+
+test('an authenticated account uses its saved language for a rate-limited theme write', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw Error('Use the disposable cross-app fixture.');
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.goto(prefix + '/login?lang=en');
+  await page.getByLabel('Email address or username').fill('activity-browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+  await page.goto(prefix + '/account#account-appearance');
+  await page.getByRole('combobox', { name: 'Language' }).click();
+  await page.getByRole('option', { name: 'Bahasa Indonesia' }).click();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  expect(await page.evaluate(() => localStorage.getItem('portal.auth.language'))).toBeNull();
+
+  await page.route('**/api/v1/account/preferences', (route) => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    return route.fulfill({ status: 429, headers: { 'Retry-After': '9' } });
+  });
+  await page.locator('button.portal-shell-theme').click();
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Terlalu banyak percobaan' })).toHaveCount(1);
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Too many attempts' })).toHaveCount(0);
+});
