@@ -184,7 +184,9 @@ container at `/etc/nginx/portal-routes.conf` (read-only). Keep the container
 PHP-FPM upstream as `api:9000` and retain the `HTTPS $portal_https` FastCGI
 parameter used by the built image.
 
-Email recovery is not enabled by default. For an operator-managed mail
+Email recovery is unavailable until delivery is configured. The root
+template opts in to configured mail, but it has no mailer or credentials.
+Without that template the runtime flag remains off. For an operator-managed mail
 deployment, add only the required Laravel mail/recovery variables to the API
 via a deployment-specific override (do not pass MySQL root credentials).
 Run a supervised `php artisan queue:work database` process from the same API
@@ -221,8 +223,9 @@ adapters and non-default infrastructure require a derived image/configuration.
 
 Development ignores production credential inputs for mail, passkeys, old
 application keys, Web Push and Reverb. It uses separate `DEV_*` controls for
-local TOTP/passkeys and Web Push. Until configured, none are enabled; send real
-mail from a properly configured HTTPS deployment, not the dev override.
+local TOTP/passkeys and Web Push. Those development previews are off until
+explicitly configured; send real mail from a properly configured HTTPS
+deployment, not the dev override.
 Set the optional public release label through the API's `APP_VERSION` in
 either mode; the web image reads it from the API at runtime. The optional
 public Vite support address, by contrast, is set when building the web image.
@@ -364,10 +367,17 @@ the queue worker, credentials, or downstream devices are ready.
 
 ## Optional Compose environment reference
 
-Start from the [short root template](../../.env.example). Add only settings
-for the features you use to your private `--env-file`. Unless a feature is
-enabled, leave its values unset. The blocks show Compose defaults; a blank
-secret or address is intentionally unset. Do not paste dummy credentials
+Start from the [root template](../../.env.example), which opts in to Teams
+and role management plus production TOTP, passkeys, account email, recovery
+and Web Push. You can set any of its flags back to `false` in your private env.
+Teams still needs a Teams-enabled installation; hosted auth still needs HTTPS,
+and credential-dependent features stay unavailable until configured. The
+template sends no external mail or push without valid private settings.
+Reverb and local-only security previews remain separate opt-ins.
+
+The reference below shows **Compose fallback defaults** when a value is not
+supplied, not every value chosen in the template. A blank secret or address
+is intentionally unset. Do not paste dummy credentials
 into production. Options under Development affect only the dev override.
 
 ### Application, session and database (both modes)
