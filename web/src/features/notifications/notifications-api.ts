@@ -3,10 +3,13 @@ import { api } from '@/lib/api/client';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { notificationInstallation } from './notification-installation';
 
-export async function readNotifications(signal: AbortSignal, teamId?: number) {
+export type NotificationFilter = 'all' | 'unread';
+
+export async function readNotifications(signal: AbortSignal, teamId?: number, filter?: NotificationFilter, cursor?: string) {
+  const query = filter || cursor ? { filter, cursor } : undefined;
   const { response, data } = teamId === undefined
-    ? await api.GET('/api/v1/notifications', { signal })
-    : await api.GET('/api/v1/teams/{team}/notifications', { signal, params: { path: { team: teamId } } });
+    ? await api.GET('/api/v1/notifications', { signal, params: { query } })
+    : await api.GET('/api/v1/teams/{team}/notifications', { signal, params: { path: { team: teamId }, query } });
   if (!response.ok) throw new ApiHttpError(response.status);
   if (!data) throw new InvalidApiResponse();
   return data;
@@ -21,7 +24,7 @@ export async function markNotificationRead(id: string, signal: AbortSignal, team
     });
   if (!response.ok) throw new ApiHttpError(response.status);
   if (!data) throw new InvalidApiResponse();
-  return data.data;
+  return data;
 }
 
 export async function presentNotifications(notificationIds: string[], signal: AbortSignal, teamId: number | undefined, canPresent: () => boolean) {

@@ -12,14 +12,15 @@ test('shows truthful inbox and device states with whole-row interactions across 
     { id: 'new-fixture', type: 'portal_access_request_submitted', created_at: '2026-12-17T09:12:00Z', read_at: null },
     { id: 'read-fixture', type: 'portal_access_request_submitted', created_at: '2026-12-17T09:03:00Z', read_at: '2026-12-17T10:22:00Z' },
   ];
-  await page.route('**/api/v1/notifications', (route) => {
+  await page.route(/\/api\/v1\/(?:teams\/[^/]+\/)?notifications(?:\?.*)?$/, (route) => {
     reads++;
+    const unread = new URL(route.request().url()).searchParams.get('filter') === 'unread';
     return feed === 'failed' ? route.fulfill({ status: 503, json: { message: 'Fixture unavailable' } })
-      : route.fulfill({ json: { data: feed === 'loaded' ? items : [], meta: { unread_count: feed === 'loaded' ? 1 : 0 } } });
+      : route.fulfill({ json: { data: feed === 'loaded' ? (unread ? items.filter((item) => !item.read_at) : items) : [], meta: { unread_count: feed === 'loaded' ? 1 : 0, next_cursor: null } } });
   });
-  await page.route('**/api/v1/notifications/new-fixture/read', (route) => {
+  await page.route(/\/api\/v1\/(?:teams\/[^/]+\/)?notifications\/new-fixture\/read$/, (route) => {
     markCount++;
-    return route.fulfill({ json: { data: { ...items[0], read_at: '2026-12-17T10:22:00Z' } } });
+    return route.fulfill({ json: { data: { ...items[0], read_at: '2026-12-17T10:22:00Z' }, meta: { unread_count: 0 } } });
   });
   let pushReads = 0;
   await page.route('**/api/v1/push/config*', (route) => {

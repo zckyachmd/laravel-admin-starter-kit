@@ -6,10 +6,13 @@ import { notificationsCopy } from '@/locales/notifications';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { WebPushControls } from './web-push-controls';
+import { useNotificationPages } from './use-notification-pages';
 import type { NotificationInbox } from './use-notification-inbox';
 import './notification-menu.css';
 
-function NotificationList({ children, count, endLabel }: { children: ReactNode; count: number; endLabel: string }) {
+function NotificationList({ children, count, endLabel, more }: {
+  children: ReactNode; count: number; endLabel: string; more?: ReactNode;
+}) {
   const list = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLUListElement>(null);
   const [overflow, setOverflow] = useState(false);
@@ -36,7 +39,7 @@ function NotificationList({ children, count, endLabel }: { children: ReactNode; 
 
   return <div ref={list} className="portal-notification-list" onScroll={measure}>
     <ul ref={rows}>{children}</ul>
-    {overflow && <footer className="portal-notification-list-end" aria-hidden={!atEnd} data-visible={atEnd}>{endLabel}</footer>}
+    {more ?? (overflow && <footer className="portal-notification-list-end" aria-hidden={!atEnd} data-visible={atEnd}>{endLabel}</footer>)}
   </div>;
 }
 
@@ -51,7 +54,7 @@ export function NotificationMenu({ locale, reviewHref, onNavigate, inbox, webPus
   const { error, markFailed, refresh, markRead, feed, webPushConfiguration, setWebPushConfiguration } = inbox;
   const tabId = useId();
   const [tab, setView] = useState<'all' | 'unread'>('all');
-  const visible = feed?.data.filter((item) => tab === 'all' || !item.read_at);
+  const { items: visible, cursor, pending, failed, load } = useNotificationPages(inbox, tab);
   const loaded = feed !== undefined;
   const unreadCount = feed?.meta.unread_count ?? 0;
   const tabs = ['all', 'unread'] as const;
@@ -85,7 +88,7 @@ export function NotificationMenu({ locale, reviewHref, onNavigate, inbox, webPus
     {tabs.map((value) => <div key={value} id={`${tabId}-panel-${value}`} role="tabpanel"
       aria-labelledby={`${tabId}-${value}`} tabIndex={visible?.length ? undefined : 0} hidden={value !== tab}>
       {value === tab && <>
-        {!feed && !error && <div className="portal-notifications-placeholder" role="status">
+        {!visible && !error && !failed && <div className="portal-notifications-placeholder" role="status">
           <span className="sr-only">{copy.loading}</span>
           <div aria-hidden="true" className="portal-notification-skeleton">
             <ul>
@@ -96,17 +99,27 @@ export function NotificationMenu({ locale, reviewHref, onNavigate, inbox, webPus
             </ul>
           </div>
         </div>}
+        {failed && !visible && <div className="portal-notification-message" role="status">
+          <p>{copy.failure}</p>
+          <Button variant="ghost" onClick={() => load()}>{copy.retry}</Button>
+        </div>}
         {error && <div className="portal-notification-message" role="status">
           <p>{error === 'forbidden' ? copy.notAvailable : feed ? copy.refreshFailed : copy.failure}</p>
           {error === 'failed' && <Button variant="ghost" onClick={refresh}>{copy.retry}</Button>}
         </div>}
-        {loaded && <>
-          {visible?.length === 0 ? <div className="portal-notification-empty">
+        {visible && <>
+          {visible.length === 0 ? <div className="portal-notification-empty">
             <span className="portal-notification-icon">{tab === 'unread' ? <BellIcon aria-hidden="true" size={18} /> : <BellOffIcon aria-hidden="true" size={18} />}</span>
-            <strong>{tab === 'all' ? copy.empty : feed.meta.unread_count > 0 ? copy.unreadOlder : copy.unreadEmpty}</strong>
+            <strong>{tab === 'all' ? copy.empty : copy.unreadEmpty}</strong>
             {tab === 'all' && <p>{copy.emptyHint}</p>}
-          </div> : <NotificationList count={visible?.length ?? 0} endLabel={copy.listEnd}>
-            {visible?.map((item) => <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
+          </div> : <NotificationList count={visible.length} endLabel={copy.listEnd} more={cursor ? (
+            <div className="flex justify-center py-1">
+              <Button type="button" variant="ghost" disabled={pending} onClick={() => load(cursor)}>
+                {pending ? copy.loadingMore : failed ? copy.retry : copy.loadMore}
+              </Button>
+            </div>
+          ) : undefined}>
+            {visible.map((item) => <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
               <Link to={reviewHref} onClick={() => {
                 if (!item.read_at) void markRead(item.id);
                 onNavigate();

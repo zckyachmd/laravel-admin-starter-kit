@@ -1,7 +1,7 @@
 export const notificationsCopy = {
   all: 'Semua', unreadTab: 'Belum dibaca', filters: 'Filter notifikasi', listEnd: 'Akhir daftar',
   unreadEmpty: 'Tidak ada yang belum dibaca.',
-  unreadOlder: 'Tidak ada yang belum dibaca di 25 notifikasi terbaru.',
+  loadMore: 'Muat lagi', loadingMore: 'Memuat lagi…',
   loading: 'Memuat notifikasi…', empty: 'Belum ada notifikasi.', failure: 'Tidak bisa memuat notifikasi.',
   refreshFailed: 'Tidak bisa memperbarui notifikasi.',
   notAvailable: 'Notifikasi tidak tersedia untuk akun ini.', retry: 'Coba lagi',

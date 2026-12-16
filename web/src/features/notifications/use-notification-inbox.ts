@@ -2,7 +2,7 @@ import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { portalConnectionRestoredEvent } from '@/lib/connectivity-events';
 import { ApiHttpError } from '@/lib/api/errors';
-import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
+import { markNotificationRead, readNotifications, type NotificationFilter, type NotificationPage } from './notifications-api';
 import type { WebPushConfiguration } from './web-push-controls';
 import { useInboxRealtime } from './use-inbox-realtime';
 
@@ -135,6 +135,15 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     };
   }, [scope]);
 
+  const readPage = useCallback(async (filter: NotificationFilter, cursor: string | undefined, signal: AbortSignal) => {
+    try {
+      return await readNotifications(signal, teamId, filter, cursor);
+    } catch (reason) {
+      if (!signal.aborted && accessDenied(reason)) forgetOnAccessDenied();
+      throw reason;
+    }
+  }, [forgetOnAccessDenied, teamId]);
+
   async function markRead(id: string) {
     if (!enabled || denied.current === scope) return;
     queuedReads.current.add(id);
@@ -153,10 +162,10 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
             dirty.current = true;
           }
           updateFeed((current) => {
-            if (!current || !current.data.some((item) => item.id === next && !item.read_at)) return current;
+            if (!current) return current;
             return {
-              data: current.data.map((item) => item.id === next ? updated : item),
-              meta: { ...current.meta, unread_count: Math.max(0, current.meta.unread_count - 1) },
+              data: current.data.map((item) => item.id === next ? updated.data : item),
+              meta: { ...current.meta, unread_count: updated.meta.unread_count },
             };
           });
         } catch (reason) {
@@ -197,6 +206,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     realtimeStatus,
     refresh,
     markRead,
+    readPage,
     opened,
   };
 }

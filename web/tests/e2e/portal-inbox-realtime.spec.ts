@@ -21,13 +21,15 @@ for (const enabled of [false, true]) {
       await route.fulfill({ response, json: { data: { ...payload.data, realtime: enabled ? { key: 'fixture_realtime_01', path: '/realtime' } : null } } });
     });
     let reads = 0;
+    let unreadReads = 0;
     let unread = 0;
-    await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications$/, (route) => {
-      reads++;
+    await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications(?:\?.*)?$/, (route) => {
+      if (new URL(route.request().url()).searchParams.get('filter') === 'unread') unreadReads++;
+      else reads++;
       return route.fulfill({ json: { data: Array.from({ length: unread }, (_, index) => ({
         id: `018f0000-0000-7000-8000-00000000000${unread - index}`, type: 'portal_access_request_submitted',
         created_at: '2026-12-15T15:00:00Z', read_at: null,
-      })), meta: { unread_count: unread } } });
+      })), meta: { unread_count: unread, next_cursor: null } } });
     });
     const presentationClaims: string[][] = [];
     const presentationAcks: string[][] = [];
@@ -194,6 +196,7 @@ for (const enabled of [false, true]) {
     await page.keyboard.press('Escape');
     await expect(inbox).toBeHidden();
     expect(reads).toBe(6);
+    expect(unreadReads).toBe(1);
     expect(sockets).toHaveLength(1);
 
     unread = 6;

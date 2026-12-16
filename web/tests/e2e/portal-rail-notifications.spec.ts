@@ -256,10 +256,10 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route(/\/api\/v1\/(?:teams\/[^/]+\/)?notifications(?:\?.*)?$/, (route) => route.fulfill({ json: {
-      data: Array.from({ length: 10 }, (_, index) => ({
+      data: Array.from({ length: new URL(route.request().url()).searchParams.get('filter') === 'unread' ? 2 : 10 }, (_, index) => ({
         id: String(index), created_at: '2026-12-15T15:00:00Z', read_at: index < 2 ? null : '2026-12-15T15:01:00Z',
       })),
-      meta: { unread_count: 2 },
+      meta: { unread_count: 2, next_cursor: null },
     } }));
     await page.route('**/api/v1/push/config*', (route) => route.fulfill({ json: {
       data: { enabled: true, public_key: 'synthetic-key', registered: false },

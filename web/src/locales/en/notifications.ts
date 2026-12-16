@@ -1,7 +1,7 @@
 export const notificationsCopy = {
   all: 'All', unreadTab: 'Unread', filters: 'Notification filters', listEnd: 'End of list',
   unreadEmpty: 'No unread notifications.',
-  unreadOlder: 'None of the 25 most recent notifications are unread.',
+  loadMore: 'Load more', loadingMore: 'Loading more…',
   loading: 'Loading notifications…', empty: 'No notifications yet.', failure: 'Could not load notifications.',
   refreshFailed: 'Could not refresh notifications.',
   notAvailable: 'Notifications are not available for this account.', retry: 'Try again',

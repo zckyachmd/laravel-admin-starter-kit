@@ -11,13 +11,13 @@ const feed = {
     { id: 'unread-fixture', type: 'portal_access_request_submitted' as const, created_at: now, read_at: null },
     { id: 'read-fixture', type: 'portal_access_request_submitted' as const, created_at: now, read_at: now },
   ],
-  meta: { unread_count: 1 },
+  meta: { unread_count: 1, next_cursor: null },
 };
 
 function panel(overrides: Partial<NotificationInbox> = {}, webPushEnabled = true) {
   const inbox: NotificationInbox = {
     scope: 'test-scope', feed, webPushConfiguration: undefined, setWebPushConfiguration: vi.fn(),
-    error: undefined, markFailed: false, realtimeStatus: 'not-expected', refresh: vi.fn(), markRead: vi.fn(), opened: vi.fn(), ...overrides,
+    error: undefined, markFailed: false, realtimeStatus: 'not-expected', refresh: vi.fn(), markRead: vi.fn(), readPage: vi.fn(), opened: vi.fn(), ...overrides,
   };
   return renderToStaticMarkup(<MemoryRouter><NotificationMenu locale="id" inbox={inbox} webPushEnabled={webPushEnabled}
     reviewHref="/users?lang=id#users-access-requests" onNavigate={vi.fn()} /></MemoryRouter>);
@@ -33,7 +33,7 @@ test('renders whole destination links with visible status only on unread rows', 
 });
 
 test('distinguishes a loaded empty inbox from a first read failure', () => {
-  expect(panel({ feed: { data: [], meta: { unread_count: 0 } } })).toContain('Belum ada notifikasi.');
+  expect(panel({ feed: { data: [], meta: { unread_count: 0, next_cursor: null } } })).toContain('Belum ada notifikasi.');
   const failed = panel({ feed: undefined, error: 'failed' });
   expect(failed).toContain('Tidak bisa memuat notifikasi.');
   expect(failed).toContain('Coba lagi');
