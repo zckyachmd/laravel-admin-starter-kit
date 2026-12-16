@@ -10,6 +10,8 @@ use Spatie\Activitylog\Actions\LogActivityAction;
 
 final readonly class AuditLogWriter
 {
+    public const string LOG_NAME = 'portal_audit';
+
     public function __construct(private LogActivityAction $log) {}
 
     /**
@@ -35,7 +37,7 @@ final readonly class AuditLogWriter
         $record = new AuditLog;
         $record->setConnection($connection->getName());
         $record->fill([
-            'log_name' => PortalAudit::LOG_NAME,
+            'log_name' => self::LOG_NAME,
             'event' => $event,
             'causer_type' => $actorId === null ? null : $userType,
             'causer_id' => $actorId,

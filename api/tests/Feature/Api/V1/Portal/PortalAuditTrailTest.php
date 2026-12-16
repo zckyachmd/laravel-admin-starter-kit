@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api\V1\Portal;
 
 use App\Models\AuditLog;
-use App\Platform\Activity\PortalAudit;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Activity\PortalHistory;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,7 +37,7 @@ final class PortalAuditTrailTest extends TestCase
         $this->assertSame(['request_id' => $exportResponse->headers->get('X-Request-ID')], $export->properties?->all());
         $this->assertNotSame('synthetic-untrusted-id', $export->getProperty('request_id'));
         $this->assertEmpty($export->attribute_changes);
-        $audit = AuditLog::query()->where('log_name', PortalAudit::LOG_NAME)->sole();
+        $audit = AuditLog::query()->where('log_name', AuditLogWriter::LOG_NAME)->sole();
         $this->assertSame(['request_id' => $auditResponse->headers->get('X-Request-ID')], $audit->properties?->all());
         $this->assertSame(['old' => ['web_push_enabled' => true], 'attributes' => ['web_push_enabled' => false]], $audit->attribute_changes?->all());
 
@@ -83,7 +83,7 @@ final class PortalAuditTrailTest extends TestCase
             ]);
             $this->fail('The change should not succeed without its audit record.');
         } catch (LogicException $exception) {
-            $this->assertSame('Web push preference audit record was not written.', $exception->getMessage());
+            $this->assertSame('Web push preference changed audit record was not written.', $exception->getMessage());
         }
 
         $this->assertDatabaseMissing('account_preferences', ['user_id' => $admin->id, 'web_push_enabled' => false]);

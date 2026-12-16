@@ -4,7 +4,7 @@ namespace Tests\Feature\Api\V1\Portal;
 
 use App\Models\AuditLog;
 use App\Models\User;
-use App\Platform\Activity\PortalAudit;
+use App\Platform\Activity\AuditLogWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -139,7 +139,7 @@ final class PortalAuditEventCasesTest extends TestCase
         $userType = (new User)->getMorphClass();
 
         return AuditLog::query()->create([
-            'log_name' => PortalAudit::LOG_NAME,
+            'log_name' => AuditLogWriter::LOG_NAME,
             'event' => $event,
             'description' => 'synthetic private description',
             'causer_type' => $actor === null ? null : $userType,
