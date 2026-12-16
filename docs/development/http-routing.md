@@ -69,8 +69,15 @@ address for your deployment. Keep the HTML entry, manifest, hashed assets
 and PHP code in one release. The web server serves only the built HTML
 entry for matching Portal document routes and real files under the hashed
 asset path, plus the explicitly allowlisted Portal manifest and install icons. Never forward API misses or missing assets to `index.html`.
-HTML is no-store, noindex and no-referrer; the latter also protects reset
-and invitation entry paths. This intentionally replaces server-side
+The shared HTML declares the tab icon and opts out of indexing, link following,
+snippets and image indexing. The gateway mirrors those directives in
+`X-Robots-Tag` and serves AI crawler opt-outs at the origin-root `/robots.txt`,
+even when the portal uses a prefix. Search crawlers must be able to read the
+document directives, so there is no blanket robots disallow. This assumes a
+portal-only origin; an origin shared with public content needs its own scoped
+robots policy. These are voluntary crawler instructions, not access control.
+HTML is no-store and no-referrer; the latter also protects reset and invitation
+entry paths. This intentionally replaces server-side
 HTML access redirects with React navigation backed by the session API.
 The document contains no identities, secrets or application data; API
 authorization, origin checks, CSRF, and feature guards are unchanged.

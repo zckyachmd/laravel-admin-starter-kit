@@ -37,6 +37,7 @@ if ($path === '/') {
 }
 
 $portalMetadata = [
+    '/robots.txt' => ['robots.txt', 'text/plain; charset=UTF-8'],
     $prefix.'/sw.js' => ['sw.js', 'application/javascript'],
 ];
 if (is_string($path) && isset($portalMetadata[$path])) {
@@ -78,7 +79,7 @@ header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
-header('X-Robots-Tag: noindex, nofollow');
+header('X-Robots-Tag: noindex, nofollow, nosnippet, noimageindex');
 if (!is_file($entry) || !is_readable($entry)) {
     http_response_code(503);
 

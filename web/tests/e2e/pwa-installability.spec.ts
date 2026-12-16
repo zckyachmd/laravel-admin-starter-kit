@@ -6,6 +6,30 @@ import { chromium, expect, test } from '@playwright/test';
 const segment = process.env.CROSS_APP_PORTAL_PREFIX ?? '';
 const prefix = segment ? `/${segment}` : '';
 
+test('serves the tab icon and crawler policy before JavaScript runs', async ({ browser, request }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    const document = await page.goto(prefix + '/login');
+    expect(document?.ok()).toBe(true);
+    const directives = 'noindex, nofollow, nosnippet, noimageindex';
+    expect(document?.headers()['x-robots-tag']).toBe(directives);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', directives);
+    const icon = page.locator('link[rel="icon"]');
+    await expect(icon).toHaveAttribute('href', '/portal-assets/icons/icon-192.png');
+    const image = await request.get('/portal-assets/icons/icon-192.png');
+    expect(image.ok()).toBe(true);
+    expect(image.headers()['content-type']).toContain('image/png');
+
+    const robots = await request.get('/robots.txt');
+    expect(robots.ok()).toBe(true);
+    expect(robots.headers()['content-type']).toContain('text/plain');
+    expect(await robots.text()).toMatch(/User-agent: GPTBot\r?\n[\s\S]*User-agent: Google-Extended\r?\n[\s\S]*Disallow: \/\s*$/u);
+  } finally {
+    await context.close();
+  }
+});
+
 test('publishes an installable standalone Portal with a scoped authenticated start page', async ({ request, baseURL }) => {
   // Reserve time for starting a fresh persistent Chrome profile in addition to the journey.
   test.setTimeout(60_000);

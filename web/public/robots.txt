@@ -1,0 +1,9 @@
+# Portal-only origin: keep HTML crawlable by search engines so they can read noindex.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: Google-Extended
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Applebot-Extended
+User-agent: CCBot
+Disallow: /
