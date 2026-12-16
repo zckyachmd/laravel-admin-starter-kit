@@ -3,7 +3,6 @@
 namespace Tests\Feature\Integration;
 
 use App\Actions\Auth\SendMemberInvitation;
-use App\Actions\Teams\ManageTeamInvitations;
 use App\Jobs\Auth\DeliverTeamInvitation;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -99,11 +98,20 @@ final class TeamAdmissionHttpTest extends TestCase
                 return 'test';
             }
         };
-        foreach (DB::table('jobs')->orderBy('id')->pluck('payload') as $payload) {
-            $data = json_decode($payload, true, flags: JSON_THROW_ON_ERROR);
-            $job = unserialize(decrypt($data['data']['command']), ['allowed_classes' => [DeliverTeamInvitation::class]]);
-            $job->handle(app(ManageTeamInvitations::class), $messages);
+        $this->instance(SendMemberInvitation::class, $messages);
+        $this->assertDatabaseCount('jobs', 2);
+        $this->assertSame(2, DB::table('jobs')->where('queue', DeliverTeamInvitation::QUEUE)->count());
+        for ($index = 0; $index < 2; $index++) {
+            $this->artisan('queue:work', [
+                'connection' => 'database',
+                '--queue' => DeliverTeamInvitation::QUEUE,
+                '--once' => true,
+                '--sleep' => 0,
+                '--force' => true,
+            ])->assertSuccessful();
         }
+        $this->assertDatabaseEmpty('jobs');
+        $this->assertDatabaseEmpty('failed_jobs');
         $this->assertCount(1, $messages->urls);
         $token = substr((string) parse_url($messages->urls[0], PHP_URL_FRAGMENT), strlen('token='));
 

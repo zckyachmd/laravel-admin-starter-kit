@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
-unset PORTAL_DEV_LOG_DIR
+unset PORTAL_DEV_LOG_DIR TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
 export PORTAL_API_IMAGE=registry.example.test/starter-api:v1.2.3
 export PORTAL_WEB_IMAGE=registry.example.test/starter-web:v1.2.3
 
@@ -21,9 +21,13 @@ for name in ("api", "worker", "web"):
     assert services[name]["logging"]["options"] == {"max-size": "20m", "max-file": "5"}, name
 for name in ("api", "worker"):
     assert services[name]["environment"]["LOG_CHANNEL"] == "stderr_json", name
+    for flag in ("TEAM_WORKSPACE_ENABLED", "TEAM_ACCESS_REQUESTS_ENABLED", "TEAM_MEMBER_ADMISSION_ENABLED"):
+        assert services[name]["environment"][flag] == "false", flag
     assert not any(volume["target"].endswith("/storage/logs") for volume in services[name]["volumes"]), name
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
 assert not services["database"].get("ports")
+queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["command"] if arg.startswith("--queue="))
+assert "team-invitations" in queues.split(","), queues
 '
 
 for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE; do
@@ -49,6 +53,7 @@ for name in ("api", "worker"):
     service = services[name]
     assert service["environment"]["LOG_CHANNEL"] == "stack", name
     assert service["environment"]["LOG_STACK"] == "daily", name
+    assert service["environment"]["ACCOUNT_INVITATIONS_MAILER"] == "", name
     mount = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api/storage/logs")
     assert mount["type"] == "bind" and mount["bind"]["create_host_path"] is False, name
     assert mount["source"].endswith("/docker/dev-logs"), name
