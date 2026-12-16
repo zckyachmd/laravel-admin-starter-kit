@@ -2223,9 +2223,13 @@ paths:
             type: string
             enum: [all, actions, visits]
             default: all
+        - name: cursor
+          in: query
+          description: Opaque continuation returned by the previous page; bound to this scope and kind.
+          schema: { type: string, maxLength: 1024 }
       responses:
         '200':
-          description: Up to 50 newest events with Cache-Control private, no-store
+          description: Up to 50 events with Cache-Control private, no-store. A bounded scan may return an empty page with a continuation.
           content:
             application/json:
               schema:
@@ -2235,6 +2239,9 @@ paths:
                 properties:
                   has_more:
                     type: boolean
+                  next_cursor:
+                    type: string
+                    description: Returned only when has_more is true.
                   data:
                     type: array
                     maxItems: 50
@@ -2262,7 +2269,7 @@ paths:
         '403':
           description: Admin access denied or request from another origin
         '422':
-          description: Invalid activity kind
+          description: Invalid activity kind or cursor
   /api/v1/activity/visits:
     post:
       operationId: recordPortalModuleVisit
@@ -2762,9 +2769,13 @@ paths:
             type: string
             enum: [all, actions, visits]
             default: all
+        - name: cursor
+          in: query
+          description: Opaque continuation returned by the previous page; bound to this scope and kind.
+          schema: { type: string, maxLength: 1024 }
       responses:
         '200':
-          description: Up to 50 newest events with Cache-Control private, no-store
+          description: Up to 50 events with Cache-Control private, no-store. A bounded scan may return an empty page with a continuation.
           content:
             application/json:
               schema:
@@ -2774,6 +2785,9 @@ paths:
                 properties:
                   has_more:
                     type: boolean
+                  next_cursor:
+                    type: string
+                    description: Returned only when has_more is true.
                   data:
                     type: array
                     maxItems: 50
@@ -2801,7 +2815,7 @@ paths:
         '403':
           description: Admin access denied or request from another origin
         '422':
-          description: Invalid activity kind
+          description: Invalid activity kind or cursor
   /api/v1/teams/{team}/activity/visits:
     post:
       operationId: recordTeamModuleVisit

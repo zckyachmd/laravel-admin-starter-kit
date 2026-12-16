@@ -15,6 +15,9 @@ final class ListActivityRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return ['kind' => ['sometimes', 'required', 'string', 'in:all,actions,visits']];
+        return [
+            'kind' => ['sometimes', 'required', 'string', 'in:all,actions,visits'],
+            'cursor' => ['sometimes', 'required', 'string', 'max:1024'],
+        ];
     }
 }

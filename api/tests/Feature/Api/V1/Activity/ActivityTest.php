@@ -140,6 +140,48 @@ final class ActivityTest extends TestCase
             ->assertJsonPath('data.49.occurred_at', '2026-12-15T00:00:03Z');
     }
 
+    public function test_cursor_crosses_source_ties_without_repeating_rows_and_is_bound_to_kind(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $person = User::factory()->create();
+        $time = now('UTC')->setDate(2026, 12, 15)->setTime(0, 0);
+        DB::table('activity_log')->insert(array_fill(0, 52, $this->profileActivity($admin->id, $time)));
+        DB::table('audit_log')->insert([
+            'log_name' => 'portal_audit', 'event' => 'user_status_changed', 'description' => 'Status',
+            'causer_type' => User::class, 'causer_id' => $admin->id, 'subject_type' => User::class, 'subject_id' => $person->id,
+            'attribute_changes' => '{"attributes":{"is_disabled":true}}', 'created_at' => $time,
+        ]);
+        $first = $this->actingAs($admin)->getJson(self::ACTIVITY)->assertOk()->assertJsonCount(50, 'data')
+            ->assertJsonPath('data.0.event', 'user_deactivated');
+        $cursor = urlencode($first->json('next_cursor'));
+        $this->getJson(self::ACTIVITY.'?kind=actions&cursor='.$cursor)->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $this->getJson(self::ACTIVITY.'?cursor=invalid')->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        DB::table('activity_log')->insert($this->profileActivity($admin->id, $time->copy()->addSecond()));
+        $this->getJson(self::ACTIVITY.'?cursor='.$cursor)->assertOk()->assertJsonCount(3, 'data')
+            ->assertJsonPath('has_more', false)->assertJsonMissingPath('next_cursor')
+            ->assertJsonPath('data.0.occurred_at', '2026-12-15T00:00:00Z');
+    }
+
+    public function test_bounded_scan_can_continue_past_malformed_rows(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $base = [
+            'log_name' => ActivityRecorder::ACTIVITY, 'event' => ActivityRecorder::MODULE_VISITED,
+            'description' => 'Visit', 'causer_type' => $admin->getMorphClass(), 'causer_id' => $admin->id,
+            'created_at' => now('UTC')->startOfSecond(),
+        ];
+        DB::table('activity_log')->insert($base + ['properties' => '{"module":"dashboard"}']);
+        foreach (array_chunk(array_fill(0, 250, $base + ['properties' => '{"module":"unlisted"}']), 50) as $chunk) {
+            DB::table('activity_log')->insert($chunk);
+        }
+
+        $first = $this->actingAs($admin)->getJson(self::ACTIVITY.'?kind=visits')->assertOk()
+            ->assertJsonCount(0, 'data')->assertJsonPath('has_more', true);
+        $this->getJson(self::ACTIVITY.'?kind=visits&cursor='.urlencode($first->json('next_cursor')))
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.module', 'dashboard')
+            ->assertJsonPath('has_more', false)->assertJsonMissingPath('next_cursor');
+    }
+
     public function test_kind_filters_before_the_result_limit_and_rejects_invalid_values(): void
     {
         $admin = $this->createPortalAdmin();
@@ -162,7 +204,8 @@ final class ActivityTest extends TestCase
 
         $all = $this->getJson(self::ACTIVITY)->assertOk()->assertJsonCount(50, 'data')
             ->assertJsonPath('has_more', true)->assertJsonMissing(['event' => 'user_directory_exported']);
-        $this->getJson(self::ACTIVITY.'?kind=all')->assertExactJson($all->json());
+        $sameFilter = $this->getJson(self::ACTIVITY.'?kind=all')->assertOk()->assertJsonPath('has_more', true);
+        $this->assertSame($all->json('data'), $sameFilter->json('data'));
         $this->getJson(self::ACTIVITY.'?kind=visits')->assertOk()->assertJsonCount(50, 'data')
             ->assertJsonPath('has_more', true)->assertJsonMissing(['event' => 'user_directory_exported']);
         $this->getJson(self::ACTIVITY.'?kind=actions')->assertOk()->assertJsonCount(1, 'data')
@@ -198,7 +241,7 @@ final class ActivityTest extends TestCase
             ->assertJsonPath('data.1.actor_id', $disabled->id)->assertJsonMissingPath('data.1.actor_name')
             ->assertJsonPath('data.2.actor_name', 'Current Display Name')
             ->assertDontSee('private@example.test')->assertDontSee('Hidden Disabled Name');
-        $names = collect($connection->getQueryLog())->filter(static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select id, name from users'));
+        $names = collect($connection->getQueryLog())->filter(static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select name, id from users'));
         $this->assertCount(1, $names);
         $this->assertStringContainsString('in ('.$deletedId.', '.$disabled->id.', '.$actor->id.')', $names->first()['query']);
         $connection->flushQueryLog();
@@ -207,7 +250,7 @@ final class ActivityTest extends TestCase
         $this->getJson(self::ACTIVITY.'?kind=actions')->assertOk()->assertJsonCount(50, 'data')
             ->assertJsonMissingPath('data.2.actor_name')->assertDontSee('Current Display Name');
         $this->assertFalse(collect($connection->getQueryLog())->contains(
-            static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select id, name from users'),
+            static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select name, id from users'),
         ));
     }
 
