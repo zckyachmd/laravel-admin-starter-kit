@@ -11,39 +11,45 @@ final class PasskeyContext
 
     public static function enabled(): bool
     {
-        $origin = config('auth.passkeys.origin');
-        $rp = config('auth.passkeys.rp_id');
         $secret = config('auth.passkeys.user_handle_secret');
 
-        if (config('auth.passkeys.enabled') !== true || ! is_string($origin) || ! is_string($rp)
-            || $origin !== config('app.url')
-            || ! is_string($secret) || strlen($secret) < 32 || $secret === config('app.key')) {
-            return false;
-        }
+        return config('auth.passkeys.enabled') === true
+            && self::relyingPartyId() !== null
+            && is_string($secret) && strlen($secret) >= 32 && $secret !== config('app.key');
+    }
 
-        $parts = parse_url($origin);
-        if (! is_array($parts) || ($parts['host'] ?? null) !== $rp
-            || ! filter_var($rp, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || filter_var($rp, FILTER_VALIDATE_IP)
-            || strtolower($rp) !== $rp || isset($parts['user']) || isset($parts['pass'])
-            || isset($parts['path']) || isset($parts['query']) || isset($parts['fragment'])) {
-            return false;
+    private static function relyingPartyId(): ?string
+    {
+        $origin = config('app.url');
+        $parts = is_string($origin) ? parse_url($origin) : false;
+        $hostname = $parts['host'] ?? null;
+
+        if (! is_string($hostname) || ! filter_var($hostname, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
+            || filter_var($hostname, FILTER_VALIDATE_IP) || strtolower($hostname) !== $hostname
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['path'])
+            || isset($parts['query']) || isset($parts['fragment'])) {
+            return null;
         }
 
         $scheme = $parts['scheme'] ?? null;
         if ($scheme !== 'https'
-            && ! ($scheme === 'http' && $rp === 'localhost' && app()->environment('local', 'testing'))) {
-            return false;
+            && ! ($scheme === 'http' && $hostname === 'localhost' && app()->environment('local', 'testing'))) {
+            return null;
         }
 
         $port = $parts['port'] ?? null;
+        if ($port !== null && ($port === 0 || $port === ($scheme === 'https' ? 443 : 80))) {
+            return null;
+        }
 
-        return $port === null || ($port > 0 && $port !== ($scheme === 'https' ? 443 : 80));
+        // Require the serialized browser origin, with no credentials, path or redundant port syntax.
+        return $origin === $scheme.'://'.$hostname.($port === null ? '' : ':'.$port) ? $hostname : null;
     }
 
     public static function available(Request $request): bool
     {
         if (! self::enabled() || config('app.debug') !== false || config('session.driver') !== 'database'
-            || $request->getSchemeAndHttpHost() !== config('auth.passkeys.origin')
+            || $request->getSchemeAndHttpHost() !== config('app.url')
             || (str_starts_with($request->getSchemeAndHttpHost(), 'https://') && config('session.secure') !== true)) {
             return false;
         }
@@ -60,12 +66,12 @@ final class PasskeyContext
         abort_unless(self::available($request), 404);
 
         if ($request->header('Origin') !== null) {
-            abort_unless($request->header('Origin') === config('auth.passkeys.origin'), 403);
+            abort_unless($request->header('Origin') === config('app.url'), 403);
         }
 
         config([
-            'passkeys.relying_party_id' => config('auth.passkeys.rp_id'),
-            'passkeys.allowed_origins' => [config('auth.passkeys.origin')],
+            'passkeys.relying_party_id' => self::relyingPartyId(),
+            'passkeys.allowed_origins' => [config('app.url')],
             'passkeys.user_handle_secret' => config('auth.passkeys.user_handle_secret'),
             'passkeys.timeout' => self::SECONDS * 1000,
         ]);

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Middleware\RequireRecoveryContext;
-use App\Platform\Auth\PasskeySignInContext;
+use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\RecoveryAvailability;
 use App\Platform\Auth\RememberedSession;
 use App\Platform\PortalPaths;
@@ -29,7 +29,7 @@ final class ReadAuthCapabilities
         return response()->json(['data' => [
             'portal_prefix' => PortalPaths::prefix(),
             'password_recovery' => $recovery,
-            'passkey_sign_in' => PasskeySignInContext::available($request),
+            'passkey_sign_in' => PasskeyContext::available($request),
             'remember_session' => RememberedSession::available(),
             ...($validVersion ? ['app_version' => $version] : []),
             ...($realtime !== null ? ['realtime' => $realtime] : []),

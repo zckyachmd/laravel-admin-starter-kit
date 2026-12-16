@@ -3,22 +3,11 @@
 namespace App\Platform\Auth;
 
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 final class PasskeySignInContext
 {
     public const SESSION = 'auth.passkey_sign_in';
-
-    public static function enabled(): bool
-    {
-        return config('auth.passkeys.sign_in') === true && PasskeyContext::enabled();
-    }
-
-    public static function available(Request $request): bool
-    {
-        return self::enabled() && PasskeyContext::available($request);
-    }
 
     public static function eligible(User $user): bool
     {

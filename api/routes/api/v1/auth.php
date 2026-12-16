@@ -14,14 +14,14 @@ use App\Http\Middleware\PrepareLoginRequest;
 use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\RequireRecoveryContext;
 use App\Http\Middleware\RequireXsrfToken;
-use App\Platform\Auth\PasskeySignInContext;
+use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\RecoveryAvailability;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 Route::get('/csrf', IssueCsrfCookie::class)->name('csrf');
-if (PasskeySignInContext::enabled()) {
+if (PasskeyContext::enabled()) {
     Route::post('/passkey-sign-in-options', [PasskeySignInController::class, 'options'])
         ->middleware([RequireXsrfToken::class, 'throttle:8,1,passkey-sign-in:'])->block(10, 5)->name('passkeys.options');
     Route::post('/passkey-sign-in', [PasskeySignInController::class, 'store'])

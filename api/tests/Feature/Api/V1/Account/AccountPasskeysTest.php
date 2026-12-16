@@ -19,7 +19,7 @@ class AccountPasskeysTest extends TestCase
 
     public function createApplication(): Application
     {
-        if ($this->name() !== 'test_configured_portal_lists_and_manages_own_passkeys_without_changing_sign_in') {
+        if ($this->name() !== 'test_one_passkey_switch_enables_management_and_sign_in') {
             return parent::createApplication();
         }
 
@@ -27,8 +27,6 @@ class AccountPasskeysTest extends TestCase
         $settings = [
             'APP_URL' => self::ORIGIN,
             'AUTH_PASSKEY_ENABLED' => 'true',
-            'AUTH_PASSKEY_ORIGIN' => self::ORIGIN,
-            'AUTH_PASSKEY_RP_ID' => 'localhost',
             'AUTH_PASSKEY_USER_HANDLE_SECRET' => str_repeat('synthetic-handle-salt-', 2),
         ];
         $previous = [];
@@ -50,7 +48,8 @@ class AccountPasskeysTest extends TestCase
     {
         $this->assertFalse(PasskeyContext::enabled());
         $this->assertFalse(Route::has('api.v1.account.passkeys.index'));
-        $this->postJson('/api/v1/auth/login/passkey')->assertNotFound();
+        $this->postJson('/api/v1/auth/passkey-sign-in-options')->assertNotFound();
+        $this->postJson('/api/v1/auth/passkey-sign-in')->assertNotFound();
     }
 
     public function test_non_loopback_configuration_requires_exact_https_host_and_relying_party(): void
@@ -59,30 +58,46 @@ class AccountPasskeysTest extends TestCase
         config([
             'app.url' => 'https://portal.example.test',
             'auth.passkeys.enabled' => true,
-            'auth.passkeys.origin' => 'https://portal.example.test',
-            'auth.passkeys.rp_id' => 'portal.example.test',
             'auth.passkeys.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
         ]);
         $this->assertTrue(PasskeyContext::enabled());
 
-        config(['auth.passkeys.rp_id' => 'example.test']);
-        $this->assertFalse(PasskeyContext::enabled());
+        foreach ([
+            'http://portal.example.test',
+            'http://localhost',
+            'https://127.0.0.1',
+            'https://Portal.example.test',
+            'https://portal.example.test/',
+            'https://portal.example.test:443',
+            'https://portal.example.test:0444',
+            'https://portal.example.test?region=en',
+            'https://portal.example.test#main',
+            'https://user@portal.example.test',
+        ] as $invalid) {
+            config(['app.url' => $invalid]);
+            $this->assertFalse(PasskeyContext::enabled(), $invalid);
+        }
 
-        config(['auth.passkeys.rp_id' => 'portal.example.test', 'auth.passkeys.origin' => 'http://portal.example.test']);
-        $this->assertFalse(PasskeyContext::enabled());
+        config(['app.url' => 'https://portal.example.test:444']);
+        $this->assertTrue(PasskeyContext::enabled());
     }
 
-    public function test_configured_portal_lists_and_manages_own_passkeys_without_changing_sign_in(): void
+    public function test_one_passkey_switch_enables_management_and_sign_in(): void
     {
         $this->assertTrue(PasskeyContext::enabled());
         $this->assertTrue(Route::has('api.v1.account.passkeys.index'));
+        $this->assertTrue(Route::has('api.v1.auth.passkeys.options'));
+        $this->assertTrue(Route::has('api.v1.auth.passkeys.sign-in'));
         $password = 'only-a-disposable-passkey-test';
         $user = $this->createPortalAdmin(['password' => $password]);
         $another = $this->createPortalAdmin();
         $this->app->instance('env', 'local');
         config(['app.debug' => false, 'session.driver' => 'database', 'cache.default' => 'database']);
 
+        $this->requestPortal('GET', '/auth/capabilities')->assertJsonPath('data.passkey_sign_in', true);
         $guest = $this->cookies($this->requestPortal('GET', '/auth/csrf')->assertNoContent());
+        $this->requestPortal('POST', '/auth/passkey-sign-in-options', $guest)
+            ->assertOk()->assertJsonPath('options.rpId', 'localhost')->assertJsonPath('options.userVerification', 'required');
         $this->requestPortal('GET', '/account/passkeys', $guest)->assertUnauthorized();
         $account = $this->cookies($this->requestPortal('POST', '/auth/login', $guest, [
             'email' => $user->email, 'password' => $password,
@@ -107,7 +122,7 @@ class AccountPasskeysTest extends TestCase
         $this->assertDatabaseHas('passkeys', ['id' => $other->id]);
         $this->assertDatabaseMissing('passkeys', ['id' => $own->id]);
         $this->requestPortal('GET', '/auth/session', $account)->assertOk();
-        $this->requestPortal('POST', '/auth/login/passkey', $account)->assertNotFound();
+        $this->requestPortal('POST', '/auth/passkey-sign-in-options', $account)->assertConflict();
     }
 
     private function requestPortal(string $method, string $path, array $cookies = [], array $body = []): TestResponse
@@ -127,7 +142,7 @@ class AccountPasskeysTest extends TestCase
 
         $result = $this->call($method, self::ORIGIN.'/api/v1'.$path, [], $cookies, [], $headers, json_encode($body, JSON_THROW_ON_ERROR));
 
-        return $path === '/auth/login/passkey' ? $result : $result->assertHeader('Cache-Control', 'no-store, private');
+        return $result->assertHeader('Cache-Control', 'no-store, private');
     }
 
     private function cookies(TestResponse $response): array

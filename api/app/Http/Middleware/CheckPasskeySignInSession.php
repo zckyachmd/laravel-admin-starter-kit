@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\PasskeySignInContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class CheckPasskeySignInSession
         $user = $request->user('web');
         if (is_array($binding) && is_string($binding['credential_id'] ?? null)
             && is_string($binding['fingerprint'] ?? null) && $user instanceof User
-            && PasskeySignInContext::available($request) && PasskeySignInContext::eligible($user)
+            && PasskeyContext::available($request) && PasskeySignInContext::eligible($user)
             && hash_equals(PasskeySignInContext::fingerprint($user), $binding['fingerprint'])
             && $user->passkeys()->whereKey($binding['credential_id'])->exists()) {
             return $next($request);

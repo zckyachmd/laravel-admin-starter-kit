@@ -82,7 +82,6 @@ final class SignInWithPasskey
 
     private function requireGuest(Request $request): void
     {
-        abort_unless(PasskeySignInContext::available($request), 404);
         PasskeyContext::applyNativeConfiguration($request);
         abort_if($request->user() !== null || $request->session()->has('login.id'), 409);
     }

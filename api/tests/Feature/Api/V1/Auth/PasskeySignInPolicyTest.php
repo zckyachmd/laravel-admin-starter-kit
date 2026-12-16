@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
+use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\PasskeySignInContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -10,10 +11,10 @@ class PasskeySignInPolicyTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_passwordless_is_off_until_separately_configured(): void
+    public function test_enabled_switch_cannot_bypass_missing_prerequisites(): void
     {
         config(['auth.passkeys.enabled' => true]);
-        $this->assertFalse(PasskeySignInContext::enabled());
+        $this->assertFalse(PasskeyContext::enabled());
         $this->getJson('/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.passkey_sign_in', false);
         $this->postJson('/api/v1/auth/passkey-sign-in-options')->assertNotFound();
         $this->postJson('/api/v1/auth/passkey-sign-in')->assertNotFound();
@@ -81,9 +82,6 @@ class PasskeySignInPolicyTest extends TestCase
             'session.driver' => 'database',
             'cache.default' => 'database',
             'auth.passkeys.enabled' => true,
-            'auth.passkeys.sign_in' => true,
-            'auth.passkeys.origin' => 'http://localhost',
-            'auth.passkeys.rp_id' => 'localhost',
             'auth.passkeys.user_handle_secret' => str_repeat('synthetic-handle-salt-', 2),
         ]);
     }

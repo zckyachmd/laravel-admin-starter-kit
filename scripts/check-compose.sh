@@ -6,7 +6,7 @@ sh docker/tests/dev-dependencies.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
 unset PORTAL_DEV_LOG_DIR TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
-unset COMPOSE_PROFILES AUTH_TOTP_ENROLLMENT AUTH_TOTP_BACKUP_CODES AUTH_PASSKEY_ENABLED AUTH_PASSKEY_SIGN_IN_ENABLED
+unset COMPOSE_PROFILES AUTH_TOTP_ENROLLMENT AUTH_TOTP_BACKUP_CODES AUTH_PASSKEY_ENABLED
 unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
 # Saved production credentials must not activate or leak into a disabled stack.
 export REVERB_APP_ID=compose-check REVERB_APP_KEY=compose-check-public-key
@@ -28,7 +28,7 @@ for name in ("api", "worker", "web"):
 for name in ("api", "worker"):
     assert services[name]["environment"]["LOG_CHANNEL"] == "stderr_json", name
     for flag in ("TEAM_WORKSPACE_ENABLED", "TEAM_ACCESS_REQUESTS_ENABLED", "TEAM_MEMBER_ADMISSION_ENABLED",
-                 "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_SIGN_IN_ENABLED",
+                 "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "AUTH_PASSKEY_ENABLED",
                  "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED",
                  "ROLE_DEFINITIONS_ENABLED", "ROLE_ASSIGNMENTS_ENABLED"):
         assert services[name]["environment"][flag] == "false", flag
@@ -153,14 +153,14 @@ printf '%s\n' "Compose production, development and optional production realtime 
 (
     export APP_VERSION=1.4.0 APP_PREVIOUS_KEYS=qa-previous-key
     export AUTH_TOTP_ENROLLMENT=true AUTH_TOTP_BACKUP_CODES=true
-    export AUTH_PASSKEY_ENABLED=true AUTH_PASSKEY_SIGN_IN_ENABLED=true AUTH_PASSKEY_ORIGIN=https://starter.example.test AUTH_PASSKEY_RP_ID=starter.example.test
+    export AUTH_PASSKEY_ENABLED=true
     export AUTH_PASSKEY_USER_HANDLE_SECRET=qa-prod-passkey-placeholder-not-used
     export ROLE_DEFINITIONS_ENABLED=true ROLE_ASSIGNMENTS_ENABLED=true
     export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true ACCOUNT_EMAIL_VERIFICATION_MAILER=smtp
     export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true ACCOUNT_PASSWORD_RECOVERY_DELIVERY=configured_mail ACCOUNT_PASSWORD_RECOVERY_MAILER=smtp
     export MAIL_MAILER=smtp MAIL_HOST=smtp.example.test MAIL_PORT=465 MAIL_SCHEME=smtps MAIL_USERNAME=qa-user MAIL_PASSWORD=qa-not-used-prod-mail
     export DEV_AUTH_LOCAL_TOTP=true DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES=true
-    export DEV_AUTH_PASSKEY_ENABLED=true DEV_AUTH_PASSKEY_SIGN_IN_ENABLED=true DEV_AUTH_PASSKEY_ORIGIN=http://localhost:19014 DEV_AUTH_PASSKEY_RP_ID=localhost
+    export DEV_AUTH_PASSKEY_ENABLED=true
     export DEV_AUTH_PASSKEY_USER_HANDLE_SECRET=qa-dev-passkey-placeholder-not-used
     for mode in prod dev; do
         set -- -f compose.yaml
@@ -175,7 +175,7 @@ for name in ("api", "worker"):
     assert env["SESSION_DRIVER"] == env["QUEUE_CONNECTION"] == "database"
     if sys.argv[1] == "prod":
         for key in ("APP_PREVIOUS_KEYS", "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES",
-                    "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_SIGN_IN_ENABLED", "AUTH_PASSKEY_ORIGIN", "AUTH_PASSKEY_RP_ID",
+                    "AUTH_PASSKEY_ENABLED",
                     "AUTH_PASSKEY_USER_HANDLE_SECRET", "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_EMAIL_VERIFICATION_MAILER",
                     "ACCOUNT_PASSWORD_RECOVERY_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_DELIVERY", "ACCOUNT_PASSWORD_RECOVERY_MAILER",
                     "MAIL_MAILER", "MAIL_HOST", "MAIL_PORT", "MAIL_SCHEME", "MAIL_USERNAME", "MAIL_PASSWORD"):
@@ -183,8 +183,8 @@ for name in ("api", "worker"):
         assert env["SESSION_SECURE_COOKIE"] == "true"
         assert env["AUTH_LOCAL_TOTP"] == env["TEAM_INVITATIONS_LOCAL_PREVIEW"] == "false"
     else:
-        for key in ("AUTH_LOCAL_TOTP", "AUTH_LOCAL_TOTP_RECOVERY_CODES", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_SIGN_IN_ENABLED",
-                    "AUTH_PASSKEY_ORIGIN", "AUTH_PASSKEY_RP_ID", "AUTH_PASSKEY_USER_HANDLE_SECRET"):
+        for key in ("AUTH_LOCAL_TOTP", "AUTH_LOCAL_TOTP_RECOVERY_CODES", "AUTH_PASSKEY_ENABLED",
+                    "AUTH_PASSKEY_USER_HANDLE_SECRET"):
             assert env[key] == os.environ["DEV_" + key], key
         for key in ("AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED"):
             assert env[key] == "false", key

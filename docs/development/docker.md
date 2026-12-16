@@ -209,8 +209,9 @@ connection are deliberately not generic overrides in this image.
 
 For a production auth rollout, keep `APP_URL` canonical HTTPS. Enable both
 `AUTH_TOTP_ENROLLMENT` and `AUTH_TOTP_BACKUP_CODES` for self-service enrollment.
-Passkeys require the exact origin, the hostname as RP ID and a separate
-persistent random user-handle secret. Passkey sign-in is a separate opt-in.
+Set `AUTH_PASSKEY_ENABLED=true` to enable both passkey management and sign-in.
+The exact origin and RP hostname come from `APP_URL`; configure a separate persistent
+`AUTH_PASSKEY_USER_HANDLE_SECRET`.
 
 For verification, password recovery, or Team invitation mail, set an SMTP DSN
 (`MAIL_URL`) or the SMTP host, port, scheme and credentials individually. An
@@ -436,11 +437,8 @@ LOG_LEVEL=info
 AUTH_TOTP_ENROLLMENT=false
 AUTH_TOTP_BACKUP_CODES=false
 AUTH_PASSKEY_ENABLED=false
-AUTH_PASSKEY_SIGN_IN_ENABLED=false
-# Exact HTTPS APP_URL and its lowercase hostname (no port) are required for passkeys.
-AUTH_PASSKEY_ORIGIN=
-AUTH_PASSKEY_RP_ID=
-# Separate, persistent random secret (at least 32 characters); not APP_KEY.
+# APP_URL supplies the exact HTTPS origin and its lowercase hostname supplies the RP ID.
+# Stable private random secret, distinct from APP_KEY.
 AUTH_PASSKEY_USER_HANDLE_SECRET=
 ```
 
@@ -519,11 +517,7 @@ DEV_VITE_ALLOWED_HOST=
 DEV_AUTH_LOCAL_TOTP=false
 DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES=false
 DEV_AUTH_PASSKEY_ENABLED=false
-DEV_AUTH_PASSKEY_SIGN_IN_ENABLED=false
-# For localhost HTTP passkeys set APP_URL and DEV_AUTH_PASSKEY_ORIGIN both to
-# http://localhost:19014 (matching port) and DEV_AUTH_PASSKEY_RP_ID=localhost.
-DEV_AUTH_PASSKEY_ORIGIN=
-DEV_AUTH_PASSKEY_RP_ID=
+# Local HTTP passkeys require APP_URL=http://localhost:19014 (or matching port).
 DEV_AUTH_PASSKEY_USER_HANDLE_SECRET=
 ```
 

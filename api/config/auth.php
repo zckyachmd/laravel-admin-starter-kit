@@ -45,14 +45,8 @@ return [
 
     // Application passkey controls; vendor package configuration is separate.
     'passkeys' => [
-        // AUTH_PASSKEY_ENABLED: opt in to hosted passkey management; origin, RP ID and user-handle secret are required.
+        // AUTH_PASSKEY_ENABLED: opt in to management and sign-in using the exact APP_URL origin and hostname.
         'enabled' => env('AUTH_PASSKEY_ENABLED', false),
-        // AUTH_PASSKEY_SIGN_IN_ENABLED: also expose passkey sign-in when management prerequisites are satisfied.
-        'sign_in' => env('AUTH_PASSKEY_SIGN_IN_ENABLED', false),
-        // AUTH_PASSKEY_ORIGIN: exact APP_URL origin, HTTPS except local/testing HTTP on localhost; no path or trailing slash.
-        'origin' => env('AUTH_PASSKEY_ORIGIN'),
-        // AUTH_PASSKEY_RP_ID: the origin's lowercase hostname, without a scheme, port or IP literal.
-        'rp_id' => env('AUTH_PASSKEY_RP_ID'),
         // AUTH_PASSKEY_USER_HANDLE_SECRET: stable private random secret of at least 32 characters, distinct from APP_KEY.
         'user_handle_secret' => env('AUTH_PASSKEY_USER_HANDLE_SECRET'),
     ],
