@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\TeamSelectionCookie;
 use App\Platform\Auth\Access\TeamWorkspaceAccess;
 use App\Platform\Auth\Access\WorkspaceNavigation;
 use App\Platform\Auth\PasskeyContext;
@@ -30,7 +31,7 @@ class ReadSession extends Controller
         if ($user->avatar_key !== null && $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT)) {
             $data['has_avatar'] = true;
         }
-        $data += $permissions->current($user, $request->session()->get('active_team_id'));
+        $data += $permissions->current($user, TeamSelectionCookie::read($request, $user));
         $snapshot = $navigation->for($user, $data['active_team_id'] ?? null, ($data['active_team_read_only'] ?? false) === true);
         if ($snapshot !== null) {
             $data['navigation'] = $snapshot;

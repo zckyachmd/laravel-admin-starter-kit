@@ -7,10 +7,12 @@ use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\Access\TeamSelectionCookie;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -76,13 +78,14 @@ final class TeamObserverTest extends TestCase
         $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson('/api/v1/auth/session')->assertOk()
             ->assertJsonFragment(['id' => $team, 'name' => 'Engineering', 'read_only' => true])
             ->assertJsonPath('data.active_team_id', null);
-        $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
+        $selected = $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
             ->assertJsonPath('data.active_team_read_only', true)
             ->assertJsonPath('data.navigation.users', true)
             ->assertJsonPath('data.navigation.activity', false)
             ->assertJsonPath('data.navigation.audit_trail', false)
             ->assertJsonPath('data.navigation.roles', false)
             ->assertJsonPath('data.navigation.access_requests', false);
+        $this->useTeamSelection($selected);
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $team);
         $this->getJson($path.'/users')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->id)
@@ -101,9 +104,9 @@ final class TeamObserverTest extends TestCase
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $admin->id]);
         $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $admin->id]);
 
-        $this->putJson('/api/v1/auth/team', ['team_id' => null])->assertOk()->assertJsonPath('data.active_team_id', null);
+        $this->useTeamSelection($this->putJson('/api/v1/auth/team', ['team_id' => null])->assertOk()->assertJsonPath('data.active_team_id', null));
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', null);
-        $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk();
+        $this->useTeamSelection($this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk());
         DB::table('teams')->where('id', $team)->update(['archived_at' => now()]);
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', null);
         $this->getJson($path.'/users')->assertNotFound();
@@ -137,5 +140,14 @@ final class TeamObserverTest extends TestCase
     public static function platformRoles(): array
     {
         return ['Super Admin' => [PlatformRoles::SUPER_ADMIN], 'App Admin' => [PlatformRoles::APP_ADMIN]];
+    }
+
+    private function useTeamSelection(TestResponse $response): void
+    {
+        $session = config('session.cookie');
+        $this->withCredentials()->withUnencryptedCookies([
+            $session => $response->getCookie($session, false)->getValue(),
+            TeamSelectionCookie::NAME => $response->getCookie(TeamSelectionCookie::NAME, false)->getValue(),
+        ]);
     }
 }

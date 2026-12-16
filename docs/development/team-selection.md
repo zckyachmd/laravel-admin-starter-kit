@@ -1,0 +1,5 @@
+# Active workspace preference
+
+The team switcher validates the selected team before the API records a preference. A dedicated Laravel-encrypted, host-only cookie scoped to `/api/v1/auth` binds this preference to the current session and account. Ordinary API responses do not write the selector, so their session snapshots cannot restore a previous team selection.
+
+The selector is not authorization. The session response revalidates the selected team against current choices and falls back to Application (or the first eligible team, if the account cannot use Application) for missing, expired, or invalid selectors. Selecting Application records no preferred team. One existing in-session preference may fall back on upgrade until the user selects again; changing account or rotating the session also resets it. Two tabs still share the browser preference: if both choose concurrently, the last applied response wins, not necessarily the last click. No changes to Laravel session rotation or locking are required.
