@@ -14,10 +14,13 @@ use Illuminate\Support\Facades\Schema;
 use LogicException;
 use Spatie\Activitylog\Actions\LogActivityAction;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
 final class InstanceSettingsTest extends TestCase
 {
+    use FreshPermissionSchema;
+
     private const PATH = '/api/v1/settings';
 
     private const PASSWORD = 'Fictional settings operator password';
@@ -186,7 +189,7 @@ final class InstanceSettingsTest extends TestCase
     private function install(): User
     {
         config(['permission.teams' => false]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         InstallationState::create(false);
         $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);
         $this->seed(PermissionCatalogSeeder::class);
