@@ -2,7 +2,7 @@
 
 `compose.yaml` runs prebuilt production images: Nginx serves the compiled React Portal,
 and Laravel serves only the API and health checks via PHP-FPM. Both share one
-origin. Production uses an external PostgreSQL database; no database service
+origin. Production uses an external database supported by the configured Laravel driver; no database service
 or database volume is created there. Only Nginx's HTTP port is bound to loopback.
 
 The shared image stages live in `docker/Dockerfile`, with service-specific
@@ -151,13 +151,21 @@ two references from the **same release**. Prefer immutable digests to mutable ta
 any trusted OCI registry. For a private package, authenticate Docker to the
 registry with read-only package access before starting; a public GHCR package
 can be pulled anonymously. Set `APP_URL` to the canonical HTTPS origin and
-keep a durable copy of `APP_KEY`. Provision an empty external PostgreSQL 17
-database; set its `DB_HOST` (not the dev service alias), `DB_PORT`,
-`DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`. Use a dedicated database role
-and restrict the database network to the app hosts. Production defaults to
-`DB_SSLMODE=verify-full`; use the provider hostname and its trusted root CA.
-Supply `DB_SSLROOTCERT` as a readable path inside API/worker when using a
-provider-specific CA. Never reuse the dev PostgreSQL instance or credentials.
+keep a durable copy of `APP_KEY`. Provision an empty external database and set its Laravel `DB_CONNECTION`,
+`DB_HOST` (not the dev service alias), `DB_PORT`, `DB_DATABASE`,
+`DB_USERNAME` and `DB_PASSWORD`. The stock image bundles PDO PostgreSQL and
+PDO MySQL; PostgreSQL 17 is the tested default. Other engines such as SQL
+Server need a derived image with the matching PHP/system driver, and
+application/schema QA on the actual target. SQLite is for local/native
+tests, not a remote production service in this deployment design.
+Sessions, cache and queues use the chosen production database by default.
+
+Use a dedicated database role and restrict the database network to app
+hosts. PostgreSQL defaults to `DB_SSLMODE=verify-full`; supply the provider
+hostname and trusted root CA, with `DB_SSLROOTCERT` as a readable in-container
+path when needed. For MySQL, configure the provider's TLS and set
+`MYSQL_ATTR_SSL_CA` to its readable in-container CA path. Never reuse the
+dev database or credentials.
 For a **fresh install only**, use the base file:
 
 ```sh
@@ -172,7 +180,7 @@ for a compatible rollback. Use the same pair for any per-release smoke test.
 The production service definitions never build locally. The dev override
 uses locally built images and ignores the production image variables.
 
-For established installations, do not run the fresh-install `up` sequence against old storage. Follow the [release cutover](../operations/release.md#existing-installations-schema-and-worker-cutover) to pause producers, drain old jobs, and migrate before candidate workers or traffic start. Never reset the database to upgrade. Back up the external PostgreSQL database,
+For established installations, do not run the fresh-install `up` sequence against old storage. Follow the [release cutover](../operations/release.md#existing-installations-schema-and-worker-cutover) to pause producers, drain old jobs, and migrate before candidate workers or traffic start. Never reset the database to upgrade. Back up the external database,
 Laravel storage and the deployment key. An existing MySQL installation is not
 an in-place switch: leave its data/volume untouched and plan a separate
 verified export, conversion and cutover. Do not run separate dev/prod projects on the same host port.
@@ -431,7 +439,8 @@ SESSION_LIFETIME=120
 SESSION_EXPIRE_ON_CLOSE=false
 # Blank means /login; a custom production prefix also needs matching Nginx routes.
 PORTAL_PREFIX=
-# PostgreSQL host and port are required. "database" is the dev Compose alias only.
+# Engine, host and port are required. "database" is the dev alias only.
+DB_CONNECTION=pgsql
 DB_HOST=database
 DB_PORT=5432
 DB_DATABASE=starter
@@ -439,6 +448,7 @@ DB_USERNAME=starter
 # Production defaults to verify-full.
 # DB_SSLMODE=verify-full
 # DB_SSLROOTCERT=
+# MYSQL_ATTR_SSL_CA=
 ```
 
 ### Installer defaults (both modes)

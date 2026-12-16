@@ -49,7 +49,7 @@ services:
       AUTH_PASSKEY_USER_HANDLE_SECRET: ${AUTH_PASSKEY_USER_HANDLE_SECRET:-}
       TEAM_INVITATIONS_LOCAL_PREVIEW: "false"
       SESSION_DRIVER: database
-      SESSION_CONNECTION: pgsql
+      SESSION_CONNECTION: ${DB_CONNECTION:?Set DB_CONNECTION in your Compose env file}
       SESSION_ENCRYPT: "true"
       SESSION_SECURE_COOKIE: "true"
       SESSION_LIFETIME:
@@ -73,12 +73,13 @@ services:
       WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       WEB_PUSH_VAPID_SUBJECT: ${WEB_PUSH_VAPID_SUBJECT:-}
-      DB_CONNECTION: pgsql
+      DB_CONNECTION: ${DB_CONNECTION:?Set DB_CONNECTION in your Compose env file}
       DB_URL: ""
       DB_HOST: ${DB_HOST:?Set DB_HOST in your Compose env file}
       DB_PORT: ${DB_PORT:?Set DB_PORT in your Compose env file}
       DB_SSLMODE: ${DB_SSLMODE:-verify-full}
       DB_SSLROOTCERT:
+      MYSQL_ATTR_SSL_CA:
       DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in your Compose env file}
       DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in your Compose env file}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your Compose env file}

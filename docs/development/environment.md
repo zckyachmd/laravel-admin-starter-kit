@@ -26,9 +26,9 @@ cookie and cache/Redis namespaces.
 
 ## Docker wrapper
 
-Keep the root template's explicit app name, PostgreSQL host/port, database
-name/user, and web port in each private env file. Production connects to an
-external PostgreSQL database using TLS; the dev override runs one local
+Keep the root template's explicit app name, database driver/host/port,
+database name/user, and web port in each private env file. Production connects
+to an external database using its Laravel driver and TLS; the dev override runs one local
 PostgreSQL container and also needs the published host database port.
 Docker controls file polling in the dev override; standalone Vite keeps its
 own optional setting.

@@ -19,10 +19,13 @@ services:
         && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     environment: &api-dev-environment
       APP_ENV: local
+      DB_CONNECTION: pgsql
+      SESSION_CONNECTION: pgsql
       DB_HOST: database
       DB_PORT: "5432"
       DB_SSLMODE: disable
       DB_SSLROOTCERT: ""
+      MYSQL_ATTR_SSL_CA: ""
       LOG_CHANNEL: stack
       LOG_STACK: daily
       LOG_DAILY_DAYS: ${DEV_LOG_DAILY_DAYS:-7}

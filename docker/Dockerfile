@@ -15,7 +15,7 @@ RUN ln -s /usr/local/bin/busybox /usr/local/bin/unzip \
         libjpeg62-turbo libpng16-16 libwebp7 libpq5 \
         libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install -j2 pdo_pgsql pcntl gd \
+    && docker-php-ext-install -j2 pdo_mysql pdo_pgsql pcntl gd \
     && apt-get purge -y --auto-remove libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /var/www/starter/api

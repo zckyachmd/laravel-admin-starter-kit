@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 sh docker/tests/dev-dependencies.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
-export DB_PASSWORD=qa-not-used DB_HOST=postgres.example.test DB_PORT=5432
+export DB_PASSWORD=qa-not-used DB_CONNECTION=pgsql DB_HOST=postgres.example.test DB_PORT=5432
 export APP_NAME=Laravel DB_DATABASE=starter DB_USERNAME=starter PORTAL_PORT=19014 PORTAL_DB_PORT=15432
 unset COMPOSE_PROFILES AUTH_TOTP_ENABLED AUTH_PASSKEY_ENABLED
 unset APP_LOCALE APP_FALLBACK_LOCALE SESSION_LIFETIME SESSION_EXPIRE_ON_CLOSE MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY
@@ -59,14 +59,14 @@ queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["comman
 assert queues.split(",") == ["portal-realtime", "password-recovery", "notifications", "default", "web-push", "team-invitations"], queues
 '
 
-for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE APP_NAME DB_HOST DB_PORT DB_DATABASE DB_USERNAME PORTAL_PORT; do
+for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE APP_NAME DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME PORTAL_PORT; do
     if (unset "$image_var"; docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --quiet) >/dev/null 2>&1; then
         echo "Production Compose must reject a missing $image_var." >&2
         exit 1
     fi
 done
 
-VITE_DEV_POLLING=false COMPOSE_PROFILES=realtime docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
+DB_CONNECTION=mysql VITE_DEV_POLLING=false COMPOSE_PROFILES=realtime docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
 for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")):
@@ -87,6 +87,7 @@ assert database["ports"][0]["host_ip"] == "127.0.0.1"
 assert database["ports"][0]["target"] == 5432
 assert database["volumes"][0]["source"] == "postgres_data"
 for name in ("api", "worker"):
+    assert services[name]["environment"]["DB_CONNECTION"] == services[name]["environment"]["SESSION_CONNECTION"] == "pgsql"
     assert services[name]["environment"]["DB_HOST"] == "database"
     assert services[name]["environment"]["DB_SSLMODE"] == "disable"
 assert "--no-reload" in " ".join(services["api"]["command"])
@@ -226,7 +227,7 @@ printf '%s\n' "Compose runtime feature and development isolation bindings valida
 
 # Validate the operator's copy, not just shell exports used for feature tests.
 (
-    unset APP_NAME APP_KEY APP_URL DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD PORTAL_PORT PORTAL_DB_PORT PORTAL_API_IMAGE PORTAL_WEB_IMAGE
+    unset APP_NAME APP_KEY APP_URL DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD PORTAL_PORT PORTAL_DB_PORT PORTAL_API_IMAGE PORTAL_WEB_IMAGE
     sample=$(mktemp)
     trap 'rm -f "$sample"' EXIT
     sed -e 's|^APP_KEY=$|APP_KEY=qa-not-used|' \
@@ -262,3 +263,15 @@ if (unset PORTAL_DB_PORT; docker compose --env-file /dev/null -p starter-compose
     exit 1
 fi
 printf '%s\n' 'Copied Compose environment and required settings validated.'
+
+DB_CONNECTION=mysql DB_HOST=mysql.example.test DB_PORT=3306 MYSQL_ATTR_SSL_CA=/run/secrets/mysql-ca.pem \
+    docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --format json | python3 -E -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+assert "database" not in services
+for name in ("api", "worker"):
+    env = services[name]["environment"]
+    assert env["DB_CONNECTION"] == env["SESSION_CONNECTION"] == "mysql"
+    assert env["DB_HOST"] == "mysql.example.test" and env["DB_PORT"] == "3306"
+    assert env["MYSQL_ATTR_SSL_CA"] == "/run/secrets/mysql-ca.pem"
+'
