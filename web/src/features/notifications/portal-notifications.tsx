@@ -88,7 +88,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox }: {
             </ul>
           </div>
         </div>}
-        {error && <div role="status">
+        {error && <div className="portal-notification-message" role="status">
           <p>{error === 'forbidden' ? copy.notAvailable : feed ? copy.refreshFailed : copy.failure}</p>
           {error === 'failed' && <Button variant="ghost" onClick={refresh}>{copy.retry}</Button>}
         </div>}
@@ -96,7 +96,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox }: {
           {visible?.length === 0 ? <div className="portal-notification-empty">
             <span className="portal-notification-icon">{tab === 'unread' ? <BellIcon aria-hidden="true" size={18} /> : <BellOffIcon aria-hidden="true" size={18} />}</span>
             <strong>{tab === 'all' ? copy.empty : feed.meta.unread_count > 0 ? copy.unreadOlder : copy.unreadEmpty}</strong>
-            {tab === 'all' || feed.meta.unread_count === 0 ? <p>{tab === 'unread' ? copy.unreadEmptyHint : copy.emptyHint}</p> : null}
+            {tab === 'all' && <p>{copy.emptyHint}</p>}
           </div> : <NotificationList count={visible?.length ?? 0} onEndChange={setAtEnd}>
             {visible?.map((item) => <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
               <Link to={reviewHref} onClick={() => {
@@ -106,13 +106,15 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, inbox }: {
                 <span className="portal-notification-icon"><KeyRoundIcon aria-hidden="true" size={16} /></span>
                 <span className="portal-notification-summary">
                   <span>{copy.accessRequest}</span>
-                  <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>
+                  <span className="portal-notification-meta">
+                    <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>
+                    {!item.read_at && <span className="portal-notification-read-state"><span aria-hidden="true"> ·</span>{' '}{copy.unreadTab}</span>}
+                  </span>
                 </span>
-                {!item.read_at && <span className="portal-notification-unread-dot" aria-hidden="true" />}
               </Link>
             </li>)}
           </NotificationList>}
-          {markFailed && <p role="alert">{copy.markFailed}</p>}
+          {markFailed && <p className="portal-notification-message" role="alert">{copy.markFailed}</p>}
         </>}
       </>}
     </div>)}

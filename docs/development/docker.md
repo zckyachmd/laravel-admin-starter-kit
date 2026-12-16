@@ -230,7 +230,14 @@ docker compose --env-file .env.compose.prod -p starter-prod run --no-deps --rm a
 The command is foreground; production must let its process manager restart it.
 Keep the database queue retry interval longer than the worker timeout, and
 restart the worker and API after configuration changes. Compose dev disables
-outbound Web Push explicitly. Disable the feature to stop queueing and delivery;
+outbound Web Push by default and never inherits the production VAPID values.
+For a private preview, set the separate `DEV_WEB_PUSH_*` values in its
+untracked Compose env file, including `DEV_WEB_PUSH_ENABLED=true`. For Kiri or
+another local HTTPS reverse proxy, allow only the exact preview hostname via
+`DEV_VITE_ALLOWED_HOST` (without scheme, port, or path). Recreate only the dev
+API, worker, and web services; keep the database and its volumes running.
+Enable device notifications in the same HTTPS origin used for the preview.
+Disable the feature to stop queueing and delivery;
 device disconnect is still possible. To rotate the VAPID pair, disable the
 feature and replace both keys for API and worker before re-enabling. Existing
 subscriptions do not deliver under the new pair; users have to subscribe anew.

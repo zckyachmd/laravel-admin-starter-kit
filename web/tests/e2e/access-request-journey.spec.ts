@@ -84,7 +84,8 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     await expect(mobile.getByRole('listitem')).toHaveCount(1);
     const unreadRow = mobile.getByRole('tabpanel').locator('.portal-notification-row[data-unread]');
     await expect(unreadRow).toHaveCount(1);
-    await expect(unreadRow.locator('.portal-notification-unread-dot')).toBeVisible();
+    await expect(unreadRow.getByRole('link')).toHaveAccessibleName(/Unread$/);
+    await expect(unreadRow.locator('.portal-notification-unread-dot')).toHaveCount(0);
     await unreadRow.locator('time').click();
     await expect(mobile).toBeHidden();
     await expect(bell).toHaveAccessibleDescription('0 unread');
@@ -135,7 +136,7 @@ test('Inbox reopens with its previous contents while a fresh request is pending'
   await expect(bell).toHaveAccessibleDescription('2 unread');
   await page.keyboard.press('Escape');
   await bell.click();
-  await expect(sheet.getByText('Notifications could not be refreshed.', { exact: true })).toBeVisible();
+  await expect(sheet.getByText('Could not refresh notifications.', { exact: true })).toBeVisible();
   await expect(bell).toHaveAccessibleDescription('2 unread');
   await sheet.getByRole('button', { name: 'Try again' }).click();
   await expect(sheet.getByText('Notifications are not available for this account.', { exact: true })).toBeVisible();
