@@ -43,9 +43,12 @@ each change.
   against OpenAPI, then compares the HTTP method and path of every mounted v1
   route with the types. It checks the default profile and a separate synthetic
   HTTPS profile with opt-ins configured. It also checks that routes guarded by
-  the explicit XSRF middleware declare a required header in OpenAPI. Nothing
-  is served, and no email or
-  database operation is performed by the inventory.
+  the explicit XSRF middleware declare a required header in OpenAPI, and each
+  required header has the corresponding expanded runtime middleware. Four
+  existing writes use Laravel's native CSRF guard alone: sign in, sign out,
+  profile, and password. The check repeats both profiles with a fresh route
+  cache and respects the app's Teams setting chosen before first install.
+  Nothing is served; the check does not send email or use a real database.
 - If adding an optional v1 operation, update `configuredOnly` in
   `web/scripts/check-api-routes.mjs`. Keep a default-on operation out of that
   list. Treat these as route registration assertions, not proof that responses

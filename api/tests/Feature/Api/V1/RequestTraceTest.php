@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -156,6 +157,38 @@ final class RequestTraceTest extends TestCase
         } finally {
             unlink($file);
         }
+    }
+
+    #[DataProvider('requestModuleCases')]
+    public function test_module_follows_named_operation_not_nesting_or_route_identifiers(string $name, string $module): void
+    {
+        Route::get('/api/v1/module-trace-fixture/{team}/{user}', static fn () => response()->noContent())->name($name);
+        $log = Log::spy();
+
+        $this->getJson('/api/v1/module-trace-fixture/private-team/private-user?private-query=value')
+            ->assertNoContent();
+        $log->shouldHaveReceived('log')->once()->withArgs(
+            fn (string $level, string $event, array $context): bool => $event === 'portal.http.request'
+                && $context['route'] === $name
+                && $context['route_template'] === '/api/v1/module-trace-fixture/{team}/{user}'
+                && $context['module'] === $module
+                && ! str_contains(json_encode($context, JSON_THROW_ON_ERROR), 'private-'),
+        );
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function requestModuleCases(): array
+    {
+        return [
+            'team assignment reads' => ['api.v1.teams.users.role-assignment.index', 'access'],
+            'team assignment changes' => ['api.v1.teams.users.role-assignment.update', 'access'],
+            'instance assignment reads' => ['api.v1.portal.users.custom-roles.index', 'access'],
+            'instance assignment changes' => ['api.v1.portal.users.custom-roles.update', 'access'],
+            'team directory' => ['api.v1.teams.users.index', 'users'],
+            'team activity' => ['api.v1.teams.activity.index', 'activity'],
+            'audit trail' => ['api.v1.teams.audit-trail.index', 'audit'],
+            'client error' => ['api.v1.portal.client-errors.store', 'telemetry'],
+        ];
     }
 
     public function test_queue_context_carries_the_edge_id_and_clears_for_an_unrelated_job(): void
