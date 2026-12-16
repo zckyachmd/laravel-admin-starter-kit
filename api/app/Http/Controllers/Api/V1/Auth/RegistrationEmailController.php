@@ -23,7 +23,7 @@ final class RegistrationEmailController
     public function resend(Request $request, ManageAccountEmail $email): Response
     {
         $user = $this->account($request);
-        $email->resendRegistration($user, TraceApiRequest::requestId($request));
+        $email->requestRegistrationVerification($user, TraceApiRequest::requestId($request));
 
         return response()->noContent();
     }
@@ -32,7 +32,7 @@ final class RegistrationEmailController
     {
         $user = $request->user('web');
         abort_unless($user instanceof User && ! $request->session()->has('login.id')
-            && $email->hasPendingInitialVerification($user), 404);
+            && $email->canRequestInitialVerification($user), 404);
         abort_if(AccountEmailAvailability::deliveryMailer($request) === null || AccountEmailAvailability::queueConnection() === null, 503);
 
         return response()->noContent();

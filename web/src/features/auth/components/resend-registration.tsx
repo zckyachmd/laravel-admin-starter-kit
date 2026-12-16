@@ -35,7 +35,7 @@ export function ResendRegistration({ locale, children }: { locale: Locale; child
   return <>
     {children}
     {available === 'available' && <Button variant="ghost" disabled={busy || cooldown.coolingDown} onClick={() => void resend()}>
-      {id ? 'Kirim ulang email verifikasi (opsional)' : 'Resend verification email (optional)'}
+      {id ? 'Minta email verifikasi (opsional)' : 'Request verification email (optional)'}
     </Button>}
   </>;
 }

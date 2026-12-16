@@ -7,7 +7,6 @@ use App\Jobs\Auth\DeliverAccountEmailVerification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -63,14 +62,11 @@ final class RegistrationTest extends TestCase
         $this->assertFalse($owner->can('access-admin'));
         $this->assertCount(0, $owner->teams);
         $this->assertGuest();
+        $this->getJson(self::API.'/registration-email')->assertUnauthorized();
         $this->assertNull($owner->email_verified_at);
         $this->assertDatabaseCount('jobs', 0);
         $this->assertDatabaseCount('account_email_verifications', 0);
         $stale = str_repeat('a', 64);
-        DB::table('account_email_verifications')->insert([
-            'user_id' => $owner->id, 'email' => $owner->email, 'digest' => hash('sha256', $stale),
-            'identity_version' => hash('sha256', $owner->email."\0".$owner->password), 'expires_at' => now()->subMinute(),
-        ]);
         config([
             'auth.account_email.enabled' => true, 'queue.default' => 'database', 'mail.default' => 'smtp',
             'mail.mailers.smtp.host' => 'mail.example.test', 'mail.mailers.smtp.port' => 587,
@@ -84,19 +80,26 @@ final class RegistrationTest extends TestCase
         $this->assertAuthenticatedAs($owner);
         $this->postJson($confirm, ['token' => $stale], $this->headers())->assertUnprocessable();
         $this->getJson(self::API.'/registration-email')->assertNoContent();
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('account_email_verifications', 0);
         $this->postJson(self::API.'/access-request', ['reason' => 'Seeking access'], $this->headers())->assertCreated();
         $this->assertNull($owner->refresh()->email_verified_at);
         $this->assertFalse($owner->can('access-admin'));
+        $this->postJson(self::API.'/registration-email/resend', ['email' => 'ignored@example.test'], $this->headers())->assertNoContent();
+        $firstToken = $this->deliveryToken($transport);
+        $this->assertDatabaseHas('account_email_verifications', ['user_id' => $owner->id, 'email' => $owner->email]);
+        $this->assertFalse($owner->refresh()->hasVerifiedEmail());
         $this->postJson(self::API.'/registration-email/resend', [], $this->headers())->assertNoContent();
         $token = $this->deliveryToken($transport);
-        $this->assertNotSame($stale, $token);
+        $this->assertNotSame($firstToken, $token);
+        $this->postJson($confirm, ['token' => $firstToken], $this->headers())->assertUnprocessable();
         $this->app['session']->flush();
 
         $other = User::factory()->create(['email_verified_at' => null, 'password' => $owner->password]);
         $this->app['auth']->forgetGuards();
         $this->actingAs($other);
         $this->postJson($confirm, ['token' => $token], $this->headers())->assertUnprocessable();
-        $this->getJson(self::API.'/registration-email')->assertNotFound();
+        $this->getJson(self::API.'/registration-email')->assertNoContent();
 
         config(['auth.registration_enabled' => false]);
         $this->app['session']->flush();
@@ -104,6 +107,7 @@ final class RegistrationTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->actingAs($owner)->postJson($confirm, ['token' => $token], $this->headers())->assertNoContent();
         $this->assertNotNull($owner->refresh()->email_verified_at);
+        $this->getJson(self::API.'/registration-email')->assertNotFound();
         $this->postJson($confirm, ['token' => $token], $this->headers())->assertForbidden();
         $this->assertFalse($owner->can('access-admin'));
         $this->assertCount(0, $owner->teams);

@@ -47,18 +47,18 @@ final class ManageAccountEmail
         $this->enqueue($user->id, $requestId);
     }
 
-    public function resendRegistration(User $user, string $requestId): void
+    public function requestRegistrationVerification(User $user, string $requestId): void
     {
-        $this->enqueue($user->id, $requestId, initial: true, resendInitial: true);
+        $this->enqueue($user->id, $requestId, initial: true);
     }
 
-    public function hasPendingInitialVerification(User $user): bool
+    public function canRequestInitialVerification(User $user): bool
     {
         return $this->initialVerification($user) && $this->pending($user->id)
-            ->where('email', $user->email)->exists();
+            ->where('email', '!=', $user->email)->doesntExist();
     }
 
-    private function enqueue(int $userId, string $requestId, #[SensitiveParameter] ?string $email = null, #[SensitiveParameter] ?string $password = null, bool $initial = false, bool $resendInitial = false): void
+    private function enqueue(int $userId, string $requestId, #[SensitiveParameter] ?string $email = null, #[SensitiveParameter] ?string $password = null, bool $initial = false): void
     {
         $connection = AccountEmailAvailability::queueConnection();
         abort_if($connection === null, 503);
@@ -69,13 +69,13 @@ final class ManageAccountEmail
         $expiresAt = now('UTC')->addMinutes(30);
 
         try {
-            DB::transaction(function () use ($userId, $email, $password, $digest, $expiresAt, $connection, $token, $requestId, $initial, $resendInitial): void {
+            DB::transaction(function () use ($userId, $email, $password, $digest, $expiresAt, $connection, $token, $requestId, $initial): void {
                 $user = $this->lockEditableAccount($userId, $initial);
                 $current = $this->pending($userId)->lockForUpdate()->first();
                 $version = $this->version($user);
                 $sameIdentity = $current !== null && hash_equals($current->identity_version, $version);
 
-                abort_if($resendInitial && ($current?->email !== $user->email), 404);
+                abort_if($initial && $current !== null && $current->email !== $user->email, 404);
 
                 if ($email !== null) {
                     abort_unless($password !== null && Hash::check($password, $user->password), 422);

@@ -60,6 +60,39 @@ test('verification link is scrubbed and handed to the authenticated pre-access s
   expect(confirms).toBe(1);
 });
 
+test('signed-in users can request optional verification without submitting an access request', async ({ page }) => {
+  await capabilities(page, false);
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
+  await page.route('**/api/v1/auth/access-request', (route) => route.fulfill({
+    json: { data: null, can_request_instance: true, can_request_team: false, team_requests: [] },
+  }));
+  let ready = true;
+  let deliveries = 0;
+  await page.route('**/api/v1/auth/registration-email', (route) => route.fulfill({
+    status: ready ? 204 : 503,
+  }));
+  await page.route('**/api/v1/auth/registration-email/resend', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    deliveries++;
+    await route.fulfill({ status: 204 });
+  });
+
+  await page.goto('/login?lang=id');
+  const button = page.getByRole('button', { name: 'Minta email verifikasi (opsional)' });
+  await expect(button).toBeVisible();
+  expect(deliveries).toBe(0);
+  await button.click();
+  await expect(page.getByText('Tautan verifikasi diminta.')).toBeVisible();
+  expect(deliveries).toBe(1);
+
+  ready = false;
+  const statusReady = page.waitForResponse('**/api/v1/auth/registration-email');
+  await page.reload();
+  expect((await statusReady).status()).toBe(503);
+  await expect(button).toHaveCount(0);
+  expect(deliveries).toBe(1);
+});
+
 test('create account shares the sign-in frame on desktop and fits a narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await capabilities(page, true);

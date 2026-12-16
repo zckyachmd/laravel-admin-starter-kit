@@ -449,7 +449,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Check whether the signed-in account can request another registration email */
+        /** Check whether the signed-in account can request optional email verification */
         get: operations["readRegistrationEmailStatus"];
         put?: never;
         post?: never;
@@ -468,7 +468,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Resend verification to the signed-in account's original email */
+        /** Request verification of the signed-in account's current email */
         post: operations["resendRegistrationEmail"];
         delete?: never;
         options?: never;
@@ -3763,7 +3763,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Resend is available */
+            /** @description Verification email can be requested */
             204: {
                 headers: {
                     [name: string]: unknown;

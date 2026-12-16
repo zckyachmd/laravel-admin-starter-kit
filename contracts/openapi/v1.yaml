@@ -914,9 +914,9 @@ paths:
   /api/v1/auth/registration-email:
     get:
       operationId: readRegistrationEmailStatus
-      summary: Check whether the signed-in account can request another registration email
+      summary: Check whether the signed-in account can request optional email verification
       responses:
-        '204': { description: Resend is available }
+        '204': { description: Verification email can be requested }
         '401': { description: Sign-in required }
         '404': { description: No eligible registration email }
         '503': { description: Delivery temporarily unavailable }
@@ -924,7 +924,7 @@ paths:
   /api/v1/auth/registration-email/resend:
     post:
       operationId: resendRegistrationEmail
-      summary: Resend verification to the signed-in account's original email
+      summary: Request verification of the signed-in account's current email
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       responses:
