@@ -155,8 +155,8 @@ PORTAL_REALTIME_COMPOSE_PROFILE=realtime PORTAL_REALTIME_ORIGIN=https://starter.
 printf '%s\n' "Compose production, development and optional production realtime validated."
 
 # The documented feature inputs are forwarded to the API and supervised worker
-# only. Development can exercise local auth without inheriting production
-# mail, old app keys or the production passkey secret.
+# only. Use separate values for each environment under the shared feature
+# names. Dev still never receives external mail or old application keys.
 (
     export APP_VERSION=1.4.0 APP_PREVIOUS_KEYS=qa-previous-key
     export AUTH_TOTP_ENROLLMENT=true AUTH_TOTP_BACKUP_CODES=true
@@ -166,10 +166,9 @@ printf '%s\n' "Compose production, development and optional production realtime 
     export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true
     export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true
     export MAIL_MAILER=smtp MAIL_HOST=smtp.example.test MAIL_PORT=465 MAIL_SCHEME=smtps MAIL_USERNAME=qa-user MAIL_PASSWORD=qa-not-used-prod-mail
-    export DEV_AUTH_LOCAL_TOTP=true DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES=true
-    export DEV_AUTH_PASSKEY_ENABLED=true
-    export DEV_AUTH_PASSKEY_USER_HANDLE_SECRET=qa-dev-passkey-placeholder-not-used
-    for mode in prod dev; do
+    for mode in prod dev; do (
+        export WEB_PUSH_ENABLED=true WEB_PUSH_VAPID_PUBLIC_KEY="qa-$mode-vapid-public" WEB_PUSH_VAPID_PRIVATE_KEY="qa-$mode-vapid-private"
+        export AUTH_PASSKEY_USER_HANDLE_SECRET="qa-$mode-passkey-placeholder-not-used"
         set -- -f compose.yaml
         if [ "$mode" = dev ]; then set -- "$@" -f compose.dev.yaml; fi
         docker compose --env-file /dev/null -p starter-compose-check "$@" config --format json | python3 -E -c '
@@ -180,6 +179,10 @@ for name in ("api", "worker"):
     assert env["APP_VERSION"] == "1.4.0"
     assert env["ROLE_DEFINITIONS_ENABLED"] == env["ROLE_ASSIGNMENTS_ENABLED"] == "true"
     assert env["SESSION_DRIVER"] == env["QUEUE_CONNECTION"] == "database"
+    for key in ("AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_USER_HANDLE_SECRET",
+                "WEB_PUSH_ENABLED", "WEB_PUSH_VAPID_PUBLIC_KEY", "WEB_PUSH_VAPID_PRIVATE_KEY"):
+        assert env[key] == os.environ[key], key
+    assert env["TEAM_INVITATIONS_LOCAL_PREVIEW"] == "false"
     if sys.argv[1] == "prod":
         for key in ("APP_PREVIOUS_KEYS", "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES",
                     "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_USER_HANDLE_SECRET",
@@ -187,21 +190,17 @@ for name in ("api", "worker"):
                     "MAIL_MAILER", "MAIL_HOST", "MAIL_PORT", "MAIL_SCHEME", "MAIL_USERNAME", "MAIL_PASSWORD"):
             assert env[key] == os.environ[key], key
         assert env["SESSION_SECURE_COOKIE"] == "true"
-        assert env["AUTH_LOCAL_TOTP"] == env["TEAM_INVITATIONS_LOCAL_PREVIEW"] == "false"
     else:
-        for key in ("AUTH_LOCAL_TOTP", "AUTH_LOCAL_TOTP_RECOVERY_CODES", "AUTH_PASSKEY_ENABLED",
-                    "AUTH_PASSKEY_USER_HANDLE_SECRET"):
-            assert env[key] == os.environ["DEV_" + key], key
-        for key in ("AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES", "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED"):
+        for key in ("ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED"):
             assert env[key] == "false", key
         assert env["MAIL_MAILER"] == "log"
         assert env["MAIL_URL"] == "null"
         assert env["SESSION_SECURE_COOKIE"] == "false"
         assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME"))
 for name in ("web", "database"):
-    assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "APP_PREVIOUS_KEYS", "APP_VERSION"}.intersection(services[name].get("environment", {})), name
+    assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "WEB_PUSH_VAPID_PRIVATE_KEY", "APP_PREVIOUS_KEYS", "APP_VERSION"}.intersection(services[name].get("environment", {})), name
 ' "$mode"
-    done
+    ); done
 )
 
 printf '%s\n' "Compose runtime feature and development isolation bindings validated."

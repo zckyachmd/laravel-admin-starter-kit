@@ -3,8 +3,10 @@
 namespace Tests\Feature\Api\V1\Auth;
 
 use App\Actions\Account\ChangePassword;
+use App\Platform\Auth\TotpContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -28,8 +30,8 @@ class FortifyTotpEnrollmentTest extends TestCase
         $variables = match ($this->name()) {
             'test_confirmed_synthetic_admin_completes_native_browser_challenge',
             'test_self_service_disable_requires_current_password_in_an_authenticated_session',
-            'test_verified_setup_cannot_be_activated_from_replaced_or_expired_attempt' => ['AUTH_LOCAL_TOTP' => 'true'],
-            'test_local_backup_code_rotation_and_password_then_recovery_sign_in' => ['AUTH_LOCAL_TOTP_RECOVERY_CODES' => 'true'],
+            'test_verified_setup_cannot_be_activated_from_replaced_or_expired_attempt' => ['AUTH_TOTP_ENROLLMENT' => 'true'],
+            'test_local_backup_code_rotation_and_password_then_recovery_sign_in' => ['AUTH_TOTP_BACKUP_CODES' => 'true'],
             'test_deployment_can_enroll_rotate_and_recover_with_explicit_opt_ins' => [
                 'APP_ENV' => 'production', 'AUTH_TOTP_ENROLLMENT' => 'true', 'AUTH_TOTP_BACKUP_CODES' => 'true',
             ],
@@ -52,9 +54,27 @@ class FortifyTotpEnrollmentTest extends TestCase
         }
     }
 
+    public function test_shared_totp_flags_do_not_allow_remote_local_mode_requests(): void
+    {
+        config([
+            'app.debug' => false,
+            'app.url' => 'http://localhost:19014',
+            'auth.totp.enrollment' => true,
+            'auth.totp.backup_codes' => true,
+        ]);
+
+        $local = Request::create('http://localhost:19014', server: ['REMOTE_ADDR' => '127.0.0.1']);
+        $remote = Request::create('http://localhost:19014', server: ['REMOTE_ADDR' => '192.0.2.1']);
+
+        $this->assertTrue(TotpContext::canEnroll($local));
+        $this->assertTrue(TotpContext::canUseBackupCodes($local));
+        $this->assertFalse(TotpContext::canEnroll($remote));
+        $this->assertFalse(TotpContext::canUseBackupCodes($remote));
+    }
+
     public function test_native_enrollment_confirms_a_synthetic_authenticator_and_hides_credentials(): void
     {
-        $this->assertFalse(config('auth.totp.local_enrollment'));
+        $this->assertFalse(config('auth.totp.enrollment'));
         $this->assertFalse(Route::has('api.v1.account.totp.disable'));
         $this->assertTrue(Features::enabled(Features::twoFactorAuthentication()));
 
@@ -92,7 +112,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function test_confirmed_synthetic_admin_completes_native_browser_challenge(): void
     {
-        $this->assertTrue(config('auth.totp.local_enrollment'));
+        $this->assertTrue(config('auth.totp.enrollment'));
         $this->assertTrue(Features::enabled(Features::twoFactorAuthentication()));
         $this->assertTrue(Route::has('api.v1.auth.totp.complete'));
 
@@ -271,7 +291,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function test_confirmed_factor_remains_required_when_enrollment_is_off(): void
     {
-        $this->assertFalse(config('auth.totp.local_enrollment'));
+        $this->assertFalse(config('auth.totp.enrollment'));
         $this->assertTrue(Route::has('api.v1.auth.totp.complete'));
         $this->assertFalse(Route::has('api.v1.account.totp.start'));
 
@@ -334,8 +354,8 @@ class FortifyTotpEnrollmentTest extends TestCase
 
     public function test_local_backup_code_rotation_and_password_then_recovery_sign_in(): void
     {
-        $this->assertTrue(config('auth.totp.local_recovery_codes'));
-        $this->assertFalse(config('auth.totp.local_enrollment'));
+        $this->assertTrue(config('auth.totp.backup_codes'));
+        $this->assertFalse(config('auth.totp.enrollment'));
         $this->exerciseBackupCodes(false);
     }
 
@@ -485,7 +505,9 @@ class FortifyTotpEnrollmentTest extends TestCase
 
         $apiPath = str_starts_with($path, '/account/') ? $path : '/auth'.$path;
 
-        $origin = config('auth.totp.local_recovery_codes') ? config('app.url') : 'https://totp.example.test';
+        $localTotp = app()->environment('local', 'testing')
+            && (config('auth.totp.enrollment') || config('auth.totp.backup_codes'));
+        $origin = $localTotp ? config('app.url') : 'https://totp.example.test';
 
         return $this->call($method, $origin.'/api/v1'.$apiPath, [],
             $cookies, [], $headers, json_encode($body, JSON_THROW_ON_ERROR))

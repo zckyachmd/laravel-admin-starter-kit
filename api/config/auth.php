@@ -24,15 +24,11 @@ return [
         'local_preview' => env('TEAM_INVITATIONS_LOCAL_PREVIEW', false),
     ],
 
-    // Local previews and deployed account changes have separate availability gates.
+    // One opt-in per capability; request checks enforce each environment's origin policy.
     'totp' => [
-        // AUTH_LOCAL_TOTP: local/testing self-service enrollment. Does not change existing sign-in challenges.
-        'local_enrollment' => env('AUTH_LOCAL_TOTP', false),
-        // AUTH_LOCAL_TOTP_RECOVERY_CODES: local/testing backup-code rotation, limited to loopback.
-        'local_recovery_codes' => env('AUTH_LOCAL_TOTP_RECOVERY_CODES', false),
-        // AUTH_TOTP_ENROLLMENT: staging/production self-service enrollment and disablement. Also requires backup codes.
+        // AUTH_TOTP_ENROLLMENT: self-service enrollment and disablement; hosted enrollment also requires backup codes.
         'enrollment' => env('AUTH_TOTP_ENROLLMENT', false),
-        // AUTH_TOTP_BACKUP_CODES: staging/production backup-code rotation; secure HTTPS and the shared session lock are required.
+        // AUTH_TOTP_BACKUP_CODES: backup-code rotation and redemption; local loopback or a secure deployment.
         'backup_codes' => env('AUTH_TOTP_BACKUP_CODES', false),
     ],
 

@@ -223,11 +223,22 @@ The bundled database worker consumes both the `password-recovery` and
 `team-invitations` queues. Use the same production env for API and worker;
 do not put credentials in the web image. Third-party adapters require a derived image/configuration.
 
-Development ignores production credential inputs for mail, passkeys, old
-application keys, Web Push and Reverb. It uses separate `DEV_*` controls for
-local TOTP/passkeys and Web Push. Those development previews are off until
-explicitly configured; send real mail from a properly configured HTTPS
-deployment, not the dev override.
+Use the same `AUTH_*` and `WEB_PUSH_*` keys for dev and production, but use a
+separate private env file with independent secrets and VAPID keys for each.
+Compose dev still blocks external mail, retired production app keys and the
+Reverb service; setting a feature flag does not override those policies.
+Local TOTP requires a canonical loopback URL and a loopback request as seen by
+Laravel. If an IP-changing proxy sits in front of the dev API, use a direct
+local Laravel/Vite setup or an isolated HTTPS deployment for TOTP QA instead
+of trusting a wider address range.
+
+**Private env cutover:** rename former `DEV_AUTH_PASSKEY_*` and
+`DEV_WEB_PUSH_*` keys by removing `DEV_`. Rename `DEV_AUTH_LOCAL_TOTP` or
+`AUTH_LOCAL_TOTP` to `AUTH_TOTP_ENROLLMENT`, and rename
+`DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES` or `AUTH_LOCAL_TOTP_RECOVERY_CODES` to
+`AUTH_TOTP_BACKUP_CODES`. Review each env file separately; do not copy
+production values into dev. The old names are not read.
+
 Set the optional public release label through the API's `APP_VERSION` in
 either mode; the web image reads it from the API at runtime. The optional public Vite
 support address is compiled into standalone builds; the stock Compose image
@@ -237,8 +248,10 @@ does not accept it as a runtime environment variable.
 
 Use the production `compose.yaml` and existing project name. To opt in, set
 `COMPOSE_PROFILES=realtime` in the private production env file, using that exact
-value (no lists). The CLI flag `--profile realtime` alone is not sufficient
-because it does not configure the API, worker, or web gateway. The development
+value (no lists). The profile starts the private Reverb service and derives the runtime flag
+for API and worker. Do not add a second flag in Compose; standalone Laravel
+uses `PORTAL_REALTIME_ENABLED` and supervises Reverb independently. The CLI
+flag `--profile realtime` alone does not configure the services. The development
 override does not run Reverb. Realtime is independent of Web Push.
 
 Set `APP_URL` to the exact canonical HTTPS origin with no trailing slash
@@ -337,10 +350,9 @@ docker compose --env-file .env.compose.prod -p starter-prod run --no-deps --rm a
 
 The command is foreground; production must let its process manager restart it.
 Keep the database queue retry interval longer than the worker timeout, and
-restart the worker and API after configuration changes. Compose dev disables
-outbound Web Push by default and never inherits the production VAPID values.
-For a private preview, set the separate `DEV_WEB_PUSH_*` values in its
-untracked Compose env file, including `DEV_WEB_PUSH_ENABLED=true`. For Kiri or
+restart the worker and API after configuration changes. For a private Compose dev preview, set `WEB_PUSH_ENABLED=true` and the
+`WEB_PUSH_VAPID_*` values in its own untracked env file. Use a dev-only VAPID
+pair, never production credentials. For Kiri or
 another local HTTPS reverse proxy, use its exact browser-facing origin as
 `APP_URL` (scheme and any non-default port, no path). Vite derives only that
 hostname for its dev allowlist and does not expose the setting to the browser. Recreate only the dev
@@ -433,7 +445,7 @@ APP_PREVIOUS_KEYS=
 LOG_LEVEL=info
 ```
 
-### Production TOTP and passkeys
+### TOTP and passkeys
 
 ```dotenv
 # Production authentication. TOTP enrollment requires backup codes as well.
@@ -472,7 +484,7 @@ ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
 # Both use the shared MAIL_MAILER; recovery mode defaults to configured_mail.
 ```
 
-### Production Web Push
+### Web Push
 
 ```dotenv
 # Production Web Push. Keep the private key secret; use independent preview keys.
@@ -506,23 +518,11 @@ PORTAL_DB_PORT=13315
 PORTAL_DEV_LOG_DIR=./docker/dev-logs
 ```
 
-### Development authentication preview
+### Feature settings in development
 
-```dotenv
-# Development auth preview only. Use an isolated dev database (no real accounts).
-DEV_AUTH_LOCAL_TOTP=false
-DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES=false
-DEV_AUTH_PASSKEY_ENABLED=false
-# Local HTTP passkeys require APP_URL=http://localhost:19014 (or matching port).
-DEV_AUTH_PASSKEY_USER_HANDLE_SECRET=
-```
-
-### Development Web Push
-
-```dotenv
-# Development Web Push: independent opt-in credentials, never production values.
-DEV_WEB_PUSH_ENABLED=false
-DEV_WEB_PUSH_VAPID_PUBLIC_KEY=
-DEV_WEB_PUSH_VAPID_PRIVATE_KEY=
-DEV_WEB_PUSH_VAPID_SUBJECT=
-```
+Use the same `AUTH_*` and `WEB_PUSH_*` blocks above in your private development
+env file, with dev-only keys and a disposable database. No plaintext external
+mail is enabled by the dev override. For the browser proxy, Compose sets
+`VITE_API_PROXY_TARGET` internally; standalone Vite can set it in `web/.env`.
+`VITE_SUPPORT_EMAIL` is a public build-time setting, not a Compose runtime
+variable.

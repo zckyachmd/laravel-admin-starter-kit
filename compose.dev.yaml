@@ -37,20 +37,10 @@ services:
       MAIL_URL: "null"
       MAIL_SCHEME: "null"
       MAIL_FROM_ADDRESS: hello@example.com
-      # Dev uses separate, opt-in credentials; production values never flow here.
-      WEB_PUSH_ENABLED: ${DEV_WEB_PUSH_ENABLED:-false}
-      WEB_PUSH_VAPID_PUBLIC_KEY: ${DEV_WEB_PUSH_VAPID_PUBLIC_KEY:-}
-      WEB_PUSH_VAPID_PRIVATE_KEY: ${DEV_WEB_PUSH_VAPID_PRIVATE_KEY:-}
-      WEB_PUSH_VAPID_SUBJECT: ${DEV_WEB_PUSH_VAPID_SUBJECT:-}
+      # Auth and push inherit the shared names; use an independent private dev env file.
       ACCOUNT_PASSWORD_RECOVERY_ENABLED: "false"
       ACCOUNT_PASSWORD_RECOVERY_DELIVERY: none
       ACCOUNT_EMAIL_VERIFICATION_ENABLED: "false"
-      AUTH_TOTP_ENROLLMENT: "false"
-      AUTH_TOTP_BACKUP_CODES: "false"
-      AUTH_LOCAL_TOTP: ${DEV_AUTH_LOCAL_TOTP:-false}
-      AUTH_LOCAL_TOTP_RECOVERY_CODES: ${DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES:-false}
-      AUTH_PASSKEY_ENABLED: ${DEV_AUTH_PASSKEY_ENABLED:-false}
-      AUTH_PASSKEY_USER_HANDLE_SECRET: ${DEV_AUTH_PASSKEY_USER_HANDLE_SECRET:-}
       TEAM_INVITATIONS_LOCAL_PREVIEW: "false"
       SESSION_SECURE_COOKIE: "false"
       PORTAL_REALTIME_ENABLED: "false"

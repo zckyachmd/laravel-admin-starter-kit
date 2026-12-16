@@ -34,7 +34,7 @@ class PasswordRecoveryTest extends TestCase
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
             $app['config']->set(['auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'local_log']);
             $app['config']->set('portal.prefix', 'qa-portal');
-            $app['config']->set('auth.totp.local_enrollment', false);
+            $app['config']->set('auth.totp.enrollment', false);
         });
         $app->make(Kernel::class)->bootstrap();
 
@@ -79,7 +79,7 @@ class PasswordRecoveryTest extends TestCase
             $factorBefore = $admin->refresh()->only(['two_factor_secret', 'two_factor_recovery_codes']);
             $confirmedBefore = $admin->two_factor_confirmed_at;
             $this->assertTrue($admin->hasEnabledTwoFactorAuthentication());
-            $this->assertFalse(config('auth.totp.local_enrollment'));
+            $this->assertFalse(config('auth.totp.enrollment'));
 
             $this->guestRequest('GET', '/forgot-password')->assertNotFound();
             $this->guestRequest('GET', '/api/v1/auth/capabilities')

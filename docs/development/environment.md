@@ -12,6 +12,11 @@ Compose reads the root file to configure its services; the production image
 does not copy private environment files. Do not commit credentials or copy
 deployment secrets into the web directory.
 
+Each template keeps settings with the same prefix together. Docker uses
+the API and web names where it supports those settings, and adds its own
+registry image, port/mount and service profile inputs. Use separate private
+files and credentials per environment; the feature names stay the same.
+
 ## Docker wrapper
 
 Copy the root template to a private env file, generate an application key,
@@ -94,9 +99,10 @@ to `false` if the deployment does not use that feature; omitting a flag
 retains its application default. Team and role access still follows the
 installation, instance settings, and authenticated permissions. Feature flags
 do not provision providers: email verification, recovery and invitations
-still require HTTPS and one eligible default mailer selected by `MAIL_MAILER`, hosted TOTP needs
-secure sessions and a shared lock, passkeys need their origin/RP ID/secret,
-and Web Push needs VAPID credentials and a supervised async worker. Never
+still require HTTPS and an eligible default `MAIL_MAILER`. Hosted TOTP needs
+secure sessions and a shared lock. Passkeys derive origin and RP ID from
+`APP_URL` and need a separate secret. Web Push needs VAPID credentials and
+a supervised async worker. Never
 use the log mailer for real verification or recovery links.
 
 Reverb stays commented until its credentials and same-origin WSS reverse proxy
