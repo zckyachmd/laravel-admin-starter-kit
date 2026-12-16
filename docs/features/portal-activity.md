@@ -1,21 +1,19 @@
-# Recent administrator activity
+# Portal Activity
 
-In **User Directory**, open **Recent admin activity** (**Aktivitas admin
-terbaru**). Only enabled administrators can read the overview. It returns at
-most 50 events, newest first, from existing user activation/deactivation
-history and actual changes to an administrator's own display name.
+Open **Activity** (**Aktivitas**) under Administration. The page shows up to
+50 recent events, newest first: Portal module visits, user directory exports,
+user activation and deactivation, and changes to an administrator's display
+name. Viewing the list requires Portal access and the `activity.read` permission.
 
-The overview shows only an internal actor ID, event label and time. It does
-not disclose names, email addresses, target IDs, credentials, changed values
-or session data. Profile changes record only the actor and time, atomically
-with the update; resubmitting the same normalized value records nothing.
-The existing per-user status history and public health routes are unchanged.
-No audit export or new logger, tracker, or background task is included.
+Each row shows the action, module, internal account ID, and time. It does not
+show names, email addresses, target IDs, credentials, changed values, or session
+data. Directory export means the file was prepared, not that it was downloaded.
 
-The display limit is not a retention policy: this increment does not delete
-historical audit rows. Define retention, deletion/archival and new events
-explicitly before expanding coverage.
+Visits are a bounded usage signal, not page views, duration, or a record of
+which data was read. The same actor and module count at most once in five
+minutes under normal shared-cache operation. The browser does not record guests,
+offline activity, or opening Activity itself. Technical logs and per-case
+Audit Trail stay separate. The 50-row display limit is not a retention policy.
 
-## Verification
-
-Focused activity, account-profile and per-user status history tests passed on SQLite and Docker MySQL 8.4.13 (21 tests, 165 assertions each). The Mac live browser changed a synthetic admin display name and showed exactly the event label, actor ID and time in the activity panel. The prior name, entered value and email were not displayed in the activity table. Production retention remains a separate policy decision.
+See [Activity and Audit Trail](../development/activity-and-audit.md) for the
+permission, data handling, and retention decisions.

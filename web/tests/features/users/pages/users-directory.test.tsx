@@ -25,7 +25,8 @@ test('renders the localized directory from URL filters inside the workspace', as
   expect(markup).toContain('href="/dashboard?lang=id"');
   expect(markup).toContain('>Daftar Pengguna</h1>');
   expect(markup).toContain('>Akses peran</button>');
-  expect(markup).toContain('>Aktivitas admin terbaru</button>');
+  expect(markup).toContain('href="/activity?lang=id"');
+  expect(markup).not.toContain('id="users-activity"');
   expect(markup).toContain('>Ekspor CSV</button>');
   expect(markup).toContain('>Riwayat impor</summary>');
   expect(markup).toContain('>Pratinjau CSV pengguna</button>');
