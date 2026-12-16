@@ -103,7 +103,8 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
       <div><h2 id={titleId} ref={title} tabIndex={-1}>{t.heading}</h2><p className="ui-muted">{layout.sessionDescription}</p></div>
       <Button variant="secondary" aria-disabled={blocked} onClick={refresh}>{loadError ? t.retryList : t.refresh}</Button>
     </header>
-    <p className="sr-only" role="status">{loading ? t.loading : revoking ? t.revoking : feedback === 'ended' ? t.ended : ''}</p>
+    <p className="sr-only" role="status">{loading ? t.loading : revoking ? t.revoking : ''}</p>
+    {feedback === 'ended' && <Alert variant="success" role="status"><AlertDescription>{t.ended}</AlertDescription></Alert>}
     {loadError && <Alert variant="destructive"><AlertDescription>{errorText(loadError)}</AlertDescription></Alert>}
     {!sessions && loading && <div aria-label={t.loading}>
       {[0, 1, 2].map((row) => <div key={row} className="account-row"><Skeleton className="h-8 w-8" />
@@ -126,11 +127,12 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
         </li>;
       })}
     </ul>}
+    {!loading && !loadError && sessions?.length === 1 && sessions[0]?.is_current && <p className="account-session-empty ui-muted">{layout.noOtherSessions}</p>}
     <Dialog open={!!selected} onOpenChange={(open) => { if (!open && !revoking) setSelected(undefined); }}>
       <DialogContent role="alertdialog" aria-describedby={description}
         onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
         onCloseAutoFocus={(event) => { event.preventDefault(); (trigger.current ?? title.current)?.focus(); }}>
-        <DialogHeader title={t.revoke} closeLabel={layout.close} />
+        <DialogHeader title={selected ? layout.sessionEndTitle(selected.device_label || t.unknown) : t.revoke} closeLabel={layout.close} />
         <div className="account-dialog-body">
           <DialogDescription id={description}>{t.confirm}</DialogDescription>
           {selected?.device_label && <p className="mt-2 font-semibold">{selected.device_label}</p>}
@@ -139,7 +141,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
             <Button ref={cancel} variant="secondary" disabled={revoking} onClick={() => {
               setSelected(undefined); if (!needsRefresh) setFeedback(undefined);
             }}>{t.cancel}</Button>
-            <Button className="account-danger" variant="secondary" disabled={blocked || needsRefresh}
+            <Button className="account-destructive-primary" disabled={blocked || needsRefresh}
               onClick={confirmRevoke}>{feedback && !needsRefresh ? t.retryRevoke : t.submit}</Button>
           </div>
         </div>

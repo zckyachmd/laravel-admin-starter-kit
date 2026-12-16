@@ -128,7 +128,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
         </div>
       </DialogContent>
     </Dialog>
-    {photo && <AccountAvatarDialog avatar={avatar} hasAvatar={identity.has_avatar === true} accountId={identity.id} locale={locale} trigger={photoTrigger}
+    {photo && <AccountAvatarDialog avatar={avatar} name={identity.name} email={identity.email} hasAvatar={identity.has_avatar === true} accountId={identity.id} locale={locale} trigger={photoTrigger}
       onExpired={expireSession} close={() => setPhoto(false)} onChange={(hasAvatar) => {
         avatarChanged(hasAvatar); setPhotoStatus(hasAvatar ? 'photoSaved' : 'photoDeleted'); setPhoto(false);
       }} />}

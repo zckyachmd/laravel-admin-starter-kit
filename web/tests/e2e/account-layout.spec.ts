@@ -19,8 +19,13 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   const addPhoto = page.getByRole('dialog', { name: 'Add photo' });
   await expect(addPhoto.getByRole('button', { name: 'Save photo' })).toBeDisabled();
   await addPhoto.getByLabel('Choose a photo').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: pixel });
-  await expect(addPhoto.locator('img')).toBeVisible();
-  await addPhoto.getByRole('button', { name: 'Save photo' }).click();
+  const crop = page.getByRole('dialog', { name: 'Adjust profile photo' });
+  const cropCanvas = crop.locator('canvas').first();
+  await expect(cropCanvas).toBeVisible();
+  await crop.getByRole('slider', { name: 'Zoom' }).press('ArrowRight');
+  await expect(crop.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.1');
+  await cropCanvas.press('ArrowRight');
+  await crop.getByRole('button', { name: 'Save photo' }).click();
   const manage = page.getByRole('button', { name: 'Manage photo' });
   await expect(manage).toBeVisible();
   const topbarAvatar = page.getByRole('button', { name: 'Account menu' }).locator('img');
@@ -29,7 +34,7 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   await expect(topbarAvatar).toBeVisible();
   await manage.click();
   await page.getByRole('dialog', { name: 'Manage photo' }).getByRole('button', { name: 'Remove photo' }).click();
-  const remove = page.getByRole('alertdialog', { name: 'Remove photo' });
+  const remove = page.getByRole('alertdialog', { name: 'Remove profile photo?' });
   await expect(remove.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await remove.getByRole('button', { name: 'Remove photo' }).click();
   await expect(add).toBeVisible();
