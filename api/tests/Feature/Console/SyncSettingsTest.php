@@ -26,8 +26,8 @@ final class SyncSettingsTest extends TestCase
 
         InstanceSettings::set('member_invitations', false);
         DB::table('settings')->insert(['group' => 'custom', 'name' => 'other-app-key', 'payload' => 'false']);
-        $this->artisan('sync:settings')->expectsOutputToContain('Added 2 missing portal setting(s)')->assertSuccessful();
-        $this->artisan('sync:settings')->expectsOutputToContain('Added 0 missing portal setting(s)')->assertSuccessful();
+        $this->artisan('sync:settings')->expectsOutputToContain('Added 2 missing instance settings')->assertSuccessful();
+        $this->artisan('sync:settings')->expectsOutputToContain('Instance settings are up to date. No changes made.')->assertSuccessful();
         $this->assertSame([
             'member_invitations' => false, 'role_definitions' => true, 'role_assignments' => true,
         ], InstanceSettings::values());
@@ -42,7 +42,7 @@ final class SyncSettingsTest extends TestCase
         $this->artisan('sync:settings')->expectsOutputToContain('production requires --force')->assertFailed();
         $this->assertDatabaseCount('settings', 0);
         $this->artisan('sync:settings', ['--force' => true])
-            ->expectsOutputToContain('Added 3 missing portal setting(s)')->assertSuccessful();
+            ->expectsOutputToContain('Added 3 missing instance settings')->assertSuccessful();
         $this->assertDatabaseCount('settings', 3);
     }
 
@@ -84,7 +84,7 @@ final class SyncSettingsTest extends TestCase
         $this->assertFalse(InstanceSettings::values()['member_invitations']);
         $this->assertFalse(InstanceSettings::values()['role_definitions']);
         $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('legacy-portal', 'other-app-key'));
-        $this->artisan('sync:settings')->expectsOutputToContain('Added 1 missing portal setting(s)')->assertSuccessful();
+        $this->artisan('sync:settings')->expectsOutputToContain('Added 1 missing instance setting.')->assertSuccessful();
 
         InstanceSettings::set('role_assignments', false);
         $migration->down();

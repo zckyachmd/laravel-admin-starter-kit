@@ -5,7 +5,6 @@ namespace Tests\Feature\Console;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
-use App\Platform\Settings\InstanceSettings;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -112,37 +111,6 @@ final class SyncAccessTest extends TestCase
         $this->clearInstallationReadiness();
         $this->artisan('sync:access')->assertFailed();
         $this->assertDatabaseMissing('permissions', ['name' => 'reports.read']);
-    }
-
-    public function test_sync_catalogs_runs_both_syncs_and_preserves_existing_settings(): void
-    {
-        $source = $this->installedCatalog(true);
-        $source->addPermission('reports.read');
-        $this->artisan('sync:settings')->assertSuccessful();
-        InstanceSettings::set('role_definitions', false);
-        DB::table('settings')->where('group', 'access')->where('name', 'role_assignments')->delete();
-
-        $this->artisan('sync:catalogs')
-            ->expectsOutputToContain('Permissions added: 1')
-            ->expectsOutputToContain('Added 1 missing portal setting(s)')
-            ->assertSuccessful();
-
-        $this->assertDatabaseHas('permissions', ['name' => 'reports.read']);
-        $this->assertFalse(InstanceSettings::values()['role_definitions']);
-        $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
-        $this->artisan('sync:catalogs')->expectsOutputToContain('Permissions added: 0')
-            ->expectsOutputToContain('Added 0 missing portal setting(s)')->assertSuccessful();
-    }
-
-    public function test_sync_catalogs_stops_on_uninstalled_access_and_requires_force_in_production(): void
-    {
-        $this->migratePermissionSchema();
-        $this->artisan('sync:catalogs')->assertFailed();
-        $this->assertSame(0, DB::table('settings')->where('group', '!=', '_installation')->count());
-
-        $this->app->detectEnvironment(static fn (): string => 'production');
-        $this->artisan('sync:catalogs')->expectsOutputToContain('production requires --force')->assertFailed();
-        $this->assertSame(0, DB::table('settings')->where('group', '!=', '_installation')->count());
     }
 
     private function installedCatalog(bool $teams): PermissionCatalogFixture

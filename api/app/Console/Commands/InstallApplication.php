@@ -18,7 +18,7 @@ class InstallApplication extends Command implements Isolatable
         {--force : Run the installation in production}
         {--demo : Seed a disabled sample account in local or testing}';
 
-    protected $description = 'Install or update the database, catalogs, and first administrator';
+    protected $description = 'Migrate the database, seed defaults, and initialize the first administrator and access catalog';
 
     protected $isolated = true;
 
@@ -67,40 +67,58 @@ class InstallApplication extends Command implements Isolatable
         }
 
         $options = ['--force' => $force];
-        $this->info('1/4 Database migrations');
+        $this->info('1/4  Database migrations');
         $status = $this->call('migrate', $options);
         if ($status !== self::SUCCESS) {
-            return $status;
+            return $this->stopAt('database migrations', $status);
         }
 
         if (! $this->checkPermissionMode($teams)) {
             return self::FAILURE;
         }
 
-        $this->info('2/4 Application and settings defaults');
+        $this->info('2/4  Application defaults and instance settings');
         $status = $this->call('db:seed', $options);
         if ($status !== self::SUCCESS) {
-            return $status;
+            return $this->stopAt('application defaults', $status);
         }
 
         $status = $this->call('sync:settings', $options);
         if ($status !== self::SUCCESS) {
-            return $status;
+            return $this->stopAt('instance settings', $status);
         }
 
-        $this->info('3/4 First administrator');
+        $this->info('3/4  First administrator');
         $status = $this->call('user:manage', [...$options, '--first-admin' => true]);
-        if ($status === self::SUCCESS && $demo) {
-            $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);
+        if ($status !== self::SUCCESS) {
+            return $this->stopAt('first administrator setup', $status);
         }
 
-        if ($status === self::SUCCESS) {
-            $this->info('4/4 Access catalog');
-            $status = $this->call('db:seed', [...$options, '--class' => PermissionCatalogSeeder::class]);
-            if ($status === self::SUCCESS) {
-                $this->info('Installation complete. You can sign in to the Portal.');
+        if ($demo) {
+            $this->info('     Optional demo: disabled sample account');
+            $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);
+            if ($status !== self::SUCCESS) {
+                return $this->stopAt('demo data', $status);
             }
         }
+
+        $this->info('4/4  Access catalog');
+        $status = $this->call('db:seed', [...$options, '--class' => PermissionCatalogSeeder::class]);
+        if ($status !== self::SUCCESS) {
+            return $this->stopAt('access catalog', $status);
+        }
+
+        $this->newLine();
+        $this->info('Installation complete. Sign in to the Portal with the first administrator account.');
+        $this->line('Access catalog initialization is complete. Apply reviewed access additions separately with sync:access.');
+
+        return self::SUCCESS;
+    }
+
+    private function stopAt(string $step, int $status): int
+    {
+        $this->error("Installation stopped at {$step}.");
+        $this->line('Address the error above, then rerun app:install with the same options. Do not reset the database.');
 
         return $status;
     }

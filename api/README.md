@@ -79,9 +79,9 @@ Keep each catalog next to its owning feature. Catalog definitions have no enviro
 | Catalog | Definition file | Code that owns synchronization | Command from `api/` |
 | --- | --- | --- | --- |
 | Roles and permissions | [`PermissionCatalog.php`](app/Platform/Auth/Access/PermissionCatalog.php) | `Actions/Access/SyncAccessCatalog.php` | `php artisan sync:access` |
-| Portal setting defaults | [`settings-catalog.php`](app/Platform/Settings/settings-catalog.php) | `Actions/Settings/SyncSettingsCatalog.php` | `php artisan sync:settings` |
+| Instance setting defaults | [`settings-catalog.php`](app/Platform/Settings/settings-catalog.php) | `Actions/Settings/SyncSettingsCatalog.php` | `php artisan sync:settings` |
 
-After `app:install`, run `php artisan sync:catalogs` to sync both catalogs (access first, settings second). Use a targeted command above to sync just one. In production use `--force`. Each sync keeps existing data and commits separately; if a step fails, fix it and retry without resetting the database.
+Use `php artisan app:install` for first-time setup: it runs migrations, adds settings defaults, provisions the first administrator, and initializes the access catalog. For catalog maintenance on an installed application, run only the command for the catalog you changed. If both catalogs changed, run `php artisan sync:access` and then `php artisan sync:settings`. These are separate transactions. If a step fails, fix it and retry without resetting the database. In production each command requires `--force`.
 
 ## Access catalog
 
@@ -91,7 +91,7 @@ On a database already reconciled by `app:install`, run `php artisan sync:access`
 
 ## Instance Settings
 
-Open **Portal → Settings** as an active administrator. The switches pause new invitations, role definition edits, or supplemental role assignments. They do not revoke already-issued invitations, rewrite existing role grants, or give non-admin accounts Portal access.
+Open **Portal → Instance Settings** as an active administrator. The switches pause new invitations, role definition edits, or supplemental role assignments. They do not revoke already-issued invitations, rewrite existing role grants, or give non-admin accounts Portal access.
 
 The [settings catalog](app/Platform/Settings/settings-catalog.php) defines each setting by
 Spatie group and key (for example, `onboarding.member_invitations`). Each entry has

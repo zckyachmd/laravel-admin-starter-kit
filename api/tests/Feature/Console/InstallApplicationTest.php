@@ -44,9 +44,20 @@ class InstallApplicationTest extends TestCase
     public function test_fresh_install_continues_after_a_noninteractive_attempt_and_defaults_to_no_demo(): void
     {
         $this->assertFalse(Schema::hasTable('users'));
-        $this->assertArrayNotHasKey('identity:provision-first-admin', Artisan::all());
+        $commands = Artisan::all();
+        $this->assertArrayNotHasKey('identity:provision-first-admin', $commands);
+        $this->assertArrayNotHasKey('sync:catalogs', $commands);
+        $this->assertArrayHasKey('sync:access', $commands);
+        $this->assertArrayHasKey('sync:settings', $commands);
 
-        $this->artisan('app:install', ['--no-interaction' => true, '--demo' => true])->assertFailed();
+        $this->artisan('app:install', ['--no-interaction' => true, '--demo' => true])
+            ->expectsOutputToContain('1/4  Database migrations')
+            ->expectsOutputToContain('2/4  Application defaults and instance settings')
+            ->expectsOutputToContain('3/4  First administrator')
+            ->expectsOutputToContain('First-admin setup requires an interactive terminal.')
+            ->expectsOutputToContain('Installation stopped at first administrator setup.')
+            ->doesntExpectOutput('4/4  Access catalog')
+            ->assertFailed();
         $this->assertDatabaseCount('users', 0);
         $this->assertSame(0, InstallationState::query()->count());
 
@@ -56,7 +67,12 @@ class InstallApplicationTest extends TestCase
         $this->assertFalse($admin->is_disabled);
         $this->assertNull($admin->username);
 
-        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
+        $this->artisan('app:install', ['--no-interaction' => true])
+            ->expectsOutputToContain('First admin was already provisioned.')
+            ->expectsOutputToContain('4/4  Access catalog')
+            ->expectsOutputToContain('Installation complete.')
+            ->expectsOutputToContain('Apply reviewed access additions separately with sync:access.')
+            ->assertSuccessful();
         $this->assertSame($admin->getAttributes(), User::query()->sole()->getAttributes());
         $this->assertSame(1, InstallationState::query()->count());
     }
@@ -164,6 +180,20 @@ class InstallApplicationTest extends TestCase
             'member_invitations' => true, 'role_definitions' => false, 'role_assignments' => true,
         ], InstanceSettings::values());
         $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
+    }
+
+    public function test_reinstall_leaves_new_access_grants_for_explicit_catalog_sync(): void
+    {
+        $this->install()->assertSuccessful();
+        $source = new PermissionCatalogFixture;
+        $source->addPermission('reports.read');
+        $this->app->instance(PermissionCatalog::class, $source);
+
+        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
+        $this->assertDatabaseMissing('permissions', ['name' => 'reports.read']);
+
+        $this->artisan('sync:access')->assertSuccessful();
+        $this->assertDatabaseHas('permissions', ['name' => 'reports.read']);
     }
 
     public function test_install_enforces_email_and_new_password_policy(): void
