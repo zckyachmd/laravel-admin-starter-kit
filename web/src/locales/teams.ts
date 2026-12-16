@@ -17,14 +17,14 @@ export const teamAdmissionCopy = {
 
 export const teamSwitcherCopy = {
   en: {
-    title: 'Switch team', back: 'Back to menu', close: 'Close', choose: 'Choose a workspace', help: 'Only workspaces you can access are shown.',
+    title: 'Switch team', back: 'Back to menu', workspace: 'Workspace', teams: 'Teams', instanceHelp: 'Application-wide access', switching: 'Switching…', help: 'Only workspaces you can access are shown.',
     instance: 'Application', readOnly: 'Read only', none: 'No active team', active: 'Active team', unavailable: 'This team is no longer available. Refresh the page to check your access.',
-    failed: 'Couldn’t switch teams', unchanged: 'Your current workspace is still active.', changed: 'Team switched', retry: 'Try again',
+    failed: 'Couldn’t switch workspace', unchanged: 'Your current workspace is still active.', changed: 'Workspace switched', retry: 'Try again',
   },
   id: {
-    title: 'Ganti tim', back: 'Kembali ke menu', close: 'Tutup', choose: 'Pilih ruang kerja', help: 'Hanya tim yang dapat kamu akses.',
+    title: 'Ganti tim', back: 'Kembali ke menu', workspace: 'Ruang kerja', teams: 'Tim', instanceHelp: 'Akses tingkat aplikasi', switching: 'Mengganti…', help: 'Hanya tim yang dapat kamu akses.',
     instance: 'Aplikasi', readOnly: 'Hanya baca', none: 'Belum ada tim aktif', active: 'Tim aktif', unavailable: 'Tim ini sudah tidak tersedia. Muat ulang halaman untuk memeriksa akses.',
-    failed: 'Belum bisa ganti tim', unchanged: 'Ruang kerja sebelumnya masih aktif.', changed: 'Tim berhasil diganti', retry: 'Coba lagi',
+    failed: 'Belum bisa berganti', unchanged: 'Ruang kerja sebelumnya masih aktif.', changed: 'Ruang kerja diganti', retry: 'Coba lagi',
   },
 } as const;
 

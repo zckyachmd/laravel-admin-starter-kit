@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Content as DialogContent } from '@radix-ui/react-dialog';
-import { ArrowLeftIcon, CheckIcon, ChevronsUpDownIcon, Loader2Icon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, ChevronsUpDownIcon, GlobeIcon, Loader2Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { Identity } from '@/features/auth';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -31,12 +32,14 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
   const toasterId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const restoreDrawerFocus = useRef(false);
   const failureToast = useRef<string | number>(undefined);
   const drawer = () => trigger.current?.closest('dialog');
   const mutation = useRef<AbortController>(null);
   useEffect(() => {
     const parent = trigger.current?.closest('dialog');
     function closeDrawerView() {
+      restoreDrawerFocus.current = false;
       setOpen(false);
       if (failureToast.current !== undefined) toast.dismiss(failureToast.current);
     }
@@ -46,6 +49,12 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
       mutation.current?.abort();
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (open || !restoreDrawerFocus.current) return;
+    restoreDrawerFocus.current = false;
+    if (trigger.current?.closest('dialog')?.open) trigger.current.focus({ preventScroll: true });
+  }, [open]);
 
   async function choose(teamId: number | null) {
     if (disabled || mutation.current || teamId === (identity.active_team_id ?? null)) return;
@@ -80,41 +89,69 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     }
   }
 
-  const teamName = identity.can_use_instance && identity.active_team_id == null
-    ? t.instance : identity.active_team_name?.trim() || t.none;
-
-  const choices = [
-    ...(identity.can_use_instance ? [{ id: null, name: t.instance, read_only: false }] : []),
-    ...(identity.teams ?? []),
-  ];
   const currentId = identity.active_team_id ?? null;
-  const canSwitch = choices.some(({ id }) => id !== currentId);
+  const instanceActive = Boolean(identity.can_use_instance && currentId == null);
+  const teamName = instanceActive ? t.instance : identity.active_team_name?.trim() || t.none;
+
+  const teams = identity.teams ?? [];
+  const canSwitch = (identity.can_use_instance && !instanceActive) || teams.some(({ id }) => id !== currentId);
+
+  function mark(name: string, instance: boolean) {
+    return <span className="portal-team-mark" data-instance={instance || undefined} aria-hidden="true">
+      {instance ? <GlobeIcon /> : initials(name, locale)}
+    </span>;
+  }
 
   if (!canSwitch) return <div className="portal-active-team" role="group" aria-label={`${t.active}: ${teamName}`} title={teamName}>
-    <span className="portal-team-mark" aria-hidden="true">{initials(teamName, locale)}</span>
+    {mark(teamName, instanceActive)}
     <span className="portal-nav-name">{teamName}</span>
   </div>;
 
   function changeOpen(next: boolean) {
     if (mutation.current) return;
+    if (!next && drawer()?.open) restoreDrawerFocus.current = true;
     setOpen(next);
     if (!next && failureToast.current !== undefined) toast.dismiss(failureToast.current);
   }
 
+  function renderChoice(id: number | null, name: string, description?: string) {
+    const active = id === currentId;
+    const waiting = id === pending;
+    const detail = waiting ? t.switching : description;
+    return <li key={id ?? 'instance'}>
+      <Button variant="ghost" className="team-switch-option" aria-disabled={active || pending !== undefined || disabled || undefined}
+        aria-current={active ? 'true' : undefined} onClick={() => void choose(id)} data-pending={waiting || undefined}>
+        {mark(name, id === null)}
+        <span className="team-switch-label" data-detail={Boolean(detail) || undefined}>
+          <strong title={name}>{name}</strong>
+          {detail && <small>{detail}</small>}
+        </span>
+        <span className="team-switch-status" aria-hidden="true">
+          {active ? <CheckIcon /> : waiting ? <Loader2Icon className="motion-safe:animate-spin" /> : null}
+        </span>
+      </Button>
+    </li>;
+  }
+
+  const switchButton = <Button ref={trigger} variant="ghost" className="portal-active-team team-switch-trigger"
+    aria-label={`${t.title}: ${teamName}`} disabled={disabled}>
+    {mark(teamName, instanceActive)}
+    <span className="team-switch-name">{teamName}</span>
+    <ChevronsUpDownIcon className="team-switch-chevron" aria-hidden="true" />
+  </Button>;
+
   return <div className="team-switch">
     <Dialog modal={false} open={open} onOpenChange={changeOpen}>
-      <DialogTrigger asChild>
-        <Button ref={trigger} variant="ghost" className="portal-active-team team-switch-trigger" aria-label={`${t.title}: ${teamName}`} disabled={disabled}>
-          <span className="portal-team-mark" aria-hidden="true">{initials(teamName, locale)}</span>
-          <span className="team-switch-name">{teamName}</span>
-          <ChevronsUpDownIcon className="team-switch-chevron" aria-hidden="true" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="team-switch-panel" onOpenAutoFocus={(event) => {
+      {mobile ? <DialogTrigger asChild>{switchButton}</DialogTrigger> :
+        <TooltipProvider><Tooltip>
+          <TooltipTrigger asChild><DialogTrigger asChild>{switchButton}</DialogTrigger></TooltipTrigger>
+          {!open && <TooltipContent side="right">{teamName}</TooltipContent>}
+        </Tooltip></TooltipProvider>}
+      <DialogContent className="team-switch-panel" inert={!open} aria-hidden={!open || undefined} onOpenAutoFocus={(event) => {
         event.preventDefault();
-        heading.current?.focus();
+        heading.current?.focus({ preventScroll: true });
       }} onCloseAutoFocus={(event) => {
-        if (drawer() && !drawer()?.open) event.preventDefault();
+        if (drawer()) event.preventDefault();
       }} onInteractOutside={(event) => {
         if (event.target instanceof Element && event.target.closest('[data-sonner-toast]')) event.preventDefault();
       }} onEscapeKeyDown={(event) => {
@@ -124,37 +161,23 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
         }
       }}>
         <header className="team-switch-header">
-          <Button variant="ghost" className="team-switch-back portal-shell-icon" aria-label={t.back} disabled={pending !== undefined} onClick={() => changeOpen(false)}>
+          <Button variant="ghost" className="team-switch-back portal-shell-icon" aria-label={t.back}
+            disabled={pending !== undefined} onClick={() => changeOpen(false)}>
             <ArrowLeftIcon aria-hidden="true" />
           </Button>
-          <DialogTitle ref={heading} tabIndex={-1}>{t.title}</DialogTitle>
-          <Button variant="ghost" className="portal-shell-icon" disabled={pending !== undefined} aria-label={t.close} onClick={() => {
-            const parent = drawer();
-            if (parent) parent.close();
-            else changeOpen(false);
-          }}><XIcon aria-hidden="true" /></Button>
+          <DialogTitle ref={heading} tabIndex={-1}>{t.workspace}</DialogTitle>
         </header>
-        <div className="team-switch-body">
-          <h3>{t.choose}</h3>
-          <DialogDescription>{t.help}</DialogDescription>
-          <ul className="team-switch-list" aria-busy={pending !== undefined}>
-            {choices.map((team) => {
-              const active = team.id === currentId;
-              return <li key={team.id ?? 'instance'}>
-                <Button variant="ghost" className="team-switch-option" aria-disabled={active || pending !== undefined || disabled || undefined}
-                  aria-current={active ? 'true' : undefined} onClick={() => void choose(team.id)}>
-                  <span className="portal-team-mark" aria-hidden="true">{initials(team.name, locale)}</span>
-                  <span className="team-switch-label">
-                    <strong>{team.name}</strong>
-                    {(team.read_only || active) && <small>{active ? t.active : t.readOnly}</small>}
-                  </span>
-                  {active && <CheckIcon className="team-switch-status" aria-hidden="true" />}
-                  {team.id === pending && <Loader2Icon className="team-switch-status motion-safe:animate-spin" aria-hidden="true" />}
-                </Button>
-              </li>;
-            })}
-          </ul>
+        <DialogDescription className="sr-only">{t.help}</DialogDescription>
+        <div className="team-switch-body" aria-busy={pending !== undefined}>
+          {identity.can_use_instance && <ul className="team-switch-list">{renderChoice(null, t.instance, t.instanceHelp)}</ul>}
+          {teams.length > 0 && <>
+            <p className="team-switch-group" id={toasterId + '-teams'}>{t.teams}</p>
+            <ul className="team-switch-list" aria-labelledby={toasterId + '-teams'}>
+              {teams.map((team) => renderChoice(team.id, team.name, team.read_only ? t.readOnly : undefined))}
+            </ul>
+          </>}
         </div>
+        <p className="sr-only" role="status">{pending !== undefined ? t.switching : ''}</p>
         {open && mobile && <Toaster id={toasterId} position="bottom-left" closeButton />}
       </DialogContent>
     </Dialog>

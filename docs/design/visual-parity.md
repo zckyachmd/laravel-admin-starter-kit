@@ -124,8 +124,11 @@ Keep the team mark visible in the collapsed rail; display the full name visually
 when space allows and retain it as the accessible label. The single-team runtime
 shows the active team without a chevron or a control that cannot switch teams.
 When there is no active team and no workspace to select, omit the band.
-The R24 team-switcher revision keeps the desktop panel attached to that band,
+The approved R25 team switcher keeps the desktop panel attached to that band,
 and on phones replaces the drawer contents rather than stacking a second overlay.
+Application-wide access is visually separate from teams, and the single mobile
+Back control restores focus to the selector. The panel uses 140 ms entry and
+120 ms exit transitions in its anchored direction, with no reduced-motion animation.
 The session change is confirmed before success; on a transient failure keep the
 current scope and offer retry in the Sonner toast.
 
