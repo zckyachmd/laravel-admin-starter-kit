@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 sh docker/tests/dev-dependencies.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_ROOT_PASSWORD=qa-root-not-used
+unset APP_NAME MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY
 unset PORTAL_DEV_LOG_DIR TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
 unset COMPOSE_PROFILES AUTH_TOTP_ENROLLMENT AUTH_TOTP_BACKUP_CODES AUTH_PASSKEY_ENABLED
 unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
@@ -43,8 +44,10 @@ assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
 assert not any(key.startswith("VITE_") for key in services["web"]["environment"])
 assert services["api"]["environment"]["MAIL_MAILER"] == "log"
 assert services["api"]["environment"]["MAIL_URL"] == "null"
+assert services["api"]["environment"]["MAIL_FROM_NAME"] == services["api"]["environment"]["APP_NAME"]
+assert services["worker"]["environment"]["ACCOUNT_PASSWORD_RECOVERY_DELIVERY"] == "configured_mail"
 queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["command"] if arg.startswith("--queue="))
-assert "team-invitations" in queues.split(","), queues
+assert queues.split(",") == ["portal-realtime", "password-recovery", "notifications", "default", "web-push", "team-invitations"], queues
 '
 
 for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE; do
@@ -76,7 +79,6 @@ for name in ("api", "worker"):
     assert service["environment"]["LOG_CHANNEL"] == "stack", name
     assert service["environment"]["LOG_STACK"] == "daily", name
     assert service["environment"]["MAIL_MAILER"] == "log", name
-    assert service["environment"]["TEAM_INVITATIONS_MAILER"] == "", name
     mount = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api/storage/logs")
     assert mount["type"] == "bind" and mount["bind"]["create_host_path"] is False, name
     assert mount["source"].endswith("/docker/dev-logs"), name
@@ -161,8 +163,8 @@ printf '%s\n' "Compose production, development and optional production realtime 
     export AUTH_PASSKEY_ENABLED=true
     export AUTH_PASSKEY_USER_HANDLE_SECRET=qa-prod-passkey-placeholder-not-used
     export ROLE_DEFINITIONS_ENABLED=true ROLE_ASSIGNMENTS_ENABLED=true
-    export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true ACCOUNT_EMAIL_VERIFICATION_MAILER=smtp
-    export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true ACCOUNT_PASSWORD_RECOVERY_DELIVERY=configured_mail ACCOUNT_PASSWORD_RECOVERY_MAILER=smtp
+    export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true
+    export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true
     export MAIL_MAILER=smtp MAIL_HOST=smtp.example.test MAIL_PORT=465 MAIL_SCHEME=smtps MAIL_USERNAME=qa-user MAIL_PASSWORD=qa-not-used-prod-mail
     export DEV_AUTH_LOCAL_TOTP=true DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES=true
     export DEV_AUTH_PASSKEY_ENABLED=true
@@ -180,9 +182,8 @@ for name in ("api", "worker"):
     assert env["SESSION_DRIVER"] == env["QUEUE_CONNECTION"] == "database"
     if sys.argv[1] == "prod":
         for key in ("APP_PREVIOUS_KEYS", "AUTH_TOTP_ENROLLMENT", "AUTH_TOTP_BACKUP_CODES",
-                    "AUTH_PASSKEY_ENABLED",
-                    "AUTH_PASSKEY_USER_HANDLE_SECRET", "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_EMAIL_VERIFICATION_MAILER",
-                    "ACCOUNT_PASSWORD_RECOVERY_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_DELIVERY", "ACCOUNT_PASSWORD_RECOVERY_MAILER",
+                    "AUTH_PASSKEY_ENABLED", "AUTH_PASSKEY_USER_HANDLE_SECRET",
+                    "ACCOUNT_EMAIL_VERIFICATION_ENABLED", "ACCOUNT_PASSWORD_RECOVERY_ENABLED",
                     "MAIL_MAILER", "MAIL_HOST", "MAIL_PORT", "MAIL_SCHEME", "MAIL_USERNAME", "MAIL_PASSWORD"):
             assert env[key] == os.environ[key], key
         assert env["SESSION_SECURE_COOKIE"] == "true"
@@ -196,7 +197,7 @@ for name in ("api", "worker"):
         assert env["MAIL_MAILER"] == "log"
         assert env["MAIL_URL"] == "null"
         assert env["SESSION_SECURE_COOKIE"] == "false"
-        assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME", "TEAM_INVITATIONS_MAILER"))
+        assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME"))
 for name in ("web", "database"):
     assert not {"MAIL_PASSWORD", "AUTH_PASSKEY_USER_HANDLE_SECRET", "APP_PREVIOUS_KEYS", "APP_VERSION"}.intersection(services[name].get("environment", {})), name
 ' "$mode"

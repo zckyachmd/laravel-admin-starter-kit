@@ -37,7 +37,6 @@ services:
       MAIL_URL: "null"
       MAIL_SCHEME: "null"
       MAIL_FROM_ADDRESS: hello@example.com
-      TEAM_INVITATIONS_MAILER: ""
       # Dev uses separate, opt-in credentials; production values never flow here.
       WEB_PUSH_ENABLED: ${DEV_WEB_PUSH_ENABLED:-false}
       WEB_PUSH_VAPID_PUBLIC_KEY: ${DEV_WEB_PUSH_VAPID_PUBLIC_KEY:-}
@@ -45,9 +44,7 @@ services:
       WEB_PUSH_VAPID_SUBJECT: ${DEV_WEB_PUSH_VAPID_SUBJECT:-}
       ACCOUNT_PASSWORD_RECOVERY_ENABLED: "false"
       ACCOUNT_PASSWORD_RECOVERY_DELIVERY: none
-      ACCOUNT_PASSWORD_RECOVERY_MAILER: ""
       ACCOUNT_EMAIL_VERIFICATION_ENABLED: "false"
-      ACCOUNT_EMAIL_VERIFICATION_MAILER: ""
       AUTH_TOTP_ENROLLMENT: "false"
       AUTH_TOTP_BACKUP_CODES: "false"
       AUTH_LOCAL_TOTP: ${DEV_AUTH_LOCAL_TOTP:-false}

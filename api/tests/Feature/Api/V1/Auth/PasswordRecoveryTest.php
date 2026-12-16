@@ -164,8 +164,8 @@ class PasswordRecoveryTest extends TestCase
         $resolve = fn () => RecoveryAvailability::deliveryMailer();
 
         config([
-            'auth.recovery.mailer' => $name,
-            'mail.mailers.'.$name => ['transport' => 'smtp'],
+            'mail.default' => $name,
+            'mail.mailers.'.$name => ['transport' => 'smtp', 'host' => 'mail.example.test', 'port' => 587],
         ]);
         $this->assertSame($name, $resolve());
 
@@ -179,8 +179,8 @@ class PasswordRecoveryTest extends TestCase
     public function test_configured_recovery_disallows_a_legacy_global_mailer_override(): void
     {
         config([
-            'auth.recovery.mailer' => 'trusted-recovery',
-            'mail.mailers.trusted-recovery.transport' => 'smtp',
+            'mail.default' => 'trusted-recovery',
+            'mail.mailers.trusted-recovery' => ['transport' => 'smtp', 'host' => 'mail.example.test', 'port' => 587],
             'mail.driver' => 'smtp',
             'mail.transport' => 'smtp',
         ]);
@@ -205,9 +205,8 @@ class PasswordRecoveryTest extends TestCase
                 'app.debug' => false,
                 'auth.recovery.enabled' => true,
                 'auth.recovery.delivery' => 'configured_mail',
-                'auth.recovery.mailer' => 'trusted-recovery',
-                'mail.mailers.trusted-recovery.transport' => 'smtp',
-                'mail.default' => 'log',
+                'mail.default' => 'trusted-recovery',
+                'mail.mailers.trusted-recovery' => ['transport' => 'smtp', 'host' => 'mail.example.test', 'port' => 587],
                 'database.connections.sqlite.database' => $database,
                 'session.driver' => 'database',
                 'session.secure' => true,
@@ -297,19 +296,19 @@ class PasswordRecoveryTest extends TestCase
         }
     }
 
-    public function test_configured_recovery_fails_closed_without_an_explicit_trusted_mailer_and_secure_cookie(): void
+    public function test_configured_recovery_fails_closed_without_a_trusted_default_mailer_and_secure_cookie(): void
     {
         $this->app->instance('env', 'production');
         $origin = 'https://recovery.example.test';
         config([
             'app.url' => $origin, 'app.debug' => false,
             'auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'configured_mail',
-            'session.secure' => true, 'mail.default' => 'smtp',
+            'session.secure' => true, 'mail.default' => 'log',
         ]);
         $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
-        config(['auth.recovery.mailer' => 'log']);
+        config(['mail.default' => 'unknown']);
         $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
-        config(['auth.recovery.mailer' => 'smtp', 'session.secure' => false]);
+        config(['mail.default' => 'smtp', 'session.secure' => false]);
         $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
         config(['session.secure' => true, 'auth.recovery.queue_connection' => 'sync']);
         $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');

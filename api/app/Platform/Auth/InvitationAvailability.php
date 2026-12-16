@@ -3,8 +3,6 @@
 namespace App\Platform\Auth;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\ConfigurationUrlParser;
-use InvalidArgumentException;
 
 final class InvitationAvailability
 {
@@ -34,51 +32,7 @@ final class InvitationAvailability
 
     public static function deliveryMailer(): ?string
     {
-        // Laravel's legacy global driver takes precedence over named configuration.
-        if (config('mail.driver')) {
-            return null;
-        }
-
-        $override = config('auth.team_invitations.mailer');
-        $name = $override ?? config('mail.default');
-        if (! is_string($name) || $name === '' || str_contains($name, '.')) {
-            return null;
-        }
-
-        $mailer = config('mail.mailers.'.$name);
-        if (! is_array($mailer)) {
-            return null;
-        }
-
-        $transport = $mailer['transport'] ?? null;
-        if (isset($mailer['url'])) {
-            if (! is_string($mailer['url'])) {
-                return null;
-            }
-            try {
-                // Apply the same URL precedence and driver resolution as Laravel's MailManager.
-                $mailer = (new ConfigurationUrlParser)->parseConfiguration($mailer);
-            } catch (InvalidArgumentException) {
-                return null;
-            }
-            $transport = $mailer['driver'] ?? null;
-        }
-
-        if ($transport !== 'smtp') {
-            return $override !== null && in_array($transport, ['ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
-                ? $name : null;
-        }
-
-        $host = $mailer['host'] ?? null;
-        $port = $mailer['port'] ?? null;
-        $scheme = $mailer['scheme'] ?? null;
-        if (! is_string($host) || $host === '' || preg_match('/\s/u', $host) !== 0
-            || filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]) === false
-            || ! in_array($scheme, [null, '', 'smtp', 'smtps'], true)) {
-            return null;
-        }
-
-        return $name;
+        return AccountMail::mailer();
     }
 
     private static function canonicalHttpsOrigin(): bool

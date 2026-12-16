@@ -14,7 +14,8 @@ return [
     |
     */
 
-    // MAIL_MAILER: the default named transport. log and array do not deliver mail; keep mail logs private.
+    // MAIL_MAILER: the default named transport, also used by verification, recovery and team invitations.
+    // log and array are not eligible for account mail; keep other mail logs private.
     'default' => env('MAIL_MAILER', 'log'),
 
     /*

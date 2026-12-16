@@ -44,7 +44,6 @@ services:
       TEAM_MEMBER_ADMISSION_ENABLED: ${TEAM_MEMBER_ADMISSION_ENABLED:-false}
       ROLE_DEFINITIONS_ENABLED: ${ROLE_DEFINITIONS_ENABLED:-false}
       ROLE_ASSIGNMENTS_ENABLED: ${ROLE_ASSIGNMENTS_ENABLED:-false}
-      TEAM_INVITATIONS_MAILER: ${TEAM_INVITATIONS_MAILER:-null}
       AUTH_TOTP_ENROLLMENT: ${AUTH_TOTP_ENROLLMENT:-false}
       AUTH_TOTP_BACKUP_CODES: ${AUTH_TOTP_BACKUP_CODES:-false}
       AUTH_PASSKEY_ENABLED: ${AUTH_PASSKEY_ENABLED:-false}
@@ -61,10 +60,8 @@ services:
       CACHE_STORE: database
       QUEUE_CONNECTION: database
       ACCOUNT_EMAIL_VERIFICATION_ENABLED: ${ACCOUNT_EMAIL_VERIFICATION_ENABLED:-false}
-      ACCOUNT_EMAIL_VERIFICATION_MAILER: ${ACCOUNT_EMAIL_VERIFICATION_MAILER:-}
       ACCOUNT_PASSWORD_RECOVERY_ENABLED: ${ACCOUNT_PASSWORD_RECOVERY_ENABLED:-false}
-      ACCOUNT_PASSWORD_RECOVERY_DELIVERY: ${ACCOUNT_PASSWORD_RECOVERY_DELIVERY:-none}
-      ACCOUNT_PASSWORD_RECOVERY_MAILER: ${ACCOUNT_PASSWORD_RECOVERY_MAILER:-}
+      ACCOUNT_PASSWORD_RECOVERY_DELIVERY: ${ACCOUNT_PASSWORD_RECOVERY_DELIVERY:-configured_mail}
       MAIL_MAILER: ${MAIL_MAILER:-log}
       MAIL_URL: ${MAIL_URL:-null}
       MAIL_SCHEME: ${MAIL_SCHEME:-null}
@@ -74,7 +71,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-null}
       ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION: database
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
-      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Laravel Portal}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-${APP_NAME:-Laravel}}
       WEB_PUSH_ENABLED: ${WEB_PUSH_ENABLED:-false}
       WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
@@ -104,7 +101,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 55s
     working_dir: /var/www/starter/api
-    command: [php, artisan, "queue:work", database, "--queue=portal-realtime,notifications,default,web-push,team-invitations", "--sleep=1", "--timeout=45"]
+    command: [php, artisan, "queue:work", database, "--queue=portal-realtime,password-recovery,notifications,default,web-push,team-invitations", "--sleep=1", "--timeout=45"]
     environment: *api-environment
     depends_on:
       database:

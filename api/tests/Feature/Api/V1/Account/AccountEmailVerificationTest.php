@@ -29,7 +29,7 @@ final class AccountEmailVerificationTest extends TestCase
         parent::setUp();
         config([
             'app.url' => 'https://portal.example.test', 'app.debug' => false, 'session.secure' => true,
-            'auth.account_email.enabled' => true, 'auth.account_email.mailer' => 'smtp',
+            'auth.account_email.enabled' => true, 'mail.default' => 'smtp',
         ]);
     }
 

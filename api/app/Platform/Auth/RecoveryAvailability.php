@@ -3,8 +3,6 @@
 namespace App\Platform\Auth;
 
 use App\Jobs\Auth\DeliverPasswordRecovery;
-use Illuminate\Support\ConfigurationUrlParser;
-use InvalidArgumentException;
 
 final class RecoveryAvailability
 {
@@ -33,37 +31,7 @@ final class RecoveryAvailability
 
     public static function deliveryMailer(): ?string
     {
-        $name = config('auth.recovery.mailer');
-        if (! is_string($name) || preg_match('/\A[a-zA-Z0-9_-]+\z/', $name) !== 1) {
-            return null;
-        }
-
-        // Laravel's legacy global driver can override even an explicitly named mailer.
-        if (config('mail.driver')) {
-            return null;
-        }
-
-        $mailer = config('mail.mailers.'.$name);
-        if (! is_array($mailer)) {
-            return null;
-        }
-
-        $transport = $mailer['transport'] ?? null;
-        if (isset($mailer['url'])) {
-            if (! is_string($mailer['url'])) {
-                return null;
-            }
-
-            try {
-                $transport = (new ConfigurationUrlParser)->parseConfiguration($mailer)['driver'] ?? null;
-            } catch (InvalidArgumentException) {
-                return null;
-            }
-        }
-
-        return in_array($transport, ['smtp', 'ses', 'ses-v2', 'postmark', 'mailgun', 'resend'], true)
-            ? $name
-            : null;
+        return AccountMail::mailer();
     }
 
     public static function deliveryQueue(): ?string

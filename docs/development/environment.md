@@ -94,7 +94,7 @@ to `false` if the deployment does not use that feature; omitting a flag
 retains its application default. Team and role access still follows the
 installation, instance settings, and authenticated permissions. Feature flags
 do not provision providers: email verification, recovery and invitations
-still require HTTPS and an eligible configured mailer, hosted TOTP needs
+still require HTTPS and one eligible default mailer selected by `MAIL_MAILER`, hosted TOTP needs
 secure sessions and a shared lock, passkeys need their origin/RP ID/secret,
 and Web Push needs VAPID credentials and a supervised async worker. Never
 use the log mailer for real verification or recovery links.

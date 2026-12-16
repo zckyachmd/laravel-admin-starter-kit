@@ -213,14 +213,15 @@ Set `AUTH_PASSKEY_ENABLED=true` to enable both passkey management and sign-in.
 The exact origin and RP hostname come from `APP_URL`; configure a separate persistent
 `AUTH_PASSKEY_USER_HANDLE_SECRET`.
 
-For verification, password recovery, or Team invitation mail, set an SMTP DSN
-(`MAIL_URL`) or the SMTP host, port, scheme and credentials individually. An
-explicit named SMTP mailer lets account features send without changing the
-global mailer. Blank `TEAM_INVITATIONS_MAILER` falls back to `MAIL_MAILER` only
-when the configured default is valid SMTP. Set recovery delivery to
-`configured_mail`, not `local_log`. Use the same production env for API and
-worker; do not put mail credentials in the web image. Third-party provider
-adapters and non-default infrastructure require a derived image/configuration.
+Email verification, password recovery, and Team invitations all use one
+`MAIL_MAILER`. To use SMTP, set `MAIL_MAILER=smtp` and supply a valid
+`MAIL_URL` SMTP DSN or host, port, scheme and credentials. `MAIL_URL` alone
+does not select SMTP. The sender name inherits `APP_NAME` unless overridden
+with `MAIL_FROM_NAME`. Recovery defaults
+to `configured_mail` when enabled; do not use `local_log` in production.
+The bundled database worker consumes both the `password-recovery` and
+`team-invitations` queues. Use the same production env for API and worker;
+do not put credentials in the web image. Third-party adapters require a derived image/configuration.
 
 Development ignores production credential inputs for mail, passkeys, old
 application keys, Web Push and Reverb. It uses separate `DEV_*` controls for
@@ -467,13 +468,8 @@ MAIL_FROM_NAME="Laravel Portal"
 ```dotenv
 # Production email verification and recovery: exact HTTPS APP_URL and configured SMTP.
 ACCOUNT_EMAIL_VERIFICATION_ENABLED=false
-ACCOUNT_EMAIL_VERIFICATION_MAILER=
 ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
-# Use configured_mail only after configuring an external SMTP transport.
-ACCOUNT_PASSWORD_RECOVERY_DELIVERY=none
-ACCOUNT_PASSWORD_RECOVERY_MAILER=
-# Blank uses the default SMTP mailer, if configured, for Team invitations.
-TEAM_INVITATIONS_MAILER=
+# Both use the shared MAIL_MAILER; recovery mode defaults to configured_mail.
 ```
 
 ### Production Web Push

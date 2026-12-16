@@ -7,26 +7,19 @@ return [
     'account_email' => [
         // ACCOUNT_EMAIL_VERIFICATION_ENABLED: opt in on canonical HTTPS, secure cookies, and debug off.
         'enabled' => env('ACCOUNT_EMAIL_VERIFICATION_ENABLED', false),
-        // ACCOUNT_EMAIL_VERIFICATION_MAILER: a named SMTP or supported external mailer; unset disables delivery.
-        'mailer' => env('ACCOUNT_EMAIL_VERIFICATION_MAILER'),
     ],
 
     // Recovery is opt-in and separate from Laravel's password broker settings below.
     'recovery' => [
-        // ACCOUNT_PASSWORD_RECOVERY_ENABLED: opt in only after choosing a delivery mode.
+        // ACCOUNT_PASSWORD_RECOVERY_ENABLED: opt in only after configuring the default secure mailer.
         'enabled' => env('ACCOUNT_PASSWORD_RECOVERY_ENABLED', false),
-        // ACCOUNT_PASSWORD_RECOVERY_DELIVERY: none, local_log (local/testing), or configured_mail (production-capable HTTPS).
-        'delivery' => env('ACCOUNT_PASSWORD_RECOVERY_DELIVERY', 'none'),
-        // ACCOUNT_PASSWORD_RECOVERY_MAILER: a named external mailer for configured_mail; never log reset links in production.
-        'mailer' => env('ACCOUNT_PASSWORD_RECOVERY_MAILER'),
+        // ACCOUNT_PASSWORD_RECOVERY_DELIVERY: configured_mail (default; HTTPS), none, or local_log (isolated local/testing).
+        'delivery' => env('ACCOUNT_PASSWORD_RECOVERY_DELIVERY', 'configured_mail'),
         // ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION: database-backed connection for encrypted recovery jobs; supervise its worker.
         'queue_connection' => env('ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION', 'database'),
     ],
 
     'team_invitations' => [
-        // Default to the application's SMTP mailer; this optional override selects a named sender.
-        // TEAM_INVITATIONS_MAILER: unset uses the default SMTP mailer; an explicit name can select another supported transport.
-        'mailer' => env('TEAM_INVITATIONS_MAILER'),
         // TEAM_INVITATIONS_LOCAL_PREVIEW: local/testing loopback only; keeps invite links off external mail.
         'local_preview' => env('TEAM_INVITATIONS_LOCAL_PREVIEW', false),
     ],
