@@ -3,6 +3,7 @@ import { passkeysCopy as enPasskeysCopy } from '@/locales/en/passkeys';
 import { passkeysCopy as idPasskeysCopy } from '@/locales/id/passkeys';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Fingerprint, KeyRound, Laptop, LoaderCircle } from 'lucide-react';
 import { accountLayoutCopy } from '@/locales/account';
@@ -29,6 +30,7 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
   const [adding, setAdding] = useState(false);
   const [devicePhase, setDevicePhase] = useState<'device' | 'saving'>();
   const waiting = devicePhase !== undefined;
+  const handlingOnDevice = devicePhase === 'device';
   const [name, setName] = useState('');
   const [passwordError, setPasswordError] = useState(false);
   const [listError, setListError] = useState(false);
@@ -102,14 +104,18 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
     if (selected) execute((signal) => removePasskey(selected.id, password, signal), t.removed);
     else if (supported && adding) execute((signal) => enrollPasskey(name.trim(), password, signal, (phase) => {
       nativePrompt.current = true;
-      setDevicePhase(phase);
+      if (phase === 'device') {
+        // Release the document's modal focus trap before handing control to
+        // WebAuthn. Extension-owned pickers can render outside our dialog.
+        flushSync(() => setDevicePhase(phase));
+      } else setDevicePhase(phase);
     }), t.saved);
   }
 
   return <section className="account-row" aria-labelledby={id}>
     <span className="account-row-icon"><Fingerprint aria-hidden="true" /></span>
     <span className="account-row-copy"><strong id={id}>{t.title}</strong><small>{t.summary}</small></span>
-    <Dialog open={open} onOpenChange={(value) => {
+    <Dialog open={open} modal={!handlingOnDevice} onOpenChange={(value) => {
       if (running || request.current) return;
       setOpen(value);
       setAdding(false);
@@ -120,7 +126,9 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
       if (!value) { setKeys(undefined); setListError(false); }
     }}>
       <DialogTrigger asChild><Button variant="secondary" disabled={disabled}>{t.manage}</Button></DialogTrigger>
-      <DialogContent placement="responsive" className="passkey-dialog" aria-describedby={description}>
+      <DialogContent placement="responsive" className="passkey-dialog" aria-describedby={description}
+        onOpenAutoFocus={(event) => { if (handlingOnDevice) event.preventDefault(); }}
+        onCloseAutoFocus={(event) => { if (request.current) event.preventDefault(); }}>
         <DialogHeader title={waiting ? t.deviceTitle : selected ? t.confirm(selected.name) : adding ? t.enroll : t.manage} closeLabel={common.close} />
         <DialogDescription id={description} className="passkey-description">
           {waiting ? t.deviceHelp : selected ? t.removeHelp : adding ? t.enrollHelp : t.description}
