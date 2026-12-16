@@ -60,6 +60,12 @@
     </style>
     <noscript><style>#root { display: none; }</style></noscript>
     <title>Application</title>
+    <script>
+      try {
+        const name = localStorage.getItem('starter:public-app-name');
+        if (name && name.length <= 120 && name === name.trim() && !/[\p{Cc}\p{Cf}]/u.test(name)) document.title = name;
+      } catch { /* Storage may be unavailable on the first request. */ }
+    </script>
   </head>
   <body>
     <div id="root" data-portal-boot="loading"><main class="portal-access-loading" aria-label="Application"></main></div>

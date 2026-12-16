@@ -14,7 +14,7 @@ import { teamInvitationCopy } from '@/locales/team-invitations';
 import { errorPagesCopy } from '@/locales/error-pages';
 import { Button } from '@/components/ui/button';
 import { ArrowLeftIcon, RefreshCwIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { configurePortalPaths, workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
 import { RouteChrome } from './route-chrome';
@@ -30,11 +30,23 @@ function GuestSessionLayout() {
   return <Outlet context={auth} />;
 }
 
-function useEntryLocale() {
+function useEntryLocale(syncSignIn = false) {
   const [search, setSearch] = useSearchParams();
   const { state } = useLocation();
   const language = parseLocale(search.get('lang'));
-  const locale = useAuthLocale(language);
+  const preferred = useAuthLocale(undefined);
+  const locale = language ?? preferred;
+  const previous = useRef(preferred);
+  useLayoutEffect(() => {
+    const changed = previous.current !== preferred;
+    previous.current = preferred;
+    if (!syncSignIn || !changed || !language || language === preferred) return;
+    setSearch((current) => {
+      const params = new URLSearchParams(current);
+      params.set('lang', preferred);
+      return params;
+    }, { replace: true, state });
+  }, [language, preferred, setSearch, state, syncSignIn]);
   const query = language ? `?lang=${language}` : '';
 
   function changeLocale(next: Locale) {
@@ -51,7 +63,7 @@ function useEntryLocale() {
 }
 
 function LoginEntry() {
-  const { locale, query, changeLocale } = useEntryLocale();
+  const { locale, query, changeLocale } = useEntryLocale(!hasAccountEmailLink());
   const auth = useOutletContext<AuthSession>();
   const destination = hasAccountEmailLink() ? workspacePaths.account : workspacePaths.dashboard;
   return <AuthScreen auth={auth} locale={locale} onChangeLocale={changeLocale}

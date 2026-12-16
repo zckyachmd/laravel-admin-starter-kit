@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('guest tabs follow browser preferences, but explicit link language is pinned', async ({ context, page }) => {
+test('normal sign-in tabs follow the language picker with and without a language query', async ({ context, page }) => {
   const sibling = await context.newPage();
   const explicit = await context.newPage();
   await Promise.all([page, sibling, explicit].map((tab) => tab.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })));
@@ -13,8 +13,8 @@ test('guest tabs follow browser preferences, but explicit link language is pinne
   await page.getByRole('button', { name: 'Language: English' }).click();
   await page.getByRole('button', { name: 'Bahasa Indonesia', exact: true }).click();
   await expect(sibling.getByLabel('Alamat email atau nama pengguna')).toHaveValue('retained-input');
-  await expect(explicit.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();
-  await expect(explicit).toHaveURL(/\/login\?lang=en$/);
+  await expect(explicit.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
+  await expect(explicit).toHaveURL(/\/login\?lang=id$/);
   await expect(sibling).toHaveURL(/\/login$/);
 });
 
@@ -22,7 +22,7 @@ test('confirmed account saves revalidate sibling tabs with their own expected ac
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw Error('Use the disposable cross-app fixture.');
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-  await page.goto('/login');
+  await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -30,7 +30,7 @@ test('confirmed account saves revalidate sibling tabs with their own expected ac
   await page.goto('/account#account-appearance');
 
   const sibling = await context.newPage();
-  await sibling.goto('/dashboard');
+  await sibling.goto('/dashboard?lang=en&keep=1#example');
   const siblingTheme = sibling.locator('html');
   const appearance = page.locator('button.portal-shell-theme');
   await expect(appearance).toBeEnabled();
@@ -52,6 +52,7 @@ test('confirmed account saves revalidate sibling tabs with their own expected ac
   await page.getByRole('option', { name: 'Bahasa Indonesia', exact: true }).click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(siblingTheme).toHaveAttribute('lang', 'id');
+  await expect(sibling).toHaveURL(/\/dashboard\?keep=1#example$/);
 
   const signal = await page.evaluate(() => localStorage.getItem('portal.account.preferences.changed'));
   expect(signal).toMatch(/^\d+(\.\d+){3}$/);
@@ -62,4 +63,23 @@ test('confirmed account saves revalidate sibling tabs with their own expected ac
   await appearance.click();
   await mismatch;
   await expect(siblingTheme).toHaveAttribute('data-app-theme', expectedTheme);
+});
+
+test('a refresh uses the verified public brand before the runtime bundle arrives', async ({ page }) => {
+  await page.goto('/login?lang=en');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  const brand = await page.evaluate(() => localStorage.getItem('starter:public-app-name'));
+  expect(brand).toBeTruthy();
+
+  let unblock = () => {};
+  const held = new Promise<void>((resolve) => { unblock = resolve; });
+  await page.route('**/assets/index-*.js', async (route) => { await held; await route.continue(); });
+  try {
+    await page.reload({ waitUntil: 'commit' });
+    await expect(page).toHaveTitle(brand!);
+  } finally {
+    unblock();
+  }
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Sign in - ' + brand);
 });

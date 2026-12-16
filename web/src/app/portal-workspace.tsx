@@ -2,7 +2,7 @@ import { directorySectionHash } from '@/features/users/directory-sections';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useRealtimeTransport } from '@/lib/realtime/use-realtime';
 import { useSessionRealtime } from '@/features/auth/hooks/use-session-realtime';
-import { Component, Suspense, type ReactNode, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
+import { Component, Suspense, type ReactNode, useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useBlocker, useLocation, useMatches, useNavigate } from 'react-router';
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { useAccountAvatar } from '@/features/account/hooks/use-account-avatar';
@@ -104,6 +104,21 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   useLayoutEffect(() => { currentLocation.current = location; }, [location]);
   const override = parseLocale(new URLSearchParams(location.search).get('lang'));
   const preferences = usePreferences(identity.id, expireSession, initialPreferences, recheckSession);
+  const clearOverride = useCallback(() => {
+    const { pathname, search: currentSearch, hash, state } = currentLocation.current;
+    const search = new URLSearchParams(currentSearch);
+    if (!parseLocale(search.get('lang'))) return;
+    search.delete('lang');
+    void navigate({ pathname, search: search.toString(), hash }, { replace: true, state });
+  }, [navigate]);
+  const savedLocale = preferences.preferences?.locale;
+  const previousSavedLocale = useRef(savedLocale);
+  useLayoutEffect(() => {
+    const previous = previousSavedLocale.current;
+    previousSavedLocale.current = savedLocale;
+    if (!previous || !savedLocale || previous === savedLocale) return;
+    clearOverride();
+  }, [clearOverride, savedLocale]);
   const { avatar, refresh: refreshAvatar } = useAccountAvatar(identity.id, identity.has_avatar === true);
   function avatarChanged(hasAvatar: boolean) {
     updateIdentity({ ...identity, has_avatar: hasAvatar });
@@ -147,13 +162,6 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const notificationReviewHref = workspacePaths.users + languageQuery + directorySectionHash('accessRequests');
   useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined);
 
-  function clearOverride() {
-    const { pathname, search: currentSearch, hash, state } = currentLocation.current;
-    const search = new URLSearchParams(currentSearch);
-    if (!parseLocale(search.get('lang'))) return;
-    search.delete('lang');
-    void navigate({ pathname, search: search.toString(), hash }, { replace: true, state });
-  }
   const [action, setAction] = useState<Action>();
   const [preferenceError, setPreferenceError] = useState(false);
   const pending = useRef(false);
