@@ -2,29 +2,24 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Http\Requests\V1\Users\ListUsersRequest;
+use App\Http\Requests\V1\Users\ListTeamUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Validation\ValidationException;
 
 final class ListTeamUsers
 {
-    public function __invoke(ListUsersRequest $request, TeamPermissions $permissions): JsonResponse
+    public function __invoke(ListTeamUsersRequest $request, TeamPermissions $permissions): JsonResponse
     {
         $team = $request->attributes->get(Team::class);
         abort_unless($team instanceof Team, 404);
         $actor = $request->user();
         abort_unless($actor instanceof User && $permissions->allows($actor, $team->id, PermissionCatalog::READ_USERS), 403);
 
-        $filters = $request->validated();
-        // The existing status filter is account-wide, not membership status.
-        if (isset($filters['status'])) {
-            throw ValidationException::withMessages(['status' => __('validation.prohibited', ['attribute' => 'status'])]);
-        }
+        $filters = $request->teamFilters();
 
         $users = User::query()
             ->whereHas('teams', fn ($teams) => $teams->active()->whereKey($team->id))

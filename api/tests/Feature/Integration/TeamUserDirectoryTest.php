@@ -60,8 +60,19 @@ class TeamUserDirectoryTest extends TestCase
             ]);
         $this->getJson($url.'?per_page=1&page=2')->assertOk()->assertJsonPath('data.0.id', $actor->id);
         $this->getJson($url.'?q=alEX')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $designer->id);
+        $this->getJson($url.'?per_page=51')->assertUnprocessable()->assertJsonValidationErrors('per_page');
         $this->getJson($url.'?q=supporter')->assertOk()->assertJsonPath('meta.total', 0)->assertJsonCount(0, 'data');
-        $this->getJson($url.'?status=disabled')->assertUnprocessable()->assertJsonValidationErrors('status');
+        foreach (['active', 'disabled'] as $status) {
+            $this->getJson($url.'?status='.$status)->assertUnprocessable()
+                ->assertJsonValidationErrors(['status' => __('validation.prohibited', ['attribute' => 'status'])]);
+        }
+        foreach (['pending', ''] as $status) {
+            $this->getJson($url.'?status='.$status)->assertUnprocessable()
+                ->assertJsonValidationErrors('status');
+        }
+        $this->getJson($url.'?status%5B%5D=active')->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->getJson("/api/fixture/teams/{$support}/users?status=active")->assertForbidden();
+        $this->getJson("/api/fixture/teams/{$support}/users?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->getJson("/api/fixture/teams/{$support}/users")->assertForbidden();
         $this->getJson("/api/fixture/teams/{$other}/users")->assertNotFound();
     }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Http\Requests\V1\Users\UserDirectoryFiltersRequest;
+use App\Http\Requests\V1\Users\TeamUserFiltersRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\Team;
 use App\Models\User;
@@ -18,7 +18,7 @@ final class ExportTeamUsers
 {
     private const MAX_ROWS = 1000;
 
-    public function __invoke(UserDirectoryFiltersRequest $request, TeamPermissions $permissions, ActivityRecorder $history): StreamedResponse
+    public function __invoke(TeamUserFiltersRequest $request, TeamPermissions $permissions, ActivityRecorder $history): StreamedResponse
     {
         $team = $request->attributes->get(Team::class);
         abort_unless($team instanceof Team, 404);
@@ -27,10 +27,7 @@ final class ExportTeamUsers
             && $permissions->allows($actor, $team->id, PermissionCatalog::READ_USERS)
             && $permissions->allows($actor, $team->id, PermissionCatalog::EXPORT_USERS), 403);
 
-        $filters = $request->validated();
-        if (isset($filters['status'])) {
-            throw ValidationException::withMessages(['status' => __('validation.prohibited', ['attribute' => 'status'])]);
-        }
+        $filters = $request->teamFilters();
 
         $users = User::query()
             ->whereHas('teams', fn ($teams) => $teams->active()->whereKey($team->id))

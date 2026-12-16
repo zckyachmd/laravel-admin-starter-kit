@@ -67,8 +67,18 @@ final class TeamUserExportTest extends TestCase
         $this->assertSame(['request_id' => $response->headers->get('X-Request-ID')], $activity->properties->all());
         $this->assertSame($design, (int) $activity->team_id);
         $this->get($url.'?q=designer')->assertOk()->assertStreamedContent("Name\r\n'=Design\r\n");
-        $this->get($url.'?q=supporter')->assertOk()->assertStreamedContent("Name\r\n");
-        $this->getJson($url.'?status=disabled')->assertUnprocessable()->assertJsonValidationErrors('status')->assertHeaderMissing('Content-Disposition');
+        $this->get($url.'?q=supporter&page=invalid')->assertOk()->assertStreamedContent("Name\r\n");
+        foreach (['active', 'disabled'] as $status) {
+            $this->getJson($url.'?status='.$status)->assertUnprocessable()->assertHeaderMissing('Content-Disposition')
+                ->assertJsonValidationErrors(['status' => __('validation.prohibited', ['attribute' => 'status'])]);
+        }
+        foreach (['pending', ''] as $status) {
+            $this->getJson($url.'?status='.$status)->assertUnprocessable()->assertHeaderMissing('Content-Disposition')
+                ->assertJsonValidationErrors('status');
+        }
+        $this->getJson($url.'?status%5B%5D=active')->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->getJson("/api/fixture/teams/{$support}/users/export?status=active")->assertForbidden();
+        $this->getJson("/api/fixture/teams/{$support}/users/export?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->getJson("/api/fixture/teams/{$support}/users/export")->assertForbidden()->assertHeaderMissing('Content-Disposition');
         $this->getJson("/api/fixture/teams/{$other}/users/export")->assertNotFound();
 
