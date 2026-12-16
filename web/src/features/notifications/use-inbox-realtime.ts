@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react';
 import { csrfHeaders } from '@/features/auth';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 
-export function useInboxRealtime(identityId: number | undefined, invalidate: () => void) {
+export function useInboxRealtime(identityId: number | undefined, invalidate: () => void, teamId?: number) {
   const live = useRef(false);
   useEffect(() => {
     const config = authCapabilities().inbox_realtime;
     if (!config || identityId === undefined) return;
     const lifecycle = new AbortController();
-    const channelName = `private-portal.inbox.${identityId}`;
+    const channelName = `private-portal.inbox.${identityId}${teamId === undefined ? '' : `.team.${teamId}`}`;
+    const endpoint = teamId === undefined ? '/api/v1/notifications/broadcast-auth' : `/api/v1/teams/${teamId}/notifications/broadcast-auth`;
     let disconnect: (() => void) | undefined;
     let debounce: number | undefined;
 
@@ -31,13 +32,13 @@ export function useInboxRealtime(identityId: number | undefined, invalidate: () 
         enabledTransports: ['ws'],
         enableStats: false,
         channelAuthorization: {
-          endpoint: '/api/v1/notifications/broadcast-auth',
+          endpoint,
           transport: 'ajax',
           customHandler: ({ socketId, channelName: requestedChannel }, callback) => {
             void (async () => {
               const signal = AbortSignal.any([lifecycle.signal, AbortSignal.timeout(8000)]);
               if (requestedChannel !== channelName) throw new Error('Unexpected inbox channel');
-              const response = await fetch('/api/v1/notifications/broadcast-auth', {
+              const response = await fetch(endpoint, {
                 method: 'POST', credentials: 'same-origin', cache: 'no-store', signal,
                 headers: { ...await csrfHeaders(signal), Accept: 'application/json', 'Content-Type': 'application/json' },
                 body: JSON.stringify({ socket_id: socketId, channel_name: requestedChannel }),
@@ -77,6 +78,6 @@ export function useInboxRealtime(identityId: number | undefined, invalidate: () 
       window.clearTimeout(debounce);
       disconnect?.();
     };
-  }, [identityId, invalidate]);
+  }, [identityId, invalidate, teamId]);
   return live;
 }

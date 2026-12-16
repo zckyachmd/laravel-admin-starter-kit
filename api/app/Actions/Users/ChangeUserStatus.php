@@ -49,7 +49,7 @@ final readonly class ChangeUserStatus
                 return $target;
             }
 
-            if ($memberships !== null && ! $target->requires_setup && $target->password !== null) {
+            if ($memberships !== null && ! $target->requires_setup) {
                 $currentIds = $memberships->lockForUpdate()->pluck('team_id')->map(fn ($id): int => (int) $id)->all();
                 abort_if(array_diff($currentIds, $teamIds) !== [], 409, 'Team membership changed. Retry the account change.');
 

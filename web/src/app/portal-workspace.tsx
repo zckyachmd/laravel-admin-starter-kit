@@ -111,7 +111,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const t = workspaceCopy[locale];
   const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
-  const inboxState = useNotificationInbox({ identityId: identity.id, enabled: !loading && !busy, updateFeed: updateInbox, setPushConfiguration });
+  const inboxState = useNotificationInbox({ identityId: identity.id, teamId: identity.active_team_id ?? undefined, enabled: !loading && !busy, updateFeed: updateInbox, setPushConfiguration });
   const notificationFeed = inbox?.scope === inboxScope ? inbox.feed : undefined;
 
   function clearOverride() {

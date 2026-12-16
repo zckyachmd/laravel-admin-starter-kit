@@ -5,8 +5,9 @@ import { markNotificationRead, readNotifications, type NotificationPage } from '
 import type { PushConfiguration } from './push-controls';
 import { useInboxRealtime } from './use-inbox-realtime';
 
-export function useNotificationInbox({ identityId, enabled, updateFeed, setPushConfiguration }: {
+export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, setPushConfiguration }: {
   identityId: number;
+  teamId?: number;
   enabled: boolean;
   updateFeed: (update: (current: NotificationPage | undefined) => NotificationPage | undefined) => void;
   setPushConfiguration: (value: PushConfiguration | undefined) => void;
@@ -26,7 +27,7 @@ export function useNotificationInbox({ identityId, enabled, updateFeed, setPushC
     setAttempt((previous) => previous + 1);
   }, []);
 
-  const live = useInboxRealtime(error === 'forbidden' || !enabled ? undefined : identityId, refresh);
+  const live = useInboxRealtime(error === 'forbidden' || !enabled ? undefined : identityId, refresh, teamId);
 
   useEffect(() => {
     if (!enabled) return;
@@ -34,10 +35,11 @@ export function useNotificationInbox({ identityId, enabled, updateFeed, setPushC
     read.current = controller;
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
-      void readNotifications(controller.signal).then((page) => {
+      void readNotifications(controller.signal, teamId).then((page) => {
         if (controller.signal.aborted) return;
         if (write.current) dirty.current = true;
         else updateFeed(() => page);
+        setError(undefined);
       }).catch((reason: unknown) => {
         if (controller.signal.aborted) return;
         const forbidden = reason instanceof ApiHttpError && [401, 403].includes(reason.status);
@@ -59,7 +61,7 @@ export function useNotificationInbox({ identityId, enabled, updateFeed, setPushC
       });
     });
     return () => { controller.abort(); if (read.current === controller) read.current = null; };
-  }, [attempt, enabled, updateFeed, setPushConfiguration, refresh]);
+  }, [attempt, enabled, updateFeed, setPushConfiguration, refresh, teamId]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -105,7 +107,7 @@ export function useNotificationInbox({ identityId, enabled, updateFeed, setPushC
     try {
       for (const next of queuedReads.current) {
         try {
-          const updated = await markNotificationRead(next, controller.signal);
+          const updated = await markNotificationRead(next, controller.signal, teamId);
           if (controller.signal.aborted) return;
           if (read.current) {
             read.current.abort();

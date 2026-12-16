@@ -64,7 +64,8 @@ final class TeamUserExportTest extends TestCase
             ->assertStreamedContent("Name\r\n'=Design\r\n\"Zebra Actor\"\r\n");
 
         $activity = Activity::query()->where('event', ActivityRecorder::DIRECTORY_EXPORTED)->sole();
-        $this->assertSame(['request_id' => $response->headers->get('X-Request-ID'), 'team_id' => $design], $activity->properties->all());
+        $this->assertSame(['request_id' => $response->headers->get('X-Request-ID')], $activity->properties->all());
+        $this->assertSame($design, (int) $activity->team_id);
         $this->get($url.'?q=designer')->assertOk()->assertStreamedContent("Name\r\n'=Design\r\n");
         $this->get($url.'?q=supporter')->assertOk()->assertStreamedContent("Name\r\n");
         $this->getJson($url.'?status=disabled')->assertUnprocessable()->assertJsonValidationErrors('status')->assertHeaderMissing('Content-Disposition');

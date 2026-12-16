@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Audit\ListAuditTrail;
 use App\Http\Resources\V1\Audit\AuditTrailEntry;
 use App\Models\Team;
 use App\Platform\Activity\AuditLogWriter;
+use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,32 +19,34 @@ final class TeamAuditProjectionTest extends TestCase
     public function test_team_projection_selects_only_scoped_valid_rows_and_redacts_raw_changes(): void
     {
         $admin = $this->createPortalAdmin();
+        $team = Team::query()->where('slug', 'default')->firstOrFail();
         $db = DB::connection();
-        $db->transaction(function () use ($admin, $db): void {
+        $db->transaction(function () use ($admin, $db, $team): void {
             $write = app(AuditLogWriter::class);
             $where = ['role_id' => 101, 'private' => 'synthetic@example.test'];
             $subject = $admin->id;
             $write->record($db, $admin->id, null, 'team_role_created', 'Created', ['old' => [], 'attributes' => [
                 'name' => 'private role', 'permissions' => ['private.permission'],
-            ]], $where, 20);
+            ]], $where, $team->id);
             $write->record($db, $admin->id, null, 'team_role_updated', 'Updated', [
                 'old' => ['name' => 'private role', 'permissions' => ['private.permission'], 'id' => 101, 'is_system' => false],
                 'attributes' => ['name' => 'new private role', 'permissions' => ['private.permission', 'private.second']],
-            ], $where, 20);
+            ], $where, $team->id);
             $write->record($db, $admin->id, $subject, 'team_role_assignment_changed', 'Assigned',
-                ['old' => ['assigned' => false], 'attributes' => ['assigned' => true]], $where, 20);
-            foreach ([20, 21, null] as $teamId) {
+                ['old' => ['assigned' => false], 'attributes' => ['assigned' => true]], $where, $team->id);
+            foreach ([$team->id, 21, null] as $teamId) {
                 $write->record($db, $admin->id, $subject, 'team_member_removed', 'Removed',
                     ['old' => ['member' => true], 'attributes' => ['member' => false]], teamId: $teamId);
             }
             $write->record($db, $admin->id, $subject, 'team_member_removed', 'Malformed',
-                ['old' => ['member' => false], 'attributes' => ['member' => true]], teamId: 20);
+                ['old' => ['member' => false], 'attributes' => ['member' => true]], teamId: $team->id);
         });
 
         $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(0, 'data');
-        $request = Request::create('/api/v1/teams/20/audit-trail?team_id=21');
-        $request->attributes->set(Team::class, (new Team)->forceFill(['id' => 20]));
-        $rows = app(ListAuditTrail::class)(app(AuditTrailEntry::class), $request)->getData(true)['data'];
+        $request = Request::create("/api/v1/teams/{$team->id}/audit-trail?team_id=21");
+        $request->setUserResolver(fn () => $admin);
+        $request->attributes->set(Team::class, $team);
+        $rows = app(ListAuditTrail::class)(app(AuditTrailEntry::class), $request, app(TeamPermissions::class))->getData(true)['data'];
 
         $this->assertCount(4, $rows);
         $this->assertSame(['team_member_removed', 'team_role_assignment_changed', 'team_role_updated', 'team_role_created'], array_column($rows, 'event'));
