@@ -38,6 +38,9 @@ final class DatabaseInstallTest extends TestCase
             static fn (array $key): bool => $key['columns'] === ['notification_id']
                 && $key['foreign_table'] === 'notifications' && strtolower($key['on_delete']) === 'cascade',
         ));
+        $this->assertDatabaseMissing('roles', ['name' => 'member']);
+        $this->assertDatabaseMissing('permissions', ['name' => 'users.import']);
+        $this->assertFalse(Schema::hasTable('account_profile_audits'));
         $owner = User::query()->sole();
         config(['installation.admin_email' => 'another@example.test']);
         $this->artisan('app:install', $options)->assertSuccessful();

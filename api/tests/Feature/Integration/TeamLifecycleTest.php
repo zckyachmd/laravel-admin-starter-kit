@@ -39,6 +39,28 @@ final class TeamLifecycleTest extends TestCase
         $this->assertNotNull($team->refresh()->archived_at);
         $this->assertSame([$active], $user->teams()->active()->get()->modelKeys());
         $this->assertSame([$user->id], $team->members()->get()->modelKeys());
+    }
 
+    public function test_membership_is_unique_and_cascades_from_either_parent(): void
+    {
+        config(['permission.teams' => true]);
+        $this->migratePermissionSchema();
+
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $deletedTeam = Team::query()->forceCreate(['slug' => 'design', 'name' => 'Design']);
+        $retainedTeam = Team::query()->forceCreate(['slug' => 'support', 'name' => 'Support']);
+        $user->teams()->attach([$deletedTeam->id, $retainedTeam->id]);
+        $other->teams()->attach($retainedTeam);
+        $membership = ['team_id' => $retainedTeam->id, 'user_id' => $user->id];
+        $this->assertSame(0, DB::table('team_memberships')->insertOrIgnore($membership));
+
+        $deletedTeam->delete();
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $deletedTeam->id]);
+        $this->assertDatabaseHas('team_memberships', $membership);
+
+        $user->delete();
+        $this->assertDatabaseMissing('team_memberships', ['user_id' => $user->id]);
+        $this->assertSame([$other->id], $retainedTeam->members()->get()->modelKeys());
     }
 }
