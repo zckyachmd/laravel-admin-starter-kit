@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { connectivityCopy } from '@/locales/connectivity';
-import { AuthHeader } from './auth-header';
+import { AuthHeader } from '@/features/auth/components/auth-header';
 
 export function ConnectionStatusScreen({ locale, onChangeLocale, offline, reloadRequired = false, checkedOffline, checking, retry }: {
   locale: Locale;

@@ -1,7 +1,7 @@
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { AuthHeader } from '../components/auth-header';
-import { ConnectionStatusScreen } from '../components/connection-status-screen';
+import { ConnectionStatusScreen } from '@/features/health/connection-status-screen';
 import { Button } from '@/components/ui/button';
 import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
 import { useEffect, useRef, type ReactNode } from 'react';
