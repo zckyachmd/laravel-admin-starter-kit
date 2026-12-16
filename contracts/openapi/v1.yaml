@@ -1001,7 +1001,7 @@ paths:
                     required: [account_preferences]
                     properties:
                       account_preferences:
-                        $ref: '#/components/schemas/AccountPreferences'
+                        $ref: '#/components/schemas/StoredAccountPreferences'
         '401':
           description: No authenticated session or session expired
         '403':
@@ -3344,6 +3344,19 @@ components:
         web_push_enabled:
           type: boolean
           description: Account-level preference for Web Push, returned with preferences. Defaults to true for an unset account. Omitting this field when updating preferences preserves the current value; device opt-in and deployment readiness are still required. Does not disable the in-app inbox.
+        timezone:
+          type: [string, 'null']
+          maxLength: 64
+          description: IANA time zone such as Asia/Jakarta, or null to follow the device. Omit when updating to preserve the stored value.
+    StoredAccountPreferences:
+      allOf:
+        - $ref: '#/components/schemas/AccountPreferences'
+        - type: object
+          required: [timezone]
+          properties:
+            timezone:
+              type: [string, 'null']
+              maxLength: 64
   responses:
     PortalSettings:
       description: Saved controls and their deployment availability
@@ -3452,4 +3465,4 @@ components:
             additionalProperties: false
             properties:
               data:
-                $ref: '#/components/schemas/AccountPreferences'
+                $ref: '#/components/schemas/StoredAccountPreferences'

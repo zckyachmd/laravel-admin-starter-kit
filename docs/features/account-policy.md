@@ -7,3 +7,10 @@ The sign-in identifier is an email address. Fortify's `username` setting names t
 - `api/app/Rules/BcryptPasswordInput.php` rejects passwords over 72 UTF-8 bytes or containing a NUL. The new password minimum does not apply to existing sign-in or current-password proof.
 
 When changing the rules, verify first-admin setup, existing sign-in, password change, recovery and invitation acceptance. Keep the configured minimum within bcrypt's byte limit and avoid weakening the email length and format checks.
+
+## Account display timezone
+
+Account preferences store an optional IANA timezone for display, independent of language.
+An unset value or explicit `null` means follow the device; omitting `timezone` from a preference
+update preserves it. The preference read and authorized session bootstrap return this value.
+It does not change the server timezone, UTC database timestamps, audit records, or exports.

@@ -14,9 +14,9 @@ class AccountPreferencesTest extends TestCase
 
     private const PATH = '/api/v1/account/preferences';
 
-    private const DEFAULTS = ['locale' => 'en', 'theme' => 'system', 'web_push_enabled' => true];
+    private const DEFAULTS = ['locale' => 'en', 'theme' => 'system', 'web_push_enabled' => true, 'timezone' => null];
 
-    private const OPTED_OUT = ['locale' => 'id', 'theme' => 'dark', 'web_push_enabled' => false];
+    private const OPTED_OUT = ['locale' => 'id', 'theme' => 'dark', 'web_push_enabled' => false, 'timezone' => null];
 
     private const PREFERENCES = ['locale' => 'id', 'theme' => 'dark'];
 
@@ -51,7 +51,7 @@ class AccountPreferencesTest extends TestCase
 
         $this->putJson(self::PATH, self::PREFERENCES)->assertOk();
         $this->getJson($session, $include)->assertOk()
-            ->assertJsonPath('meta.account_preferences', self::PREFERENCES + ['web_push_enabled' => true]);
+            ->assertJsonPath('meta.account_preferences', self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]);
 
         Gate::define(PermissionCatalog::MANAGE_OWN_ACCOUNT, fn (): bool => false);
         $this->getJson(self::PATH)->assertForbidden();
@@ -71,11 +71,11 @@ class AccountPreferencesTest extends TestCase
         $this->actingAs($owner, 'web')->putJson(self::PATH, self::DEFAULTS)->assertOk();
         $this->putJson(self::PATH.'?user_id='.$other->id, self::PREFERENCES)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
-            ->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
+            ->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
 
-        $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
+        $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
         $this->actingAs($other, 'web')->getJson(self::PATH)->assertOk()
-            ->assertExactJson(['data' => ['locale' => 'en', 'theme' => 'light', 'web_push_enabled' => true]]);
+            ->assertExactJson(['data' => ['locale' => 'en', 'theme' => 'light', 'web_push_enabled' => true, 'timezone' => null]]);
         $this->assertDatabaseCount('user_preferences', 2);
 
         $owner->delete();
@@ -99,6 +99,39 @@ class AccountPreferencesTest extends TestCase
             ->assertOk()->assertJsonPath('data.web_push_enabled', true);
         $this->actingAs($owner, 'web')->putJson(self::PATH, self::DEFAULTS)
             ->assertOk()->assertJsonPath('data.web_push_enabled', true);
+    }
+
+    public function test_timezone_is_per_account_and_omission_preserves_it_but_null_resets_it(): void
+    {
+        $owner = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
+        $this->actingAs($owner, 'web')->putJson(self::PATH, self::PREFERENCES + ['timezone' => 'Asia/Jakarta'])
+            ->assertOk()->assertJsonPath('data.timezone', 'Asia/Jakarta');
+        $this->assertDatabaseHas('user_preferences', ['user_id' => $owner->id, 'timezone' => 'Asia/Jakarta']);
+
+        $this->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])
+            ->assertOk()->assertJsonPath('data.timezone', 'Asia/Jakarta');
+        $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
+            ->assertOk()->assertJsonPath('meta.account_preferences.timezone', 'Asia/Jakarta');
+
+        $this->actingAs($other, 'web')->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::DEFAULTS]);
+        $this->actingAs($owner, 'web')->putJson(self::PATH, self::PREFERENCES + ['timezone' => 'UTC'])
+            ->assertOk()->assertJsonPath('data.timezone', 'UTC');
+        $this->putJson(self::PATH, self::PREFERENCES + ['timezone' => null])
+            ->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
+        $this->assertDatabaseHas('user_preferences', ['user_id' => $owner->id, 'timezone' => null]);
+    }
+
+    public function test_timezone_rejects_unlisted_names_offsets_abbreviations_and_non_strings(): void
+    {
+        $this->actingAs($this->createPortalAdmin(), 'web');
+
+        foreach (['Mars/Olympus', '+07:00', 'WIB', 'asia/jakarta', ['Asia/Jakarta']] as $value) {
+            $this->putJson(self::PATH, self::PREFERENCES + ['timezone' => $value])
+                ->assertUnprocessable()->assertJsonValidationErrors('preferences.timezone');
+        }
+
+        $this->assertDatabaseEmpty('user_preferences');
     }
 
     public function test_both_routes_require_an_enabled_administrator(): void
@@ -157,7 +190,7 @@ class AccountPreferencesTest extends TestCase
         $this->assertDatabaseEmpty('user_preferences');
 
         $this->putJson(self::PATH, self::PREFERENCES, $headers + ['X-XSRF-TOKEN' => $xsrf])
-            ->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
+            ->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
     }
 
     public function test_writes_are_throttled(): void
@@ -169,6 +202,6 @@ class AccountPreferencesTest extends TestCase
         }
 
         $this->putJson(self::PATH, self::DEFAULTS)->assertTooManyRequests();
-        $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true]]);
+        $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
     }
 }

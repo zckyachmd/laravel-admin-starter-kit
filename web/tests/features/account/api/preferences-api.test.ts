@@ -21,7 +21,7 @@ afterEach(() => {
 
 test('reads the current account preferences without sending a write', async () => {
   const signal = new AbortController().signal;
-  const defaults: Preferences = { locale: 'en', theme: 'system' };
+  const defaults = { locale: 'en', theme: 'system', timezone: null } as const;
   const read = vi.spyOn(api, 'GET').mockResolvedValueOnce({ response: new Response(), data: { data: defaults } });
   await expect(readPreferences(signal)).resolves.toEqual(defaults);
   expect(read).toHaveBeenCalledExactlyOnceWith(endpoint, { signal });
@@ -30,20 +30,20 @@ test('reads the current account preferences without sending a write', async () =
 test('writes both preferences with CSRF and uses the returned values', async () => {
   const signal = new AbortController().signal;
   const get = mockCsrf();
-  const stored: Preferences = { ...preferences, theme: 'light' };
+  const stored = { ...preferences, theme: 'light', timezone: 'Asia/Jakarta' } as const;
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({ response: new Response(), data: { data: stored } });
   await expect(savePreferences(preferences, signal)).resolves.toEqual(stored);
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/auth/csrf', { signal });
   expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, { signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token' } }, body: preferences });
 });
 
-test('an appearance change never overwrites the push preference from a stale tab', async () => {
+test('an appearance change never overwrites the push preference or timezone from a stale tab', async () => {
   const signal = new AbortController().signal;
   mockCsrf();
-  const current = { ...preferences, web_push_enabled: false };
+  const current = { ...preferences, web_push_enabled: false, timezone: 'Asia/Jakarta' };
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({ response: new Response(), data: { data: current } });
 
-  const stale = { ...preferences, web_push_enabled: true };
+  const stale = { ...preferences, web_push_enabled: true, timezone: 'UTC' };
   await expect(savePreferences(stale, signal)).resolves.toEqual(current);
   expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, {
     signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token' } }, body: preferences,

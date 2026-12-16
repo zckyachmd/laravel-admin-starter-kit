@@ -1720,6 +1720,11 @@ export interface components {
             theme: "system" | "light" | "dark";
             /** @description Account-level preference for Web Push, returned with preferences. Defaults to true for an unset account. Omitting this field when updating preferences preserves the current value; device opt-in and deployment readiness are still required. Does not disable the in-app inbox. */
             web_push_enabled?: boolean;
+            /** @description IANA time zone such as Asia/Jakarta, or null to follow the device. Omit when updating to preserve the stored value. */
+            timezone?: string | null;
+        };
+        StoredAccountPreferences: components["schemas"]["AccountPreferences"] & {
+            timezone: string | null;
         };
     };
     responses: {
@@ -1809,7 +1814,7 @@ export interface components {
             };
             content: {
                 "application/json": {
-                    data: components["schemas"]["AccountPreferences"];
+                    data: components["schemas"]["StoredAccountPreferences"];
                 };
             };
         };
@@ -3546,7 +3551,7 @@ export interface operations {
                             passkeys_available?: true;
                         };
                         meta?: {
-                            account_preferences: components["schemas"]["AccountPreferences"];
+                            account_preferences: components["schemas"]["StoredAccountPreferences"];
                         };
                     };
                 };

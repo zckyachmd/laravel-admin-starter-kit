@@ -47,4 +47,24 @@ final class UserPreferencesMigrationTest extends TestCase
         $this->assertDatabaseMissing('user_preferences', ['user_id' => $indonesian->id]);
         $this->assertDatabaseHas('user_preferences', $existing[1]);
     }
+
+    public function test_timezone_migration_preserves_old_preferences_and_can_resume(): void
+    {
+        $this->migratePermissionSchema();
+        $migration = require database_path('migrations/2026_12_16_000068_add_timezone_to_user_preferences.php');
+        $migration->down();
+
+        $existing = ['user_id' => User::factory()->create()->id, 'locale' => 'id', 'theme' => 'dark', 'web_push_enabled' => false];
+        DB::table('user_preferences')->insert($existing);
+        $migration->up();
+        $this->assertDatabaseHas('user_preferences', $existing + ['timezone' => null]);
+
+        DB::table('user_preferences')->where('user_id', $existing['user_id'])->update(['timezone' => 'Asia/Jakarta']);
+        $migration->up();
+        $this->assertDatabaseHas('user_preferences', $existing + ['timezone' => 'Asia/Jakarta']);
+
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('user_preferences', 'timezone'));
+        $this->assertDatabaseHas('user_preferences', $existing);
+    }
 }
