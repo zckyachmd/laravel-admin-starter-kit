@@ -116,8 +116,8 @@ final class PortalActivityTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson([
                 'data' => [
-                    ['actor_id' => $admin->id, 'event' => 'display_name_changed', 'occurred_at' => '2026-12-15T00:00:01Z'],
-                    ['actor_id' => $admin->id, 'event' => 'user_deactivated', 'occurred_at' => '2026-12-15T00:00:00Z'],
+                    ['actor_id' => $admin->id, 'actor_name' => 'After', 'event' => 'display_name_changed', 'occurred_at' => '2026-12-15T00:00:01Z'],
+                    ['actor_id' => $admin->id, 'actor_name' => 'After', 'event' => 'user_deactivated', 'occurred_at' => '2026-12-15T00:00:00Z'],
                 ],
                 'has_more' => false,
             ]);
@@ -140,6 +140,77 @@ final class PortalActivityTest extends TestCase
             ->assertJsonCount(50, 'data')->assertJsonPath('has_more', true)
             ->assertJsonPath('data.0.occurred_at', '2026-12-15T00:00:52Z')
             ->assertJsonPath('data.49.occurred_at', '2026-12-15T00:00:03Z');
+    }
+
+    public function test_kind_filters_before_the_result_limit_and_rejects_invalid_values(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $start = now('UTC')->setDate(2026, 12, 15)->setTime(0, 0, 0);
+        $this->travelTo($start);
+        $this->actingAs($admin)->get('/api/v1/users/export')->assertOk();
+        $visits = [];
+        foreach (range(1, 51) as $offset) {
+            $visits[] = [
+                'log_name' => PortalHistory::ACTIVITY,
+                'event' => PortalHistory::MODULE_VISITED,
+                'description' => 'Synthetic visit',
+                'causer_type' => $admin->getMorphClass(),
+                'causer_id' => $admin->id,
+                'properties' => '{"module":"dashboard"}',
+                'created_at' => $start->copy()->addSeconds($offset),
+            ];
+        }
+        DB::table('activity_log')->insert($visits);
+
+        $all = $this->getJson(self::ACTIVITY)->assertOk()->assertJsonCount(50, 'data')
+            ->assertJsonPath('has_more', true)->assertJsonMissing(['event' => 'user_directory_exported']);
+        $this->getJson(self::ACTIVITY.'?kind=all')->assertExactJson($all->json());
+        $this->getJson(self::ACTIVITY.'?kind=visits')->assertOk()->assertJsonCount(50, 'data')
+            ->assertJsonPath('has_more', true)->assertJsonMissing(['event' => 'user_directory_exported']);
+        $this->getJson(self::ACTIVITY.'?kind=actions')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('has_more', false)->assertJsonPath('data.0.event', 'user_directory_exported');
+        foreach (['?kind=audit', '?kind=', '?kind[]=actions'] as $query) {
+            $this->getJson(self::ACTIVITY.$query)->assertUnprocessable()->assertJsonValidationErrors('kind');
+        }
+    }
+
+    public function test_activity_loads_names_for_only_visible_actors_and_only_with_users_read(): void
+    {
+        $admin = $this->createPortalAdmin(['name' => 'Synthetic Reader']);
+        $actor = User::factory()->create(['name' => 'Current Display Name', 'email' => 'private@example.test']);
+        $disabled = User::factory()->create(['name' => 'Hidden Disabled Name', 'is_disabled' => true]);
+        $deleted = User::factory()->create(['name' => 'Hidden Deleted Name']);
+        $outOfPage = User::factory()->create();
+        $deletedId = $deleted->id;
+        $deleted->delete();
+        $start = now('UTC')->setDate(2026, 12, 15)->setTime(0, 0, 0);
+        $rows = [['actor_id' => $outOfPage->id, 'created_at' => $start]];
+        foreach (range(1, 48) as $offset) {
+            $rows[] = ['actor_id' => $actor->id, 'created_at' => $start->copy()->addSeconds($offset)];
+        }
+        $rows[] = ['actor_id' => $disabled->id, 'created_at' => $start->copy()->addSeconds(49)];
+        $rows[] = ['actor_id' => $deletedId, 'created_at' => $start->copy()->addSeconds(50)];
+        DB::table('account_profile_audits')->insert($rows);
+
+        $this->actingAs($admin);
+        $connection = DB::connection();
+        $connection->enableQueryLog();
+        $this->getJson(self::ACTIVITY.'?kind=actions')->assertOk()->assertJsonCount(50, 'data')
+            ->assertJsonPath('data.0.actor_id', $deletedId)->assertJsonMissingPath('data.0.actor_name')
+            ->assertJsonPath('data.1.actor_id', $disabled->id)->assertJsonMissingPath('data.1.actor_name')
+            ->assertJsonPath('data.2.actor_name', 'Current Display Name')
+            ->assertDontSee('private@example.test')->assertDontSee('Hidden Disabled Name');
+        $names = collect($connection->getQueryLog())->filter(static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select id, name from users'));
+        $this->assertCount(1, $names);
+        $this->assertStringContainsString('in ('.$deletedId.', '.$disabled->id.', '.$actor->id.')', $names->first()['query']);
+        $connection->flushQueryLog();
+
+        Gate::before(static fn (User $actor, string $ability): ?bool => $ability === PermissionCatalog::READ_USERS ? false : null);
+        $this->getJson(self::ACTIVITY.'?kind=actions')->assertOk()->assertJsonCount(50, 'data')
+            ->assertJsonMissingPath('data.2.actor_name')->assertDontSee('Current Display Name');
+        $this->assertFalse(collect($connection->getQueryLog())->contains(
+            static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select id, name from users'),
+        ));
     }
 
     public function test_activity_requires_an_enabled_admin_and_does_not_change_public_health(): void

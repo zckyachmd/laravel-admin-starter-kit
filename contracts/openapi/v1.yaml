@@ -1666,7 +1666,15 @@ paths:
     get:
       operationId: listPortalActivity
       summary: List the latest redacted administrative events
-      description: Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. No target identifiers, names, email addresses, credentials, or field values.
+      description: Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. Requires activity.read. No target identifiers, email addresses, credentials, or field values.
+      parameters:
+        - name: kind
+          in: query
+          description: Match actions, visits, or both before applying the result limit.
+          schema:
+            type: string
+            enum: [all, actions, visits]
+            default: all
       responses:
         '200':
           description: Up to 50 newest events with Cache-Control private, no-store
@@ -1689,6 +1697,9 @@ paths:
                       properties:
                         actor_id:
                           type: integer
+                        actor_name:
+                          type: string
+                          description: Current display name for an enabled actor, only returned when the reader also has users.read.
                         event:
                           type: string
                           enum: [display_name_changed, user_activated, user_deactivated, user_directory_exported, module_visited]
@@ -1702,6 +1713,8 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
+        '422':
+          description: Invalid activity kind
   /api/v1/activity/visits:
     post:
       operationId: recordPortalModuleVisit

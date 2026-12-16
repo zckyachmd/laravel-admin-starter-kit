@@ -45,7 +45,7 @@ final class PortalAuditTrailTest extends TestCase
         $audit->update(['properties' => ['secret' => 'synthetic-secret']]);
 
         $this->getJson('/api/v1/activity')->assertExactJson([
-            'data' => [['actor_id' => $admin->id, 'event' => 'user_directory_exported', 'occurred_at' => '2026-12-16T00:00:00Z']],
+            'data' => [['actor_id' => $admin->id, 'actor_name' => $admin->name, 'event' => 'user_directory_exported', 'occurred_at' => '2026-12-16T00:00:00Z']],
             'has_more' => false,
         ]);
         $this->getJson('/api/v1/audit-trail')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertExactJson([
