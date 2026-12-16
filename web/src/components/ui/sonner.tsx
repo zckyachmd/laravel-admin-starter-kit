@@ -34,10 +34,10 @@ export function Toaster({ style, duration = 5000, closeButton = true, ...props }
       closeButton={closeButton}
       className={`app-toaster toaster group${hidden ? ' app-toaster-paused' : ''}`}
       icons={{
-        success: <CircleCheckIcon className="size-4 text-[var(--service-connected)]" />,
+        success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4 text-[var(--service-pending)]" />,
-        error: <OctagonXIcon className="size-4 text-[var(--danger-action)]" />,
+        warning: <TriangleAlertIcon className="size-4" />,
+        error: <OctagonXIcon className="size-4" />,
         loading: <Loader2Icon className="size-4 motion-safe:animate-spin" />,
       }}
       style={{
@@ -45,7 +45,7 @@ export function Toaster({ style, duration = 5000, closeButton = true, ...props }
         '--normal-text': 'var(--popover-foreground, var(--text))',
         '--normal-border': 'var(--border, var(--line))',
         '--app-toast-duration': `${duration}ms`,
-        '--width': '20rem',
+        '--width': '24rem',
         fontFamily: 'var(--font-app)',
         ...style,
       } as CSSProperties}

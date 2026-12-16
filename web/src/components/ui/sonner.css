@@ -1,11 +1,15 @@
 .app-toaster [data-sonner-toast][data-styled="true"] {
+  --app-toast-icon: var(--muted);
   padding: .75rem .875rem;
   border-radius: 12px;
   gap: .625rem;
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--shadow-workspace);
 }
-.app-toaster [data-sonner-toast][data-styled="true"] [data-title] { font-weight: 650; }
-.app-toaster [data-sonner-toast][data-styled="true"] [data-description] { color: var(--muted); }
+.app-toaster [data-sonner-toast][data-styled="true"] [data-title] { font-weight: 700; line-height: 1.4; }
+.app-toaster [data-sonner-toast][data-styled="true"] [data-description] { color: var(--muted); line-height: 1.45; }
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="success"] { --app-toast-icon: var(--alert-success-text); }
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="warning"] { --app-toast-icon: var(--alert-warning-text); }
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="error"] { --app-toast-icon: var(--alert-danger-text); }
 .app-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
   display: grid;
   place-content: center;
@@ -14,15 +18,20 @@
   block-size: 28px;
   margin: 0;
   border-radius: 7px;
-  background: var(--canvas);
+  background: color-mix(in srgb, var(--app-toast-icon) 12%, var(--normal-bg));
+  color: var(--app-toast-icon);
 }
 .app-toaster [data-sonner-toast][data-styled="true"] [data-icon] svg {
   display: block;
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 16px;
+  block-size: 16px;
   margin: 0;
 }
 .app-toaster [data-sonner-toast][data-styled="true"] [data-action] {
+  border: 1px solid var(--line);
+  background: var(--normal-bg);
+  color: var(--normal-text);
+  font-weight: 650;
   border-radius: 7px;
   min-block-size: 28px;
   gap: .25rem;
@@ -35,27 +44,42 @@
   border-radius: 50%;
   z-index: 2;
   opacity: 0;
+  box-shadow: none;
 }
 .app-toaster [data-sonner-toast][data-styled="true"]:is(:hover, :focus-within) [data-close-button],
 .app-toaster [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
   opacity: 1;
 }
+.app-toaster [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible,
+.app-toaster [data-sonner-toast][data-styled="true"] [data-action]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.app-toaster [data-sonner-toast][data-styled="true"] [data-action]:hover,
+.app-toaster [data-sonner-toast][data-styled="true"]:hover [data-close-button]:hover {
+  background: var(--canvas);
+  border-color: var(--control);
+}
 .app-toast-body-action { text-align: start; cursor: pointer; }
 .app-toast-body-action::before { content: ""; position: absolute; inset: 0; border-radius: 12px; }
 .app-toast-body-action:focus-visible::before { outline: 2px solid var(--ring); outline-offset: 2px; }
-@media (hover: none) {
-  .app-toaster [data-sonner-toast][data-styled="true"] [data-close-button] { opacity: 1; }
+@media (pointer: coarse) {
+  .app-toaster [data-sonner-toast][data-styled="true"]:is([data-front="true"], [data-expanded="true"]) [data-close-button] { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .app-toaster [data-sonner-toast][data-styled="true"][data-mounted="true"]:not([data-type="loading"], .app-toast-persistent) [data-content]::before,
   :root:not([data-reduce-motion]) .app-toaster [data-sonner-toast][data-styled="true"][data-mounted="true"]:not([data-type="loading"], .app-toast-persistent) [data-content]::after {
     content: "";
     position: absolute;
     inset: auto .875rem 3px;
     height: 2px;
     border-radius: 2px;
-    background: var(--primary);
-    opacity: .35;
+    background: var(--line);
     pointer-events: none;
+  }
+  :root:not([data-reduce-motion]) .app-toaster [data-sonner-toast][data-styled="true"][data-mounted="true"]:not([data-type="loading"], .app-toast-persistent) [data-content]::after {
+    background: var(--muted);
+    opacity: .42;
     transform-origin: left;
     animation: app-toast-timeout var(--app-toast-duration) linear forwards;
     animation-play-state: var(--app-toast-play-state, running);
@@ -74,12 +98,18 @@
   .app-toaster[data-x-position="center"] [data-sonner-toast] { inline-size: 100%; }
   .app-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"] {
     padding: .625rem .75rem;
+    flex-wrap: wrap;
   }
   .app-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"] [data-content] {
+    flex: 1 1 calc(100% - 38px);
     overflow-wrap: anywhere;
   }
   .app-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"] [data-action] {
-    min-block-size: 32px;
+    min-block-size: 36px;
+    margin-inline-start: 0;
+  }
+  .app-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"]:has([data-icon]) [data-action] {
+    margin-inline-start: calc(28px + .625rem);
   }
   .app-toaster[data-x-position="center"] [data-sonner-toast][data-styled="true"] [data-close-button]::before {
     content: "";

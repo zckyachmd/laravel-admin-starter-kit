@@ -1,27 +1,40 @@
 /* Shared shadcn/ui Alert slots and overridable semantic tones. */
 .ui-alert {
   --alert-border: var(--line);
-  --alert-background: var(--panel);
+  --alert-surface: var(--canvas);
+  --alert-background: color-mix(in srgb, var(--alert-surface) 70%, var(--panel));
   --alert-foreground: var(--text);
   --alert-icon: var(--muted);
+  --alert-icon-surface: color-mix(in srgb, var(--alert-icon) 12%, var(--alert-background));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: .25rem .625rem;
+  gap: .1875rem .625rem;
   border: 1px solid var(--alert-border);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: .75rem .875rem;
   background: var(--alert-background);
   color: var(--alert-foreground);
   text-align: start;
 }
 .ui-alert:has(> svg) { grid-template-columns: auto minmax(0, 1fr); }
-.ui-alert > svg { grid-column: 1; grid-row: 1 / span 2; margin-top: .1rem; color: var(--alert-icon); }
+.ui-alert > svg {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: .5rem;
+  border-radius: 7px;
+  background: var(--alert-icon-surface);
+  color: var(--alert-icon);
+}
+.ui-alert:has(> svg):not(:has(> .ui-alert-title)) { align-items: center; }
+.ui-alert:has(> svg):not(:has(> .ui-alert-title)) > svg { grid-row: 1; }
 .ui-alert:has(> svg) > :is(.ui-alert-title, .ui-alert-description, .ui-alert-action) { grid-column: 2; }
-.ui-alert-title { font-size: .875rem; font-weight: 700; }
-.ui-alert-description { min-width: 0; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.45; }
+.ui-alert-title { font-size: .875rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.ui-alert-description { min-width: 0; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.5; color: var(--muted); }
 .ui-alert-description a { text-decoration: underline; text-underline-offset: .15em; }
-.ui-alert-action { justify-self: start; }
-.ui-alert--destructive { --alert-border: var(--alert-danger-border); --alert-background: var(--alert-danger-surface); --alert-foreground: var(--alert-danger-text); --alert-icon: var(--alert-foreground); }
-.ui-alert--success { --alert-border: var(--alert-success-border); --alert-background: var(--alert-success-surface); --alert-foreground: var(--alert-success-text); --alert-icon: var(--alert-foreground); }
-.ui-alert--warning { --alert-border: var(--alert-warning-border); --alert-background: var(--alert-warning-surface); --alert-foreground: var(--alert-warning-text); --alert-icon: var(--alert-foreground); }
+.ui-alert-action { justify-self: start; margin-block-start: .25rem; }
+.ui-alert--destructive { --alert-border: var(--alert-danger-border); --alert-surface: var(--alert-danger-surface); --alert-icon: var(--alert-danger-text); }
+.ui-alert--success { --alert-border: var(--alert-success-border); --alert-surface: var(--alert-success-surface); --alert-icon: var(--alert-success-text); }
+.ui-alert--warning { --alert-border: var(--alert-warning-border); --alert-surface: var(--alert-warning-surface); --alert-icon: var(--alert-warning-text); }
