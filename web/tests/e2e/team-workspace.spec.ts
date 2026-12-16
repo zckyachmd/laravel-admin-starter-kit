@@ -118,7 +118,7 @@ test('application admin can view a team directory without seeing team actions, t
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: {
       ...payload.data, can_use_instance: true, teams: [team], active_team_id: scope,
-      ...(scope ? { active_team_name: team.name, active_team_read_only: true } : {}),
+      active_team_name: scope ? team.name : undefined, active_team_read_only: scope ? true : undefined,
     } } });
   });
   await page.route('**/api/v1/auth/team', (route) => {
@@ -134,7 +134,10 @@ test('application admin can view a team directory without seeing team actions, t
   await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
+  const login = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/auth/login');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  expect((await login).status()).toBe(200);
+  await expect(page).toHaveURL(/\/dashboard(?:\?.*)?$/);
 
   await page.getByRole('button', { name: 'Switch team: Application' }).click();
   await page.getByRole('dialog', { name: 'Switch team' }).getByRole('button', { name: 'Delivery Read only' }).click();
