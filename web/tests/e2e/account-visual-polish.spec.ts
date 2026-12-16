@@ -134,6 +134,7 @@ for (const width of [320, 1440]) {
     const saveDisabled = await save.isDisabled();
     await motion.press('Space');
     await expect(motion).toBeChecked();
+    await expect(page.locator('[data-sonner-toast]').getByText('Animasi dikurangi.', { exact: true })).toBeVisible();
     await expect.poll(heartbeat).toBe('none');
     expect(await save.isDisabled()).toBe(saveDisabled);
     await page.reload();
@@ -142,6 +143,7 @@ for (const width of [320, 1440]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await motion.press('Space');
     await expect(motion).not.toBeChecked();
+    await expect(page.locator('[data-sonner-toast]').getByText('Animasi mengikuti pengaturan sistem.', { exact: true })).toBeVisible();
     await expect.poll(heartbeat).toBe('none');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect.poll(heartbeat).toBe('portal-service-heartbeat');

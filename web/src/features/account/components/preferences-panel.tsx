@@ -118,6 +118,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
         const next = event.target.checked;
         setReduceMotionOnDevice(next);
         setReduced(next);
+        toast.success(next ? t.motionReduced : t.motionSystem, { id: 'account-motion-preference' });
       }} />
     </label>
     <label className="account-row">
