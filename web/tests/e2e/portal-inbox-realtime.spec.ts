@@ -2,6 +2,7 @@ import { expect, test, type WebSocketRoute } from '@playwright/test';
 
 for (const enabled of [false, true]) {
   test(`notification panel preserves REST and ${enabled ? 'counts three separate arrivals while closed and reconnects safely' : 'does not connect when realtime is disabled'}`, async ({ page }) => {
+    if (!enabled) await page.clock.install();
     await page.addInitScript(() => {
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (frames, options) {
@@ -67,6 +68,9 @@ for (const enabled of [false, true]) {
       unread = 1;
       await bell.click();
       await expect(bell).toHaveAccessibleDescription('1 unread');
+      const afterOpening = reads;
+      await page.clock.fastForward(6500);
+      expect(reads).toBe(afterOpening);
       return;
     }
 
