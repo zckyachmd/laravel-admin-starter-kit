@@ -166,7 +166,13 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->browserAuth('GET', '/session', $signedIn)->assertUnauthorized();
         $this->browserAuth('GET', '/session', $otherSession)->assertUnauthorized();
 
-        $guest = $this->browserCookies($confirmed);
+        $rotated = $this->browserCookies($confirmed);
+        $this->assertNotSame($signedIn[config('session.cookie')], $rotated[config('session.cookie')]);
+        $this->assertNotSame($signedIn['XSRF-TOKEN'], $rotated['XSRF-TOKEN']);
+        $this->browserAuth('GET', '/session', $rotated)->assertOk()->assertJsonPath('data.totp_enrollment', 'enrolled');
+        $this->browserAuth('POST', '/logout', $rotated)->assertNoContent();
+
+        $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
         config(['session.expire_on_close' => false]);
         $login = $this->browserAuth('POST', '/login', $guest, $credentials + ['remember' => true])
             ->assertOk()->assertExactJson(['two_factor' => true]);

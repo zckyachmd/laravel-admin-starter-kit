@@ -538,7 +538,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Activate verified enrollment and invalidate existing sessions
+         * Activate verified enrollment, rotate this session, and revoke other sessions
          * @description Requires the same session and verified attempt. The client confirms that copying the new codes succeeded or that download started.
          */
         post: operations["confirmLocalTotpEnrollment"];
@@ -4037,7 +4037,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Authenticator enrolled; sign in again */
+            /** @description Authenticator enrolled; this browser remains signed in with a rotated session */
             204: {
                 headers: {
                     [name: string]: unknown;

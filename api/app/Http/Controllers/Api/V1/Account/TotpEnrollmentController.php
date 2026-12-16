@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api\V1\Account;
 
 use App\Actions\Account\ManageTotpEnrollment;
 use App\Http\Requests\V1\Account\ManageTotpEnrollmentRequest;
+use App\Platform\Auth\PasskeySignInContext;
 use App\Platform\Auth\TotpContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Auth;
 
 final class TotpEnrollmentController
 {
@@ -29,9 +29,9 @@ final class TotpEnrollmentController
     public function confirm(ManageTotpEnrollmentRequest $request, ManageTotpEnrollment $enrollment): Response
     {
         $enrollment->confirm($request->session(), $request->user(), $request->validated('enrollment_id'));
-        Auth::guard('web')->logoutCurrentDevice();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        // The verified authenticator now replaces the passkey sign-in binding.
+        $request->session()->forget(PasskeySignInContext::SESSION);
+        $request->session()->regenerate(true);
 
         return response()->noContent();
     }

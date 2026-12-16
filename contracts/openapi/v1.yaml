@@ -1183,7 +1183,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: confirmLocalTotpEnrollment
-      summary: Activate verified enrollment and invalidate existing sessions
+      summary: Activate verified enrollment, rotate this session, and revoke other sessions
       description: Requires the same session and verified attempt. The client confirms that copying the new codes succeeded or that download started.
       requestBody:
         required: true
@@ -1197,7 +1197,7 @@ paths:
                 backup_codes_saved: { type: boolean, const: true }
       responses:
         '204':
-          description: Authenticator enrolled; sign in again
+          description: Authenticator enrolled; this browser remains signed in with a rotated session
         '401':
           description: Sign in again
         '403':

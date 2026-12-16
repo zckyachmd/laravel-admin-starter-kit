@@ -218,7 +218,18 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       : current),
     expireSession: () => setSession({ status: 'signed-out', notice: 'expired' }),
     passwordChanged: () => setSession({ status: 'signed-out', notice: 'passwordChanged' }),
-    authenticatorEnabled: () => setSession({ status: 'signed-out', notice: 'authenticatorEnabled' }),
+    authenticatorEnabled: () => {
+      const enrolledAccount = session.identity.id;
+      setSession((current) => current.status === 'signed-in' && current.identity.id === enrolledAccount
+        ? { ...current, identity: { ...current.identity, totp_enrollment: 'enrolled' } }
+        : current);
+      void readSessionDetails().then((result) => {
+        if (result?.data.id !== enrolledAccount) return;
+        setSession((current) => current.status === 'signed-in' && current.identity.id === enrolledAccount
+          ? { ...current, identity: result.data }
+          : current);
+      }).catch(() => { /* A successful activation is authoritative; session metadata can refresh later. */ });
+    },
     busy, sessionPaused,
     notice: session.notice,
   } as const : undefined;
