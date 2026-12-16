@@ -18,7 +18,7 @@ Route::middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'thro
         ->where('role', '[1-9][0-9]{0,17}')->name('roles.update');
 });
 Route::put('/users/{user}/role-assignment', [TeamAccessController::class, 'assign'])
-    ->middleware([RequireXsrfToken::class, 'throttle:6,1,team-role-assignment:'])
+    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,team-role-assignment:'])
     ->where('user', '[1-9][0-9]{0,17}')->name('users.role-assignment.update');
 Route::delete('/users/{user}', [TeamAccessController::class, 'removeMember'])
     ->middleware([RequireXsrfToken::class, 'throttle:6,1,team-member-removal:'])

@@ -74,6 +74,10 @@
 
 **ID**: Di **Daftar Pengguna → Akses peran**, Ringkasan menunjukkan apakah peran dasar Admin dapat masuk dan membuka ruang kerja. Ini bukan daftar lengkap peran aplikasi atau tim. Kelola definisi dan penetapan peran khusus secara terpisah jika diizinkan oleh deployment. Perubahan peran terpisah dari status akun.
 
+**EN**: An open role editor is tied to its account and the role revision. If another editor saves a change first, reload the role list and review the current definition before trying again. A conflict never automatically resends the earlier edit.
+
+**ID**: Editor peran terikat pada akun dan revisi peran saat dibuka. Jika editor lain menyimpan perubahan lebih dulu, muat ulang daftar dan periksa definisi terbaru sebelum mencoba lagi. Editor tidak mengirim ulang perubahan lama secara otomatis.
+
 ## Instance Settings / Pengaturan Instans
 
 **EN**: Open **Instance Settings** to pause team invitations, direct team additions, custom-role definitions, or custom-role assignments. Review changes and confirm using your current password and a fresh authenticator code if enrolled. A disabled switch means the deployment does not allow that feature. Pausing an option does not revoke earlier invites, assignments, or role grants.

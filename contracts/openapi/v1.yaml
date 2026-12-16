@@ -2276,6 +2276,7 @@ paths:
       summary: Store one supplemental role without granting Portal access
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
         $ref: '#/components/requestBodies/WritePortalRoleAssignment'
       responses:
@@ -2284,7 +2285,7 @@ paths:
         '401': {description: No valid session}
         '403': {description: Full Admin access denied or invalid origin}
         '404': {description: Feature disabled or user/role not found}
-        '409': {description: Ineligible assignment state}
+        '409': {description: Expected account changed or assignment is ineligible}
         '419': {description: Invalid XSRF token}
         '422':
           $ref: '#/components/responses/PortalRoleDefinitionValidation'
@@ -2295,6 +2296,7 @@ paths:
       summary: Remove a supplemental role without altering Member status
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
         $ref: '#/components/requestBodies/WritePortalRoleAssignment'
       responses:
@@ -2303,7 +2305,7 @@ paths:
         '401': {description: No valid session}
         '403': {description: Full Admin access denied or invalid origin}
         '404': {description: Feature disabled or user/role not found}
-        '409': {description: Ineligible assignment state}
+        '409': {description: Expected account changed or assignment is ineligible}
         '419': {description: Invalid XSRF token}
         '422':
           $ref: '#/components/responses/PortalRoleDefinitionValidation'
@@ -3341,6 +3343,7 @@ paths:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - $ref: '#/components/parameters/TeamMemberId'
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
         required: true
         content:
@@ -3358,7 +3361,7 @@ paths:
           $ref: '#/components/responses/PortalRoleAssignment'
         '403': { description: Team Admin authority required }
         '404': { description: Member or role not found in scope }
-        '409': { description: Role assignment is protected }
+        '409': { description: Expected account changed or assignment is protected }
         '422': { description: Invalid assignment or proof }
   /api/v1/teams/{team}/users/{user}:
     delete:

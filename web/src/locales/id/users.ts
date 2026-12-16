@@ -33,7 +33,7 @@ export const roleAssignmentCopy = {
   forbidden: 'Anda tidak memiliki izin mengelola peran khusus anggota ini.',
   unavailable: 'Peran khusus tidak tersedia untuk anggota ini.',
   stale: 'Pemeriksaan keamanan formulir kedaluwarsa. Masukkan kata sandi dan coba lagi.',
-  conflict: 'Peran anggota telah berubah. Muat ulang daftar sebelum mencoba lagi.',
+  conflict: 'Akun atau penetapan peran berubah. Muat ulang daftar sebelum mencoba lagi.',
   invalidPassword: 'Masukkan kembali kata sandi saat ini.',
   invalidTotp: 'Masukkan kode autentikator enam digit yang baru dan kata sandi Anda.',
   failed: 'Peran anggota belum dapat dipastikan. Muat ulang daftar sebelum mencoba lagi.',
@@ -52,7 +52,7 @@ export const roleManagementCopy = {
   invalidTotp: 'Masukkan kode autentikator enam digit yang baru dan kata sandi Anda.', unavailable: 'Peran tidak dapat disimpan. Coba lagi.',
   staleForm: 'Sesi masih aktif. Ulangi konfirmasi lalu simpan lagi.',
   staleRole: 'Peran ini berubah setelah Anda membukanya. Muat ulang daftar peran sebelum mengedit lagi.', reloadRoles: 'Muat ulang daftar peran',
-  immutable: 'Peran sistem atau peran yang sedang dipakai tidak dapat diubah.',
+  immutable: 'Akun Anda berubah atau peran ini tidak bisa diedit. Tutup editor dan tinjau daftar peran terbaru.',
 };
 
 export const statusHistoryCopy = {

@@ -10,8 +10,8 @@ import { exportTeamUsersHref, listTeamUsers, type TeamDirectoryPage } from '../a
 import { TeamAdmission } from '../components/team-admission';
 import type { Locale } from '@/locales';
 
-export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnly = false }: {
-  teamId: number; teamName?: string; readOnly?: boolean; locale: Locale; expireSession: () => void;
+export function TeamDirectory({ accountId, teamId, teamName, locale, expireSession, readOnly = false }: {
+  accountId: number; teamId: number; teamName?: string; readOnly?: boolean; locale: Locale; expireSession: () => void;
 }) {
   const text = teamDirectoryCopy[locale];
   const expire = useEffectEvent(expireSession);
@@ -98,6 +98,6 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnl
         </div>}
       </>}
     </section>
-    {!readOnly && canManageAccess && assigning && <RoleAssignmentDialog teamId={teamId} teamName={teamName} user={assigning} locale={locale} expireSession={expireSession} close={() => setAssigning(undefined)} />}
+    {!readOnly && canManageAccess && assigning && <RoleAssignmentDialog accountId={accountId} teamId={teamId} teamName={teamName} user={assigning} locale={locale} expireSession={expireSession} close={() => setAssigning(undefined)} />}
   </>;
 }

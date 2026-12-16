@@ -23,8 +23,8 @@ export async function readRoleAssignments(user: number, signal: AbortSignal, tea
   return { assignments: data.data, lastPage: team?.data?.meta.last_page ?? 1 };
 }
 
-export async function writeRoleAssignment(user: number, role: number, assigned: boolean, proof: Proof, signal: AbortSignal, teamId?: number) {
-  const headers = await csrfHeaders(signal);
+export async function writeRoleAssignment(user: number, role: number, assigned: boolean, proof: Proof, accountId: number, signal: AbortSignal, teamId?: number) {
+  const headers = { ...await csrfHeaders(signal), 'X-Expected-Account': String(accountId) };
   const options = { params: { path: { user, role }, header: headers }, body: proof, signal };
   const { response, data, error } = teamId !== undefined
     ? await api.PUT('/api/v1/teams/{team}/users/{user}/role-assignment', {

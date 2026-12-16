@@ -79,7 +79,7 @@ function TeamsRoute() {
   const teamId = identity.active_team_id;
   const readOnly = identity.active_team_read_only === true;
   return teamId
-    ? <TeamDirectory key={`${teamId}:${readOnly}`} teamId={teamId} readOnly={readOnly}
+    ? <TeamDirectory key={`${identity.id}:${teamId}:${readOnly}`} accountId={identity.id} teamId={teamId} readOnly={readOnly}
         teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />
     : <><h1 className="ui-title">{accessTitles[locale].teams}</h1><section className="ui-panel mt-4 grid w-fit gap-3">
       <p>{accessTitles[locale].selectTeam}</p>
@@ -91,7 +91,7 @@ function RolesRoute() {
   const teamId = identity.active_team_id ?? undefined;
   return <><h1 className="ui-title">{accessTitles[locale].roles}</h1>
     {teamId === undefined ? <><AccessCatalog key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} initiallyOpen />
-      {identity.navigation?.users === true && <InstanceRoleAssignments locale={locale} expireSession={expireSession} />}</>
+      {identity.navigation?.users === true && <InstanceRoleAssignments key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} />}</>
       : <RoleManagement key={`${identity.id}:${teamId}`} accountId={identity.id} teamId={teamId} locale={locale} expireSession={expireSession} />}</>;
 }
 

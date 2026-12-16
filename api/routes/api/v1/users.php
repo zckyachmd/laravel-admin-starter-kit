@@ -34,6 +34,6 @@ if (config('auth.access.role_assignments_allowed') === true) {
     Route::match(['put', 'delete'], '/{user}/custom-roles/{role}', [RoleAssignmentsController::class, 'update'])
         ->where(['user' => '[1-9][0-9]*', 'role' => '[1-9][0-9]*'])
         ->can(PermissionCatalog::READ_USERS)
-        ->middleware([RequireXsrfToken::class, 'throttle:6,1,portal-role-assignments:'])
+        ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,portal-role-assignments:'])
         ->name('custom-roles.update');
 }

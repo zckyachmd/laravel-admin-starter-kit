@@ -41,9 +41,11 @@ final class RoleAssignmentsTest extends TestCase
         $proof = ['password' => self::PASSWORD];
         $before = $member->getAttributes();
 
-        $this->actingAs($admin)->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonCount(2, 'data.roles')->assertJsonPath('data.requires_totp', false);
         $this->getJson('/api/v1/users')->assertOk()->assertJsonPath('meta.custom_role_assignment_available', true);
+        $this->putJson($url.'/'.$reader->getKey(), $proof, ['X-Expected-Account' => (string) $member->id])->assertConflict();
+        $this->getJson($url)->assertOk()->assertJsonMissing(['assigned' => true]);
         $this->putJson($url.'/'.$unsafe->getKey(), $proof)->assertConflict();
         $this->putJson($url.'/'.$reader->getKey(), $proof)->assertOk()
             ->assertExactJson(['data' => ['role_id' => $reader->getKey(), 'assigned' => true]]);
@@ -54,8 +56,9 @@ final class RoleAssignmentsTest extends TestCase
         $this->assertFalse($member->can('access-admin'));
         $this->assertFalse($member->can('users.read'));
         $this->actingAs($member)->getJson('/api/v1/auth/session')->assertUnauthorized();
-        $this->actingAs($admin);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id);
         $member->forceFill(['is_disabled' => true])->save();
+        $this->travel(61)->seconds();
         $this->deleteJson($url.'/'.$reader->getKey(), $proof)->assertOk()
             ->assertExactJson(['data' => ['role_id' => $reader->getKey(), 'assigned' => false]]);
         $this->deleteJson($url.'/'.$reader->getKey(), $proof)->assertOk();
@@ -77,7 +80,7 @@ final class RoleAssignmentsTest extends TestCase
         $url = '/api/v1/users/'.$member->id.'/custom-roles';
         $proof = ['password' => self::PASSWORD];
         $this->getJson($url)->assertUnauthorized();
-        $this->actingAs($admin)->putJson($url.'/'.$foreign->getKey(), $proof)->assertNotFound();
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->putJson($url.'/'.$foreign->getKey(), $proof)->assertNotFound();
         $this->putJson($url.'/'.$reserved->getKey(), $proof)->assertConflict();
         $this->putJson($url.'/'.$role->getKey(), ['password' => 'incorrect fixture'])
             ->assertUnprocessable()->assertJsonValidationErrors('password');

@@ -42,6 +42,8 @@ final class TeamAccessManagementTest extends TestCase
         $this->postJson($designUrl.'/roles', $this->rolePayload('editor', []))->assertUnprocessable()->assertJsonValidationErrors('name');
 
         $destination = $designUrl."/users/{$member->id}/role-assignment";
+        $this->putJson($destination, ['role_id' => $designRole, 'assigned' => true, 'password' => self::PASSWORD],
+            ['X-Expected-Account' => (string) $member->id])->assertConflict();
         $this->putJson($destination, ['role_id' => $supportRole, 'assigned' => true, 'password' => self::PASSWORD])->assertNotFound();
         $this->putJson($destination, ['role_id' => $designRole, 'assigned' => true, 'password' => 'incorrect'])
             ->assertUnprocessable()->assertJsonValidationErrors('password');

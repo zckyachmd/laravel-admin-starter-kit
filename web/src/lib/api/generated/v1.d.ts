@@ -6489,6 +6489,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path: {
                 user: components["parameters"]["PortalRoleAssignmentUser"];
@@ -6520,7 +6522,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Ineligible assignment state */
+            /** @description Expected account changed or assignment is ineligible */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6557,6 +6559,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path: {
                 user: components["parameters"]["PortalRoleAssignmentUser"];
@@ -6588,7 +6592,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Ineligible assignment state */
+            /** @description Expected account changed or assignment is ineligible */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7974,6 +7978,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path: {
                 team: components["parameters"]["WorkspaceTeamId"];
@@ -8008,7 +8014,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Role assignment is protected */
+            /** @description Expected account changed or assignment is protected */
             409: {
                 headers: {
                     [name: string]: unknown;

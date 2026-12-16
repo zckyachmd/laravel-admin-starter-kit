@@ -28,8 +28,8 @@ export function roleAssignmentAction(role: AssignableRole, hasAssignment: boolea
 
 type PlatformRole = 'super-admin' | 'app-admin' | null;
 
-export function RoleAssignmentDialog({ user, locale, close, expireSession, teamId, teamName, platformRole, canEdit = true }: {
-  user: { id: number; name: string }; teamId?: number; teamName?: string; platformRole?: PlatformRole;
+export function RoleAssignmentDialog({ user, accountId, locale, close, expireSession, teamId, teamName, platformRole, canEdit = true }: {
+  user: { id: number; name: string }; accountId: number; teamId?: number; teamName?: string; platformRole?: PlatformRole;
   canEdit?: boolean; locale: Locale; close: () => void; expireSession: () => void;
 }) {
   const t = text[locale];
@@ -91,7 +91,7 @@ export function RoleAssignmentDialog({ user, locale, close, expireSession, teamI
       await writeRoleAssignment(user.id, pending.id, !pending.assigned, {
         password: String(values.get('password') ?? ''),
         ...(data?.requires_totp || needsCode ? { totp_code: String(values.get('totp_code') ?? '') } : {}),
-      }, controller.signal, teamId);
+      }, accountId, controller.signal, teamId);
       committed = true;
       if (controller.signal.aborted) return;
       setData(undefined);

@@ -11,7 +11,7 @@ const headings = { en: 'Application role assignments', id: 'Penugasan peran apli
 type UserRow = UsersPage['data'][number];
 type Filters = { q?: string; page: number };
 
-export function InstanceRoleAssignments({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
+export function InstanceRoleAssignments({ locale, expireSession, accountId }: { locale: Locale; accountId: number; expireSession: () => void }) {
   const t = usersDirectoryCopy[locale];
   const expire = useEffectEvent(expireSession);
   const [filters, filter] = useState<Filters>({ page: 1 });
@@ -67,7 +67,7 @@ export function InstanceRoleAssignments({ locale, expireSession }: { locale: Loc
       <Button variant="secondary" disabled={filters.page <= 1} onClick={() => filter({ ...filters, page: filters.page - 1 })}>{t.previous}</Button>
       <Button variant="secondary" disabled={filters.page >= data.meta.last_page} onClick={() => filter({ ...filters, page: filters.page + 1 })}>{t.next}</Button>
     </nav>}
-    {selected && <RoleAssignmentDialog user={selected} locale={locale} expireSession={expireSession}
+    {selected && <RoleAssignmentDialog accountId={accountId} user={selected} locale={locale} expireSession={expireSession}
       platformRole={selected.platform_role} canEdit={canEdit(selected)} close={() => { select(undefined); requestAnimationFrame(() => target.current?.focus()); }} />}
   </section>;
 }

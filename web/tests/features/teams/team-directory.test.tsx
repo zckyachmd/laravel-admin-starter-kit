@@ -7,7 +7,7 @@ import { exportTeamUsersHref } from '@/features/teams/api/team-directory-api';
 test('team directory restores bookmarked search and keeps export scoped to the team', async () => {
   const router = createMemoryRouter([{
     path: '/users',
-    element: <TeamDirectory teamId={12} locale="id" readOnly expireSession={vi.fn()} />,
+    element: <TeamDirectory accountId={7} teamId={12} locale="id" readOnly expireSession={vi.fn()} />,
   }], { initialEntries: ['/users?lang=id&q=Foo%20%26%20Bar&page=2#users-roles'] });
   const stream = await renderToReadableStream(<RouterProvider router={router} />);
   await stream.allReady;
