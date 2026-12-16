@@ -53,7 +53,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('GET', self::OWN, $adminCookies)->assertForbidden();
         $this->browser('GET', '/api/v1/auth/session', $memberCookies)->assertForbidden();
         $this->browser('GET', '/api/v1/users', $memberCookies)->assertForbidden();
-        $this->browser('GET', self::OWN, $memberCookies)->assertExactJson(['data' => null]);
+        $this->browser('GET', self::OWN, $memberCookies)->assertExactJson(['data' => null, 'can_request_team' => false]);
         $this->browser('POST', self::OWN, $memberCookies, ['reason' => 'missing token'], false)->assertStatus(419);
         $this->browser('POST', self::OWN, $memberCookies, ['reason' => str_repeat('x', 501)])->assertUnprocessable();
         $created = $this->browser('POST', self::OWN, $memberCookies, ['reason' => '  Tugas operasional Portal.  ', 'user_id' => $other->id])
@@ -61,7 +61,7 @@ final class PortalAccessRequestsTest extends TestCase
             ->assertJsonPath('data.status', 'pending')->assertJsonMissingPath('data.user');
         $id = $created->json('data.id');
         $this->browser('GET', self::OWN.'?user_id='.$other->id, $memberCookies)->assertJsonPath('data.id', $id);
-        $this->browser('GET', self::OWN.'?user_id='.$member->id, $otherCookies)->assertExactJson(['data' => null]);
+        $this->browser('GET', self::OWN.'?user_id='.$member->id, $otherCookies)->assertExactJson(['data' => null, 'can_request_team' => false]);
         $this->browser('POST', self::OWN, $memberCookies, ['reason' => 'another reason'])->assertConflict();
 
         $resolve = self::ADMIN.'/'.$id.'/resolve';
@@ -262,6 +262,28 @@ final class PortalAccessRequestsTest extends TestCase
         UserAccessRequest::query()->insert($fields);
     }
 
+    public function test_workspace_with_team_requests_disabled_keeps_only_instance_requests_available(): void
+    {
+        config(['auth.access.team_workspace_enabled' => true, 'auth.access.team_requests_allowed' => false]);
+        $this->createPortalAdmin(['password' => self::PASSWORD]);
+        $member = $this->member();
+        $cookies = $this->login($member);
+        $team = DB::table('teams')->insertGetId(['slug' => 'alpha', 'name' => 'Alpha']);
+
+        $this->browser('GET', self::OWN, $cookies)->assertOk()->assertExactJson([
+            'data' => null,
+            'can_request_team' => false,
+            'can_request_instance' => true,
+            'request_eligibility' => 'eligible',
+            'team_requests' => [],
+        ]);
+        $this->browser('GET', self::OWN.'/teams', $cookies)->assertNotFound();
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$team], 'reason' => 'Team request'])->assertNotFound();
+        $this->assertDatabaseEmpty('user_access_requests');
+        $this->browser('POST', self::OWN, $cookies, ['reason' => 'Instance request'])->assertCreated();
+        $this->assertDatabaseHas('user_access_requests', ['user_id' => $member->id, 'team_id' => null]);
+    }
+
     public function test_configured_team_requests_are_atomic_and_cannot_be_reviewed_across_scopes(): void
     {
         config(['auth.access.team_requests_allowed' => true]);
@@ -280,7 +302,7 @@ final class PortalAccessRequestsTest extends TestCase
         ]);
         $adminCookies = $this->login($admin);
         $cookies = $this->login($requester);
-        $this->browser('GET', self::OWN, $adminCookies)->assertOk()->assertJsonPath('can_request_instance', false);
+        $this->browser('GET', self::OWN, $adminCookies)->assertOk()->assertJsonPath('can_request_instance', false)->assertJsonPath('can_request_team', false);
         $this->browser('GET', self::OWN.'/teams?q=ALPHA', $adminCookies)->assertOk()->assertJsonCount(0, 'data');
         $this->browser('GET', self::OWN.'/teams?q=ALPHA', $cookies)->assertOk()
             ->assertJsonPath('data', [['id' => $first, 'name' => 'Alpha']]);
@@ -298,7 +320,8 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$first], 'reason' => 'Duplicate'])->assertConflict();
         $this->browser('POST', self::OWN, $cookies, ['team_ids' => [], 'reason' => 'Instance only'])->assertCreated();
         $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonCount(2, 'team_requests')
-            ->assertJsonPath('data.reason', 'Instance only')->assertJsonPath('can_request_instance', true);
+            ->assertJsonPath('data.reason', 'Instance only')->assertJsonPath('can_request_instance', true)
+            ->assertJsonPath('can_request_team', true);
         $this->browser('GET', self::ADMIN, $adminCookies)->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.reason', 'Instance only');
         $teamReview = "/api/v1/teams/{$first}/access-requests";

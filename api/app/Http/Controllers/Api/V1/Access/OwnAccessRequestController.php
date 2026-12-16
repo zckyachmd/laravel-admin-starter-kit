@@ -32,6 +32,7 @@ final class OwnAccessRequestController
 
         return response()->json([
             'data' => $entry === null ? null : UserAccessRequestResource::own($entry),
+            'can_request_team' => $teamRequests && $eligibility === 'eligible',
             ...($showEligibility ? ['can_request_instance' => $canRequestInstance, 'request_eligibility' => $eligibility, 'team_requests' => $teams] : []),
         ]);
     }

@@ -5,15 +5,20 @@ const resolved = { ...pending, status: 'resolved', resolved_at: '2026-12-15T03:1
 
 test('a confirmed denied account can submit once, refresh, and reapply after review', async ({ page }) => {
   let submitted = 0;
+  let teamReads = 0;
   let status: typeof pending | typeof resolved | null = null;
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
+  await page.route('**/api/v1/auth/access-request/teams*', (route) => {
+    teamReads++;
+    return route.fulfill({ status: 404 });
+  });
   await page.route('**/api/v1/auth/access-request', async (route) => {
     if (route.request().method() === 'POST') {
       expect(route.request().postDataJSON()).toEqual({ reason: pending.reason });
       submitted++;
       status = pending;
       await route.fulfill({ status: 201, json: { data: status } });
-    } else await route.fulfill({ json: { data: status } });
+    } else await route.fulfill({ json: { data: status, can_request_team: false, can_request_instance: true, request_eligibility: 'eligible', team_requests: [] } });
   });
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'You don’t have access to the Portal yet' })).toBeVisible();
@@ -21,6 +26,7 @@ test('a confirmed denied account can submit once, refresh, and reapply after rev
   const panel = page.getByRole('region', { name: 'Request Portal access' });
   const reason = panel.getByRole('textbox', { name: 'Why do you need access?' });
   const send = panel.getByRole('button', { name: 'Send request' });
+  await expect(panel.getByRole('button', { name: 'Choose teams' })).toHaveCount(0);
   await expect(send).toBeDisabled();
   await reason.fill(pending.reason);
   await send.click();
@@ -37,6 +43,7 @@ test('a confirmed denied account can submit once, refresh, and reapply after rev
   await send.click();
   await expect(panel.getByText('Awaiting review')).toBeVisible();
   expect(submitted).toBe(2);
+  expect(teamReads).toBe(0);
 });
 
 test('guest, unavailable session, and ineligible account cannot see the form', async ({ page }) => {
@@ -112,7 +119,7 @@ test('a requester can submit to two teams and track each review independently', 
       submitted++;
       records = [...records, design, support];
       await route.fulfill({ status: 201, json: { data: null, team_requests: [design, support] } });
-    } else await route.fulfill({ json: { data: null, team_requests: records, can_request_instance: true } });
+    } else await route.fulfill({ json: { data: null, team_requests: records, can_request_instance: true, can_request_team: true } });
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/login?lang=en');

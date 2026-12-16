@@ -27,7 +27,7 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
   const [teamPickerOpen, setTeamPickerOpen] = useState(false);
   const [formError, setFormError] = useState<'pendingConflict' | 'unavailableTeams'>();
   const records = state.status === 'ready' ? state.requests : undefined;
-  const teamMode = records?.team_requests !== undefined;
+  const teamMode = records?.can_request_team === true;
   const accessConfigured = records?.request_eligibility === undefined || records.request_eligibility === 'eligible';
   const instanceAvailable = accessConfigured && !!records && records.can_request_instance !== false && records.data?.status !== 'pending';
   const pending = new Set(records?.team_requests?.filter((item) => item.status === 'pending').map((item) => item.team_id));
@@ -40,7 +40,12 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
   useEffect(() => {
     const controller = new AbortController();
     readOwnAccessRequest(controller.signal).then((record) => {
-      if (!controller.signal.aborted) setState({ status: 'ready', requests: record });
+      if (controller.signal.aborted) return;
+      if (!record.can_request_team) {
+        setSelected([]);
+        setTeamPickerOpen(false);
+      }
+      setState({ status: 'ready', requests: record });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof ApiHttpError && [401, 403, 404].includes(error.status)) {

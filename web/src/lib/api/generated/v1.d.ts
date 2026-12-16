@@ -1624,9 +1624,9 @@ export interface components {
              * @enum {string}
              */
             request_eligibility?: "eligible" | "waiting_for_role" | "already_assigned";
-            /** @description Instance submission eligibility when team requests are available */
+            /** @description Instance submission eligibility when the API enforces team eligibility */
             can_request_instance?: boolean;
-            /** @description Latest request per team for this account, present only when team requests are available */
+            /** @description Latest request per team for this account, or an empty list when team eligibility is enforced but team requests are disabled. Not a capability indicator. */
             team_requests?: components["schemas"]["TeamAccessRequest"][];
         };
         TeamAccessRequest: {
@@ -2711,7 +2711,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OwnAccessRequests"];
+                    "application/json": components["schemas"]["OwnAccessRequests"] & {
+                        /** @description Whether the authenticated account is eligible to submit team requests in this installation */
+                        can_request_team: boolean;
+                    };
                 };
             };
             /** @description Sign-in including any required factor is incomplete */

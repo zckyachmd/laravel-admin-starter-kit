@@ -466,7 +466,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OwnAccessRequests'
+                allOf:
+                  - $ref: '#/components/schemas/OwnAccessRequests'
+                  - type: object
+                    required: [can_request_team]
+                    properties:
+                      can_request_team:
+                        type: boolean
+                        description: Whether the authenticated account is eligible to submit team requests in this installation
         '401':
           description: Sign-in including any required factor is incomplete
         '403':
@@ -3176,10 +3183,10 @@ components:
           description: Team mode eligibility for the dedicated no-access page; existing memberships or roles block new submissions
         can_request_instance:
           type: boolean
-          description: Instance submission eligibility when team requests are available
+          description: Instance submission eligibility when the API enforces team eligibility
         team_requests:
           type: array
-          description: Latest request per team for this account, present only when team requests are available
+          description: Latest request per team for this account, or an empty list when team eligibility is enforced but team requests are disabled. Not a capability indicator.
           items:
             $ref: '#/components/schemas/TeamAccessRequest'
     TeamAccessRequest:

@@ -42,6 +42,10 @@ fullscreen, the Portal labels the chrome-only version as Focus mode and keeps a 
 an input or dialog is active, though the browser may still exit native fullscreen.
 The mode isn't saved across reloads, does not lock the device, and does not change permissions.
 
+## Access requests
+
+The no-access screen uses the server's `can_request_team` capability to offer team selection. Team Workspace may be enabled while requests to teams are disabled; in that case eligible users can still submit an application-level request. An empty team request history is not a capability signal.
+
 ## Portal notifications
 
 V1 inbox records one generic event per eligible reviewer only when a Portal access request is newly accepted. The notification contains no request reason, identifier of the requester, or grant. Its receiver must currently have the existing access-review permission within the active Portal authorization scope to read it. Entries are account-owned; list returns the latest 25 and total unread, and marking read does not change the original read time on retry. A pending duplicate or rolled-back request does not generate more entries. Notification creation commits with the request and audit; optional transports consume the after-commit event and must separately verify delivery eligibility.
