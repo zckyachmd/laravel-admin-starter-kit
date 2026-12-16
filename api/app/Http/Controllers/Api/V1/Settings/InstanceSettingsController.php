@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Settings;
 
 use App\Actions\Settings\ManageInstanceSettings;
 use App\Http\Requests\V1\Settings\WriteInstanceSettingsRequest;
+use App\Listeners\TraceApiRequest;
 use App\Platform\Settings\InstanceSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ final class InstanceSettingsController
         abort_if($origin !== null && $origin !== $request->getSchemeAndHttpHost(), 403);
         $settings->write(
             $request->user()->id,
-            $request,
+            TraceApiRequest::requestId($request),
             $request->validated('settings'),
             $request->validated('password'),
             $request->validated('totp_code'),

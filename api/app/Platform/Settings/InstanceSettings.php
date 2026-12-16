@@ -9,7 +9,7 @@ use UnexpectedValueException;
 
 final class InstanceSettings
 {
-    /** @return array<string, array<string, bool>> */
+    /** @return array<string, array<string, array{default: bool, ceiling: string, teams: bool}>> */
     public static function catalog(): array
     {
         return require __DIR__.'/settings-catalog.php';
@@ -20,17 +20,32 @@ final class InstanceSettings
     {
         $defaults = [];
         foreach (self::catalog() as $definitions) {
-            foreach ($definitions as $key => $default) {
+            foreach ($definitions as $key => $definition) {
                 if (array_key_exists($key, $defaults)) {
                     throw new UnexpectedValueException('A portal setting key may only occur once.');
                 }
 
-                $defaults[$key] = $default;
+                $defaults[$key] = $definition['default'];
             }
         }
 
         /** @var array{team_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} $defaults */
         return $defaults;
+    }
+
+    /** @return array<string, bool> */
+    public static function availability(bool $reconciled): array
+    {
+        $available = [];
+        $teamWorkspace = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
+        foreach (self::catalog() as $definitions) {
+            foreach ($definitions as $key => $definition) {
+                $available[$key] = $reconciled && config($definition['ceiling']) === true
+                    && (! $definition['teams'] || $teamWorkspace);
+            }
+        }
+
+        return $available;
     }
 
     /** @return array{team_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */

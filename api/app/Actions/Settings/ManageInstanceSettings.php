@@ -2,14 +2,12 @@
 
 namespace App\Actions\Settings;
 
-use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Platform\Activity\SettingsAudit;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Settings\InstanceSettings;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
 
@@ -28,19 +26,10 @@ final readonly class ManageInstanceSettings
             && $this->permissions->allows($actor, PermissionCatalog::READ_ACCESS_CATALOG), 403);
     }
 
-    /** @return array{team_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
+    /** @return array<string, bool> */
     private function availability(): array
     {
-        $reconciled = $this->permissions->roleDefinitionScope() !== null;
-
-        return [
-            'team_invitations' => $reconciled && config('permission.teams') === true
-                && config('auth.access.team_workspace_enabled') === true && config('auth.access.team_member_admission_allowed') === true,
-            'team_direct_add' => $reconciled && config('permission.teams') === true
-                && config('auth.access.team_workspace_enabled') === true && config('auth.access.team_member_admission_allowed') === true,
-            'role_definitions' => $reconciled && config('auth.access.role_definitions_allowed') === true,
-            'role_assignments' => $reconciled && config('auth.access.role_assignments_allowed') === true,
-        ];
+        return InstanceSettings::availability($this->permissions->roleDefinitionScope() !== null);
     }
 
     /**
@@ -65,12 +54,12 @@ final readonly class ManageInstanceSettings
     /** @param array<string, bool> $changes */
     public function write(
         int $actorId,
-        Request $request,
+        string $requestId,
         array $changes,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $code,
     ): void {
-        DB::transaction(function () use ($actorId, $request, $changes, $password, $code): void {
+        DB::transaction(function () use ($actorId, $requestId, $changes, $password, $code): void {
             $actor = User::query()->lockForUpdate()->find($actorId);
             abort_if($actor === null, 403);
             $this->authorize($actor);
@@ -90,7 +79,7 @@ final readonly class ManageInstanceSettings
                     continue;
                 }
                 InstanceSettings::set($key, $enabled);
-                $this->audit->instanceSettingChanged($actor, $key, $before[$key], $enabled, TraceApiRequest::requestId($request));
+                $this->audit->instanceSettingChanged($actor, $key, $before[$key], $enabled, $requestId);
             }
         });
     }

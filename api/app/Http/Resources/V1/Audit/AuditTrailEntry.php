@@ -12,6 +12,9 @@ final class AuditTrailEntry
         'team_invitation_issued', 'team_invitation_accepted', 'team_invitation_declined', 'team_member_added', 'team_directory_observed',
     ];
 
+    // Wire allowlist includes the retired field for historical entries only.
+    private const array INSTANCE_SETTING_FIELDS = ['team_invitations', 'member_invitations', 'team_direct_add', 'role_definitions', 'role_assignments'];
+
     public const array EVENTS = [
         ...self::TEAM_EVENTS,
         SettingsAudit::PUSH_PREFERENCE_CHANGED,
@@ -63,7 +66,7 @@ final class AuditTrailEntry
         $more = match ($event) {
             SettingsAudit::PUSH_PREFERENCE_CHANGED => $subject === $actor
                 ? $this->booleanDiff($entry, ['web_push_enabled']) : null,
-            SettingsAudit::PORTAL_SETTING_CHANGED => $this->booleanDiff($entry, SettingsAudit::PORTAL_SETTING_FIELDS),
+            SettingsAudit::PORTAL_SETTING_CHANGED => $this->booleanDiff($entry, self::INSTANCE_SETTING_FIELDS),
             'admin_role_granted' => $this->booleanDiff($entry, ['is_admin']),
             'user_status_changed' => $this->booleanDiff($entry, ['is_disabled']),
             'console_user_created' => $this->consoleCreation($entry, $actor),

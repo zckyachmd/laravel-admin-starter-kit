@@ -96,7 +96,7 @@ Open **Portal → Instance Settings** as an active administrator. The switches c
 
 The [settings catalog](app/Platform/Settings/settings-catalog.php) defines each setting by
 Spatie group and key (for example, `modules.team_invitations`). Each entry has
-only a boolean default. Use `instance-settings.<group>.<key>.name` and
+a boolean default and its deployment ceiling (including whether it needs the Teams workspace). Use `instance-settings.<group>.<key>.name` and
 `instance-settings.<group>.<key>.description` for labels. Maintain both
 [English](lang/en/instance-settings.php) and [Indonesian](lang/id/instance-settings.php)
 labels. The Portal API keeps the existing flat keys and returns localized labels

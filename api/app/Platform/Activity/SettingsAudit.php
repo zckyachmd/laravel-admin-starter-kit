@@ -3,6 +3,7 @@
 namespace App\Platform\Activity;
 
 use App\Models\User;
+use App\Platform\Settings\InstanceSettings;
 use LogicException;
 
 final readonly class SettingsAudit
@@ -10,8 +11,6 @@ final readonly class SettingsAudit
     public const string PUSH_PREFERENCE_CHANGED = 'web_push_preference_changed';
 
     public const string PORTAL_SETTING_CHANGED = 'portal_setting_changed';
-
-    public const array PORTAL_SETTING_FIELDS = ['team_invitations', 'member_invitations', 'team_direct_add', 'role_definitions', 'role_assignments'];
 
     public function __construct(private AuditLogWriter $log) {}
 
@@ -23,7 +22,7 @@ final readonly class SettingsAudit
 
     public function instanceSettingChanged(User $actor, string $field, bool $before, bool $after, string $requestId): void
     {
-        if (! in_array($field, self::PORTAL_SETTING_FIELDS, true)) {
+        if (! array_key_exists($field, InstanceSettings::defaults())) {
             throw new LogicException('Instance setting is not allowlisted for audit.');
         }
 
