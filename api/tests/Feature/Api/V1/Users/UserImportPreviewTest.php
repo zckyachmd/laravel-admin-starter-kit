@@ -8,7 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-final class PortalUserImportPreviewTest extends TestCase
+final class UserImportPreviewTest extends TestCase
 {
     use RefreshDatabase;
 

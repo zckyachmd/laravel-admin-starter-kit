@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Users\ChangeUserStatus;
-use App\Http\Requests\V1\Users\UpdatePortalUserStatusRequest;
+use App\Http\Requests\V1\Users\UpdateUserStatusRequest;
 use App\Listeners\TraceApiRequest;
 use Illuminate\Http\JsonResponse;
 
-class UpdatePortalUserStatus
+class UpdateUserStatus
 {
-    public function __invoke(UpdatePortalUserStatusRequest $request, ChangeUserStatus $changeStatus, string $user): JsonResponse
+    public function __invoke(UpdateUserStatusRequest $request, ChangeUserStatus $changeStatus, string $user): JsonResponse
     {
         $targetId = filter_var($user, FILTER_VALIDATE_INT);
         abort_if($targetId === false, 404);

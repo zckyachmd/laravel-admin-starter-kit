@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-class PortalUserExportTest extends TestCase
+class UserExportTest extends TestCase
 {
     use RefreshDatabase;
 

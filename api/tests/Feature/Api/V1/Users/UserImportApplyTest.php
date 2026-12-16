@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-final class PortalUserImportApplyTest extends TestCase
+final class UserImportApplyTest extends TestCase
 {
     use RefreshDatabase;
 

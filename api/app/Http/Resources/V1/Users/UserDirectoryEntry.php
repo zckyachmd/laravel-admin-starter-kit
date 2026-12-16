@@ -4,7 +4,7 @@ namespace App\Http\Resources\V1\Users;
 
 use App\Models\User;
 
-final class PortalUserDirectoryEntry
+final class UserDirectoryEntry
 {
     /** @return array{id: int, name: string, email: string} */
     public static function identity(User $user): array

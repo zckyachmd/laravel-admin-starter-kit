@@ -30,7 +30,7 @@ class User extends Authenticatable implements PasskeyUser
 
     /** @param Builder<User> $query */
     #[Scope]
-    protected function forPortalDirectory(Builder $query, string $search, ?string $status): void
+    protected function forUserDirectory(Builder $query, string $search, ?string $status): void
     {
         if ($search !== '') {
             $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';

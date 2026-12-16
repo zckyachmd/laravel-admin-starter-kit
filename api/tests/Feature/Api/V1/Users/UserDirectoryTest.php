@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class PortalUserDirectoryTest extends TestCase
+class UserDirectoryTest extends TestCase
 {
     use RefreshDatabase;
 

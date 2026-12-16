@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\V1\Users;
 
-class ListPortalUsersRequest extends PortalUserDirectoryFiltersRequest
+class ListUsersRequest extends UserDirectoryFiltersRequest
 {
     public function rules(): array
     {

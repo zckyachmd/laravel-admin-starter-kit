@@ -3,8 +3,9 @@
 namespace App\Http\Requests\V1\Users;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
-class ListPortalUserStatusHistoryRequest extends FormRequest
+class UserDirectoryFiltersRequest extends FormRequest
 {
     public function validationData(): array
     {
@@ -14,8 +15,8 @@ class ListPortalUserStatusHistoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'min:1'],
-            'page' => ['sometimes', 'required', 'integer', 'between:1,10000'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'status' => ['sometimes', 'required', Rule::in(['active', 'disabled'])],
         ];
     }
 }

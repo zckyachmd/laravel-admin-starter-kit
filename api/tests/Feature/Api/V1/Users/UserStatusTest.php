@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
-class PortalUserStatusTest extends TestCase
+class UserStatusTest extends TestCase
 {
     use RefreshDatabase;
 

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Http\Requests\V1\Users\ListPortalUsersRequest;
-use App\Http\Resources\V1\Users\PortalUserDirectoryEntry;
+use App\Http\Requests\V1\Users\ListUsersRequest;
+use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\PortalTeam;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 final class ListTeamUsers
 {
-    public function __invoke(ListPortalUsersRequest $request, TeamPermissions $permissions): JsonResponse
+    public function __invoke(ListUsersRequest $request, TeamPermissions $permissions): JsonResponse
     {
         $team = $request->attributes->get(PortalTeam::class);
         abort_unless($team instanceof PortalTeam, 404);
@@ -28,7 +28,7 @@ final class ListTeamUsers
 
         $users = User::query()
             ->whereHas('portalTeams', fn ($teams) => $teams->active()->whereKey($team->id))
-            ->forPortalDirectory($filters['q'] ?? '', null)
+            ->forUserDirectory($filters['q'] ?? '', null)
             ->paginate(
                 perPage: (int) ($filters['per_page'] ?? 25),
                 columns: ['id', 'name', 'email'],
@@ -36,7 +36,7 @@ final class ListTeamUsers
             );
 
         return response()->json([
-            'data' => $users->getCollection()->map(PortalUserDirectoryEntry::identity(...)),
+            'data' => $users->getCollection()->map(UserDirectoryEntry::identity(...)),
             'meta' => [
                 'current_page' => $users->currentPage(),
                 'last_page' => $users->lastPage(),

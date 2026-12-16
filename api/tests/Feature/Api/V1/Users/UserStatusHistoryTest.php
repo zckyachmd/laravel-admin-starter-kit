@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-class PortalUserStatusHistoryTest extends TestCase
+class UserStatusHistoryTest extends TestCase
 {
     use RefreshDatabase;
 

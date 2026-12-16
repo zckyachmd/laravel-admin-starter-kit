@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
-final class PortalUserImportRequest extends FormRequest
+final class UserImportRequest extends FormRequest
 {
     public function authorize(): bool
     {

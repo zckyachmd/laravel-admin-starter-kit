@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Users;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
-final class ListPortalUserImportHistory
+final class ListUserImportHistory
 {
     public function __invoke(): JsonResponse
     {

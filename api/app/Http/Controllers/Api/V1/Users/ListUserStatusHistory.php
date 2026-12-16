@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
-use App\Http\Requests\V1\Users\ListPortalUserStatusHistoryRequest;
+use App\Http\Requests\V1\Users\ListUserStatusHistoryRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
-class ListPortalUserStatusHistory
+class ListUserStatusHistory
 {
-    public function __invoke(ListPortalUserStatusHistoryRequest $request): JsonResponse
+    public function __invoke(ListUserStatusHistoryRequest $request): JsonResponse
     {
         $targetId = (int) $request->validated('user_id');
         $target = User::query()->select('id')->findOrFail($targetId);

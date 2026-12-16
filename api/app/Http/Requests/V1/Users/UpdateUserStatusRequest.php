@@ -4,7 +4,7 @@ namespace App\Http\Requests\V1\Users;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdatePortalUserStatusRequest extends FormRequest
+class UpdateUserStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {

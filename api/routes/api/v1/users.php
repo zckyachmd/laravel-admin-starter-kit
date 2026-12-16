@@ -1,42 +1,42 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Access\RoleAssignmentsController;
-use App\Http\Controllers\Api\V1\Users\ApplyPortalUserImport;
-use App\Http\Controllers\Api\V1\Users\ExportPortalUsers;
+use App\Http\Controllers\Api\V1\Users\ApplyUserImport;
+use App\Http\Controllers\Api\V1\Users\ExportUsers;
 use App\Http\Controllers\Api\V1\Users\IssueMemberInvitation;
-use App\Http\Controllers\Api\V1\Users\ListPortalUserImportHistory;
-use App\Http\Controllers\Api\V1\Users\ListPortalUsers;
-use App\Http\Controllers\Api\V1\Users\ListPortalUserStatusHistory;
-use App\Http\Controllers\Api\V1\Users\PreviewPortalUserImport;
-use App\Http\Controllers\Api\V1\Users\UpdatePortalUserStatus;
+use App\Http\Controllers\Api\V1\Users\ListUserImportHistory;
+use App\Http\Controllers\Api\V1\Users\ListUsers;
+use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
+use App\Http\Controllers\Api\V1\Users\PreviewUserImport;
+use App\Http\Controllers\Api\V1\Users\UpdateUserStatus;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', ListPortalUsers::class)
+Route::get('/', ListUsers::class)
     ->can(PermissionCatalog::READ_USERS)
     ->name('index');
 
-Route::get('/export', ExportPortalUsers::class)
+Route::get('/export', ExportUsers::class)
     ->can(PermissionCatalog::EXPORT_USERS)
     ->name('export');
 
-Route::post('/import/preview', PreviewPortalUserImport::class)
+Route::post('/import/preview', PreviewUserImport::class)
     ->middleware([RequireXsrfToken::class])
     ->can(PermissionCatalog::IMPORT_USERS)
     ->name('import.preview');
 
-Route::post('/import/apply', ApplyPortalUserImport::class)
+Route::post('/import/apply', ApplyUserImport::class)
     ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-import:'])
     ->can(PermissionCatalog::IMPORT_USERS)
     ->name('import.apply');
 
-Route::get('/import/history', ListPortalUserImportHistory::class)
+Route::get('/import/history', ListUserImportHistory::class)
     ->can(PermissionCatalog::IMPORT_USERS)
     ->name('import.history');
 
-Route::get('/status-history', ListPortalUserStatusHistory::class)
+Route::get('/status-history', ListUserStatusHistory::class)
     ->can(PermissionCatalog::READ_USERS)
     ->name('status-history.index');
 
@@ -48,7 +48,7 @@ if (RequireInvitationContext::enabled()) {
         ->name('invitations.issue');
 }
 
-Route::patch('/{user}/status', UpdatePortalUserStatus::class)
+Route::patch('/{user}/status', UpdateUserStatus::class)
     ->where('user', '[1-9][0-9]*')
     ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-status:'])
     ->can(PermissionCatalog::CHANGE_MEMBER_STATUS)

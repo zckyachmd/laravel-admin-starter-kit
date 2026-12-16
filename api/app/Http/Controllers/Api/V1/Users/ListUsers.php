@@ -4,17 +4,17 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Access\ManageRoleAssignments;
 use App\Http\Middleware\RequireInvitationContext;
-use App\Http\Requests\V1\Users\ListPortalUsersRequest;
-use App\Http\Resources\V1\Users\PortalUserDirectoryEntry;
+use App\Http\Requests\V1\Users\ListUsersRequest;
+use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
-class ListPortalUsers
+class ListUsers
 {
-    public function __invoke(ListPortalUsersRequest $request, ManageRoleAssignments $roleAssignments): JsonResponse
+    public function __invoke(ListUsersRequest $request, ManageRoleAssignments $roleAssignments): JsonResponse
     {
         $filters = $request->validated();
-        $users = User::query()->forPortalDirectory($filters['q'] ?? '', $filters['status'] ?? null)->paginate(
+        $users = User::query()->forUserDirectory($filters['q'] ?? '', $filters['status'] ?? null)->paginate(
             perPage: (int) ($filters['per_page'] ?? 25),
             columns: ['id', 'name', 'email', 'is_admin', 'is_disabled', 'requires_setup'],
             page: (int) ($filters['page'] ?? 1),
@@ -22,7 +22,7 @@ class ListPortalUsers
 
         return response()->json([
             'data' => $users->getCollection()->map(static fn (User $user): array => [
-                ...PortalUserDirectoryEntry::identity($user),
+                ...UserDirectoryEntry::identity($user),
                 'is_admin' => $user->is_admin,
                 'is_disabled' => $user->is_disabled,
                 ...($user->requires_setup ? ['requires_setup' => true] : []),
