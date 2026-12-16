@@ -666,5 +666,5 @@ Use the same `AUTH_*` and `WEB_PUSH_*` blocks above in your private development
 env file, with dev-only keys and a disposable database. No plaintext external
 mail is enabled by the dev override. For the browser proxy, Compose sets
 `VITE_API_PROXY_TARGET` internally; standalone Vite can set it in `web/.env`.
-`VITE_SUPPORT_EMAIL` is a public build-time setting, not a Compose runtime
-variable.
+`VITE_SUPPORT_EMAIL` is public. Dev Compose can pass it into Vite; a built
+production web image does not read it at runtime.
