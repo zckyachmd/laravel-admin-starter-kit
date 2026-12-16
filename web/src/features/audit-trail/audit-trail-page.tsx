@@ -116,7 +116,7 @@ function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps
                 {teamId === undefined && row.event === 'user_status_changed' && row.reason && row.reason_detail
                   && Object.hasOwn(reasonCopy.reasons, row.reason) && <>
                     <div><dt className="inline font-medium">{reasonCopy.reasonCategory}: </dt><dd className="inline">{reasonCopy.reasons[row.reason]}</dd></div>
-                    <div><dt className="font-medium">{reasonCopy.reason}</dt><dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{row.reason_detail}</dd></div>
+                    <div><dt className="font-medium">{reasonCopy.reasonDetail}</dt><dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{row.reason_detail}</dd></div>
                   </>}
                 {'assigned' in row && <div>{row.assigned ? t.assigned : t.unassigned}</div>}
                 {'access_request_id' in row && <div><dt className="inline font-medium">{t.request}: </dt><dd className="inline">{row.access_request_id}</dd></div>}
