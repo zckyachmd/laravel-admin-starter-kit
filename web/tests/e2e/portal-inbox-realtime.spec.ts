@@ -133,9 +133,13 @@ for (const enabled of [false, true]) {
         const overlay = (await close.boundingBox())!;
         expect(overlay.y).toBeLessThan(frame.y);
         expect(overlay.x + overlay.width).toBeGreaterThan(frame.x + frame.width);
-        expect(await card.locator('[data-content]').evaluate((element) =>
-          getComputedStyle(element, '::after').animationDuration)).toBe('5s');
+        const timer = () => card.locator('[data-content]').evaluate((element) => {
+          const { animationDuration, animationPlayState } = getComputedStyle(element, '::after');
+          return { animationDuration, animationPlayState };
+        });
+        await expect.poll(timer).toEqual({ animationDuration: '5s', animationPlayState: 'paused' });
         await page.mouse.move(0, 0);
+        await expect.poll(timer).toEqual({ animationDuration: '5s', animationPlayState: 'running' });
       }
     }
 

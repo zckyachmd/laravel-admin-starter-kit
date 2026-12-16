@@ -58,10 +58,11 @@
     pointer-events: none;
     transform-origin: left;
     animation: portal-toast-timeout var(--portal-toast-duration) linear forwards;
+    animation-play-state: var(--portal-toast-play-state, running);
   }
-  .portal-toaster [data-sonner-toast]:is([data-expanded="true"], [data-swiping="true"]) [data-content]::after,
-  .portal-toaster-paused [data-sonner-toast] [data-content]::after {
-    animation-play-state: paused;
+  .portal-toaster [data-sonner-toast]:is([data-expanded="true"], [data-swiping="true"]),
+  .portal-toaster-paused {
+    --portal-toast-play-state: paused;
   }
   @keyframes portal-toast-timeout { to { transform: scaleX(0); } }
 }
