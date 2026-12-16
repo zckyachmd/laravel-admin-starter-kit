@@ -12,7 +12,7 @@ use Throwable;
 
 final class SendLocalMemberInvitation implements SendMemberInvitation
 {
-    public function handle(#[SensitiveParameter] string $email, #[SensitiveParameter] string $url): string
+    public function handle(#[SensitiveParameter] string $email, #[SensitiveParameter] string $url, bool $team = false): string
     {
         $path = storage_path('logs/member-invitation-preview-mail.log');
 
@@ -27,8 +27,8 @@ final class SendLocalMemberInvitation implements SendMemberInvitation
                 (new Email)
                     ->from('invitations@example.test')
                     ->to($email)
-                    ->subject('Local account invitation preview')
-                    ->text('Set up your Member account: '.$url),
+                    ->subject($team ? 'Local team invitation preview' : 'Local account invitation preview')
+                    ->text($team ? 'Sign in to accept or decline this team invitation: '.$url : 'Set up your Member account: '.$url),
             );
 
             return 'preview_log';

@@ -7,8 +7,10 @@ use App\Models\Team;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\InvitationAvailability;
+use App\Platform\Auth\SensitiveActionProof;
 use App\Rules\AccountEmail;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -19,11 +21,23 @@ use SensitiveParameter;
 
 final readonly class ManageTeamInvitations
 {
-    public function __construct(private TeamPermissions $permissions, private AuditLogWriter $audit) {}
+    public function __construct(
+        private TeamPermissions $permissions,
+        private PortalPermissions $instancePermissions,
+        private SensitiveActionProof $proof,
+        private AuditLogWriter $audit,
+    ) {}
 
-    public function invite(int $teamId, int $actorId, #[SensitiveParameter] string $email, string $requestId): void
-    {
-        abort_unless(config('permission.teams') === true && InvitationAvailability::issuingEnabled(), 404);
+    public function invite(
+        int $teamId,
+        int $actorId,
+        #[SensitiveParameter] string $email,
+        string $requestId,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $code,
+        bool $instanceIssuer = false,
+    ): void {
+        abort_unless($this->available() && InvitationAvailability::issuingEnabled(), 404);
         $validated = Validator::make(['email' => trim($email)], ['email' => AccountEmail::rules(limitFirst: true)])->validate();
         $email = strtolower($validated['email']);
         $origin = (string) config('app.url');
@@ -32,11 +46,11 @@ final readonly class ManageTeamInvitations
         $queue = $this->queueConnection();
 
         try {
-            DB::transaction(function () use ($teamId, $actorId, $email, $requestId, $origin, $queue): void {
+            DB::transaction(function () use ($teamId, $actorId, $email, $requestId, $origin, $queue, $password, $code, $instanceIssuer): void {
                 Team::query()->active()->lockForUpdate()->findOrFail($teamId);
                 $actor = User::query()->lockForUpdate()->find($actorId);
-                abort_unless($actor instanceof User
-                    && $this->permissions->allows($actor, $teamId, PermissionCatalog::INVITE_MEMBER), 403);
+                abort_unless($actor instanceof User && $this->canIssue($actor, $teamId, $instanceIssuer), 403);
+                $this->proof->verify($actor, $password, $code);
 
                 // Check only the invitation owned by this team, never global identities or membership elsewhere.
                 $recipient = $this->recipientDigest($email);
@@ -53,6 +67,8 @@ final readonly class ManageTeamInvitations
                     'origin_digest' => hash('sha256', $origin),
                     'expires_at' => now('UTC')->addMinutes(30),
                     'accepted_at' => null,
+                    'declined_at' => null,
+                    'issued_by_instance' => $instanceIssuer,
                 ];
                 $id = $existing === null
                     ? DB::table('team_invitations')->insertGetId($values)
@@ -63,7 +79,7 @@ final readonly class ManageTeamInvitations
 
                 // Audit, encrypted job, and invitation must all commit together.
                 $this->audit->record(DB::connection(), $actorId, null, 'team_invitation_issued',
-                    'Team invitation issued', properties: ['team_id' => $teamId, 'request_id' => $requestId]);
+                    'Team invitation issued', properties: ['request_id' => $requestId, 'issuer_scope' => $instanceIssuer ? 'instance' : 'team'], teamId: $teamId);
                 DeliverTeamInvitation::dispatch($id, $email, $token)->onConnection($queue)
                     ->onQueue(DeliverTeamInvitation::QUEUE)->beforeCommit();
             }, attempts: 3);
@@ -72,13 +88,35 @@ final readonly class ManageTeamInvitations
         }
     }
 
-    public function accept(int $actorId, #[SensitiveParameter] string $token, string $requestId): void
+    /** @return array{team_name: string, expires_at: string} */
+    public function context(User $actor, #[SensitiveParameter] string $token): array
     {
-        abort_unless(config('permission.teams') === true && InvitationAvailability::enabled(), 404);
-        if (preg_match('/\A[0-9a-f]{64}\z/', $token) !== 1) {
+        $digest = $this->tokenDigest($token);
+        $entry = DB::table('team_invitations')->where('token_digest', $digest)->first();
+        if (! $this->usable($entry) || ! $this->matchesRecipient($actor, $entry->recipient_digest)) {
             $this->invalid();
         }
-        $digest = hash('sha256', $token);
+        $team = Team::query()->active()->find($entry->team_id);
+        if ($team === null) {
+            $this->invalid();
+        }
+
+        return ['team_name' => $team->name, 'expires_at' => Carbon::parse($entry->expires_at, 'UTC')->toISOString()];
+    }
+
+    public function accept(int $actorId, #[SensitiveParameter] string $token, string $requestId): void
+    {
+        $this->decide($actorId, $token, $requestId, true);
+    }
+
+    public function decline(int $actorId, #[SensitiveParameter] string $token, string $requestId): void
+    {
+        $this->decide($actorId, $token, $requestId, false);
+    }
+
+    private function decide(int $actorId, #[SensitiveParameter] string $token, string $requestId, bool $accept): void
+    {
+        $digest = $this->tokenDigest($token);
 
         try {
             $found = DB::table('team_invitations')->where('token_digest', $digest)->value('team_id');
@@ -86,35 +124,58 @@ final readonly class ManageTeamInvitations
                 $this->invalid();
             }
 
-            DB::transaction(function () use ($found, $actorId, $digest, $requestId): void {
+            DB::transaction(function () use ($found, $actorId, $digest, $requestId, $accept): void {
                 $team = Team::query()->active()->lockForUpdate()->find($found);
                 $actor = User::query()->lockForUpdate()->find($actorId);
                 $entry = DB::table('team_invitations')->where('team_id', $found)->where('token_digest', $digest)->lockForUpdate()->first();
-                if ($team === null || ! $actor instanceof User || $actor->is_disabled || $actor->requires_setup
-                    || $actor->email_verified_at === null || ! $this->usable($entry)
-                    || ! hash_equals($entry->recipient_digest, $this->recipientDigest($actor->email))) {
+                if ($team === null || ! $actor instanceof User || ! $this->usable($entry)
+                    || ! $this->matchesRecipient($actor, $entry->recipient_digest)) {
                     $this->invalid();
                 }
 
-                $inserted = DB::table('team_memberships')->insertOrIgnore(['team_id' => $team->id, 'user_id' => $actor->id]);
-                DB::table('team_invitations')->where('id', $entry->id)->update(['accepted_at' => now('UTC')]);
-                if ($inserted === 1) {
-                    $this->audit->record(DB::connection(), $actor->id, $actor->id, 'team_invitation_accepted',
-                        'Team invitation accepted', properties: ['team_id' => $team->id, 'request_id' => $requestId]);
+                if ($accept) {
+                    AddTeamMember::attach($team->id, $actor);
                 }
+                $timestamp = $accept ? 'accepted_at' : 'declined_at';
+                DB::table('team_invitations')->where('id', $entry->id)->update([$timestamp => now('UTC')]);
+                $this->audit->record(DB::connection(), $accept ? $actor->id : null, $accept ? $actor->id : null,
+                    $accept ? 'team_invitation_accepted' : 'team_invitation_declined',
+                    $accept ? 'Team invitation accepted' : 'Team invitation declined',
+                    properties: ['request_id' => $requestId], teamId: $team->id);
             }, attempts: 3);
         } catch (QueryException) {
             abort(503, __('invitations.unavailable'));
         }
     }
 
+    private function tokenDigest(#[SensitiveParameter] string $token): string
+    {
+        abort_unless($this->available() && InvitationAvailability::enabled(), 404);
+        if (preg_match('/\A[0-9a-f]{64}\z/', $token) !== 1) {
+            $this->invalid();
+        }
+
+        return hash('sha256', $token);
+    }
+
+    private function matchesRecipient(User $actor, string $digest): bool
+    {
+        return ! $actor->is_disabled && ! $actor->requires_setup && $actor->email_verified_at !== null
+            && hash_equals($digest, $this->recipientDigest($actor->email));
+    }
+
     public function deliveryOrigin(int $invitationId, #[SensitiveParameter] string $email, #[SensitiveParameter] string $token): ?string
     {
-        if (config('permission.teams') !== true || ! InvitationAvailability::issuingEnabled()) {
+        if (! $this->available() || ! InvitationAvailability::issuingEnabled()) {
             return null;
         }
         $entry = DB::table('team_invitations')->where('id', $invitationId)->where('token_digest', hash('sha256', $token))->first();
         if (! $this->usable($entry) || ! hash_equals($entry->recipient_digest, $this->recipientDigest($email))) {
+            return null;
+        }
+
+        $recipient = User::query()->whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+        if (! $recipient instanceof User || ! $this->matchesRecipient($recipient, $entry->recipient_digest)) {
             return null;
         }
 
@@ -124,14 +185,28 @@ final readonly class ManageTeamInvitations
     /** @phpstan-assert-if-true \stdClass $entry */
     private function usable(?\stdClass $entry): bool
     {
-        if ($entry === null || $entry->issuer_id === null || $entry->accepted_at !== null
+        if ($entry === null || $entry->issuer_id === null || $entry->accepted_at !== null || $entry->declined_at !== null
             || ! hash_equals($entry->origin_digest, hash('sha256', (string) config('app.url')))
             || ! Carbon::parse($entry->expires_at, 'UTC')->isFuture()) {
             return false;
         }
         $issuer = User::query()->find($entry->issuer_id);
 
-        return $issuer instanceof User && $this->permissions->allows($issuer, (int) $entry->team_id, PermissionCatalog::INVITE_MEMBER);
+        return $issuer instanceof User && $this->canIssue($issuer, (int) $entry->team_id, (bool) $entry->issued_by_instance);
+    }
+
+    private function canIssue(User $issuer, int $teamId, bool $instanceIssuer): bool
+    {
+        return $issuer->email_verified_at !== null && ($instanceIssuer
+            ? $this->instancePermissions->allows($issuer, PermissionCatalog::INVITE_MEMBER)
+                && Team::query()->active()->whereKey($teamId)->exists()
+            : $this->permissions->allows($issuer, $teamId, PermissionCatalog::INVITE_MEMBER));
+    }
+
+    private function available(): bool
+    {
+        return config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true
+            && config('auth.access.team_member_admission_allowed') === true;
     }
 
     private function recipientDigest(#[SensitiveParameter] string $email): string

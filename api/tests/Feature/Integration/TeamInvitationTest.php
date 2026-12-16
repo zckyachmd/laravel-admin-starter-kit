@@ -23,6 +23,8 @@ final class TeamInvitationTest extends TestCase
 {
     use FreshPermissionSchema;
 
+    private const string PASSWORD = 'password';
+
     public function test_teams_off_does_not_create_invitation_storage(): void
     {
         config(['permission.teams' => false]);
@@ -40,8 +42,8 @@ final class TeamInvitationTest extends TestCase
         $otherAccount = User::factory()->create(['email' => 'other@example.test']);
         DB::table('team_memberships')->insert(['team_id' => $support, 'user_id' => $otherAccount->id]);
         $service = app(ManageTeamInvitations::class);
-        $service->invite($design, $actor->id, 'other@example.test', 'issue-test-1');
-        $service->invite($design, $actor->id, 'new@example.test', 'issue-test-2');
+        $service->invite($design, $actor->id, 'other@example.test', 'issue-test-1', self::PASSWORD, null);
+        $service->invite($design, $actor->id, 'new@example.test', 'issue-test-2', self::PASSWORD, null);
 
         $this->assertDatabaseCount('users', 2);
         $this->assertDatabaseCount('team_memberships', 2);
@@ -52,7 +54,8 @@ final class TeamInvitationTest extends TestCase
         $this->assertCount(2, $audits);
         foreach ($audits as $index => $audit) {
             $this->assertNull($audit->subject_id);
-            $this->assertSame(['team_id' => $design, 'request_id' => 'issue-test-'.($index + 1)], $audit->properties->all());
+            $this->assertSame($design, $audit->team_id);
+            $this->assertSame(['request_id' => 'issue-test-'.($index + 1), 'issuer_scope' => 'team'], $audit->properties->all());
         }
         $payloads = DB::table('jobs')->where('queue', DeliverTeamInvitation::QUEUE)->pluck('payload');
         $this->assertCount(2, $payloads);
@@ -62,7 +65,7 @@ final class TeamInvitationTest extends TestCase
             $this->assertInstanceOf(DeliverTeamInvitation::class, $this->decryptJob($payload));
         }
 
-        $service->invite($design, $actor->id, 'other@example.test', 'issue-duplicate');
+        $service->invite($design, $actor->id, 'other@example.test', 'issue-duplicate', self::PASSWORD, null);
         $this->assertDatabaseCount('audit_log', 2);
         $this->assertDatabaseCount('jobs', 2);
         $this->assertDatabaseCount('team_invitations', 2);
@@ -74,7 +77,7 @@ final class TeamInvitationTest extends TestCase
         $this->mock(LogActivityAction::class)->shouldReceive('execute')->once()->andReturn(new Activity);
 
         try {
-            app(ManageTeamInvitations::class)->invite($team, $issuer->id, 'target@example.test', 'audit-failed');
+            app(ManageTeamInvitations::class)->invite($team, $issuer->id, 'target@example.test', 'audit-failed', self::PASSWORD, null);
             $this->fail('Issuing without the required audit must fail.');
         } catch (\LogicException $error) {
             $this->assertSame('Team invitation issued audit record was not written.', $error->getMessage());
@@ -88,17 +91,17 @@ final class TeamInvitationTest extends TestCase
     public function test_acceptance_requires_verified_matching_account_and_adds_only_membership(): void
     {
         [$issuer, $team, $other] = $this->setupTeams();
-        $recipient = User::factory()->create(['email' => 'target@example.test', 'email_verified_at' => null]);
+        $recipient = User::factory()->create(['email' => 'target@example.test']);
         $different = User::factory()->create(['email' => 'separate@example.test']);
         DB::table('team_memberships')->insert(['team_id' => $other, 'user_id' => $recipient->id]);
         $service = app(ManageTeamInvitations::class);
-        $service->invite($team, $issuer->id, $recipient->email, 'issue-test');
+        $service->invite($team, $issuer->id, $recipient->email, 'issue-test', self::PASSWORD, null);
         $job = $this->decryptJob(DB::table('jobs')->value('payload'));
         $transport = new class implements SendMemberInvitation
         {
             public string $url = '';
 
-            public function handle(string $email, string $url): string
+            public function handle(string $email, string $url, bool $team = false): string
             {
                 $this->url = $url;
 
@@ -112,6 +115,7 @@ final class TeamInvitationTest extends TestCase
         $this->assertDatabaseHas('team_invitations', ['team_id' => $team, 'token_digest' => $tokenDigest]);
 
         $this->assertRejected($service, $different->id, $token);
+        $recipient->forceFill(['email_verified_at' => null])->save();
         $this->assertRejected($service, $recipient->id, $token);
         $recipient->forceFill(['email_verified_at' => now(), 'is_disabled' => true])->save();
         $this->assertRejected($service, $recipient->id, $token);
@@ -144,6 +148,7 @@ final class TeamInvitationTest extends TestCase
         config([
             'permission.teams' => true, 'app.url' => 'http://localhost',
             'auth.invitations.local_preview' => true, 'queue.default' => 'database',
+            'auth.access.team_workspace_enabled' => true, 'auth.access.team_member_admission_allowed' => true,
         ]);
         $this->migratePermissionSchema();
         InstallationState::create(true);

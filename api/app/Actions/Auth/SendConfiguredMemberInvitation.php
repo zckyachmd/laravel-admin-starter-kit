@@ -9,14 +9,14 @@ use SensitiveParameter;
 
 final class SendConfiguredMemberInvitation implements SendMemberInvitation
 {
-    public function handle(#[SensitiveParameter] string $email, #[SensitiveParameter] string $url): string
+    public function handle(#[SensitiveParameter] string $email, #[SensitiveParameter] string $url, bool $team = false): string
     {
         $mailer = InvitationAvailability::deliveryMailer();
         abort_if($mailer === null, 503, __('invitations.unavailable'));
 
         $message = Mail::mailer($mailer)->raw(
-            __('invitations.email_body', ['url' => $url]),
-            fn (Message $message) => $message->to($email)->subject(__('invitations.email_subject')),
+            __($team ? 'invitations.team_email_body' : 'invitations.email_body', ['url' => $url]),
+            fn (Message $message) => $message->to($email)->subject(__($team ? 'invitations.team_email_subject' : 'invitations.email_subject')),
         );
         abort_if($message === null, 503, __('invitations.unavailable'));
 

@@ -1,0 +1,133 @@
+<?php
+
+namespace Tests\Feature\Integration;
+
+use App\Actions\Auth\SendMemberInvitation;
+use App\Actions\Teams\ManageTeamInvitations;
+use App\Jobs\Auth\DeliverTeamInvitation;
+use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Settings\InstanceSettings;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+use Tests\Support\FreshPermissionSchema;
+use Tests\TestCase;
+
+final class TeamAdmissionHttpTest extends TestCase
+{
+    use FreshPermissionSchema;
+
+    private const string PASSWORD = 'password';
+
+    private const array ORIGIN = ['Origin' => 'http://localhost'];
+
+    public function createApplication()
+    {
+        $app = require Application::inferBasePath().'/bootstrap/app.php';
+        $app->afterBootstrapping(LoadConfiguration::class, static function ($app): void {
+            $app['config']->set([
+                'app.url' => 'http://localhost', 'app.debug' => false, 'permission.teams' => true,
+                'auth.access.team_workspace_enabled' => true, 'auth.access.team_member_admission_allowed' => true,
+                'auth.invitations.local_preview' => true, 'queue.default' => 'database',
+            ]);
+        });
+        $app->make(Kernel::class)->bootstrap();
+
+        return $app;
+    }
+
+    public function test_missing_direct_add_setting_blocks_and_scoped_admin_can_enable_then_add_without_a_role(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $recipient = User::factory()->create();
+        $url = '/api/v1/teams/'.$team.'/users/'.$recipient->id;
+
+        $this->actingAs($admin);
+        $this->putJson($url, ['password' => self::PASSWORD])->assertForbidden();
+        $this->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
+        $this->getJson('/api/v1/settings')->assertOk()
+            ->assertJsonPath('data.settings.team_direct_add.available', true)
+            ->assertJsonPath('data.settings.team_direct_add.enabled', false);
+
+        $this->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_direct_add' => true]], self::ORIGIN)
+            ->assertOk()->assertJsonPath('data.settings.team_direct_add.enabled', true);
+        $this->putJson($url, ['password' => 'wrong'], self::ORIGIN)->assertUnprocessable()->assertJsonValidationErrors('password');
+
+        $this->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertNoContent();
+        $this->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertNoContent();
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $recipient->id]);
+        $this->assertSame(1, DB::table('audit_log')->where('event', 'team_member_added')->where('team_id', $team)->count());
+
+        InstanceSettings::set('team_direct_add', false);
+        $this->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
+    }
+
+    public function test_invite_paths_keep_scope_separate_and_existing_verified_recipient_can_decline(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $team = (int) DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
+        $recipient = User::factory()->create(['email' => 'actual@example.test']);
+        $other = User::factory()->create();
+        $this->actingAs($admin);
+        $this->postJson('/api/v1/teams/'.$team.'/users/invitations', ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
+        $operator = '/api/v1/team-administration/'.$team.'/invitations';
+        $this->postJson($operator, ['email' => 'unknown@example.test', 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
+        $this->postJson($operator, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+        $messages = new class implements SendMemberInvitation
+        {
+            /** @var list<string> */
+            public array $urls = [];
+
+            public function handle(string $email, string $url, bool $team = false): string
+            {
+                $this->urls[] = $url;
+
+                return 'test';
+            }
+        };
+        foreach (DB::table('jobs')->orderBy('id')->pluck('payload') as $payload) {
+            $data = json_decode($payload, true, flags: JSON_THROW_ON_ERROR);
+            $job = unserialize(decrypt($data['data']['command']), ['allowed_classes' => [DeliverTeamInvitation::class]]);
+            $job->handle(app(ManageTeamInvitations::class), $messages);
+        }
+        $this->assertCount(1, $messages->urls);
+        $token = substr((string) parse_url($messages->urls[0], PHP_URL_FRAGMENT), strlen('token='));
+
+        $this->actingAs($other)->postJson('/api/v1/auth/team-invitations/context', ['token' => $token], self::ORIGIN)->assertUnprocessable();
+        $this->actingAs($recipient)->postJson('/api/v1/auth/team-invitations/context', ['token' => $token], self::ORIGIN)
+            ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertJsonPath('data.team_name', 'Design');
+        $this->postJson('/api/v1/auth/team-invitations/decline', ['token' => $token], self::ORIGIN)->assertNoContent();
+        $this->postJson('/api/v1/auth/team-invitations/accept', ['token' => $token], self::ORIGIN)->assertUnprocessable();
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+        $this->assertDatabaseHas('audit_log', ['team_id' => $team, 'event' => 'team_invitation_declined', 'causer_id' => null, 'subject_id' => null]);
+    }
+
+    public function test_scoped_custom_inviter_cannot_direct_add_and_orphan_privileges_cannot_activate(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $inviter = User::factory()->create();
+        $recipient = User::factory()->create();
+        $role = Role::create(['team_id' => $team, 'name' => 'inviter', 'guard_name' => 'web']);
+        $role->givePermissionTo(PermissionCatalog::ACCESS, PermissionCatalog::INVITE_MEMBER);
+        DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $inviter->id]);
+        foreach ([$inviter, $recipient] as $user) {
+            DB::table('model_has_roles')->insert(['team_id' => $team, 'role_id' => $role->id, 'model_id' => $user->id, 'model_type' => $user->getMorphClass()]);
+        }
+        $this->artisan('sync:settings')->assertSuccessful();
+        InstanceSettings::set('team_direct_add', true);
+        $url = '/api/v1/teams/'.$team.'/users/'.$recipient->id;
+        $this->actingAs($inviter)->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
+        $this->actingAs($admin)->putJson($url, ['password' => self::PASSWORD], self::ORIGIN)->assertConflict();
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+    }
+}

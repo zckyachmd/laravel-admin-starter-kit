@@ -121,7 +121,7 @@ final class MemberInvitationsTest extends TestCase
     {
         $this->app->instance(SendMemberInvitation::class, new class implements SendMemberInvitation
         {
-            public function handle(#[SensitiveParameter] string $email, #[SensitiveParameter] string $url): string
+            public function handle(#[SensitiveParameter] string $email, #[SensitiveParameter] string $url, bool $team = false): string
             {
                 throw new RuntimeException($url);
             }
@@ -325,7 +325,7 @@ final class MemberInvitationsTest extends TestCase
         return $this->postJson(self::ORIGIN.'/api/v1/users/'.$member->id.'/invitation', ['channel' => $channel], ['Origin' => self::ORIGIN]);
     }
 
-    private function token(#[SensitiveParameter] string $url): string
+    private function token(#[SensitiveParameter] string $url, bool $team = false): string
     {
         parse_str((string) parse_url($url, PHP_URL_FRAGMENT), $fragment);
 

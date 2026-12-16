@@ -2,6 +2,10 @@
 
 return [
     'onboarding' => [
+        'team_direct_add' => [
+            'name' => 'Penambahan anggota tim langsung',
+            'description' => 'Izinkan administrator tim yang berwenang menambahkan akun terverifikasi tanpa persetujuan undangan.',
+        ],
         'member_invitations' => [
             'name' => 'Undangan anggota',
             'description' => 'Izinkan administrator menerbitkan undangan penyiapan akun baru. Undangan yang sudah diterbitkan tetap bisa diterima.',

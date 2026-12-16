@@ -23,7 +23,7 @@ class ApplySessionApiPolicy
     {
         $response->headers->set('Cache-Control', 'private, no-store');
 
-        if ($request->routeIs('api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*', 'api.v1.auth.recovery.*')) {
+        if ($request->routeIs('api.v1.auth.invitations.*', 'api.v1.portal.users.invitations.*', 'api.v1.auth.recovery.*', 'api.v1.auth.team-invitations.*')) {
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }
 

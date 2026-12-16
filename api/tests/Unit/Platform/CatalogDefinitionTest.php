@@ -39,6 +39,7 @@ final class CatalogDefinitionTest extends TestCase
 
         $this->assertSame([
             'member_invitations' => true,
+            'team_direct_add' => false,
             'role_definitions' => true,
             'role_assignments' => true,
         ], InstanceSettings::defaults());

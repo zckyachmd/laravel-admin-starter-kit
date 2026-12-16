@@ -4,6 +4,7 @@
 return [
     'onboarding' => [
         'member_invitations' => true,
+        'team_direct_add' => false,
     ],
     'access' => [
         'role_definitions' => true,

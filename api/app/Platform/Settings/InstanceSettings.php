@@ -15,7 +15,7 @@ final class InstanceSettings
         return require __DIR__.'/settings-catalog.php';
     }
 
-    /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */
+    /** @return array{member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
     public static function defaults(): array
     {
         $defaults = [];
@@ -29,11 +29,11 @@ final class InstanceSettings
             }
         }
 
-        /** @var array{member_invitations: bool, role_definitions: bool, role_assignments: bool} $defaults */
+        /** @var array{member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} $defaults */
         return $defaults;
     }
 
-    /** @return array{member_invitations: bool, role_definitions: bool, role_assignments: bool} */
+    /** @return array{member_invitations: bool, team_direct_add: bool, role_definitions: bool, role_assignments: bool} */
     public static function values(): array
     {
         $values = self::defaults();
@@ -70,7 +70,7 @@ final class InstanceSettings
     public static function set(string $key, bool $enabled): void
     {
         foreach (self::catalog() as $group => $definitions) {
-            if (isset($definitions[$key])) {
+            if (array_key_exists($key, $definitions)) {
                 app(SettingsRepository::class)->updatePropertiesPayload($group, [$key => $enabled]);
 
                 return;

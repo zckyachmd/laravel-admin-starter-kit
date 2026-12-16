@@ -36,7 +36,7 @@ final class DeliverTeamInvitation implements ShouldBeEncrypted, ShouldQueue
         }
 
         try {
-            $send->handle($this->email, $origin.PortalPaths::path('accept-team-invitation').'#token='.$this->token);
+            $send->handle($this->email, $origin.PortalPaths::path('accept-team-invitation').'#token='.$this->token, team: true);
         } catch (\Throwable) {
             // Never include an SMTP transaction, recipient, or link in queue failure details.
             throw new \RuntimeException('Team invitation delivery failed.');

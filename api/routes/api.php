@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Notifications\AuthorizeInboxBroadcast;
 use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Controllers\Api\V1\System\ReportClientError;
+use App\Http\Controllers\Api\V1\Teams\TeamAdmissionController;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Http\Middleware\ResolveTeamContext;
@@ -53,6 +54,20 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
         Route::prefix('teams/{team}')->name('teams.')->where(['team' => '[1-9][0-9]{0,17}'])
             ->middleware(['auth:web', ResolveTeamContext::class])->group(__DIR__.'/api/v1/team-workspace.php');
+    }
+
+    if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true
+        && config('auth.access.team_member_admission_allowed') === true) {
+        Route::post('/team-administration/{team}/invitations', [TeamAdmissionController::class, 'inviteFromInstance'])
+            ->where('team', '[1-9][0-9]{0,17}')->middleware(['auth:web', 'can:access-admin', RequireXsrfToken::class, 'throttle:6,1,team-invitation-issue:'])
+            ->name('team-administration.invitations.store');
+        Route::prefix('auth/team-invitations')->name('auth.team-invitations.')
+            ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:12,1,team-invitation-proof:'])
+            ->group(function (): void {
+                Route::post('/context', [TeamAdmissionController::class, 'context'])->name('context');
+                Route::post('/accept', [TeamAdmissionController::class, 'accept'])->name('accept');
+                Route::post('/decline', [TeamAdmissionController::class, 'decline'])->name('decline');
+            });
     }
 
     if (config('permission.teams') === true && config('auth.access.team_requests_allowed') === true) {

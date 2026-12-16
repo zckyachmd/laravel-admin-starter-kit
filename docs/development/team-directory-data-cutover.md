@@ -14,4 +14,35 @@ There is no team CSV import or batch history. Team membership has an explicit, o
 
 Acceptance requires an authenticated, active, already verified account with matching email. It rechecks canonical origin, current issuer permission, active team, expiry and replay before adding only the team membership. It never changes an account's password or global status and never grants a role. A new account must complete verified onboarding before accepting.
 
-Do not mount an issuance or acceptance HTTP route until the destination exists and has session/MFA enforcement, strict Origin and CSRF checks, request rate limits, and generic submission responses. Before enabling worker delivery, configure proof retention, permanent invitation invalidation for lifecycle changes, and an audience-safe audit projection. Current checks refuse delivery and acceptance while a team or issuer is ineligible.
+Before enabling worker delivery, configure proof retention and permanent invitation invalidation for lifecycle changes. Current checks refuse delivery and acceptance while a team or issuer is ineligible. Do not expose raw invitation audit payloads to team consumers.
+
+### Gated admission HTTP API
+
+The API routes are disabled by default. An operator must explicitly enable both
+`TEAM_WORKSPACE_ENABLED` and `TEAM_MEMBER_ADMISSION_ENABLED` after the dedicated
+recipient page is deployed and queue/mail settings are verified. Do not enable
+them in an environment that cannot render the acceptance/decline page.
+Existing invitation availability and canonical HTTPS rules still apply.
+
+- `POST /api/v1/teams/{team}/users/invitations` requires scoped `users.invite-member`.
+- `POST /api/v1/team-administration/{team}/invitations` separately requires instance
+  admin admission and instance `users.invite-member`; it does not change the
+  actor's memberships or access to normal team routes.
+- Both issuance endpoints require the current password and a fresh authenticator
+  code when enrolled, and return 202 with no body for valid requests regardless
+  of recipient existence. The queued worker privately filters to eligible verified
+  existing accounts; it does not send team invitations to unknown addresses.
+- `POST /api/v1/auth/team-invitations/context` returns only the team name and
+  expiration to the signed-in matching verified recipient. Post the fragment
+  proof as `{ "token": "…" }` to context, `/accept` or `/decline`. Decisions return
+  204, consume the proof and award no role. A decline leaves membership unchanged.
+- `PUT /api/v1/teams/{team}/users/{user}` adds an active verified account by known
+  ID only. It requires scoped system Admin, the invite permission and current
+  password plus fresh enrolled TOTP. It requires the instance setting
+  `team_direct_add` (default off), checked under lock on every call. Existing
+  membership is a no-op; detached role or permission rows block addition rather
+  than activating stray grants. Existing global identity data is not returned.
+
+Mutations use session authentication, `X-XSRF-TOKEN`, bounded rate limits and exact
+same-origin requests. The recipient route does not require existing team
+membership. No public onboarding or account-search endpoint is introduced.

@@ -171,15 +171,15 @@ class InstallApplicationTest extends TestCase
     public function test_install_syncs_catalog_defaults_and_reinstall_preserves_operator_choices(): void
     {
         $this->install()->assertSuccessful();
-        $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
+        $this->assertSame(4, DB::table('settings')->where('group', '!=', '_installation')->count());
         InstanceSettings::set('role_definitions', false);
         DB::table('settings')->where('group', 'access')->where('name', 'role_assignments')->delete();
 
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame([
-            'member_invitations' => true, 'role_definitions' => false, 'role_assignments' => true,
+            'member_invitations' => true, 'team_direct_add' => false, 'role_definitions' => false, 'role_assignments' => true,
         ], InstanceSettings::values());
-        $this->assertSame(3, DB::table('settings')->where('group', '!=', '_installation')->count());
+        $this->assertSame(4, DB::table('settings')->where('group', '!=', '_installation')->count());
     }
 
     public function test_reinstall_leaves_new_access_grants_for_explicit_catalog_sync(): void
