@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
 import { ApiHttpError } from '@/lib/api/errors';
 import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
-import type { PushConfiguration } from './portal-push-controls';
+import type { PushConfiguration } from './push-controls';
 import { useInboxRealtime } from './use-inbox-realtime';
 
-export function usePortalInbox({ identityId, enabled, updateFeed, setPushConfiguration }: {
+export function useNotificationInbox({ identityId, enabled, updateFeed, setPushConfiguration }: {
   identityId: number;
   enabled: boolean;
   updateFeed: (update: (current: NotificationPage | undefined) => NotificationPage | undefined) => void;
@@ -151,4 +151,4 @@ export function usePortalInbox({ identityId, enabled, updateFeed, setPushConfigu
   return { error, markFailed, refresh, markRead, opened };
 }
 
-export type PortalInbox = ReturnType<typeof usePortalInbox>;
+export type NotificationInbox = ReturnType<typeof useNotificationInbox>;

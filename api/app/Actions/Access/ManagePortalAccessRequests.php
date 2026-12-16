@@ -9,14 +9,14 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\TotpContext;
 use App\Platform\Notifications\NotificationAudience;
-use App\Platform\Notifications\PortalNotificationType;
-use App\Platform\Notifications\SendPortalNotification;
+use App\Platform\Notifications\NotificationType;
+use App\Platform\Notifications\SendNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 final class ManagePortalAccessRequests
 {
     public function __construct(
-        private readonly SendPortalNotification $notifications,
+        private readonly SendNotification $notifications,
         private readonly AuditLogWriter $auditLog,
     ) {}
 
@@ -52,7 +52,7 @@ final class ManagePortalAccessRequests
                     'Portal access request submitted', properties: ['access_request_id' => $entry->id],
                 );
 
-                $this->notifications->send(PortalNotificationType::AccessRequestSubmitted, NotificationAudience::global());
+                $this->notifications->send(NotificationType::AccessRequestSubmitted, NotificationAudience::global());
 
                 return $entry;
             }, attempts: 3);

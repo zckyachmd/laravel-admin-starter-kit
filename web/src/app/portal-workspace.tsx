@@ -26,8 +26,8 @@ import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
 import type { NotificationPage } from '@/features/notifications/notifications-api';
-import type { PushConfiguration } from '@/features/notifications/portal-push-controls';
-import { usePortalInbox } from '@/features/notifications/use-portal-inbox';
+import type { PushConfiguration } from '@/features/notifications/push-controls';
+import { useNotificationInbox } from '@/features/notifications/use-notification-inbox';
 import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
@@ -110,7 +110,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const t = workspaceCopy[locale];
   const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
-  const inboxState = usePortalInbox({ identityId: identity.id, enabled: !loading && !busy, updateFeed: updateInbox, setPushConfiguration });
+  const inboxState = useNotificationInbox({ identityId: identity.id, enabled: !loading && !busy, updateFeed: updateInbox, setPushConfiguration });
   const notificationFeed = inbox?.scope === inboxScope ? inbox.feed : undefined;
 
   function clearOverride() {

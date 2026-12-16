@@ -15,7 +15,7 @@ data remains in memory only. Web Push independently handles OS notifications.
 
 ## Data and authorization
 
-- Use the existing `PortalNotificationCreated` event, which runs after the
+- Use the existing `NotificationCreated` event, which runs after the
   transaction commits. Add a separate broadcast listener with bounded retries.
   A WebSocket service failure must not roll back a notification or prevent Web
   Push delivery.

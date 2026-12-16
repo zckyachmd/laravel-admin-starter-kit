@@ -58,7 +58,7 @@ async function waitForActiveWorker(registration: ServiceWorkerRegistration) {
 
 export type PushConfiguration = Awaited<ReturnType<typeof readConfiguration>>;
 
-export function PortalPushControls({ locale, configuration, setConfiguration }: {
+export function PushControls({ locale, configuration, setConfiguration }: {
   locale: Locale;
   configuration?: PushConfiguration;
   setConfiguration: (value: PushConfiguration | undefined) => void;
@@ -161,7 +161,7 @@ export function PortalPushControls({ locale, configuration, setConfiguration }: 
 
   if (active || (supported && !denied && !failed && !configuration)) return null;
 
-  return <section className="portal-push-controls" aria-label={copy.push}>
+  return <section className="push-controls" aria-label={copy.push}>
     <BellIcon size={16} aria-hidden="true" />
     <div>
       <strong>{copy.push}</strong>

@@ -2,8 +2,8 @@
 
 namespace App\Platform\Notifications;
 
-use App\Events\PortalNotificationCreated;
-use App\Jobs\WritePortalNotificationInbox;
+use App\Events\NotificationCreated;
+use App\Jobs\WriteNotificationInbox;
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,18 +12,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-final class WritePortalNotificationBatch
+final class WriteNotificationBatch
 {
     private const int BATCH_SIZE = 100;
 
     public function __construct(private readonly PortalPermissions $permissions) {}
 
-    public function writeBatch(WritePortalNotificationInbox $job): void
+    public function writeBatch(WriteNotificationInbox $job): void
     {
-        WritePortalNotificationInbox::requireTransactionalQueue();
+        WriteNotificationInbox::requireTransactionalQueue();
 
         DB::transaction(function () use ($job): void {
-            $dispatch = DB::table('portal_notification_dispatches')->where('id', $job->dispatchId);
+            $dispatch = DB::table('notification_dispatches')->where('id', $job->dispatchId);
             $state = (clone $dispatch)->lockForUpdate()->first();
             // Retried, stale, and already-completed batches have no effect.
             if ($state === null || (int) $state->cursor !== $job->cursor) {
@@ -57,7 +57,7 @@ final class WritePortalNotificationBatch
                 }
                 DB::table('notifications')->insert($rows);
                 foreach ($rows as $row) {
-                    PortalNotificationCreated::dispatch($row['id'], $row['notifiable_id'], $job->type->value, $job->webPush);
+                    NotificationCreated::dispatch($row['id'], $row['notifiable_id'], $job->type->value, $job->webPush);
                 }
             }
 
@@ -69,7 +69,7 @@ final class WritePortalNotificationBatch
             }
 
             $dispatch->update(['cursor' => $last, 'max_user_id' => $maxUserId]);
-            WritePortalNotificationInbox::enqueue(new WritePortalNotificationInbox($job->dispatchId, $job->type, $job->audience, $job->webPush, $last));
+            WriteNotificationInbox::enqueue(new WriteNotificationInbox($job->dispatchId, $job->type, $job->audience, $job->webPush, $last));
         }, attempts: 3);
     }
 

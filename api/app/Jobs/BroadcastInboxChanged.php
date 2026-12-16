@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-final class BroadcastPortalInboxChanged implements ShouldQueue
+final class BroadcastInboxChanged implements ShouldQueue
 {
     use Queueable;
 

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Api\V1\Push;
 
-use App\Events\PortalNotificationCreated;
-use App\Jobs\SendPortalWebPush;
+use App\Events\NotificationCreated;
+use App\Jobs\SendWebPush;
 use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\Notifications\PortalNotificationType;
+use App\Platform\Notifications\NotificationType;
 use App\Platform\Push\WebPushConfiguration;
 use App\Platform\Push\WebPushEndpoint;
 use App\Platform\Push\WebPushTransport;
@@ -118,15 +118,15 @@ final class PortalWebPushTest extends TestCase
     {
         Queue::fake();
         $recipient = $this->createPortalAdmin();
-        PortalNotificationCreated::dispatch('fixture-notification-id', $recipient->id, 'portal_access_request_submitted');
+        NotificationCreated::dispatch('fixture-notification-id', $recipient->id, 'portal_access_request_submitted');
         Queue::assertNothingPushed();
 
         $this->enablePush();
-        PortalNotificationCreated::dispatch('fixture-other-id', $recipient->id, 'unhandled_type');
+        NotificationCreated::dispatch('fixture-other-id', $recipient->id, 'unhandled_type');
         Queue::assertNothingPushed();
-        PortalNotificationCreated::dispatch('fixture-notification-id', $recipient->id, 'portal_access_request_submitted');
-        Queue::assertPushedOn('web-push', SendPortalWebPush::class,
-            fn (SendPortalWebPush $job): bool => $job->recipientId === $recipient->id);
+        NotificationCreated::dispatch('fixture-notification-id', $recipient->id, 'portal_access_request_submitted');
+        Queue::assertPushedOn('web-push', SendWebPush::class,
+            fn (SendWebPush $job): bool => $job->recipientId === $recipient->id);
     }
 
     public function test_three_spaced_inbox_events_each_deliver_one_push_to_the_registered_device(): void
@@ -155,11 +155,11 @@ final class PortalWebPushTest extends TestCase
         foreach ([0, 20, 40] as $index => $offset) {
             $sentAt = $start->copy()->addSeconds($offset);
             $this->travelTo($sentAt);
-            PortalNotificationCreated::dispatch('spaced-push-fixture-'.$index, $admin->id, 'portal_access_request_submitted');
+            NotificationCreated::dispatch('spaced-push-fixture-'.$index, $admin->id, 'portal_access_request_submitted');
 
-            Queue::assertPushedTimes(SendPortalWebPush::class, $index + 1);
-            Queue::assertPushedOn('web-push', SendPortalWebPush::class, fn (SendPortalWebPush $job): bool => $job->queuedAt === $sentAt->timestamp);
-            $job = Queue::pushed(SendPortalWebPush::class, fn (SendPortalWebPush $job): bool => $job->queuedAt === $sentAt->timestamp)->sole();
+            Queue::assertPushedTimes(SendWebPush::class, $index + 1);
+            Queue::assertPushedOn('web-push', SendWebPush::class, fn (SendWebPush $job): bool => $job->queuedAt === $sentAt->timestamp);
+            $job = Queue::pushed(SendWebPush::class, fn (SendWebPush $job): bool => $job->queuedAt === $sentAt->timestamp)->sole();
             $this->app->call([$job, 'handle']);
             $this->assertCount($index + 1, $delivered);
         }
@@ -172,7 +172,7 @@ final class PortalWebPushTest extends TestCase
         $this->enablePush();
         $admin = $this->createPortalAdmin();
         $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
-        $job = new SendPortalWebPush($admin->id, now()->timestamp, PortalNotificationType::AccessRequestSubmitted);
+        $job = new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted);
 
         $preferences = ['locale' => 'en', 'theme' => 'system'];
         $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false])
@@ -191,7 +191,7 @@ final class PortalWebPushTest extends TestCase
 
         $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true])
             ->assertOk();
-        (new SendPortalWebPush($admin->id, now()->timestamp, PortalNotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $this->assertSame(1, $calls);
     }
 
@@ -216,7 +216,7 @@ final class PortalWebPushTest extends TestCase
 
             return true;
         })->andReturn(410);
-        (new SendPortalWebPush($admin->id, now()->timestamp, PortalNotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
 
         $this->assertDatabaseMissing('web_push_subscriptions', ['user_id' => $admin->id]);
         $this->assertDatabaseHas('web_push_subscriptions', ['user_id' => $other->id]);
@@ -248,7 +248,7 @@ final class PortalWebPushTest extends TestCase
 
             return true;
         }));
-        (new SendPortalWebPush($admin->id, now()->timestamp, PortalNotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
     }
 
     public function test_worker_skips_outdated_rotated_disabled_and_unauthorized_devices(): void
@@ -259,19 +259,19 @@ final class PortalWebPushTest extends TestCase
 
         $transport = $this->mock(WebPushTransport::class);
         $transport->shouldNotReceive('send');
-        (new SendPortalWebPush($admin->id, now()->subMinutes(6)->timestamp, PortalNotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($admin->id, now()->subMinutes(6)->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
 
         $original = config('web-push');
         $this->enablePush(); // A new VAPID pair must not use old registrations.
         $this->getJson(self::CONFIG.'?endpoint_hash='.hash('sha256', self::ENDPOINT))->assertJsonPath('data.registered', false);
-        (new SendPortalWebPush($admin->id, now()->timestamp, PortalNotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         config(['web-push' => $original, 'queue.default' => 'sync']);
         $this->assertNull(WebPushConfiguration::vapid());
-        (new SendPortalWebPush($admin->id, now()->timestamp, PortalNotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
 
         config(['queue.default' => 'database']);
         Role::query()->where('name', 'admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
-        (new SendPortalWebPush($admin->id, now()->timestamp, PortalNotificationType::AccessRequestSubmitted))->handle($transport);
+        (new SendWebPush($admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $this->assertDatabaseCount('web_push_subscriptions', 1);
     }
 

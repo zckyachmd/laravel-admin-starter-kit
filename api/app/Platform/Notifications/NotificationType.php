@@ -5,7 +5,7 @@ namespace App\Platform\Notifications;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\PortalPaths;
 
-enum PortalNotificationType: string
+enum NotificationType: string
 {
     case AccessRequestSubmitted = 'portal_access_request_submitted';
 

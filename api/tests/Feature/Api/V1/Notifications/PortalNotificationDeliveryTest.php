@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Api\V1\Notifications;
 
-use App\Events\PortalNotificationCreated;
-use App\Jobs\WritePortalNotificationInbox;
+use App\Events\NotificationCreated;
+use App\Jobs\WriteNotificationInbox;
 use App\Models\User;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Installation\InstallationState;
 use App\Platform\Notifications\NotificationAudience;
-use App\Platform\Notifications\PortalNotificationType;
-use App\Platform\Notifications\SendPortalNotification;
+use App\Platform\Notifications\NotificationType;
+use App\Platform\Notifications\SendNotification;
 use Database\Seeders\PermissionCatalogSeeder;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -17,36 +17,39 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
+use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
 final class PortalNotificationDeliveryTest extends TestCase
 {
+    use FreshPermissionSchema;
+
     #[DataProvider('modes')]
     public function test_audiences_select_recipients_without_granting_inbox_access(bool $teams): void
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
 
         $first = $this->createPortalAdmin();
         $second = $this->createPortalAdmin();
         $disabled = $this->createPortalAdmin(['is_disabled' => true]);
         $pending = $this->createPortalAdmin(['requires_setup' => true]);
         $member = User::factory()->create();
-        $subject = PortalNotificationType::AccessRequestSubmitted;
+        $subject = NotificationType::AccessRequestSubmitted;
         $adminRole = (int) Role::query()->where('guard_name', 'web')->where('name', 'admin')->sole()->getKey();
-        Event::fake([PortalNotificationCreated::class]);
+        Event::fake([NotificationCreated::class]);
 
-        app(SendPortalNotification::class)->send($subject, NotificationAudience::user($first->id), webPush: false);
+        app(SendNotification::class)->send($subject, NotificationAudience::user($first->id), webPush: false);
         $this->assertDatabaseEmpty('notifications');
         $this->assertDatabaseCount('jobs', 1);
         $this->processNextInboxJob();
         $this->assertDatabaseCount('notifications', 1);
         $this->assertSame(0, $this->deliver($subject, NotificationAudience::user($member->id)));
         $this->assertSame(2, $this->deliver($subject, NotificationAudience::global()));
-        Event::assertDispatched(PortalNotificationCreated::class,
-            fn (PortalNotificationCreated $event): bool => $event->recipientId === $first->id && ! $event->webPush);
-        Event::assertDispatched(PortalNotificationCreated::class,
-            fn (PortalNotificationCreated $event): bool => $event->recipientId === $second->id && $event->webPush);
+        Event::assertDispatched(NotificationCreated::class,
+            fn (NotificationCreated $event): bool => $event->recipientId === $first->id && ! $event->webPush);
+        Event::assertDispatched(NotificationCreated::class,
+            fn (NotificationCreated $event): bool => $event->recipientId === $second->id && $event->webPush);
 
         if ($teams) {
             $default = (int) DB::table('teams')->where('slug', 'default')->value('id');
@@ -95,14 +98,14 @@ final class PortalNotificationDeliveryTest extends TestCase
 
     public function test_large_send_advances_in_bounded_batches_and_replay_cannot_write_or_enqueue_twice(): void
     {
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         User::factory()->count(101)->create(['is_admin' => true]);
         InstallationState::create(true);
         $this->seed(PermissionCatalogSeeder::class);
-        Event::fake([PortalNotificationCreated::class]);
+        Event::fake([NotificationCreated::class]);
 
-        $sender = app(SendPortalNotification::class);
-        $type = PortalNotificationType::AccessRequestSubmitted;
+        $sender = app(SendNotification::class);
+        $type = NotificationType::AccessRequestSubmitted;
         $audience = NotificationAudience::global();
         $dispatch = $sender->send($type, $audience);
         $this->assertDatabaseEmpty('notifications');
@@ -119,9 +122,9 @@ final class PortalNotificationDeliveryTest extends TestCase
         }
         $this->assertDatabaseCount('notifications', 100);
         $this->assertDatabaseCount('jobs', 1);
-        Event::assertDispatchedTimes(PortalNotificationCreated::class, 100);
+        Event::assertDispatchedTimes(NotificationCreated::class, 100);
 
-        $replay = new WritePortalNotificationInbox($dispatch, $type, $audience, true);
+        $replay = new WriteNotificationInbox($dispatch, $type, $audience, true);
         app()->call([$replay, 'handle']);
         $this->assertDatabaseCount('notifications', 100);
         $this->assertDatabaseCount('jobs', 1);
@@ -131,38 +134,38 @@ final class PortalNotificationDeliveryTest extends TestCase
         $this->processNextInboxJob();
         $this->assertDatabaseCount('notifications', 101);
         $this->assertSame(0, $late->notifications()->count());
-        $this->assertDatabaseEmpty('portal_notification_dispatches');
+        $this->assertDatabaseEmpty('notification_dispatches');
         $this->assertDatabaseEmpty('jobs');
 
         app()->call([$replay, 'handle']);
         $this->assertDatabaseCount('notifications', 101);
-        Event::assertDispatchedTimes(PortalNotificationCreated::class, 101);
+        Event::assertDispatchedTimes(NotificationCreated::class, 101);
     }
 
     public function test_dispatch_and_first_queue_job_roll_back_together(): void
     {
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
 
         DB::beginTransaction();
         try {
-            $dispatch = app(SendPortalNotification::class)->send(
-                PortalNotificationType::AccessRequestSubmitted,
+            $dispatch = app(SendNotification::class)->send(
+                NotificationType::AccessRequestSubmitted,
                 NotificationAudience::global(),
             );
-            $this->assertDatabaseHas('portal_notification_dispatches', ['id' => $dispatch]);
+            $this->assertDatabaseHas('notification_dispatches', ['id' => $dispatch]);
             $this->assertDatabaseCount('jobs', 1);
         } finally {
             DB::rollBack();
         }
 
-        $this->assertDatabaseEmpty('portal_notification_dispatches');
+        $this->assertDatabaseEmpty('notification_dispatches');
         $this->assertDatabaseEmpty('jobs');
     }
 
-    private function deliver(PortalNotificationType $type, NotificationAudience $audience): int
+    private function deliver(NotificationType $type, NotificationAudience $audience): int
     {
         $before = DB::table('notifications')->count();
-        app(SendPortalNotification::class)->send($type, $audience);
+        app(SendNotification::class)->send($type, $audience);
         $this->processNextInboxJob();
 
         return DB::table('notifications')->count() - $before;
@@ -170,7 +173,7 @@ final class PortalNotificationDeliveryTest extends TestCase
 
     private function processNextInboxJob(): void
     {
-        $job = Queue::connection('database')->pop(WritePortalNotificationInbox::QUEUE);
+        $job = Queue::connection('database')->pop(WriteNotificationInbox::QUEUE);
         $this->assertNotNull($job);
         $job->fire();
     }

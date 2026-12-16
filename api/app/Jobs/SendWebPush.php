@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Actions\Account\GetAccountPreferences;
 use App\Models\User;
 use App\Models\WebPushSubscription;
-use App\Platform\Notifications\PortalNotificationType;
+use App\Platform\Notifications\NotificationType;
 use App\Platform\Push\WebPushConfiguration;
 use App\Platform\Push\WebPushTransport;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-final class SendPortalWebPush implements ShouldQueue
+final class SendWebPush implements ShouldQueue
 {
     use Queueable;
 
@@ -25,7 +25,7 @@ final class SendPortalWebPush implements ShouldQueue
     public function __construct(
         public readonly int $recipientId,
         public readonly int $queuedAt,
-        public readonly PortalNotificationType $type,
+        public readonly NotificationType $type,
     ) {
         $this->onQueue('web-push');
     }

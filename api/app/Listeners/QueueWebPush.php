@@ -2,21 +2,21 @@
 
 namespace App\Listeners;
 
-use App\Events\PortalNotificationCreated;
-use App\Jobs\SendPortalWebPush;
-use App\Platform\Notifications\PortalNotificationType;
+use App\Events\NotificationCreated;
+use App\Jobs\SendWebPush;
+use App\Platform\Notifications\NotificationType;
 use App\Platform\Push\WebPushConfiguration;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-final class QueuePortalWebPush
+final class QueueWebPush
 {
-    public function handle(PortalNotificationCreated $event): void
+    public function handle(NotificationCreated $event): void
     {
-        $type = PortalNotificationType::tryFrom($event->type);
+        $type = NotificationType::tryFrom($event->type);
         if ($event->webPush && $type !== null && WebPushConfiguration::vapid() !== null) {
             try {
-                SendPortalWebPush::dispatch($event->recipientId, now()->timestamp, $type);
+                SendWebPush::dispatch($event->recipientId, now()->timestamp, $type);
             } catch (Throwable) {
                 // The inbox row already committed. Do not fail the public request or expose queue internals.
                 Log::warning('portal.web_push.queue_unavailable');

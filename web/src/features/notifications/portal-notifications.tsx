@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
 import type { Locale } from '@/locales';
 import type { NotificationPage } from './notifications-api';
-import { PortalPushControls, type PushConfiguration } from './portal-push-controls';
-import type { PortalInbox } from './use-portal-inbox';
+import { PushControls, type PushConfiguration } from './push-controls';
+import type { NotificationInbox } from './use-notification-inbox';
 import './portal-notifications.css';
 
 function NotificationList({ children, count, onEndChange }: { children: ReactNode; count: number; onEndChange: (atEnd: boolean) => void }) {
@@ -32,7 +32,7 @@ function NotificationList({ children, count, onEndChange }: { children: ReactNod
 }
 
 export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbox, pushConfiguration, setPushConfiguration }: {
-  inbox: PortalInbox;
+  inbox: NotificationInbox;
   locale: Locale;
   reviewHref: string;
   onNavigate: () => void;
@@ -118,7 +118,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbo
         </>}
       </>}
     </div>)}
-    {loaded && <PortalPushControls locale={locale} configuration={pushConfiguration} setConfiguration={setPushConfiguration} />}
+    {loaded && <PushControls locale={locale} configuration={pushConfiguration} setConfiguration={setPushConfiguration} />}
     {atEnd && !!visible?.length && <footer className="portal-notification-list-end">{copy.listEnd}</footer>}
   </div>;
 }

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Api\V1\Notifications;
 
-use App\Events\PortalNotificationCreated;
-use App\Jobs\BroadcastPortalInboxChanged;
+use App\Events\NotificationCreated;
+use App\Jobs\BroadcastInboxChanged;
 use App\Models\User;
 use Illuminate\Broadcasting\Broadcasters\PusherBroadcaster;
 use Illuminate\Broadcasting\BroadcastManager;
@@ -96,7 +96,7 @@ final class PortalRealtimeInboxTest extends TestCase
 
         try {
             DB::transaction(function () use ($recipient): void {
-                PortalNotificationCreated::dispatch('fixture', $recipient->id, 'portal_access_request_submitted');
+                NotificationCreated::dispatch('fixture', $recipient->id, 'portal_access_request_submitted');
                 Queue::assertNothingPushed();
                 throw new RuntimeException('rollback fixture');
             });
@@ -106,11 +106,11 @@ final class PortalRealtimeInboxTest extends TestCase
         Queue::assertNothingPushed();
 
         DB::transaction(function () use ($recipient): void {
-            PortalNotificationCreated::dispatch('fixture', $recipient->id, 'portal_access_request_submitted');
+            NotificationCreated::dispatch('fixture', $recipient->id, 'portal_access_request_submitted');
             Queue::assertNothingPushed();
         });
-        Queue::assertPushedOn('portal-realtime', BroadcastPortalInboxChanged::class,
-            fn (BroadcastPortalInboxChanged $job): bool => $job->recipientId === $recipient->id);
+        Queue::assertPushedOn('portal-realtime', BroadcastInboxChanged::class,
+            fn (BroadcastInboxChanged $job): bool => $job->recipientId === $recipient->id);
         Queue::assertCount(1);
     }
 
@@ -128,9 +128,9 @@ final class PortalRealtimeInboxTest extends TestCase
                 && $event === 'inbox.changed' && $payload === [],
         );
 
-        (new BroadcastPortalInboxChanged($recipient->id, now()->timestamp))->handle($broadcast);
-        (new BroadcastPortalInboxChanged($disabled->id, now()->timestamp))->handle($broadcast);
-        (new BroadcastPortalInboxChanged($recipient->id, now()->timestamp - 61))->handle($broadcast);
+        (new BroadcastInboxChanged($recipient->id, now()->timestamp))->handle($broadcast);
+        (new BroadcastInboxChanged($disabled->id, now()->timestamp))->handle($broadcast);
+        (new BroadcastInboxChanged($recipient->id, now()->timestamp - 61))->handle($broadcast);
     }
 
     private function enableRealtime(): void

@@ -3,15 +3,15 @@
 namespace App\Jobs;
 
 use App\Platform\Notifications\NotificationAudience;
-use App\Platform\Notifications\PortalNotificationType;
-use App\Platform\Notifications\WritePortalNotificationBatch;
+use App\Platform\Notifications\NotificationType;
+use App\Platform\Notifications\WriteNotificationBatch;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
 
-final class WritePortalNotificationInbox implements ShouldQueue
+final class WriteNotificationInbox implements ShouldQueue
 {
     use Queueable;
 
@@ -23,7 +23,7 @@ final class WritePortalNotificationInbox implements ShouldQueue
 
     public function __construct(
         public readonly string $dispatchId,
-        public readonly PortalNotificationType $type,
+        public readonly NotificationType $type,
         public readonly NotificationAudience $audience,
         public readonly bool $webPush,
         public readonly int $cursor = 0,
@@ -51,7 +51,7 @@ final class WritePortalNotificationInbox implements ShouldQueue
         Queue::connection('database')->push($job, '', self::QUEUE);
     }
 
-    public function handle(WritePortalNotificationBatch $batch): void
+    public function handle(WriteNotificationBatch $batch): void
     {
         $batch->writeBatch($this);
     }

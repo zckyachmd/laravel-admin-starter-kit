@@ -3,8 +3,8 @@
 namespace Tests\Feature\Api\V1\Access;
 
 use App\Actions\Access\ManagePortalAccessRequests;
-use App\Events\PortalNotificationCreated;
-use App\Jobs\WritePortalNotificationInbox;
+use App\Events\NotificationCreated;
+use App\Jobs\WriteNotificationInbox;
 use App\Models\PortalAccessRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -159,7 +159,7 @@ final class PortalAccessRequestsTest extends TestCase
 
     public function test_notification_inbox_is_review_gated_owner_only_and_idempotent(): void
     {
-        Event::fake([PortalNotificationCreated::class]);
+        Event::fake([NotificationCreated::class]);
         $reviewer = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $secondReviewer = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $this->createPortalAdmin(['is_disabled' => true]);
@@ -183,18 +183,18 @@ final class PortalAccessRequestsTest extends TestCase
 
         $this->assertDatabaseEmpty('notifications');
         $this->assertDatabaseCount('jobs', 1);
-        $job = Queue::connection('database')->pop(WritePortalNotificationInbox::QUEUE);
+        $job = Queue::connection('database')->pop(WriteNotificationInbox::QUEUE);
         $this->assertNotNull($job);
         $job->fire();
         $this->assertDatabaseCount('notifications', 2);
-        Event::assertDispatchedTimes(PortalNotificationCreated::class, 2);
+        Event::assertDispatchedTimes(NotificationCreated::class, 2);
         $id = $this->browser('GET', $inbox.'?user_id='.$secondReviewer->id, $reviewerCookies)->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('meta.unread_count', 1)
             ->assertJsonPath('data.0.type', 'portal_access_request_submitted')->assertJsonPath('data.0.read_at', null)
             ->assertJsonMissingPath('data.0.payload')->assertJsonMissingPath('data.0.reason')
             ->assertJsonMissingPath('data.0.user_id')->json('data.0.id');
         $this->assertDatabaseHas('notifications', ['id' => $id, 'notifiable_id' => $reviewer->id, 'data' => '[]']);
-        Event::assertDispatched(PortalNotificationCreated::class, fn (PortalNotificationCreated $event): bool => $event->notificationId === $id && $event->recipientId === $reviewer->id && $event->type === 'portal_access_request_submitted');
+        Event::assertDispatched(NotificationCreated::class, fn (NotificationCreated $event): bool => $event->notificationId === $id && $event->recipientId === $reviewer->id && $event->type === 'portal_access_request_submitted');
 
         $read = $inbox.'/'.$id.'/read';
         $this->browser('PATCH', $read, $requesterCookies)->assertForbidden();
@@ -218,7 +218,7 @@ final class PortalAccessRequestsTest extends TestCase
 
     public function test_notification_write_rolls_back_with_the_request_and_inbox_stays_bounded(): void
     {
-        Event::fake([PortalNotificationCreated::class]);
+        Event::fake([NotificationCreated::class]);
         $reviewer = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $requester = $this->member();
 
@@ -236,8 +236,8 @@ final class PortalAccessRequestsTest extends TestCase
         $this->assertDatabaseEmpty('notifications');
         $this->assertDatabaseEmpty('portal_access_requests');
         $this->assertDatabaseEmpty('jobs');
-        $this->assertDatabaseEmpty('portal_notification_dispatches');
-        Event::assertNotDispatched(PortalNotificationCreated::class);
+        $this->assertDatabaseEmpty('notification_dispatches');
+        Event::assertNotDispatched(NotificationCreated::class);
 
         foreach (range(0, 29) as $offset) {
             $latest = (string) Str::uuid();

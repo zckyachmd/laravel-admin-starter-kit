@@ -1,9 +1,9 @@
-# Portal notification delivery
+# Notification delivery
 
-Use the server-only `SendPortalNotification` service from a trusted action.
+Use the server-only `SendNotification` service from a trusted action.
 Choose one audience with `NotificationAudience::global()`, `team($id)`,
-`role($roleId, $teamId)`, or `user($id)`. The request only creates a dispatch
-checkpoint and enqueues a job in the same application database transaction.
+`role($roleId, $teamId)`, or `user($id)`. The request only creates a checkpoint in `notification_dispatches`
+and enqueues a job in the same application database transaction.
 The `notifications` worker evaluates up to 100 candidates at a time, checks
 access in bulk, and writes the eligible inbox rows in a transaction with the
 next cursor and continuation job. Realtime and push events run only after a
@@ -46,6 +46,39 @@ separately from external push latency. Drain and restart workers when changing
 job payload classes or queue names. When upgrading from the old `portal-inbox`
 queue, drain it before switching to `notifications`. The notification job
 does not store chat messages; a future chat module owns its own message delivery.
+
+## Job-class and dispatch-table cutover
+
+Laravel stores the fully-qualified class in the serialized payload. Before
+switching to the names below, stop producers (including scheduled/retry
+sources) and keep workers on the **old** release to drain `notifications`,
+`portal-realtime`, and `web-push`. Account for every ready, delayed, reserved,
+or failed retry referring to the legacy classes:
+
+| Legacy class | Replacement |
+| --- | --- |
+| `App\Jobs\WritePortalNotificationInbox` | `App\Jobs\WriteNotificationInbox` |
+| `App\Jobs\BroadcastPortalInboxChanged` | `App\Jobs\BroadcastInboxChanged` |
+| `App\Jobs\SendPortalWebPush` | `App\Jobs\SendWebPush` |
+| `App\Platform\Notifications\PortalNotificationType` | `App\Platform\Notifications\NotificationType` |
+
+The enum is serialized inside two of those jobs. The domain event and immediate
+listeners are not queued themselves. Inspect the queue database as well as
+failed jobs: `queue:work --stop-when-empty` does not establish that delayed
+jobs or failed retry records are gone. Do not move arbitrary failed jobs into
+the new worker. Retry recoverable legacy jobs on the old release, or explicitly
+resolve a permanently abandoned dispatch under the release's operating
+procedure. A stranded dispatch checkpoint is a reason to investigate, not to
+forge a replacement job or clear a queue.
+
+Proceed only after confirming there are no outstanding legacy payloads and
+their dispatch checkpoints are accounted for. Take a database backup, stop
+the drained workers, deploy the new code and run migration `000054` before
+resuming new producers/workers. Confirm that `notification_dispatches` is
+the sole active dispatch table. The queue names, notification type
+`portal_access_request_submitted`, private channel, broadcast event, and
+HTTP contract stay unchanged. Do not add a class alias or retry a stale
+serialized payload after switching releases.
 
 In the disposable SQLite fixture with delivery events faked, fan-out for 1,
 10, and 50 recipients each used two SQL statements in the request (checkpoint
