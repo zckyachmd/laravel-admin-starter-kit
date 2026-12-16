@@ -1,4 +1,4 @@
-import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { publicAppName, publicBrandLogo } from '@/lib/public-brand';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { LanguageFlag } from '@/components/language-flag';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,8 @@ export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
   const trigger = useRef<HTMLButtonElement>(null);
   const options = useRef<Partial<Record<Locale, HTMLButtonElement>>>({});
   const copy = authCopy[locale];
+  const appName = publicAppName(locale);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -66,7 +68,12 @@ export function AuthHeader({ locale, onChangeLocale, disabled = false }: {
 
   return (
     <header className="auth-header">
-      <div className="portal-brand"><span aria-hidden="true" className="portal-mark">{authCapabilities().app_name.match(/\p{L}|\p{N}/u)?.[0].toUpperCase() ?? 'P'}</span><span>{authCapabilities().app_name}</span></div>
+      <div className="portal-brand">
+        {publicBrandLogo && !logoFailed
+          ? <img className="auth-brand-logo" src={publicBrandLogo} width={34} height={34} alt="" onError={() => setLogoFailed(true)} />
+          : <span aria-hidden="true" className="portal-mark">{appName.match(/\p{L}|\p{N}/u)?.[0].toUpperCase() ?? 'A'}</span>}
+        <span>{appName}</span>
+      </div>
       <div className="auth-header-controls">
         <div className="auth-language-menu" ref={disclosure} onKeyDown={handleKeyboard}
           onBlur={(event) => {

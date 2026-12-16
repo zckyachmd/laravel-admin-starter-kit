@@ -61,3 +61,7 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-theme[data-auth-theme] svg { animation: none; }
 }
+
+.auth-brand-logo { flex: none; width: 34px; height: 34px; object-fit: contain; }
+.auth-header .portal-brand { min-inline-size: 0; overflow-wrap: anywhere; }
+.auth-header .auth-header-controls { flex: none; }

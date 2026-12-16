@@ -10,13 +10,13 @@ const knownPages = new Set([
 ]);
 const offlineUrl = new URL('offline.html', scope).href;
 const cachePrefix = `starter-offline:${scope.pathname}:`;
-const cacheName = cachePrefix + '4';
+const cacheName = cachePrefix + '5';
 const offlineMarker = '<meta name="starter-offline" content="public-v2">';
 const oldOfflineMarker = '<meta name="starter-offline" content="public-v1">';
 const fallbackHeaders = {
   'Content-Type': 'text/html; charset=UTF-8',
   'Cache-Control': 'no-store',
-  'Content-Security-Policy': "default-src 'none'; script-src 'sha256-JP+XsET0JcN/bXK46ZE8sglh9xzJluPUL5uMV68F4k4='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'sha256-ZiB/hyXJtQoFjC7frj7AJST9hucCMwu0GI7r1gwZh4g='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -98,7 +98,7 @@ self.addEventListener('fetch', (event) => {
       const html = fallback
         .replace('<html lang="en">', `<html lang="${locale}" data-offline-fallback="controlled">`)
         .replaceAll('href="./login?', `href="${login}?`)
-        .replace('<title>Offline · Portal</title>', locale === 'id' ? '<title>Koneksi terputus · Portal</title>' : '<title>Offline · Portal</title>');
+        .replace('<title>Offline</title>', locale === 'id' ? '<title>Koneksi terputus</title>' : '<title>Offline</title>');
       return new Response(html, { status: 503, headers: fallbackHeaders });
     }
   })());

@@ -1,3 +1,4 @@
+import { rememberPublicAppName } from '@/lib/public-brand';
 import { api } from './client';
 import { ApiHttpError } from './errors';
 import type { operations } from './generated/v1';
@@ -37,6 +38,7 @@ export async function loadAuthCapabilities() {
   const configuredName: unknown = value.app_name;
   const app_name = typeof configuredName === 'string' && configuredName.trim() !== ''
     && configuredName.length <= 120 ? configuredName : 'Portal';
+  rememberPublicAppName(configuredName);
   const release: unknown = value.app_version;
   const app_version = typeof release === 'string' && release.length <= 48
     && /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/.test(release)

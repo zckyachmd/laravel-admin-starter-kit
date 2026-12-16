@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { FileXIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
 import { AuthFooter } from '@/features/auth/components/auth-footer';
 import { AuthHeader } from '@/features/auth/components/auth-header';
 import type { Locale } from '@/locales';
+import { publicAppName } from '@/lib/public-brand';
 import { authCopy } from '@/locales/auth';
 import { errorPagesCopy } from '@/locales/error-pages';
 import './error-layout.css';
@@ -36,6 +37,9 @@ export function ErrorLayout({ locale, onChangeLocale, kind, description, action 
   action: ReactNode;
 }) {
   const copy = errorPagesCopy[locale][kind];
+  const title = copy.title + ' - ' + publicAppName(locale);
+  useEffect(() => { document.title = title; }, [title]);
+
   return <div className="error-layout" lang={locale}>
     <a className="auth-skip" href="#error-content">{authCopy[locale].skip}</a>
     <AuthHeader locale={locale} onChangeLocale={onChangeLocale} />

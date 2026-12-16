@@ -88,7 +88,6 @@ function RuntimeErrorPage() {
   const { locale, changeLocale } = useEntryLocale();
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = errorPagesCopy[locale].runtime.title + ' - ' + authCapabilities().app_name;
   }, [locale]);
   return <ErrorLayout locale={locale} onChangeLocale={changeLocale} kind="runtime"
     action={<Button className="error-layout-action" onClick={() => window.location.reload()}>

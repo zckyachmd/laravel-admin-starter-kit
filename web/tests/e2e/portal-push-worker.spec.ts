@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 const segment = process.env.CROSS_APP_PORTAL_PREFIX ?? '';
 const prefix = segment ? `/${segment}` : '';
 const scope = prefix + '/';
+const appName = process.env.APP_NAME || 'Laravel Portal Starter Kit';
 
 test('installs the scoped worker with push off and cold-reloads only the public fallback', async ({ page, context, request, baseURL }) => {
   const script = scope + 'sw.js';
@@ -62,7 +63,7 @@ test('installs the scoped worker with push off and cold-reloads only the public 
     await expect(page.locator('script[src]')).toHaveCount(0);
     await expect(page.locator('script:not([src])')).toHaveCount(1);
     await expect(page.getByRole('banner')).toHaveCount(1);
-    await expect(page.getByText('Portal · Status koneksi')).toBeVisible();
+    await expect(page.getByText(appName + ' · Status koneksi', { exact: true })).toBeVisible();
     await expect(page.getByRole('status')).toHaveText('Offline');
     const appearance = page.getByRole('button', { name: 'Ganti ke tema gelap' });
     if (captures) await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
@@ -85,7 +86,7 @@ test('installs the scoped worker with push off and cold-reloads only the public 
     if (captures) await page.screenshot({ path: `${captures}/offline-language-${segment || 'root'}-390.png`, animations: 'disabled' });
     await page.getByRole('button', { name: 'English', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
-    await expect(page.getByText('Portal · Connection status')).toBeVisible();
+    await expect(page.getByText(appName + ' · Connection status', { exact: true })).toBeVisible();
     await expect(page.locator('.offline-language summary')).toBeFocused();
     expect(await page.evaluate(() => [
       localStorage.getItem('portal.auth.language'), localStorage.getItem('portal.auth.appearance'),
@@ -175,6 +176,42 @@ test('reconnect reloads an unchanged address with a fragment without an extra cl
     await context.setOffline(false);
     await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
     await expect(page).toHaveURL(target);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test('already-open offline tabs follow device preferences but keep a link’s explicit language', async ({ context, page, baseURL }) => {
+  const normal = baseURL + scope + 'login';
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(normal);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+    .toBe(baseURL + scope + 'sw.js');
+  const other = await context.newPage();
+  const pinned = await context.newPage();
+  for (const tab of [other, pinned]) await tab.emulateMedia({ colorScheme: 'light' });
+  await other.goto(normal);
+  await pinned.goto(normal + '?lang=en');
+  await context.setOffline(true);
+  try {
+    await Promise.all([page.reload(), other.reload(), pinned.reload()]);
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await page.locator('.offline-language summary').click();
+    await page.getByRole('button', { name: 'Indonesia', exact: true }).click();
+    await expect(other.getByRole('heading', { name: 'Koneksi internet terputus' })).toBeVisible();
+    await expect(other.locator('html')).toHaveCSS('color-scheme', 'dark');
+    await expect(pinned.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+    await expect(pinned.locator('html')).toHaveCSS('color-scheme', 'dark');
+    await expect(other).toHaveURL(normal);
+    await expect(pinned).toHaveURL(normal + '?lang=en');
+    await page.evaluate(() => {
+      localStorage.removeItem('portal.auth.language');
+      localStorage.removeItem('portal.auth.appearance');
+    });
+    await expect(other.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+    await expect(other.locator('html')).not.toHaveAttribute('data-theme', /./);
+    await expect(other.locator('html')).toHaveCSS('color-scheme', 'light dark');
+    await expect(other.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
   } finally {
     await context.setOffline(false);
   }

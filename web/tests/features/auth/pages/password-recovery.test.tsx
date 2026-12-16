@@ -47,7 +47,7 @@ test.each(['en', 'id'] as const)('renders the localized recovery shell without e
   const requestMarkup = renderToStaticMarkup(<RequestPasswordResetForm {...navigation} request={request} />);
   expect(requestMarkup).toContain(copy.back);
   expect(requestMarkup).toContain(copy.requestDescription);
-  expect(requestMarkup).toContain('Portal');
+  expect(requestMarkup).toContain(locale === 'id' ? 'Aplikasi' : 'Application');
   expect(requestMarkup).not.toContain('Laravel Admin Starter Kit');
   expect(requestMarkup.match(/type="(?:email|submit)"/g)).toEqual(['type="email"', 'type="submit"']);
   expect(request).not.toHaveBeenCalled();

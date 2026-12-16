@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -7,31 +9,68 @@ import { readDevTls } from './scripts/dev-tls.ts';
 
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
 
+// Optional first-party artwork, not a URL or a runtime upload.
+function publicBrandLogo(): string {
+  const file = new URL('./branding/logo.png', import.meta.url);
+  if (!existsSync(file)) return '';
+  const stat = lstatSync(file);
+  if (!stat.isFile() || stat.size < 33 || stat.size > 65_536) {
+    throw new Error('branding/logo.png must be a PNG no larger than 64 KiB.');
+  }
+  const png = readFileSync(file);
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  if (png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a'
+    || png.readUInt32BE(8) !== 13 || png.toString('ascii', 12, 16) !== 'IHDR'
+    || width < 1 || height < 1 || width > 512 || height > 512) {
+    throw new Error('branding/logo.png must be a PNG up to 512 × 512 pixels.');
+  }
+  return 'data:image/png;base64,' + png.toString('base64');
+}
+
 // These static worker and icon paths mirror the production gateway.
-function portalInstallAssets() {
+function portalInstallAssets(logo: string): Plugin {
+  const logoVersion = logo && createHash('sha256').update(logo).digest('hex').slice(0, 12);
+  const worker = () => readFileSync(new URL('./public/sw.js', import.meta.url), 'utf8')
+    .replace("cachePrefix + '5'", "cachePrefix + '5" + (logoVersion ? "-" + logoVersion : "") + "'");
+  const offline = () => readFileSync(new URL('./public/offline.html', import.meta.url), 'utf8').replace(
+    '<!-- Public brand logo -->', logo ? '<img class="brand-image" src="' + logo + '" alt="" width="36" height="36">' : '',
+  );
+
   return {
     name: 'portal-install-assets',
-    configureServer(server: import('vite').ViteDevServer) {
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'offline.html', source: offline() });
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: worker() });
+    },
+    configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const path = request.url?.split('?', 1)[0] ?? '';
         if (/^\/(?:[a-z][a-z0-9-]*\/)?sw\.js$/.test(path)) {
-          request.url = '/sw.js';
+          if (!['GET', 'HEAD'].includes(request.method ?? '')) {
+            response.statusCode = 404;
+            response.end();
+            return;
+          }
           response.setHeader('Content-Type', 'application/javascript');
           response.setHeader('Cache-Control', 'no-cache');
+          response.end(request.method === 'HEAD' ? undefined : worker());
+          return;
         } else if (/^\/(?:[a-z][a-z0-9-]*\/)?offline\.html$/.test(path)) {
           if (!['GET', 'HEAD'].includes(request.method ?? '')) {
             response.statusCode = 404;
             response.end();
             return;
           }
-          request.url = '/offline.html';
           response.setHeader('Content-Type', 'text/html; charset=UTF-8');
           response.setHeader('Cache-Control', 'no-store');
-          response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'sha256-JP+XsET0JcN/bXK46ZE8sglh9xzJluPUL5uMV68F4k4='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+          response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'sha256-ZiB/hyXJtQoFjC7frj7AJST9hucCMwu0GI7r1gwZh4g='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
           response.setHeader('Referrer-Policy', 'no-referrer');
           response.setHeader('X-Frame-Options', 'DENY');
           response.setHeader('X-Content-Type-Options', 'nosniff');
           response.setHeader('X-Robots-Tag', 'noindex, nofollow, nosnippet, noimageindex');
+          response.end(request.method === 'HEAD' ? undefined : offline());
+          return;
         } else if (/^\/portal-assets\/icons\/icon-(?:192|512)\.png$/.test(path)) {
           request.url = path.slice('/portal-assets'.length);
         }
@@ -131,15 +170,19 @@ export default defineConfig(({ command, mode }) => {
   const supportEmail = contact.length <= 254 && /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$/.test(contact)
     ? contact : '';
 
+  const logo = publicBrandLogo();
   return {
-    define: { 'import.meta.env.VITE_SUPPORT_EMAIL': JSON.stringify(supportEmail) },
-    plugins: [portalStateReload(), react(), tailwindcss(), portalInstallAssets()],
+    define: {
+      'import.meta.env.VITE_SUPPORT_EMAIL': JSON.stringify(supportEmail),
+      'import.meta.env.PUBLIC_BRAND_LOGO': JSON.stringify(logo),
+    },
+    plugins: [portalStateReload(), react(), tailwindcss(), portalInstallAssets(logo)],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     test: {
       include: ['tests/**/*.{test,spec}.{ts,tsx}'],
       exclude: [...configDefaults.exclude, 'tests/e2e/**', 'tests/contract/**', 'tests/webkit/**'],
     },
-    // The proxy and watcher are server-side; only the public support contact is explicitly exposed.
+    // The proxy and watcher are server-side; only the public support contact and packaged logo are explicitly exposed.
     envPrefix: [],
     base: command === 'build' ? '/portal-assets/' : '/',
     build: { manifest: 'manifest.json' },
