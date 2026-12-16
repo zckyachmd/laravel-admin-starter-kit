@@ -2,7 +2,8 @@
 
 namespace App\Actions\Teams;
 
-use App\Platform\Mail\TransactionalMessage;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Mail;
 use SensitiveParameter;
 
 final class SendConfiguredTeamInvitation implements SendTeamInvitation
@@ -12,7 +13,10 @@ final class SendConfiguredTeamInvitation implements SendTeamInvitation
         $mailer = InvitationAvailability::deliveryMailer();
         abort_if($mailer === null, 503, __('invitations.unavailable'));
 
-        $message = TransactionalMessage::TeamInvitation->send($mailer, $email, $url);
+        $message = Mail::mailer($mailer)->raw(
+            __('invitations.team_email_body', ['url' => $url]),
+            fn (Message $message) => $message->to($email)->subject(__('invitations.team_email_subject')),
+        );
         abort_if($message === null, 503, __('invitations.unavailable'));
 
         return 'email';

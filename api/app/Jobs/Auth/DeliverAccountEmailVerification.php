@@ -5,11 +5,12 @@ namespace App\Jobs\Auth;
 use App\Actions\Account\AccountEmailAvailability;
 use App\Actions\Account\ManageAccountEmail;
 use App\Platform\Mail\DeliveryLog;
-use App\Platform\Mail\TransactionalMessage;
 use App\Platform\PortalPaths;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Mail;
 use SensitiveParameter;
 use Throwable;
 
@@ -48,7 +49,8 @@ final class DeliverAccountEmailVerification implements ShouldBeEncrypted, Should
             }
 
             $link = $this->origin.PortalPaths::path('account').'?section=profile#verify-email='.$this->token;
-            $sent = TransactionalMessage::AccountEmail->send($mailer, $recipient, $link);
+            $sent = Mail::mailer($mailer)->raw('Open this link to confirm your account email: '.$link,
+                fn (Message $message) => $message->to($recipient)->subject('Verify your account email'));
             $email->finishDelivery($this->userId, $digest, $sent !== null);
             $this->outcome($sent === null ? 'failed' : 'accepted');
         } catch (Throwable) {
