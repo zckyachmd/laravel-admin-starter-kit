@@ -3,6 +3,14 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+$deployment = in_array(env('APP_ENV'), ['staging', 'production'], true);
+$trustedCa = env('DB_SSLROOTCERT', $deployment ? '/etc/ssl/certs/ca-certificates.crt' : null);
+$mysqlCa = env('MYSQL_ATTR_SSL_CA', $trustedCa);
+$mysqlOptions = extension_loaded('pdo_mysql') && is_string($mysqlCa) && $mysqlCa !== '' ? [
+    Mysql::ATTR_SSL_CA => $mysqlCa,
+    Mysql::ATTR_SSL_VERIFY_SERVER_CERT => true,
+] : [];
+
 return [
 
     /*
@@ -66,9 +74,7 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA', env('DB_SSLROOTCERT')),
-            ]) : [],
+            'options' => $mysqlOptions,
         ],
 
         'mariadb' => [
@@ -86,9 +92,7 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA', env('DB_SSLROOTCERT')),
-            ]) : [],
+            'options' => $mysqlOptions,
         ],
 
         'pgsql' => [
@@ -103,8 +107,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
-            'sslrootcert' => env('DB_SSLROOTCERT'),
+            'sslmode' => env('DB_SSLMODE', $deployment ? 'verify-full' : 'prefer'),
+            'sslrootcert' => $trustedCa,
         ],
 
         'sqlsrv' => [

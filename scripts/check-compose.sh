@@ -41,8 +41,8 @@ for name in ("api", "worker"):
     env = services[name]["environment"]
     assert env["DB_CONNECTION"] == env["SESSION_CONNECTION"] == "pgsql"
     assert env["DB_HOST"] == "postgres.example.test" and env["DB_PORT"] == "5432"
-    assert env["DB_SSLMODE"] == "verify-full"
-    assert env["DB_SSLROOTCERT"] == "/etc/ssl/certs/ca-certificates.crt"
+    assert env["APP_ENV"] == "production"
+    assert "DB_SSLMODE" not in env and "DB_SSLROOTCERT" not in env
     assert "database" not in services[name].get("depends_on", {})
 assert "reverb" not in services
 for name in ("api", "worker"):
@@ -328,7 +328,7 @@ if (unset PORTAL_DB_PORT; docker compose --env-file /dev/null -p starter-compose
 fi
 printf '%s\n' 'Copied Compose environment and required settings validated.'
 
-DB_CONNECTION=mysql DB_HOST=mysql.example.test DB_PORT=3306 DB_SSLROOTCERT=/run/secrets/provider-ca.pem \
+DB_CONNECTION=mysql DB_HOST=mysql.example.test DB_PORT=3306 \
     docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --format json | python3 -E -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
@@ -337,5 +337,6 @@ for name in ("api", "worker"):
     env = services[name]["environment"]
     assert env["DB_CONNECTION"] == env["SESSION_CONNECTION"] == "mysql"
     assert env["DB_HOST"] == "mysql.example.test" and env["DB_PORT"] == "3306"
-    assert env["DB_SSLROOTCERT"] == "/run/secrets/provider-ca.pem"
+    assert env["APP_ENV"] == "production"
+    assert "DB_SSLROOTCERT" not in env
 '
