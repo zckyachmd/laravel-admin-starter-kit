@@ -97,9 +97,9 @@ queue storage are outside this consolidation.
 
 ### Upgrade to a dedicated Audit Trail table
 
-Pause Portal Settings and Web Push preference writes (including old
+Pause Instance Settings and Web Push preference writes (including old
 instances) before the cutover. Migrations 000040–000041 create `audit_log`
-and copy Web Push audit rows from `activity_log` and Portal Settings
+and copy Web Push audit rows from `activity_log` and Instance Settings
 history from `portal_settings_audits`. The source tables are not deleted or
 rewritten. A source table and source ID pair prevents duplicate backfills.
 The copy preserves actors, timestamps, available correlation IDs, and

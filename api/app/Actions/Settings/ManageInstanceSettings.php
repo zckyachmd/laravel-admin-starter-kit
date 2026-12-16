@@ -88,7 +88,7 @@ final readonly class ManageInstanceSettings
                     continue;
                 }
                 InstanceSettings::set($key, $enabled);
-                $this->audit->portalSettingChanged($actor, $key, $before[$key], $enabled, TraceApiRequest::requestId($request));
+                $this->audit->instanceSettingChanged($actor, $key, $before[$key], $enabled, TraceApiRequest::requestId($request));
             }
         });
     }

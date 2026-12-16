@@ -17,4 +17,4 @@ env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" \
     APP_ROUTES_CACHE="$scratch/routes.php" APP_EVENTS_CACHE="$scratch/events.php" \
     APP_PACKAGES_CACHE="$scratch/packages.php" APP_SERVICES_CACHE="$scratch/services.php" \
     php vendor/bin/phpunit --filter \
-    'PortalNotificationDeliveryTest|PortalNotificationRecipientPermissionsTest|PortalRealtimeInboxTest|PortalWebPushTest|PortalAccessRequestsTest|AccountPreferencesTest|RequestTraceTest'
+    'NotificationDeliveryTest|NotificationRecipientPermissionsTest|RealtimeInboxTest|WebPushTest|PortalAccessRequestsTest|AccountPreferencesTest|RequestTraceTest'

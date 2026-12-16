@@ -10,6 +10,6 @@ test('exposes composable shadcn alert slots, tone, and an optional custom announ
     </Alert>,
   );
   expect(markup).toContain('data-slot="alert" role="status"');
-  expect(markup).toContain('portal-alert--success custom-notice');
+  expect(markup).toContain('ui-alert--success custom-notice');
   for (const slot of ['title', 'description', 'action']) expect(markup).toContain(`data-slot="alert-${slot}"`);
 });

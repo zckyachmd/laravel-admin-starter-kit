@@ -26,7 +26,7 @@ test('a recovery request accepted for email delivery stays neutral', async ({ pa
   await page.goto('/forgot-password?lang=id');
   await page.getByLabel('Alamat email', { exact: true }).fill('not-a-real-user@example.test');
   await page.getByRole('button', { name: 'Kirim tautan pemulihan' }).click();
-  await expect(page.getByRole('status')).toHaveClass(/portal-alert--default/);
+  await expect(page.getByRole('status')).toHaveClass(/ui-alert--default/);
   await expect(page.locator('.auth-recovery-confirm-icon')).toHaveAttribute('data-recovery-mode', 'request');
 });
 

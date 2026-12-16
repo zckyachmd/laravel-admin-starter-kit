@@ -4,7 +4,7 @@ const moduleLabels = {
   dashboard: ['Dashboard', 'Dasbor'],
   users: ['Users', 'Pengguna'],
   account: ['Account', 'Akun'],
-  settings: ['Settings', 'Pengaturan'],
+  settings: ['Instance Settings', 'Pengaturan Instans'],
   diagnostics: ['Diagnostics', 'Diagnostik'],
   help: ['Help', 'Bantuan'],
 } as const;

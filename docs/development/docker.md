@@ -125,7 +125,7 @@ summary to mutable tags. Both are required for production, and may point to
 any trusted OCI registry. For a private package, authenticate Docker to the
 registry with read-only package access before starting; a public GHCR package
 can be pulled anonymously. Set `APP_URL` to the canonical HTTPS origin and
-keep a durable copy of `APP_KEY`. Use the base file only:
+keep a durable copy of `APP_KEY`. For a **fresh install only**, use the base file:
 
 ```sh
 docker compose --env-file .env.compose.prod -p starter-prod pull
@@ -139,8 +139,7 @@ for a compatible rollback. Use the same pair for any per-release smoke test.
 The production service definitions never build locally. The dev override
 uses locally built images and ignores the production image variables.
 
-For established installations, follow the [release runbook](../operations/release.md)
-for backed-up migrations and catalog synchronization. Never reset the database
+For established installations, do not run the fresh-install `up` sequence against old storage. Follow the [release cutover](../operations/release.md#existing-installations-schema-and-worker-cutover) to pause producers, drain old jobs, and migrate before candidate workers or traffic start. Never reset the database
 or delete its volume to upgrade. Back up both named data volumes and the deployment
 key. Do not run separate dev/prod projects on the same host port.
 

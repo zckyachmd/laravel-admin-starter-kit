@@ -3,13 +3,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 // shadcn/ui Alert registry primitives, styled with the Portal's semantic tokens.
-const alertVariants = cva('portal-alert group/alert relative w-full', {
+const alertVariants = cva('ui-alert group/alert relative w-full', {
   variants: {
     variant: {
-      default: 'portal-alert--default',
-      destructive: 'portal-alert--destructive',
-      success: 'portal-alert--success',
-      warning: 'portal-alert--warning',
+      default: 'ui-alert--default',
+      destructive: 'ui-alert--destructive',
+      success: 'ui-alert--success',
+      warning: 'ui-alert--warning',
     },
   },
   defaultVariants: { variant: 'default' },
@@ -20,13 +20,13 @@ export function Alert({ className, variant, ...props }: ComponentProps<'div'> & 
 }
 
 export function AlertTitle({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="alert-title" className={cn('portal-alert-title', className)} {...props} />;
+  return <div data-slot="alert-title" className={cn('ui-alert-title', className)} {...props} />;
 }
 
 export function AlertDescription({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="alert-description" className={cn('portal-alert-description', className)} {...props} />;
+  return <div data-slot="alert-description" className={cn('ui-alert-description', className)} {...props} />;
 }
 
 export function AlertAction({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="alert-action" className={cn('portal-alert-action', className)} {...props} />;
+  return <div data-slot="alert-action" className={cn('ui-alert-action', className)} {...props} />;
 }

@@ -1,10 +1,12 @@
+import { settingsTitle } from './settings';
+
 export const dashboardCopy = {
   id: {
     title: 'Dasbor', description: 'Ringkasan ruang kerja dan akun Anda.',
     shortcuts: 'Pintasan', shortcutsHint: 'Halaman yang tersedia untuk akun Anda.',
     account: 'Akun saya', accountHint: 'Profil dan akses masuk Anda.',
     users: 'Daftar pengguna', usersHint: 'Akun, status, dan akses pengguna',
-    settings: 'Pengaturan Instans', settingsHint: 'Akses dan preferensi aplikasi',
+    settings: settingsTitle.id, settingsHint: 'Akses dan preferensi aplikasi',
     profile: 'Profil', profileHint: 'Informasi pribadi',
     security: 'Keamanan', securityHint: 'Metode masuk dan perangkat',
   },
@@ -13,7 +15,7 @@ export const dashboardCopy = {
     shortcuts: 'Shortcuts', shortcutsHint: 'Pages available to your account.',
     account: 'My account', accountHint: 'Your profile and sign-in access.',
     users: 'User directory', usersHint: 'Accounts, status, and user access',
-    settings: 'Instance Settings', settingsHint: 'Application access and preferences',
+    settings: settingsTitle.en, settingsHint: 'Application access and preferences',
     profile: 'Profile', profileHint: 'Personal information',
     security: 'Security', securityHint: 'Sign-in methods and devices',
   },

@@ -1,3 +1,5 @@
+import { settingsTitle } from './settings';
+
 export const portalToolsCopy = {
   id: {
     command: 'Cari perintah', commandHint: 'Cari halaman atau bagian menu Portal.', query: 'Cari nama halaman',
@@ -15,7 +17,7 @@ export const portalToolsCopy = {
       { title: 'Mulai menggunakan Portal', body: 'Dasbor menampilkan pintasan dan informasi akun. Buka Cari Perintah di topbar untuk menemukan halaman.' },
       { title: 'Akun dan keamanan', body: 'Buka menu Akun untuk memperbarui profil, mengatur metode masuk, dan meninjau perangkat yang masih terhubung.' },
       { title: 'Pengguna', body: 'Buka Direktori Pengguna untuk meninjau akun dan opsi pengelolaan yang tersedia sesuai izin Anda.' },
-      { title: 'Pengaturan Instans', body: 'Tinjau pengaturan yang tersedia. Perubahan sensitif meminta konfirmasi sebelum disimpan.' },
+      { title: settingsTitle.id, body: 'Tinjau pengaturan yang tersedia. Perubahan sensitif meminta konfirmasi sebelum disimpan.' },
     ],
   },
   en: {
@@ -34,7 +36,7 @@ export const portalToolsCopy = {
       { title: 'Get started with the Portal', body: 'The dashboard shows shortcuts and account information. Use Search commands in the top bar to find a page.' },
       { title: 'Account and security', body: 'Open the account menu to update your profile, manage sign-in methods, and review your active devices.' },
       { title: 'Users', body: 'Open the User Directory to review accounts and see the management options available to you.' },
-      { title: 'Instance Settings', body: 'Review the available settings. Sensitive changes require confirmation before they are saved.' },
+      { title: settingsTitle.en, body: 'Review the available settings. Sensitive changes require confirmation before they are saved.' },
     ],
   },
 } as const;

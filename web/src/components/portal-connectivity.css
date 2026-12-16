@@ -1,9 +1,9 @@
 @media (min-width: 768px) {
-  .portal-connectivity-banner.portal-alert:has(> svg) { align-items: center; }
-  .portal-connectivity-banner.portal-alert:has(> svg) > svg { grid-row: 1; margin: 0; }
-  .portal-connectivity-banner.portal-alert:has(> .portal-alert-action) { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .portal-connectivity-banner.portal-alert > .portal-alert-action { grid-column: 3; grid-row: 1; }
+  .portal-connectivity-banner.ui-alert:has(> svg) { align-items: center; }
+  .portal-connectivity-banner.ui-alert:has(> svg) > svg { grid-row: 1; margin: 0; }
+  .portal-connectivity-banner.ui-alert:has(> .ui-alert-action) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .portal-connectivity-banner.ui-alert > .ui-alert-action { grid-column: 3; grid-row: 1; }
 }
 @media (max-width: 767px) {
-  .portal-connectivity-banner .portal-alert-action button { min-block-size: 44px; }
+  .portal-connectivity-banner .ui-alert-action button { min-block-size: 44px; }
 }

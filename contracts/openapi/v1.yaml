@@ -135,7 +135,7 @@ paths:
       operationId: updatePortalSettings
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
-      summary: Save changed Portal settings as a verified administrator
+      summary: Save changed instance settings as a verified administrator
       description: Pausing invitations stops new issuance, not redemption of earlier invitations.
       requestBody:
         required: true

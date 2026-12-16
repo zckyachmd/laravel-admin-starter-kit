@@ -71,7 +71,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Save changed Portal settings as a verified administrator
+         * Save changed instance settings as a verified administrator
          * @description Pausing invitations stops new issuance, not redemption of earlier invitations.
          */
         patch: operations["updatePortalSettings"];
