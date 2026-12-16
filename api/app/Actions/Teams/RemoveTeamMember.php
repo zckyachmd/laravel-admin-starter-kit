@@ -4,14 +4,14 @@ namespace App\Actions\Teams;
 
 use App\Models\Team;
 use App\Models\User;
-use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Role;
 
-final class RemoveTeamMember
+final readonly class RemoveTeamMember
 {
+    public function __construct(private TeamAdministratorGuard $guard) {}
+
     /**
      * Internal mutation. A future entry point must authorize the actor and audit the write.
      * All membership, role and lifecycle writers must lock the same team row first.
@@ -43,27 +43,9 @@ final class RemoveTeamMember
             $tables = config('permission.table_names');
             $columns = config('permission.column_names');
             $scope = [$columns['team_foreign_key'] => $teamId];
-            $role = Role::query()->where($scope)->where('guard_name', 'web')->where('name', 'admin')->first();
-            $required = PermissionCatalog::configured()['roles']['admin'];
-            $grants = $role?->permissions()->where($tables['permissions'].'.guard_name', 'web')->pluck($tables['permissions'].'.name')->all() ?? [];
-            if ($role === null || array_diff($required, $grants) !== []) {
-                throw new DomainException('The team must retain an active Admin with the complete catalog.');
-            }
-
+            $this->guard->requireReplacement($team, $userId);
             $morph = (new User)->getMorphClass();
             $modelKey = $columns['model_morph_key'];
-            $roleKey = $columns['role_pivot_key'] ?? 'role_id';
-            $survivor = $team->members()->where('users.id', '!=', $userId)
-                ->where('users.is_disabled', false)->where('users.requires_setup', false)
-                ->whereNotNull('users.password')
-                ->whereIn('users.id', DB::table($tables['model_has_roles'])->where($scope)
-                    ->where('model_type', $morph)->where($roleKey, $role->getKey())->select($modelKey))
-                ->lockForUpdate()->first(['users.id']);
-
-            if ($survivor === null) {
-                throw new DomainException('The team must retain an active Admin with the complete catalog.');
-            }
-
             $subject = $scope + ['model_type' => $morph, $modelKey => $userId];
             DB::table($tables['model_has_permissions'])->where($subject)->delete();
             DB::table($tables['model_has_roles'])->where($subject)->delete();

@@ -37,7 +37,7 @@ final readonly class ManageTeamLifecycle
             }
             $this->appointLocked($team, $adminId);
             $this->audit->record(DB::connection(), null, $adminId, 'team_created', 'Team created by deployment operator',
-                properties: ['team_id' => (int) $team->getKey()]);
+                properties: ['team_id' => (int) $team->getKey()], teamId: null);
 
             return (int) $team->getKey();
         });
@@ -70,7 +70,7 @@ final readonly class ManageTeamLifecycle
                 throw new DomainException('The team was not archived.');
             }
             $this->audit->record(DB::connection(), null, null, 'team_archived', 'Team archived by deployment operator',
-                properties: ['team_id' => $teamId]);
+                properties: ['team_id' => $teamId], teamId: null);
         });
     }
 
@@ -101,7 +101,7 @@ final readonly class ManageTeamLifecycle
         ]);
         if ($assigned > 0 || $changes['attached'] !== [] || $changes['detached'] !== []) {
             $this->audit->record(DB::connection(), null, $adminId, 'team_admin_appointed', 'Team Admin appointed by deployment operator',
-                properties: ['team_id' => $teamId, 'role_id' => (int) $role->getKey()]);
+                properties: ['team_id' => $teamId, 'role_id' => (int) $role->getKey()], teamId: null);
         }
         DB::afterCommit(fn () => app(PermissionRegistrar::class)->forgetCachedPermissions());
     }

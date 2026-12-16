@@ -2,21 +2,33 @@
 
 namespace App\Actions\Users;
 
+use App\Actions\Teams\TeamAdministratorGuard;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use DomainException;
 use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Support\Facades\Session;
 
 final readonly class ChangeUserStatus
 {
-    public function __construct(private AuditLogWriter $audit) {}
+    public function __construct(private AuditLogWriter $audit, private TeamAdministratorGuard $teamAdministrators) {}
 
     public function handle(int $actorId, int $targetId, bool $disabled, string $requestId): User
     {
         $connection = (new User)->getConnection();
 
         return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled, $requestId): User {
+            $checkTeams = $disabled && config('permission.teams') === true;
+            $memberships = $checkTeams
+                ? $connection->table('team_memberships')->where('user_id', $targetId)
+                : null;
+            $teamIds = $memberships?->pluck('team_id')->map(fn ($id): int => (int) $id)->all() ?? [];
+            // Team writers take team locks before changing users or grants. Use a single stable order.
+            $teams = $teamIds === [] ? collect() : Team::query()->whereKey($teamIds)
+                ->orderBy('id')->lockForUpdate()->get();
+
             $actor = User::query()->lockForUpdate()->find($actorId);
             abort_unless($actor?->can(PermissionCatalog::CHANGE_MEMBER_STATUS), 403);
 
@@ -34,6 +46,22 @@ final readonly class ChangeUserStatus
             $previous = $target->is_disabled;
             if ($previous === $disabled) {
                 return $target;
+            }
+
+            if ($checkTeams && $memberships !== null) {
+                $currentIds = $memberships->lockForUpdate()->pluck('team_id')->map(fn ($id): int => (int) $id)->all();
+                abort_if(array_diff($currentIds, $teamIds) !== [], 409, 'Team membership changed. Retry the account change.');
+
+                try {
+                    foreach ($teams as $team) {
+                        if ($team->archived_at === null && in_array($team->id, $currentIds, true)
+                            && $this->teamAdministrators->hasSystemAdminRole($team, $targetId)) {
+                            $this->teamAdministrators->requireReplacement($team, $targetId);
+                        }
+                    }
+                } catch (DomainException $error) {
+                    abort(409, $error->getMessage());
+                }
             }
 
             $target->is_disabled = $disabled;
