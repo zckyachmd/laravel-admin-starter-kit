@@ -12,6 +12,7 @@ export const accountEmailCopy = {
   change: 'Change email', cancel: 'Cancel', close: 'Close', sending: 'Sending…',
   verifyHelp: 'Send a verification link to the email address on this account.',
   newEmailNotice: 'We’ll send the verification link to the new address.',
+  sameAddressError: 'This is already your current email address.',
   addressError: 'Use a different email address that is available.',
   passwordError: 'Could not verify the password. Check it and try again.',
   limited: 'Too many attempts. Wait a minute before trying again.',

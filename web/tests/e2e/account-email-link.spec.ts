@@ -115,6 +115,18 @@ test('the change-email dialog uses matching, visible fields on mobile', async ({
   await expect(dialog.getByRole('button', { name: 'Send verification link' })).toBeVisible();
   const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
   if (capture) await page.screenshot({ path: `${capture}/after-email-change-390.png`, animations: 'disabled' });
+  let requests = 0;
+  await page.route('**/api/v1/account/email/request', async (route) => {
+    requests++;
+    await route.fulfill({ status: 409 });
+  });
+  await email.fill('BROWSER-FIXTURE@EXAMPLE.TEST');
+  await dialog.getByLabel('Current password', { exact: true }).fill(password);
+  await dialog.getByRole('button', { name: 'Send verification link' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('This is already your current email address.');
+  await expect(email).toBeFocused();
+  expect(requests).toBe(0);
+
 });
 
 test('change email stays discoverable when delivery is unavailable', async ({ page }) => {

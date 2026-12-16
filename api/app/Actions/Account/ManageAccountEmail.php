@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use SensitiveParameter;
 use Throwable;
 
@@ -78,6 +79,7 @@ final class ManageAccountEmail
 
                 if ($email !== null) {
                     abort_unless($password !== null && Hash::check($password, $user->password), 422);
+                    abort_if($email === Str::lower(trim($user->email)), 409);
                 } else {
                     $email = $sameIdentity ? $current->email : $user->email;
                     abort_if($email === $user->email && $user->email_verified_at !== null, 409);

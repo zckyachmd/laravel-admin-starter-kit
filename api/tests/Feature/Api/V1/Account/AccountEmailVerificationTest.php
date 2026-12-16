@@ -75,6 +75,31 @@ final class AccountEmailVerificationTest extends TestCase
         $this->postJson(self::URL.'/confirm', ['token' => $token], $this->headers($owner))->assertUnprocessable();
     }
 
+    public function test_changing_to_current_mailbox_is_rejected_without_replacing_pending_verification(): void
+    {
+        $owner = $this->createPortalAdmin([
+            'email' => 'old@example.test', 'email_verified_at' => null, 'password' => self::PASSWORD,
+        ]);
+        $this->actingAs($owner);
+        $sameAddress = ['email' => ' OLD@Example.Test ', 'current_password' => self::PASSWORD];
+
+        $this->postJson(self::URL.'/request', $sameAddress, $this->headers($owner))->assertConflict();
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('account_email_verifications', 0);
+        $this->assertDatabaseCount('account_email_verification_deliveries', 0);
+
+        $this->postJson(self::URL.'/request', [
+            'email' => 'new@example.test', 'current_password' => self::PASSWORD,
+        ], $this->headers($owner))->assertNoContent();
+        $pending = DB::table('account_email_verifications')->where('user_id', $owner->id)->sole();
+        $delivery = DB::table('account_email_verification_deliveries')->where('user_id', $owner->id)->sole();
+
+        $this->postJson(self::URL.'/request', $sameAddress, $this->headers($owner))->assertConflict();
+        $this->assertDatabaseCount('jobs', 1);
+        $this->assertDatabaseHas('account_email_verifications', (array) $pending);
+        $this->assertDatabaseHas('account_email_verification_deliveries', (array) $delivery);
+    }
+
     public function test_unverified_current_resend_replaces_expired_link_and_delivery_guard_fails_closed(): void
     {
         $mail = new ArrayTransport;

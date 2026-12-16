@@ -18,13 +18,14 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
   const [verifying, setVerifying] = useState(hasAccountEmailLink);
   const [notice, setNotice] = useState<'failure' | 'invalid' | 'unavailable' | 'limited'>();
   const [editor, setEditor] = useState<'change' | 'resend'>();
-  const [fieldError, setFieldError] = useState<'email' | 'password'>();
+  const [fieldError, setFieldError] = useState<'email' | 'unchanged-email' | 'password'>();
   const [editorError, setEditorError] = useState<'failure' | 'unavailable' | 'limited'>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const isChangingAddress = identity?.pending_email != null && identity.pending_email.toLowerCase() !== identity.email.toLowerCase();
   const writing = useRef<AbortController | null>(null);
+  const invalidAddress = fieldError === 'email' || fieldError === 'unchanged-email';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,10 +104,18 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
+    const email = String(fields.get('email') ?? '').trim();
+    if (email.toLowerCase() === (identity?.email ?? sessionEmail).trim().toLowerCase()) {
+      setEditorError(undefined);
+      setFieldError('unchanged-email');
+      const emailField = form.elements.namedItem('email');
+      if (emailField instanceof HTMLInputElement) emailField.focus();
+      return;
+    }
     const password = String(fields.get('current_password') ?? '');
     const passwordField = form.elements.namedItem('current_password');
     if (passwordField instanceof HTMLInputElement) passwordField.value = '';
-    void submit('request', { email: String(fields.get('email') ?? ''), current_password: password });
+    void submit('request', { email, current_password: password });
   }
 
   return <section className="account-email" aria-label={copy.label} aria-busy={busy || verifying}>
@@ -144,10 +153,10 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
             </div> : editor === 'change' ? <form className="ui-form" method="post" onSubmit={request}>
               <label className="ui-field">{copy.newEmail}
                 <input className="ui-input" type="email" name="email" autoComplete="email" maxLength={254} required disabled={busy}
-                  aria-invalid={fieldError === 'email' || undefined}
-                  aria-describedby={fieldError === 'email' ? 'account-new-email-error' : undefined}
-                  onInput={() => { if (fieldError === 'email') setFieldError(undefined); }} />
-                {fieldError === 'email' && <span id="account-new-email-error" role="alert">{copy.addressError}</span>}
+                  aria-invalid={invalidAddress || undefined}
+                  aria-describedby={invalidAddress ? 'account-new-email-error' : undefined}
+                  onInput={() => { if (invalidAddress) setFieldError(undefined); }} />
+                {invalidAddress && <span id="account-new-email-error" role="alert">{fieldError === 'unchanged-email' ? copy.sameAddressError : copy.addressError}</span>}
               </label>
               <label className="ui-field">{copy.password}
                 <PasswordInput locale={locale} name="current_password" autoComplete="current-password" disabled={busy} required

@@ -12,6 +12,7 @@ export const accountEmailCopy = {
   change: 'Ganti email', cancel: 'Batal', close: 'Tutup', sending: 'Mengirim…',
   verifyHelp: 'Kirim tautan verifikasi ke alamat email pada akun ini.',
   newEmailNotice: 'Tautan verifikasi akan dikirim ke alamat baru.',
+  sameAddressError: 'Alamat ini sama dengan email akun Anda saat ini.',
   addressError: 'Gunakan alamat email lain yang tersedia.',
   passwordError: 'Kata sandi tidak dapat diverifikasi. Periksa dan coba lagi.',
   limited: 'Terlalu banyak percobaan. Tunggu satu menit sebelum mencoba lagi.',
