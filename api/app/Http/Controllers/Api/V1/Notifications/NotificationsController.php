@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Notifications;
 use App\Http\Requests\V1\Notifications\PresentNotificationsRequest;
 use App\Models\User;
 use App\Platform\Notifications\InboxScope;
+use App\Platform\Notifications\NotificationAlertDelivery;
 use App\Platform\Notifications\NotificationType;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\JsonResponse;
@@ -38,14 +39,15 @@ final class NotificationsController
 
     public function presentForeground(PresentNotificationsRequest $request): JsonResponse
     {
-        $inbox = $this->inbox($request)->whereNull('read_at')->whereNull('alert_channel')
-            ->where('created_at', '>=', now()->subMinute());
+        $scope = InboxScope::forRequest($request);
+        $inbox = $this->scopedInbox($scope);
+        /** @var array{installation_id: string, endpoint_hash?: string|null, notification_ids: list<string>} $data */
+        $data = $request->validated();
+        $recipientKey = NotificationAlertDelivery::foregroundKey($scope->user, $data['installation_id'], $data['endpoint_hash'] ?? null);
 
         $presented = [];
-        /** @var list<string> $ids */
-        $ids = $request->validated('notification_ids');
-        foreach ($ids as $id) {
-            if ((clone $inbox)->whereKey($id)->update(['alert_channel' => 'foreground']) === 1) {
+        foreach ($data['notification_ids'] as $id) {
+            if (NotificationAlertDelivery::claimForeground($inbox, $id, $recipientKey)) {
                 $presented[] = $id;
             }
         }
@@ -56,7 +58,12 @@ final class NotificationsController
     /** @return MorphMany<DatabaseNotification, User> */
     private function inbox(Request $request): MorphMany
     {
-        $scope = InboxScope::forRequest($request);
+        return $this->scopedInbox(InboxScope::forRequest($request));
+    }
+
+    /** @return MorphMany<DatabaseNotification, User> */
+    private function scopedInbox(InboxScope $scope): MorphMany
+    {
         $notifications = $scope->user->notifications();
         $notifications->reorder()->where('type', NotificationType::AccessRequestSubmitted->value);
         if ($scope->teamId === null) {

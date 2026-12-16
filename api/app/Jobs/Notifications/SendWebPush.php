@@ -6,6 +6,7 @@ use App\Actions\Account\GetAccountPreferences;
 use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Platform\Notifications\InboxScope;
+use App\Platform\Notifications\NotificationAlertDelivery;
 use App\Platform\Notifications\NotificationType;
 use App\Platform\WebPush\WebPushConfiguration;
 use App\Platform\WebPush\WebPushTransport;
@@ -47,7 +48,8 @@ final class SendWebPush implements ShouldQueue
             return;
         }
 
-        if (! app(GetAccountPreferences::class)($recipient)['web_push_enabled']) {
+        $preferences = app(GetAccountPreferences::class);
+        if (! $preferences($recipient)['web_push_enabled']) {
             return;
         }
 
@@ -61,26 +63,21 @@ final class SendWebPush implements ShouldQueue
             'provider_transient' => 0,
             'transport_unavailable' => 0,
         ];
-        $subscriptions = WebPushSubscription::query()
-            ->where('user_id', $this->recipientId)
-            ->where('vapid_fingerprint', hash('sha256', $vapid['publicKey']))
-            ->where(fn ($row) => $row->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-            ->limit(8)->get();
-        if ($subscriptions->isEmpty() || $recipient->notifications()->reorder()->whereKey($this->notificationId)
-            ->where('type', $this->type->value)->where('team_id', $this->teamId)
-            ->whereNull('read_at')->whereNull('alert_channel')->update(['alert_channel' => 'push']) !== 1) {
-            return;
-        }
-
+        $inbox = $recipient->notifications()->where('type', $this->type->value)->where('team_id', $this->teamId);
+        $subscriptions = NotificationAlertDelivery::activeSubscriptions($recipient, $vapid['publicKey'])->limit(8)->get();
         foreach ($subscriptions as $subscription) {
-            if ($this->teamId !== null && ! InboxScope::allows($recipient, $this->teamId, $this->type)) {
+            if (! InboxScope::allows($recipient, $this->teamId, $this->type) || ! $preferences($recipient)['web_push_enabled']) {
                 break;
+            }
+            if (! NotificationAlertDelivery::claimPush($inbox, $this->notificationId, $subscription, $recipient, $vapid['publicKey'])) {
+                continue;
             }
             try {
                 $status = $transport->send($subscription, $payload, $vapid);
                 if ($status === 404 || $status === 410) {
                     WebPushSubscription::query()->whereKey($subscription->getKey())
-                        ->where('p256dh', $subscription->getRawOriginal('p256dh'))->delete();
+                        ->where('p256dh', $subscription->getRawOriginal('p256dh'))
+                        ->where('auth', $subscription->getRawOriginal('auth'))->delete();
                     $counts['expired']++;
                 } elseif ($status === null) {
                     $counts['transport_unavailable']++;

@@ -324,8 +324,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Claim fresh unread notifications for one foreground alert
-         * @description Returns only notification IDs won by this request. Background push and other tabs cannot claim the same notification.
+         * Claim fresh unread notifications for one foreground alert per installation
+         * @description Returns only notification IDs won by this installation. The claim does not suppress push to other devices or mark the inbox item read.
          */
         post: operations["presentNotifications"];
         delete?: never;
@@ -1182,8 +1182,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Claim fresh unread notifications for one foreground alert
-         * @description Returns only notification IDs won by this request. Background push and other tabs cannot claim the same notification.
+         * Claim fresh unread team notifications for one foreground alert per installation
+         * @description Returns only notification IDs won by this installation in the selected team. Other devices remain eligible for push.
          */
         post: operations["presentTeamNotifications"];
         delete?: never;
@@ -1496,6 +1496,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        NotificationPresentationRequest: {
+            notification_ids: string[];
+            /**
+             * Format: uuid
+             * @description Random ID scoped to the browser installation and shared by its tabs.
+             */
+            installation_id: string;
+            /** @description SHA-256 of this browser's current push endpoint; only an active registration belonging to the signed-in account can be matched. */
+            endpoint_hash?: string | null;
+        };
         TeamAuditTrailEntry: components["schemas"]["PortalAuditTrailEntry"] | components["schemas"]["TeamAuditRoleDefinition"] | components["schemas"]["TeamAuditRoleAssignment"] | components["schemas"]["TeamAuditMemberRemoved"] | components["schemas"]["TeamAuditInvitationIssued"] | components["schemas"]["TeamAuditInvitationDeclined"] | components["schemas"]["TeamAuditDirectoryObserved"] | components["schemas"]["TeamAuditMemberAdmitted"];
         TeamAuditRoleDefinition: {
             /** @enum {string} */
@@ -3189,9 +3199,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    notification_ids: string[];
-                };
+                "application/json": components["schemas"]["NotificationPresentationRequest"];
             };
         };
         responses: {
@@ -3227,7 +3235,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid notification ID list */
+            /** @description Invalid notification IDs or installation metadata */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6635,9 +6643,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    notification_ids: string[];
-                };
+                "application/json": components["schemas"]["NotificationPresentationRequest"];
             };
         };
         responses: {

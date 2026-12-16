@@ -1,6 +1,7 @@
 import { csrfHeaders } from '@/lib/api/csrf';
 import { api } from '@/lib/api/client';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
+import { notificationInstallation } from './notification-installation';
 
 export async function readNotifications(signal: AbortSignal, teamId?: number) {
   const { response, data } = teamId === undefined
@@ -23,10 +24,14 @@ export async function markNotificationRead(id: string, signal: AbortSignal, team
   return data.data;
 }
 
-export async function presentNotifications(notificationIds: string[], signal: AbortSignal, teamId?: number) {
+export async function presentNotifications(notificationIds: string[], signal: AbortSignal, teamId: number | undefined, canPresent: () => boolean) {
+  const installation = await notificationInstallation();
+  signal.throwIfAborted();
+  if (!canPresent()) return [];
   const header = await csrfHeaders(signal);
   signal.throwIfAborted();
-  const body = { notification_ids: notificationIds };
+  if (!canPresent()) return [];
+  const body = { notification_ids: notificationIds, ...installation };
   const { response, data } = teamId === undefined
     ? await api.POST('/api/v1/notifications/presentation', { params: { header }, signal, body })
     : await api.POST('/api/v1/teams/{team}/notifications/presentation', {

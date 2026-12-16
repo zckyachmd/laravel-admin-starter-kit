@@ -618,8 +618,8 @@ paths:
   /api/v1/notifications/presentation:
     post:
       operationId: presentNotifications
-      summary: Claim fresh unread notifications for one foreground alert
-      description: Returns only notification IDs won by this request. Background push and other tabs cannot claim the same notification.
+      summary: Claim fresh unread notifications for one foreground alert per installation
+      description: Returns only notification IDs won by this installation. The claim does not suppress push to other devices or mark the inbox item read.
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       requestBody:
@@ -627,15 +627,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [notification_ids]
-              properties:
-                notification_ids:
-                  type: array
-                  minItems: 1
-                  maxItems: 25
-                  uniqueItems: true
-                  items: { type: string, format: uuid }
+              $ref: '#/components/schemas/NotificationPresentationRequest'
       responses:
         '200':
           description: IDs accepted for foreground presentation, without marking them read
@@ -655,7 +647,7 @@ paths:
         '419':
           description: Missing, invalid, or expired CSRF token
         '422':
-          description: Invalid notification ID list
+          description: Invalid notification IDs or installation metadata
         '429':
           description: Too many attempts
   /api/v1/notifications/{notification}/read:
@@ -2627,8 +2619,8 @@ paths:
   /api/v1/teams/{team}/notifications/presentation:
     post:
       operationId: presentTeamNotifications
-      summary: Claim fresh unread notifications for one foreground alert
-      description: Returns only notification IDs won by this request. Background push and other tabs cannot claim the same notification.
+      summary: Claim fresh unread team notifications for one foreground alert per installation
+      description: Returns only notification IDs won by this installation in the selected team. Other devices remain eligible for push.
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -2637,15 +2629,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [notification_ids]
-              properties:
-                notification_ids:
-                  type: array
-                  minItems: 1
-                  maxItems: 25
-                  uniqueItems: true
-                  items: { type: string, format: uuid }
+              $ref: '#/components/schemas/NotificationPresentationRequest'
       responses:
         '200':
           description: IDs accepted for foreground presentation, without marking them read
@@ -3242,6 +3226,24 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    NotificationPresentationRequest:
+      type: object
+      required: [notification_ids, installation_id]
+      properties:
+        notification_ids:
+          type: array
+          minItems: 1
+          maxItems: 25
+          uniqueItems: true
+          items: { type: string, format: uuid }
+        installation_id:
+          type: string
+          format: uuid
+          description: Random ID scoped to the browser installation and shared by its tabs.
+        endpoint_hash:
+          type: [string, 'null']
+          pattern: '^[a-f0-9]{64}$'
+          description: SHA-256 of this browser's current push endpoint; only an active registration belonging to the signed-in account can be matched.
     TeamAuditTrailEntry:
       oneOf:
         - $ref: '#/components/schemas/PortalAuditTrailEntry'

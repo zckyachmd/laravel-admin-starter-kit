@@ -30,8 +30,12 @@ for (const enabled of [false, true]) {
       })), meta: { unread_count: unread } } });
     });
     const presentationClaims: string[][] = [];
+    const installationIds = new Set<string>();
     await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications\/presentation$/, (route) => {
-      const ids = route.request().postDataJSON().notification_ids as string[];
+      const body = route.request().postDataJSON() as { notification_ids: string[]; installation_id: string };
+      expect(body.installation_id).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+      installationIds.add(body.installation_id);
+      const ids = body.notification_ids;
       presentationClaims.push(ids);
       return route.fulfill({ json: { data: ids } });
     });
@@ -103,6 +107,7 @@ for (const enabled of [false, true]) {
       expect(reads).toBe(before + 1);
       await expect.poll(() => presentationClaims.length).toBe(round);
       expect(presentationClaims.at(-1)).toEqual([`018f0000-0000-7000-8000-00000000000${round}`]);
+      expect(installationIds.size).toBe(1);
       await expect(arrivals).toHaveCount(round);
       await expect(root).toHaveAttribute('data-bell-motions', String(Math.min(round, 2)));
       if (round === 1) {
@@ -111,10 +116,13 @@ for (const enabled of [false, true]) {
         const iconSlot = card.locator('[data-icon]');
         const glyph = iconSlot.locator('.lucide-bell');
         await expect(glyph).toBeVisible();
-        const slotBox = (await iconSlot.boundingBox())!;
-        const glyphBox = (await glyph.boundingBox())!;
-        expect(Math.abs(slotBox.x + slotBox.width / 2 - glyphBox.x - glyphBox.width / 2)).toBeLessThan(1);
-        expect(Math.abs(slotBox.y + slotBox.height / 2 - glyphBox.y - glyphBox.height / 2)).toBeLessThan(1);
+        const offset = await iconSlot.evaluate((slot) => {
+          const icon = slot.querySelector('svg')!.getBoundingClientRect();
+          const frame = slot.getBoundingClientRect();
+          return Math.max(Math.abs(frame.x + (frame.width - icon.width) / 2 - icon.x),
+            Math.abs(frame.y + (frame.height - icon.height) / 2 - icon.y));
+        });
+        expect(offset).toBeLessThan(1);
         await expect(card.getByRole('button', { name: 'View', exact: true })).toBeVisible();
         await expect(card.getByRole('button', { name: 'Dismiss message' })).toHaveCSS('opacity', '0');
         await card.hover();
@@ -207,7 +215,7 @@ test('unread count recovers before the panel opens when the Portal regains focus
   if (!password) throw new Error('Use the disposable cross-app fixture.');
   let reads = 0;
   let unread = 0;
-  await page.route('**/api/v1/notifications', async (route) => {
+  await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications$/, async (route) => {
     reads++;
     await route.fulfill({ json: { data: [], meta: { unread_count: unread } } });
   });
@@ -237,7 +245,7 @@ for (const status of [401, 403]) {
     let rejectedReads = 0;
     let allowNewFeed = false;
     let marks = 0;
-    await page.route('**/api/v1/notifications', (route) => {
+    await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications$/, (route) => {
       if (networkLost && !allowNewFeed) {
         rejectedReads++;
         return route.abort('failed');
@@ -247,7 +255,7 @@ for (const status of [401, 403]) {
         created_at: '2026-12-15T15:00:00Z', read_at: null,
       }], meta: { unread_count: 1 } } });
     });
-    await page.route('**/api/v1/notifications/unread-fixture/read', (route) => {
+    await page.route(/\/api\/v1\/(?:teams\/\d+\/)?notifications\/unread-fixture\/read$/, (route) => {
       expect(route.request().method()).toBe('PATCH');
       marks++;
       networkLost = true;

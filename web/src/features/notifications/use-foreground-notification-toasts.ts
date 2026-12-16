@@ -37,8 +37,8 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
       || (item.created_at === watermark.created_at && item.id > watermark.id))).map((item) => item.id);
     if (!ids.length) return;
 
-    void presentNotifications(ids, signal, teamId).then((accepted) => {
-      if (signal.aborted || !accepted.length) return;
+    void presentNotifications(ids, signal, teamId, foreground).then((accepted) => {
+      if (signal.aborted || !foreground() || !accepted.length) return;
       const copy = notificationsCopy[locale];
       const visual = { id: accepted[0], icon: createElement(BellIcon, { size: 16, 'aria-hidden': true }), description: copy.inApp };
       if (accepted.length > 1) {

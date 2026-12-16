@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
@@ -61,9 +62,12 @@ final class TeamNotificationIsolationTest extends TestCase
         $designId = DB::table('notifications')->where('team_id', $design)->value('id');
         $supportId = DB::table('notifications')->where('team_id', $support)->value('id');
         $this->getJson($designUri)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $designId)->assertJsonPath('meta.unread_count', 1);
-        $this->postJson("$designUri/presentation", ['notification_ids' => [$supportId, $designId]])
+        $installation = ['installation_id' => (string) Str::uuid()];
+        $this->postJson("$designUri/presentation", $installation + ['notification_ids' => [$supportId, $designId]])
             ->assertOk()->assertExactJson(['data' => [$designId]]);
-        $this->postJson('/api/v1/notifications/presentation', ['notification_ids' => [$supportId]])
+        $this->postJson("$designUri/presentation", $installation + ['notification_ids' => [$designId]])
+            ->assertOk()->assertExactJson(['data' => []]);
+        $this->postJson('/api/v1/notifications/presentation', $installation + ['notification_ids' => [$supportId]])
             ->assertOk()->assertExactJson(['data' => []]);
         $this->patchJson("$designUri/$supportId/read")->assertNotFound();
         $this->patchJson("/api/v1/notifications/$designId/read")->assertNotFound();
@@ -159,6 +163,7 @@ final class TeamNotificationIsolationTest extends TestCase
             ->group(function (): void {
                 Route::get('/', [NotificationsController::class, 'index']);
                 Route::patch('/{notification}/read', [NotificationsController::class, 'read'])->whereUuid('notification');
+                Route::post('/presentation', [NotificationsController::class, 'presentForeground']);
                 Route::post('/broadcast-auth', AuthorizeInboxBroadcast::class);
             });
 

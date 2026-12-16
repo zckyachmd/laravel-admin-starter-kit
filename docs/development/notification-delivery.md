@@ -142,25 +142,32 @@ A registered device or a pending first config read does not add a banner.
 The inbox remains the source of truth. A visible, focused Portal window can
 claim recently arrived unread items via the session- and team-scoped
 `/notifications/presentation` endpoint. The server grants a single alert
-channel per notification. Claiming an alert does not mark it read.
-The browser uses one Sonner toast per fetched batch and never replays the
-initial inbox. Other tabs and devices for the same account cannot claim it twice.
+channel per notification and browser installation. Claiming an alert does not
+mark it read. A browser that has an active push subscription provides a digest
+of its own endpoint; the server matches it within the signed-in account. A
+browser without push can still claim a toast using its installation ID.
+Tabs that share a browser installation share the same alert slot. The browser
+uses one Sonner toast per fetched batch and never replays the initial inbox.
 
-The push worker waits four seconds before competing for the same channel.
-If no foreground client claims it and the account and device opted in, the
-worker can send push instead. This is per account per inbox item: when the
-active matching workspace claims the toast, none of that account's devices
-receive system push for that item. A different team workspace does not get
-to claim the item. Sound for system notifications follows OS/browser settings.
-No Web Push is sent just to wake a visible client.
+The push worker waits four seconds before competing for each opted-in
+registration's alert slot. An active iPhone can claim Sonner while an inactive
+Chrome registration still receives push. If all registered devices are inactive,
+each is eligible for one push. The account's preference can disable push for
+all devices; the inbox remains shared. A different team workspace does not
+get to claim the item. Sound for system notifications follows OS/browser
+settings. No Web Push is sent just to wake a visible client.
 
 Enable private Reverb in production for prompt foreground delivery. Without
-Reverb, normal inbox refresh remains available and background push can win
-the alert claim. HTTP localhost development uses a foreground-only REST
-check to exercise the same behavior. No production polling is added.
+Reverb, inbox refresh on opening or regaining focus remains available and
+background push can win the alert claim. No polling is used in development
+or production.
 
-Roll out the nullable `notifications.alert_channel` column after draining older
-`web-push` jobs and before publishing the new clients or restarting workers.
+Pause notification producers and drain old notification-related jobs under the
+previous release before running the per-installation delivery migration. The
+account-wide alert column is replaced by a per-target delivery ledger; do not
+run old and new workers or clients against different contracts. Switch API,
+worker and web build together, then verify mixed foreground/background
+delivery and the push opt-out before reopening traffic.
 
 ### Foreground toast presentation
 

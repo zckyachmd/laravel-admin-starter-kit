@@ -30,6 +30,8 @@ final class WebPushTest extends TestCase
 
     private const SUBSCRIPTIONS = '/api/v1/push/subscriptions';
 
+    private const PRESENTATION = '/api/v1/notifications/presentation';
+
     private const ENDPOINT = 'https://fcm.googleapis.com/wp/sample-browser-opaque-token';
 
     public function test_defaults_are_off_and_only_portal_accounts_can_read_config(): void
@@ -330,34 +332,103 @@ final class WebPushTest extends TestCase
         $this->assertDatabaseCount('web_push_subscriptions', 1);
     }
 
-    public function test_foreground_and_push_claims_are_exclusive_without_marking_items_read(): void
+    public function test_foreground_suppresses_only_its_subscription_and_the_same_target_cannot_claim_twice(): void
     {
         $this->enablePush();
         $admin = $this->createPortalAdmin();
         $other = User::factory()->create();
+        $otherEndpoint = self::ENDPOINT.'-other-device';
         $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription($otherEndpoint))->assertNoContent();
         $foreground = $this->makeNotification($admin);
-        $background = $this->makeNotification($admin);
         $foreign = $this->makeNotification($other);
+        $team = $this->makeNotification($admin, (int) DB::table('teams')->insertGetId(['slug' => 'other-scope', 'name' => 'Other scope']));
         $stale = $this->makeNotification($admin);
         DB::table('notifications')->where('id', $stale)->update(['created_at' => now()->subMinutes(2)]);
+        $read = $this->makeNotification($admin);
+        DB::table('notifications')->where('id', $read)->update(['read_at' => now()]);
 
-        $endpoint = '/api/v1/notifications/presentation';
-        $this->postJson($endpoint, ['notification_ids' => [$foreground, $foreign, $stale]])
+        $installation = ['installation_id' => (string) Str::uuid(), 'endpoint_hash' => hash('sha256', self::ENDPOINT)];
+        $this->postJson(self::PRESENTATION, $installation + ['notification_ids' => [$foreground, $foreign, $team, $stale, $read]])
             ->assertOk()->assertExactJson(['data' => [$foreground]]);
-        $this->postJson($endpoint, ['notification_ids' => [$foreground]])
+        $this->postJson(self::PRESENTATION, ['installation_id' => (string) Str::uuid()] + $installation + ['notification_ids' => [$foreground]])
             ->assertOk()->assertExactJson(['data' => []]);
-        $this->assertDatabaseHas('notifications', ['id' => $foreground, 'alert_channel' => 'foreground', 'read_at' => null]);
-        $this->assertDatabaseHas('notifications', ['id' => $foreign, 'alert_channel' => null]);
+        $this->assertDatabaseHas('notifications', ['id' => $foreground, 'read_at' => null]);
+        $this->assertDatabaseCount('notification_alert_deliveries', 1);
 
         $transport = $this->mock(WebPushTransport::class);
-        $transport->shouldReceive('send')->once()->andReturn(201);
-        (new SendWebPush($foreground, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
-        (new SendWebPush($background, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
-        (new SendWebPush($background, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
-        $this->postJson($endpoint, ['notification_ids' => [$background]])
+        $transport->shouldReceive('send')->once()->withArgs(
+            fn (WebPushSubscription $subscription): bool => $subscription->endpoint === $otherEndpoint,
+        )->andReturn(201);
+        $job = new SendWebPush($foreground, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted);
+        $job->handle($transport);
+        $job->handle($transport);
+        $this->postJson(self::PRESENTATION, [
+            'notification_ids' => [$foreground], 'installation_id' => (string) Str::uuid(), 'endpoint_hash' => hash('sha256', $otherEndpoint),
+        ])
             ->assertOk()->assertExactJson(['data' => []]);
-        $this->assertDatabaseHas('notifications', ['id' => $background, 'alert_channel' => 'push', 'read_at' => null]);
+        $this->assertDatabaseHas('notification_alert_deliveries', ['notification_id' => $foreground, 'channel' => 'push']);
+        $this->assertDatabaseHas('notification_alert_deliveries', ['notification_id' => $foreground, 'channel' => 'foreground']);
+        $this->assertDatabaseCount('notification_alert_deliveries', 2);
+        $this->assertDatabaseHas('notifications', ['id' => $foreground, 'read_at' => null]);
+    }
+
+    public function test_each_background_device_receives_one_push_even_if_an_installation_without_a_subscription_is_active(): void
+    {
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $otherEndpoint = self::ENDPOINT.'-other-device';
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription($otherEndpoint))->assertNoContent();
+        $other = $this->createPortalAdmin();
+        $foreignEndpoint = self::ENDPOINT.'-other-account';
+        $this->actingAs($other)->postJson(self::SUBSCRIPTIONS, $this->subscription($foreignEndpoint))->assertNoContent();
+        $this->actingAs($admin);
+        $id = $this->makeNotification($admin);
+        $withId = ['notification_ids' => [$id]];
+        $installation = $withId + ['installation_id' => (string) Str::uuid()];
+
+        $this->postJson(self::PRESENTATION, $withId)->assertUnprocessable()->assertJsonValidationErrors('installation_id');
+        $this->postJson(self::PRESENTATION, $installation + ['endpoint_hash' => str_repeat('A', 64)])
+            ->assertUnprocessable()->assertJsonValidationErrors('endpoint_hash');
+        $this->postJson(self::PRESENTATION, $installation + ['endpoint_hash' => hash('sha256', $foreignEndpoint)])
+            ->assertOk()->assertExactJson(['data' => [$id]]);
+        $this->postJson(self::PRESENTATION, $installation + ['endpoint_hash' => null])->assertOk()->assertExactJson(['data' => []]);
+        $this->postJson(self::PRESENTATION, $withId + ['installation_id' => (string) Str::uuid()])
+            ->assertOk()->assertExactJson(['data' => [$id]]);
+
+        $delivered = [];
+        $transport = $this->mock(WebPushTransport::class);
+        $transport->shouldReceive('send')->twice()->andReturnUsing(function (WebPushSubscription $subscription) use (&$delivered): int {
+            $delivered[] = $subscription->endpoint;
+
+            return 201;
+        });
+        $job = new SendWebPush($id, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted);
+        $job->handle($transport);
+        $job->handle($transport);
+        $this->assertEqualsCanonicalizing([self::ENDPOINT, $otherEndpoint], $delivered);
+        $this->assertDatabaseCount('notification_alert_deliveries', 4);
+        $this->assertDatabaseHas('notifications', ['id' => $id, 'read_at' => null]);
+    }
+
+    public function test_push_rechecks_registration_when_a_second_device_unsubscribes_during_delivery(): void
+    {
+        $this->enablePush();
+        $admin = $this->createPortalAdmin();
+        $this->actingAs($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription(self::ENDPOINT.'-other'))->assertNoContent();
+        $id = $this->makeNotification($admin);
+
+        $transport = $this->mock(WebPushTransport::class);
+        $transport->shouldReceive('send')->once()->andReturnUsing(function (WebPushSubscription $subscription): int {
+            WebPushSubscription::query()->where('id', '!=', $subscription->id)->delete();
+
+            return 201;
+        });
+        (new SendWebPush($id, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
+        $this->assertDatabaseCount('notification_alert_deliveries', 1);
+        $this->assertDatabaseCount('web_push_subscriptions', 1);
     }
 
     private function makeNotification(User $account, ?int $teamId = null): string
