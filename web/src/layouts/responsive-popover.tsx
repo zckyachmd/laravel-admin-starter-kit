@@ -4,7 +4,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger }
 import { usePortalMobile } from './use-portal-mobile';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-
 export function PortalPopover({ label, icon, open, toggle, close, side = 'below', active = false, mobileSheet = false, closeLabel, descriptionId, panelClassName, desktopHeader = false, triggerClassName, triggerRef, triggerVariant = 'ghost', disabled, children }: {
   label: string; icon: ReactNode; open: boolean;
   toggle: () => void; close: () => void;
@@ -58,7 +57,7 @@ export function PortalPopover({ label, icon, open, toggle, close, side = 'below'
     <DialogContent className={panelClassName ? `portal-action-sheet ${panelClassName}` : "portal-action-sheet"} placement="sheet">
       <DialogHeader title={label} closeLabel={closeLabel ?? label} />
       <DialogDescription className="sr-only">{label}</DialogDescription>
-      <div className="portal-action-sheet-body">{children(close)}</div>
+      <div className="portal-action-sheet-body px-(--dialog-gutter) pt-0 pb-(--dialog-gutter)">{children(close)}</div>
     </DialogContent>
   </Dialog>;
   const button = <Button variant={triggerVariant} ref={trigger} disabled={disabled}

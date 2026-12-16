@@ -9,6 +9,7 @@ import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryA
 import type { Locale } from '@/locales';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import './styles/app.css';
+import './styles/theme-transition.css';
 import { prefersReducedMotion, restoreMotionPreference } from '@/lib/motion-preference';
 import { observeDialogViewport } from '@/components/ui/dialog-viewport';
 import '@/components/ui/dialog.css';

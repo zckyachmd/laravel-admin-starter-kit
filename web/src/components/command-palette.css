@@ -24,45 +24,10 @@
   .portal-shell-actions > .portal-command-trigger,.portal-command-hints{display:none}
   .portal-command-results [cmdk-item]{min-height:48px}
 }
-.portal-footer-actions{display:inline-flex;align-items:center;gap:8px;color:var(--muted);min-width:0}
-@media(max-width:767px){
-  .portal-footer-actions a{min-height:44px;display:inline-grid;place-items:center}
-}
-
-
-.portal-action-sheet-body { padding: 0 var(--dialog-gutter) var(--dialog-gutter); }
 
 @media (min-width: 1024px) {
   .portal-command-trigger { min-inline-size: 220px; padding-inline: 11px; }
   .portal-command-trigger kbd { margin-inline-start: auto; }
-}
-
-
-.portal-footer-version { max-inline-size: 14ch; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.portal-footer-actions .portal-service-status { display: inline-grid; place-items: center start; inline-size: 19px; block-size: 24px; margin-inline-start: -4px; padding-inline-start: 2px; }
-@media (max-width: 767px) {
-  .portal-footer-actions .portal-service-status { inline-size: 24px; }
-}
-.portal-service-dot {
-  position: relative; flex: none; inline-size: 8px; block-size: 8px;
-  border-radius: 50%; background: var(--service-pending);
-}
-.portal-service-status[data-service-status="connected"] .portal-service-dot { background: var(--service-connected); }
-.portal-service-status:is([data-service-status="offline"], [data-service-status="unreachable"]) .portal-service-dot {
-  background: var(--service-unavailable);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .portal-service-status[data-service-status="connected"] .portal-service-dot::after {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit;
-    animation: portal-service-heartbeat 2.4s ease-out infinite; opacity: 0;
-  }
-}
-@keyframes portal-service-heartbeat {
-  0%, 40% { opacity: 0; transform: scale(1); }
-  8% { opacity: .62; transform: scale(1.22); }
-  36% { opacity: 0; transform: scale(2.65); }
-  48% { opacity: .52; transform: scale(1.18); }
-  78%, 100% { opacity: 0; transform: scale(2.4); }
 }
 
 .portal-drawer-command { padding: 0 8px 8px; }

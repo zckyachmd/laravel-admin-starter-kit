@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MinimizeIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
 import { kioskCopy } from '@/locales/kiosk';
-import { Button } from './ui/button';
-import { Kbd } from './ui/kbd';
-import './portal-kiosk.css';
+import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
+import './kiosk.css';
 
 type Mode = 'fullscreen' | 'focus';
 

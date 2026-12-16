@@ -1,10 +1,10 @@
 import { WifiOffIcon } from 'lucide-react';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import type { ConnectivityStatus } from '@/features/health/use-portal-connectivity';
+import type { ConnectivityStatus } from './use-portal-connectivity';
 import type { Locale } from '@/locales';
 import { connectivityCopy } from '@/locales/connectivity';
-import './portal-connectivity.css';
+import './connection-status.css';
 
 export function PortalConnectivity({ locale, status, retry }: { locale: Locale; status: ConnectivityStatus; retry: () => void }) {
   const copy = connectivityCopy[locale];

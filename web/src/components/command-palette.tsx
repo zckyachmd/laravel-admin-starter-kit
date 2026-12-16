@@ -10,7 +10,7 @@ import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { Kbd } from '@/components/ui/kbd';
 import { matchCommands, type CommandSection } from './command-matches';
-import './portal-tools.css';
+import './command-palette.css';
 
 function SearchIcon() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.5 15.5 4.5 4.5"/></svg>;

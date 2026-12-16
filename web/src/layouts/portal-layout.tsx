@@ -13,7 +13,7 @@ import type { workspaceCopy } from '@/locales/workspace';
 import { notificationsCopy } from '@/locales/notifications';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { portalHref } from './portal-navigation';
-import { PortalPopover } from './portal-popover';
+import { PortalPopover } from './responsive-popover';
 import './portal-shell.css';
 import './account-menu.css';
 import './portal-breadcrumb.css';

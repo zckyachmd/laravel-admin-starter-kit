@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ChevronDown, KeyRound, ShieldOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PortalPopover } from '@/layouts/portal-popover';
+import { PortalPopover } from '@/layouts/responsive-popover';
 import type { Locale } from '@/locales';
 import type { BackupCodeAccount } from './totp-backup-file';
 import { totpCopy } from './totp-copy';

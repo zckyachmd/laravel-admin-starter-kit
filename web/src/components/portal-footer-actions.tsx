@@ -4,7 +4,7 @@ import type { RealtimeStatus } from '@/lib/realtime/use-realtime';
 import { connectivityCopy } from '@/locales/connectivity';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
-import './portal-tools.css';
+import './footer-actions.css';
 
 export function PortalFooterActions({ locale, status, realtime = 'not-expected', version }: {
   locale: Locale;

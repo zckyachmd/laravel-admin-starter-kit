@@ -1,5 +1,4 @@
 import { flushSync } from 'react-dom';
-import '@/styles/theme-transition.css';
 import { prefersReducedMotion } from './motion-preference';
 
 export type ThemeOrigin = { x: number; y: number };
