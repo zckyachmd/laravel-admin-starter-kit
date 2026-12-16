@@ -1,5 +1,5 @@
 import { authCapabilities } from '@/lib/api/auth-capabilities';
-import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Outlet, useLocation, useMatches, useNavigation, useNavigationType } from 'react-router';
 import { useAuthLocale } from '@/locales/auth-language';
 import type { Locale } from '@/locales';
@@ -17,8 +17,8 @@ function readToastViewport() {
   return window.matchMedia(toastPhoneViewport).matches;
 }
 
-type WorkspaceTitle = { locationKey: string; title: string };
-const WorkspaceTitleContext = createContext<Dispatch<SetStateAction<WorkspaceTitle | null>> | null>(null);
+type WorkspacePresentation = { locationKey: string; title: string; locale: Locale };
+const WorkspacePresentationContext = createContext<Dispatch<SetStateAction<WorkspacePresentation | null>> | null>(null);
 const WorkspacePendingContext = createContext<Dispatch<SetStateAction<boolean>> | null>(null);
 
 export function WorkspaceRoutePending({ label, children }: { label: string; children?: ReactNode }) {
@@ -30,34 +30,38 @@ export function WorkspaceRoutePending({ label, children }: { label: string; chil
   return <><span className="sr-only" data-workspace-route-pending role="status">{label}</span>{children}</>;
 }
 
-export function useWorkspaceTitle(title: string) {
-  const setWorkspaceTitle = useContext(WorkspaceTitleContext);
+export function useWorkspacePresentation(title: string, locale: Locale) {
+  const setWorkspacePresentation = useContext(WorkspacePresentationContext);
   const { key: locationKey } = useLocation();
 
-  useEffect(() => {
-    if (!setWorkspaceTitle) return;
-    const current = { locationKey, title };
-    setWorkspaceTitle(current);
-    return () => setWorkspaceTitle((previous) => previous === current ? null : previous);
-  }, [locationKey, setWorkspaceTitle, title]);
+  useLayoutEffect(() => {
+    if (!setWorkspacePresentation) return;
+    const current = { locationKey, title, locale };
+    setWorkspacePresentation(current);
+    return () => setWorkspacePresentation((previous) => previous === current ? null : previous);
+  }, [locationKey, setWorkspacePresentation, title, locale]);
 }
 
 export function RouteChrome() {
   const { pathname, search, key } = useLocation();
   const [workspacePending, setWorkspacePending] = useState(false);
-  const [workspaceTitle, setWorkspaceTitle] = useState<WorkspaceTitle | null>(null);
+  const [workspacePresentation, setWorkspacePresentation] = useState<WorkspacePresentation | null>(null);
   const [routeProgress, setRouteProgress] = useState({ pathname, changed: false });
   const navigationType = useNavigationType();
   // An automatic entry redirect belongs to the existing boot bar, not a new completion.
   if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: navigationType !== 'REPLACE' });
   const navigation = useNavigation();
-  const locale = useAuthLocale(new URLSearchParams(search).get('lang'));
+  const fallbackLocale = useAuthLocale(new URLSearchParams(search).get('lang'));
+  const activeWorkspace = workspacePresentation?.locationKey === key ? workspacePresentation : undefined;
+  const locale = activeWorkspace?.locale ?? fallbackLocale;
   const phone = useSyncExternalStore(watchToastViewport, readToastViewport, () => false);
   const route = useMatches().at(-1)?.handle as { title?: (locale: Locale) => string } | undefined;
-  const pageTitle = workspaceTitle?.locationKey === key ? workspaceTitle.title
-    : route?.title?.(locale) ?? startupCopy[locale].pageUnavailable;
+  const pageTitle = activeWorkspace?.title ?? route?.title?.(locale) ?? startupCopy[locale].pageUnavailable;
   const title = pageTitle + ' - ' + authCapabilities().app_name;
-  useEffect(() => { document.title = title; }, [title]);
+  useLayoutEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = title;
+  }, [locale, title]);
 
   // Suspense can start after the router has committed the new location.
   const pending = (navigation.state !== 'idle' && navigation.location?.pathname !== pathname)
@@ -66,10 +70,11 @@ export function RouteChrome() {
   return <>
     <div aria-hidden="true" key={pathname}
       className="portal-route-progress" data-state={pending ? 'pending' : routeProgress.changed ? 'settled' : 'idle'} />
-    <WorkspaceTitleContext value={setWorkspaceTitle}>
+    <WorkspacePresentationContext value={setWorkspacePresentation}>
       <WorkspacePendingContext value={setWorkspacePending}><Outlet /></WorkspacePendingContext>
-    </WorkspaceTitleContext>
+    </WorkspacePresentationContext>
     <Toaster position={phone ? 'bottom-center' : 'bottom-right'}
+      containerAriaLabel={locale === 'id' ? 'Pesan' : 'Messages'}
       toastOptions={{ closeButtonAriaLabel: locale === 'id' ? 'Tutup pesan' : 'Dismiss message' }}
       offset={{ right: 20, bottom: 54 }}
       mobileOffset={{

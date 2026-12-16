@@ -18,6 +18,7 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing application root');
 const client = createRoot(root);
 let locale = readAuthLocale(new URLSearchParams(window.location.search).get('lang'));
+document.documentElement.lang = locale;
 
 function trackFirstView(container: HTMLElement) {
   container.dataset.portalBoot = 'loading';
@@ -59,6 +60,7 @@ function showStartupFailure(screen: 'offline' | 'unavailable', checkedOffline = 
   client.render(<ConnectionStatusScreen locale={locale} offline={screen === 'offline'} checkedOffline={checkedOffline}
     checking={startupPending} onChangeLocale={(next: Locale) => {
       locale = next;
+      document.documentElement.lang = next;
       rememberAuthLocale(next);
       const url = new URL(window.location.href);
       url.searchParams.set('lang', next);

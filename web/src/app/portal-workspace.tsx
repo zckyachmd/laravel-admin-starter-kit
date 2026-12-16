@@ -32,7 +32,7 @@ import { NotificationMenu } from '@/features/notifications/notification-menu';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { WorkspaceRoutePending, useWorkspaceTitle } from './route-chrome';
+import { WorkspaceRoutePending, useWorkspacePresentation } from './route-chrome';
 import { ModuleVisit } from '@/features/activity/module-visit';
 import { TeamSwitcher } from '@/features/teams/components/team-switcher';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
@@ -181,7 +181,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     ...(accountSection ? [{ label: currentTitle, path: workspacePaths.account }]
       : route.section === 'administration' ? [{ label: t.administration }] : []),
   ];
-  useWorkspaceTitle(currentTitle);
+  useWorkspacePresentation(currentTitle, locale);
 
   const { sections, accountItems, commandSections } = workspaceNavigation(locale, teamReadOnly);
 
