@@ -459,20 +459,14 @@ paths:
   /api/v1/auth/access-request:
     get:
       operationId: readOwnAccessRequest
-      summary: Read the latest request for the authenticated account without Portal access
+      summary: Read the signed-in account’s instance and team access requests
       responses:
         '200':
           description: Latest request for this account, or null
           content:
             application/json:
               schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    oneOf:
-                      - $ref: '#/components/schemas/PortalAccessRequest'
-                      - type: 'null'
+                $ref: '#/components/schemas/OwnAccessRequests'
         '401':
           description: Sign-in including any required factor is incomplete
         '403':
@@ -496,31 +490,67 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 500
+                team_ids:
+                  type: array
+                  description: Up to ten distinct active eligible teams. Omit or send an empty array to request general Portal access.
+                  uniqueItems: true
+                  maxItems: 10
+                  items: { type: integer, minimum: 1 }
       responses:
         '201':
           description: Request pending; no role or permission has been granted
           content:
             application/json:
               schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    $ref: '#/components/schemas/PortalAccessRequest'
+                $ref: '#/components/schemas/OwnAccessRequests'
         '401':
           description: Sign-in including any required factor is incomplete
         '403':
           description: Account cannot request access
         '409':
-          description: Account already has a pending request
+          description: At least one requested scope already has a pending request; nothing was submitted
         '419':
           description: Missing, invalid, or expired CSRF token
         '422':
-          description: Invalid reason
+          description: Invalid reason or team selection
         '429':
           description: Too many attempts
         '503':
           description: Portal access policy is unavailable
+  /api/v1/auth/access-request/teams:
+    get:
+      operationId: listAccessRequestTeams
+      summary: List minimal eligible team targets for the signed-in requester
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 100 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Eligible active teams, never memberships or permission grants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TeamIdentity'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          description: Sign-in including any required factor is incomplete
+        '403':
+          description: Account cannot request access
+        '404':
+          description: Team access requests are not enabled
+        '422':
+          description: Invalid search or page
   /api/v1/notifications:
     get:
       operationId: listNotifications
@@ -679,6 +709,87 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/PortalAccessRequestForAdmin'
+        '401':
+          description: No authenticated session
+        '403':
+          description: Account cannot manage access requests
+        '404':
+          description: Request not found
+        '409':
+          description: Request already resolved
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '429':
+          description: Too many attempts
+  /api/v1/teams/{team}/access-requests:
+    get:
+      operationId: listTeamAccessRequests
+      summary: List access requests in the explicitly selected team
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, resolved]
+            default: pending
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+      responses:
+        '200':
+          description: Latest requests first, 25 per page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TeamAccessRequestForAdmin'
+                  meta:
+                    type: object
+                    required: [current_page, last_page, per_page, total]
+                    properties:
+                      current_page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+        '401':
+          description: No authenticated session
+        '403':
+          description: Account cannot manage access requests
+        '422':
+          description: Invalid status or page
+  /api/v1/teams/{team}/access-requests/{accessRequest}/resolve:
+    post:
+      operationId: resolveTeamAccessRequest
+      summary: Close a pending request in the selected team without granting access
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - in: path
+          name: accessRequest
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Request resolved; requester may submit a new request
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TeamAccessRequestForAdmin'
         '401':
           description: No authenticated session
         '403':
@@ -853,6 +964,14 @@ paths:
                       active_team_name:
                         type: string
                         description: Display name of the active Portal team, present only in team-scoped installations.
+                      active_team_id:
+                        type: [integer, 'null']
+                        description: Server-validated selected team when scoped workspaces are enabled; never a grant.
+                      teams:
+                        type: array
+                        description: Active eligible team memberships when scoped workspaces are enabled.
+                        items:
+                          $ref: '#/components/schemas/TeamIdentity'
                       totp_enrollment:
                         type: string
                         enum: [available, enrolled, unavailable]
@@ -874,6 +993,46 @@ paths:
           description: No authenticated session or session expired
         '403':
           description: Account disabled, admin access denied, or browser request from another origin
+  /api/v1/auth/team:
+    put:
+      operationId: selectActiveTeam
+      summary: Save the session’s preferred eligible team without signing in again
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [team_id]
+              properties:
+                team_id: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Verified team preference; explicit team routes still enforce membership per request
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [active_team_id, active_team_name]
+                    properties:
+                      active_team_id: { type: integer }
+                      active_team_name: { type: string }
+        '401':
+          description: No authenticated session or session expired
+        '403':
+          description: Team is not eligible for this account
+        '404':
+          description: Scoped workspaces are not enabled
+        '419':
+          description: Missing, invalid, or expired CSRF token
+        '422':
+          description: Invalid team ID
   /api/v1/account/totp-enrollment:
     post:
       parameters:
@@ -2368,6 +2527,11 @@ paths:
           description: Changing status requires database sessions on the application connection
 components:
   parameters:
+    WorkspaceTeamId:
+      in: path
+      name: team
+      required: true
+      schema: { type: integer, minimum: 1 }
     PortalRoleAssignmentUser:
       name: user
       in: path
@@ -2607,12 +2771,77 @@ components:
         reason: { type: string, maxLength: 500 }
         requested_at: { type: string, format: date-time }
         resolved_at: { type: [string, 'null'], format: date-time }
+    PageMeta:
+      type: object
+      additionalProperties: false
+      required: [current_page, last_page, per_page, total]
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+    TeamIdentity:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+    OwnAccessRequests:
+      type: object
+      required: [data]
+      properties:
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/PortalAccessRequest'
+            - type: 'null'
+          description: Instance request, or null when absent or submitting only to teams
+        can_request_instance:
+          type: boolean
+          description: Instance submission eligibility when team requests are available
+        team_requests:
+          type: array
+          description: Latest request per team for this account, present only when team requests are available
+          items:
+            $ref: '#/components/schemas/TeamAccessRequest'
+    TeamAccessRequest:
+      type: object
+      required: [id, team_id, team_name, status, reason, requested_at, resolved_at]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        team_id: { type: integer, minimum: 1 }
+        team_name: { type: string }
+        status: { type: string, enum: [pending, resolved] }
+        reason: { type: string, maxLength: 500 }
+        requested_at: { type: string, format: date-time }
+        resolved_at: { type: [string, 'null'], format: date-time }
     PortalAccessRequestForAdmin:
       type: object
       required: [id, status, reason, requested_at, resolved_at, user]
       additionalProperties: false
       properties:
         id: { type: integer }
+        status: { type: string, enum: [pending, resolved] }
+        reason: { type: string, maxLength: 500 }
+        requested_at: { type: string, format: date-time }
+        resolved_at: { type: [string, 'null'], format: date-time }
+        user:
+          type: object
+          required: [id, name, email]
+          additionalProperties: false
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            email: { type: string, format: email }
+    TeamAccessRequestForAdmin:
+      type: object
+      required: [id, team_id, team_name, status, reason, requested_at, resolved_at, user]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        team_id: { type: integer, minimum: 1 }
+        team_name: { type: string }
         status: { type: string, enum: [pending, resolved] }
         reason: { type: string, maxLength: 500 }
         requested_at: { type: string, format: date-time }

@@ -14,8 +14,8 @@ type Result = {
 };
 type Selection = { status: AccessRequestStatus; page: number };
 
-export function AccessRequestMonitor({ locale, expireSession }: {
-  locale: Locale; expireSession: () => void;
+export function AccessRequestMonitor({ locale, expireSession, teamId }: {
+  locale: Locale; expireSession: () => void; teamId?: number;
 }) {
   const t = accessRequestCopy[locale];
   const title = useId();
@@ -29,7 +29,7 @@ export function AccessRequestMonitor({ locale, expireSession }: {
   const mutation = useRef<AbortController>(null);
   const expire = useRef(expireSession);
   useEffect(() => { expire.current = expireSession; }, [expireSession]);
-  const key = `${selection.status}:${selection.page}:${reload}`;
+  const key = `${teamId ?? "instance"}:${selection.status}:${selection.page}:${reload}`;
   const currentResult = result?.key === key ? result : undefined;
   const loading = !currentResult;
   const data = currentResult?.data;
@@ -37,7 +37,7 @@ export function AccessRequestMonitor({ locale, expireSession }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    listAccessRequests(selection.status, selection.page, controller.signal).then((next) => {
+    listAccessRequests(selection.status, selection.page, controller.signal, teamId).then((next) => {
       if (controller.signal.aborted) return;
       setAvailable(true);
       if (selection.page > next.meta.last_page) {
@@ -54,7 +54,7 @@ export function AccessRequestMonitor({ locale, expireSession }: {
       } else setResult({ key, error: true });
     });
     return () => controller.abort();
-  }, [key, selection.status, selection.page]);
+  }, [key, selection.status, selection.page, teamId]);
   useEffect(() => () => mutation.current?.abort(), []);
 
   function choose(next: Selection) {
@@ -78,7 +78,7 @@ export function AccessRequestMonitor({ locale, expireSession }: {
     setConfirm(undefined);
     setFeedback(undefined);
     try {
-      await resolveAccessRequest(id, controller.signal);
+      await resolveAccessRequest(id, controller.signal, teamId);
       if (controller.signal.aborted) return;
       setReload((current) => current + 1);
       setFeedback('saved');
@@ -105,7 +105,7 @@ export function AccessRequestMonitor({ locale, expireSession }: {
     <section className="ui-panel mt-6 grid gap-4" aria-labelledby={title} aria-busy={busy || loading}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id={title}>{t.adminTitle}</h2>
+          <h2 id={title}>{teamId === undefined ? t.adminTitle : t.teamAdminTitle}</h2>
           <p>{t.adminDescription}</p>
         </div>
         <Button variant="secondary" disabled={busy || loading} onClick={refresh}>{t.refresh}</Button>

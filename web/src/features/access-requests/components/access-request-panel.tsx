@@ -5,12 +5,14 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { accessRequestCopy, accessRequestDate } from '@/locales/access-requests';
-import { readOwnAccessRequest, submitOwnAccessRequest, type OwnAccessRequest } from '../api/access-requests-api';
+import { readOwnAccessRequest, submitOwnAccessRequest, type OwnAccessRequest, type OwnRequestResponse, type TeamTarget } from '../api/access-requests-api';
+
+import { TeamRequestPicker } from './team-request-picker';
 
 type State =
   | { status: 'loading' | 'hidden' }
   | { status: 'error'; message: 'loadFailed' | 'submitFailed' }
-  | { status: 'ready'; request: OwnAccessRequest | null };
+  | { status: 'ready'; requests: OwnRequestResponse };
 
 export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
   locale: Locale; disabled: boolean; recheckAccess: () => void;
@@ -21,6 +23,15 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState('');
+  const [selected, setSelected] = useState<TeamTarget[]>([]);
+  const [teamPickerOpen, setTeamPickerOpen] = useState(false);
+  const [formError, setFormError] = useState<'pendingConflict' | 'unavailableTeams'>();
+  const records = state.status === 'ready' ? state.requests : undefined;
+  const teamMode = records?.team_requests !== undefined;
+  const instanceAvailable = !!records && records.can_request_instance !== false && records.data?.status !== 'pending';
+  const pending = new Set(records?.team_requests?.filter((item) => item.status === 'pending').map((item) => item.team_id));
+  const canSubmit = (selected.length > 0 && teamMode && !selected.some((team) => pending.has(team.id)))
+    || (selected.length === 0 && instanceAvailable);
   const [retry, setRetry] = useState(0);
   const retryAction = useRef(recheckAccess);
   useEffect(() => { retryAction.current = recheckAccess; }, [recheckAccess]);
@@ -28,7 +39,7 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
   useEffect(() => {
     const controller = new AbortController();
     readOwnAccessRequest(controller.signal).then((record) => {
-      if (!controller.signal.aborted) setState({ status: 'ready', request: record });
+      if (!controller.signal.aborted) setState({ status: 'ready', requests: record });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof ApiHttpError && [401, 403, 404].includes(error.status)) {
@@ -50,24 +61,37 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = reason.trim();
-    if (disabled || request.current || !value || value.length > 500
-      || state.status !== 'ready' || state.request?.status === 'pending') return;
+    if (disabled || request.current || !value || value.length > 500 || !canSubmit) return;
 
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
+    setFormError(undefined);
     try {
-      const record = await submitOwnAccessRequest(value, controller.signal);
+      const submitted = await submitOwnAccessRequest(value, controller.signal, selected.map((team) => team.id));
       if (controller.signal.aborted) return;
       setReason('');
-      setState({ status: 'ready', request: record });
+      setSelected([]);
+      setState((current) => {
+        if (current.status !== 'ready') return current;
+        const byTeam = new Map(current.requests.team_requests?.map((item) => [item.team_id, item]));
+        submitted.team_requests?.forEach((item) => byTeam.set(item.team_id, item));
+        return { status: 'ready', requests: {
+          ...current.requests,
+          data: submitted.data ?? current.requests.data,
+          ...(current.requests.team_requests ? { team_requests: [...byTeam.values()] } : {}),
+        } };
+      });
     } catch (error) {
       if (controller.signal.aborted) return;
       const status = error instanceof ApiHttpError ? error.status : undefined;
       if (status === 409) {
-        setReason('');
-        setState({ status: 'loading' });
+        setSelected([]);
+        if (!teamMode) setReason('');
+        if (teamMode) setFormError('pendingConflict');
         setRetry((current) => current + 1);
+      } else if (status === 422 && teamMode && selected.length > 0) {
+        setFormError('unavailableTeams');
       } else if (status === 401 || status === 403 || status === 404) {
         setState({ status: 'hidden' });
         if (status !== 404) retryAction.current();
@@ -87,31 +111,43 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
     <section className="mt-5 grid gap-3" aria-labelledby={id} aria-busy={busy}>
       <h2 id={id} className="font-semibold">{t.title}</h2>
       {state.status === 'error' && <Alert variant="destructive"><AlertDescription>{t[state.message]}</AlertDescription></Alert>}
-      {state.status === 'ready' && state.request && (
-        <Alert role="status">
-          <AlertTitle>{t[state.request.status]}</AlertTitle>
-          <AlertDescription>
-            <p>{t.requestedAt}: <time dateTime={state.request.requested_at}>{accessRequestDate(locale, state.request.requested_at)}</time></p>
-            {state.request.resolved_at && (
-              <p>{t.resolvedAt}: <time dateTime={state.request.resolved_at}>{accessRequestDate(locale, state.request.resolved_at)}</time></p>
-            )}
-            {state.request.status === 'resolved' && <p>{t.canReapply}</p>}
-          </AlertDescription>
-        </Alert>
-      )}
-      {state.status === 'ready' && state.request?.status !== 'pending' && (
+      {formError && <Alert variant="destructive"><AlertDescription>{t[formError]}</AlertDescription></Alert>}
+      {records?.data && <RequestStatus record={records.data} label={teamMode ? t.generalScope : undefined} locale={locale} />}
+      {records?.team_requests?.map((item) => <RequestStatus key={item.team_id} record={item} label={item.team_name} locale={locale} />)}
+      {records && (instanceAvailable || teamMode) && (
         <form method="post" className="grid gap-3" onSubmit={(event) => void submit(event)}>
           <p id={id + '-notes'}>{t.explanation}</p>
+          {teamMode && <fieldset className="grid gap-2 rounded-lg border p-3" disabled={disabled || busy}>
+            <legend className="px-1 font-semibold">{instanceAvailable ? t.teamScope : t.teamOnlyScope}</legend>
+            <p className="text-sm">{t.teamHelp}</p>
+            {!teamPickerOpen
+              ? <Button variant="secondary" onClick={() => setTeamPickerOpen(true)}>{t.chooseTeams}</Button>
+              : <TeamRequestPicker locale={locale} selected={selected} update={setSelected} pending={pending} disabled={disabled || busy} />}
+            {selected.length === 0 && <p className="text-sm">{instanceAvailable ? t.noSelection : t.selectAtLeastOne}</p>}
+          </fieldset>}
           <Field>
             <FieldLabel htmlFor={id + '-reason'}>{t.reason}</FieldLabel>
             <textarea id={id + '-reason'} className="ui-input" rows={3} maxLength={500} required disabled={disabled || busy}
               value={reason} onChange={(event) => setReason(event.target.value)} aria-describedby={id + '-reason-help'} />
             <p className="text-xs font-normal" id={id + '-reason-help'}>{t.reasonHelp}</p>
           </Field>
-          <Button type="submit" disabled={disabled || busy || !reason.trim()} className="w-full">{busy ? t.sending : t.send}</Button>
+          <Button type="submit" disabled={disabled || busy || !reason.trim() || !canSubmit} className="w-full">{busy ? t.sending : t.send}</Button>
         </form>
       )}
       <Button type="button" variant="secondary" disabled={disabled || busy} onClick={refresh}>{t.refresh}</Button>
     </section>
   );
+}
+
+
+function RequestStatus({ record, label, locale }: { record: OwnAccessRequest; label?: string; locale: Locale }) {
+  const t = accessRequestCopy[locale];
+  return <Alert role="status">
+    <AlertTitle>{label ? `${label}: ${t[record.status]}` : t[record.status]}</AlertTitle>
+    <AlertDescription>
+      <p>{t.requestedAt}: <time dateTime={record.requested_at}>{accessRequestDate(locale, record.requested_at)}</time></p>
+      {record.resolved_at && <p>{t.resolvedAt}: <time dateTime={record.resolved_at}>{accessRequestDate(locale, record.resolved_at)}</time></p>}
+      {record.status === 'resolved' && <p>{t.canReapply}</p>}
+    </AlertDescription>
+  </Alert>;
 }

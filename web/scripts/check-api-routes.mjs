@@ -37,6 +37,10 @@ for (const path of paths.members) {
 }
 
 const configuredOnly = new Set([
+  'PUT /api/v1/auth/team',
+  'GET /api/v1/auth/access-request/teams',
+  'GET /api/v1/teams/{team}/access-requests',
+  'POST /api/v1/teams/{team}/access-requests/{accessRequest}/resolve',
   'GET /api/v1/access/roles',
   'POST /api/v1/access/roles',
   'PATCH /api/v1/access/roles/{role}',
@@ -62,6 +66,8 @@ const configuredOnly = new Set([
   'POST /api/v1/users/{user}/invitation',
 ]);
 const flags = {
+  TEAM_ACCESS_REQUESTS_ENABLED: 'true',
+  TEAM_WORKSPACE_ENABLED: 'true',
   AUTH_TOTP_ENROLLMENT: 'true',
   AUTH_TOTP_BACKUP_CODES: 'true',
   AUTH_PASSKEY_ENABLED: 'true',

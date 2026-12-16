@@ -252,11 +252,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the latest request for the authenticated account without Portal access */
+        /** Read the signed-in account’s instance and team access requests */
         get: operations["readOwnAccessRequest"];
         put?: never;
         /** Request Portal access for the authenticated account */
         post: operations["submitOwnAccessRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/access-request/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List minimal eligible team targets for the signed-in requester */
+        get: operations["listAccessRequestTeams"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -348,6 +365,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teams/{team}/access-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List access requests in the explicitly selected team */
+        get: operations["listTeamAccessRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/access-requests/{accessRequest}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a pending request in the selected team without granting access */
+        post: operations["resolveTeamAccessRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -418,6 +469,23 @@ export interface paths {
         /** Read the signed-in admin's identity */
         get: operations["readAuthSession"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the session’s preferred eligible team without signing in again */
+        put: operations["selectActiveTeam"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1229,8 +1297,56 @@ export interface components {
             /** Format: date-time */
             resolved_at: string | null;
         };
+        PageMeta: {
+            current_page: number;
+            last_page: number;
+            per_page: number;
+            total: number;
+        };
+        TeamIdentity: {
+            id: number;
+            name: string;
+        };
+        OwnAccessRequests: {
+            /** @description Instance request, or null when absent or submitting only to teams */
+            data: components["schemas"]["PortalAccessRequest"] | null;
+            /** @description Instance submission eligibility when team requests are available */
+            can_request_instance?: boolean;
+            /** @description Latest request per team for this account, present only when team requests are available */
+            team_requests?: components["schemas"]["TeamAccessRequest"][];
+        };
+        TeamAccessRequest: {
+            id: number;
+            team_id: number;
+            team_name: string;
+            /** @enum {string} */
+            status: "pending" | "resolved";
+            reason: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+        };
         PortalAccessRequestForAdmin: {
             id: number;
+            /** @enum {string} */
+            status: "pending" | "resolved";
+            reason: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            user: {
+                id: number;
+                name: string;
+                /** Format: email */
+                email: string;
+            };
+        };
+        TeamAccessRequestForAdmin: {
+            id: number;
+            team_id: number;
+            team_name: string;
             /** @enum {string} */
             status: "pending" | "resolved";
             reason: string;
@@ -1368,6 +1484,7 @@ export interface components {
         };
     };
     parameters: {
+        WorkspaceTeamId: number;
         PortalRoleAssignmentUser: number;
         /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
         SessionXsrfToken: string;
@@ -2237,9 +2354,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        data: components["schemas"]["PortalAccessRequest"] | null;
-                    };
+                    "application/json": components["schemas"]["OwnAccessRequests"];
                 };
             };
             /** @description Sign-in including any required factor is incomplete */
@@ -2279,6 +2394,8 @@ export interface operations {
             content: {
                 "application/json": {
                     reason: string;
+                    /** @description Up to ten distinct active eligible teams. Omit or send an empty array to request general Portal access. */
+                    team_ids?: number[];
                 };
             };
         };
@@ -2289,8 +2406,81 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["OwnAccessRequests"];
+                };
+            };
+            /** @description Sign-in including any required factor is incomplete */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account cannot request access */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description At least one requested scope already has a pending request; nothing was submitted */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid reason or team selection */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Portal access policy is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAccessRequestTeams: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eligible active teams, never memberships or permission grants */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": {
-                        data: components["schemas"]["PortalAccessRequest"];
+                        data: components["schemas"]["TeamIdentity"][];
+                        meta: components["schemas"]["PageMeta"];
                     };
                 };
             };
@@ -2308,36 +2498,15 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Account already has a pending request */
-            409: {
+            /** @description Team access requests are not enabled */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Missing, invalid, or expired CSRF token */
-            419: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid reason */
+            /** @description Invalid search or page */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Too many attempts */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Portal access policy is unavailable */
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2641,6 +2810,130 @@ export interface operations {
             };
         };
     };
+    listTeamAccessRequests: {
+        parameters: {
+            query?: {
+                status?: "pending" | "resolved";
+                page?: number;
+            };
+            header?: never;
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Latest requests first, 25 per page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamAccessRequestForAdmin"][];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account cannot manage access requests */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid status or page */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resolveTeamAccessRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+                accessRequest: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request resolved; requester may submit a new request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamAccessRequestForAdmin"];
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account cannot manage access requests */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request already resolved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     requestPasswordReset: {
         parameters: {
             query?: never;
@@ -2871,6 +3164,10 @@ export interface operations {
                             username?: components["schemas"]["AccountUsername"];
                             /** @description Display name of the active Portal team, present only in team-scoped installations. */
                             active_team_name?: string;
+                            /** @description Server-validated selected team when scoped workspaces are enabled; never a grant. */
+                            active_team_id?: number | null;
+                            /** @description Active eligible team memberships when scoped workspaces are enabled. */
+                            teams?: components["schemas"]["TeamIdentity"][];
                             /**
                              * @description Present only when new enrollment is enabled and request prerequisites are met.
                              * @enum {string}
@@ -2899,6 +3196,75 @@ export interface operations {
             };
             /** @description Account disabled, admin access denied, or browser request from another origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    selectActiveTeam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    team_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Verified team preference; explicit team routes still enforce membership per request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active_team_id: number;
+                            active_team_name: string;
+                        };
+                    };
+                };
+            };
+            /** @description No authenticated session or session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team is not eligible for this account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scoped workspaces are not enabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid team ID */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

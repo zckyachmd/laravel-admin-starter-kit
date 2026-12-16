@@ -34,6 +34,7 @@ import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceTitle } from './route-chrome';
 import { ModuleVisit, type ActivityModule } from '@/features/activity/module-visit';
+import { TeamSwitcher } from '@/features/teams/components/team-switcher';
 import { activityCopy } from '@/locales/activity';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
@@ -87,7 +88,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en']; page?: WorkspacePage;
 }) {
   useLayoutEffect(() => listenForClientErrors(page, identity.id), [identity.id, page]);
-  const inboxScope = JSON.stringify([identity.id, identity.active_team_name]);
+  const inboxScope = JSON.stringify([identity.id, identity.active_team_id ?? identity.active_team_name]);
   const [inbox, setInbox] = useState<{ scope: string; feed: NotificationPage }>();
   const updateInbox = useCallback((update: (current: NotificationPage | undefined) => NotificationPage | undefined) => {
     setInbox((current) => {
@@ -195,7 +196,10 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const teamName = identity.active_team_name?.trim();
   const teamInitials = teamName?.split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
   const teamLabel = `${t.activeTeam}: ${teamName}`;
-  const team = teamName && <div className="portal-active-team" role="group" aria-label={teamLabel} title={teamLabel}>
+  const team = identity.teams
+    ? <TeamSwitcher key={identity.id} identity={identity} locale={locale} disabled={controlsDisabled || connectivity.status === 'offline'}
+        updateIdentity={updateIdentity} expireSession={expireSession} />
+    : teamName && <div className="portal-active-team" role="group" aria-label={teamLabel} title={teamLabel}>
     <span className="portal-team-mark" aria-hidden="true">{teamInitials}</span>
     <span className="portal-nav-name">{teamName}</span>
   </div>;
