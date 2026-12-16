@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Push;
+namespace App\Http\Controllers\Api\V1\WebPush;
 
-use App\Http\Requests\V1\Push\DeletePushSubscriptionRequest;
-use App\Http\Requests\V1\Push\StorePushSubscriptionRequest;
+use App\Http\Requests\V1\WebPush\DeleteWebPushSubscriptionRequest;
+use App\Http\Requests\V1\WebPush\StoreWebPushSubscriptionRequest;
 use App\Models\User;
 use App\Models\WebPushSubscription;
-use App\Platform\Push\WebPushConfiguration;
+use App\Platform\WebPush\WebPushConfiguration;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-final class PushSubscriptionsController
+final class WebPushSubscriptionsController
 {
     public function config(Request $request): JsonResponse
     {
@@ -37,7 +37,7 @@ final class PushSubscriptionsController
         ]]);
     }
 
-    public function store(StorePushSubscriptionRequest $request): Response
+    public function store(StoreWebPushSubscriptionRequest $request): Response
     {
         $vapid = WebPushConfiguration::vapid();
         abort_if($vapid === null, 503, 'Device notifications are not enabled.');
@@ -79,7 +79,7 @@ final class PushSubscriptionsController
         return response()->noContent();
     }
 
-    public function destroy(DeletePushSubscriptionRequest $request): Response
+    public function destroy(DeleteWebPushSubscriptionRequest $request): Response
     {
         WebPushSubscription::query()
             ->where('user_id', $request->user()?->getAuthIdentifier())

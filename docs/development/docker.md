@@ -177,7 +177,7 @@ supervise the Compose-equivalent worker command. Reverb's WebSocket server is
 a separate process from the queue worker. If delivery volume grows, assign
 Web Push its own process so slow provider calls cannot hold up the inbox.
 
-## Optional Portal device notifications
+## Optional Portal Web Push notifications
 
 Web Push is off unless the operator explicitly enables it, supplies VAPID
 credentials and uses an asynchronous queue. Browser consent is per device; the

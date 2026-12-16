@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Api\V1\Push;
+namespace Tests\Feature\Api\V1\WebPush;
 
 use App\Events\NotificationCreated;
 use App\Jobs\Notifications\SendWebPush;
@@ -8,9 +8,9 @@ use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Notifications\NotificationType;
-use App\Platform\Push\WebPushConfiguration;
-use App\Platform\Push\WebPushEndpoint;
-use App\Platform\Push\WebPushTransport;
+use App\Platform\WebPush\WebPushConfiguration;
+use App\Platform\WebPush\WebPushEndpoint;
+use App\Platform\WebPush\WebPushTransport;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

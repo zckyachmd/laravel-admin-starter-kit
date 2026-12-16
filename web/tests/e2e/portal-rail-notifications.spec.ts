@@ -78,14 +78,14 @@ test('device push keeps its last verified status while reopening', async ({ page
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const bell = page.getByRole('button', { name: 'Notifications', exact: true, includeHidden: true });
   await bell.click();
-  const controls = page.getByRole('region', { name: 'Device notifications' });
-  await expect(controls.getByRole('button', { name: 'Enable push' })).toBeVisible();
+  const controls = page.getByRole('region', { name: 'Push Notifications' });
+  await expect(controls.getByRole('button', { name: 'Enable push notifications' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(controls).toBeHidden();
 
   await bell.click();
   await expect.poll(() => release.has(2)).toBe(true);
-  await expect(controls.getByRole('button', { name: 'Enable push' })).toBeVisible();
+  await expect(controls.getByRole('button', { name: 'Enable push notifications' })).toBeVisible();
   release.get(2)!();
   await expect(controls).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -96,7 +96,7 @@ test('device push keeps its last verified status while reopening', async ({ page
   await expect(controls).toHaveCount(0);
   release.get(3)!();
   await expect(controls.getByRole('button', { name: 'Try again' })).toBeVisible();
-  await expect(controls.getByRole('button', { name: 'Enable push' })).toHaveCount(0);
+  await expect(controls.getByRole('button', { name: 'Enable push notifications' })).toHaveCount(0);
 });
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
@@ -171,7 +171,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       if (captureDir) await inbox.screenshot({ path: `${captureDir}/${viewport.width}-loaded.png` });
       expect((await inbox.boundingBox())!.width).toBe(frame.width);
       expect(await close.boundingBox()).toEqual(closeBefore);
-      await expect(inbox.getByRole('region', { name: 'Device notifications' })).toHaveCount(0);
+      await expect(inbox.getByRole('region', { name: 'Push Notifications' })).toHaveCount(0);
       await expect.poll(() => Boolean(releasePush)).toBe(true);
       releasePush!();
       await expect(bell).toHaveAccessibleDescription('2 unread');

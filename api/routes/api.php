@@ -82,7 +82,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     }
 
     Route::prefix('push')->name('portal.push.')->middleware(['auth:web', 'can:subscribe-own-device'])
-        ->group(__DIR__.'/api/v1/push.php');
+        ->group(__DIR__.'/api/v1/web-push.php');
 
     Route::prefix('account')->name('account.')
         ->middleware(['auth:web', 'can:'.PermissionCatalog::MANAGE_OWN_ACCOUNT])

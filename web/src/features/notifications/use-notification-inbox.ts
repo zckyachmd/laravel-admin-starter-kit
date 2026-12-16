@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalConnectionRestoredEvent } from '@/lib/portal-connectivity';
 import { ApiHttpError } from '@/lib/api/errors';
 import { markNotificationRead, readNotifications, type NotificationPage } from './notifications-api';
-import type { PushConfiguration } from './push-controls';
+import type { WebPushConfiguration } from './web-push-controls';
 import { useInboxRealtime } from './use-inbox-realtime';
 
-export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, setPushConfiguration }: {
+export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, setWebPushConfiguration }: {
   identityId: number;
   teamId?: number;
   enabled: boolean;
   updateFeed: (update: (current: NotificationPage | undefined) => NotificationPage | undefined) => void;
-  setPushConfiguration: (value: PushConfiguration | undefined) => void;
+  setWebPushConfiguration: (value: WebPushConfiguration | undefined) => void;
 }) {
   const [error, setError] = useState<'failed' | 'forbidden'>();
   const [markFailed, setMarkFailed] = useState(false);
@@ -47,7 +47,7 @@ export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, 
           write.current?.abort();
           queuedReads.current.clear();
           updateFeed(() => undefined);
-          setPushConfiguration(undefined);
+          setWebPushConfiguration(undefined);
         }
         if (forbidden) dirty.current = false;
         setError(forbidden ? 'forbidden' : 'failed');
@@ -61,7 +61,7 @@ export function useNotificationInbox({ identityId, teamId, enabled, updateFeed, 
       });
     });
     return () => { controller.abort(); if (read.current === controller) read.current = null; };
-  }, [attempt, enabled, updateFeed, setPushConfiguration, refresh, teamId]);
+  }, [attempt, enabled, updateFeed, setWebPushConfiguration, refresh, teamId]);
 
   useEffect(() => {
     if (!enabled) return;

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Requests\V1\Push;
+namespace App\Http\Requests\V1\WebPush;
 
-use App\Platform\Push\WebPushEndpoint;
+use App\Platform\WebPush\WebPushEndpoint;
 use Illuminate\Foundation\Http\FormRequest;
 
-final class DeletePushSubscriptionRequest extends FormRequest
+final class DeleteWebPushSubscriptionRequest extends FormRequest
 {
     public function rules(): array
     {

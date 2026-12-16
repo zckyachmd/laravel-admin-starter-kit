@@ -56,12 +56,12 @@ async function waitForActiveWorker(registration: ServiceWorkerRegistration) {
   }
 }
 
-export type PushConfiguration = Awaited<ReturnType<typeof readConfiguration>>;
+export type WebPushConfiguration = Awaited<ReturnType<typeof readConfiguration>>;
 
-export function PushControls({ locale, configuration, setConfiguration }: {
+export function WebPushControls({ locale, configuration, setConfiguration }: {
   locale: Locale;
-  configuration?: PushConfiguration;
-  setConfiguration: (value: PushConfiguration | undefined) => void;
+  configuration?: WebPushConfiguration;
+  setConfiguration: (value: WebPushConfiguration | undefined) => void;
 }) {
   const copy = notificationsCopy[locale];
   const supported = typeof window !== 'undefined' && window.isSecureContext && 'serviceWorker' in navigator
@@ -161,7 +161,7 @@ export function PushControls({ locale, configuration, setConfiguration }: {
 
   if (active || (supported && !denied && !failed && !configuration)) return null;
 
-  return <section className="push-controls" aria-label={copy.push}>
+  return <section className="web-push-controls" aria-label={copy.push}>
     <BellIcon size={16} aria-hidden="true" />
     <div>
       <strong>{copy.push}</strong>

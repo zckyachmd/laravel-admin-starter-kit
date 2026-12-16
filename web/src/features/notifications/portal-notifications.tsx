@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
 import type { Locale } from '@/locales';
 import type { NotificationPage } from './notifications-api';
-import { PushControls, type PushConfiguration } from './push-controls';
+import { WebPushControls, type WebPushConfiguration } from './web-push-controls';
 import type { NotificationInbox } from './use-notification-inbox';
 import './portal-notifications.css';
 
@@ -31,14 +31,14 @@ function NotificationList({ children, count, onEndChange }: { children: ReactNod
   return <ul ref={list} className="portal-notification-list" onScroll={measure}>{children}</ul>;
 }
 
-export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbox, pushConfiguration, setPushConfiguration }: {
+export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbox, webPushConfiguration, setWebPushConfiguration }: {
   inbox: NotificationInbox;
   locale: Locale;
   reviewHref: string;
   onNavigate: () => void;
   feed?: NotificationPage;
-  pushConfiguration?: PushConfiguration;
-  setPushConfiguration: (value: PushConfiguration | undefined) => void;
+  webPushConfiguration?: WebPushConfiguration;
+  setWebPushConfiguration: (value: WebPushConfiguration | undefined) => void;
 }) {
   const copy = notificationsCopy[locale];
   const { error, markFailed, refresh, markRead } = inbox;
@@ -118,7 +118,7 @@ export function PortalNotifications({ locale, reviewHref, onNavigate, feed, inbo
         </>}
       </>}
     </div>)}
-    {loaded && <PushControls locale={locale} configuration={pushConfiguration} setConfiguration={setPushConfiguration} />}
+    {loaded && <WebPushControls locale={locale} configuration={webPushConfiguration} setConfiguration={setWebPushConfiguration} />}
     {atEnd && !!visible?.length && <footer className="portal-notification-list-end">{copy.listEnd}</footer>}
   </div>;
 }

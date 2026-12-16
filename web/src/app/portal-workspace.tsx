@@ -26,7 +26,7 @@ import { portalToolsCopy } from '@/locales/portal-tools';
 import type { ThemeOrigin } from '@/lib/theme-transition';
 import { workspacePaths } from './portal-paths';
 import type { NotificationPage } from '@/features/notifications/notifications-api';
-import type { PushConfiguration } from '@/features/notifications/push-controls';
+import type { WebPushConfiguration } from '@/features/notifications/web-push-controls';
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox';
 import { PortalNotifications } from '@/features/notifications/portal-notifications';
 import { startupCopy } from '@/locales/startup';
@@ -97,8 +97,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       return feed ? { scope: inboxScope, feed } : undefined;
     });
   }, [inboxScope]);
-  const [devicePush, setDevicePush] = useState<{ scope: string; configuration: PushConfiguration }>();
-  const setPushConfiguration = useCallback((configuration: PushConfiguration | undefined) => {
+  const [devicePush, setDevicePush] = useState<{ scope: string; configuration: WebPushConfiguration }>();
+  const setWebPushConfiguration = useCallback((configuration: WebPushConfiguration | undefined) => {
     setDevicePush(configuration ? { scope: inboxScope, configuration } : undefined);
   }, [inboxScope]);
   const location = useLocation();
@@ -112,7 +112,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const t = workspaceCopy[locale];
   const tools = portalToolsCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
-  const inboxState = useNotificationInbox({ identityId: identity.id, teamId: identity.active_team_id ?? undefined, enabled: !loading && !busy, updateFeed: updateInbox, setPushConfiguration });
+  const inboxState = useNotificationInbox({ identityId: identity.id, teamId: identity.active_team_id ?? undefined, enabled: !loading && !busy, updateFeed: updateInbox, setWebPushConfiguration });
   const notificationFeed = inbox?.scope === inboxScope ? inbox.feed : undefined;
 
   function clearOverride() {
@@ -211,8 +211,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       teamSwitcher={team} mobileTeamSwitcher={team}
       command={(mobile) => <PortalCommand locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : notificationFeed?.meta.unread_count} onNotificationsOpen={inboxState.opened}
-      notifications={(close) => <PortalNotifications key={inboxScope} feed={notificationFeed} inbox={inboxState} pushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
-        setPushConfiguration={setPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
+      notifications={(close) => <PortalNotifications key={inboxScope} feed={notificationFeed} inbox={inboxState} webPushConfiguration={devicePush?.scope === inboxScope ? devicePush.configuration : undefined}
+        setWebPushConfiguration={setWebPushConfiguration} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
       alerts={<>
         <PortalConnectivity locale={locale} {...connectivity} />
         {preferences.loadError && page !== 'account' && <Alert variant="warning">

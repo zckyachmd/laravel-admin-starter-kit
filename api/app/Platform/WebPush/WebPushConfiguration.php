@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Platform\Push;
+namespace App\Platform\WebPush;
 
 final class WebPushConfiguration
 {

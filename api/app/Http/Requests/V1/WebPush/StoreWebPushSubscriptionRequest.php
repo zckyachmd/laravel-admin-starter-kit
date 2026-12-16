@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Requests\V1\Push;
+namespace App\Http\Requests\V1\WebPush;
 
-use App\Platform\Push\WebPushConfiguration;
-use App\Platform\Push\WebPushEndpoint;
+use App\Platform\WebPush\WebPushConfiguration;
+use App\Platform\WebPush\WebPushEndpoint;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
-final class StorePushSubscriptionRequest extends FormRequest
+final class StoreWebPushSubscriptionRequest extends FormRequest
 {
     public function rules(): array
     {

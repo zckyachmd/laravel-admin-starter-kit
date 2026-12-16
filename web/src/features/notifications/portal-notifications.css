@@ -44,14 +44,14 @@
 .portal-notification-empty { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 12px 8px 16px; }
 .portal-notification-empty .portal-notification-icon { margin-bottom: 4px; width: 38px; height: 38px; }
 .portal-notification-empty p { color: var(--muted); font-size: .8125rem; }
-.push-controls {
+.web-push-controls {
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px;
   padding: 10px 6px 3px; border-block-start: 1px solid var(--line);
 }
-.push-controls > svg { color: var(--muted); margin-top: 2px; }
-.push-controls strong { font-size: .8125rem; }
-.push-controls p { color: var(--muted); font-size: .75rem; }
-.push-controls .ui-button { margin-top: 8px; }
+.web-push-controls > svg { color: var(--muted); margin-top: 2px; }
+.web-push-controls strong { font-size: .8125rem; }
+.web-push-controls p { color: var(--muted); font-size: .75rem; }
+.web-push-controls .ui-button { margin-top: 8px; }
 .portal-notification-skeleton {
   --inbox-placeholder-tone: color-mix(in oklab, var(--panel), var(--text) 11%);
   opacity: 0; animation: portal-inbox-placeholder 1ms step-end 160ms forwards;

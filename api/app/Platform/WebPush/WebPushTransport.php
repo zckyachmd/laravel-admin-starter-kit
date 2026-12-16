@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Platform\Push;
+namespace App\Platform\WebPush;
 
 use App\Models\WebPushSubscription;
 use GuzzleHttp\Client;
