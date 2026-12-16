@@ -57,7 +57,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     write.current?.abort();
     read.current = null;
     write.current = null;
-    queuedReads.current.clear();
+    queuedReads.current = new Set();
     updateFeed(() => undefined);
     setWebPushConfiguration(undefined);
     setMarkFailed(false);
@@ -124,16 +124,15 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
   }, [enabled, refresh, scope]);
 
   useLayoutEffect(() => {
-    const queue = queuedReads.current;
     return () => {
-      queue.clear();
+      queuedReads.current = new Set();
       dirty.current = false;
       read.current?.abort();
       write.current?.abort();
       read.current = null;
       write.current = null;
     };
-  }, [scope]);
+  }, [scope, enabled]);
 
   const readPage = useCallback(async (filter: NotificationFilter, cursor: string | undefined, signal: AbortSignal) => {
     try {
@@ -146,13 +145,14 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
 
   async function markRead(id: string) {
     if (!enabled || denied.current === scope) return;
-    queuedReads.current.add(id);
+    const queue = queuedReads.current;
+    queue.add(id);
     if (write.current) return;
     const controller = new AbortController();
     write.current = controller;
     setMarkFailed(false);
     try {
-      for (const next of queuedReads.current) {
+      for (const next of queue) {
         try {
           const updated = await markNotificationRead(next, controller.signal, teamId);
           if (controller.signal.aborted) return;
@@ -176,7 +176,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
           }
           setMarkFailed(true);
         } finally {
-          queuedReads.current.delete(next);
+          queue.delete(next);
         }
       }
     } finally {

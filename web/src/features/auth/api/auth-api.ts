@@ -4,6 +4,7 @@ import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 
 export type Identity = operations['readAuthSession']['responses'][200]['content']['application/json']['data'];
+export type IdentityPatch = Partial<Omit<Identity, 'id'>>;
 type Credentials = operations['signIn']['requestBody']['content']['application/json'];
 
 export class PortalAccessDenied extends ApiHttpError {
@@ -50,7 +51,8 @@ export async function signIn(body: Credentials) {
     body,
     params: { header: await csrfHeaders() },
   });
-  if (response.status !== 200 && response.status !== 409) {
+  if (response.status === 409) return 'session-already-active' as const;
+  if (response.status !== 200) {
     throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   }
   if (data?.two_factor === true) return data.recovery_code_available === true

@@ -63,6 +63,7 @@ export const authCopy = {
   csrf: 'Pemeriksaan keamanan kedaluwarsa atau tidak tersedia. Coba lagi.',
   invalid: 'Gagal masuk. Periksa email atau nama pengguna dan kata sandi Anda, lalu coba lagi.',
   limited: 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.',
+  sessionAlreadyActive: 'Tab lain sudah masuk. Periksa sesi di tab tersebut atau keluar dari sana sebelum mencoba lagi.',
   signInFailed: 'Proses masuk tidak dapat diselesaikan. Coba lagi.',
   signOutFailed: 'Proses keluar tidak dapat diselesaikan. Coba lagi.',
 };

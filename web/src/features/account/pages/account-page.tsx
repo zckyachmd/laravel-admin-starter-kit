@@ -6,7 +6,7 @@ import { accountSectionFromHash, accountSectionHash, accountSectionId, accountSe
 import { accountLayoutCopy } from '@/locales/account';
 import { accountEmailCopy } from '@/locales/account-email';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { readSession, type Identity } from '../../auth/api/auth-api';
+import { readSession, type Identity, type IdentityPatch } from '../../auth/api/auth-api';
 import type { Locale } from '@/locales';
 import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { PasskeyPanel } from '../../passkeys';
@@ -31,7 +31,7 @@ export function AccountPage({
   action?: AccountAction | 'logout';
   controlsDisabled: boolean;
   runAction: (action: AccountAction, run: () => Promise<void>) => Promise<void>;
-  updateIdentity: (identity: Identity) => void;
+  updateIdentity: (patch: IdentityPatch) => void;
   expireSession: () => void;
   passwordChanged: () => void;
   authenticatorEnabled?: () => void;
@@ -47,7 +47,7 @@ export function AccountPage({
 
   function refreshAccountIdentity() {
     void readSession().then((current) => {
-      if (current?.id === identity.id) updateIdentity(current);
+      if (current?.id === identity.id) updateIdentity({ email: current.email });
     }).catch(() => { /* The email panel independently revalidates its confirmed address. */ });
   }
   function handleEmailVerified() {
@@ -56,7 +56,7 @@ export function AccountPage({
   }
 
   function authenticatorDisabled() {
-    updateIdentity({ ...identity, totp_enrollment: 'available', totp_backup_codes: false });
+    updateIdentity({ totp_enrollment: 'available', totp_backup_codes: false });
     refreshAccountIdentity();
     requestAnimationFrame(() => securityHeading.current?.focus());
   }

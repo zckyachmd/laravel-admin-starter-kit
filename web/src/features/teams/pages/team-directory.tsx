@@ -25,7 +25,8 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnl
   const selected = result?.key === queryKey ? result : undefined;
   const canManageAccess = !readOnly && selected?.data?.meta.can_manage_access === true;
 
-  const correctPage = useEffectEvent((nextPage: number) => {
+  const correctPage = useEffectEvent((nextPage: number, expectedKey: string) => {
+    if (queryKey !== expectedKey) return;
     const params = new URLSearchParams(location.search);
     if (nextPage > 1) params.set('page', String(nextPage));
     else params.delete('page');
@@ -37,7 +38,7 @@ export function TeamDirectory({ teamId, teamName, locale, expireSession, readOnl
     listTeamUsers(teamId, { q, page }, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
       if (page > data.meta.last_page) {
-        correctPage(Math.max(1, data.meta.last_page));
+        correctPage(Math.max(1, data.meta.last_page), queryKey);
         return;
       }
       setResult({ key: queryKey, data });

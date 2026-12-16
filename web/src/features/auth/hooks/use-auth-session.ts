@@ -3,11 +3,11 @@ import type { Preferences } from '@/features/account/api/preferences-api';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryAfterTime } from '@/lib/api/connection-retry';
 import { ApiHttpError } from '@/lib/api/errors';
-import { authError, cancelAuthenticator, completeAuthenticator, PortalAccessDenied, readAuthSessionState, readSessionDetails, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
+import { authError, cancelAuthenticator, completeAuthenticator, PortalAccessDenied, readAuthSessionState, readSessionDetails, redeemRecoveryCode, signIn, signOut, type Identity, type IdentityPatch } from '../api/auth-api';
 import { showPasskeySignIn, signInWithPasskey, type PasskeySignInPhase } from '../api/passkey-sign-in-api';
 
 export type SignedOutNotice = 'expired' | 'passwordChanged' | 'authenticatorEnabled';
-type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed' | 'authenticatorCancelFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed' | 'passkeyUnavailable' | 'passkeyConnection';
+type Notice = ReturnType<typeof authError<'checkFailed' | 'signInFailed' | 'signOutFailed' | 'authenticatorFailed' | 'authenticatorCancelFailed'>> | SignedOutNotice | 'recoveryCodeInvalid' | 'authenticatorInvalid' | 'authenticatorEnded' | 'authenticatorFailed' | 'passkeySignInFailed' | 'passkeyUnavailable' | 'passkeyConnection' | 'sessionAlreadyActive';
 type Session =
   | { status: 'checking' }
   | { status: 'offline' }
@@ -24,7 +24,9 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   const [sessionPaused, setSessionPaused] = useState(() => navigator.onLine === false);
   const retry = useRef<() => void>(() => {});
   const abortSessionRead = useRef<() => void>(() => {});
+  const identityRevision = useRef(0);
   const expireSession = useCallback(() => {
+    identityRevision.current += 1;
     abortSessionRead.current();
     setSession({ status: 'signed-out', notice: 'expired' });
   }, []);
@@ -61,16 +63,18 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       clearTimeout(timer);
       checkOnReconnect = false;
       const request = new AbortController();
+      const revision = identityRevision.current;
       controller = request;
       let retryDelay: number | undefined;
       setRechecking(true);
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
       readAuthSessionState(signal, includeInitialPreferences && !resumed).then((result) => {
-        if (request.signal.aborted || pending.current) return;
+        if (request.signal.aborted || pending.current || identityRevision.current !== revision) return;
         const identity = result && 'data' in result ? result.data : undefined;
         setCheckedOffline(false);
         setSessionPaused(false);
         setSession((current) => {
+          if (identityRevision.current !== revision) return current;
           if (result && 'twoFactor' in result) {
             return current.status === 'authenticator' && current.recoveryAvailable === result.recoveryAvailable
               ? current : { status: 'authenticator', recoveryAvailable: result.recoveryAvailable };
@@ -84,7 +88,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
           };
         });
       }).catch((error: unknown) => {
-        if (request.signal.aborted || pending.current) return;
+        if (request.signal.aborted || pending.current || identityRevision.current !== revision) return;
         if (navigator.onLine === false && !(error instanceof ApiHttpError)) { markOffline(); return; }
         const limited = observeRateLimit(error);
         const notice = limited ? 'checkFailed' : authError(error, 'checkFailed');
@@ -150,7 +154,8 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
         ? { email: identifier.trim(), ...loginOptions }
         : { username: identifier.trim(), ...loginOptions });
       if (!cooldown.isActive()) return;
-      setSession(identity === 'authenticator-required' || identity === 'recovery-available'
+      setSession(identity === 'session-already-active' ? { status: 'signed-out', notice: 'sessionAlreadyActive' }
+        : identity === 'authenticator-required' || identity === 'recovery-available'
         ? { status: 'authenticator', recoveryAvailable: identity === 'recovery-available' }
         : identity ? { status: 'signed-in', identity, interactiveSignIn: true } : { status: 'signed-out', notice: 'expired' });
     } catch (error) {
@@ -265,21 +270,30 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     identity: session.identity,
     initialPreferences: session.initialPreferences,
     signOut: () => submitSignOut(session.identity),
-    updateIdentity: (identity: Identity) => setSession((current) => current.status === 'signed-in' && current.identity.id === identity.id
-      ? { ...current, identity: { ...current.identity, ...identity } }
-      : current),
+    updateIdentity: (patch: IdentityPatch) => {
+      identityRevision.current += 1;
+      setSession((current) => current.status === 'signed-in' && current.identity.id === session.identity.id
+        ? { ...current, identity: { ...current.identity, ...patch } }
+        : current);
+    },
     expireSession,
     recheckSession,
-    passwordChanged: () => setSession({ status: 'signed-out', notice: 'passwordChanged' }),
+    passwordChanged: () => {
+      identityRevision.current += 1;
+      abortSessionRead.current();
+      setSession({ status: 'signed-out', notice: 'passwordChanged' });
+    },
     authenticatorEnabled: () => {
       const enrolledAccount = session.identity.id;
+      const revision = ++identityRevision.current;
       setSession((current) => current.status === 'signed-in' && current.identity.id === enrolledAccount
         ? { ...current, identity: { ...current.identity, totp_enrollment: 'enrolled' } }
         : current);
       void readSessionDetails().then((result) => {
-        if (result?.data.id !== enrolledAccount) return;
+        if (result?.data.id !== enrolledAccount || identityRevision.current !== revision) return;
+        const { totp_enrollment, totp_backup_codes } = result.data;
         setSession((current) => current.status === 'signed-in' && current.identity.id === enrolledAccount
-          ? { ...current, identity: result.data }
+          ? { ...current, identity: { ...current.identity, totp_enrollment, totp_backup_codes } }
           : current);
       }).catch(() => { /* A successful activation is authoritative; session metadata can refresh later. */ });
     },

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/inline-confirmation';
@@ -32,6 +32,8 @@ export function AccessRequestMonitor({ locale, expireSession, teamId }: {
   const expire = useRef(expireSession);
   useEffect(() => { expire.current = expireSession; }, [expireSession]);
   const key = `${teamId ?? "instance"}:${selection.status}:${selection.page}:${reload}`;
+  const currentKey = useRef(key);
+  useLayoutEffect(() => { currentKey.current = key; }, [key]);
   const currentResult = result?.key === key ? result : undefined;
   const loading = !currentResult;
   const data = currentResult?.data;
@@ -40,15 +42,15 @@ export function AccessRequestMonitor({ locale, expireSession, teamId }: {
   useEffect(() => {
     const controller = new AbortController();
     listAccessRequests(selection.status, selection.page, controller.signal, teamId).then((next) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || currentKey.current !== key) return;
       setAvailable(true);
       if (selection.page > next.meta.last_page) {
-        setSelection((current) => ({ ...current, page: Math.max(1, next.meta.last_page) }));
+        setSelection((current) => current === selection ? { ...current, page: Math.max(1, next.meta.last_page) } : current);
         return;
       }
       setResult({ key, data: next });
     }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || currentKey.current !== key) return;
       if (error instanceof ApiHttpError && [401, 403, 404].includes(error.status)) {
         setAvailable(false);
         if (error.status === 401) expire.current();
@@ -56,7 +58,7 @@ export function AccessRequestMonitor({ locale, expireSession, teamId }: {
       } else setResult({ key, error: true });
     });
     return () => controller.abort();
-  }, [key, selection.status, selection.page, teamId]);
+  }, [key, selection, teamId]);
   useEffect(() => () => mutation.current?.abort(), []);
 
   function choose(next: Selection) {

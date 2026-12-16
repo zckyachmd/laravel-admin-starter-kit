@@ -10,14 +10,14 @@ import { AccountAvatarDialog } from './account-avatar-dialog';
 import { accountLayoutCopy, accountProfileCopy as profileCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { authError, type Identity } from '@/features/auth/api/auth-api';
+import { authError, type Identity, type IdentityPatch } from '@/features/auth/api/auth-api';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { updateProfile } from '../api/profile-api';
 
 export function ProfilePanel({ identity, locale, updateIdentity, expireSession, controlsDisabled, saving, runSave, avatar, avatarChanged, email, emailVerified }: {
   avatar?: string; avatarChanged: (hasAvatar: boolean) => void; email?: ReactNode; emailVerified?: boolean;
-  identity: Identity; updateIdentity: (identity: Identity) => void; saving: boolean;
+  identity: Identity; updateIdentity: (patch: IdentityPatch) => void; saving: boolean;
   locale: Locale;
   expireSession: () => void;
   controlsDisabled: boolean;
@@ -53,7 +53,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
       setFeedback(undefined);
       try {
         const saved = await updateProfile(name.trim(), identity.id, usernameEdited ? username.trim() || null : undefined);
-        updateIdentity({ ...saved, username: saved.username });
+        updateIdentity({ name: saved.name, username: saved.username });
         setName(saved.name);
         setUsername(saved.username ?? '');
         setUsernameEdited(false);

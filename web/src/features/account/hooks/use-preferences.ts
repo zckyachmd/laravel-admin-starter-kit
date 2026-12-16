@@ -1,3 +1,4 @@
+import { parseLocale } from '@/locales';
 import { toast } from 'sonner';
 import { authCopy } from '@/locales/auth';
 import { readAuthLocale } from '@/locales/auth-language';
@@ -161,7 +162,8 @@ export function usePreferences(accountId: number, expireSession: () => void, ini
         const deadline = retryAfterTime(error);
         cooldownUntil.current = Number.isFinite(deadline) && deadline > now ? deadline : now + fallbackCooldown;
         setCooldown(cooldownUntil.current);
-        const locale = readAuthLocale(new URLSearchParams(location.search).get('lang'));
+        const queryLocale = parseLocale(new URLSearchParams(location.search).get('lang'));
+        const locale = queryLocale ?? confirmed.current?.locale ?? readAuthLocale(undefined);
         toast.error(authCopy[locale].limited, { id: 'preferences-rate-limit' });
       } else {
         if (error instanceof ApiHttpError && error.status === 409) onMismatch.current?.();

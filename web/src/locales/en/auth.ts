@@ -63,6 +63,7 @@ export const authCopy = {
   csrf: 'The security check expired or is unavailable. Try again.',
   invalid: 'Sign-in failed. Check your email or username and password and try again.',
   limited: 'Too many attempts. Wait a moment before trying again.',
+  sessionAlreadyActive: 'Another tab already signed in. Check that session or sign out there before trying again.',
   signInFailed: 'We couldn’t complete sign-in. Try again.',
   signOutFailed: 'We couldn’t complete sign-out. Try again.',
 };

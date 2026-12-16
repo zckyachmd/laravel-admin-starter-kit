@@ -7,7 +7,7 @@ import { Outlet, useBlocker, useLocation, useMatches, useNavigate } from 'react-
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { useAccountAvatar } from '@/features/account/hooks/use-account-avatar';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
-import type { Identity } from '../features/auth';
+import type { Identity, IdentityPatch } from '../features/auth';
 import type { AccountAction } from '@/features/account/pages/account-page';
 
 import { PortalLayout } from '../layouts/portal-layout';
@@ -88,7 +88,7 @@ export type WorkspaceOutletContext = Pick<WorkspaceProps, 'identity' | 'locale' 
 };
 
 type WorkspaceProps = {
-  identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
+  identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (patch: IdentityPatch) => void;
   expireSession: () => void; recheckSession?: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; sessionPaused?: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en'];
 };
 
@@ -122,7 +122,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }, [clearOverride, savedLocale]);
   const { avatar, refresh: refreshAvatar } = useAccountAvatar(identity.id, identity.has_avatar === true);
   function avatarChanged(hasAvatar: boolean) {
-    updateIdentity({ ...identity, has_avatar: hasAvatar });
+    updateIdentity({ has_avatar: hasAvatar });
     if (hasAvatar) refreshAvatar();
   }
   const preferredZone = preferences.preferences?.timezone;

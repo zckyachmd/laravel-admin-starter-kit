@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import type { Identity } from '@/features/auth';
+import type { Identity, IdentityPatch } from '@/features/auth';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { teamSwitcherCopy } from '@/locales/teams';
@@ -22,7 +22,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
   identity: Identity;
   locale: Locale;
   disabled: boolean;
-  updateIdentity: (identity: Identity) => void;
+  updateIdentity: (patch: IdentityPatch) => void;
   expireSession: () => void;
 }) {
   const t = teamSwitcherCopy[locale];
@@ -65,7 +65,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     try {
       const selected = await selectActiveTeam(teamId, controller.signal);
       if (controller.signal.aborted) return;
-      updateIdentity({ ...identity, ...selected, active_team_name: selected.active_team_name, active_team_read_only: selected.active_team_read_only, navigation: selected.navigation });
+      updateIdentity(selected);
       drawer()?.close();
       setOpen(false);
       toast.success(t.changed, { description: selected.active_team_name ?? t.instance });
