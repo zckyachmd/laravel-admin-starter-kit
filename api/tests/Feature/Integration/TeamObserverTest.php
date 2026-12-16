@@ -5,10 +5,13 @@ namespace Tests\Feature\Integration;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
+use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
@@ -31,10 +34,15 @@ final class TeamObserverTest extends TestCase
         return $app;
     }
 
-    public function test_instance_admin_can_observe_the_directory_but_not_join_or_use_member_actions(): void
+    #[DataProvider('platformRoles')]
+    public function test_instance_admin_can_observe_the_directory_but_not_join_or_use_member_actions(string $role): void
     {
         $this->migratePermissionSchema();
-        $admin = $this->createPortalAdmin();
+        $super = $this->createPortalAdmin();
+        $admin = $role === PlatformRoles::SUPER_ADMIN ? $super : User::factory()->create();
+        if ($role === PlatformRoles::APP_ADMIN) {
+            DB::transaction(fn () => app(PortalPermissions::class)->grant($admin, $role));
+        }
         $resident = User::factory()->create();
         $outsider = User::factory()->create();
         $team = DB::table('teams')->insertGetId(['slug' => 'engineering', 'name' => 'Engineering']);
@@ -82,8 +90,13 @@ final class TeamObserverTest extends TestCase
 
         $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk()
             ->assertJsonFragment(['id' => $team, 'name' => 'Limited'])
-            ->assertJsonMissing(['id' => $team, 'name' => 'Limited', 'read_only' => true]);
+            ->assertJsonMissingPath('data.teams.1.read_only');
         $this->getJson("/api/v1/teams/{$team}/users")->assertForbidden();
         $this->assertDatabaseMissing('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team]);
+    }
+
+    public static function platformRoles(): array
+    {
+        return ['Super Admin' => [PlatformRoles::SUPER_ADMIN], 'App Admin' => [PlatformRoles::APP_ADMIN]];
     }
 }
