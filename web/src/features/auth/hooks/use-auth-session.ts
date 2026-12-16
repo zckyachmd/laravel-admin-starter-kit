@@ -71,7 +71,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
           if (resumed && (current.status === 'authenticator' || (!identity && current.status === 'signed-out'))) return current;
           return identity ? {
             status: 'signed-in', identity,
-            initialPreferences: result.meta?.account_preferences ?? (current.status === 'signed-in' ? current.initialPreferences : undefined),
+            initialPreferences: result.meta?.account_preferences ?? (current.status === 'signed-in' && current.identity.id === identity.id ? current.initialPreferences : undefined),
           } : {
             status: 'signed-out', notice: current.status === 'signed-in' ? 'expired' : signedOutNotice,
           };

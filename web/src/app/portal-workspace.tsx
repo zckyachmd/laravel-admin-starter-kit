@@ -102,7 +102,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const currentLocation = useRef(location);
   useLayoutEffect(() => { currentLocation.current = location; }, [location]);
   const override = parseLocale(new URLSearchParams(location.search).get('lang'));
-  const preferences = usePreferences(expireSession, initialPreferences);
+  const preferences = usePreferences(identity.id, expireSession, initialPreferences, recheckSession);
   const { avatar, refresh: refreshAvatar } = useAccountAvatar(identity.id, identity.has_avatar === true);
   function avatarChanged(hasAvatar: boolean) {
     updateIdentity({ ...identity, has_avatar: hasAvatar });

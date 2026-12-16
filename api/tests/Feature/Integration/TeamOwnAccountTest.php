@@ -19,7 +19,7 @@ final class TeamOwnAccountTest extends TestCase
     {
         [$actor, $design, $support, $admin] = $this->fixtures();
         $this->actingAs($actor)->withSession(['active_team_id' => $support]);
-        $this->getJson('/api/v1/account/preferences')->assertOk();
+        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $actor->id])->assertOk();
         $this->getJson('/api/v1/account/sessions')->assertOk();
         $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
             ->assertOk()->assertJsonPath('meta.account_preferences.locale', 'en');
@@ -55,7 +55,7 @@ final class TeamOwnAccountTest extends TestCase
         $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
             ->assertOk()->assertJsonMissingPath('meta.account_preferences');
 
-        $this->actingAs($admin)->getJson('/api/v1/account/preferences')->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $admin->id])->assertOk();
         $this->getJson('/api/v1/push/config')->assertOk();
     }
 
@@ -69,11 +69,11 @@ final class TeamOwnAccountTest extends TestCase
         $this->getJson('/api/v1/push/config')->assertForbidden();
 
         $role->givePermissionTo(PermissionCatalog::ACCESS);
-        $this->getJson('/api/v1/account/preferences')->assertOk();
+        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $actor->id])->assertOk();
         config(['auth.access.team_workspace_enabled' => false]);
         $this->getJson('/api/v1/account/preferences')->assertForbidden();
         $this->getJson('/api/v1/push/config')->assertForbidden();
-        $this->actingAs($admin)->getJson('/api/v1/account/preferences')->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $admin->id])->assertOk();
         $this->getJson('/api/v1/push/config')->assertOk();
         $this->assertNotSame($support, $design);
     }

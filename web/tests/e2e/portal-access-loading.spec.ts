@@ -294,3 +294,41 @@ test('offline startup makes no capability request until connectivity returns', a
   await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
   expect(capabilityReads).toBe(1);
 });
+
+test('reuses a preference seed only while the resumed session is the same account', async ({ page }) => {
+  const first = { id: 81, name: 'First Fixture', email: 'first@example.test' };
+  const next = { id: 82, name: 'Second Fixture', email: 'second@example.test' };
+  let identity = first;
+  let resumeReads = 0;
+  const preferenceAccounts: (string | undefined)[] = [];
+  await page.route('**/api/v1/auth/session', (route) => {
+    const include = route.request().headers().prefer === 'include-account-preferences';
+    if (!include) resumeReads++;
+    return route.fulfill({ json: {
+      data: identity,
+      ...(include && identity.id === first.id ? { meta: { account_preferences: { locale: 'id', theme: 'dark', timezone: 'Asia/Jakarta' } } } : {}),
+    } });
+  });
+  await page.route('**/api/v1/account/preferences', (route) => {
+    preferenceAccounts.push(route.request().headers()['x-expected-account']);
+    return route.fulfill({ json: { data: { locale: 'en', theme: 'light', timezone: 'UTC' } } });
+  });
+
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'dark');
+  expect(preferenceAccounts).toHaveLength(0);
+
+  const sameAccount = page.waitForResponse('**/api/v1/auth/session');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await sameAccount;
+  await expect(page.getByRole('heading', { name: 'Dasbor', exact: true })).toBeVisible();
+  expect(preferenceAccounts).toHaveLength(0);
+  await expect.poll(() => resumeReads).toBeGreaterThan(0);
+
+  identity = next;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'light');
+  expect(preferenceAccounts).toEqual([String(next.id)]);
+});

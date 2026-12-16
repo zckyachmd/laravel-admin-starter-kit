@@ -196,7 +196,7 @@ final class WebPushTest extends TestCase
         $job = new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted);
 
         $preferences = ['locale' => 'en', 'theme' => 'system'];
-        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false])
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false], ['X-Expected-Account' => (string) $admin->id])
             ->assertOk();
         $transport = $this->mock(WebPushTransport::class);
         $calls = 0;
@@ -210,7 +210,7 @@ final class WebPushTest extends TestCase
         $this->assertDatabaseCount('web_push_subscriptions', 1);
         $this->getJson('/api/v1/notifications')->assertOk();
 
-        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true])
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true], ['X-Expected-Account' => (string) $admin->id])
             ->assertOk();
         (new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $this->assertSame(1, $calls);
@@ -270,9 +270,9 @@ final class WebPushTest extends TestCase
         })->andReturn(201);
 
         $preferences = ['theme' => 'system', 'locale' => 'en'];
-        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false])->assertOk();
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false], ['X-Expected-Account' => (string) $admin->id])->assertOk();
         $job->handle($transport);
-        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true])->assertOk();
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true], ['X-Expected-Account' => (string) $admin->id])->assertOk();
         $job->handle($transport);
         DB::table('team_memberships')->where('team_id', $teamId)->where('user_id', $admin->id)->delete();
         $job->handle($transport);
@@ -461,7 +461,7 @@ final class WebPushTest extends TestCase
         $transport->shouldNotReceive('send');
         (new SendWebPush($id, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $retry = Queue::pushed(SendWebPush::class)->sole();
-        $this->putJson('/api/v1/account/preferences', ['theme' => 'system', 'locale' => 'en', 'web_push_enabled' => false])->assertOk();
+        $this->putJson('/api/v1/account/preferences', ['theme' => 'system', 'locale' => 'en', 'web_push_enabled' => false], ['X-Expected-Account' => (string) $admin->id])->assertOk();
         $this->travel(5)->seconds();
         $retry->handle($transport);
 

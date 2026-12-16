@@ -6,9 +6,10 @@ import { readPreferences, savePreferences, type Preferences } from '../api/prefe
 
 type ThemeSelection = { value: Preferences['theme']; onFailure: () => void; ready: boolean };
 
-export function usePreferences(expireSession: () => void, initialPreferences?: Preferences) {
+export function usePreferences(accountId: number, expireSession: () => void, initialPreferences?: Preferences, recheckSession?: () => void) {
   const onExpired = useRef(expireSession);
-  useLayoutEffect(() => { onExpired.current = expireSession; }, [expireSession]);
+  const onMismatch = useRef(recheckSession);
+  useLayoutEffect(() => { onExpired.current = expireSession; onMismatch.current = recheckSession; }, [expireSession, recheckSession]);
   const [attempt, setAttempt] = useState(0);
   const [initial] = useState(initialPreferences);
   const [preferences, setPreferences] = useState<Preferences | undefined>(initial);
@@ -32,19 +33,20 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
     // Strict Mode's discarded initial setup never needs to reach the API.
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
-      void readPreferences(controller.signal).then((saved) => {
+      void readPreferences(accountId, controller.signal).then((saved) => {
         if (!controller.signal.aborted) confirm(saved);
       }).catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
         else {
+          if (error instanceof ApiHttpError && error.status === 409) onMismatch.current?.();
           const reason = authError(error, 'checkFailed');
           setLoadError(reason === 'forbidden' || reason === 'limited' ? reason : 'checkFailed');
         }
       });
     });
     return () => controller.abort();
-  }, [attempt, initial]);
+  }, [accountId, attempt, initial]);
 
   useLayoutEffect(() => () => {
     queuedTheme.current = undefined;
@@ -78,7 +80,7 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
       const timezone = (value.timezone ?? null) === (confirmed.current?.timezone ?? null) ? undefined : value.timezone;
       const web_push_enabled = (value.web_push_enabled ?? true) === (confirmed.current?.web_push_enabled ?? true)
         ? undefined : value.web_push_enabled;
-      const [result] = await Promise.allSettled([savePreferences(value, controller.signal, { timezone, web_push_enabled }), visual]);
+      const [result] = await Promise.allSettled([savePreferences(value, accountId, controller.signal, { timezone, web_push_enabled }), visual]);
       if (controller.signal.aborted) return;
       if (result.status === 'rejected') throw result.reason;
 
@@ -87,7 +89,10 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof ApiHttpError && error.status === 401) onExpired.current();
-      else throw error;
+      else {
+        if (error instanceof ApiHttpError && error.status === 409) onMismatch.current?.();
+        throw error;
+      }
     } finally {
       write.current = null;
       if (!controller.signal.aborted) setOptimisticTheme(undefined);
@@ -104,7 +109,7 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
         const target: ThemeSelection = queuedTheme.current;
         try {
           if (confirmed.current.theme !== target.value) {
-            const saved = await savePreferences({ ...confirmed.current, theme: target.value }, controller.signal);
+            const saved = await savePreferences({ ...confirmed.current, theme: target.value }, accountId, controller.signal);
             if (!controller.signal.aborted) confirm(saved);
           }
         } catch (error) {
@@ -113,6 +118,13 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
             queuedTheme.current = undefined;
             setOptimisticTheme(undefined);
             onExpired.current();
+            return;
+          }
+          if (error instanceof ApiHttpError && error.status === 409) {
+            queuedTheme.current = undefined;
+            setOptimisticTheme(undefined);
+            onMismatch.current?.();
+            target.onFailure();
             return;
           }
           if (queuedTheme.current === target) target.onFailure();

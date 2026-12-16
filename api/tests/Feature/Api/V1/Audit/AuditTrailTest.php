@@ -25,12 +25,12 @@ final class AuditTrailTest extends TestCase
         $exportResponse = $this->actingAs($admin)->get('/api/v1/users/export?q=synthetic-secret', [
             'X-Request-ID' => 'synthetic-untrusted-id',
         ])->assertOk();
-        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => true, 'locale' => 'en', 'theme' => 'system'])->assertOk();
+        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => true, 'locale' => 'en', 'theme' => 'system'], ['X-Expected-Account' => (string) $admin->id])->assertOk();
         $this->assertDatabaseCount('activity_log', 1);
 
         $preferences = ['web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark'];
-        $auditResponse = $this->putJson('/api/v1/account/preferences', $preferences)->assertOk();
-        $this->putJson('/api/v1/account/preferences', $preferences)->assertOk();
+        $auditResponse = $this->putJson('/api/v1/account/preferences', $preferences, ['X-Expected-Account' => (string) $admin->id])->assertOk();
+        $this->putJson('/api/v1/account/preferences', $preferences, ['X-Expected-Account' => (string) $admin->id])->assertOk();
         $this->assertDatabaseCount('activity_log', 1);
         $this->assertDatabaseCount('audit_log', 1);
         $export = Activity::query()->where('log_name', ActivityRecorder::ACTIVITY)->sole();
@@ -80,7 +80,7 @@ final class AuditTrailTest extends TestCase
         try {
             $this->actingAs($admin)->putJson('/api/v1/account/preferences', [
                 'web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark',
-            ]);
+            ], ['X-Expected-Account' => (string) $admin->id]);
             $this->fail('The change should not succeed without its audit record.');
         } catch (LogicException $exception) {
             $this->assertSame('Web push preference changed audit record was not written.', $exception->getMessage());

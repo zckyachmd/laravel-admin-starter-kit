@@ -88,7 +88,7 @@ final class InstanceSettingsTest extends TestCase
             ->assertJsonMissingPath('data.0.request_id');
         $this->getJson('/api/v1/activity')->assertOk()->assertJsonCount(0, 'data');
 
-        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => false, 'locale' => 'en', 'theme' => 'system'])
+        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => false, 'locale' => 'en', 'theme' => 'system'], ['X-Expected-Account' => (string) $admin->id])
             ->assertOk();
         $this->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.event', 'web_push_preference_changed')
@@ -113,7 +113,7 @@ final class InstanceSettingsTest extends TestCase
         $this->travel(1)->seconds();
         $this->putJson('/api/v1/account/preferences', [
             'web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark',
-        ])->assertOk();
+        ], ['X-Expected-Account' => (string) $admin->id])->assertOk();
 
         $this->assertDatabaseCount('activity_log', 2);
         $this->assertDatabaseCount('audit_log', 2);

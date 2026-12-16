@@ -2114,6 +2114,8 @@ export interface components {
         PortalRoleAssignmentUser: number;
         /** @description Account ID known to the current UI to guard against session changes. */
         ExpectedAccount: string;
+        /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+        RequiredExpectedAccount: string;
         /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
         SessionXsrfToken: string;
     };
@@ -5778,7 +5780,10 @@ export interface operations {
     readAccountPreferences: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -5799,6 +5804,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Expected account missing or different from the authenticated account */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     updateAccountPreferences: {
@@ -5807,6 +5819,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path?: never;
             cookie?: never;
@@ -5827,6 +5841,13 @@ export interface operations {
             };
             /** @description Admin access denied or request from another origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expected account missing or different from the authenticated account */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

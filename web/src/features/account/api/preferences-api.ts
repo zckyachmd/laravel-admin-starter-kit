@@ -8,8 +8,8 @@ export type Preferences = components['schemas']['AccountPreferences'];
 
 const endpoint = '/api/v1/account/preferences';
 
-export async function readPreferences(signal: AbortSignal) {
-  const { response, data } = await api.GET(endpoint, { signal });
+export async function readPreferences(expectedAccount: number, signal: AbortSignal) {
+  const { response, data } = await api.GET(endpoint, { signal, params: { header: { 'X-Expected-Account': String(expectedAccount) } } });
   if (response.status === 200) {
     if (!data) throw new InvalidApiResponse();
     return data.data;
@@ -19,11 +19,12 @@ export async function readPreferences(signal: AbortSignal) {
 
 export async function savePreferences(
   { locale, theme }: Pick<Preferences, 'locale' | 'theme'>,
+  expectedAccount: number,
   signal: AbortSignal,
   { timezone, web_push_enabled }: Pick<Preferences, 'timezone' | 'web_push_enabled'> = {},
 ) {
   try {
-    const headers = await csrfHeaders(signal);
+    const headers = { ...await csrfHeaders(signal), 'X-Expected-Account': String(expectedAccount) };
     signal.throwIfAborted();
     const { response, data } = await api.PUT(endpoint, { signal, params: { header: headers }, body: {
       locale, theme,

@@ -161,7 +161,8 @@ csrf_header() {
 preferences_request() {
     preferences_status=$1
     shift
-    account_request "$preferences_status" account/preferences -H 'Content-Type: application/json' "$@"
+    account_request "$preferences_status" account/preferences -H 'Content-Type: application/json' \
+        -H "X-Expected-Account: ${expected_preferences_account:-}" "$@"
     if ! php -r '
         $response = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
         if ($argv[2] === "200") {
@@ -294,6 +295,15 @@ jar=$first_jar
 account_request 200 auth/session
 printf 'Session HTTP smoke passed for listing, selective revocation and continued access from the current session.\n'
 
+expected_preferences_account=$(php -r '
+    $id = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR)["data"]["id"] ?? null;
+    if (!is_int($id)) exit(1);
+    echo $id;
+' "$scratch/response.json")
+saved_preferences_account=$expected_preferences_account
+expected_preferences_account=
+preferences_request 409
+expected_preferences_account=$saved_preferences_account
 preferences_request 200
 csrf=$(csrf_header)
 preferences_request 419 -X PUT --data "$saved_preferences"

@@ -70,7 +70,7 @@ An enabled administrator can read their preferences at
 `system` until the first save. Reading defaults creates no database row.
 Send both `locale` (`en` or `id`) and `theme` (`system`, `light`, or `dark`)
 in a JSON body to `PUT /api/v1/account/preferences`, along with the decoded
-`XSRF-TOKEN` cookie in `X-XSRF-TOKEN`. Both endpoints return the preferences
+`XSRF-TOKEN` cookie in `X-XSRF-TOKEN`. Both requests also require `X-Expected-Account` to match the authenticated session account ID (otherwise HTTP 409). Both endpoints return the preferences
 under `data`, and the session identifies the account.
 
 ## Catalog conventions

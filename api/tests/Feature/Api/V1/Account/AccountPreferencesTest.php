@@ -22,7 +22,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_defaults_are_read_without_creating_a_row(): void
     {
-        $this->actingAs($this->createPortalAdmin(), 'web');
+        $this->actingAsPreferencesAccount($this->createPortalAdmin());
 
         $this->getJson(self::PATH)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
@@ -37,13 +37,13 @@ class AccountPreferencesTest extends TestCase
         $this->getJson($session, $include)->assertUnauthorized()->assertJsonMissingPath('meta');
 
         $member = User::factory()->create();
-        $this->actingAs($member, 'web')->getJson($session, $include)->assertForbidden()->assertJsonMissingPath('meta');
+        $this->actingAsPreferencesAccount($member)->getJson($session, $include)->assertForbidden()->assertJsonMissingPath('meta');
 
         $owner = $this->createPortalAdmin();
         $other = $this->createPortalAdmin();
-        $this->actingAs($other, 'web')->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])->assertOk();
+        $this->actingAsPreferencesAccount($other)->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])->assertOk();
 
-        $this->actingAs($owner, 'web')->getJson($session)->assertOk()->assertJsonMissingPath('meta');
+        $this->actingAsPreferencesAccount($owner)->getJson($session)->assertOk()->assertJsonMissingPath('meta');
         $this->getJson($session.'?user_id='.$other->id, $include)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('meta.account_preferences', self::DEFAULTS);
@@ -66,15 +66,15 @@ class AccountPreferencesTest extends TestCase
         $owner = $this->createPortalAdmin();
         $other = $this->createPortalAdmin();
 
-        $this->actingAs($other, 'web')->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])->assertOk();
+        $this->actingAsPreferencesAccount($other)->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])->assertOk();
 
-        $this->actingAs($owner, 'web')->putJson(self::PATH, self::DEFAULTS)->assertOk();
+        $this->actingAsPreferencesAccount($owner)->putJson(self::PATH, self::DEFAULTS)->assertOk();
         $this->putJson(self::PATH.'?user_id='.$other->id, self::PREFERENCES)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
 
         $this->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
-        $this->actingAs($other, 'web')->getJson(self::PATH)->assertOk()
+        $this->actingAsPreferencesAccount($other)->getJson(self::PATH)->assertOk()
             ->assertExactJson(['data' => ['locale' => 'en', 'theme' => 'light', 'web_push_enabled' => true, 'timezone' => null]]);
         $this->assertDatabaseCount('user_preferences', 2);
 
@@ -87,7 +87,7 @@ class AccountPreferencesTest extends TestCase
     {
         $owner = $this->createPortalAdmin();
         $other = $this->createPortalAdmin();
-        $this->actingAs($owner, 'web')->putJson(self::PATH, self::OPTED_OUT)
+        $this->actingAsPreferencesAccount($owner)->putJson(self::PATH, self::OPTED_OUT)
             ->assertOk()->assertExactJson(['data' => self::OPTED_OUT]);
         $this->putJson(self::PATH, self::PREFERENCES)->assertOk()
             ->assertExactJson(['data' => self::OPTED_OUT]);
@@ -95,9 +95,9 @@ class AccountPreferencesTest extends TestCase
         $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
             ->assertOk()->assertJsonPath('meta.account_preferences.web_push_enabled', false);
 
-        $this->actingAs($other, 'web')->getJson(self::PATH)
+        $this->actingAsPreferencesAccount($other)->getJson(self::PATH)
             ->assertOk()->assertJsonPath('data.web_push_enabled', true);
-        $this->actingAs($owner, 'web')->putJson(self::PATH, self::DEFAULTS)
+        $this->actingAsPreferencesAccount($owner)->putJson(self::PATH, self::DEFAULTS)
             ->assertOk()->assertJsonPath('data.web_push_enabled', true);
     }
 
@@ -105,7 +105,7 @@ class AccountPreferencesTest extends TestCase
     {
         $owner = $this->createPortalAdmin();
         $other = $this->createPortalAdmin();
-        $this->actingAs($owner, 'web')->putJson(self::PATH, self::PREFERENCES + ['timezone' => 'Asia/Jakarta'])
+        $this->actingAsPreferencesAccount($owner)->putJson(self::PATH, self::PREFERENCES + ['timezone' => 'Asia/Jakarta'])
             ->assertOk()->assertJsonPath('data.timezone', 'Asia/Jakarta');
         $this->assertDatabaseHas('user_preferences', ['user_id' => $owner->id, 'timezone' => 'Asia/Jakarta']);
 
@@ -114,8 +114,8 @@ class AccountPreferencesTest extends TestCase
         $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
             ->assertOk()->assertJsonPath('meta.account_preferences.timezone', 'Asia/Jakarta');
 
-        $this->actingAs($other, 'web')->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::DEFAULTS]);
-        $this->actingAs($owner, 'web')->putJson(self::PATH, self::PREFERENCES + ['timezone' => 'UTC'])
+        $this->actingAsPreferencesAccount($other)->getJson(self::PATH)->assertOk()->assertExactJson(['data' => self::DEFAULTS]);
+        $this->actingAsPreferencesAccount($owner)->putJson(self::PATH, self::PREFERENCES + ['timezone' => 'UTC'])
             ->assertOk()->assertJsonPath('data.timezone', 'UTC');
         $this->putJson(self::PATH, self::PREFERENCES + ['timezone' => null])
             ->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
@@ -124,7 +124,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_timezone_rejects_unlisted_names_offsets_abbreviations_and_non_strings(): void
     {
-        $this->actingAs($this->createPortalAdmin(), 'web');
+        $this->actingAsPreferencesAccount($this->createPortalAdmin());
 
         foreach (['Mars/Olympus', '+07:00', 'WIB', 'asia/jakarta', ['Asia/Jakarta']] as $value) {
             $this->putJson(self::PATH, self::PREFERENCES + ['timezone' => $value])
@@ -140,7 +140,7 @@ class AccountPreferencesTest extends TestCase
         $this->putJson(self::PATH, self::PREFERENCES)->assertUnauthorized()->assertJsonStructure(['message']);
 
         foreach ([[], ['is_admin' => true, 'is_disabled' => true]] as $attributes) {
-            $this->actingAs(User::factory()->create($attributes), 'web');
+            $this->actingAsPreferencesAccount(User::factory()->create($attributes));
             $this->getJson(self::PATH)->assertForbidden()->assertJsonStructure(['message']);
             $this->putJson(self::PATH, self::PREFERENCES)->assertForbidden()->assertJsonStructure(['message']);
         }
@@ -150,7 +150,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_only_supported_json_fields_are_accepted(): void
     {
-        $this->actingAs($this->createPortalAdmin(), 'web');
+        $this->actingAsPreferencesAccount($this->createPortalAdmin());
 
         $this->putJson(self::PATH.'?theme=dark', ['locale' => 'id'])
             ->assertUnprocessable()->assertJsonValidationErrors('preferences.theme');
@@ -168,7 +168,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_web_push_preference_accepts_only_json_booleans(): void
     {
-        $this->actingAs($this->createPortalAdmin(), 'web');
+        $this->actingAsPreferencesAccount($this->createPortalAdmin());
 
         foreach ([0, '0', null] as $value) {
             $this->putJson(self::PATH, self::PREFERENCES + ['web_push_enabled' => $value])
@@ -180,7 +180,7 @@ class AccountPreferencesTest extends TestCase
 
     public function test_put_requires_a_valid_csrf_header_even_for_same_origin(): void
     {
-        $this->actingAs($this->createPortalAdmin(), 'web');
+        $this->actingAsPreferencesAccount($this->createPortalAdmin());
         $xsrf = $this->get('/api/v1/auth/csrf')->assertNoContent()->getCookie('XSRF-TOKEN', false)->getValue();
         $this->app->instance('env', 'local');
 
@@ -193,9 +193,32 @@ class AccountPreferencesTest extends TestCase
             ->assertOk()->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
     }
 
+    public function test_preferences_require_the_current_account_header_after_a_session_change(): void
+    {
+        $first = $this->createPortalAdmin();
+        $second = $this->createPortalAdmin();
+        $firstValues = ['locale' => 'id', 'theme' => 'dark'];
+        $secondValues = ['locale' => 'en', 'theme' => 'light'];
+
+        $this->actingAsPreferencesAccount($first)->putJson(self::PATH, $firstValues)->assertOk();
+        $this->actingAsPreferencesAccount($second)->putJson(self::PATH, $secondValues)->assertOk();
+        $this->withoutHeader('X-Expected-Account')->getJson(self::PATH)->assertConflict()->assertJsonMissingPath('data');
+        $this->putJson(self::PATH, $firstValues)->assertConflict()->assertJsonMissingPath('data');
+        $stale = ['X-Expected-Account' => (string) $first->id];
+        $this->getJson(self::PATH, $stale)->assertConflict()->assertJsonMissingPath('data');
+        $this->putJson(self::PATH, $firstValues, $stale)->assertConflict()->assertJsonMissingPath('data');
+        $this->assertDatabaseHas('user_preferences', ['user_id' => $second->id] + $secondValues);
+        $this->actingAsPreferencesAccount($second)->getJson(self::PATH)->assertOk()->assertJsonPath('data.theme', 'light');
+    }
+
+    private function actingAsPreferencesAccount(User $user): self
+    {
+        return $this->actingAs($user, 'web')->withHeader('X-Expected-Account', (string) $user->id);
+    }
+
     public function test_writes_are_throttled(): void
     {
-        $this->actingAs($this->createPortalAdmin(), 'web');
+        $this->actingAsPreferencesAccount($this->createPortalAdmin());
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->putJson(self::PATH, self::PREFERENCES)->assertOk();

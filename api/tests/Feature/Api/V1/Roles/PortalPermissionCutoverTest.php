@@ -72,7 +72,7 @@ final class PortalPermissionCutoverTest extends TestCase
 
         $this->actingAs($admin)->getJson('/api/v1/users')->assertOk();
         $this->get('/api/v1/users/export')->assertOk();
-        $this->getJson('/api/v1/account/preferences')->assertOk();
+        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $admin->id])->assertOk();
 
         $remove = static function (string $name): void {
             $permission = DB::table('permissions')->where('name', $name)->value('id');

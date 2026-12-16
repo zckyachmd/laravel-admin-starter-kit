@@ -14,6 +14,7 @@ class ReadAccountPreferences extends Controller
     {
         /** @var User $user */
         $user = $request->user('web');
+        abort_unless($request->header('X-Expected-Account') === (string) $user->id, 409);
 
         return response()->json(['data' => $preferences($user)]);
     }
