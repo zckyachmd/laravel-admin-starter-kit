@@ -13,10 +13,9 @@ renders production and development, verifies that production cannot build and
 requires both registry refs, verifies that dev keeps bind mounts and local
 build targets, and checks the optional private Reverb profile. It does not run Docker services or prove image availability.
 
-The repository QA workflow runs native locked dependencies, static and
-contract checks, compiled Chromium and a desktop WebKit smoke, and disposable
-PostgreSQL test/restore. It grants no publishing permission and deploys
-nothing.
+Run QA locally or in your release system. Use the locked dependencies,
+static and contract checks, compiled Chromium and desktop WebKit smoke, and
+disposable PostgreSQL test/restore. These checks publish and deploy nothing.
 
 After QA, build both image targets from the same reviewed commit with
 `--build-arg RELEASE_REVISION=<full-reviewed-sha>`. No repository workflow
