@@ -74,7 +74,7 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
   }
 
   return <TotpDialog open={open} setOpen={close} trigger={copy.rotateTitle} actionLabel={copy.rotateAction} disabled={disabled}
-      title={backup ? copy.rotatedTitle : copy.rotateTitle} description={backup ? copy.rotatedHelp : copy.rotateHelp} locale={locale} busy={running}>
+      title={backup ? copy.backupTitle : copy.rotateTitle} description={backup ? copy.backupHelp : copy.rotateHelp} locale={locale} busy={running}>
       {backup ? <div className="totp-dialog-form" tabIndex={-1} ref={results}>
         <div className="totp-dialog-body">
           <BackupCodeActions {...backup} account={account} locale={locale} disabled={disabled} />

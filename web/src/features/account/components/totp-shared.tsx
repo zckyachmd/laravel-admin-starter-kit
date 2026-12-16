@@ -72,7 +72,7 @@ export function BackupCodeActions({ codes, account, issuedAt, locale, disabled, 
   const timeZone = useDisplayTimeZone();
   const [notice, setNotice] = useState<'copied' | 'downloaded' | 'copyError' | 'downloadError'>();
   const [copying, setCopying] = useState(false);
-  const visibleNote = notice === 'downloaded' ? copy.downloadedCodes : !notice && onSaved ? copy.lock : '';
+  const visibleNote = notice === 'downloaded' ? copy.downloadedCodes : '';
 
   async function copyCodes() {
     setCopying(true);
@@ -102,7 +102,7 @@ export function BackupCodeActions({ codes, account, issuedAt, locale, disabled, 
 
   return <>
     <TotpAlert title={onSaved ? copy.savePrivately : copy.oldInvalid} warning>
-      {onSaved ? copy.savePrivatelyHelp : copy.oldInvalidHelp}
+      {onSaved ? copy.lock : copy.oldInvalidHelp}
     </TotpAlert>
     <div className="totp-backup-sheet">
       <ul aria-label={copy.backup} className="totp-backup-codes" role="list">{codes.map((code) => <li key={code}><code>{code}</code></li>)}</ul>

@@ -214,7 +214,7 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
   }
 
   const index = step === 'password' ? 0 : step === 'verify' || step === 'expired' ? 1 : 2;
-  const title = zoom ? copy.zoom : step === 'password' ? copy.setup : step === 'verify' ? copy.connect : step === 'backup' ? copy.backup : copy.expired;
+  const title = zoom ? copy.zoom : step === 'password' ? copy.setup : step === 'verify' ? copy.connect : step === 'backup' ? copy.backupTitle : copy.expired;
   const description = zoom ? copy.scanHelp : step === 'password' ? copy.setupHelp : step === 'verify' ? copy.connectHelp
     : step === 'backup' ? copy.backupHelp : copy.expiredHelp;
   return <section className="account-row account-authenticator-row" aria-labelledby={id}>
@@ -229,7 +229,7 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
       title={title} description={description} locale={locale} busy={running}>
       <form method="post" ref={formRef} tabIndex={-1} onSubmit={submit} aria-busy={running}>
         <div className="totp-dialog-body">
-          {!zoom && <ol className="totp-steps">{copy.steps.map((label, n) => <li key={label} aria-current={n === index ? 'step' : undefined}>{n + 1}. {label}</li>)}</ol>}
+          {!zoom && <ol className={step === 'backup' ? 'sr-only' : 'totp-steps'}>{copy.steps.map((label, n) => <li key={label} aria-current={n === index ? 'step' : undefined}>{n + 1}. {label}</li>)}</ol>}
           {setup.step === 'password' && <PrepareAuthenticator locale={locale} disabled={disabled} invalid={error === copy.invalidPassword} />}
           {setup.step === 'verify' && <>
             <ProvisionAuthenticator secret={setup.secret} label={account.email} zoom={zoom} setZoom={setZoom} disabled={disabled} locale={locale} />

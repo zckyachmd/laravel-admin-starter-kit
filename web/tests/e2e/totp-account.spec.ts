@@ -95,7 +95,15 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   await input.fill('222222');
   await dialog.getByRole('button', { name: 'Verify code' }).click();
 
+  await expect(dialog).toHaveAccessibleName('Save your new backup codes');
+  await expect(dialog.locator('.totp-steps')).toHaveCount(0);
+  await expect(dialog.getByText('Save these codes before activating', { exact: true })).toBeVisible();
   const activate = dialog.getByRole('button', { name: 'Activate 2FA' });
+  if (capture) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dialog.screenshot({ path: `${capture}/backup-codes-activation-390.png`, animations: 'disabled' });
+    await page.setViewportSize({ width: 390, height: 650 });
+  }
   await expect(activate).toBeDisabled();
   await expect(dialog.getByText(secret, { exact: true })).toHaveCount(0);
   const [backupDownload] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download .txt' }).click()]);
@@ -128,10 +136,18 @@ test('desktop rotation uses password only and explains immediate invalidation', 
   await expect(dialog.getByLabel('Authenticator code')).toHaveCount(0);
   await dialog.getByLabel('Current password').fill('test-rotation-password');
   await dialog.getByRole('button', { name: 'Create new codes' }).click();
+  await expect(dialog).toHaveAccessibleName('Save your new backup codes');
+  await expect(dialog.locator('.totp-steps')).toHaveCount(0);
   await expect(dialog.getByRole('alert')).toContainText('Old codes no longer work');
   await expect(dialog.getByRole('list', { name: 'Save backup codes' }).getByRole('listitem')).toHaveCount(8);
   const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
-  if (capture) await dialog.screenshot({ path: `${capture}/backup-codes-rotation.png`, animations: 'disabled' });
+  if (capture) {
+    await dialog.screenshot({ path: `${capture}/backup-codes-rotation.png`, animations: 'disabled' });
+    const original = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dialog.screenshot({ path: `${capture}/backup-codes-rotation-390.png`, animations: 'disabled' });
+    await page.setViewportSize(original);
+  }
   await expect(dialog.getByText(codes[0]!, { exact: true })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download .txt' }).click()]);
   const content = await readFile((await download.path())!, 'utf8');
