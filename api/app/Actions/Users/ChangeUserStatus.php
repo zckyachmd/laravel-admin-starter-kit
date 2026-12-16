@@ -3,17 +3,20 @@
 namespace App\Actions\Users;
 
 use App\Models\User;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Support\Facades\Session;
 
-class ChangeUserStatus
+final readonly class ChangeUserStatus
 {
-    public function handle(int $actorId, int $targetId, bool $disabled): User
+    public function __construct(private AuditLogWriter $audit) {}
+
+    public function handle(int $actorId, int $targetId, bool $disabled, string $requestId): User
     {
         $connection = (new User)->getConnection();
 
-        return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled): User {
+        return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled, $requestId): User {
             $actor = User::query()->lockForUpdate()->find($actorId);
             abort_unless($actor?->can(PermissionCatalog::CHANGE_MEMBER_STATUS), 403);
 
@@ -39,13 +42,10 @@ class ChangeUserStatus
 
             $connection->table(config('session.table'))->where('user_id', $target->id)->delete();
 
-            $connection->table('user_status_audits')->insert([
-                'actor_id' => $actor->id,
-                'target_id' => $target->id,
-                'old_is_disabled' => $previous,
-                'new_is_disabled' => $disabled,
-                'created_at' => now('UTC'),
-            ]);
+            $this->audit->record($connection, $actor->id, $target->id, 'user_status_changed', 'User status changed', [
+                'old' => ['is_disabled' => $previous],
+                'attributes' => ['is_disabled' => $disabled],
+            ], ['request_id' => $requestId]);
 
             return $target;
         }, attempts: 3);

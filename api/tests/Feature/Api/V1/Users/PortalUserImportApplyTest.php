@@ -59,12 +59,12 @@ final class PortalUserImportApplyTest extends TestCase
         $this->upload($csv)->assertOk()
             ->assertJsonPath('counts', ['created' => 0, 'skipped' => 3, 'rejected' => 3]);
         $this->assertDatabaseCount('users', 4);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
         self::assertSame($original, $existing->refresh()->getRawOriginal());
         self::assertSame($new->password, $new->fresh()->password);
         Notification::assertNothingSent();
 
-        $this->assertDatabaseCount('user_import_audits', 2);
+        $this->assertDatabaseCount('user_import_runs', 2);
         $this->getJson(self::HISTORY)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonStructure(['data' => [
                 ['id', 'actor_id', 'created_at', 'created', 'skipped', 'rejected'],
@@ -96,7 +96,7 @@ final class PortalUserImportApplyTest extends TestCase
         $headers = ['Sec-Fetch-Site' => 'same-origin', 'X-XSRF-TOKEN' => $csrf];
         $this->upload(headers: $headers, confirmation: null)->assertUnprocessable()->assertJsonValidationErrors('confirmation');
         $this->upload(headers: $headers, confirmation: 'update')->assertUnprocessable()->assertJsonValidationErrors('confirmation');
-        $this->assertDatabaseCount('user_import_audits', 0);
+        $this->assertDatabaseCount('user_import_runs', 0);
         $this->upload(headers: $headers)->assertOk();
     }
 
@@ -109,7 +109,7 @@ final class PortalUserImportApplyTest extends TestCase
         $this->upload(self::CSV.str_repeat("\n", 1000))->assertUnprocessable()->assertJsonValidationErrors('file');
         $candidates = array_map(static fn (int $i): string => "Candidate,candidate{$i}@example.test\n", range(1, 26));
         $this->upload("name,email\n".implode($candidates))->assertUnprocessable()->assertJsonValidationErrors('file');
-        $this->assertDatabaseCount('user_import_audits', 0);
+        $this->assertDatabaseCount('user_import_runs', 0);
         $this->assertDatabaseCount('users', 1);
     }
 
@@ -141,7 +141,7 @@ final class PortalUserImportApplyTest extends TestCase
         }
 
         $this->upload()->assertTooManyRequests();
-        $this->assertDatabaseCount('user_import_audits', 5);
+        $this->assertDatabaseCount('user_import_runs', 5);
         $this->assertDatabaseCount('users', 2);
     }
 
@@ -154,7 +154,7 @@ final class PortalUserImportApplyTest extends TestCase
 
         $this->upload(self::CSV."Blocked,blocked@example.test\n")->assertServiceUnavailable();
         $this->assertDatabaseCount('users', 1);
-        $this->assertDatabaseCount('user_import_audits', 0);
+        $this->assertDatabaseCount('user_import_runs', 0);
     }
 
     /** @param array<string, string> $headers */

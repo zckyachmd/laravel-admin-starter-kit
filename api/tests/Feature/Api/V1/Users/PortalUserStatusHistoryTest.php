@@ -66,7 +66,7 @@ class PortalUserStatusHistoryTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonMissingPath('data');
         $this->getJson(self::PATH.'?user_id=99999')->assertNotFound();
-        $this->assertDatabaseCount('user_status_audits', 3);
+        $this->assertDatabaseCount('audit_log', 3);
     }
 
     public function test_history_paginates_without_duplicates_or_rows_for_other_targets(): void
@@ -106,11 +106,11 @@ class PortalUserStatusHistoryTest extends TestCase
 
     private function audit(User $actor, User $target, bool $disabled = true): int
     {
-        return DB::table('user_status_audits')->insertGetId([
-            'actor_id' => $actor->id,
-            'target_id' => $target->id,
-            'old_is_disabled' => ! $disabled,
-            'new_is_disabled' => $disabled,
+        return DB::table('audit_log')->insertGetId([
+            'log_name' => 'portal_audit', 'event' => 'user_status_changed', 'description' => 'User status changed',
+            'causer_type' => User::class, 'causer_id' => $actor->id,
+            'subject_type' => User::class, 'subject_id' => $target->id,
+            'attribute_changes' => json_encode(['old' => ['is_disabled' => ! $disabled], 'attributes' => ['is_disabled' => $disabled]], JSON_THROW_ON_ERROR),
             'created_at' => '2026-12-14 13:00:00',
         ]);
     }

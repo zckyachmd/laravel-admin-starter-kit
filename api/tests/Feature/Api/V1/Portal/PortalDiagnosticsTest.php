@@ -20,7 +20,7 @@ final class PortalDiagnosticsTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => ['application' => 'ok', 'database' => 'not_checked']]);
         $this->assertDatabaseCount('users', 1);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_portal_access_is_required_on_diagnostics_api(): void

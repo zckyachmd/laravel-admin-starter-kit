@@ -14,23 +14,25 @@ class ListPortalUserStatusHistory
         $targetId = (int) $request->validated('user_id');
         $target = User::query()->select('id')->findOrFail($targetId);
 
-        $history = $target->getConnection()->table('user_status_audits as audit')
-            ->leftJoin('users as actor', 'actor.id', '=', 'audit.actor_id')
-            ->where('audit.target_id', $targetId)
-            ->orderByDesc('audit.id')
+        $history = $target->getConnection()->table('audit_log as audit')
+            ->leftJoin('users as actor', 'actor.id', '=', 'audit.causer_id')
+            ->where('audit.log_name', 'portal_audit')->where('audit.event', 'user_status_changed')
+            ->where('audit.subject_type', $target->getMorphClass())->where('audit.subject_id', $targetId)
+            ->orderByDesc('audit.created_at')->orderByDesc('audit.id')
             ->paginate(
                 perPage: 25,
-                columns: ['audit.id', 'actor.name as actor_name', 'audit.old_is_disabled', 'audit.new_is_disabled', 'audit.created_at'],
+                columns: ['audit.id', 'actor.name as actor_name', 'audit.attribute_changes', 'audit.created_at'],
                 page: (int) $request->validated('page', 1),
             );
 
         $records = [];
         foreach ($history->items() as $record) {
+            $changes = json_decode((string) $record->attribute_changes, true);
             $records[] = [
                 'id' => (int) $record->id,
                 'actor_name' => $record->actor_name,
-                'old_is_disabled' => (bool) $record->old_is_disabled,
-                'new_is_disabled' => (bool) $record->new_is_disabled,
+                'old_is_disabled' => (bool) $changes['old']['is_disabled'],
+                'new_is_disabled' => (bool) $changes['attributes']['is_disabled'],
                 'occurred_at' => Carbon::parse($record->created_at, 'UTC')->format('Y-m-d\TH:i:s\Z'),
             ];
         }

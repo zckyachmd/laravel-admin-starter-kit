@@ -67,12 +67,17 @@ final class ListPortalActivity
     {
         $entries = [];
 
-        // Bound each indexed source before combining; do not copy the existing status audit.
-        $status = $connection->table('user_status_audits')->orderByDesc('created_at')->orderByDesc('id')
-            ->limit(self::LIMIT + 1)->get(['id', 'actor_id', 'new_is_disabled', 'created_at']);
+        // Project status changes from authoritative audit history without writing duplicate activity rows.
+        $status = $connection->table('audit_log')->where('log_name', 'portal_audit')->where('event', 'user_status_changed')
+            ->where('causer_type', (new User)->getMorphClass())->whereNotNull('causer_id')
+            ->orderByDesc('created_at')->orderByDesc('id')->limit(self::LIMIT + 1)->get(['id', 'causer_id', 'attribute_changes', 'created_at']);
         foreach ($status as $entry) {
-            $entries[] = $this->entry('status', (int) $entry->id, (int) $entry->actor_id,
-                $entry->new_is_disabled ? 'user_deactivated' : 'user_activated', (string) $entry->created_at);
+            $changes = json_decode((string) $entry->attribute_changes, true);
+            $after = $changes['attributes']['is_disabled'] ?? null;
+            if (is_bool($after)) {
+                $entries[] = $this->entry('status', (int) $entry->id, (int) $entry->causer_id,
+                    $after ? 'user_deactivated' : 'user_activated', (string) $entry->created_at);
+            }
         }
 
         foreach ([

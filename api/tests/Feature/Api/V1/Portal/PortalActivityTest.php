@@ -97,11 +97,11 @@ final class PortalActivityTest extends TestCase
         $member = User::factory()->create();
 
         $this->travelTo(now('UTC')->setDate(2026, 12, 15)->setTime(0, 0, 0));
-        DB::table('user_status_audits')->insert([
-            'actor_id' => $admin->id,
-            'target_id' => $member->id,
-            'old_is_disabled' => false,
-            'new_is_disabled' => true,
+        DB::table('audit_log')->insert([
+            'log_name' => 'portal_audit', 'event' => 'user_status_changed', 'description' => 'User status changed',
+            'causer_type' => User::class, 'causer_id' => $admin->id,
+            'subject_type' => User::class, 'subject_id' => $member->id,
+            'attribute_changes' => json_encode(['old' => ['is_disabled' => false], 'attributes' => ['is_disabled' => true]], JSON_THROW_ON_ERROR),
             'created_at' => now('UTC'),
         ]);
 

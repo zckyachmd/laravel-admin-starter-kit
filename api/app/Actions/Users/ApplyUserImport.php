@@ -47,7 +47,7 @@ final class ApplyUserImport
                     $outcomes[] = ['line' => $row['line'], 'status' => $status, 'reasons' => $reasons];
                 }
 
-                $batchId = $connection->table('user_import_audits')->insertGetId([
+                $batchId = $connection->table('user_import_runs')->insertGetId([
                     'actor_id' => $actorId,
                     'created_at' => now('UTC'),
                     ...$counts,

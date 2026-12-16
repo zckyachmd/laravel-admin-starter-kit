@@ -49,11 +49,12 @@ class PortalUserStatusTest extends TestCase
             ]]);
         $this->assertNull($target->refresh()->remember_token);
         $this->assertDatabaseMissing('sessions', ['user_id' => $target->id]);
-        $this->assertDatabaseHas('user_status_audits', [
-            'actor_id' => $actor->id,
-            'target_id' => $target->id,
-            'old_is_disabled' => false,
-            'new_is_disabled' => true,
+        $this->assertDatabaseHas('audit_log', [
+            'causer_id' => $actor->id,
+            'subject_id' => $target->id,
+            'event' => 'user_status_changed',
+            'attribute_changes->old->is_disabled' => false,
+            'attribute_changes->attributes->is_disabled' => true,
             'created_at' => now()->toDateTimeString(),
         ]);
 
@@ -63,23 +64,24 @@ class PortalUserStatusTest extends TestCase
         $this->patchJson($path, ['is_disabled' => true])->assertOk();
         $this->assertEquals($updatedAt, $target->refresh()->updated_at);
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
-        $this->assertDatabaseCount('user_status_audits', 1);
+        $this->assertDatabaseCount('audit_log', 1);
 
         $target->forceFill(['remember_token' => 'fixture-stale-token'])->save();
         $this->patchJson($path, ['is_disabled' => false])->assertOk()->assertJsonPath('data.is_disabled', false);
         $this->assertFalse($target->refresh()->is_disabled);
         $this->assertNull($target->remember_token);
         $this->assertDatabaseMissing('sessions', ['user_id' => $target->id]);
-        $this->assertDatabaseHas('user_status_audits', [
-            'actor_id' => $actor->id,
-            'target_id' => $target->id,
-            'old_is_disabled' => true,
-            'new_is_disabled' => false,
+        $this->assertDatabaseHas('audit_log', [
+            'causer_id' => $actor->id,
+            'subject_id' => $target->id,
+            'event' => 'user_status_changed',
+            'attribute_changes->old->is_disabled' => true,
+            'attribute_changes->attributes->is_disabled' => false,
             'created_at' => now()->toDateTimeString(),
         ]);
 
         $this->patchJson($path, ['is_disabled' => false])->assertOk();
-        $this->assertDatabaseCount('user_status_audits', 2);
+        $this->assertDatabaseCount('audit_log', 2);
         $this->assertDatabaseHas('sessions', ['id' => str_repeat('a', 40), 'user_id' => $actor->id]);
         $this->assertDatabaseHas('sessions', ['id' => str_repeat('o', 40), 'user_id' => $other->id]);
         $this->assertSame('fixture-other-token', $other->refresh()->getRememberToken());
@@ -96,7 +98,7 @@ class PortalUserStatusTest extends TestCase
         ], $body)->assertUnprocessable()->assertHeader('Cache-Control', 'no-store, private');
 
         $this->assertFalse($target->refresh()->is_disabled);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public static function invalidBodies(): array
@@ -135,7 +137,7 @@ class PortalUserStatusTest extends TestCase
         DB::table('users')->where('id', $actor->id)->update(['is_admin' => false]);
         $this->patchJson($path, $body)->assertForbidden();
         $this->assertFalse($target->refresh()->is_disabled);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_protects_self_and_other_admins_and_returns_404_for_missing_user(): void
@@ -146,7 +148,7 @@ class PortalUserStatusTest extends TestCase
         $this->patchJson($this->path($admin->id), ['is_disabled' => false])->assertConflict();
         $this->patchJson($this->path($admin->id + 1), ['is_disabled' => true])->assertNotFound();
         $this->assertTrue($admin->refresh()->is_disabled);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_csrf_token_is_required_even_with_same_origin_metadata(): void
@@ -162,7 +164,7 @@ class PortalUserStatusTest extends TestCase
         $path = $this->path($target->id);
         $this->patchJson($path, $body, $headers)->assertStatus(419)->assertHeader('Cache-Control', 'no-store, private');
         $this->patchJson($path, $body, $headers + ['X-XSRF-TOKEN' => 'invalid'])->assertStatus(419);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
         $this->patchJson($path, $body, $headers + ['X-XSRF-TOKEN' => $csrf])->assertOk();
     }
 
@@ -179,7 +181,7 @@ class PortalUserStatusTest extends TestCase
             ->assertTooManyRequests()->assertHeader('Cache-Control', 'no-store, private');
         $this->signIn();
         $this->patchJson($this->path($second->id), ['is_disabled' => true])->assertOk();
-        $this->assertDatabaseCount('user_status_audits', 1);
+        $this->assertDatabaseCount('audit_log', 1);
     }
 
     #[DataProvider('unsupportedStores')]
@@ -206,7 +208,7 @@ class PortalUserStatusTest extends TestCase
         $this->assertFalse($target->refresh()->is_disabled);
         $this->assertSame('fixture-token', $target->getRememberToken());
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public static function unsupportedStores(): array
@@ -224,7 +226,7 @@ class PortalUserStatusTest extends TestCase
         $this->sessionRow($target, 't');
         DB::listen(static function (QueryExecuted $query): void {
             // Fail after the audit INSERT but before commit, without MySQL's implicit DDL commit.
-            if (preg_match('/^insert into [`"]user_status_audits[`"]/i', $query->sql) === 1) {
+            if (preg_match('/^insert into [`"]audit_log[`"]/i', $query->sql) === 1) {
                 throw new RuntimeException('Simulated audit storage failure.');
             }
         });
@@ -233,7 +235,7 @@ class PortalUserStatusTest extends TestCase
         $this->assertFalse($target->refresh()->is_disabled);
         $this->assertSame('fixture-token', $target->getRememberToken());
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     private function signIn(): User

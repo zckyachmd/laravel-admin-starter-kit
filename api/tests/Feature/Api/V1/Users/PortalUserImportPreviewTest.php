@@ -31,7 +31,7 @@ final class PortalUserImportPreviewTest extends TestCase
         $this->assertDatabaseCount('users', 2);
         $this->assertDatabaseMissing('users', ['email' => 'ayu@example.test']);
         self::assertSame('Bima Before', $existing->refresh()->name);
-        $this->assertDatabaseCount('user_status_audits', 0);
+        $this->assertDatabaseCount('audit_log', 0);
     }
 
     public function test_only_enabled_admins_on_same_origin_can_preview(): void
