@@ -5,6 +5,23 @@
 - **React:** small tests live under `web/tests/`, mirroring their feature module or shared component. Use `web/tests/integration` when a test composes multiple features. Keep generated OpenAPI types checked against `contracts/openapi/v1.yaml`.
 - **Cross-app smoke:** run `./scripts/check-local.sh` from a disposable checkout without an environment file. It runs the standard installer for a fictional Super Admin, then checks real HTTP against a disposable SQLite database. See [release checks](../operations/release.md) for MySQL and operator QA; never run tests against existing production data.
 
+
+## Which check to run
+
+For ordinary work, run the tests for the area you changed. Use
+`scripts/check-quality.sh` for the shared static gate or
+`scripts/check-local.sh` for the full local installer and HTTP gate. The local
+gate already includes route reconciliation; use `npm --prefix web run
+api:routes` on its own when working on the API contract.
+
+Use `scripts/check-compose.sh` when changing deployment configuration or
+dev startup. It does not replace `scripts/check-realtime-gateway.py`,
+which checks a running HTTPS/WebSocket gateway. Use
+`scripts/check-mysql-local.sh` for tests on the real MySQL engine and
+`scripts/check-mysql-restore.sh` to rehearse backup and restore. These are
+targeted release or infrastructure checks, not seven mandatory steps for
+each change.
+
 ## Static quality gate
 
 - From the repo root, `php api/vendor/bin/grumphp.phar run --config=api/grumphp.yml`

@@ -57,13 +57,18 @@ done
 COMPOSE_PROFILES=realtime docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
-for name, target in (("api", "php"), ("web", "node")):
+for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")):
     service = services[name]
     assert service["image"] == "starter-compose-check-" + name + ":dev", name
     assert service["pull_policy"] == "never", name
     assert service["build"]["dockerfile"] == "docker/Dockerfile", name
     assert service["build"]["target"] == target, name
     assert any(volume["type"] == "bind" for volume in service["volumes"]), name
+    helper = next(volume for volume in service["volumes"] if volume["target"] == "/usr/local/bin/install-dev-dependencies")
+    assert helper["type"] == "bind" and helper["read_only"] and helper["bind"]["create_host_path"] is False, name
+    assert helper["source"].endswith("/docker/install-dev-dependencies.sh"), name
+    assert f"install-dev-dependencies {manager}" in " ".join(service["command"]), name
+assert services["worker"]["depends_on"]["api"]["condition"] == "service_healthy"
 assert "--no-reload" in " ".join(services["api"]["command"])
 log_mounts = {}
 for name in ("api", "worker"):
