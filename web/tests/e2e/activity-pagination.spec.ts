@@ -16,7 +16,7 @@ test('older activity loads only on request, continues past empty batches and res
     else await route.fulfill({ json: { data: [{ ...row, actor_name: 'Older actor' }], has_more: false } });
   });
   await page.goto('/login?lang=en');
-  await page.getByLabel('Email address or username').fill('activity-browser-fixture@example.test');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);

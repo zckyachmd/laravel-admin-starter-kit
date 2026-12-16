@@ -78,7 +78,7 @@ test('committed Portal modules persist one visit each, independent of locale, ha
     dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
   });
   await expect(page.getByRole('heading', { name: 'Bantuan', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Dasbor', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Dasbor', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\?lang=id$/);
 
   await page.getByRole('link', { name: 'Aktivitas', exact: true }).click();
