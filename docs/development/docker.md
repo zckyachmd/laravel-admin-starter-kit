@@ -170,7 +170,7 @@ with the same project, env file and Compose overrides; keep the data volume.
 ## Portal inbox worker
 
 Compose starts `worker` using the same API image and application database.
-It processes the realtime, inbox, default, and Web Push queues in that order. Verify it is running after migration; HTTP health
+It processes realtime, inbox, default, Web Push, and team invitation queues in that order. Development Compose clears the explicitly named invitation mailer for both API and worker; it does not send invitation email. Verify the worker is running after migration; HTTP health
 does not prove inbox processing. Unread counts change after the fan-out batch
 commits, not in the originating HTTP response. For deployments outside Compose,
 supervise the Compose-equivalent worker command. Reverb's WebSocket server is

@@ -24,6 +24,7 @@ services:
       APP_PACKAGES_CACHE: /tmp/starter-packages.php
       APP_SERVICES_CACHE: /tmp/starter-services.php
       MAIL_MAILER: log
+      ACCOUNT_INVITATIONS_MAILER: ""
       WEB_PUSH_ENABLED: "false"
       WEB_PUSH_VAPID_PUBLIC_KEY: ""
       WEB_PUSH_VAPID_PRIVATE_KEY: ""

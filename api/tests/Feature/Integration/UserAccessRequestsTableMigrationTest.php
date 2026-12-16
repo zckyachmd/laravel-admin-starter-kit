@@ -3,9 +3,11 @@
 namespace Tests\Feature\Integration;
 
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
@@ -33,6 +35,7 @@ final class UserAccessRequestsTableMigrationTest extends TestCase
         }
 
         $migration->up();
+        $migration->up(); // The DDL may have completed before the ledger write.
         $this->assertFalse(Schema::hasTable('portal_access_requests'));
         $this->assertDatabaseHas('user_access_requests', $request + ['id' => $id, 'scope_key' => 0]);
         try {
@@ -43,11 +46,48 @@ final class UserAccessRequestsTableMigrationTest extends TestCase
         }
 
         $migration->down();
+        $migration->down();
         $this->assertFalse(Schema::hasTable('user_access_requests'));
         $this->assertDatabaseCount('portal_access_requests', $teams ? 2 : 1);
         $migration->up();
         $actor->delete();
         $this->assertDatabaseEmpty('user_access_requests');
+    }
+
+    public function test_resume_refuses_a_destination_missing_the_pending_constraint(): void
+    {
+        $this->migratePermissionSchema();
+        $migration = require database_path('migrations/2026_12_16_000062_rename_user_access_requests.php');
+        Schema::table('user_access_requests', function (Blueprint $table): void {
+            $table->dropUnique('access_requests_scope_pending_unique');
+        });
+
+        try {
+            $this->expectException(LogicException::class);
+            $this->expectExceptionMessage('unexpected request schema');
+            $migration->up();
+        } finally {
+            Schema::table('user_access_requests', function (Blueprint $table): void {
+                $table->unique(['scope_key', 'pending_user_id'], 'access_requests_scope_pending_unique');
+            });
+        }
+    }
+
+    public function test_rename_refuses_when_both_source_and_destination_exist(): void
+    {
+        $this->migratePermissionSchema();
+        $migration = require database_path('migrations/2026_12_16_000062_rename_user_access_requests.php');
+        Schema::create('portal_access_requests', function (Blueprint $table): void {
+            $table->id();
+        });
+
+        try {
+            $this->expectException(LogicException::class);
+            $this->expectExceptionMessage('source and destination are ambiguous');
+            $migration->up();
+        } finally {
+            Schema::drop('portal_access_requests');
+        }
     }
 
     /** @return array<string, array{bool}> */
