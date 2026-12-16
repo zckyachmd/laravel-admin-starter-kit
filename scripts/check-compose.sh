@@ -82,6 +82,7 @@ for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")
     assert helper["source"].endswith("/docker/install-dev-dependencies.sh"), name
     assert f"install-dev-dependencies {manager}" in " ".join(service["command"]), name
 assert services["worker"]["depends_on"]["api"]["condition"] == "service_healthy"
+assert "php artisan app:ready" in " ".join(services["worker"]["entrypoint"])
 database = services["database"]
 assert database["image"] == "postgres:17-alpine"
 assert database["ports"][0]["host_ip"] == "127.0.0.1"

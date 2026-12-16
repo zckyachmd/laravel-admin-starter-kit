@@ -53,6 +53,8 @@ docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f com
 
 Wait for `up` to succeed before starting the installer. The dev health checks
 wait for Composer and npm installs, then check that Vite can reach Laravel.
+The dev worker waits for the install and access catalog to become ready
+before consuming jobs.
 The existing API source bind keeps API and worker daily Laravel logs in
 `api/storage/logs/` (seven daily files by default). No extra mount or Docker
 command is needed to read them:

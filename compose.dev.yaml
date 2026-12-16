@@ -80,6 +80,14 @@ services:
     image: ${COMPOSE_PROJECT_NAME}-api:dev
     pull_policy: never
     restart: "no"
+    # A new development database is empty until the operator runs app:install.
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        until php artisan app:ready >/dev/null 2>&1; do sleep 5; done
+        exec docker-php-entrypoint "$$@"
+      - starter-dev-worker
     environment: *api-dev-environment
     depends_on:
       api:
