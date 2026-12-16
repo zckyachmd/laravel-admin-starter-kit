@@ -1,0 +1,108 @@
+import { useId, useState, type ReactNode } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { AlertCircleIcon, ShieldCheckIcon } from 'lucide-react';
+import type { Locale } from '@/locales';
+import { totpCopy } from './totp-copy';
+import './totp-dialog.css';
+
+export function TotpAlert({ title, children, success = false, warning = false }: { title: string; children: ReactNode; success?: boolean; warning?: boolean }) {
+  const Icon = success ? ShieldCheckIcon : AlertCircleIcon;
+  return <Alert variant={success ? 'success' : warning ? 'warning' : 'destructive'}>
+    <Icon aria-hidden="true" />
+    <AlertTitle>{title}</AlertTitle>
+    <AlertDescription>{children}</AlertDescription>
+  </Alert>;
+}
+
+export function TotpDialog({ open, setOpen, trigger, disabled, title, description, children, locale, busy }: {
+  open: boolean; setOpen: (open: boolean) => void; trigger: string; disabled: boolean; title: string;
+  description: string; children: ReactNode; locale: Locale; busy: boolean;
+}) {
+  return <Dialog open={open} onOpenChange={setOpen}>
+    <DialogTrigger asChild><Button variant="secondary" disabled={disabled}>{trigger}</Button></DialogTrigger>
+    <DialogContent placement="responsive" className="totp-dialog" onOpenAutoFocus={(event) => {
+        const content = event.target;
+        const password = content instanceof HTMLElement ? content.querySelector<HTMLInputElement>('input[name="password"]') : null;
+        if (password) { event.preventDefault(); password.focus(); }
+      }} onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}
+      onInteractOutside={(event) => event.preventDefault()}>
+      <DialogHeader title={title} closeLabel={totpCopy[locale].close} />
+      <DialogDescription className="totp-dialog-description">{description}</DialogDescription>
+      {children}
+    </DialogContent>
+  </Dialog>;
+}
+
+export function TotpCodeInput({ value, onChange, disabled, invalid, locale }: {
+  value: string; onChange: (value: string) => void; disabled: boolean; invalid: boolean; locale: Locale;
+}) {
+  const copy = totpCopy[locale];
+  const id = useId();
+  return <Field>
+    <FieldLabel htmlFor={id}>{copy.code}</FieldLabel>
+    <div className="totp-otp">
+      <input id={id} name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
+        aria-describedby={id + '-help'} aria-invalid={invalid || undefined} value={value} disabled={disabled} required
+        onChange={(event) => onChange(event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 6))} />
+      <div className="totp-otp-slots" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, index) => <span key={index} data-current={index === Math.min(5, value.length)}>{value[index]}</span>)}
+      </div>
+    </div>
+    <p id={id + '-help'} className="ui-muted">{copy.codeHelp}</p>
+  </Field>;
+}
+
+export function downloadTotpFile(url: string, name: string) {
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  document.body.append(anchor);
+  try { anchor.click(); } finally { anchor.remove(); }
+}
+
+export function BackupCodeActions({ codes, locale, disabled, onSaved }: {
+  codes: string[]; locale: Locale; disabled: boolean; onSaved?: () => void;
+}) {
+  const copy = totpCopy[locale];
+  const [notice, setNotice] = useState<'copied' | 'downloaded' | 'copyError' | 'downloadError'>();
+  const [copying, setCopying] = useState(false);
+
+  async function copyCodes() {
+    setCopying(true);
+    setNotice(undefined);
+    try {
+      await navigator.clipboard.writeText(codes.join('\n'));
+      setNotice('copied');
+      onSaved?.();
+    } catch {
+      setNotice('copyError');
+    } finally {
+      setCopying(false);
+    }
+  }
+
+  function download() {
+    try {
+      const url = URL.createObjectURL(new Blob([codes.join('\n') + '\n'], { type: 'text/plain' }));
+      try { downloadTotpFile(url, 'backup-codes.txt'); } finally { window.setTimeout(() => URL.revokeObjectURL(url), 30000); }
+      setNotice('downloaded');
+      onSaved?.();
+    } catch {
+      setNotice('downloadError');
+    }
+  }
+
+  return <>
+    <ul aria-label={copy.backup} className="totp-backup-codes">{codes.map((code) => <li key={code}><code>{code}</code></li>)}</ul>
+    <div className="totp-inline-actions">
+      <Button variant="secondary" disabled={disabled || copying} onClick={() => void copyCodes()}>{notice === 'copied' ? copy.copied : copy.copyCodes}</Button>
+      <Button variant="secondary" disabled={disabled} onClick={download}>{copy.downloadCodes}</Button>
+    </div>
+    {notice === 'copyError' || notice === 'downloadError'
+      ? <TotpAlert title={copy.error}>{notice === 'copyError' ? copy.backupCopyError : copy.downloadError}</TotpAlert>
+      : <p className="totp-action-note ui-muted" aria-live="polite">{notice === 'copied' ? copy.copiedCodes : notice === 'downloaded' ? copy.downloadedCodes : onSaved ? copy.lock : ''}</p>}
+  </>;
+}

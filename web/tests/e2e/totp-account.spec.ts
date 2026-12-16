@@ -1,0 +1,116 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+const enrollmentId = '3dbbb35a-a7ce-43eb-9313-c39be103b05b';
+const codes = Array.from({ length: 8 }, (_, index) => 'demoonly00-demo00000' + index);
+
+async function enterAccount(page: Page, mode: 'enrollment' | 'rotation' = 'enrollment') {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable browser fixture.');
+  await page.route('**/api/v1/auth/session', async (route) => {
+    const response = await route.fetch();
+    if (response.status() !== 200) return route.fulfill({ response });
+    const body = await response.json();
+    body.data.totp_enrollment = mode === 'enrollment' ? 'available' : 'enrolled';
+    body.data.totp_backup_codes = mode === 'rotation';
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  await page.goto('/account?lang=en#account-security');
+}
+
+test('mobile account setup copies only on confirmation and explicitly activates after saving', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 650 });
+  await page.addInitScript(() => {
+    const clipboard = {
+      writeText: async (value: string) => {
+        if (!document.body.hasAttribute('data-clipboard-allowed')) throw new Error('Clipboard denied');
+        document.body.dataset.clipboardProof = value.length.toString();
+      },
+    };
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+  });
+  await enterAccount(page);
+  await page.route('**/api/v1/account/totp-enrollment', (route) =>
+    route.fulfill({ status: 200, json: { data: { enrollment_id: enrollmentId, secret, expires_in: 300 } } }));
+  let verifies = 0;
+  await page.route('**/api/v1/account/totp-enrollment/verify', async (route) => {
+    const payload = route.request().postDataJSON();
+    expect(payload).toMatchObject({ enrollment_id: enrollmentId });
+    verifies++;
+    if (verifies === 1) return route.fulfill({ status: 422, json: { message: 'Invalid code' } });
+    expect(payload.code).toBe('222222');
+    return route.fulfill({ status: 200, json: { data: { codes } } });
+  });
+  let commits = 0;
+  await page.route('**/api/v1/account/totp-enrollment/confirm', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ enrollment_id: enrollmentId, backup_codes_saved: true });
+    commits++;
+    await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+  });
+
+  await page.getByRole('button', { name: 'Set up authenticator' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: 'View app: Google Authenticator' })).toBeVisible();
+  await expect(dialog.getByLabel('Current password')).toBeFocused();
+  await dialog.getByLabel('Current password').fill('test-draft-password');
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  const qr = dialog.getByRole('img', { name: 'Authenticator setup QR code' });
+  await expect(qr).toHaveAttribute('src', /^data:image\/gif;base64,/);
+  const normal = (await qr.boundingBox())!.width;
+  await dialog.getByRole('button', { name: 'Enlarge QR' }).click();
+  expect((await qr.boundingBox())!.width).toBeGreaterThan(normal);
+  await dialog.getByRole('button', { name: 'Back' }).click();
+  await dialog.getByRole('button', { name: 'Use setup key' }).click();
+  await dialog.getByRole('button', { name: 'Copy key' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Could not copy');
+  await expect(dialog.getByRole('button', { name: 'Copied' })).toHaveCount(0);
+  await page.evaluate(() => document.body.setAttribute('data-clipboard-allowed', ''));
+  await dialog.getByRole('button', { name: 'Copy key' }).click();
+  await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-clipboard-proof', String(secret.length));
+
+  const input = dialog.getByLabel('Authenticator code');
+  await input.fill('111 111');
+  await dialog.getByRole('button', { name: 'Verify code' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('That code didn’t match');
+  await input.fill('222222');
+  await dialog.getByRole('button', { name: 'Verify code' }).click();
+
+  const activate = dialog.getByRole('button', { name: 'Activate 2FA' });
+  await expect(activate).toBeDisabled();
+  await expect(dialog.getByText(secret, { exact: true })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Copy codes' }).click();
+  await expect(activate).toBeEnabled();
+  expect(commits).toBe(0);
+  await activate.click();
+  await expect(dialog.getByRole('alert')).toContainText('2FA activation not confirmed');
+  expect(commits).toBe(1);
+  await expect(activate).toBeEnabled();
+  const bounds = await activate.boundingBox();
+  expect(bounds && bounds.y + bounds.height).toBeLessThanOrEqual(650);
+});
+
+test('desktop rotation uses password only and explains immediate invalidation', async ({ page }) => {
+  await enterAccount(page, 'rotation');
+  await page.route('**/api/v1/account/totp-recovery-codes', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ password: 'test-rotation-password' });
+    await route.fulfill({ status: 200, json: { data: { codes } } });
+  });
+  const launch = page.getByRole('button', { name: 'Regenerate backup codes' });
+  await launch.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('alert')).toContainText('Old codes will stop working immediately');
+  await expect(dialog.getByLabel('Authenticator code')).toHaveCount(0);
+  await dialog.getByLabel('Current password').fill('test-rotation-password');
+  await dialog.getByRole('button', { name: 'Create new codes' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Old codes no longer work');
+  await expect(dialog.getByText(codes[0]!, { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(launch).toBeFocused();
+  await expect(page.getByText(codes[0]!, { exact: true })).toHaveCount(0);
+});

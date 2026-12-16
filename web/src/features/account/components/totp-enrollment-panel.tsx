@@ -1,104 +1,250 @@
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { PasswordInput } from '@/components/password-input';
-import { totpEnrollmentCopy as copy } from '@/locales/account';
+import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { CheckIcon, ExternalLinkIcon, SmartphoneIcon } from 'lucide-react';
+import { totpEnrollmentCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { authError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { cancelTotpEnrollment, confirmTotpEnrollment, startTotpEnrollment } from '../api/totp-enrollment-api';
+import { cancelTotpEnrollment, confirmTotpEnrollment, startTotpEnrollment, verifyTotpEnrollment } from '../api/totp-enrollment-api';
+import { BackupCodeActions, downloadTotpFile, TotpAlert, TotpCodeInput, TotpDialog } from './totp-shared';
+import { createTotpQr } from './totp-local-qr';
+import { totpCopy } from './totp-copy';
 
-export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running, run, onEnrolled, expireSession }: {
-  status: 'available' | 'enrolled' | 'unavailable';
-  locale: Locale; controlsDisabled: boolean; running: boolean;
-  run: (action: () => Promise<void>) => Promise<void>; onEnrolled: () => void; expireSession: () => void;
-}) {
-  const t = copy[locale];
+type Setup = { step: 'password' | 'expired' }
+  | { step: 'verify'; id: string; secret: string }
+  | { step: 'backup'; id: string; codes: string[]; saved: boolean };
+const initial: Setup = { step: 'password' };
+const apps = [
+  { name: 'Google Authenticator', href: 'https://support.google.com/accounts/answer/1066447' },
+  { name: 'Microsoft Authenticator', href: 'https://www.microsoft.com/security/authenticator/mobile-app' },
+];
+
+function PrepareAuthenticator({ disabled, locale }: { disabled: boolean; locale: Locale }) {
+  const copy = totpCopy[locale];
   const id = useId();
-  const [setup, setSetup] = useState<{ secret: string; expiresAt: number }>();
+  return <>
+    <section className="totp-apps" aria-label={copy.apps}>
+      <strong>{copy.apps}</strong>
+      <p className="ui-muted">{copy.appsHelp}</p>
+      <ul>{apps.map((app) => <li key={app.name}>
+        <SmartphoneIcon aria-hidden="true" />
+        <div><strong>{app.name}</strong><small>{copy.appPlatform}</small></div>
+        <a href={app.href} target="_blank" rel="noopener noreferrer" aria-label={copy.openApp + ': ' + app.name}>
+          {copy.openApp}<ExternalLinkIcon aria-hidden="true" />
+        </a>
+      </li>)}</ul>
+    </section>
+    <Field>
+      <FieldLabel htmlFor={id}>{copy.password}</FieldLabel>
+      <PasswordInput id={id} name="password" locale={locale} autoComplete="current-password" required disabled={disabled} />
+    </Field>
+  </>;
+}
+
+function ProvisionAuthenticator({ secret, label, zoom, setZoom, disabled, locale }: {
+  secret: string; label?: string; zoom: boolean; setZoom: (open: boolean) => void; disabled: boolean; locale: Locale;
+}) {
+  const copy = totpCopy[locale];
+  const [manual, setManual] = useState(false);
+  const [feedback, setFeedback] = useState<'success' | 'error' | 'downloadError'>();
+  const [copying, setCopying] = useState(false);
+  const qr = useMemo(() => {
+    try {
+      const issuer = window.location.hostname || 'Portal';
+      return createTotpQr(secret, issuer, label || issuer);
+    } catch {
+      return undefined;
+    }
+  }, [secret, label]);
+  const showManual = manual || !qr;
+
+  async function copyKey() {
+    setCopying(true);
+    setFeedback(undefined);
+    try {
+      await navigator.clipboard.writeText(secret);
+      setFeedback('success');
+    } catch {
+      setFeedback('error');
+    } finally {
+      setCopying(false);
+    }
+  }
+
+  function download() {
+    if (!qr) return;
+    try { downloadTotpFile(qr, 'authenticator-setup.gif'); }
+    catch { setFeedback('downloadError'); }
+  }
+
+  if (zoom && qr) return <div className="totp-qr-frame totp-qr-zoom"><img src={qr} alt={copy.qrAlt} /></div>;
+  return <>
+    {showManual ? <div className="totp-manual">
+      <strong>{copy.key}</strong>
+      <code>{secret}</code>
+      <p className="ui-muted">{copy.manualHelp}</p>
+    </div> : <div className="totp-qr-frame"><img src={qr} alt={copy.qrAlt} /></div>}
+    <div className="totp-inline-actions totp-qr-actions">
+      {showManual
+        ? <>
+          <Button variant="secondary" disabled={disabled || copying} onClick={() => void copyKey()}>
+            {feedback === 'success' && <CheckIcon aria-hidden="true" />}{feedback === 'success' ? copy.copied : copy.copyKey}
+          </Button>
+          {qr && <Button variant="secondary" disabled={disabled} onClick={() => { setManual(false); setFeedback(undefined); }}>{copy.showQr}</Button>}
+        </>
+        : <>
+          <Button variant="secondary" disabled={disabled} onClick={() => setZoom(true)}>{copy.zoom}</Button>
+          <Button variant="secondary" disabled={disabled} onClick={download}>{copy.downloadQr}</Button>
+          <Button variant="secondary" disabled={disabled} onClick={() => { setManual(true); setFeedback(undefined); }}>{copy.manual}</Button>
+        </>}
+    </div>
+    {feedback === 'error' || feedback === 'downloadError' || !qr
+      ? <TotpAlert title={copy.error}>{feedback === 'error' ? copy.copyError : feedback === 'downloadError' ? copy.downloadError : copy.qrError}</TotpAlert>
+      : <span className="sr-only" role="status">{feedback === 'success' ? copy.copied : ''}</span>}
+  </>;
+}
+
+export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running, run, onEnrolled, expireSession, accountLabel }: {
+  status: 'available' | 'enrolled' | 'unavailable'; locale: Locale; controlsDisabled: boolean; running: boolean;
+  run: (action: () => Promise<void>) => Promise<void>; onEnrolled: () => void; expireSession: () => void; accountLabel?: string;
+}) {
+  const t = totpEnrollmentCopy[locale];
+  const copy = totpCopy[locale];
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [setup, setSetup] = useState<Setup>(initial);
   const [error, setError] = useState<string>();
+  const [code, setCode] = useState('');
+  const [zoom, setZoom] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const disabled = running || controlsDisabled;
 
   useEffect(() => {
-    if (!setup) return;
-    const timer = setTimeout(() => {
-      setSetup(undefined);
-      setError(t.expired);
-    }, Math.max(0, setup.expiresAt - Date.now()));
-    return () => clearTimeout(timer);
-  }, [setup, t.expired]);
+    const hide = () => {
+      request.current?.abort();
+      setOpen(false);
+      setSetup(initial);
+      setCode('');
+      setZoom(false);
+      setError(undefined);
+    };
+    window.addEventListener('pagehide', hide);
+    return () => {
+      window.removeEventListener('pagehide', hide);
+      request.current?.abort();
+    };
+  }, []);
 
-  function handleFailure(failure: unknown, invalid: string) {
-    const status = failure instanceof ApiHttpError ? failure.status : undefined;
-    if (status === 401 || status === 403 || status === 404) setSetup(undefined);
-    if (status === 401) expireSession();
-    else if (status === 409) {
-      setSetup(undefined);
-      setError(t.expired);
-    } else {
-      setError(status === 422 ? invalid
-        : status === 419 ? authCopy[locale].csrf
-        : status === 429 ? authCopy[locale].limited : t.failed);
-    }
+  const step = setup.step;
+  useEffect(() => {
+    if (open && (step !== 'password' || zoom)) formRef.current?.focus();
+  }, [open, step, zoom]);
+
+  function close(next: boolean) {
+    if (next) { setOpen(true); return; }
+    if (request.current || running) return;
+    const enrollment = 'id' in setup ? setup.id : undefined;
+    setOpen(false);
+    setSetup(initial);
+    setCode('');
+    setZoom(false);
+    setError(undefined);
+    if (enrollment) void cancelTotpEnrollment(enrollment).catch(() => { /* The server expires abandoned drafts. */ });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (controlsDisabled || status !== 'available') return;
+    if (request.current || disabled || zoom) return;
+    if (setup.step === 'expired') { setSetup(initial); return; }
+    if (setup.step === 'backup' && !setup.saved) return;
+    if (setup.step === 'verify' && !/^\d{6}$/.test(code)) return;
     const form = event.currentTarget;
-    const fields = new FormData(form);
-    const value = String(fields.get(setup ? 'code' : 'password') ?? '');
+    const password = setup.step === 'password' ? String(new FormData(form).get('password') ?? '') : '';
+    if (setup.step === 'password') form.reset();
+    setError(undefined);
+
     void run(async () => {
-      form.reset();
-      setError(undefined);
+      const controller = new AbortController();
+      request.current = controller;
       try {
-        if (setup) {
-          await confirmTotpEnrollment(value);
-          setSetup(undefined);
-          onEnrolled();
-        } else {
-          const { secret, expires_in: seconds } = await startTotpEnrollment(value);
-          setSetup({ secret, expiresAt: Date.now() + seconds * 1000 });
+        if (setup.step === 'password') {
+          const result = await startTotpEnrollment(password, controller.signal);
+          if (!controller.signal.aborted) setSetup({ step: 'verify', id: result.enrollment_id, secret: result.secret });
+        } else if (setup.step === 'verify') {
+          const codes = await verifyTotpEnrollment(setup.id, code, controller.signal);
+          if (!controller.signal.aborted) {
+            setCode('');
+            setSetup({ step: 'backup', id: setup.id, codes, saved: false });
+          }
+        } else if (setup.step === 'backup') {
+          await confirmTotpEnrollment(setup.id, controller.signal);
+          if (!controller.signal.aborted) {
+            setSetup(initial);
+            setOpen(false);
+            onEnrolled();
+          }
         }
       } catch (failure) {
-        handleFailure(failure, setup ? t.invalidCode : t.invalidPassword);
+        if (controller.signal.aborted) return;
+        const status = failure instanceof ApiHttpError ? failure.status : undefined;
+        if (status === 401 || status === 403 || status === 404) {
+          setSetup(initial);
+          setCode('');
+          if (status === 401) { setOpen(false); expireSession(); return; }
+        }
+        if (status === 409) {
+          setSetup({ step: 'expired' });
+          setCode('');
+        } else {
+          const reason = authError(failure, 'checkFailed');
+          setError(status === 422 && setup.step !== 'backup' ? (setup.step === 'password' ? copy.invalidPassword : copy.invalidCode)
+            : reason === 'checkFailed' || reason === 'invalid' ? copy.failed : authCopy[locale][reason]);
+        }
+      } finally {
+        if (request.current === controller) request.current = null;
       }
     });
   }
 
-  function cancel() {
-    if (controlsDisabled) return;
-    setSetup(undefined);
-    setError(undefined);
-    void run(async () => {
-      try { await cancelTotpEnrollment(); }
-      catch (failure) { handleFailure(failure, t.failed); }
-    });
-  }
-
+  const index = step === 'password' ? 0 : step === 'verify' || step === 'expired' ? 1 : 2;
+  const title = zoom ? copy.zoom : step === 'password' ? copy.setup : step === 'verify' ? copy.connect : step === 'backup' ? copy.backup : copy.expired;
+  const description = zoom ? copy.scanHelp : step === 'password' ? copy.setupHelp : step === 'verify' ? copy.connectHelp
+    : step === 'backup' ? copy.backupHelp : copy.expiredHelp;
   return <section className="ui-panel" aria-labelledby={id}>
     <h2 id={id}>{t.title}</h2>
-    {status === 'enrolled' ? <p>{t.enabled}</p>
-      : status === 'unavailable' ? <p>{t.unavailable}</p> : <>
-        <p>{setup ? t.instructions : t.description}</p>
-        <form key={setup ? 'confirm' : 'start'} method="post" className="ui-form" onSubmit={submit} aria-busy={running}>
-          {setup ? <>
-            <div><strong>{t.key}</strong><p className="wrap-anywhere"><code>{setup.secret}</code></p><p>{t.expires}</p></div>
-            <label className="ui-field">
-              <span>{t.code}</span>
-              <input className="ui-input" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
-                pattern="[0-9]{6}" maxLength={6} disabled={controlsDisabled} required />
-            </label>
-            <p>{t.next}</p>
-            <button className="ui-button" type="submit" disabled={controlsDisabled}>{t.confirm}</button>
-            <button className="ui-button-secondary" type="button" disabled={controlsDisabled} onClick={cancel}>{t.cancel}</button>
-          </> : <>
-            <div className="ui-field">
-              <label htmlFor="totp-enrollment-password">{t.password}</label>
-              <PasswordInput id="totp-enrollment-password" locale={locale} name="password" autoComplete="current-password"
-                disabled={controlsDisabled} required />
-            </div>
-            <button className="ui-button" type="submit" disabled={controlsDisabled}>{t.start}</button>
+    <p>{status === 'enrolled' ? t.enabled : status === 'available' ? t.description : t.unavailable}</p>
+    {status === 'available' && <TotpDialog open={open} setOpen={close} trigger={copy.setup} disabled={disabled}
+      title={title} description={description} locale={locale} busy={running}>
+      <form method="post" ref={formRef} tabIndex={-1} onSubmit={submit} aria-busy={running}>
+        <div className="totp-dialog-body">
+          {!zoom && <ol className="totp-steps">{copy.steps.map((label, n) => <li key={label} aria-current={n === index ? 'step' : undefined}>{n + 1}. {label}</li>)}</ol>}
+          {setup.step === 'password' && <PrepareAuthenticator locale={locale} disabled={disabled} />}
+          {setup.step === 'verify' && <>
+            <ProvisionAuthenticator secret={setup.secret} label={accountLabel} zoom={zoom} setZoom={setZoom} disabled={disabled} locale={locale} />
+            {!zoom && <TotpCodeInput value={code} onChange={(value) => { setCode(value); setError(undefined); }}
+              disabled={disabled} invalid={error === copy.invalidCode} locale={locale} />}
           </>}
-        </form>
-        {error && <p className="ui-error" role="alert">{error}</p>}
-      </>}
+          {setup.step === 'backup' && <BackupCodeActions codes={setup.codes} locale={locale} disabled={disabled}
+            onSaved={() => setSetup((current) => current.step === 'backup' && current.id === setup.id ? { ...current, saved: true } : current)} />}
+          {setup.step === 'expired' && <TotpAlert title={copy.expired}>{copy.expiredHelp}</TotpAlert>}
+          {error && !zoom && <TotpAlert title={setup.step === 'backup' ? copy.activationFailed : copy.error}>
+            {setup.step === 'backup' && error === copy.failed ? copy.activationHelp : error}
+          </TotpAlert>}
+        </div>
+        <footer className="totp-dialog-actions">
+          {zoom ? <Button onClick={() => setZoom(false)}>{copy.back}</Button> : <>
+            <Button variant="secondary" disabled={disabled} onClick={() => close(false)}>{copy.cancel}</Button>
+            <Button type="submit" disabled={disabled || (setup.step === 'backup' && !setup.saved)
+              || (setup.step === 'verify' && code.length !== 6)}>
+              {setup.step === 'password' ? copy.next : setup.step === 'verify' ? copy.verify : setup.step === 'backup' ? copy.activate : copy.retry}
+            </Button>
+          </>}
+        </footer>
+      </form>
+    </TotpDialog>}
   </section>;
 }

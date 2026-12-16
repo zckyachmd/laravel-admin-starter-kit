@@ -3,14 +3,13 @@ import { expect, test, vi } from 'vitest';
 import { TotpRecoveryPanel } from '@/features/account/components/totp-recovery-panel';
 
 test.each([
-  ['en', 'Authenticator backup codes', 'Current password', 'Fresh authenticator code'],
-  ['id', 'Kode cadangan autentikator', 'Kata sandi saat ini', 'Kode baru dari autentikator'],
-] as const)('requires both fresh proofs before displaying new codes in %s', (locale, title, password, code) => {
+  ['en', 'Authenticator backup codes', 'Regenerate backup codes'],
+  ['id', 'Kode cadangan autentikator', 'Buat ulang kode cadangan'],
+] as const)('offers the rotation dialog without showing inputs or codes before it opens in %s', (locale, title, action) => {
   const markup = renderToStaticMarkup(<TotpRecoveryPanel locale={locale} disabled={false} running={false}
     run={vi.fn()} expireSession={vi.fn()} />);
   expect(markup).toContain(title);
-  expect(markup).toContain(password);
-  expect(markup).toContain(code);
-  expect(markup).toMatch(/<input[^>]+type="password"[^>]+name="password"/);
+  expect(markup).toContain(action);
+  expect(markup).not.toContain('name="password"');
   expect(markup).not.toContain('<ul');
 });

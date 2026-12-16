@@ -1,0 +1,167 @@
+.ui-dialog-content.totp-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(35rem, calc(100vw - 24px));
+}
+
+.totp-dialog-description {
+  margin: 0;
+  padding: 0 var(--dialog-gutter) 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.totp-dialog > form,
+.totp-dialog-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+
+.totp-dialog-body {
+  display: grid;
+  min-height: 0;
+  gap: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px var(--dialog-gutter);
+}
+
+.totp-dialog-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 8px;
+  padding: 10px var(--dialog-gutter);
+  border-top: 1px solid var(--line);
+}
+
+.totp-steps {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.totp-steps li {
+  border-block-start: 2px solid var(--line);
+  padding-block-start: 6px;
+  font-size: .75rem;
+  color: var(--muted);
+}
+.totp-steps li[aria-current="step"] {
+  border-color: var(--ring);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.totp-apps {
+  font-size: .875rem;
+  border-block-end: 1px solid var(--line);
+}
+.totp-apps p { margin-block: 4px 8px; }
+.totp-apps ul { list-style: none; margin: 0; padding: 0; }
+.totp-apps li {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  border-block-start: 1px solid var(--line);
+  padding: 7px 0;
+}
+.totp-apps li small { display: block; color: var(--muted); }
+.totp-apps a { display: flex; gap: 4px; align-items: center; font-size: .75rem; text-decoration: underline; }
+.totp-apps svg, .totp-inline-actions svg { width: 16px; height: 16px; }
+.totp-apps a svg { width: 12px; height: 12px; }
+
+.totp-qr-frame {
+  display: grid;
+  justify-items: center;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+}
+.totp-qr-frame img {
+  width: min(100%, clamp(8.5rem, 25dvh, 12rem));
+  image-rendering: pixelated;
+}
+.totp-qr-zoom img { width: min(100%, 21rem); }
+.totp-manual {
+  display: grid;
+  gap: 6px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+}
+.totp-manual code { user-select: all; overflow-wrap: anywhere; }
+.totp-manual p, .totp-action-note { margin: 0; font-size: .8rem; }
+.totp-inline-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.totp-qr-actions { justify-content: center; }
+.totp-inline-actions button { min-height: 34px; }
+.totp-action-note { min-height: 1.2rem; }
+
+.totp-otp { position: relative; }
+.totp-otp input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.totp-otp-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.totp-otp-slots span {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+.totp-otp input[aria-invalid="true"] ~ .totp-otp-slots span { border-color: var(--destructive); }
+.totp-otp:focus-within .totp-otp-slots span[data-current="true"] { outline: 2px solid var(--ring); }
+.totp-backup-codes {
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 6px 12px;
+  min-width: 0;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .ui-dialog-content.totp-dialog {
+    width: auto;
+    --totp-dialog-bottom: max(10px, calc(var(--portal-safe-bottom) + 8px));
+    inset-block-start: auto;
+    inset-block-end: var(--totp-dialog-bottom);
+    max-block-size: calc(100dvh - max(12px, var(--portal-safe-top)) - var(--totp-dialog-bottom));
+  }
+  html[data-dialog-viewport] .ui-dialog-content.totp-dialog {
+    inset-block-start: calc(max(var(--portal-safe-top), var(--dialog-viewport-top, 0px)) + 8px);
+    inset-block-end: auto;
+    max-block-size: max(0px, calc(var(--dialog-viewport-height, 100dvh) - 16px));
+  }
+  .totp-dialog-body { gap: 11px; }
+  .totp-dialog-actions { justify-content: stretch; }
+  .totp-dialog-actions button { flex: 1; min-height: 44px; }
+  .totp-inline-actions button { min-height: 44px; }
+}

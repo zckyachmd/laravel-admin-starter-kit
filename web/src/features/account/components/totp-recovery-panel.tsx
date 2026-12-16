@@ -1,67 +1,72 @@
 import { PasswordInput } from '@/components/password-input';
-import { totpRecoveryCopy as copy } from '@/locales/account';
+import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { totpRecoveryCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { authError } from '../../auth';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { rotateTotpRecoveryCodes } from '../api/totp-recovery-api';
+import { BackupCodeActions, TotpAlert, TotpDialog } from './totp-shared';
+import { totpCopy } from './totp-copy';
 
 export function TotpRecoveryPanel({ locale, disabled, running, run, expireSession }: {
-  locale: Locale;
-  disabled: boolean;
-  running: boolean;
-  run: (save: () => Promise<void>) => Promise<void>;
+  locale: Locale; disabled: boolean; running: boolean; run: (save: () => Promise<void>) => Promise<void>;
   expireSession: () => void;
 }) {
-  const t = copy[locale];
-  const title = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const results = useRef<HTMLParagraphElement>(null);
+  const t = totpRecoveryCopy[locale];
+  const copy = totpCopy[locale];
+  const id = useId();
+  const [open, setOpen] = useState(false);
   const [codes, setCodes] = useState<string[]>();
   const [error, setError] = useState<string>();
   const request = useRef<AbortController | null>(null);
+  const results = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const clear = () => {
       request.current?.abort();
-      request.current = null;
       setCodes(undefined);
+      setError(undefined);
+      setOpen(false);
     };
     window.addEventListener('pagehide', clear);
     return () => {
       window.removeEventListener('pagehide', clear);
       request.current?.abort();
-      request.current = null;
     };
   }, []);
 
-  useEffect(() => {
-    if (codes) results.current?.focus();
-  }, [codes]);
+  useEffect(() => { if (codes) results.current?.focus(); }, [codes]);
+
+  function close(next: boolean) {
+    if (request.current || running) return;
+    setOpen(next);
+    if (!next) { setCodes(undefined); setError(undefined); }
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled || request.current) return;
     const form = event.currentTarget;
-    const fields = new FormData(form);
-    const password = String(fields.get('password') ?? '');
-    const code = String(fields.get('code') ?? '');
+    const password = String(new FormData(form).get('password') ?? '');
     form.reset();
     setError(undefined);
     void run(async () => {
       const controller = new AbortController();
       request.current = controller;
       try {
-        const next = await rotateTotpRecoveryCodes(password, code, controller.signal);
+        const next = await rotateTotpRecoveryCodes(password, controller.signal);
         if (!controller.signal.aborted) setCodes(next);
       } catch (failure) {
         if (controller.signal.aborted) return;
-        if (failure instanceof ApiHttpError && failure.status === 401) expireSession();
-        else if (failure instanceof ApiHttpError && failure.status === 422) setError(t.invalid);
-        else {
+        if (failure instanceof ApiHttpError && failure.status === 401) {
+          setOpen(false);
+          expireSession();
+        } else {
           const reason = authError(failure, 'checkFailed');
-          setError(reason === 'checkFailed' ? t.failed : authCopy[locale][reason]);
+          setError(reason === 'invalid' ? copy.invalidPassword : reason === 'checkFailed' ? copy.failed : authCopy[locale][reason]);
         }
       } finally {
         if (request.current === controller) request.current = null;
@@ -69,36 +74,31 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
     });
   }
 
-  return (
-    <section className="ui-panel" aria-labelledby={title}>
-      <h2 id={title} ref={heading} tabIndex={-1}>{t.title}</h2>
-      {codes ? (
-        <>
-          <p ref={results} tabIndex={-1}>{t.save}</p>
-          <ul aria-label={t.title} className="my-3 grid gap-2 font-mono sm:grid-cols-2">
-            {codes.map((code) => <li key={code}>{code}</li>)}
-          </ul>
-          <button className="ui-button" type="button" onClick={() => {
-            setCodes(undefined);
-            heading.current?.focus();
-          }}>{t.acknowledge}</button>
-        </>
-      ) : (
-        <>
-          <p>{t.description}</p>
-          <form method="post" className="ui-form" onSubmit={submit} aria-busy={running}>
-            <div className="ui-field"><label htmlFor="totp-recovery-password">{t.password}</label>
-              <PasswordInput id="totp-recovery-password" locale={locale} name="password" autoComplete="current-password" required disabled={disabled} />
-            </div>
-            <label className="ui-field"><span>{t.code}</span>
-              <input className="ui-input" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
-                autoComplete="one-time-code" required disabled={disabled} />
-            </label>
-            <button className="ui-button" type="submit" disabled={disabled}>{running ? t.generating : t.generate}</button>
-          </form>
-          {error && <p className="ui-error" role="alert">{error}</p>}
-        </>
-      )}
-    </section>
-  );
+  return <section className="ui-panel" aria-labelledby={id}>
+    <h2 id={id}>{t.title}</h2>
+    <p>{t.description}</p>
+    <TotpDialog open={open} setOpen={close} trigger={copy.rotateTitle} disabled={disabled}
+      title={codes ? copy.rotatedTitle : copy.rotateTitle} description={codes ? copy.rotatedHelp : copy.rotateHelp} locale={locale} busy={running}>
+      {codes ? <div className="totp-dialog-form" tabIndex={-1} ref={results}>
+        <div className="totp-dialog-body">
+          <TotpAlert title={copy.oldInvalid} success>{copy.oldInvalidHelp}</TotpAlert>
+          <BackupCodeActions codes={codes} locale={locale} disabled={disabled} />
+        </div>
+        <footer className="totp-dialog-actions"><Button onClick={() => close(false)}>{copy.done}</Button></footer>
+      </div> : <form method="post" onSubmit={submit} aria-busy={running}>
+        <div className="totp-dialog-body">
+          <TotpAlert title={copy.rotationWarning} warning>{copy.rotationWarningHelp}</TotpAlert>
+          <Field>
+            <FieldLabel htmlFor={id + '-password'}>{copy.password}</FieldLabel>
+            <PasswordInput id={id + '-password'} name="password" locale={locale} autoComplete="current-password" required disabled={disabled} />
+          </Field>
+          {error && <TotpAlert title={copy.error}>{error}</TotpAlert>}
+        </div>
+        <footer className="totp-dialog-actions">
+          <Button variant="secondary" onClick={() => close(false)} disabled={disabled}>{copy.cancel}</Button>
+          <Button type="submit" disabled={disabled}>{copy.rotate}</Button>
+        </footer>
+      </form>}
+    </TotpDialog>
+  </section>;
 }
