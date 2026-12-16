@@ -1,7 +1,6 @@
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import { AuthHeader } from '../components/auth-header';
-import { AuthNotice } from '../components/auth-notice';
-import { WifiOffIcon } from 'lucide-react';
+import { ConnectionStatusScreen } from '../components/connection-status-screen';
 import { Button } from '@/components/ui/button';
 import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
 import type { ReactNode } from 'react';
@@ -40,10 +39,13 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
 
   if (session.status === 'checking') return <PortalLoadingScreen locale={locale} />;
 
-  const gate = session.status === 'offline' || session.status === 'unavailable' || session.status === 'access-denied';
-  const title = session.status === 'offline' ? copy.offlineTitle
-    : session.status === 'unavailable' ? copy.checkFailedTitle
-    : session.status === 'access-denied' ? copy.accessDeniedTitle : copy.session;
+  if (session.status === 'offline' || session.status === 'unavailable') {
+    return <ConnectionStatusScreen locale={locale} onChangeLocale={onChangeLocale} retry={retry}
+      offline={session.status === 'offline'} checkedOffline={auth.checkedOffline} checking={auth.rechecking} />;
+  }
+
+  const gate = session.status === 'access-denied';
+  const title = gate ? copy.accessDeniedTitle : copy.session;
 
   return (
     <div className={gate ? 'auth auth--design auth--gate' : 'auth auth--design'} lang={locale}>
@@ -61,18 +63,15 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
           </div>}
           <div className="auth-body">
             {gate && <span aria-hidden="true" className="auth-status-icon">
-              {session.status === 'offline' ? <WifiOffIcon size={20} /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Z" />
-                {session.status === 'access-denied' ? <path d="M9 12h6" /> : <path d="m9 12 2 2 4-4" />}
-              </svg>}
+                <path d="M9 12h6" />
+              </svg>
             </span>}
             {session.status === 'signed-out' ? <SignInForm locale={locale} auth={auth} notice={session.notice} /> : session.status !== 'authenticator' && (
               <>
                 <h1 id="auth-title" className="ui-title">{title}</h1>
-                {session.status === 'offline' ? <p className="ui-muted">{copy.offlineDescription}</p>
-                  : session.status === 'access-denied'
-                  ? <p className="ui-muted">{copy.accessDeniedDescription}</p>
-                  : 'notice' in session && session.notice && <AuthNotice tone={session.status === 'unavailable' ? 'warning' : 'destructive'}>{copy[session.notice]}</AuthNotice>}
+                {gate && <p className="ui-muted">{copy.accessDeniedDescription}</p>}
               </>
             )}
             {session.status === 'access-denied' && (
@@ -81,9 +80,6 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
                 <Button type="button" variant="secondary" className="mt-3" disabled={busy}
                   onClick={() => void submitSignOut()}>{copy.signOut}</Button>
               </>
-            )}
-            {session.status === 'unavailable' && (
-              <Button type="button" onClick={retry}>{copy.retry}</Button>
             )}
             {session.status === 'authenticator' && (
               <AuthenticatorForm locale={locale} busy={busy} notice={session.notice} recoveryAvailable={session.recoveryAvailable}

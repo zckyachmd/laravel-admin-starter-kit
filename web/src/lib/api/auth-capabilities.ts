@@ -1,4 +1,5 @@
 import { api } from './client';
+import { ApiHttpError } from './errors';
 import type { operations } from './generated/v1';
 
 type AuthCapabilities = operations['readAuthCapabilities']['responses'][200]['content']['application/json']['data'];
@@ -19,7 +20,8 @@ export async function loadAuthCapabilities() {
     signal: AbortSignal.timeout(8000),
   });
   const value = data?.data;
-  if (!response.ok || !value || typeof value.portal_prefix !== 'string'
+  if (!response.ok) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
+  if (!value || typeof value.portal_prefix !== 'string'
     || (value.portal_prefix !== '' && !/^[a-z][a-z0-9-]*$/.test(value.portal_prefix))
     || ['api', 'up', 'portal-assets'].includes(value.portal_prefix)
     || !['off', 'preview', 'email'].includes(value.password_recovery)

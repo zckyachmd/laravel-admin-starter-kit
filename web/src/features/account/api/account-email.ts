@@ -1,3 +1,4 @@
+import { requireWorkspaceConnection } from '@/lib/api/session-write-gate';
 import { csrfHeaders } from '@/lib/api/csrf';
 import { ApiHttpError } from '@/lib/api/errors';
 
@@ -16,6 +17,7 @@ export async function writeAccountEmail(
   action: 'request' | 'resend' | 'confirm', accountId: number,
   body: Record<string, string>, signal: AbortSignal,
 ): Promise<void> {
+  requireWorkspaceConnection();
   const response = await fetch(endpoint + '/' + action, {
     method: 'POST', credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer', signal,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Expected-Account': String(accountId),

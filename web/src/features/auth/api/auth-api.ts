@@ -23,7 +23,7 @@ export async function readSessionDetails(signal?: AbortSignal, includePreference
     if (!data) throw new InvalidApiResponse();
     return data;
   }
-  throw new ApiHttpError(response.status);
+  throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
 }
 
 export async function signIn(body: Credentials) {

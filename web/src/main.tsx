@@ -2,9 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { authCapabilities, loadAuthCapabilities } from '@/lib/api/auth-capabilities';
-import { readAuthLocale } from '@/locales/auth-language';
-import { startupCopy } from '@/locales/startup';
-import { connectivityCopy } from '@/locales/connectivity';
+import { readAuthLocale, rememberAuthLocale } from '@/locales/auth-language';
+import { ConnectionStatusScreen } from '@/features/auth/components/connection-status-screen';
+import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryAfterTime } from '@/lib/api/connection-retry';
+import type { Locale } from '@/locales';
 import { PortalLoadingScreen } from '@/components/portal-loading-screen';
 import './styles/app.css';
 import { observeDialogViewport } from '@/components/ui/dialog-viewport';
@@ -13,8 +14,7 @@ import '@/components/ui/dialog.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing application root');
 const client = createRoot(root);
-const locale = readAuthLocale(new URLSearchParams(window.location.search).get('lang'));
-const copy = startupCopy[locale];
+let locale = readAuthLocale(new URLSearchParams(window.location.search).get('lang'));
 
 function trackFirstView(container: HTMLElement) {
   container.dataset.portalBoot = 'loading';
@@ -44,30 +44,39 @@ function trackFirstView(container: HTMLElement) {
   observer.observe(container, { childList: true, subtree: true });
 }
 
-function resumeStartup() {
-  if (root) void start(root);
+let startupPending = false;
+let startupReady = false;
+let startupScreen: 'offline' | 'unavailable' | undefined;
+let startupRetry: ReturnType<typeof setTimeout> | undefined;
+let startupRetryAfter = 0;
+
+function showStartupFailure(screen: 'offline' | 'unavailable', checkedOffline = false) {
+  startupScreen = screen;
+  client.render(<ConnectionStatusScreen locale={locale} offline={screen === 'offline'} checkedOffline={checkedOffline}
+    checking={startupPending} onChangeLocale={(next: Locale) => {
+      locale = next;
+      rememberAuthLocale(next);
+      const url = new URL(window.location.href);
+      url.searchParams.set('lang', next);
+      window.history.replaceState(window.history.state, '', url);
+      showStartupFailure(screen, checkedOffline);
+    }} retry={() => {
+      if (startupPending) return;
+      if (!navigator.onLine) showStartupFailure('offline', true);
+      else void start();
+    }} />);
 }
 
-function showStartupFailure(container: HTMLElement) {
-  const offline = navigator.onLine === false;
-  if (offline) window.addEventListener('online', resumeStartup, { once: true });
-  client.render(<main className="p-6" lang={locale}>
-    <p role="alert">{offline ? connectivityCopy[locale].offline : copy.unavailable}</p>
-    <button className="mt-3 underline" type="button" onClick={() => void start(container)}>
-      {offline ? connectivityCopy[locale].retry : copy.retry}
-    </button>
-  </main>);
-}
-
-async function start(container: HTMLElement) {
-  window.removeEventListener('online', resumeStartup);
-  if (navigator.onLine === false) {
-    container.dataset.portalBoot = 'ready';
-    showStartupFailure(container);
+async function start(attempt = 0) {
+  if (startupPending || startupReady || Date.now() < startupRetryAfter || !root) return;
+  clearTimeout(startupRetry);
+  if (!navigator.onLine) {
+    showStartupFailure('offline');
     return;
   }
-  trackFirstView(container);
-  client.render(<PortalLoadingScreen locale={locale} />);
+  startupPending = true;
+  if (startupScreen) showStartupFailure(startupScreen);
+  else client.render(<PortalLoadingScreen locale={locale} />);
   try {
     const [, { createPortalRouter }] = await Promise.all([loadAuthCapabilities(), import('./app/router')]);
     const segment = authCapabilities().portal_prefix;
@@ -78,13 +87,30 @@ async function start(container: HTMLElement) {
       document.head.append(manifest);
     }
     manifest.href = `${segment ? '/' + segment : ''}/portal.webmanifest`;
-    client.render(<StrictMode><RouterProvider router={createPortalRouter()} /></StrictMode>);
-  } catch {
-    showStartupFailure(container);
+    const router = createPortalRouter();
+    startupReady = true;
+    window.removeEventListener('online', resumeStartup);
+    client.render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+  } catch (error) {
+    startupPending = false;
+    showStartupFailure(navigator.onLine ? 'unavailable' : 'offline');
+    startupRetryAfter = retryAfterTime(error);
+    const delay = connectionRetryDelays[attempt];
+    if (delay !== undefined && navigator.onLine && canRetryConnection(error)) {
+      startupRetry = setTimeout(() => void start(attempt + 1), connectionRetryDelay(delay, startupRetryAfter));
+    }
+  } finally {
+    startupPending = false;
   }
+}
+
+function resumeStartup() {
+  if (startupScreen) void start();
 }
 
 // The external font is optional and must not block the document's first paint.
 document.getElementById('portal-typeface')?.setAttribute('media', 'all');
 observeDialogViewport();
-void start(root);
+trackFirstView(root);
+window.addEventListener('online', resumeStartup);
+void start();

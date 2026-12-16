@@ -8,11 +8,11 @@ const retryDelays = [1000, 2500];
 const probeTimeout = 3000;
 
 export function usePortalConnectivity() {
-  const [status, setStatus] = useState<ConnectivityStatus>(() => navigator.onLine ? 'checking' : 'offline');
+  const [status, setStatus] = useState<ConnectivityStatus>(() => navigator.onLine === false ? 'offline' : 'checking');
   const [retryRequest, setRetryRequest] = useState(0);
 
   useEffect(() => {
-    let disconnected = !navigator.onLine || retryRequest > 0;
+    let disconnected = navigator.onLine === false || retryRequest > 0;
     let disposed = false;
     let active: AbortController | undefined;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -43,7 +43,7 @@ export function usePortalConnectivity() {
       }
       if (disposed || active !== controller) return;
       active = undefined;
-      if (!navigator.onLine) return offline();
+      if (navigator.onLine === false) return offline();
       if (available && !controller.signal.aborted) {
         disconnected = false;
         setStatus('connected');
@@ -56,7 +56,7 @@ export function usePortalConnectivity() {
     }
 
     function online() {
-      if (!disconnected || !navigator.onLine) return;
+      if (!disconnected || navigator.onLine === false) return;
       disconnected = false;
       stop();
       setStatus('reconnecting');
@@ -67,7 +67,7 @@ export function usePortalConnectivity() {
     window.addEventListener('online', online);
     queueMicrotask(() => {
       if (disposed || active) return;
-      if (!navigator.onLine) offline();
+      if (navigator.onLine === false) offline();
       else if (disconnected) online();
       else void check(0, false);
     });
@@ -81,6 +81,6 @@ export function usePortalConnectivity() {
   }, [retryRequest]);
 
   return { status, retry: () => {
-    if (status === 'unreachable' && navigator.onLine) setRetryRequest((value) => value + 1);
+    if (status === 'unreachable' && navigator.onLine !== false) setRetryRequest((value) => value + 1);
   } };
 }

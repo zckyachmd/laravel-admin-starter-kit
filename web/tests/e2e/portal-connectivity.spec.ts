@@ -34,13 +34,11 @@ test('only announces Portal connectivity recovery after the health probe succeed
   await expect(page.locator('.portal-service-status').filter({ hasText: 'Service status: Offline' })).toHaveAttribute('data-service-status', 'offline');
   expect(probes).toBe(0);
   await context.setOffline(false);
-  await expect(page.getByText('Checking server availability', { exact: false })).toBeVisible();
   await expect(page.locator('.portal-service-status').filter({ hasText: 'Service status: Checking' })).toHaveAttribute('data-service-status', 'reconnecting');
   await expect.poll(() => probes).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   expect(probes).toBe(1);
   await expect(page.locator('body')).toHaveAttribute('data-portal-recovery-count', '0');
-  await expect(page.getByText('Checking server availability', { exact: false })).toBeHidden();
   await expect(page.locator('body')).toHaveAttribute('data-portal-recovery-count', '1');
   expect(probes).toBe(2);
   await expect(page.locator('.portal-service-status').filter({ hasText: 'Service status: Online' })).toHaveAttribute('data-service-status', 'connected');

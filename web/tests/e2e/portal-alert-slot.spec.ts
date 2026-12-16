@@ -32,16 +32,20 @@ for (const width of [1440, 390]) {
     await expect(main.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 
     await context.setOffline(true);
-    await expect(slot.getByText('You’re offline.', { exact: false })).toBeVisible();
-    await expect(slot).toHaveCSS('margin-block-end', '16px');
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'You’re offline.' })).toHaveCount(1);
+    await expect(slot).toBeEmpty();
     await openUsers();
-    await expect(title).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(title).toHaveCount(0);
     await expect(slot).toHaveAttribute('data-same-slot', 'true');
-    await expect(slot.getByText('You’re offline.', { exact: false })).toBeVisible();
-    expect(await title.evaluate(node => Boolean(node.closest('main')?.firstElementChild?.matches('[data-slot="portal-page-alerts"]')))).toBe(true);
 
     await context.setOffline(false);
-    await expect(slot.getByText('You’re offline.', { exact: false })).toHaveCount(0);
+    await expect(page.getByText('Connection restored.')).toBeVisible();
+    await openUsers();
+    await expect(title).toBeVisible();
+    expect(await title.evaluate(node => Boolean(node.closest('main')?.firstElementChild?.matches('[data-slot="portal-page-alerts"]')))).toBe(true);
+
+    await expect(slot).toBeEmpty();
     await expect(slot).toHaveCSS('margin-block-end', '0px');
     expect((await slot.boundingBox())?.height).toBe(0);
   });

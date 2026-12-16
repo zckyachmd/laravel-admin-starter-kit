@@ -77,3 +77,24 @@
 .auth-recovery-confirm-icon[data-recovery-mode="request"] { color: var(--muted); background: var(--canvas); border: 1px solid var(--line); }
 
 .auth { min-height: var(--portal-safe-height); }
+
+.auth--connection .auth-content { align-content: center; }
+.auth--connection .auth-card { text-align: start; width: min(100%, 26rem); }
+.auth--connection .auth-body { gap: .625rem; padding: clamp(1.125rem, 3.5vw, 1.75rem); }
+.auth--connection .auth-status-icon { margin-inline: 0; }
+.auth--connection .auth-body > .auth-connection-action {
+  align-self: start;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  inline-size: min(100%, 13rem);
+  min-block-size: 44px;
+  margin-block-start: .25rem;
+  padding: .5rem .875rem;
+}
+.auth-connection-action svg { flex: none; }
+.auth-connection-action[aria-disabled="true"] { cursor: progress; opacity: .8; }
+@media (max-width: 480px) {
+  .auth--connection .auth-body > .auth-connection-action { inline-size: 100%; }
+}

@@ -1,5 +1,6 @@
 import type { Preferences } from '@/features/account/api/preferences-api';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryAfterTime } from '@/lib/api/connection-retry';
 import { ApiHttpError } from '@/lib/api/errors';
 import { authError, completeAuthenticator, PortalAccessDenied, readSessionDetails, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
 import { showPasskeySignIn, signInWithPasskey, type PasskeySignInPhase } from '../api/passkey-sign-in-api';
@@ -17,50 +18,88 @@ type Session =
 
 export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: string, includeInitialPreferences = false) {
   const [session, setSession] = useState<Session>({ status: 'checking' });
-  const [attempt, setAttempt] = useState(0);
+  const [checkedOffline, setCheckedOffline] = useState(false);
+  const [rechecking, setRechecking] = useState(false);
+  const [sessionPaused, setSessionPaused] = useState(() => navigator.onLine === false);
+  const retry = useRef<() => void>(() => {});
+  const sessionStatus = useRef<Session['status']>('checking');
+  useLayoutEffect(() => { sessionStatus.current = session.status; }, [session.status]);
   const [busy, setBusy] = useState(false);
   const [passkeyPhase, setPasskeyPhase] = useState<PasskeySignInPhase>();
   const pending = useRef(false);
 
   useEffect(() => {
     let controller: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let disposed = false;
     let checkOnReconnect = false;
+    let notBefore = 0;
 
     function markOffline() {
       checkOnReconnect = true;
+      controller?.abort();
+      controller = undefined;
+      clearTimeout(timer);
+      setRechecking(false);
+      setSessionPaused(true);
+      setCheckedOffline(false);
       setSession((current) => current.status === 'checking' || current.status === 'unavailable' ? { status: 'offline' } : current);
     }
 
-    function checkSession(resumed = false) {
-      if (disposed || controller || pending.current || (resumed && document.visibilityState !== 'visible')) return;
+    function checkSession(resumed = false, attempt = 0) {
+      if (disposed || controller || pending.current || Date.now() < notBefore || (resumed && document.visibilityState === 'hidden')) return;
       if (navigator.onLine === false) { markOffline(); return; }
+      clearTimeout(timer);
       checkOnReconnect = false;
       const request = new AbortController();
       controller = request;
-      readSessionDetails(request.signal, includeInitialPreferences && !resumed).then((result) => {
+      let retryDelay: number | undefined;
+      setRechecking(true);
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
+      readSessionDetails(signal, includeInitialPreferences && !resumed).then((result) => {
         if (request.signal.aborted || pending.current) return;
         const identity = result?.data;
+        setCheckedOffline(false);
+        setSessionPaused(false);
         setSession((current) => {
           if (resumed && (current.status === 'authenticator' || (!identity && current.status === 'signed-out'))) return current;
           return identity ? {
-            status: 'signed-in', identity, initialPreferences: result.meta?.account_preferences,
+            status: 'signed-in', identity,
+            initialPreferences: result.meta?.account_preferences ?? (current.status === 'signed-in' ? current.initialPreferences : undefined),
           } : {
-            status: 'signed-out', notice: resumed && current.status === 'signed-in' ? 'expired' : signedOutNotice,
+            status: 'signed-out', notice: current.status === 'signed-in' ? 'expired' : signedOutNotice,
           };
         });
       }).catch((error: unknown) => {
         if (request.signal.aborted || pending.current) return;
         if (navigator.onLine === false && !(error instanceof ApiHttpError)) { markOffline(); return; }
         const notice = authError(error, 'checkFailed');
-        setSession(error instanceof PortalAccessDenied ? { status: 'access-denied', notice } : { status: 'unavailable', notice });
+        notBefore = retryAfterTime(error);
+        setSession((current) => {
+          if (error instanceof PortalAccessDenied) return { status: 'access-denied', notice };
+          if (current.status === 'signed-in' || current.status === 'authenticator' || (resumed && current.status === 'signed-out')) return current;
+          return { status: 'unavailable', notice };
+        });
+        if (sessionStatus.current === 'signed-in') setSessionPaused(true);
+        if (canRetryConnection(error)) retryDelay = connectionRetryDelays[attempt];
       }).finally(() => {
-        if (controller === request) controller = undefined;
+        if (controller !== request || disposed) return;
+        controller = undefined;
+        setRechecking(false);
+        if (retryDelay !== undefined) {
+          timer = setTimeout(() => checkSession(false, attempt + 1), connectionRetryDelay(retryDelay, notBefore));
+        }
       });
     }
 
-    const resume = () => checkSession(true);
-    queueMicrotask(checkSession);
+    retry.current = () => {
+      if (navigator.onLine === false) { setCheckedOffline(true); return; }
+      checkSession();
+    };
+    const resume = () => {
+      if (sessionStatus.current === 'signed-in' || sessionStatus.current === 'signed-out') checkSession(true);
+    };
+    queueMicrotask(() => checkSession());
     function reconnect() {
       if (checkOnReconnect) checkSession();
     }
@@ -71,12 +110,13 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     return () => {
       disposed = true;
       controller?.abort();
+      clearTimeout(timer);
       window.removeEventListener('offline', markOffline);
       window.removeEventListener('online', reconnect);
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);
     };
-  }, [attempt, signedOutNotice, recheckPath, includeInitialPreferences]);
+  }, [signedOutNotice, recheckPath, includeInitialPreferences]);
 
   async function submitSignIn(identifier: string, password: string, remember = false) {
     if (pending.current) return;
@@ -179,7 +219,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     expireSession: () => setSession({ status: 'signed-out', notice: 'expired' }),
     passwordChanged: () => setSession({ status: 'signed-out', notice: 'passwordChanged' }),
     authenticatorEnabled: () => setSession({ status: 'signed-out', notice: 'authenticatorEnabled' }),
-    busy,
+    busy, sessionPaused,
     notice: session.notice,
   } as const : undefined;
 
@@ -187,10 +227,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     session, workspace, busy, passkeyPhase,
     isPending: () => pending.current,
     submitSignIn, submitPasskey, submitAuthenticator, submitSignOut,
-    retry: () => {
-      setSession({ status: 'checking' });
-      setAttempt((value) => value + 1);
-    },
+    retry: () => retry.current(), checkedOffline, rechecking,
     clearAuthenticatorNotice: () => setSession((current) =>
       current.status === 'authenticator' ? { status: 'authenticator', recoveryAvailable: current.recoveryAvailable } : current),
     leaveAuthenticator: () => setSession({ status: 'signed-out' }),

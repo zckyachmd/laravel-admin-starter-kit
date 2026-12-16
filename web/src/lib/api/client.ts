@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import type { paths } from './generated/v1';
+import { requireWorkspaceConnection } from './session-write-gate';
 import { clientTelemetryMiddleware } from './client-telemetry';
 
 export const api = createClient<paths>({
@@ -8,4 +9,8 @@ export const api = createClient<paths>({
   credentials: 'same-origin',
 });
 
-api.use(clientTelemetryMiddleware);
+api.use({
+  onRequest({ request }) {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) requireWorkspaceConnection();
+  },
+}, clientTelemetryMiddleware);

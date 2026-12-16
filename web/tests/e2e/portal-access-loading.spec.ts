@@ -279,10 +279,10 @@ test('offline startup makes no capability request until connectivity returns', a
     await route.continue();
   });
   await page.goto('/dashboard?lang=id');
-  await expect(page.getByRole('alert')).toContainText('Koneksi terputus.');
+  await expect(page.getByRole('heading', { name: 'Koneksi internet terputus' })).toBeVisible();
   expect(capabilityReads).toBe(0);
-  await page.getByRole('button', { name: 'Periksa koneksi' }).click();
-  await expect(page.getByRole('alert')).toContainText('Koneksi terputus.');
+  await page.getByRole('button', { name: 'Periksa lagi' }).click();
+  await expect(page.getByRole('status')).toContainText('Belum tersambung.');
   await expect(page.locator('#root')).toHaveAttribute('data-portal-boot', 'ready');
   expect(capabilityReads).toBe(0);
 

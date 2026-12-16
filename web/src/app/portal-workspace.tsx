@@ -1,5 +1,5 @@
 import { Component, Suspense, type ReactNode, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
-import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
+import { Outlet, useBlocker, useLocation, useMatches, useNavigate } from 'react-router';
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { useAccountAvatar } from '@/features/account/hooks/use-account-avatar';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
@@ -13,6 +13,8 @@ import { workspaceCopy } from '@/locales/workspace';
 import { PortalCommand } from '@/components/portal-command';
 import { PortalFooterActions } from '@/components/portal-footer-actions';
 import { PortalConnectivity } from '@/components/portal-connectivity';
+import { useConnectivityToast } from '@/features/health/use-connectivity-toast';
+import { pauseWorkspaceWrites } from '@/lib/api/session-write-gate';
 import { usePortalConnectivity } from '@/features/health/use-portal-connectivity';
 import { usePortalKiosk } from '@/components/portal-kiosk';
 import type { ThemeOrigin } from '@/lib/theme-transition';
@@ -83,10 +85,10 @@ export type WorkspaceOutletContext = Pick<WorkspaceProps, 'identity' | 'locale' 
 
 type WorkspaceProps = {
   identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en'];
+  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; sessionPaused?: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en'];
 };
 
-export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, locale: fallbackLocale, notice }: WorkspaceProps) {
+export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, sessionPaused = false, locale: fallbackLocale, notice }: WorkspaceProps) {
   const route = useMatches().at(-1)?.handle as WorkspaceRouteHandle;
   const page = route.module;
   useLayoutEffect(() => listenForClientErrors(page, identity.id), [identity.id, page]);
@@ -106,6 +108,17 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const timeZone = useMemo(() => resolveDisplayTimeZone(preferredZone), [preferredZone]);
   const connectivity = usePortalConnectivity();
   const locale = override ?? preferences.preferences?.locale ?? fallbackLocale;
+  useConnectivityToast(locale, connectivity.status, sessionPaused);
+  const connectionPaused = sessionPaused || connectivity.status === 'offline';
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => connectionPaused
+    && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state === 'blocked') blocker.reset();
+  }, [blocker]);
+  useLayoutEffect(() => {
+    pauseWorkspaceWrites(connectionPaused);
+    return () => pauseWorkspaceWrites(false);
+  }, [connectionPaused]);
   const t = workspaceCopy[locale];
   const loading = !preferences.preferences && !preferences.loadError;
   const inbox = useNotificationInbox({
@@ -123,11 +136,11 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const [action, setAction] = useState<Action>();
   const [preferenceError, setPreferenceError] = useState(false);
   const pending = useRef(false);
-  const controlsDisabled = busy || action !== undefined;
+  const controlsDisabled = busy || action !== undefined || connectionPaused;
   const kiosk = usePortalKiosk(locale, loading || controlsDisabled);
 
   async function runAction(action: Action, run: () => Promise<void>) {
-    if (busy || pending.current) return;
+    if (busy || connectionPaused || pending.current) return;
     pending.current = true;
     setAction(action);
     try {
@@ -169,7 +182,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} onNotificationsOpen={inbox.opened}
       notifications={teamReadOnly ? undefined : (close) => <PortalNotifications key={inbox.scope} inbox={inbox} locale={locale} reviewHref={workspacePaths.users + languageQuery + '#users-access-requests'} onNavigate={close} />}
       alerts={<>
-        <PortalConnectivity locale={locale} {...connectivity} />
+        {connectivity.status === 'unreachable' && <PortalConnectivity locale={locale} {...connectivity} />}
         {preferences.loadError && page !== 'account' && <Alert variant="warning">
           <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
           <AlertAction><Button variant="ghost" onClick={preferences.retry}>{startupCopy[locale].retry}</Button></AlertAction>
@@ -189,7 +202,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       <PortalPageBoundary key={page} module={page} locale={locale} offline={connectivity.status === 'offline'}>
         <Suspense fallback={<p className="portal-page-loading" role="status">{startupCopy[locale].loadingPage}</p>}>
           <PortalSectionFocus hash={location.hash} pathname={location.pathname} />
-          {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && connectivity.status === 'connected'} />}
+          {!teamReadOnly && page !== 'activity' && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} module={page} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
           <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
             updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, avatar, avatarChanged } satisfies WorkspaceOutletContext} />
         </Suspense>
