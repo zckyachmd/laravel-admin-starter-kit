@@ -155,7 +155,6 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(menu).toBeFocused();
   await menu.click();
   const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
-  await drawer.getByRole('button', { name: 'Pengguna', exact: true }).click();
   await drawer.getByRole('link', { name: 'Pengguna' }).click();
   await expect(page).toHaveURL(/\/users$/);
   await expect(drawer).toBeHidden();
