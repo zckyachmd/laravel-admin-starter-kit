@@ -5,14 +5,17 @@ namespace Tests\Feature\Integration;
 use App\Models\AuditLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\LegacyRoleAuditSchema;
 use Tests\TestCase;
 
 final class RoleAuditBackfillTest extends TestCase
 {
+    use LegacyRoleAuditSchema;
     use RefreshDatabase;
 
     public function test_roles_are_backfilled_idempotently_without_touching_sources(): void
     {
+        $this->restoreLegacyRoleAuditSchema();
         $time = '2026-12-15 10:34:59';
         $assignment = DB::table('portal_role_assignment_audits')->insertGetId([
             'actor_id' => 12, 'target_id' => 23, 'role_id' => 34, 'assigned' => false, 'created_at' => $time,
