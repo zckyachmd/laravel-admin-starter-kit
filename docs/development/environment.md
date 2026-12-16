@@ -88,12 +88,20 @@ cookie domain unset unless a supported deployment requires sharing it.
 When running multiple web/worker processes, use shared database or Redis
 stores as required by the selected session, lock and queue drivers.
 
-Keep optional auth and delivery flags disabled until their dependencies are
-ready. Email verification, account recovery and team invitations need real
-named mailers when enabled; never use the log mailer with real verification
-or recovery links. Run supervised workers for the enabled queues and point
-Reverb at a same-origin WSS reverse proxy when enabled. Keep VAPID and Reverb
-secrets in the API/deployment only. See [authentication configuration](auth-configuration.md)
+The standalone sample opts into the first-party feature flags. Set a flag
+to `false` if the deployment does not use that feature; omitting a flag
+retains its application default. Team and role access still follows the
+installation, instance settings, and authenticated permissions. Feature flags
+do not provision providers: email verification, recovery and invitations
+still require HTTPS and an eligible configured mailer, hosted TOTP needs
+secure sessions and a shared lock, passkeys need their origin/RP ID/secret,
+and Web Push needs VAPID credentials and a supervised async worker. Never
+use the log mailer for real verification or recovery links.
+
+Reverb stays commented until its credentials and same-origin WSS reverse proxy
+are configured. Do not start the Reverb server without those credentials.
+Keep VAPID and Reverb secrets in the API/deployment only. See
+[authentication configuration](auth-configuration.md)
 and the [Docker guide](docker.md) for feature setup. Rebuild Laravel's config
 cache after changing production environment values, and restart long-lived
 processes so they pick up the new configuration. Do not copy `api/.env` into
