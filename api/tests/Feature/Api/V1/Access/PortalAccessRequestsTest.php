@@ -94,7 +94,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $adminId]);
         $this->assertDatabaseHas('audit_log', ['properties->access_request_id' => $id, 'causer_id' => $adminId, 'event' => 'portal_access_request.resolved']);
         $member->delete();
-        $this->assertDatabaseEmpty('portal_access_requests');
+        $this->assertDatabaseEmpty('user_access_requests');
         $this->assertSame(3, DB::table('audit_log')->whereLike('event', 'portal_access_request.%')->count());
     }
 
@@ -138,7 +138,7 @@ final class PortalAccessRequestsTest extends TestCase
         $guest = $this->cookies($this->browser('GET', '/api/v1/auth/csrf')->assertNoContent());
         $this->browser('POST', '/api/v1/auth/login', $guest, ['email' => $pendingSetup->email, 'password' => self::PASSWORD])
             ->assertUnprocessable();
-        $this->assertDatabaseEmpty('portal_access_requests');
+        $this->assertDatabaseEmpty('user_access_requests');
     }
 
     public function test_requests_are_rate_limited_and_portal_access_alone_cannot_manage_them(): void
@@ -235,7 +235,7 @@ final class PortalAccessRequestsTest extends TestCase
             $this->assertSame('Abort fixture transaction.', $exception->getMessage());
         }
         $this->assertDatabaseEmpty('notifications');
-        $this->assertDatabaseEmpty('portal_access_requests');
+        $this->assertDatabaseEmpty('user_access_requests');
         $this->assertDatabaseEmpty('jobs');
         $this->assertDatabaseEmpty('notification_dispatches');
         Event::assertNotDispatched(NotificationCreated::class);
@@ -287,7 +287,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('GET', self::OWN.'/teams?q=archive', $cookies)->assertOk()->assertJsonCount(0, 'data');
         $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$first, $archived], 'reason' => 'Denied'])
             ->assertUnprocessable()->assertJsonValidationErrors('team_ids');
-        $this->assertDatabaseEmpty('portal_access_requests');
+        $this->assertDatabaseEmpty('user_access_requests');
 
         $created = $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second, $first], 'reason' => 'Two teams'])
             ->assertCreated()->assertJsonPath('team_requests.0.team_id', $first)
@@ -346,7 +346,7 @@ final class PortalAccessRequestsTest extends TestCase
             $this->browser('POST', self::OWN, $cookies, ['reason' => 'Instance'])->assertForbidden();
             $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second], 'reason' => 'Different team'])->assertForbidden();
         }
-        $this->assertDatabaseEmpty('portal_access_requests');
+        $this->assertDatabaseEmpty('user_access_requests');
 
         $cookies = $this->login($history);
         $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonPath('request_eligibility', 'eligible')

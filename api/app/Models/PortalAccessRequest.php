@@ -20,6 +20,8 @@ final class PortalAccessRequest extends Model
 {
     public $timestamps = false;
 
+    protected $table = 'user_access_requests';
+
     protected function casts(): array
     {
         return ['requested_at' => 'datetime', 'resolved_at' => 'datetime'];
