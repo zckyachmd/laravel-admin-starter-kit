@@ -11,7 +11,12 @@ services:
     restart: "no"
     working_dir: /var/www/starter/api
     # Keep Compose environment variables even when the bind-mounted api/.env exists.
-    command: [sh, -ec, "composer install --no-interaction && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload"]
+    command:
+      - sh
+      - -ec
+      - >-
+        sh /usr/local/bin/install-dev-dependencies composer
+        && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     environment: &api-dev-environment
       APP_ENV: local
       LOG_CHANNEL: stack
@@ -63,6 +68,13 @@ services:
     volumes:
       - ./api:/var/www/starter/api
       - vendor:/var/www/starter/api/vendor
+      - &dev-dependencies
+        type: bind
+        source: ./docker/install-dev-dependencies.sh
+        target: /usr/local/bin/install-dev-dependencies
+        read_only: true
+        bind:
+          create_host_path: false
       - &dev-logs
         type: bind
         source: ${PORTAL_DEV_LOG_DIR:-./docker/dev-logs}
@@ -98,7 +110,12 @@ services:
       dockerfile: docker/Dockerfile
       target: node
     restart: "no"
-    command: [sh, -ec, "npm ci && npm run dev -- --host 0.0.0.0 --port 8080 --strictPort"]
+    command:
+      - sh
+      - -ec
+      - >-
+        sh /usr/local/bin/install-dev-dependencies npm
+        && exec npm run dev -- --host 0.0.0.0 --port 8080 --strictPort
     environment:
       PORTAL_REALTIME_COMPOSE_PROFILE: ""
       PORTAL_REALTIME_ORIGIN: ""
@@ -109,6 +126,7 @@ services:
     volumes:
       - ./web:/workspace/web
       - node_modules:/workspace/web/node_modules
+      - *dev-dependencies
 
     healthcheck:
       test: ["CMD", "node", "-e", 'fetch("http://127.0.0.1:8080/api/v1/health").then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1));']

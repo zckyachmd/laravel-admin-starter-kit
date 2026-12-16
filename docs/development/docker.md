@@ -126,11 +126,22 @@ restart is needed for source edits. Vite refreshes the document for hook-owning 
 Vite polls mounted files by default because Windows/Docker Desktop may not
 forward file-change notifications. To reduce file watching on hosts that
 reliably forward notifications, set `VITE_DEV_POLLING=false` in the Compose
-env file and recreate only the web service. For changes to `composer.lock`
-or `package-lock.json`, restart the corresponding service to reinstall
-dependencies into its named volume. Rebuild only after image/extension
-changes. Database data survives restarts; do not use `down -v` unless you
-intend to delete it.
+env file and recreate only the web service.
+
+Dependency installs are cached in the dedicated `vendor` and `node_modules`
+volumes. On a warm restart, a successful install with unchanged manifests,
+lockfile and runtime skips the package manager's install, even offline.
+Ordinary source edits still hot reload without restarting.
+
+After changing PHP dependencies, stop the worker, restart the API, then start
+the worker through Compose so it waits for API health: `stop worker`,
+`restart api`, then `up -d worker`. After changing web dependencies, use
+`restart web`. Run these with the same project, env file and both Compose files
+used to start dev. To force a refresh, stop the worker for PHP and remove just
+the matching stamp in its service: `exec api rm -f vendor/.starter-dev-dependencies`
+or `exec web rm -f node_modules/.starter-dev-dependencies`; then restart as above.
+Never remove database volumes to refresh dependencies. Rebuild the images
+only after image or extension changes.
 
 ## Production deployment
 
