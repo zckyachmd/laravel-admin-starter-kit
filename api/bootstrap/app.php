@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\ApplySessionCookieLifetime;
+use App\Http\Middleware\CheckMfaReplacementSession;
 use App\Http\Middleware\CheckPasskeySignInSession;
 use App\Http\Middleware\ReportPendingTotp;
 use App\Http\Middleware\TraceApiContext;
@@ -27,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend([TrustDevelopmentTls::class, TraceApiContext::class]);
         $middleware->authenticateSessions();
-        $middleware->web(prepend: [ApplySessionCookieLifetime::class], append: [CheckPasskeySignInSession::class]);
+        $middleware->web(prepend: [ApplySessionCookieLifetime::class], append: [CheckMfaReplacementSession::class, CheckPasskeySignInSession::class]);
         // Wrap the native session middleware to adjust the resulting cookie lifetime.
         $middleware->prependToPriorityList(StartSession::class, ApplySessionCookieLifetime::class);
         // Laravel's session middleware resolves a guest location even when the response is JSON.

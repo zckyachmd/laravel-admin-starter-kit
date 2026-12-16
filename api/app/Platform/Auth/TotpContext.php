@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 
 final class TotpContext
 {
+    public const string REPLACEMENT_SESSION_REVISION = 'auth.mfa_revision';
+
     public const LIFETIME = 180;
 
     public static function enrollmentRoutesConfigured(): bool

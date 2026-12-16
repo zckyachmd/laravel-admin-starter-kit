@@ -16,7 +16,7 @@ use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'avatar_key'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'mfa_revision', 'avatar_key'])]
 class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -62,6 +62,7 @@ class User extends Authenticatable implements PasskeyUser
             'is_admin' => 'boolean',
             'is_disabled' => 'boolean',
             'status_revision' => 'integer',
+            'mfa_revision' => 'integer',
             'requires_setup' => 'boolean',
         ];
     }

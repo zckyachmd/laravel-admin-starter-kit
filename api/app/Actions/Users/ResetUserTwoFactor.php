@@ -58,6 +58,7 @@ final class ResetUserTwoFactor
             $target->two_factor_secret = null;
             $target->two_factor_confirmed_at = null;
             $target->two_factor_recovery_codes = null;
+            $target->mfa_revision++;
             $target->setRememberToken(null);
             if (! $target->save()) {
                 throw new DomainException('The authenticator reset could not be saved.');

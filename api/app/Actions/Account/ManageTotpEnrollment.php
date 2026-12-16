@@ -71,11 +71,11 @@ final class ManageTotpEnrollment
         });
     }
 
-    public function confirm(Session $session, User $admin, string $id): void
+    public function confirm(Session $session, User $admin, string $id): int
     {
         $this->requireDatabaseSessions();
 
-        DB::transaction(function () use ($session, $admin, $id): void {
+        $revision = DB::transaction(function () use ($session, $admin, $id): int {
             $user = $this->editable($admin);
             $pending = $this->pending($session, $user, $id);
             abort_unless(is_string($pending['codes'] ?? null), 409, __('auth.failed'));
@@ -85,13 +85,18 @@ final class ManageTotpEnrollment
                 'two_factor_recovery_codes' => $pending['codes'],
                 'two_factor_confirmed_at' => now(),
             ]);
+            $user->mfa_revision++;
             $user->setRememberToken(Str::random(60));
             abort_unless($user->save(), 500);
             DB::table(config('session.table'))->where('user_id', $user->getKey())->delete();
             DB::afterCommit(fn () => TwoFactorAuthenticationConfirmed::dispatch($user));
+
+            return $user->mfa_revision;
         });
 
         $this->cancel($session);
+
+        return $revision;
     }
 
     public function disable(
@@ -99,10 +104,10 @@ final class ManageTotpEnrollment
         User $admin,
         #[SensitiveParameter] string $password,
         AuditLogWriter $audit,
-    ): void {
+    ): int {
         $this->requireDatabaseSessions();
         $connection = $admin->getConnection();
-        $connection->transaction(function () use ($connection, $admin, $password, $audit): void {
+        $revision = $connection->transaction(function () use ($connection, $admin, $password, $audit): int {
             $user = User::query()->lockForUpdate()->findOrFail($admin->getAuthIdentifier());
             Gate::forUser($user)->authorize(PermissionCatalog::MANAGE_OWN_ACCOUNT);
             abort_unless($user->hasEnabledTwoFactorAuthentication(), 409);
@@ -115,15 +120,20 @@ final class ManageTotpEnrollment
                 'two_factor_recovery_codes' => null,
                 'two_factor_confirmed_at' => null,
             ]);
+            $user->mfa_revision++;
             $user->setRememberToken(Str::random(60));
             abort_unless($user->save(), 500);
 
             $connection->table(config('session.table'))->where('user_id', $user->getKey())->delete();
             $audit->record($connection, $user->id, $user->id, 'account_two_factor_disabled', 'Account two-factor authentication disabled');
             $connection->afterCommit(fn () => TwoFactorAuthenticationDisabled::dispatch($user));
+
+            return $user->mfa_revision;
         });
 
         $this->cancel($session);
+
+        return $revision;
     }
 
     public function cancel(Session $session, ?string $id = null): void

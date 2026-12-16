@@ -210,6 +210,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
         $confirmed = $this->browserAuth('POST', '/account/totp-enrollment/confirm', $signedIn, $activate)->assertNoContent();
         $this->assertTrue($admin->refresh()->hasEnabledTwoFactorAuthentication());
+        $this->assertSame(1, $admin->mfa_revision);
         $this->assertTrue(is_string($admin->two_factor_secret) && $admin->two_factor_secret !== $secret);
         $this->assertSame($codes, $admin->recoveryCodes());
         $this->assertNotNull($admin->getRememberToken());
@@ -311,8 +312,13 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->assertNull($admin->two_factor_confirmed_at);
         $this->assertNull($admin->two_factor_recovery_codes);
         $this->assertNotEmpty($admin->getRememberToken());
+        $this->assertSame(1, $admin->mfa_revision);
         $this->assertSame(1, DB::table('audit_log')->where('event', 'account_two_factor_disabled')
             ->where('causer_id', $admin->id)->where('subject_id', $admin->id)->whereNull('properties')->count());
+
+        // A replacement is valid only for the revision returned by its credential transaction.
+        DB::table('users')->where('id', $admin->id)->increment('mfa_revision');
+        $this->browserAuth('GET', '/session', $rotated)->assertUnauthorized();
 
         $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
         $this->browserAuth('POST', '/login', $guest, $credentials)->assertOk()->assertExactJson(['two_factor' => false]);

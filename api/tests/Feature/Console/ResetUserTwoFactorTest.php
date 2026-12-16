@@ -27,7 +27,7 @@ final class ResetUserTwoFactorTest extends TestCase
         $this->assertNull($target->fresh()->two_factor_secret);
         $this->assertNull($target->fresh()->two_factor_confirmed_at);
         $this->assertNull($target->fresh()->two_factor_recovery_codes);
-        $this->assertDatabaseHas('users', ['id' => $target->id, 'remember_token' => null]);
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'remember_token' => null, 'mfa_revision' => 1]);
         $this->assertNotNull($actor->fresh()->two_factor_confirmed_at);
         foreach (['sessions', 'passkeys'] as $table) {
             $this->assertDatabaseHas($table, ['user_id' => $actor->id]);
@@ -50,6 +50,7 @@ final class ResetUserTwoFactorTest extends TestCase
         $actor->forceFill(['two_factor_confirmed_at' => null])->saveOrFail();
         $this->reset($actor, $target, self::PASSWORD, $code)->assertFailed();
         $this->assertNotNull($target->fresh()->two_factor_confirmed_at);
+        $this->assertSame(0, $target->fresh()->mfa_revision);
         $this->assertDatabaseCount('audit_log', 0);
     }
 

@@ -12,3 +12,11 @@ One-time backup codes let an enrolled Admin sign in when the authenticator is un
 The exact integrated candidate `f7016c3` passed an isolated Mac browser check using only synthetic data and SQLite. A confirmed administrator signed in with a password and native authenticator, used the next authenticator time step to rotate the backup set, and acknowledged the one-time list; the list no longer appeared. After sign-out, password sign-in showed the recovery-code alternative. One backup code opened the protected dashboard, did not re-display the list, and sign-out succeeded. The loopback listener, synthetic database, authenticator fixture and build output were removed after review. No codes or fixture credentials are part of this record. This check does not cover MySQL concurrency or production behavior.
 
 Docker MySQL 8.4.13 verified the same runtime code in candidate `f8ab809`: five focused tests, 172 assertions. The disposable container and database were removed. This historical evidence used only the isolated preview; no production feature was enabled.
+
+Sessions rotated after enabling or disabling TOTP carry the credential revision
+committed by that operation. A later TOTP change or operator reset invalidates
+replacement sessions from earlier revisions, even if their HTTP responses
+finished late. Existing sessions are still removed in the credential
+transaction. This does not change ordinary sign-in, session rotation for other
+actions, or the treatment of requests already in progress. Run the
+`add_mfa_revision_to_users` migration before serving the updated API.

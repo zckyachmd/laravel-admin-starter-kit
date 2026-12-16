@@ -29,10 +29,11 @@ final class TotpEnrollmentController
 
     public function confirm(ManageTotpEnrollmentRequest $request, ManageTotpEnrollment $enrollment): Response
     {
-        $enrollment->confirm($request->session(), $request->user(), $request->validated('enrollment_id'));
+        $revision = $enrollment->confirm($request->session(), $request->user(), $request->validated('enrollment_id'));
         // The verified authenticator now replaces the passkey sign-in binding.
         $request->session()->forget(PasskeySignInContext::SESSION);
         $request->session()->regenerate(true);
+        $request->session()->put(TotpContext::REPLACEMENT_SESSION_REVISION, $revision);
 
         return response()->noContent();
     }
@@ -43,8 +44,9 @@ final class TotpEnrollmentController
         AuditLogWriter $audit,
     ): Response {
         $session = $request->session();
-        $enrollment->disable($session, $request->user(), $request->validated('password'), $audit);
+        $revision = $enrollment->disable($session, $request->user(), $request->validated('password'), $audit);
         $session->regenerate(true);
+        $session->put(TotpContext::REPLACEMENT_SESSION_REVISION, $revision);
 
         return response()->noContent();
     }
