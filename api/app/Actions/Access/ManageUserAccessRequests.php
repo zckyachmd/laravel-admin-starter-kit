@@ -6,6 +6,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Models\UserAccessRequest;
 use App\Platform\Activity\AuditLogWriter;
+use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
@@ -23,6 +24,7 @@ final class ManageUserAccessRequests
         private readonly SendNotification $notifications,
         private readonly AuditLogWriter $auditLog,
         private readonly TeamPermissions $teamPermissions,
+        private readonly AccessRequestReview $review,
     ) {}
 
     public function authorizeRequester(User $user): void
@@ -150,9 +152,7 @@ final class ManageUserAccessRequests
             if ($teamId !== null) {
                 Team::query()->active()->lockForUpdate()->findOrFail($teamId);
             }
-            abort_unless($actor !== null && ($teamId === null
-                ? $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS)
-                : $this->teamPermissions->allows($actor, $teamId, PermissionCatalog::CHANGE_MEMBER_STATUS)), 403);
+            abort_unless($actor !== null && $this->review->allows($actor, $teamId), 403);
 
             $entry = UserAccessRequest::query()->where('team_id', $teamId)->lockForUpdate()->findOrFail($requestId);
             abort_if($entry->pending_user_id === null, 409);

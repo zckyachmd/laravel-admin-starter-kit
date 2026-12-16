@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\System\ReportClientError;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Http\Middleware\ResolveTeamContext;
+use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\Route;
 
@@ -27,7 +28,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
 
         Route::prefix('notifications')->name('notifications.')->middleware('can:'.PermissionCatalog::CHANGE_MEMBER_STATUS)
             ->group(__DIR__.'/api/v1/notifications.php');
-        Route::prefix('access-requests')->name('access-requests.')->middleware('can:'.PermissionCatalog::CHANGE_MEMBER_STATUS)
+        Route::prefix('access-requests')->name('access-requests.')->middleware('can:'.AccessRequestReview::CAPABILITY)
             ->group(__DIR__.'/api/v1/user-access-requests.php');
 
         if (config('auth.access.role_definitions_allowed') === true) {

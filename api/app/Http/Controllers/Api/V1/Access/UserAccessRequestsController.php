@@ -7,14 +7,13 @@ use App\Http\Resources\V1\Access\UserAccessRequestResource;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\UserAccessRequest;
-use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\Auth\Access\TeamPermissions;
+use App\Platform\Auth\Access\AccessRequestReview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class UserAccessRequestsController
 {
-    public function index(Request $request, TeamPermissions $permissions): JsonResponse
+    public function index(Request $request, AccessRequestReview $review): JsonResponse
     {
         $data = $request->validate([
             'status' => ['sometimes', 'in:pending,resolved'],
@@ -23,7 +22,7 @@ final class UserAccessRequestsController
         $teamId = $this->teamId($request);
         if ($teamId !== null) {
             $actor = $request->user();
-            abort_unless($actor instanceof User && $permissions->allows($actor, $teamId, PermissionCatalog::CHANGE_MEMBER_STATUS), 403);
+            abort_unless($actor instanceof User && $review->allows($actor, $teamId), 403);
         }
         $query = UserAccessRequest::query()->where('team_id', $teamId)->with('user:id,name,email');
         if ($teamId !== null) {
