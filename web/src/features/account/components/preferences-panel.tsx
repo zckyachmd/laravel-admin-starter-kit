@@ -50,7 +50,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
   const [theme, setTheme] = useState(preferences.theme);
   const [zone, setZone] = useState(preferences.timezone ?? '');
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<'saved' | ReturnType<typeof authError<'saveFailed'>>>();
+  const [feedback, setFeedback] = useState<ReturnType<typeof authError<'saveFailed'>>>();
   const origin = useRef<ThemeOrigin>(undefined);
   const themeId = useId();
   const errorId = useId();
