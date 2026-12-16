@@ -27,7 +27,7 @@ RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-a
 COPY api/ ./
 # Checkout source may have owner-only modes after local edits; keep code
 # root-owned and grant the runtime process read/traverse access only.
-RUN chmod -R a+rX app artisan bootstrap config database lang public routes \
+RUN chmod -R a+rX app artisan bootstrap composer.json config database lang public routes \
     && composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
     && mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
         storage/framework/sessions storage/framework/views storage/logs \
