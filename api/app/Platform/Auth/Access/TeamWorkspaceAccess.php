@@ -19,13 +19,14 @@ final readonly class TeamWorkspaceAccess
             return $member;
         }
 
-        $observer = Team::query()->active()
+        $teams = Team::query()->active()
             ->whereDoesntHave('members', fn ($members) => $members->whereKey($user->getKey()))
-            ->orderBy('id')->get(['id', 'name'])
-            ->map(static fn (Team $team): array => ['id' => $team->id, 'name' => $team->name, 'read_only' => true])
-            ->all();
+            ->orderBy('id')->get(['id', 'name']);
+        foreach ($teams as $team) {
+            $member[] = ['id' => $team->id, 'name' => $team->name, 'read_only' => true];
+        }
 
-        return [...$member, ...$observer];
+        return $member;
     }
 
     public function canObserve(User $user): bool
