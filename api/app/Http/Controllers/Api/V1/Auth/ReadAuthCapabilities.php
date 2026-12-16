@@ -21,11 +21,17 @@ final class ReadAuthCapabilities
 
         $realtime = ReverbTransport::capability($request);
 
+        $configuredVersion = config('app.version');
+        $version = is_string($configuredVersion) ? trim($configuredVersion) : '';
+        $validVersion = strlen($version) <= 48
+            && preg_match('/\A(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?\z/', $version) === 1;
+
         return response()->json(['data' => [
             'portal_prefix' => PortalPaths::prefix(),
             'password_recovery' => $recovery,
             'passkey_sign_in' => PasskeySignInContext::available($request),
             'remember_session' => RememberedSession::available(),
+            ...($validVersion ? ['app_version' => $version] : []),
             ...($realtime !== null ? ['realtime' => $realtime] : []),
         ]]);
     }

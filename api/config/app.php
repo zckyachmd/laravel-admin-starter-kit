@@ -16,6 +16,9 @@ return [
     // APP_NAME: public display name and fallback prefix for cookies, cache, Redis and mail.
     'name' => env('APP_NAME', 'Laravel'),
 
+    // APP_VERSION: optional public release number, not a build identifier.
+    'version' => env('APP_VERSION'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

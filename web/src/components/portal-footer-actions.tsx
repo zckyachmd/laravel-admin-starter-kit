@@ -6,13 +6,13 @@ import { portalToolsCopy } from '@/locales/portal-tools';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import './portal-tools.css';
 
-export function PortalFooterActions({ locale, status, realtime = 'not-expected' }: {
+export function PortalFooterActions({ locale, status, realtime = 'not-expected', version }: {
   locale: Locale;
   status: ConnectivityStatus;
   realtime?: RealtimeStatus;
+  version?: string;
 }) {
   const t = portalToolsCopy[locale];
-  const version = import.meta.env.VITE_APP_VERSION || '—';
   const copy = connectivityCopy[locale];
   const expectsRealtime = realtime !== 'not-expected';
   const combined = status === 'unreachable' || (status === 'connected' && realtime === 'unavailable') ? 'degraded'
@@ -22,7 +22,7 @@ export function PortalFooterActions({ locale, status, realtime = 'not-expected' 
     ? ` · ${copy.services.app}: ${copy.status[status]} · ${copy.services.websocket}: ${copy.services.realtime[realtime]}` : '';
   const label = `${t.serviceStatus}: ${summary}${details}`;
   return <>
-    <span className="portal-footer-version">V. {version}</span>
+    {version && <span className="portal-footer-version">V. {version}</span>}
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>

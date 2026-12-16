@@ -59,3 +59,19 @@ it('does not recognize or retain the retired inbox capability', async () => {
   expect(authCapabilities().realtime).toBeUndefined();
   expect(authCapabilities()).not.toHaveProperty('inbox_realtime');
 });
+
+it.each([
+  ['2.4.1-rc.2', '2.4.1-rc.2'],
+  ['8f002491', undefined],
+  ['1.2.3+private', undefined],
+  ['1.2.3\n', undefined],
+  [`${'1'.repeat(49)}.2.3`, undefined],
+  [null, undefined],
+])('filters optional release metadata without blocking login: %s', async (value, expected) => {
+  const { authCapabilities, loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
+  mockGet.mockResolvedValue({ response: new Response(), data: { data: { ...closed, app_version: value } } });
+
+  await loadAuthCapabilities();
+  expect(authCapabilities().app_version).toBe(expected);
+  expect(authCapabilities().portal_prefix).toBe('');
+});

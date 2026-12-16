@@ -2493,6 +2493,8 @@ export interface operations {
                             password_recovery: "off" | "preview" | "email";
                             passkey_sign_in: boolean;
                             remember_session?: boolean;
+                            /** @description Optional public release number, omitted if unset or invalid. Independent of API version and image digests. */
+                            app_version?: string;
                             realtime?: {
                                 key: string;
                                 /** @enum {string} */

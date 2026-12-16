@@ -33,6 +33,10 @@ export async function loadAuthCapabilities() {
   const realtime = candidate && typeof candidate === 'object' && 'key' in candidate && 'path' in candidate
     && typeof candidate.key === 'string' && /^[a-zA-Z0-9_-]{16,64}$/.test(candidate.key) && candidate.path === '/realtime'
     ? { key: candidate.key, path: '/realtime' as const } : undefined;
+  const release: unknown = value.app_version;
+  const app_version = typeof release === 'string' && release.length <= 48
+    && /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/.test(release)
+    && release === release.trim() ? release : undefined;
   const { portal_prefix, password_recovery, passkey_sign_in, remember_session } = value;
-  current = { portal_prefix, password_recovery, passkey_sign_in, remember_session, realtime };
+  current = { portal_prefix, password_recovery, passkey_sign_in, remember_session, realtime, app_version };
 }

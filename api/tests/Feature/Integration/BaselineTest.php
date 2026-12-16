@@ -60,9 +60,24 @@ class BaselineTest extends TestCase
             ->assertHeader('Content-Type', 'application/json');
     }
 
+    public function test_public_auth_capabilities_only_publish_an_explicit_release(): void
+    {
+        foreach ([null, '', '8f002491', '1.2.3+private', str_repeat('1', 49).'.2.3', "1.2.3\n<secret>"] as $invalid) {
+            config(['app.version' => $invalid]);
+            $this->getJson('/api/v1/auth/capabilities')->assertOk()->assertJsonMissingPath('data.app_version');
+        }
+
+        config(['app.version' => ' 2.4.1-rc.2 ']);
+        $this->getJson('/api/v1/auth/capabilities')
+            ->assertOk()
+            ->assertJsonPath('data.app_version', '2.4.1-rc.2')
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeaderMissing('Set-Cookie');
+    }
+
     public function test_public_auth_capabilities_do_not_create_a_session_or_grant_access(): void
     {
-        config(['portal.prefix' => '']);
+        config(['portal.prefix' => '', 'app.version' => null]);
         $this->getJson('/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.portal_prefix', '');
 
         config(['portal.prefix' => 'workspace']);

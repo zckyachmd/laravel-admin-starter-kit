@@ -56,19 +56,19 @@ export default defineConfig(({ command, mode }) => {
     ? loadEnv(mode, webRoot, ['VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING'])
     : {};
 
-  const rawVersion = loadEnv(mode, webRoot, ['VITE_APP_VERSION']).VITE_APP_VERSION;
-  const appVersion = typeof rawVersion === 'string' && /^[A-Za-z0-9][A-Za-z0-9._+-]{0,47}$/.test(rawVersion)
-    ? rawVersion : '';
+  const contact = loadEnv(mode, webRoot, ['VITE_SUPPORT_EMAIL']).VITE_SUPPORT_EMAIL?.trim() ?? '';
+  const supportEmail = contact.length <= 254 && /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$/.test(contact)
+    ? contact : '';
 
   return {
-    define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion) },
+    define: { 'import.meta.env.VITE_SUPPORT_EMAIL': JSON.stringify(supportEmail) },
     plugins: [portalStateReload(), react(), tailwindcss(), portalInstallAssets()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     test: {
       include: ['tests/**/*.{test,spec}.{ts,tsx}'],
       exclude: [...configDefaults.exclude, 'tests/e2e/**', 'tests/contract/**'],
     },
-    // The proxy and watcher are server-side; no environment values enter the browser.
+    // The proxy and watcher are server-side; only the public support contact is explicitly exposed.
     envPrefix: [],
     base: command === 'build' ? '/portal-assets/' : '/',
     build: { manifest: 'manifest.json' },
