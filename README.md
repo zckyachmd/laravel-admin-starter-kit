@@ -4,7 +4,7 @@ A greenfield starter kit for administrative portals. A Laravel PHP backend and a
 
 ## Local baseline
 
-Prerequisites: use the PHP and Node majors in [the baseline](docs/architecture.md) and the checked-in locks. Composer and npm are required. Use a new SQLite file for the local smoke test; MySQL 8.4 LTS is the production and integration reference. Do not point these steps at an existing project or database.
+Prerequisites: use the PHP and Node majors in [the baseline](docs/architecture.md) and the checked-in locks. Composer and npm are required. Use a new SQLite file for the standalone smoke test. Docker development uses PostgreSQL; production uses an external database selected through Laravel configuration. See [Docker setup](docs/development/docker.md) for the driver and verification matrix. Do not point these steps at an existing project or database.
 
 ```sh
 composer --working-dir=api install --no-interaction
