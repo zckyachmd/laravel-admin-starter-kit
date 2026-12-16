@@ -59,6 +59,25 @@ class GrantAdminTest extends TestCase
         $this->assertDatabaseCount('audit_log', 1);
     }
 
+    public function test_super_admin_can_grant_limited_app_admin_without_team_membership_or_delegation(): void
+    {
+        $this->maintenance();
+        [$actor, $target] = $this->accounts();
+        DB::table('team_memberships')->where('user_id', $target->id)->delete();
+        $this->artisan('user:manage', ['operation' => 'assign-role', '--platform-role' => 'app-admin'])
+            ->expectsQuestion('Existing enabled Admin email', $actor->email)
+            ->expectsQuestion('Member email to promote', $target->email)
+            ->expectsConfirmation("Confirm that portal requests are drained and grant App Admin to {$target->email}? Their sessions will end.", 'yes')
+            ->expectsQuestion('Existing Admin password', self::PASSWORD)->assertSuccessful();
+        $this->assertDatabaseMissing('team_memberships', ['user_id' => $target->id]);
+        $this->assertDatabaseHas('audit_log', ['subject_id' => $target->id, 'properties->platform_role' => 'app-admin']);
+        $this->assertTrue($target->can('access-admin'));
+        $this->assertFalse($target->can('users.read'));
+
+        $this->grant($target, User::factory()->create(), 'disposable-account-member-password')
+            ->expectsOutputToContain('The existing Admin credentials could not be verified.')->assertFailed();
+    }
+
     public function test_console_grant_requires_maintenance_and_interactive_confirmation(): void
     {
         $this->maintenance(false);

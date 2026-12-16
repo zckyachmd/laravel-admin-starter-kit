@@ -99,9 +99,40 @@ final class PlatformRoles
             throw new DomainException('Platform access must retain an enabled Super Admin with a password.');
         }
 
+        if (DB::table(self::ROLES)->exists() || DB::table(self::ASSIGNMENTS)->exists()) {
+            self::verifyRestoredCatalog($accounts);
+
+            return;
+        }
+
         self::initialize($teams);
         $superRole = self::registered()->where('name', self::SUPER_ADMIN)->sole();
         DB::table(self::ASSIGNMENTS)->insertUsing(['user_id', 'role_id'], $accounts->select('id')
             ->selectRaw('? as role_id', [$superRole->id]));
+    }
+
+    private static function verifyRestoredCatalog(\Illuminate\Database\Query\Builder $accounts): void
+    {
+        $roles = self::registered()->with('permissions')->get()->keyBy('name');
+        if ($roles->count() !== 2 || DB::table(self::ROLES)->count() !== 2) {
+            throw new DomainException('A partially populated platform role registry requires operator recovery.');
+        }
+        foreach ([self::SUPER_ADMIN, self::APP_ADMIN] as $name) {
+            $role = $roles->get($name);
+            $expected = self::grants($name);
+            sort($expected);
+            $actual = $role?->permissions->where('guard_name', 'web')->pluck('name')->sort()->values()->all();
+            if ($actual !== $expected || $role->permissions->count() !== count($expected)) {
+                throw new DomainException('A populated platform role does not match its expected catalog.');
+            }
+        }
+
+        $superRole = $roles->get(self::SUPER_ADMIN);
+        $stored = DB::table(self::ASSIGNMENTS);
+        if ((clone $stored)->where('role_id', '!=', $superRole->id)->exists()
+            || (clone $stored)->whereNotIn('user_id', (clone $accounts)->select('id'))->exists()
+            || (clone $accounts)->whereNotIn('id', (clone $stored)->select('user_id'))->exists()) {
+            throw new DomainException('Populated platform assignments do not match the pre-cutover admission rules; no rows were changed.');
+        }
     }
 }

@@ -37,8 +37,10 @@ final class GrantAdminRole
         string $targetEmail,
         #[\SensitiveParameter] string $password,
         #[\SensitiveParameter] ?string $code = null,
+        string $role = PlatformRoles::SUPER_ADMIN,
     ): void {
         $this->requireDrainedConsole();
+        PlatformRoles::grants($role);
 
         $connection = (new User)->getConnection();
         if (config('session.driver') !== 'database'

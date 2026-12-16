@@ -7,6 +7,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Installation\InstallationState;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -60,7 +61,10 @@ final class PlatformRoleAssignmentsTest extends TestCase
         config(['permission.teams' => $teams]);
         $this->migratePermissionSchema();
         Schema::drop(PlatformRoles::ASSIGNMENTS);
-        Schema::drop(PlatformRoles::ROLES);
+        // In teams mode emulate an interruption after the first independently committed DDL.
+        if (! $teams) {
+            Schema::drop(PlatformRoles::ROLES);
+        }
         InstallationState::create($teams);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
         $scope = [];
@@ -87,6 +91,9 @@ final class PlatformRoleAssignmentsTest extends TestCase
 
         $migration = require database_path('migrations/2026_12_16_000064_create_platform_role_assignments.php');
         $migration->up();
+        $registry = DB::table(PlatformRoles::ROLES)->orderBy('name')->get()->all();
+        $migration->up(); // Backfill committed before the framework recorded the migration ledger.
+        $this->assertEquals($registry, DB::table(PlatformRoles::ROLES)->orderBy('name')->get()->all());
         $this->assertDatabaseCount(PlatformRoles::ASSIGNMENTS, 1);
         $this->assertDatabaseHas(PlatformRoles::ASSIGNMENTS, ['user_id' => $allowed->id]);
         $this->assertDatabaseMissing(PlatformRoles::ASSIGNMENTS, ['user_id' => $flagOnly->id]);
@@ -94,6 +101,25 @@ final class PlatformRoleAssignmentsTest extends TestCase
         if ($teams) {
             $this->assertDatabaseCount('team_memberships', 3);
         }
+    }
+
+    public function test_cutover_refuses_an_unreadable_marker_without_deleting_target_rows(): void
+    {
+        config(['permission.teams' => true]);
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        InstallationState::query()->update(['locked' => false]);
+        $migration = require database_path('migrations/2026_12_16_000064_create_platform_role_assignments.php');
+
+        try {
+            $migration->up();
+            $this->fail('Expected unreadable installation state to stop the migration.');
+        } catch (DomainException $failure) {
+            $this->assertSame('The existing installation state could not be read.', $failure->getMessage());
+        }
+
+        $this->assertDatabaseHas(PlatformRoles::ASSIGNMENTS, ['user_id' => $admin->id]);
+        $this->assertDatabaseCount(PlatformRoles::ROLES, 2);
     }
 
     public static function modes(): array
