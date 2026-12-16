@@ -76,13 +76,13 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
 <div class="status">Device offline</div>
 <h1>You’re offline</h1>
 <p>Check your Wi-Fi or mobile data to continue.</p>
-<a href="./login?lang=en">Reopen Portal</a>
+<a data-offline-retry href="./login?lang=en">Try again</a>
 </section>
 <section lang="id">
 <div class="status">Perangkat offline</div>
 <h1>Koneksi internet terputus</h1>
 <p>Periksa Wi-Fi atau data seluler untuk melanjutkan.</p>
-<a href="./login?lang=id">Buka Portal kembali</a>
+<a data-offline-retry href="./login?lang=id">Coba lagi</a>
 </section>
 <div class="diagram" aria-hidden="true">
 <svg viewBox="0 0 380 180" fill="none">
@@ -112,9 +112,9 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
   const keys = { language: 'portal.auth.language', theme: 'portal.auth.appearance', resume: 'starter:offline-auto-resume' };
   const copy = {
     en: { title: 'Offline · Portal', language: 'Language: English', dark: 'Switch to dark theme', light: 'Switch to light theme',
-      offline: 'Offline', checking: 'Checking connection…', unavailable: 'Service not responding', connected: 'Connected. Reopening Portal…', waiting: 'Connected. Reopen Portal manually.' },
+      offline: 'Offline', checking: 'Checking connection…', unavailable: 'Service not responding', connected: 'Connected. Reopening Portal…', waiting: 'Connection restored. Try again to continue.' },
     id: { title: 'Koneksi terputus · Portal', language: 'Bahasa: Indonesia', dark: 'Ganti ke tema gelap', light: 'Ganti ke tema terang',
-      offline: 'Offline', checking: 'Memeriksa koneksi…', unavailable: 'Layanan belum merespons', connected: 'Tersambung. Membuka Portal…', waiting: 'Tersambung. Buka Portal kembali secara manual.' },
+      offline: 'Offline', checking: 'Memeriksa koneksi…', unavailable: 'Layanan belum merespons', connected: 'Tersambung. Membuka Portal…', waiting: 'Koneksi kembali. Coba lagi untuk melanjutkan.' },
   };
   function validLanguage(value) { return value === 'en' || value === 'id'; }
   function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
@@ -196,6 +196,21 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
     }
     setState('offline');
   }
+  function reopen() {
+    if (navigated) return;
+    const target = new URL(location.href);
+    if (selectedLanguage) target.searchParams.set('lang', selectedLanguage);
+    navigated = true;
+    if (target.href === location.href) location.reload();
+    else location.replace(target.href);
+  }
+  document.querySelectorAll('[data-offline-retry]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      reopen();
+    });
+  });
   async function probe(cycle, attempt) {
     const controller = new AbortController();
     cycle.controller = controller;
@@ -215,12 +230,8 @@ a:focus-visible{outline:2px solid var(--status-text);outline-offset:3px}
     if (healthy) {
       run = undefined;
       if (!markResume()) { setState('waiting'); return; }
-      const target = new URL(location.href);
-      if (selectedLanguage) target.searchParams.set('lang', selectedLanguage);
-      navigated = true;
       setState('connected');
-      if (target.href === location.href) location.reload();
-      else location.replace(target.href);
+      reopen();
       return;
     }
     if (document.visibilityState === 'hidden' || delays[attempt] === undefined) {

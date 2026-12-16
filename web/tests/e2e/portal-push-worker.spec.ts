@@ -58,7 +58,7 @@ test('installs the scoped worker with push off and cold-reloads only the public 
     expect(result?.headers()['cache-control']).toBe('no-store');
     await expect(page.getByRole('heading', { name: 'Koneksi internet terputus' })).toBeVisible();
     await expect(page.getByText('Browser Fixture Admin')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Buka Portal kembali' })).toHaveAttribute('href', scope + 'login?lang=id');
+    await expect(page.getByRole('link', { name: 'Coba lagi' })).toHaveAttribute('href', scope + 'login?lang=id');
     await expect(page.locator('script[src]')).toHaveCount(0);
     await expect(page.locator('script:not([src])')).toHaveCount(1);
     await expect(page.getByRole('banner')).toHaveCount(1);
@@ -68,7 +68,7 @@ test('installs the scoped worker with push off and cold-reloads only the public 
     if (captures) await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await appearance.click();
     await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
-    const reopen = page.getByRole('link', { name: 'Buka Portal kembali' });
+    const reopen = page.getByRole('link', { name: 'Coba lagi' });
     await reopen.focus();
     await expect(reopen).toBeFocused();
     if (captures) await page.screenshot({ path: `${captures}/cold-offline-${segment || 'root'}-390.png`, animations: 'disabled' });
@@ -114,7 +114,8 @@ test('installs the scoped worker with push off and cold-reloads only the public 
 
 
 test('gateway HTML does not refresh the fallback and one resume attempt cannot cause a loop', async ({ context, page, baseURL }) => {
-  await page.goto(scope + 'login?lang=en');
+  const original = scope + 'login?lang=en&from=offline#retry';
+  await page.goto(original);
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
     .toBe(baseURL + scope + 'sw.js');
   await context.setOffline(true);
@@ -139,9 +140,12 @@ test('gateway HTML does not refresh the fallback and one resume attempt cannot c
     gateway = false;
     await context.setOffline(true);
     await context.setOffline(false);
-    await expect(page.getByRole('status')).toHaveText('Connected. Reopen Portal manually.');
-    await expect(page.getByRole('link', { name: 'Reopen Portal' })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('Connection restored. Try again to continue.');
+    await expect(page.getByRole('link', { name: 'Try again' })).toBeVisible();
     expect(checks).toBe(4);
+    await page.getByRole('link', { name: 'Try again' }).click();
+    await expect(page).toHaveURL(baseURL + original);
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   } finally {
     await context.setOffline(false);
   }
@@ -152,7 +156,7 @@ test('the scoped public fallback retains a manual link without JavaScript', asyn
   try {
     await page.goto(baseURL + scope + 'offline.html');
     await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Reopen Portal' })).toHaveAttribute('href', './login?lang=en');
+    await expect(page.getByRole('link', { name: 'Try again' })).toHaveAttribute('href', './login?lang=en');
     await expect(page.locator('.offline-controls')).toBeHidden();
   } finally {
     await page.close();
