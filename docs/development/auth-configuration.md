@@ -97,6 +97,15 @@ the same fields in `account.recovery.delivery` and `team.invitation.delivery`.
 Recovery logs `processed` whether or not the worker found an eligible account,
 so the outcome does not disclose account existence.
 
+## Transactional email branding
+
+Email verification, password reset, and team invitations share the Laravel
+mail views in `api/resources/views/mail/`. Set `APP_NAME` for the brand name,
+and replace `api/resources/mail/brand.png` with the app's square PNG (up to
+512 × 512 pixels and 32 KiB), or remove it to show just the brand name. The
+pictured starter icon matches the existing app install icon. It is embedded
+in the email, never fetched from a URL.
+
 ## Portal access requests
 
 An enabled account that completes its normal sign-in (including any required

@@ -3,8 +3,7 @@
 namespace App\Actions\Account;
 
 use App\Platform\Auth\RecoveryAvailability;
-use Illuminate\Mail\Message;
-use Illuminate\Support\Facades\Mail;
+use App\Platform\Mail\TransactionalMessage;
 use RuntimeException;
 use SensitiveParameter;
 
@@ -17,10 +16,7 @@ final class SendConfiguredRecoveryMessage implements SendRecoveryMessage
             throw new RuntimeException('Configured recovery mail is unavailable.');
         }
 
-        $sent = Mail::mailer($mailer)->raw(
-            __('recovery.email_body', ['url' => $link]),
-            fn (Message $message) => $message->to($email)->subject(__('recovery.email_subject')),
-        );
+        $sent = TransactionalMessage::PasswordRecovery->send($mailer, $email, $link);
 
         if ($sent === null) {
             throw new RuntimeException('Configured recovery mail was not accepted by the transport.');
