@@ -360,3 +360,164 @@ provider response. Use warning counts and the queue backlog to investigate
 failures; normal outcomes are info-level. No matching subscriptions means
 no delivery record. App liveness (`/up` or `/api/v1/health`) does not prove
 the queue worker, credentials, or downstream devices are ready.
+
+
+## Optional Compose environment reference
+
+Start from the [short root template](../../.env.example). Add only settings
+for the features you use to your private `--env-file`. Unless a feature is
+enabled, leave its values unset. The blocks show Compose defaults; a blank
+secret or address is intentionally unset. Do not paste dummy credentials
+into production. Options under Development affect only the dev override.
+
+### Application, session and database (both modes)
+
+```dotenv
+# Application and database defaults (both modes).
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+SESSION_LIFETIME=120
+SESSION_EXPIRE_ON_CLOSE=false
+# Blank means /login; a custom production prefix also needs matching Nginx routes.
+PORTAL_PREFIX=
+DB_DATABASE=starter
+DB_USERNAME=starter
+```
+
+### Installer defaults (both modes)
+
+```dotenv
+# Optional first-install values. Never put the administrator password here.
+INSTALL_ADMIN_NAME=
+INSTALL_ADMIN_USERNAME=
+INSTALL_ADMIN_EMAIL=
+INSTALL_DEFAULT_TEAM_NAME="Default team"
+```
+
+### Teams and role management (both modes)
+
+```dotenv
+# Optional Teams features (both modes). Require a Teams-enabled installation.
+TEAM_WORKSPACE_ENABLED=false
+TEAM_ACCESS_REQUESTS_ENABLED=false
+TEAM_MEMBER_ADMISSION_ENABLED=false
+PORTAL_ROLE_DEFINITIONS_ENABLED=false
+PORTAL_ROLE_ASSIGNMENTS_ENABLED=false
+```
+
+### Production key rotation and logging
+
+```dotenv
+# Production application key rotation and logging.
+# Optional: comma-separated retired Laravel keys; use only when rotating APP_KEY.
+APP_PREVIOUS_KEYS=
+LOG_LEVEL=info
+```
+
+### Production TOTP and passkeys
+
+```dotenv
+# Production authentication. TOTP enrollment requires backup codes as well.
+AUTH_TOTP_ENROLLMENT=false
+AUTH_TOTP_BACKUP_CODES=false
+AUTH_PASSKEY_ENABLED=false
+AUTH_PASSKEY_SIGN_IN_ENABLED=false
+# Exact HTTPS APP_URL and its lowercase hostname (no port) are required for passkeys.
+AUTH_PASSKEY_ORIGIN=
+AUTH_PASSKEY_RP_ID=
+# Separate, persistent random secret (at least 32 characters); not APP_KEY.
+AUTH_PASSKEY_USER_HANDLE_SECRET=
+```
+
+### Production SMTP
+
+```dotenv
+# Production mail: default does not send. Opt in to SMTP using MAIL_MAILER=smtp
+# or select smtp explicitly for the relevant account/Team workflow below.
+# Set MAIL_URL (its DSN wins) OR supply SMTP host/port and optional credentials.
+# Provider/API adapters not bundled in this image require a derived image.
+MAIL_MAILER=log
+MAIL_URL=
+MAIL_SCHEME=
+MAIL_HOST=127.0.0.1
+MAIL_PORT=2525
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=hello@example.com
+MAIL_FROM_NAME="Laravel Portal"
+```
+
+### Production email verification, recovery and invitations
+
+```dotenv
+# Production email verification and recovery: exact HTTPS APP_URL and configured SMTP.
+ACCOUNT_EMAIL_VERIFICATION_ENABLED=false
+ACCOUNT_EMAIL_VERIFICATION_MAILER=
+ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
+# Use configured_mail only after configuring an external SMTP transport.
+ACCOUNT_PASSWORD_RECOVERY_DELIVERY=none
+ACCOUNT_PASSWORD_RECOVERY_MAILER=
+# Blank uses the default SMTP mailer, if configured, for Team invitations.
+TEAM_INVITATIONS_MAILER=
+```
+
+### Production Web Push
+
+```dotenv
+# Production Web Push. Keep the private key secret; use independent preview keys.
+WEB_PUSH_ENABLED=false
+WEB_PUSH_VAPID_PUBLIC_KEY=
+WEB_PUSH_VAPID_PRIVATE_KEY=
+WEB_PUSH_VAPID_SUBJECT=
+```
+
+### Production Reverb
+
+```dotenv
+# Optional production Reverb inside compose.yaml. Leave the profile blank for dev.
+# To enable, set COMPOSE_PROFILES=realtime and fill all three Reverb values.
+COMPOSE_PROFILES=
+# APP_URL must be the exact HTTPS origin without a trailing slash. Only the key is public.
+REVERB_APP_ID=
+REVERB_APP_KEY=
+REVERB_APP_SECRET=
+```
+
+### Development server, logging and MySQL inspection
+
+```dotenv
+# Development override only: local build, host loopback MySQL and host-readable logs.
+VITE_DEV_POLLING=true
+DEV_LOG_LEVEL=info
+DEV_LOG_DAILY_DAYS=7
+PORTAL_DB_PORT=13315
+# Create this directory before starting Compose.
+PORTAL_DEV_LOG_DIR=./docker/dev-logs
+# Optional: exact HTTPS preview proxy hostname, not a URL or wildcard.
+DEV_VITE_ALLOWED_HOST=
+```
+
+### Development authentication preview
+
+```dotenv
+# Development auth preview only. Use an isolated dev database (no real accounts).
+DEV_AUTH_LOCAL_TOTP=false
+DEV_AUTH_LOCAL_TOTP_RECOVERY_CODES=false
+DEV_AUTH_PASSKEY_ENABLED=false
+DEV_AUTH_PASSKEY_SIGN_IN_ENABLED=false
+# For localhost HTTP passkeys set APP_URL and DEV_AUTH_PASSKEY_ORIGIN both to
+# http://localhost:19014 (matching port) and DEV_AUTH_PASSKEY_RP_ID=localhost.
+DEV_AUTH_PASSKEY_ORIGIN=
+DEV_AUTH_PASSKEY_RP_ID=
+DEV_AUTH_PASSKEY_USER_HANDLE_SECRET=
+```
+
+### Development Web Push
+
+```dotenv
+# Development Web Push: independent opt-in credentials, never production values.
+DEV_WEB_PUSH_ENABLED=false
+DEV_WEB_PUSH_VAPID_PUBLIC_KEY=
+DEV_WEB_PUSH_VAPID_PRIVATE_KEY=
+DEV_WEB_PUSH_VAPID_SUBJECT=
+```
