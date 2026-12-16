@@ -166,9 +166,9 @@ Sessions, cache and queues use the chosen production database by default.
 
 Use a dedicated database role and restrict the database network to app
 hosts. PostgreSQL defaults to `DB_SSLMODE=verify-full` with the system CA
-bundle. Use the provider hostname. Set `DB_SSLROOTCERT` to a readable
-in-container CA path if your provider uses its own root. For MySQL, configure the provider's TLS and set
-`MYSQL_ATTR_SSL_CA` to its readable in-container CA path. Never reuse the
+bundle. Use the provider hostname. `DB_SSLROOTCERT` is the trusted CA file
+path for either driver; mount the provider's CA inside the container if it
+is not already in the image's system bundle. Never reuse the
 dev database or credentials.
 For a **fresh install only**, use the base file:
 
@@ -223,7 +223,7 @@ existing private env files before restarting. Keep the actual app name,
 database identity, ports and existing Compose project name; don't reset
 volumes or rotate credentials to match an example. If an old installation
 used the previous fallbacks, they were `Laravel`, `starter`, `starter`,
-`19014` and (dev-only PostgreSQL) `15432`. The old MySQL port was `13315`.
+`19014` and (dev-only PostgreSQL) `15432`.
 
 Locale and session preferences pass through when set and otherwise use
 Laravel defaults. Docker dev fixes polling internally. Secrets and optional
@@ -507,7 +507,6 @@ DB_USERNAME=starter
 # Production defaults to verify-full.
 # DB_SSLMODE=verify-full
 # DB_SSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
-# MYSQL_ATTR_SSL_CA=
 ```
 
 ### Installer defaults (both modes)

@@ -87,7 +87,6 @@ services:
       DB_PORT: ${DB_PORT:?Set DB_PORT in your Compose env file}
       DB_SSLMODE: ${DB_SSLMODE:-verify-full}
       DB_SSLROOTCERT: ${DB_SSLROOTCERT:-/etc/ssl/certs/ca-certificates.crt}
-      MYSQL_ATTR_SSL_CA:
       DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in your Compose env file}
       DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in your Compose env file}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your Compose env file}

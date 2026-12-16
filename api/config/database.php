@@ -17,7 +17,7 @@ return [
     |
     */
 
-    // DB_CONNECTION: a named connection below. Standalone defaults to SQLite; the starter's Docker setup uses MySQL.
+    // DB_CONNECTION: a named connection below. Standalone defaults to SQLite; Docker dev uses PostgreSQL.
     'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*
@@ -35,7 +35,7 @@ return [
     // or server database name. DB_FOREIGN_KEYS controls SQLite referential integrity; keep enabled.
     // DB_HOST/DB_PORT locate the server and DB_SOCKET selects an optional local MySQL/MariaDB socket.
     // DB_USERNAME/DB_PASSWORD are service credentials; use a scoped account and do not commit passwords.
-    // DB_CHARSET and DB_COLLATION must suit the existing schema. MYSQL_ATTR_SSL_CA is a trusted CA file path.
+    // DB_CHARSET and DB_COLLATION must suit the existing schema. DB_SSLROOTCERT is a trusted CA file path; MYSQL_ATTR_SSL_CA is a native override.
     // DB_SSLMODE is the PostgreSQL TLS policy. The commented SQL Server options below are not active.
     'connections' => [
 
@@ -67,7 +67,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA', env('DB_SSLROOTCERT')),
             ]) : [],
         ],
 
@@ -87,7 +87,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA', env('DB_SSLROOTCERT')),
             ]) : [],
         ],
 

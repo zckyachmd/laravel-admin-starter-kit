@@ -97,6 +97,7 @@ for name in ("api", "worker"):
     assert services[name]["environment"]["DB_CONNECTION"] == services[name]["environment"]["SESSION_CONNECTION"] == "pgsql"
     assert services[name]["environment"]["DB_HOST"] == "database"
     assert services[name]["environment"]["DB_SSLMODE"] == "disable"
+    assert services[name]["environment"]["DB_SSLROOTCERT"] == ""
 assert "--no-reload" in " ".join(services["api"]["command"])
 source_mounts = {}
 for name in ("api", "worker"):
@@ -294,7 +295,7 @@ if (unset PORTAL_DB_PORT; docker compose --env-file /dev/null -p starter-compose
 fi
 printf '%s\n' 'Copied Compose environment and required settings validated.'
 
-DB_CONNECTION=mysql DB_HOST=mysql.example.test DB_PORT=3306 MYSQL_ATTR_SSL_CA=/run/secrets/mysql-ca.pem \
+DB_CONNECTION=mysql DB_HOST=mysql.example.test DB_PORT=3306 DB_SSLROOTCERT=/run/secrets/provider-ca.pem \
     docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml config --format json | python3 -E -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
@@ -303,5 +304,5 @@ for name in ("api", "worker"):
     env = services[name]["environment"]
     assert env["DB_CONNECTION"] == env["SESSION_CONNECTION"] == "mysql"
     assert env["DB_HOST"] == "mysql.example.test" and env["DB_PORT"] == "3306"
-    assert env["MYSQL_ATTR_SSL_CA"] == "/run/secrets/mysql-ca.pem"
+    assert env["DB_SSLROOTCERT"] == "/run/secrets/provider-ca.pem"
 '
