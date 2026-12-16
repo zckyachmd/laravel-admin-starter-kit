@@ -27,7 +27,7 @@ image. Do not share credentials, project names or volumes between modes.
 ## Run Laravel and Vite separately
 
 Use two terminals, a fresh local SQLite database, and loopback only. In the
-first terminal, set up Laravel:
+first terminal, copy the standalone sample and set up Laravel:
 
 ```sh
 cd api
@@ -97,8 +97,35 @@ cache after changing production environment values, and restart long-lived
 processes so they pick up the new configuration. Do not copy `api/.env` into
 a container image.
 
-The template lists optional settings as commented assignments. Leave them
-commented to retain the PHP config defaults; uncomment only those relevant
-to the chosen driver/provider. Detailed fallbacks and setting behavior live
-in [`api/config/`](../../api/config/). Optional providers may require an
-additional library or PHP extension; listing a variable does not install it.
+For example, configure MySQL with `DB_CONNECTION=mysql`, `DB_HOST`,
+`DB_PORT` (default `3306`), `DB_DATABASE`, `DB_USERNAME`, and a privately
+injected `DB_PASSWORD`. With a managed connection URL use `DB_URL` instead
+of separate fields. Configure driver-appropriate database TLS. Use
+`LOG_CHANNEL=stderr` and `LOG_LEVEL=info` if your platform captures process
+logs; otherwise choose and rotate an appropriate sink.
+
+## Standalone API key reference
+
+The example shows only common starting values. The files below are the
+authoritative, searchable reference: every supported API key appears in an
+`env(...)` declaration next to its default and a setting note. Search the
+exact key in `api/config/` (for example,
+`git grep -n SESSION_LIFETIME -- api/config/` from the repo root).
+Unspecified keys retain their defaults; only supply settings relevant to your
+feature or driver. Listing a provider does not install its library or extension.
+
+| What you want to configure | Where to find the keys and defaults |
+| --- | --- |
+| App identity/version, locales, key rotation, maintenance | [app.php](../../api/config/app.php) |
+| First administrator and default team | [installation.php](../../api/config/installation.php) |
+| Teams, role administration, email verification and recovery, TOTP, passkeys, auth guard | [auth.php](../../api/config/auth.php), [auth setup](auth-configuration.md) |
+| Web URL prefix | [portal.php](../../api/config/portal.php) |
+| SQL, driver TLS, Redis core connection | [database.php](../../api/config/database.php) |
+| Session storage, cookie settings and lifetime | [session.php](../../api/config/session.php) |
+| Cache and locks, Redis/Memcached/DynamoDB | [cache.php](../../api/config/cache.php) |
+| Queue connections, retry timing, failed jobs and SQS | [queue.php](../../api/config/queue.php) |
+| Local and S3-compatible files | [filesystems.php](../../api/config/filesystems.php) |
+| Mail transport, sender, SES/Postmark/Resend and Slack integration | [mail.php](../../api/config/mail.php), [services.php](../../api/config/services.php) |
+| Log level, sinks and retention | [logging.php](../../api/config/logging.php) |
+| Reverb connections, trusted origin and server ports | [realtime.php](../../api/config/realtime.php), [broadcasting.php](../../api/config/broadcasting.php), [reverb.php](../../api/config/reverb.php) |
+| Browser push and VAPID keys | [web-push.php](../../api/config/web-push.php) |
