@@ -11,6 +11,8 @@ export const accessRequestCopy = {
   pendingConflict: 'A request for one of these scopes is already awaiting review. Check the list before retrying.',
   pending: 'Awaiting review', resolved: 'Reviewed', requestedAt: 'Requested', resolvedAt: 'Reviewed',
   canReapply: 'This request is closed. If you still need access, you can send another request.',
+  emailVerified: 'Email verified',
+  emailNotVerified: 'Email not verified',
   adminTitle: 'Portal access requests', teamAdminTitle: 'Team access requests', adminDescription: 'Review requests from signed-in accounts. Closing a request does not change anyone’s access.',
   filter: 'Request status', emptyPending: 'There are no requests awaiting review.', emptyResolved: 'There are no reviewed requests.',
   resolve: 'Mark reviewed', confirm: 'Mark this request as reviewed? This does not grant Portal access.',

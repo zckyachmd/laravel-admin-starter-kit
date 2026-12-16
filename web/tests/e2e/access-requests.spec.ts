@@ -71,11 +71,11 @@ test('guest, unavailable session, and ineligible account cannot see the form', a
 test('an admin can close a request without granting any access', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm --prefix web run test:e2e.');
-  const user = { id: 9, name: 'Fixture requester', email: 'requester@example.test' };
+  const user = { id: 9, name: 'Fixture requester', email: 'requester@example.test', email_verified: false };
   let closed = false;
   await page.route('**/api/v1/access-requests?*', (route) => {
     const status = new URL(route.request().url()).searchParams.get('status');
-    const data = status === 'resolved' ? (closed ? [{ ...resolved, user }] : []) : (closed ? [] : [{ ...pending, user }]);
+    const data = status === 'resolved' ? (closed ? [{ ...resolved, user: { ...user, email_verified: true } }] : []) : (closed ? [] : [{ ...pending, user }]);
     return route.fulfill({ json: { data, meta: { current_page: 1, last_page: 1, per_page: 25, total: data.length } } });
   });
   await page.route('**/api/v1/access-requests/7/resolve', (route) => {
@@ -91,6 +91,7 @@ test('an admin can close a request without granting any access', async ({ page }
   await page.goto('/users');
   const panel = page.getByRole('region', { name: 'Portal access requests' });
   await expect(panel.getByText(user.email)).toBeVisible();
+  await expect(panel.getByText('Email not verified', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Mark reviewed' }).click();
   await expect(panel.getByText('Mark this request as reviewed? This does not grant Portal access.')).toBeVisible();
   await panel.getByRole('button', { name: 'Mark reviewed' }).click();
@@ -98,6 +99,7 @@ test('an admin can close a request without granting any access', async ({ page }
   await expect(panel.getByText('There are no requests awaiting review.')).toBeVisible();
   await panel.getByLabel('Request status').selectOption('resolved');
   await expect(panel.getByText(user.email)).toBeVisible();
+  await expect(panel.getByText('Email verified', { exact: true })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Mark reviewed' })).toHaveCount(0);
 });
 

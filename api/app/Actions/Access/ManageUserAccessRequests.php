@@ -165,7 +165,7 @@ final class ManageUserAccessRequests
                 'Portal access request resolved', properties: ['access_request_id' => $entry->id], teamId: $teamId,
             );
 
-            return $entry->load($teamId === null ? ['user:id,name,email'] : ['user:id,name,email', 'team:id,name']);
+            return $entry->load($teamId === null ? ['user:id,name,email,email_verified_at'] : ['user:id,name,email,email_verified_at', 'team:id,name']);
         }, attempts: 3);
     }
 }

@@ -3821,6 +3821,17 @@ components:
         reason: { type: string, maxLength: 500 }
         requested_at: { type: string, format: date-time }
         resolved_at: { type: [string, 'null'], format: date-time }
+    AccessRequestReviewSubject:
+      type: object
+      required: [id, name, email, email_verified]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        email_verified:
+          type: boolean
+          description: Whether the account has verified its current email address. This does not verify the account holder's identity or grant access.
     PortalAccessRequestForAdmin:
       type: object
       required: [id, status, reason, requested_at, resolved_at, user]
@@ -3832,13 +3843,7 @@ components:
         requested_at: { type: string, format: date-time }
         resolved_at: { type: [string, 'null'], format: date-time }
         user:
-          type: object
-          required: [id, name, email]
-          additionalProperties: false
-          properties:
-            id: { type: integer }
-            name: { type: string }
-            email: { type: string, format: email }
+          $ref: '#/components/schemas/AccessRequestReviewSubject'
     TeamAccessRequestForAdmin:
       type: object
       required: [id, team_id, team_name, status, reason, requested_at, resolved_at, user]
@@ -3852,13 +3857,7 @@ components:
         requested_at: { type: string, format: date-time }
         resolved_at: { type: [string, 'null'], format: date-time }
         user:
-          type: object
-          required: [id, name, email]
-          additionalProperties: false
-          properties:
-            id: { type: integer }
-            name: { type: string }
-            email: { type: string, format: email }
+          $ref: '#/components/schemas/AccessRequestReviewSubject'
     AccountUsername:
       type: string
       minLength: 3

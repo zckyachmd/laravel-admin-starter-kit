@@ -133,6 +133,7 @@ export function AccessRequestMonitor({ locale, expireSession, teamId }: {
               <div>
                 <strong>{item.user.name}</strong>
                 <p>{item.user.email}</p>
+                <p className="text-sm text-muted-foreground">{item.user.email_verified === true ? t.emailVerified : t.emailNotVerified}</p>
               </div>
               <p className="whitespace-pre-wrap">{item.reason}</p>
               <p className="text-sm">

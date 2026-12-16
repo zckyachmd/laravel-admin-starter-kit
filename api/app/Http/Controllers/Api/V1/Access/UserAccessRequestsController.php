@@ -24,7 +24,7 @@ final class UserAccessRequestsController
             $actor = $request->user();
             abort_unless($actor instanceof User && $review->allows($actor, $teamId), 403);
         }
-        $query = UserAccessRequest::query()->where('team_id', $teamId)->with('user:id,name,email');
+        $query = UserAccessRequest::query()->where('team_id', $teamId)->with('user:id,name,email,email_verified_at');
         if ($teamId !== null) {
             $query->with('team:id,name');
         }

@@ -1928,6 +1928,14 @@ export interface components {
             /** Format: date-time */
             resolved_at: string | null;
         };
+        AccessRequestReviewSubject: {
+            id: number;
+            name: string;
+            /** Format: email */
+            email: string;
+            /** @description Whether the account has verified its current email address. This does not verify the account holder's identity or grant access. */
+            email_verified: boolean;
+        };
         PortalAccessRequestForAdmin: {
             id: number;
             /** @enum {string} */
@@ -1937,12 +1945,7 @@ export interface components {
             requested_at: string;
             /** Format: date-time */
             resolved_at: string | null;
-            user: {
-                id: number;
-                name: string;
-                /** Format: email */
-                email: string;
-            };
+            user: components["schemas"]["AccessRequestReviewSubject"];
         };
         TeamAccessRequestForAdmin: {
             id: number;
@@ -1955,12 +1958,7 @@ export interface components {
             requested_at: string;
             /** Format: date-time */
             resolved_at: string | null;
-            user: {
-                id: number;
-                name: string;
-                /** Format: email */
-                email: string;
-            };
+            user: components["schemas"]["AccessRequestReviewSubject"];
         };
         /** @description Case-insensitive account alias returned in lowercase when set. */
         AccountUsername: string;

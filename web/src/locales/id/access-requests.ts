@@ -11,6 +11,8 @@ export const accessRequestCopy = {
   pendingConflict: 'Salah satu lingkup pengajuan sudah menunggu tinjauan. Periksa daftar sebelum mencoba lagi.',
   pending: 'Menunggu tinjauan', resolved: 'Sudah ditinjau', requestedAt: 'Diajukan', resolvedAt: 'Ditinjau',
   canReapply: 'Pengajuan ini sudah ditutup. Jika masih membutuhkan akses, Anda dapat mengajukan lagi.',
+  emailVerified: 'Email terverifikasi',
+  emailNotVerified: 'Email belum terverifikasi',
   adminTitle: 'Pengajuan akses Portal', teamAdminTitle: 'Pengajuan akses tim', adminDescription: 'Tinjau pengajuan dari akun yang sudah masuk. Menutup pengajuan tidak mengubah akses akun.',
   filter: 'Status pengajuan', emptyPending: 'Tidak ada pengajuan yang menunggu tinjauan.', emptyResolved: 'Belum ada pengajuan yang ditinjau.',
   resolve: 'Tandai ditinjau', confirm: 'Tandai pengajuan ini sebagai sudah ditinjau? Tindakan ini tidak memberi akses Portal.',

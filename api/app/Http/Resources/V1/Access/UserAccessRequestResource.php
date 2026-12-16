@@ -25,6 +25,11 @@ final class UserAccessRequestResource
         $user = $request->user;
         abort_unless($user instanceof User, 500);
 
-        return self::own($request) + ['user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email]];
+        return self::own($request) + ['user' => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'email_verified' => $user->hasVerifiedEmail(),
+        ]];
     }
 }

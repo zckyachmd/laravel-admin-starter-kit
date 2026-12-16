@@ -44,7 +44,7 @@ final class PortalAccessRequestsTest extends TestCase
     public function test_requester_only_reads_own_latest_and_admin_resolution_never_grants_access(): void
     {
         $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
-        $member = $this->member();
+        $member = $this->member(['email_verified_at' => null]);
         $other = $this->member();
         $adminCookies = $this->login($admin);
         $memberCookies = $this->login($member);
@@ -69,14 +69,15 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('POST', $resolve, $otherCookies)->assertForbidden();
         $this->browser('GET', self::ADMIN, $adminCookies)->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.user.id', $member->id)
+            ->assertJsonPath('data.0.user.email_verified', false)->assertJsonMissingPath('data.0.user.email_verified_at')
             ->assertJsonPath('meta.total', 1);
         $this->browser('GET', self::ADMIN.'?status=all', $adminCookies)->assertUnprocessable();
         $this->browser('POST', $resolve, $adminCookies, [], false)->assertStatus(419);
-        $this->browser('POST', $resolve, $adminCookies)->assertOk()->assertJsonPath('data.status', 'resolved');
+        $this->browser('POST', $resolve, $adminCookies)->assertOk()->assertJsonPath('data.status', 'resolved')->assertJsonPath('data.user.email_verified', false);
         $this->browser('POST', $resolve, $adminCookies)->assertConflict();
         $this->browser('GET', self::ADMIN, $adminCookies)->assertJsonCount(0, 'data');
         $this->browser('GET', self::ADMIN.'?status=resolved', $adminCookies)->assertJsonPath('data.0.id', $id);
-        $this->browser('GET', self::OWN, $memberCookies)->assertJsonPath('data.status', 'resolved');
+        $this->browser('GET', self::OWN, $memberCookies)->assertJsonPath('data.status', 'resolved')->assertJsonMissingPath('data.user');
         $this->browser('GET', '/api/v1/auth/session', $memberCookies)->assertForbidden();
         $this->assertFalse($member->refresh()->is_admin);
         $this->assertFalse($member->can('access-admin'));
@@ -356,12 +357,12 @@ final class PortalAccessRequestsTest extends TestCase
             ->assertJsonPath('data.0.reason', 'Instance only');
         $teamReview = "/api/v1/teams/{$first}/access-requests";
         $this->browser('GET', $teamReview, $adminCookies)->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $firstRequest);
+            ->assertJsonPath('data.0.id', $firstRequest)->assertJsonPath('data.0.user.email_verified', true);
         $this->browser('GET', "/api/v1/teams/{$second}/access-requests", $adminCookies)->assertNotFound();
         $this->browser('POST', $teamReview.'/'.$secondRequest.'/resolve', $adminCookies)->assertNotFound();
         $this->browser('POST', self::ADMIN.'/'.$firstRequest.'/resolve', $adminCookies)->assertNotFound();
         $this->browser('POST', $teamReview.'/'.$firstRequest.'/resolve', $adminCookies)->assertOk()
-            ->assertJsonPath('data.status', 'resolved');
+            ->assertJsonPath('data.status', 'resolved')->assertJsonPath('data.user.email_verified', true);
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $first, 'user_id' => $requester->id]);
 
         $this->browser('POST', self::OWN, $adminCookies, ['team_ids' => [$second], 'reason' => 'Another team'])
