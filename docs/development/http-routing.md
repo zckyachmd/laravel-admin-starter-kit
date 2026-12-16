@@ -71,11 +71,14 @@ entry for matching Portal document routes and real files under the hashed
 asset path, plus the explicitly allowlisted Portal manifest and install icons. Never forward API misses or missing assets to `index.html`.
 The shared HTML declares the tab icon and opts out of indexing, link following,
 snippets and image indexing. The gateway mirrors those directives in
-`X-Robots-Tag` and serves AI crawler opt-outs at the origin-root `/robots.txt`,
-even when the portal uses a prefix. Search crawlers must be able to read the
-document directives, so there is no blanket robots disallow. This assumes a
-portal-only origin; an origin shared with public content needs its own scoped
-robots policy. These are voluntary crawler instructions, not access control.
+`X-Robots-Tag`. Laravel serves the origin-root `/robots.txt` without a
+session. Its wildcard group disallows only the configured portal prefix
+(including descendant paths), or just the reserved portal routes when
+`PORTAL_PREFIX` is empty. It leaves the root and unrelated public pages
+crawlable. On a shared origin, prefer a nonempty portal prefix and use a
+separate HTML entry for public pages. With a crawl prohibition, a search
+engine may not see the document's noindex directive and can still show a
+URL discovered elsewhere; use access control for anything private.
 HTML is no-store and no-referrer; the latter also protects reset and invitation
 entry paths. This intentionally replaces server-side
 HTML access redirects with React navigation backed by the session API.

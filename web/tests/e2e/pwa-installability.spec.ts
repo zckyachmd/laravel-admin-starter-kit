@@ -24,7 +24,22 @@ test('serves the tab icon and crawler policy before JavaScript runs', async ({ b
     const robots = await request.get('/robots.txt');
     expect(robots.ok()).toBe(true);
     expect(robots.headers()['content-type']).toContain('text/plain');
-    expect(await robots.text()).toMatch(/User-agent: GPTBot\r?\n[\s\S]*User-agent: Google-Extended\r?\n[\s\S]*Disallow: \/\s*$/u);
+    const policy = (await robots.text()).trim().split('\n');
+    expect(policy[0]).toBe('User-agent: *');
+    expect(policy).not.toContain('Disallow: /');
+    const scope = prefix || '/login';
+    expect(policy).toEqual(expect.arrayContaining([
+      `Disallow: ${scope}$`, `Disallow: ${scope}?`, `Disallow: ${scope}/`,
+    ]));
+    if (prefix) expect(policy).toHaveLength(4);
+    else expect(policy).toContain('Disallow: /dashboard/');
+    const blocked = (path: string) => policy.slice(1).some((line) => {
+      const rule = line.slice('Disallow: '.length);
+      return rule.endsWith('$') ? path === rule.slice(0, -1) : path.startsWith(rule);
+    });
+    for (const path of [scope, scope + '?lang=id', scope + '/child']) expect(blocked(path)).toBe(true);
+    for (const path of ['/', '/about', '/news/latest', scope + '-help']) expect(blocked(path)).toBe(false);
+    expect(robots.headers()['set-cookie']).toBeUndefined();
   } finally {
     await context.close();
   }

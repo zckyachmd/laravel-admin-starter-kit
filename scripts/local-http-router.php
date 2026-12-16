@@ -8,7 +8,7 @@ $segment = (string) getenv('PORTAL_PREFIX');
 $prefix = $segment === '' ? '' : '/'.$segment;
 $documents = 'login|register|forgot-password|reset-password|accept-team-invitation|dashboard|users|activity|settings|diagnostics|help|account';
 
-if ($path === '/api' || (is_string($path) && str_starts_with($path, '/api/')) || $path === '/up' || $path === $prefix.'/manifest.webmanifest') {
+if ($path === '/api' || (is_string($path) && str_starts_with($path, '/api/')) || $path === '/up' || $path === '/robots.txt' || $path === $prefix.'/manifest.webmanifest') {
     $api = dirname(__DIR__).'/api';
     // Keep fixture environment overrides available in the CLI HTTP SAPI.
     foreach (getenv() as $key => $value) {
@@ -37,7 +37,6 @@ if ($path === '/') {
 }
 
 $portalMetadata = [
-    '/robots.txt' => ['robots.txt', 'text/plain; charset=UTF-8'],
     $prefix.'/sw.js' => ['sw.js', 'application/javascript'],
 ];
 if (is_string($path) && isset($portalMetadata[$path])) {

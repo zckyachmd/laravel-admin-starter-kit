@@ -137,7 +137,7 @@ export default defineConfig(({ command, mode }) => {
       // Keep the browser's Host so Laravel can verify the same-origin dev request.
       proxy: {
         ...realtimeDevProxy(env, https !== undefined),
-        '^/(?:[a-z][a-z0-9-]*/)?manifest\\.webmanifest$': {
+        '^/(?:robots\\.txt|(?:[a-z][a-z0-9-]*/)?manifest\\.webmanifest)$': {
           target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:19014',
           changeOrigin: false,
           headers: { 'x-forwarded-proto': https ? 'https' : 'http' },
