@@ -120,6 +120,12 @@ for name, port in (("mailpit", 8025), ("rustfs", 9001)):
     assert len(endpoints) == 1 and endpoints[0]["host_ip"] == "127.0.0.1", name
     assert endpoints[0]["target"] == port, name
 assert services["web"]["environment"]["VITE_DEV_POLLING"] == "true"
+assert services["web"]["environment"]["PORTAL_DEV_TLS_DIR"] == "/run/starter-dev-tls"
+assert any(mount["target"] == "/run/starter-dev-tls" and mount["read_only"] for mount in services["web"]["volumes"])
+api_command = " ".join(services["api"]["command"])
+assert "prepare-dev-api.php" in api_command
+assert api_command.index("mkdir -p storage/framework/views") < api_command.index("php artisan serve")
+
 assert services["web"]["environment"]["APP_URL"] == services["api"]["environment"]["APP_URL"]
 assert "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS" not in services["web"]["environment"]
 mailpit = services["mailpit"]
@@ -225,7 +231,7 @@ printf '%s\n' "Compose production, development and optional production realtime 
     export ROLE_DEFINITIONS_ENABLED=true ROLE_ASSIGNMENTS_ENABLED=true
     export ACCOUNT_EMAIL_VERIFICATION_ENABLED=true
     export ACCOUNT_PASSWORD_RECOVERY_ENABLED=true
-    export FILESYSTEM_DISK=s3
+    export FILESYSTEM_DISK=s3 VITE_SUPPORT_EMAIL=support@example.test
     export AWS_ENDPOINT=https://objects.example.test AWS_DEFAULT_REGION=us-east-1 AWS_BUCKET=qa-bucket
     export AWS_ACCESS_KEY_ID=qa-access AWS_SECRET_ACCESS_KEY=qa-secret-not-used AWS_USE_PATH_STYLE_ENDPOINT=true
     export AWS_URL=https://assets.example.test
@@ -269,6 +275,10 @@ for name in ("api", "worker"):
         assert env["SESSION_SECURE_COOKIE"] == "null"
         assert env["APP_DEV_TLS_PROXY"] == "web"
         assert not any(env[key] for key in ("APP_PREVIOUS_KEYS", "MAIL_PASSWORD", "MAIL_USERNAME"))
+if sys.argv[1] == "dev":
+    assert services["web"]["environment"]["VITE_SUPPORT_EMAIL"] == os.environ["VITE_SUPPORT_EMAIL"]
+else:
+    assert "VITE_SUPPORT_EMAIL" not in services["web"]["environment"]
 for name in ("web", "database", "mailpit"):
     if name not in services:
         continue

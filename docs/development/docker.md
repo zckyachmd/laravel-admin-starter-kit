@@ -308,9 +308,10 @@ backup-code settings with the single `AUTH_TOTP_ENABLED` key. Review each env fi
 production values into dev. The old names are not read.
 
 Set the optional public release label through the API's `APP_VERSION` in
-either mode; the web image reads it from the API at runtime. The optional public Vite
-support address is compiled into standalone builds; the stock Compose image
-does not accept it as a runtime environment variable.
+either mode; the web image reads it from the API at runtime. The optional public [`VITE_SUPPORT_EMAIL`](../../web/.env.example) is read from
+the Compose env in development. For a custom production web image, pass it
+as a Docker build argument (`--build-arg VITE_SUPPORT_EMAIL`) when building
+the `web` target. Production does not read it from runtime environment.
 
 ### Optional production realtime
 
@@ -392,6 +393,13 @@ the usual HTTPS and secure session checks. Use a separate random
 `AUTH_PASSKEY_USER_HANDLE_SECRET` in the private dev env to test passkeys.
 TOTP uses the same secure session and database checks as a deployed app.
 HTTP still works without certificate files and does not enable secure mail.
+When HTTPS is selected, Vite checks the certificate and key before opening
+the listener: readable PEM, matching key, current validity window and exact
+hostname SAN. A failed check stops the web service; it does not fall back to
+HTTP. This does not check whether the browser trusts the local CA.
+On startup, the API reports configured features that cannot run with the
+selected origin or settings. Those features stay off; public health and the
+ordinary HTTP dev workflow still work where applicable.
 
 ### Optional development realtime
 

@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { configDefaults } from 'vitest/config';
+import { readDevTls } from './scripts/dev-tls.ts';
 
 const webRoot = fileURLToPath(new URL('.', import.meta.url));
 
@@ -107,14 +106,12 @@ export default defineConfig(({ command, mode }) => {
     ? loadEnv(mode, webRoot, ['APP_URL', 'VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING', 'PORTAL_REALTIME_', 'PORTAL_DEV_TLS_DIR'])
     : {};
 
-  const tlsDirectory = env.APP_URL?.startsWith('https://') ? env.PORTAL_DEV_TLS_DIR : undefined;
-  if (tlsDirectory && !localTlsOrigin(env.APP_URL ?? '')) {
+  const origin = env.APP_URL ?? '';
+  const tlsDirectory = origin.startsWith('https://') ? env.PORTAL_DEV_TLS_DIR : undefined;
+  if (tlsDirectory && !localTlsOrigin(origin)) {
     throw new Error('Docker dev TLS requires an exact localhost, *.localhost or 127.0.0.1 origin and its published port.');
   }
-  const https = tlsDirectory ? {
-    cert: readFileSync(join(tlsDirectory, 'cert.pem')),
-    key: readFileSync(join(tlsDirectory, 'key.pem')),
-  } : undefined;
+  const https = tlsDirectory ? readDevTls(tlsDirectory, new URL(origin).hostname) : undefined;
 
   const contact = loadEnv(mode, webRoot, ['VITE_SUPPORT_EMAIL']).VITE_SUPPORT_EMAIL?.trim() ?? '';
   const supportEmail = contact.length <= 254 && /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$/.test(contact)

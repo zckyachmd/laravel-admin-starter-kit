@@ -2,6 +2,7 @@ FROM node:26.15.0-bookworm-slim AS node
 WORKDIR /workspace/web
 
 FROM node AS frontend
+ARG VITE_SUPPORT_EMAIL
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./

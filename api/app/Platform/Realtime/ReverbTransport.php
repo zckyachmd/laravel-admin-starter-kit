@@ -74,7 +74,7 @@ final class ReverbTransport
         if (app()->environment('local') && is_string($configured)
             && preg_match('~\Ahttp://(?:127\.0\.0\.1|localhost):[1-9][0-9]{0,4}\z~D', $configured) === 1) {
             $port = (int) parse_url($configured, PHP_URL_PORT);
-            if ($port !== 80 && $port <= 65535) {
+            if ($port !== 80) {
                 return $configured;
             }
         }
