@@ -88,3 +88,70 @@ a.account-row:hover .account-row-copy strong { text-decoration: underline; }
   .account-crop-controls > p { grid-column: 1 / -1; }
 }
 .account-session-empty { margin-top: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 9px; font-size: .875rem; }
+
+/* The section anchor is programmatic; keyboard controls keep their own focus rings. */
+.portal-account-anchor:focus-visible { outline: none; }
+.account-profile-hero .account-hero-edit {
+  background: var(--dashboard-hero-foreground);
+  color: var(--account-hero-action-text);
+  border-color: transparent;
+}
+.account-profile-hero .account-hero-edit:not(:disabled):hover {
+  background: var(--dashboard-hero-muted);
+  color: var(--account-hero-action-text);
+}
+.account-profile-hero .account-hero-photo {
+  color: var(--dashboard-hero-foreground);
+  background: transparent;
+  border-color: var(--dashboard-clock-border);
+}
+.account-profile-hero .account-hero-photo:not(:disabled):hover {
+  color: var(--dashboard-hero-foreground);
+  background: var(--dashboard-clock-background);
+}
+.account-email { display: grid; gap: 8px; }
+.account-email-actions > button, .account-authenticator-row > button { flex-shrink: 0; }
+.account-session-confirm-device {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  margin-block-start: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+@media (max-width: 540px) {
+  .account-profile-hero .account-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .account-profile-hero .account-actions > button { min-height: 44px; padding-inline: 6px; }
+  .account-email-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
+  .account-email-actions { grid-column: 2; justify-content: start; }
+  .account-email-actions > button, .account-authenticator-row > button { min-height: 44px; }
+}
+
+.ui-dialog-content.account-email-dialog { width: min(32rem, calc(100vw - 24px)); }
+.account-dialog-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
+}
+.account-dialog-note svg { inline-size: 16px; block-size: 16px; flex: none; }
+@media (min-width: 768px) {
+  .ui-dialog-content.account-email-dialog { inset-block-start: 50%; transform: translate(-50%, -50%); }
+}
+@media (max-width: 767px) {
+  html:not([data-dialog-viewport]) .ui-dialog-content.account-email-dialog {
+    inset-block-start: auto;
+    inset-block-end: max(8px, calc(var(--portal-safe-bottom) + 6px));
+  }
+  .ui-dialog-content.account-email-dialog { width: auto; }
+  .account-email-dialog :is(.account-dialog-footer > button, input[type="email"]) { min-height: 44px; }
+}

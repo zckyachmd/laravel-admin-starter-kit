@@ -71,10 +71,10 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
       <div className="account-profile-intro"><p className="account-eyebrow">{t.profileLabel}</p>
         <h2>{identity.name}</h2><p>{t.profileHint}</p></div>
       <div className="account-actions">
-        <Button ref={editTrigger} variant="secondary" disabled={controlsDisabled} onClick={() => {
+        <Button ref={editTrigger} className="account-hero-edit" variant="secondary" disabled={controlsDisabled} onClick={() => {
           setName(identity.name); setUsername(identity.username ?? ''); setUsernameEdited(false); setFeedback(undefined); setPhotoStatus(undefined); setEdit(true);
         }}><Pencil size={15} aria-hidden="true" />{t.editProfile}</Button>
-        <Button ref={photoTrigger} variant="secondary" disabled={controlsDisabled} onClick={() => setPhoto(true)}>
+        <Button ref={photoTrigger} className="account-hero-photo" variant="secondary" disabled={controlsDisabled} onClick={() => setPhoto(true)}>
           <ImagePlus size={15} aria-hidden="true" />{identity.has_avatar ? t.managePhoto : t.addPhoto}</Button>
       </div>
     </div>
@@ -119,6 +119,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
                 }} />
               <small id={usernameHelpId}>{profile.usernameHint}</small>
             </div>
+            <p className="account-dialog-note"><Mail aria-hidden="true" /><span>{identity.email} · {t.editEmailHint}</span></p>
             {error && <Alert id={nameErrorId} variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             <div className="account-dialog-footer">
               <Button variant="secondary" disabled={saving} onClick={() => setEdit(false)}>{t.cancel}</Button>

@@ -40,7 +40,7 @@ for (const width of [1440, 390]) {
     await expect(slot).toHaveAttribute('data-same-slot', 'true');
 
     await context.setOffline(false);
-    await expect(page.getByText('Connection restored.')).toBeVisible();
+    await expect(page.getByText('Reconnected')).toBeVisible();
     await openUsers();
     await expect(title).toBeVisible();
     expect(await title.evaluate(node => Boolean(node.closest('main')?.firstElementChild?.matches('[data-slot="portal-page-alerts"]')))).toBe(true);

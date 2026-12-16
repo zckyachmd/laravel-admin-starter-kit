@@ -2,6 +2,7 @@ import { accountLayoutCopy, accountSessionsCopy as copy } from '@/locales/accoun
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Laptop, Smartphone } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
@@ -44,7 +45,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<Failure>();
   const [selected, setSelected] = useState<AccountSession>();
-  const [feedback, setFeedback] = useState<Failure | 'ended'>();
+  const [feedback, setFeedback] = useState<Failure>();
   const expireFromList = useEffectEvent(() => expireSession());
   const timeZone = useDisplayTimeZone();
   const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
@@ -83,11 +84,17 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
         await revokeAccountSession({ session_token: token });
         setSessions((rows) => rows?.filter((row) => row.session_token !== token));
         setSelected(undefined);
-        setFeedback('ended');
+        toast.success(t.ended, { id: 'account-session-end' });
         requestAnimationFrame(() => title.current?.focus());
       } catch (error) {
         if (error instanceof ApiHttpError && error.status === 401) expireSession();
-        else setFeedback(sessionError(error, 'revokeFailed'));
+        else {
+          const failure = sessionError(error, 'revokeFailed');
+          setFeedback(failure);
+          if (failure !== 'stale' && failure !== 'unavailable') {
+            toast.error(errorText(failure), { id: 'account-session-end' });
+          }
+        }
       }
     });
   }
@@ -104,7 +111,6 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
       <Button variant="secondary" aria-disabled={blocked} onClick={refresh}>{loadError ? t.retryList : t.refresh}</Button>
     </header>
     <p className="sr-only" role="status">{loading ? t.loading : revoking ? t.revoking : ''}</p>
-    {feedback === 'ended' && <Alert variant="success" role="status"><AlertDescription>{t.ended}</AlertDescription></Alert>}
     {loadError && <Alert variant="destructive"><AlertDescription>{errorText(loadError)}</AlertDescription></Alert>}
     {!sessions && loading && <div aria-label={t.loading}>
       {[0, 1, 2].map((row) => <div key={row} className="account-row"><Skeleton className="h-8 w-8" />
@@ -115,7 +121,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
     {!!sessions?.length && <ul role="list">
       {sessions.map((session) => {
         const browser = session.device_label || t.unknown;
-        const DeviceIcon = /iphone|android|mobile|ipad/i.test(browser) ? Smartphone : Laptop;
+        const DeviceIcon = /iphone|android|mobile|ipad|ios/i.test(browser) ? Smartphone : Laptop;
         return <li key={session.session_token ?? 'current'} className="account-row">
           <span className="account-row-icon"><DeviceIcon aria-hidden="true" /></span>
           <span className="account-row-copy"><strong>{browser}</strong>
@@ -131,12 +137,19 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
     <Dialog open={!!selected} onOpenChange={(open) => { if (!open && !revoking) setSelected(undefined); }}>
       <DialogContent role="alertdialog" aria-describedby={description}
         onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
-        onCloseAutoFocus={(event) => { event.preventDefault(); (trigger.current ?? title.current)?.focus(); }}>
+        onCloseAutoFocus={(event) => { event.preventDefault(); (trigger.current?.isConnected ? trigger.current : title.current)?.focus(); }}>
         <DialogHeader title={selected ? layout.sessionEndTitle(selected.device_label || t.unknown) : t.revoke} closeLabel={layout.close} />
         <div className="account-dialog-body">
           <DialogDescription id={description}>{t.confirm}</DialogDescription>
-          {selected?.device_label && <p className="mt-2 font-semibold">{selected.device_label}</p>}
-          {feedback && feedback !== 'ended' && <Alert variant="destructive" className="mt-2"><AlertDescription>{errorText(feedback)}</AlertDescription></Alert>}
+          {selected && <div className="account-session-confirm-device">
+            <span className="account-row-icon">
+              {/iphone|android|mobile|ipad|ios/i.test(selected.device_label ?? '') ? <Smartphone aria-hidden="true" /> : <Laptop aria-hidden="true" />}
+            </span>
+            <span className="account-row-copy"><strong>{selected.device_label || t.unknown}</strong>
+              <small>{t.lastActive}{' '}<time dateTime={selected.last_active_at}>{dateTime.format(new Date(selected.last_active_at))}</time></small>
+            </span>
+          </div>}
+          {needsRefresh && <Alert variant="destructive" className="mt-2"><AlertDescription>{errorText(feedback)}</AlertDescription></Alert>}
           <div className="account-dialog-footer">
             <Button ref={cancel} variant="secondary" disabled={revoking} onClick={() => {
               setSelected(undefined); if (!needsRefresh) setFeedback(undefined);

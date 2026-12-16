@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { CheckIcon, ExternalLinkIcon, SmartphoneIcon } from 'lucide-react';
+import { CheckIcon, ExternalLinkIcon, ShieldCheckIcon, SmartphoneIcon } from 'lucide-react';
 import { totpEnrollmentCopy } from '@/locales/account';
 import { ApiHttpError } from '@/lib/api/errors';
 import { authError } from '../../auth';
@@ -215,9 +215,12 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
   const title = zoom ? copy.zoom : step === 'password' ? copy.setup : step === 'verify' ? copy.connect : step === 'backup' ? copy.backup : copy.expired;
   const description = zoom ? copy.scanHelp : step === 'password' ? copy.setupHelp : step === 'verify' ? copy.connectHelp
     : step === 'backup' ? copy.backupHelp : copy.expiredHelp;
-  return <section className="ui-panel" aria-labelledby={id}>
-    <h2 id={id}>{t.title}</h2>
-    <p>{status === 'enrolled' ? t.enabled : status === 'available' ? t.description : t.unavailable}</p>
+  return <section className="account-row account-authenticator-row" aria-labelledby={id}>
+    <span className="account-row-icon"><ShieldCheckIcon aria-hidden="true" /></span>
+    <div className="account-row-copy">
+      <h3 id={id} className="font-semibold">{t.title}</h3>
+      <small>{status === 'enrolled' ? t.enabled : status === 'available' ? t.description : t.unavailable}</small>
+    </div>
     {status === 'available' && <TotpDialog open={open} setOpen={close} trigger={copy.setup} disabled={disabled}
       title={title} description={description} locale={locale} busy={running}>
       <form method="post" ref={formRef} tabIndex={-1} onSubmit={submit} aria-busy={running}>

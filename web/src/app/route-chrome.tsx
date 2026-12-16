@@ -43,6 +43,7 @@ export function RouteChrome() {
     <div aria-hidden="true" key={pathname}
       className="portal-route-progress" data-state={pending ? 'pending' : routeProgress.changed ? 'settled' : 'idle'} />
     <WorkspaceTitleContext value={setWorkspaceTitle}><Outlet /></WorkspaceTitleContext>
-    <Toaster />
+    <Toaster offset={{ right: 20, bottom: 54 }}
+      mobileOffset={{ left: 12, right: 12, bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))' }} />
   </>;
 }

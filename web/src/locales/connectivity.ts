@@ -5,7 +5,7 @@ export const connectivityCopy = {
     unreachable: 'You’re online, but the server isn’t reachable yet.',
     status: { connected: 'Online', checking: 'Checking', reconnecting: 'Checking', offline: 'Offline', unreachable: 'Unavailable' },
     retry: 'Check connection',
-    restored: 'Connection restored.',
+    restored: 'Reconnected',
     screen: {
       offlineTitle: 'You’re offline', offlineDescription: 'Connect this device to the internet. Portal will check access automatically when you’re back online.',
       stillOffline: 'Still offline. Check Wi-Fi or mobile data.',
@@ -19,7 +19,7 @@ export const connectivityCopy = {
     unreachable: 'Koneksi tersedia, tetapi server belum bisa dijangkau.',
     status: { connected: 'Daring', checking: 'Memeriksa', reconnecting: 'Memeriksa', offline: 'Luring', unreachable: 'Tidak tersedia' },
     retry: 'Periksa koneksi',
-    restored: 'Koneksi kembali.',
+    restored: 'Berhasil tersambung kembali',
     screen: {
       offlineTitle: 'Koneksi internet terputus', offlineDescription: 'Sambungkan perangkat ke internet. Portal akan memeriksa akses secara otomatis saat koneksi kembali.',
       stillOffline: 'Belum tersambung. Periksa Wi-Fi atau data seluler.',

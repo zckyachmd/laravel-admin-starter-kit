@@ -126,7 +126,7 @@ export const accountSessionsCopy = {
 
 export const totpEnrollmentCopy = {
   en: {
-    title: 'Authenticator app', description: 'Add a second step to sign-in. Have an authenticator app ready.',
+    title: 'Authenticator app', description: 'Add a second step to sign-in.',
     enabled: 'Your authenticator is enabled.', unavailable: 'This account’s authenticator cannot be set up here.',
     password: 'Current password', start: 'Show setup key', key: 'Setup key',
     instructions: 'Enter this key in your authenticator app as a time-based account. Then enter its six-digit code.',
@@ -138,7 +138,7 @@ export const totpEnrollmentCopy = {
     failed: 'The request could not be completed. Try again.',
   },
   id: {
-    title: 'Aplikasi autentikator', description: 'Tambahkan langkah kedua saat masuk. Siapkan aplikasi autentikator.',
+    title: 'Aplikasi autentikator', description: 'Tambahkan langkah kedua saat masuk.',
     enabled: 'Autentikator Anda aktif.', unavailable: 'Autentikator untuk akun ini tidak dapat diatur di sini.',
     password: 'Kata sandi saat ini', start: 'Tampilkan kunci penyiapan', key: 'Kunci penyiapan',
     instructions: 'Masukkan kunci ini di aplikasi autentikator sebagai akun berbasis waktu. Lalu masukkan kode enam digit.',
@@ -154,7 +154,7 @@ export const totpEnrollmentCopy = {
 export const totpRecoveryCopy = {
   en: {
     title: 'Authenticator backup codes',
-    description: 'Use a backup code if you cannot open your authenticator app. Generating a new set invalidates previous backup codes.',
+    description: 'Use backup codes when your authenticator isn’t available.',
     password: 'Current password', code: 'Fresh authenticator code', generate: 'Generate new backup codes',
     generating: 'Generating…', save: 'Save these codes somewhere private. Each code works once and this list cannot be retrieved later.',
     acknowledge: 'I saved my backup codes', failed: 'We couldn’t confirm your codes. Use your authenticator and try again with a new code.',
@@ -162,7 +162,7 @@ export const totpRecoveryCopy = {
   },
   id: {
     title: 'Kode cadangan autentikator',
-    description: 'Gunakan kode cadangan jika aplikasi autentikator tidak bisa dibuka. Membuat set baru membatalkan kode cadangan sebelumnya.',
+    description: 'Gunakan saat aplikasi autentikator tidak tersedia.',
     password: 'Kata sandi saat ini', code: 'Kode baru dari autentikator', generate: 'Buat kode cadangan baru',
     generating: 'Membuat…', save: 'Simpan kode ini di tempat yang aman. Setiap kode hanya bisa dipakai sekali dan daftar ini tidak bisa dibuka kembali.',
     acknowledge: 'Saya sudah menyimpan kode', failed: 'Kode belum dapat dikonfirmasi. Gunakan autentikator dan coba lagi dengan kode baru.',
@@ -173,7 +173,7 @@ export const totpRecoveryCopy = {
 export const accountLayoutCopy = {
   en: {
     label: 'Account settings', profile: 'Profile', appearance: 'Preferences', security: 'Security', sessions: 'Sessions',
-    profileLabel: 'Personal profile', profileHint: 'The name that appears in your workspace.', editProfile: 'Edit profile',
+    profileLabel: 'Personal profile', profileHint: 'The name that appears in your workspace.', editProfile: 'Edit profile', editEmailHint: 'Use Change email to update this address.',
     managePhoto: 'Manage photo', addPhoto: 'Add photo', identity: 'Account identity', identityHint: 'Information used to sign in.',
     related: 'Related settings', relatedHint: 'Manage how you sign in and how the workspace looks.',
     securityHint: 'Password, authenticator and passkeys', preferencesHint: 'Language, appearance and time',
@@ -184,7 +184,7 @@ export const accountLayoutCopy = {
     chooseZone: 'Choose a time zone', zoneHint: 'This changes how dates and times are displayed.',
     zoneSearch: 'Search city or IANA zone', useZone: 'Use this time zone', noZones: 'No time zones match your search.',
     deviceZoneHint: 'Use the time zone on this device.',
-    close: 'Close', cancel: 'Cancel', unset: 'Not set', passwordAction: 'Change password', securityTitle: 'Sign-in methods', securityDescription: 'Manage the sign-in methods available to this account.',
+    close: 'Close', cancel: 'Cancel', unset: 'Not set', passwordAction: 'Change password', passwordSummary: 'Update your sign-in password.', securityTitle: 'Sign-in methods', securityDescription: 'Manage the sign-in methods available to this account.',
     sessionDescription: 'End sessions on devices you no longer use.',
     sessionEndTitle: (device: string) => `End the session on ${device}?`, noOtherSessions: 'No other signed-in devices.',
     photoHint: 'Choose or drop a JPEG, PNG or WebP (up to 5 MB).', photoFile: 'Choose a photo',
@@ -197,7 +197,7 @@ export const accountLayoutCopy = {
   },
   id: {
     label: 'Pengaturan akun', profile: 'Profil', appearance: 'Preferensi', security: 'Keamanan', sessions: 'Sesi',
-    profileLabel: 'Profil pribadi', profileHint: 'Nama yang tampil di ruang kerja Anda.', editProfile: 'Edit profil',
+    profileLabel: 'Profil pribadi', profileHint: 'Nama yang tampil di ruang kerja Anda.', editProfile: 'Edit profil', editEmailHint: 'Gunakan Ganti email untuk mengubah alamat ini.',
     managePhoto: 'Kelola foto', addPhoto: 'Tambah foto', identity: 'Identitas akun', identityHint: 'Informasi yang digunakan untuk masuk.',
     related: 'Pengaturan terkait', relatedHint: 'Kelola cara masuk dan tampilan Anda.',
     securityHint: 'Kata sandi, autentikator, dan passkey', preferencesHint: 'Bahasa, tampilan, dan waktu',
@@ -208,7 +208,7 @@ export const accountLayoutCopy = {
     chooseZone: 'Pilih zona waktu', zoneHint: 'Pengaturan ini hanya mengubah cara waktu ditampilkan.',
     zoneSearch: 'Cari kota atau zona IANA', useZone: 'Gunakan zona ini', noZones: 'Tidak ada zona waktu yang cocok.',
     deviceZoneHint: 'Gunakan zona waktu perangkat ini.',
-    close: 'Tutup', cancel: 'Batal', unset: 'Belum diatur', passwordAction: 'Ubah kata sandi', securityTitle: 'Cara masuk', securityDescription: 'Kelola metode yang tersedia untuk akun ini.',
+    close: 'Tutup', cancel: 'Batal', unset: 'Belum diatur', passwordAction: 'Ubah kata sandi', passwordSummary: 'Ganti kata sandi untuk masuk.', securityTitle: 'Cara masuk', securityDescription: 'Kelola metode yang tersedia untuk akun ini.',
     sessionDescription: 'Akhiri sesi yang sudah tidak Anda gunakan.',
     sessionEndTitle: (device: string) => `Akhiri sesi ${device}?`, noOtherSessions: 'Tidak ada sesi lain.',
     photoHint: 'Pilih atau seret JPEG, PNG, atau WebP (maksimal 5 MB).', photoFile: 'Pilih foto',

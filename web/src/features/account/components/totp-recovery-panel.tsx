@@ -1,3 +1,4 @@
+import { KeyRoundIcon } from 'lucide-react';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -74,9 +75,12 @@ export function TotpRecoveryPanel({ locale, disabled, running, run, expireSessio
     });
   }
 
-  return <section className="ui-panel" aria-labelledby={id}>
-    <h2 id={id}>{t.title}</h2>
-    <p>{t.description}</p>
+  return <section className="account-row account-authenticator-row" aria-labelledby={id}>
+    <span className="account-row-icon"><KeyRoundIcon aria-hidden="true" /></span>
+    <div className="account-row-copy">
+      <h3 id={id} className="font-semibold">{t.title}</h3>
+      <small>{t.description}</small>
+    </div>
     <TotpDialog open={open} setOpen={close} trigger={copy.rotateTitle} disabled={disabled}
       title={codes ? copy.rotatedTitle : copy.rotateTitle} description={codes ? copy.rotatedHelp : copy.rotateHelp} locale={locale} busy={running}>
       {codes ? <div className="totp-dialog-form" tabIndex={-1} ref={results}>

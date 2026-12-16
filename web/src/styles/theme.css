@@ -61,6 +61,7 @@
   --dashboard-link: light-dark(#34516a, #d6e5f7);
 
   --account-profile-background: repeating-linear-gradient(133deg, transparent 0 73%, #6f93b21f 74% 76%, #739abe10 76% 78%, transparent 78% 82%), linear-gradient(110deg, #142537, #2d475f);
+  --account-hero-action-text: #19273b;
 
   /* Connectivity and progress. */
   --service-pending: light-dark(#986a04, #e8b73c);

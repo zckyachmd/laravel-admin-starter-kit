@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { MailIcon } from 'lucide-react';
 import { PasswordInput } from '@/components/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
@@ -84,7 +85,7 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
     void submit('request', { email: String(fields.get('email') ?? ''), current_password: password });
   }
 
-  return <section className="space-y-3" aria-label={copy.label} aria-busy={busy}>
+  return <section className="account-email" aria-label={copy.label} aria-busy={busy}>
     {!identity ? (loadFailed
       ? <div><Alert variant="destructive"><AlertDescription>{copy.failure}</AlertDescription></Alert>
         <Button variant="secondary" onClick={() => { setLoadFailed(false); setAttempt((n) => n + 1); }}>{copy.retry}</Button></div>
@@ -92,13 +93,14 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
       <Dialog open={editor !== undefined} onOpenChange={(open) => {
         if (!open && !busy) { setEditor(undefined); setFieldError(undefined); setEditorError(undefined); }
       }}>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="min-w-0">
-            <p className="font-medium">{copy.label}</p>
-            <p className="break-all">{identity.email}</p>
-            <p className="ui-muted">{identity.pending_expired ? copy.expired : copy[identity.status]}</p>
-          </div>
-          {identity.can_deliver && <div className="flex flex-wrap gap-2">
+        <div className="account-row account-email-row">
+          <span className="account-row-icon"><MailIcon aria-hidden="true" /></span>
+          <span className="account-row-copy">
+            <strong>{copy.label}</strong>
+            <small>{identity.email}</small>
+            <small>{identity.pending_expired ? copy.expired : copy[identity.status]}</small>
+          </span>
+          {identity.can_deliver && <div className="account-actions account-email-actions">
             <DialogTrigger asChild>
               <Button variant="secondary" disabled={busy} onClick={() => setEditor('change')}>{copy.change}</Button>
             </DialogTrigger>
@@ -114,38 +116,41 @@ export function AccountEmailPanel({ locale, accountId, onVerified }: {
           </AlertDescription>
         </Alert>}
         {!identity.can_deliver && <p className="ui-muted">{copy.unavailable}</p>}
-        <DialogContent placement="responsive">
+        <DialogContent placement="responsive" className="account-email-dialog">
           <DialogHeader title={editor === 'change' ? copy.change : identity.pending_email ? copy.pending : copy.verify} closeLabel={copy.cancel} />
-          <DialogDescription className="ui-muted">
-            {editor === 'change' || identity.pending_email ? copy.help : copy.verifyHelp}
-          </DialogDescription>
-          {editorError && <Alert variant="destructive"><AlertDescription>{copy[editorError]}</AlertDescription></Alert>}
-          {editor === 'change' ? <form className="ui-form" method="post" onSubmit={request}>
-            <label className="ui-field">{copy.newEmail}
-              <input type="email" name="email" autoComplete="email" maxLength={254} required disabled={busy}
-                aria-invalid={fieldError === 'email' || undefined}
-                aria-describedby={fieldError === 'email' ? 'account-new-email-error' : undefined}
-                onInput={() => { if (fieldError === 'email') setFieldError(undefined); }} />
-              {fieldError === 'email' && <span id="account-new-email-error" role="alert">{copy.addressError}</span>}
-            </label>
-            <label className="ui-field">{copy.password}
-              <PasswordInput locale={locale} name="current_password" autoComplete="current-password" disabled={busy} required
-                aria-invalid={fieldError === 'password' || undefined}
-                aria-describedby={fieldError === 'password' ? 'account-email-password-error' : undefined}
-                onInput={() => { if (fieldError === 'password') setFieldError(undefined); }} />
-              {fieldError === 'password' && <span id="account-email-password-error" role="alert">{copy.passwordError}</span>}
-            </label>
-            <div className="flex flex-wrap justify-end gap-2">
-              <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
-              <Button type="submit" disabled={busy}>{busy ? copy.sending : copy.request}</Button>
-            </div>
-          </form> : <>
-            <p className="break-all">{identity.pending_email ?? identity.email}</p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
-              <Button disabled={busy} onClick={() => void submit('resend')}>{busy ? copy.sending : identity.pending_email ? copy.resend : copy.request}</Button>
-            </div>
-          </>}
+          <div className="account-dialog-body">
+            <DialogDescription className="ui-muted">
+              {editor === 'change' || identity.pending_email ? copy.help : copy.verifyHelp}
+            </DialogDescription>
+            {editorError && <Alert variant="destructive"><AlertDescription>{copy[editorError]}</AlertDescription></Alert>}
+            {editor === 'change' ? <form className="ui-form" method="post" onSubmit={request}>
+              <label className="ui-field">{copy.newEmail}
+                <input className="ui-input" type="email" name="email" autoComplete="email" maxLength={254} required disabled={busy}
+                  aria-invalid={fieldError === 'email' || undefined}
+                  aria-describedby={fieldError === 'email' ? 'account-new-email-error' : undefined}
+                  onInput={() => { if (fieldError === 'email') setFieldError(undefined); }} />
+                {fieldError === 'email' && <span id="account-new-email-error" role="alert">{copy.addressError}</span>}
+              </label>
+              <label className="ui-field">{copy.password}
+                <PasswordInput locale={locale} name="current_password" autoComplete="current-password" disabled={busy} required
+                  aria-invalid={fieldError === 'password' || undefined}
+                  aria-describedby={fieldError === 'password' ? 'account-email-password-error' : undefined}
+                  onInput={() => { if (fieldError === 'password') setFieldError(undefined); }} />
+                {fieldError === 'password' && <span id="account-email-password-error" role="alert">{copy.passwordError}</span>}
+              </label>
+              <p className="account-dialog-note"><MailIcon aria-hidden="true" />{copy.newEmailNotice}</p>
+              <div className="account-dialog-footer">
+                <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
+                <Button type="submit" disabled={busy}>{busy ? copy.sending : copy.request}</Button>
+              </div>
+            </form> : <>
+              <p className="break-all">{identity.pending_email ?? identity.email}</p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
+                <Button disabled={busy} onClick={() => void submit('resend')}>{busy ? copy.sending : identity.pending_email ? copy.resend : copy.request}</Button>
+              </div>
+            </>}
+          </div>
         </DialogContent>
       </Dialog>
       {link.opened && (link.token ? <Alert>

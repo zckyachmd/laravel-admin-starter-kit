@@ -17,3 +17,29 @@ test('a signed-out mailbox proof is scrubbed before navigation and cannot auto-c
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state]))).not.toContain(token);
   expect(requests).toBe(0);
 });
+
+test('the change-email dialog uses matching, visible fields on mobile', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Run with the disposable cross-app fixture.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
+    email: 'browser-fixture@example.test', status: 'unverified', pending_email: null, pending_expired: false, can_deliver: true,
+  } } }));
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.goto('/account?lang=en#account-profile');
+  await page.getByRole('button', { name: 'Change email' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change email' });
+  const email = dialog.getByRole('textbox', { name: 'New email address' });
+  await expect(email).toBeVisible();
+  expect((await email.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect((await email.boundingBox())?.width).toBeGreaterThan(250);
+  await expect(email).toHaveCSS('border-top-width', '1px');
+  await expect(dialog.getByRole('button', { name: 'Send verification link' })).toBeVisible();
+  const capture = process.env.ACCOUNT_TOAST_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: `${capture}/after-email-change-390.png`, animations: 'disabled' });
+});

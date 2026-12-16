@@ -86,7 +86,7 @@ export function PasskeyPanel({ locale, disabled, running, run, expireSession }: 
   return <section className="ui-panel account-security-card" aria-labelledby={id}>
     <div className="account-row">
       <span className="account-row-icon"><Fingerprint aria-hidden="true" /></span>
-      <span className="account-row-copy"><strong id={id}>{t.title}</strong><small>{t.description}</small></span>
+      <span className="account-row-copy"><strong id={id}>{t.title}</strong><small>{t.summary}</small></span>
       <Dialog open={open} onOpenChange={(value) => { if (!running) { setOpen(value); setSelected(undefined); } }}>
         <DialogTrigger asChild><Button variant="secondary" disabled={disabled}>{t.manage}</Button></DialogTrigger>
         <DialogContent aria-describedby={description}>

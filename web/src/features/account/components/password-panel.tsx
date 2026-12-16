@@ -61,7 +61,7 @@ export function PasswordPanel({ locale, passwordChanged, expireSession, controls
     <section className="ui-panel account-security-card" aria-labelledby={securityTitleId}>
       <div className="account-row">
         <span className="account-row-icon"><LockKeyhole aria-hidden="true" /></span>
-        <span className="account-row-copy"><strong id={securityTitleId}>{security.heading}</strong><small>{security.warning}</small></span>
+        <span className="account-row-copy"><strong id={securityTitleId}>{security.heading}</strong><small>{t.passwordSummary}</small></span>
         <Dialog open={open} onOpenChange={(value) => { if (!changing) { setOpen(value); setRotationError(undefined); } }}>
           <DialogTrigger asChild><Button variant="secondary" disabled={controlsDisabled}>{t.passwordAction}</Button></DialogTrigger>
           <DialogContent aria-describedby={securityHintId}>

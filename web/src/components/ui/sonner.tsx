@@ -20,6 +20,7 @@ export function Toaster({ style, ...props }: ToasterProps) {
     <Sonner
       theme={theme}
       className="toaster group"
+      richColors
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
@@ -32,6 +33,15 @@ export function Toaster({ style, ...props }: ToasterProps) {
         '--normal-text': 'var(--popover-foreground, var(--text))',
         '--normal-border': 'var(--border, var(--line))',
         '--border-radius': 'var(--radius, 0.625rem)',
+        '--success-bg': 'var(--alert-success-surface)',
+        '--success-text': 'var(--alert-success-text)',
+        '--success-border': 'var(--alert-success-border)',
+        '--warning-bg': 'var(--alert-warning-surface)',
+        '--warning-text': 'var(--alert-warning-text)',
+        '--warning-border': 'var(--alert-warning-border)',
+        '--error-bg': 'var(--alert-danger-surface)',
+        '--error-text': 'var(--alert-danger-text)',
+        '--error-border': 'var(--alert-danger-border)',
         ...style,
       } as CSSProperties}
       {...props}
