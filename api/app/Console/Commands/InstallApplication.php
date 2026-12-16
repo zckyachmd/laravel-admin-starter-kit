@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Installation\InstallationDefaults;
 use App\Platform\Installation\InstallationState;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\PermissionCatalogSeeder;
@@ -10,12 +11,14 @@ use DomainException;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class InstallApplication extends Command implements Isolatable
 {
     protected $signature = 'app:install
         {--force : Run the installation in production}
+        {--password-stdin : Read one initial Admin password from redirected standard input}
         {--demo : Seed a disabled sample account in local or testing}';
 
     protected $description = 'Migrate the database, seed defaults, and initialize the first administrator and access catalog';
@@ -88,8 +91,20 @@ class InstallApplication extends Command implements Isolatable
             return $this->stopAt('instance settings', $status);
         }
 
+        if ($teams && ! DB::table('teams')->where('slug', 'default')->exists()) {
+            try {
+                InstallationDefaults::teamName();
+            } catch (DomainException $error) {
+                $this->error($error->getMessage());
+
+                return self::FAILURE;
+            }
+        }
+
         $this->info('3/4  First administrator');
-        $status = $this->call('user:manage', [...$options, '--first-admin' => true]);
+        $status = $this->call('user:manage', [
+            ...$options, '--first-admin' => true, '--password-stdin' => $this->option('password-stdin'),
+        ]);
         if ($status !== self::SUCCESS) {
             return $this->stopAt('first administrator setup', $status);
         }

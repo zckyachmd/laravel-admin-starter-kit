@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Installation\InstallationDefaults;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -50,9 +51,11 @@ final class PermissionCatalogSeeder extends Seeder
 
                 $scope = [];
                 if ($teams) {
-                    DB::table('teams')->insertOrIgnore([
-                        'slug' => 'default', 'name' => 'Default team', 'created_at' => now(), 'updated_at' => now(),
-                    ]);
+                    if (! DB::table('teams')->where('slug', 'default')->exists()) {
+                        DB::table('teams')->insertOrIgnore([
+                            'slug' => 'default', 'name' => InstallationDefaults::teamName(), 'created_at' => now(), 'updated_at' => now(),
+                        ]);
+                    }
                     $teamId = DB::table('teams')->where('slug', 'default')->value('id');
                     if (! is_numeric($teamId)) {
                         throw new LogicException('The default team could not be initialized.');

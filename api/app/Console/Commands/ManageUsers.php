@@ -8,6 +8,7 @@ use App\Actions\Users\ResetUserTwoFactor;
 use App\Models\User;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Installation\InstallationState;
+use App\Platform\Installation\InstallerTerminal;
 use App\Rules\AccountEmail;
 use App\Rules\AccountUsername;
 use App\Rules\BcryptPasswordInput;
@@ -26,11 +27,12 @@ final class ManageUsers extends Command
     protected $signature = 'user:manage
         {operation=create : create, assign-role, or reset-2fa}
         {--first-admin : Claim the initial Admin on a fresh installation}
+        {--password-stdin : Read one initial Admin password from redirected standard input}
         {--force : Allow this command in production}';
 
     protected $description = 'Manage user accounts from the authorized deployment console';
 
-    public function handle(CreateConsoleUser $creator, SensitiveActionProof $proof, GrantAdminRole $grant, ResetUserTwoFactor $reset): int
+    public function handle(CreateConsoleUser $creator, SensitiveActionProof $proof, GrantAdminRole $grant, ResetUserTwoFactor $reset, InstallerTerminal $terminal): int
     {
         $operation = $this->argument('operation');
         if (! in_array($operation, ['create', 'assign-role', 'reset-2fa'], true)) {
@@ -43,14 +45,19 @@ final class ManageUsers extends Command
 
             return self::FAILURE;
         }
+        if ($this->option('password-stdin') && ($operation !== 'create' || ! $this->option('first-admin'))) {
+            $this->error('--password-stdin is only available for first-admin setup.');
+
+            return self::FAILURE;
+        }
         if ($operation !== 'create') {
             return $operation === 'assign-role' ? $this->assignRole($grant) : $this->resetTwoFactor($reset);
         }
 
-        return $this->createAccount($creator, $proof);
+        return $this->createAccount($creator, $proof, $terminal);
     }
 
-    private function createAccount(CreateConsoleUser $creator, SensitiveActionProof $proof): int
+    private function createAccount(CreateConsoleUser $creator, SensitiveActionProof $proof, InstallerTerminal $terminal): int
     {
         $firstAdmin = $this->option('first-admin') === true;
         if (app()->isProduction() && ! $this->option('force')) {
@@ -74,8 +81,14 @@ final class ManageUsers extends Command
 
             return self::FAILURE;
         }
-        if (! $this->input->isInteractive()) {
-            $this->error($firstAdmin ? 'First-admin setup requires an interactive terminal.' : 'Member creation requires an interactive deployment console.');
+        $stdin = $firstAdmin && $this->option('password-stdin') === true;
+        if ($stdin && $this->input->isInteractive()) {
+            $this->error('--password-stdin requires --no-interaction.');
+
+            return self::FAILURE;
+        }
+        if (! $this->input->isInteractive() && ! $stdin) {
+            $this->error($firstAdmin ? 'First-admin setup requires an interactive terminal or explicit --password-stdin.' : 'Member creation requires an interactive deployment console.');
 
             return self::FAILURE;
         }
@@ -86,9 +99,13 @@ final class ManageUsers extends Command
         }
 
         $label = $firstAdmin ? 'Admin' : 'Member';
-        $name = trim((string) $this->ask("{$label} name"));
-        $email = Str::lower(trim((string) $this->ask("{$label} email")));
-        $username = AccountUsername::normalize((string) $this->ask("{$label} username (optional)"));
+        $defaultName = $firstAdmin ? (string) config('installation.admin_name') : null;
+        $defaultEmail = $firstAdmin ? (string) config('installation.admin_email') : null;
+        $defaultUsername = $firstAdmin ? (string) config('installation.admin_username') : null;
+        $name = trim((string) ($stdin ? $defaultName : $this->ask("{$label} name", $defaultName ?: null)));
+        $email = Str::lower(trim((string) ($stdin ? $defaultEmail : $this->ask("{$label} email", $defaultEmail ?: null))));
+        $username = AccountUsername::normalize((string) ($stdin ? $defaultUsername
+            : $this->ask("{$label} username (optional)", $defaultUsername ?: null)));
         if ($username !== '' && Validator::make(['username' => $username], ['username' => AccountUsername::rules()])->fails()) {
             $this->error('Invalid username. Use 3–32 ASCII letters, numbers, dots, underscores, or hyphens, starting with a letter or number.');
 
@@ -96,8 +113,28 @@ final class ManageUsers extends Command
         }
         $username = $username === '' ? null : $username;
         $minimum = NewAccountPassword::MIN_LENGTH;
-        $password = $this->secret("{$label} password (at least {$minimum} characters)", false);
-        $confirmation = $this->secret('Confirm '.Str::lower($label).' password', false);
+        if ($stdin && Validator::make(compact('name', 'email'), ['name' => 'required|string|max:255', 'email' => AccountEmail::rules()])->fails()) {
+            $this->error('Invalid name or email. Set valid bootstrap defaults or correct the prompt values.');
+
+            return self::FAILURE;
+        }
+
+        $generated = $firstAdmin && ! $stdin && ! $this->output->isQuiet() && $terminal->canRevealGeneratedPassword()
+            && $this->confirm('Generate a password and show it once on this terminal?', true);
+        try {
+            if ($stdin || $generated) {
+                $password = $stdin ? $terminal->readPasswordFromStdin() : $terminal->generatePassword();
+                $confirmation = $password;
+            } else {
+                $password = $this->secret("{$label} password (at least {$minimum} characters)", false);
+                $confirmation = $this->secret('Confirm '.Str::lower($label).' password', false);
+            }
+        } catch (DomainException $failure) {
+            $this->error($failure->getMessage());
+
+            return self::FAILURE;
+        }
+
         $validator = Validator::make(compact('name', 'email', 'password') + ['password_confirmation' => $confirmation], [
             'name' => 'required|string|max:255',
             'email' => AccountEmail::rules(),
@@ -113,6 +150,10 @@ final class ManageUsers extends Command
             if ($firstAdmin) {
                 $created = $creator->firstAdmin($name, $email, $password, $username);
                 $this->info($created ? 'First admin provisioned.' : 'First admin was already provisioned.');
+                if ($created && $generated) {
+                    $this->warn('Save this initial password in your password manager now. It will not be shown again.');
+                    $this->line($password);
+                }
 
                 return self::SUCCESS;
             }

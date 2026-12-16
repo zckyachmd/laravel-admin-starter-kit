@@ -5,11 +5,13 @@ namespace Tests\Feature\Console;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
+use App\Platform\Installation\InstallerTerminal;
 use App\Platform\Settings\InstanceSettings;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
 use RuntimeException;
@@ -54,7 +56,7 @@ class InstallApplicationTest extends TestCase
             ->expectsOutputToContain('1/4  Database migrations')
             ->expectsOutputToContain('2/4  Application defaults and instance settings')
             ->expectsOutputToContain('3/4  First administrator')
-            ->expectsOutputToContain('First-admin setup requires an interactive terminal.')
+            ->expectsOutputToContain('First-admin setup requires an interactive terminal or explicit --password-stdin.')
             ->expectsOutputToContain('Installation stopped at first administrator setup.')
             ->doesntExpectOutput('4/4  Access catalog')
             ->assertFailed();
@@ -274,6 +276,63 @@ class InstallApplicationTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Provision the first admin before seeding demo data.');
         $this->seed(DemoSeeder::class);
+    }
+
+    public function test_stdin_provisions_with_defaults_once_and_preserves_team_name_on_rerun(): void
+    {
+        $password = 'Fixture input secret never printed 42!';
+        config([
+            'installation.admin_name' => '  Initial Owner  ',
+            'installation.admin_email' => ' OWNER@EXAMPLE.TEST ',
+            'installation.admin_username' => ' Owner.Name ',
+            'installation.default_team_name' => 'Operations',
+        ]);
+        $terminal = $this->mock(InstallerTerminal::class);
+        $terminal->shouldReceive('readPasswordFromStdin')->once()->andReturn($password);
+        $terminal->shouldNotReceive('generatePassword');
+        $options = ['--no-interaction' => true, '--password-stdin' => true];
+        $this->artisan('app:install', $options)->doesntExpectOutput($password)->assertSuccessful();
+        $account = User::query()->sole();
+        $this->assertSame('Initial Owner', $account->name);
+        $this->assertSame('owner@example.test', $account->email);
+        $this->assertSame('owner.name', $account->username);
+        $this->assertTrue(Hash::check($password, $account->password));
+        $this->assertDatabaseHas('teams', ['slug' => 'default', 'name' => 'Operations']);
+
+        config(['installation.admin_email' => 'different@example.test', 'installation.default_team_name' => 'Do not rename']);
+        $this->artisan('app:install', $options)->assertSuccessful();
+        $this->assertSame('owner@example.test', User::query()->sole()->email);
+        $this->assertDatabaseHas('teams', ['slug' => 'default', 'name' => 'Operations']);
+    }
+
+    public function test_interactive_installer_discloses_generated_password_once_in_a_private_terminal(): void
+    {
+        $password = 'Fixture generated secret never logged 55!';
+        $terminal = $this->mock(InstallerTerminal::class);
+        $terminal->shouldReceive('canRevealGeneratedPassword')->once()->andReturn(true);
+        $terminal->shouldReceive('generatePassword')->once()->andReturn($password);
+        $terminal->shouldNotReceive('readPasswordFromStdin');
+        config(['permission.teams' => false, 'installation.default_team_name' => '']);
+
+        $this->artisan('app:install')
+            ->expectsQuestion('Admin name', 'Initial Owner')
+            ->expectsQuestion('Admin email', 'owner@example.test')
+            ->expectsQuestion('Admin username (optional)', '')
+            ->expectsConfirmation('Generate a password and show it once on this terminal?', 'yes')
+            ->expectsOutput($password)->assertSuccessful();
+        $this->assertTrue(Hash::check($password, User::query()->sole()->password));
+        $this->assertFalse(Schema::hasTable('teams'));
+        $this->artisan('app:install', ['--no-interaction' => true])->doesntExpectOutput($password)->assertSuccessful();
+    }
+
+    public function test_invalid_initial_team_name_fails_before_provisioning_or_reading_a_password(): void
+    {
+        config(['permission.teams' => true, 'installation.default_team_name' => '']);
+        $this->mock(InstallerTerminal::class)->shouldNotReceive('readPasswordFromStdin');
+
+        $this->artisan('app:install', ['--no-interaction' => true, '--password-stdin' => true])
+            ->expectsOutputToContain('INSTALL_DEFAULT_TEAM_NAME')->assertFailed();
+        $this->assertDatabaseEmpty('users');
     }
 
     private function install(array $options = [], string $username = ''): PendingCommand

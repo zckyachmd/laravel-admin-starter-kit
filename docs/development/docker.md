@@ -87,9 +87,33 @@ Run the installer (then open
 docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml exec api php artisan app:install
 ```
 
-The first install prompts for the initial admin in an interactive terminal;
-do not pass `-T`. If Git Bash reports that its input is not a TTY, use WSL 2
-for this command.
+The first install prompts for the initial administrator. To prefill the
+editable prompts, set `INSTALL_ADMIN_NAME`, `INSTALL_ADMIN_USERNAME` (optional),
+and `INSTALL_ADMIN_EMAIL` in the Compose env file, or in `api/.env` when running
+Laravel directly. `INSTALL_DEFAULT_TEAM_NAME` is the initial team's display
+name, not its reserved slug; it is ignored when Teams are off and never
+renames an existing team.
+
+In a private interactive terminal, the default choice generates a strong
+password and shows it once after the account is created. Choose **no** to
+enter and confirm your own password in hidden prompts. Avoid terminal
+recording for this step and save a generated password immediately. Do not
+pass `-T` for interactive setup. If Git Bash reports that input is not a TTY,
+use WSL 2.
+
+For unattended first install, set the non-secret identity defaults and
+explicitly redirect a protected one-line secret file into the installer:
+```sh
+docker compose --env-file .env.compose.prod -p starter-prod exec -T api \
+  php artisan app:install --force --no-interaction --password-stdin < /secure/path/initial-admin-password
+```
+Use a file from an approved secret store with restrictive permissions.
+Never pass passwords in arguments, environment variables, Compose files, or
+pipeline tracing. The command does not echo the input. A first install
+without an interactive terminal or explicit secret input cannot create an
+account; an already-initialized install never reads a new secret or resets a
+password. If a later catalog step fails after account creation, keep the
+same password and rerun the installer to finish setup.
 
 Edit files in `api/` and `web/` on your host while the containers are running.
 Laravel sees PHP changes on the next request. The server does not watch the host
