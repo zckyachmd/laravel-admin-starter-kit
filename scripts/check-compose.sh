@@ -7,7 +7,7 @@ export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_CONNECTION=pgsql DB_HOST=postgres.example.test DB_PORT=5432
 export APP_NAME=Laravel DB_DATABASE=starter DB_USERNAME=starter PORTAL_PORT=19014 PORTAL_DB_PORT=15432
 unset COMPOSE_PROFILES AUTH_TOTP_ENABLED AUTH_PASSKEY_ENABLED
-unset APP_LOCALE APP_FALLBACK_LOCALE SESSION_LIFETIME SESSION_EXPIRE_ON_CLOSE MAIL_FROM_NAME ACCOUNT_PASSWORD_RECOVERY_DELIVERY DB_SSLMODE DB_SSLROOTCERT
+unset APP_LOCALE APP_FALLBACK_LOCALE SESSION_LIFETIME SESSION_EXPIRE_ON_CLOSE MAIL_FROM_NAME DB_SSLMODE DB_SSLROOTCERT
 unset TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
 unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
 # Saved production credentials must not activate or leak into a disabled stack.
@@ -60,7 +60,7 @@ assert services["api"]["environment"]["MAIL_URL"] == "null"
 assert services["api"]["environment"].get("MAIL_FROM_NAME") is None
 assert services["api"]["environment"].get("APP_LOCALE") is None
 assert services["api"]["environment"].get("SESSION_LIFETIME") is None
-assert services["worker"]["environment"]["ACCOUNT_PASSWORD_RECOVERY_DELIVERY"] == "configured_mail"
+assert "ACCOUNT_PASSWORD_RECOVERY_DELIVERY" not in services["worker"]["environment"]
 queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["command"] if arg.startswith("--queue="))
 assert queues.split(",") == ["portal-realtime", "password-recovery", "account-email", "notifications", "default", "web-push", "team-invitations"], queues
 '

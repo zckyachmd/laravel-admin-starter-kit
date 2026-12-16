@@ -14,7 +14,7 @@ The injected `request` callback sends `{email}` to `POST /api/v1/auth/forgot-pas
 
 The adapters use the generated API client, same-origin cookies, and typed CSRF headers. The Laravel login document declares available recovery through account-password-recovery metadata. For `/reset-password#token=…&email=…`, pass the supplied fragment to the pure `parseRecoveryFragment` function, then immediately replace the history entry with the same URL without the fragment, even on invalid links. Keep the parsed values in memory for the current reset view only. Never send the fragment in an HTTP URL or put the values in storage, navigation state, logs, or analytics.
 
-The local preview requires loopback and a disposable database. Configured mail mode must pass the HTTPS, transport and queue requirements. See the repository recovery guide before enabling either mode.
+Recovery uses the application’s default mailer and still requires HTTPS and an asynchronous queue. Test with synthetic accounts and Mailpit in development.
 
 ## R15/R16 public-auth visual baseline
 

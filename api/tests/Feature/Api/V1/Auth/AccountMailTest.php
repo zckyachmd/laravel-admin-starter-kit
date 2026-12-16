@@ -28,14 +28,13 @@ final class AccountMailTest extends TestCase
             'mail.mailers.smtp' => ['transport' => 'smtp', 'host' => 'mail.example.test', 'port' => 587],
         ]);
 
-        self::assertSame('configured_mail', config('auth.recovery.delivery'));
         self::assertSame('smtp', AccountEmailAvailability::deliveryMailer($request));
-        self::assertTrue(RecoveryAvailability::configured());
+        self::assertTrue(RecoveryAvailability::enabled());
         self::assertTrue(InvitationAvailability::availableFor($request));
 
         config(['auth.account_email.enabled' => false]);
         self::assertNull(AccountEmailAvailability::deliveryMailer($request));
-        self::assertTrue(RecoveryAvailability::configured());
+        self::assertTrue(RecoveryAvailability::enabled());
         self::assertTrue(InvitationAvailability::availableFor($request));
 
         config(['auth.recovery.enabled' => false]);

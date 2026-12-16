@@ -285,8 +285,7 @@ Email verification, password recovery, and Team invitations all use one
 `MAIL_MAILER`. To use SMTP, set `MAIL_MAILER=smtp` and supply a valid
 `MAIL_URL` SMTP DSN or host, port, scheme and credentials. `MAIL_URL` alone
 does not select SMTP. The sender name inherits `APP_NAME` unless overridden
-with `MAIL_FROM_NAME`. Recovery defaults
-to `configured_mail` when enabled; do not use `local_log` in production.
+with `MAIL_FROM_NAME`. Password recovery uses this mailer automatically when enabled.
 The bundled database worker consumes `password-recovery`, `account-email`,
 and `team-invitations`. For account email reservation cleanup, configure the
 [Laravel scheduler](auth-configuration.md#account-email-verification-and-changes)
@@ -626,7 +625,7 @@ MAIL_FROM_ADDRESS=hello@example.com
 # Production email verification and recovery: exact HTTPS APP_URL and configured SMTP.
 ACCOUNT_EMAIL_VERIFICATION_ENABLED=false
 ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
-# Both use the shared MAIL_MAILER; recovery mode defaults to configured_mail.
+# Both use the shared MAIL_MAILER.
 ```
 
 ### Web Push

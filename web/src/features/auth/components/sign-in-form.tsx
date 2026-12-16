@@ -12,7 +12,7 @@ import { AuthBackButton } from './auth-back-button';
 import { AuthNotice } from './auth-notice';
 import { showPasskeySignIn } from '../api/passkey-sign-in-api';
 import type { useAuthSession } from '../hooks/use-auth-session';
-import { readRecoveryMode } from '../password-recovery';
+import { isPasswordRecoveryAvailable } from '../password-recovery';
 
 type Auth = ReturnType<typeof useAuthSession>;
 type SignedOut = Extract<Auth['session'], { status: 'signed-out' }>;
@@ -31,7 +31,7 @@ export function SignInForm({ locale, auth, notice }: {
 }) {
   const copy = authCopy[locale];
   const passkeyAvailable = showPasskeySignIn() && notice !== 'passkeyUnavailable';
-  const recoveryAvailable = readRecoveryMode();
+  const recoveryAvailable = isPasswordRecoveryAvailable();
   const heading = useRef<HTMLHeadingElement>(null);
   const focusHeading = useRef(false);
   const identifierId = useId();

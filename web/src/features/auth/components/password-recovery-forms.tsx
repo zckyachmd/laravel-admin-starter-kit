@@ -11,7 +11,7 @@ import { recoveryCopy as idRecoveryCopy } from '@/locales/id/password-recovery';
 import { AuthBackButton } from './auth-back-button';
 import { AuthHeader } from './auth-header';
 import { AuthNotice } from './auth-notice';
-import { readRecoveryMode, recoveryError, type RecoveryLink, type RequestPasswordReset, type ResetPassword } from '../password-recovery';
+import { recoveryError, type RecoveryLink, type RequestPasswordReset, type ResetPassword } from '../password-recovery';
 
 type Navigation = { locale?: Locale; onBack: () => void; onChangeLocale: (locale: Locale) => void };
 
@@ -64,9 +64,8 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
   const emailError = error === 'invalidEmail';
   const fieldError = passwordError || confirmationError || emailError;
   const errorMessage = invalidLink ? copy.invalidLink : error && !fieldError ? copy[error] : undefined;
-  const preview = !isReset && readRecoveryMode() === 'preview';
-  const statusMessage = complete ? copy[isReset ? 'resetDone' : preview ? 'requestedPreview' : 'requested'] : undefined;
-  const title = complete ? copy[isReset ? 'resetCompleteTitle' : preview ? 'previewCompleteTitle' : 'requestCompleteTitle']
+  const statusMessage = complete ? copy[isReset ? 'resetDone' : 'requested'] : undefined;
+  const title = complete ? copy[isReset ? 'resetCompleteTitle' : 'requestCompleteTitle']
     : invalidLink ? copy.invalidLinkTitle : unavailable ? copy.unavailableTitle : copy[mode];
 
   useEffect(() => {
@@ -199,7 +198,7 @@ function RecoveryForm({ locale = 'en', onBack, onChangeLocale, onRequestNewLink,
               </Button>
             )}
             {complete && <div className="auth-recovery-next">
-              {!isReset && !preview && <p className="ui-muted">{copy.checkSpam}</p>}
+              {!isReset && <p className="ui-muted">{copy.checkSpam}</p>}
               <Button ref={nextAction} aria-describedby={statusId} onClick={onBack}>{copy.back}</Button>
               {!isReset && <Button variant="ghost" className="auth-recovery-restart" onClick={() => { restarting.current = true; setComplete(false); }}>
                 {copy.useDifferentEmail}

@@ -25,7 +25,7 @@ export async function loadAuthCapabilities() {
   if (!value || typeof value.portal_prefix !== 'string'
     || (value.portal_prefix !== '' && !/^[a-z][a-z0-9-]*$/.test(value.portal_prefix))
     || ['api', 'up', 'portal-assets'].includes(value.portal_prefix)
-    || !['off', 'preview', 'email'].includes(value.password_recovery)
+    || !['off', 'email'].includes(value.password_recovery)
     || typeof value.passkey_sign_in !== 'boolean'
     || (value.remember_session !== undefined && typeof value.remember_session !== 'boolean')) {
     throw new Error('Invalid authentication capabilities');

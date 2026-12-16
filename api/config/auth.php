@@ -16,8 +16,6 @@ return [
     'recovery' => [
         // ACCOUNT_PASSWORD_RECOVERY_ENABLED: opt in only after configuring the default secure mailer.
         'enabled' => env('ACCOUNT_PASSWORD_RECOVERY_ENABLED', false),
-        // ACCOUNT_PASSWORD_RECOVERY_DELIVERY: configured_mail (default; HTTPS), none, or local_log (isolated local/testing).
-        'delivery' => env('ACCOUNT_PASSWORD_RECOVERY_DELIVERY', 'configured_mail'),
         // ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION: database-backed connection for encrypted recovery jobs; supervise its worker.
         'queue_connection' => env('ACCOUNT_PASSWORD_RECOVERY_QUEUE_CONNECTION', 'database'),
     ],

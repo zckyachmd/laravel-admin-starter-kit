@@ -37,7 +37,14 @@ class PasswordRecoveryTest extends TestCase
         $app = require Application::inferBasePath().'/bootstrap/app.php';
 
         $app->afterBootstrapping(LoadConfiguration::class, function ($app): void {
-            $app['config']->set(['auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'local_log']);
+            $app['config']->set([
+                'auth.recovery.enabled' => true,
+                'app.url' => 'https://recovery.example.test',
+                'app.debug' => false,
+                'session.secure' => true,
+                'mail.default' => 'smtp',
+                'mail.mailers.smtp' => ['transport' => 'smtp', 'host' => 'mail.example.test', 'port' => 587],
+            ]);
             $app['config']->set('portal.prefix', 'qa-portal');
             $app['config']->set('auth.totp.enabled', false);
         });
@@ -46,19 +53,19 @@ class PasswordRecoveryTest extends TestCase
         return $app;
     }
 
-    public function test_local_preview_resets_password_without_disabling_confirmed_totp(): void
+    public function test_email_recovery_resets_password_without_disabling_confirmed_totp(): void
     {
-        $directory = sys_get_temp_dir().'/recovery-preview-test-'.Str::random(16);
+        $directory = sys_get_temp_dir().'/recovery-test-'.Str::random(16);
         mkdir($directory, 0700);
         mkdir($directory.'/logs', 0700);
-        $database = $directory.'/test.recovery-preview.sqlite';
+        $database = $directory.'/disposable.sqlite';
         touch($database);
 
         try {
             $this->app->instance('env', 'local');
             $this->app->useStoragePath($directory);
             config([
-                'app.url' => 'http://127.0.0.1',
+                'app.url' => 'https://recovery.example.test',
                 'app.debug' => false,
                 'database.default' => 'sqlite',
                 'database.connections.sqlite.database' => $database,
@@ -66,6 +73,8 @@ class PasswordRecoveryTest extends TestCase
                 'session.connection' => 'sqlite',
             ]);
             $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+            $transport = new ArrayTransport;
+            Mail::mailer('smtp')->setSymfonyTransport($transport);
 
             $currentPassword = 'Previous recovery test password';
             $admin = $this->createPortalAdmin(['email' => 'preview-admin@example.test', 'password' => $currentPassword]);
@@ -95,7 +104,7 @@ class PasswordRecoveryTest extends TestCase
 
             $this->guestRequest('GET', '/forgot-password')->assertNotFound();
             $this->guestRequest('GET', '/api/v1/auth/capabilities')
-                ->assertOk()->assertJsonPath('data.password_recovery', 'preview')
+                ->assertOk()->assertJsonPath('data.password_recovery', 'email')
                 ->assertJsonPath('data.portal_prefix', 'qa-portal');
 
             $bootstrap = $this->guestRequest('GET', '/api/v1/auth/csrf')->assertNoContent();
@@ -108,10 +117,10 @@ class PasswordRecoveryTest extends TestCase
             $issued->assertAccepted()->assertHeader('Cache-Control', 'no-store, private')
                 ->assertHeader('Referrer-Policy', 'no-referrer');
 
-            $mailPath = $directory.'/logs/recovery-preview-mail.log';
-            $this->assertSame(0600, fileperms($mailPath) & 0777);
-            $mail = file_get_contents($mailPath);
-            $this->assertSame(1, preg_match('~http://127\.0\.0\.1/qa-portal/reset-password#([^\s]+)~', $mail, $matches));
+            $this->assertDatabaseEmpty('password_reset_tokens');
+            $this->workOneRecoveryJob();
+            $mail = $transport->messages()->sole()->getOriginalMessage()->getTextBody();
+            $this->assertSame(1, preg_match('~https://recovery\.example\.test/qa-portal/reset-password#([^\s]+)~', $mail, $matches));
             parse_str($matches[1], $link);
             $this->assertTrue(($link['email'] ?? null) === $admin->email);
             $this->assertTrue(isset($link['token']));
@@ -170,17 +179,16 @@ class PasswordRecoveryTest extends TestCase
         }
     }
 
-    public function test_runtime_preview_routes_fail_closed_even_if_they_were_registered(): void
+    public function test_registered_recovery_routes_still_fail_closed_when_disabled_or_on_http(): void
     {
         config(['auth.recovery.enabled' => false]);
         $this->guestRequest('GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
+        $this->guestRequest('POST', '/api/v1/auth/forgot-password')->assertNotFound();
 
-        config(['auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'smtp']);
-        $this->guestRequest('GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
-
-        config(['auth.recovery.delivery' => 'local_log']);
-        $this->app->instance('env', 'production');
-        $this->guestRequest('GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
+        config(['auth.recovery.enabled' => true]);
+        $this->requestAt('http://recovery.example.test', 'GET', '/api/v1/auth/capabilities')
+            ->assertOk()->assertJsonPath('data.password_recovery', 'off');
+        $this->requestAt('http://recovery.example.test', 'POST', '/api/v1/auth/forgot-password')->assertNotFound();
     }
 
     public function test_configured_recovery_checks_the_effective_transport_before_enabling_mail(): void
@@ -229,7 +237,6 @@ class PasswordRecoveryTest extends TestCase
                 'app.url' => $origin,
                 'app.debug' => false,
                 'auth.recovery.enabled' => true,
-                'auth.recovery.delivery' => 'configured_mail',
                 'mail.default' => 'trusted-recovery',
                 'mail.mailers.trusted-recovery' => ['transport' => 'smtp', 'host' => 'mail.example.test', 'port' => 587],
                 'database.connections.sqlite.database' => $database,
@@ -353,7 +360,7 @@ class PasswordRecoveryTest extends TestCase
         $origin = 'https://recovery.example.test';
         config([
             'app.url' => $origin, 'app.debug' => false,
-            'auth.recovery.enabled' => true, 'auth.recovery.delivery' => 'configured_mail',
+            'auth.recovery.enabled' => true,
             'session.secure' => true, 'mail.default' => 'log',
         ]);
         $this->requestAt($origin, 'GET', '/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.password_recovery', 'off');
@@ -379,7 +386,7 @@ class PasswordRecoveryTest extends TestCase
 
     private function guestRequest(string $method, string $path, array $cookies = [], array $body = []): TestResponse
     {
-        return $this->requestAt('http://127.0.0.1', $method, $path, $cookies, $body);
+        return $this->requestAt('https://recovery.example.test', $method, $path, $cookies, $body);
     }
 
     private function requestAt(string $origin, string $method, string $path, array $cookies = [], array $body = [], array $server = []): TestResponse

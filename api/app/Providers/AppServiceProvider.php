@@ -2,9 +2,6 @@
 
 namespace App\Providers;
 
-use App\Actions\Account\SendConfiguredRecoveryMessage;
-use App\Actions\Account\SendRecoveryLogMessage;
-use App\Actions\Account\SendRecoveryMessage;
 use App\Actions\Teams\InvitationAvailability;
 use App\Actions\Teams\SendConfiguredTeamInvitation;
 use App\Actions\Teams\SendLocalTeamInvitation;
@@ -14,7 +11,6 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\EnabledUserProvider;
-use App\Platform\Auth\RecoveryAvailability;
 use App\Rules\AccountEmail;
 use App\Rules\NewAccountPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -38,9 +34,6 @@ class AppServiceProvider extends ServiceProvider
             ? $app->make(SendLocalTeamInvitation::class)
             : $app->make(SendConfiguredTeamInvitation::class));
         Fortify::ignoreRoutes();
-        $this->app->bind(SendRecoveryMessage::class, fn (Application $app): SendRecoveryMessage => RecoveryAvailability::preview()
-            ? $app->make(SendRecoveryLogMessage::class)
-            : $app->make(SendConfiguredRecoveryMessage::class));
     }
 
     /**

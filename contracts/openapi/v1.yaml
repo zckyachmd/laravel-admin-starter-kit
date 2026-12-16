@@ -214,7 +214,7 @@ paths:
                         description: Public registration is available from the configured HTTPS origin.
                       password_recovery:
                         type: string
-                        enum: [off, preview, email]
+                        enum: [off, email]
                       passkey_sign_in: { type: boolean }
                       remember_session: { type: boolean }
                       app_name:

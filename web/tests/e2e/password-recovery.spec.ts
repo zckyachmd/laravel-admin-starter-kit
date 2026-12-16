@@ -1,29 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function enableRecovery(page: Page, recovery: 'email' | 'preview') {
+async function enableRecovery(page: Page) {
   // Exercise browser rendering and form behavior without sending email or altering fixture users.
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({ json: {
-    data: { portal_prefix: '', password_recovery: recovery, passkey_sign_in: false },
+    data: { portal_prefix: '', password_recovery: 'email', passkey_sign_in: false },
   } }));
 }
-
-test('a guest requests a reset and gets neutral preview confirmation', async ({ page }) => {
-  await enableRecovery(page, 'preview');
-  await page.route('**/api/v1/auth/forgot-password', (route) => route.fulfill({ status: 202, json: {} }));
-  await page.goto('/forgot-password?lang=id');
-  await expect(page.getByRole('heading', { level: 1, name: 'Lupa kata sandi?' })).toBeVisible();
-  await page.getByLabel('Alamat email', { exact: true }).fill('not-a-real-user@example.test');
-  await page.getByRole('button', { name: 'Kirim tautan pemulihan' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Periksa kotak masuk pratinjau' })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Tidak ada email yang dikirim.');
-  await expect(page.getByLabel('Alamat email', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Kembali ke halaman masuk' })).toBeFocused();
-});
 
 test('a recovery request accepted for email delivery stays neutral', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
-  await enableRecovery(page, 'email');
+  await enableRecovery(page);
   await page.route('**/api/v1/auth/forgot-password', (route) => route.fulfill({ status: 202, json: {} }));
   await page.goto('/forgot-password?lang=id');
   await page.getByLabel('Alamat email', { exact: true }).fill('not-a-real-user@example.test');
@@ -42,7 +29,7 @@ test('a recovery request accepted for email delivery stays neutral', async ({ pa
 });
 
 test('reset hides link material, offers field-level feedback and lets expired links request a replacement', async ({ page }) => {
-  await enableRecovery(page, 'email');
+  await enableRecovery(page);
   await page.route('**/api/v1/auth/reset-password', (route) => route.fulfill({ status: 422, json: { message: 'Invalid reset link.' } }));
   await page.goto('/reset-password#email=placeholder%40example.test&token=synthetic-fixture-only');
   await expect(page).toHaveURL(/\/reset-password$/);
@@ -80,7 +67,7 @@ for (const scenario of [
     error: 'Pilih kata sandi yang berbeda dari kata sandi saat ini.', success: 'Kata sandi diperbarui' },
 ] as const) {
   test(`a reused password keeps the reset link and points to the password field (${scenario.locale})`, async ({ page }) => {
-    await enableRecovery(page, 'email');
+    await enableRecovery(page);
     const email = 'fixture@example.test';
     const token = 'only-a-disposable-reset-fixture';
     let requests = 0;

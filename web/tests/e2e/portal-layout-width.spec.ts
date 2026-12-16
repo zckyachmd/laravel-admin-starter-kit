@@ -22,7 +22,7 @@ for (const width of [1440, 390, 320]) {
   test(`Auth header/footer span the viewport and EN/ID login stays put at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
-      json: { data: { portal_prefix: '', password_recovery: 'preview', remember_session: true, passkey_sign_in: true } },
+      json: { data: { portal_prefix: '', password_recovery: 'email', remember_session: true, passkey_sign_in: true } },
     }));
     await page.goto('/login?lang=en');
     await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();

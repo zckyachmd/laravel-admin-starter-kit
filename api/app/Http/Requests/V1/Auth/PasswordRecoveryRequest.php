@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\V1\Auth;
 
-use App\Platform\Auth\RecoveryAvailability;
 use App\Rules\AccountEmail;
 use App\Rules\NewAccountPassword;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,9 +21,6 @@ class PasswordRecoveryRequest extends FormRequest
     public function rules(): array
     {
         $rules = ['email' => AccountEmail::rules(limitFirst: true)];
-        if (RecoveryAvailability::preview()) {
-            $rules['email'][] = 'ends_with:@example.test';
-        }
 
         if ($this->routeIs('api.v1.auth.recovery.reset')) {
             $rules += [

@@ -7,27 +7,14 @@ use App\Platform\Mail\ConfiguredMailer;
 
 final class RecoveryAvailability
 {
-    public static function preview(): bool
+    public static function enabled(): bool
     {
         return config('auth.recovery.enabled') === true
-            && config('auth.recovery.delivery') === 'local_log'
-            && app()->environment('local', 'testing');
-    }
-
-    public static function configured(): bool
-    {
-        return config('auth.recovery.enabled') === true
-            && config('auth.recovery.delivery') === 'configured_mail'
             && config('app.debug') === false
             && config('session.secure') === true
             && self::canonicalHttpsOrigin()
             && self::deliveryMailer() !== null
             && self::deliveryQueue() !== null;
-    }
-
-    public static function enabled(): bool
-    {
-        return self::preview() || self::configured();
     }
 
     public static function deliveryMailer(): ?string

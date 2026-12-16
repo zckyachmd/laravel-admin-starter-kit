@@ -74,7 +74,7 @@ class RecoverAdminCredentials
      */
     private function forAccount(#[SensitiveParameter] string $email, Closure $operation): mixed
     {
-        if (! app()->environment('local', 'testing') && ! RecoveryAvailability::configured()) {
+        if (! app()->environment('local', 'testing') && ! RecoveryAvailability::enabled()) {
             throw new LogicException('Credential recovery is unavailable.');
         }
 

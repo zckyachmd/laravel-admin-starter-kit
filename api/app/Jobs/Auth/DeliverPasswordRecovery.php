@@ -37,7 +37,7 @@ final class DeliverPasswordRecovery implements ShouldBeEncrypted, ShouldQueue
 
     public function handle(SendAccountRecoveryLink $send): void
     {
-        if ($this->expiresAt <= now()->timestamp || ! RecoveryAvailability::configured()) {
+        if ($this->expiresAt <= now()->timestamp || ! RecoveryAvailability::enabled()) {
             $this->outcome('skipped');
 
             return;

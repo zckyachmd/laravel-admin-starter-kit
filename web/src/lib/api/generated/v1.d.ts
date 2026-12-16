@@ -2560,7 +2560,7 @@ export interface operations {
                             /** @description Public registration is available from the configured HTTPS origin. */
                             registration?: boolean;
                             /** @enum {string} */
-                            password_recovery: "off" | "preview" | "email";
+                            password_recovery: "off" | "email";
                             passkey_sign_in: boolean;
                             remember_session?: boolean;
                             /** @description Public base name shared by the web client and installed app. */

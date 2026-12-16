@@ -1,10 +1,7 @@
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 
-export type RecoveryMode = 'email' | 'preview';
-
-export function readRecoveryMode(): RecoveryMode | undefined {
-  const mode = authCapabilities().password_recovery;
-  return mode === 'email' || mode === 'preview' ? mode : undefined;
+export function isPasswordRecoveryAvailable(): boolean {
+  return authCapabilities().password_recovery === 'email';
 }
 
 export type RecoveryLink = { email: string; token: string };
