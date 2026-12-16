@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Users;
 use App\Actions\Access\ManageRoleAssignments;
 use App\Http\Middleware\RequireInvitationContext;
 use App\Http\Requests\V1\Users\ListPortalUsersRequest;
+use App\Http\Resources\V1\Users\PortalUserDirectoryEntry;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
@@ -21,12 +22,9 @@ class ListPortalUsers
 
         return response()->json([
             'data' => $users->getCollection()->map(static fn (User $user): array => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
+                ...PortalUserDirectoryEntry::identity($user),
                 'is_admin' => $user->is_admin,
                 'is_disabled' => $user->is_disabled,
-                ...($user->requires_setup ? ['requires_setup' => true] : []),
             ]),
             'meta' => [
                 'current_page' => $users->currentPage(),
