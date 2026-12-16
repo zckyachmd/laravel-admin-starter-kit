@@ -1,5 +1,5 @@
 import { ApiHttpError } from '@/lib/api/errors';
-import { csrfHeaders } from '../../auth';
+import { csrfHeaders } from '@/lib/api/csrf';
 
 export type TeamInvitationContext = { team_name: string; expires_at: string };
 

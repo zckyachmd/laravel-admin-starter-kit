@@ -1,4 +1,4 @@
-import { csrfHeaders } from '@/features/auth';
+import { csrfHeaders } from '@/lib/api/csrf';
 import { api } from '@/lib/api/client';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import type { components, operations } from '@/lib/api/generated/v1';

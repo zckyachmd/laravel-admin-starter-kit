@@ -1,5 +1,6 @@
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
-import { csrfHeaders, readSession } from '../../auth';
+import { csrfHeaders } from '@/lib/api/csrf';
+import { readSession } from '@/features/auth/api/auth-api';
 import { api } from '../../../lib/api/client';
 
 export async function updateProfile(name: string, expectedAccount: number, username?: string | null) {

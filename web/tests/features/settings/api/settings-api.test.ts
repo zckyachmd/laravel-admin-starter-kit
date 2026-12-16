@@ -1,12 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { readSession } from '@/features/auth';
+import { readSession } from '@/features/auth/api/auth-api';
 import { readInstanceSettings, updateInstanceSettings } from '@/features/settings/api/settings-api';
 
-vi.mock('@/features/auth', async (original) => ({
-  ...await original<typeof import('@/features/auth')>(),
+vi.mock('@/lib/api/csrf', () => ({
   csrfHeaders: vi.fn(async () => ({ 'X-XSRF-TOKEN': 'fixture' })),
-  readSession: vi.fn(),
 }));
+vi.mock('@/features/auth/api/auth-api', () => ({ readSession: vi.fn() }));
 
 vi.mock('openapi-fetch', async (original) => {
   const module = await original<typeof import('openapi-fetch')>();

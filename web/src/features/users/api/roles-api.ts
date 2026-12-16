@@ -1,5 +1,6 @@
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
-import { csrfHeaders, readSession } from '@/features/auth';
+import { csrfHeaders } from '@/lib/api/csrf';
+import { readSession } from '@/features/auth/api/auth-api';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/generated/v1';
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BellIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { csrfHeaders } from '@/features/auth';
+import { csrfHeaders } from '@/lib/api/csrf';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { api } from '@/lib/api/client';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';

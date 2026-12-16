@@ -1,3 +1,4 @@
+import { csrfHeaders } from '@/lib/api/csrf';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
@@ -7,23 +8,6 @@ type Credentials = operations['signIn']['requestBody']['content']['application/j
 
 export class PortalAccessDenied extends ApiHttpError {
   constructor() { super(403); }
-}
-
-export async function csrfHeaders(signal?: AbortSignal) {
-  const { response } = await (signal
-    ? api.GET('/api/v1/auth/csrf', { signal })
-    : api.GET('/api/v1/auth/csrf'));
-  if (response.status !== 204) throw new ApiHttpError(response.status);
-
-  const cookie = document.cookie.split(';').map((part) => part.trim())
-    .find((part) => part.startsWith('XSRF-TOKEN='));
-  try {
-    const token = decodeURIComponent(cookie?.slice('XSRF-TOKEN='.length) ?? '');
-    if (token) return { 'X-XSRF-TOKEN': token };
-  } catch (error) {
-    if (!(error instanceof URIError)) throw error;
-  }
-  throw new ApiHttpError(419);
 }
 
 export async function readSession(signal?: AbortSignal): Promise<Identity | null> {

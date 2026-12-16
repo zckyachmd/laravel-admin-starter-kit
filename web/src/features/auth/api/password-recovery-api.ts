@@ -1,6 +1,6 @@
 import { ApiHttpError } from '@/lib/api/errors';
 import { api } from '@/lib/api/client';
-import { csrfHeaders } from './auth-api';
+import { csrfHeaders } from '@/lib/api/csrf';
 import type { RequestPasswordReset, ResetPassword } from '../password-recovery';
 
 const recoveryRequest = {

@@ -1,5 +1,5 @@
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
-import { csrfHeaders } from '../../auth';
+import { csrfHeaders } from '@/lib/api/csrf';
 import { api } from '../../../lib/api/client';
 
 export async function rotateTotpRecoveryCodes(password: string, code: string, signal: AbortSignal) {

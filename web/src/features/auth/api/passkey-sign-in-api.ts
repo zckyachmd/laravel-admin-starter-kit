@@ -1,7 +1,8 @@
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { api } from '@/lib/api/client';
-import { csrfHeaders, readSession } from './auth-api';
+import { csrfHeaders } from '@/lib/api/csrf';
+import { readSession } from './auth-api';
 
 export function showPasskeySignIn() {
   return typeof document !== 'undefined' && window.isSecureContext && 'credentials' in navigator

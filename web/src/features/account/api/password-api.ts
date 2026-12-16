@@ -1,7 +1,8 @@
 import { ApiHttpError } from '@/lib/api/errors';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
-import { csrfHeaders, readSession } from '../../auth';
+import { csrfHeaders } from '@/lib/api/csrf';
+import { readSession } from '@/features/auth/api/auth-api';
 
 type PasswordChange = operations['changeAccountPassword']['requestBody']['content']['application/json'];
 

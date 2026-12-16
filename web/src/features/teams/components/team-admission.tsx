@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'rea
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { PasswordInput } from '@/components/password-input';
-import { csrfHeaders } from '@/features/auth';
+import { csrfHeaders } from '@/lib/api/csrf';
 import { api } from '@/lib/api/client';
 import type { operations } from '@/lib/api/generated/v1';
 import type { Locale } from '@/locales';

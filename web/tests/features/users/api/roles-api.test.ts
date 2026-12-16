@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { readSession } from '@/features/auth';
+import { readSession } from '@/features/auth/api/auth-api';
 import { api } from '@/lib/api/client';
 import { readRoles, saveRole } from '@/features/users/api/roles-api';
 
-vi.mock('@/features/auth', async (original) => ({
-  ...await original<typeof import('@/features/auth')>(),
+vi.mock('@/lib/api/csrf', () => ({
   csrfHeaders: vi.fn(async () => ({ 'X-XSRF-TOKEN': 'synthetic' })),
-  readSession: vi.fn(),
 }));
+vi.mock('@/features/auth/api/auth-api', () => ({ readSession: vi.fn() }));
 
 afterEach(() => vi.restoreAllMocks());
 

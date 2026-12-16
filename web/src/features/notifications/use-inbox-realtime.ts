@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { csrfHeaders } from '@/features/auth';
+import { csrfHeaders } from '@/lib/api/csrf';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 
 export function useInboxRealtime(identityId: number | undefined, invalidate: () => void, teamId?: number) {
