@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-for env_file in api/.env api/.env.testing; do
+for env_file in api/.env api/.env.local api/.env.testing web/.env web/.env.local web/.env.production web/.env.production.local; do
     if [ -e "$env_file" ] || [ -L "$env_file" ]; then
         printf 'Use a disposable worktree without %s.\n' "$env_file" >&2
         exit 1
@@ -20,6 +20,7 @@ if [ "$node_version" != "v$pinned_node" ]; then
     exit 1
 fi
 
+umask 077
 scratch=$(mktemp -d)
 server_pid=
 trap 'if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || :; wait "$server_pid" 2>/dev/null || :; fi; rm -rf "$scratch"' EXIT
@@ -27,7 +28,10 @@ trap 'exit 1' HUP INT TERM
 
 export PORTAL_PREFIX=
 export APP_ENV=testing APP_DEBUG=false APP_CONFIG_CACHE="$scratch/config.php"
-export APP_ROUTES_CACHE="$scratch/routes.php"
+export APP_ROUTES_CACHE="$scratch/routes.php" APP_EVENTS_CACHE="$scratch/events.php"
+export APP_PACKAGES_CACHE="$scratch/packages.php" APP_SERVICES_CACHE="$scratch/services.php"
+export LARAVEL_STORAGE_PATH="$scratch/storage"
+mkdir -p "$LARAVEL_STORAGE_PATH/framework/cache" "$LARAVEL_STORAGE_PATH/framework/views" "$LARAVEL_STORAGE_PATH/logs"
 export CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
 export DB_CONNECTION=sqlite DB_DATABASE="$scratch/database.sqlite" DB_URL=
 export APP_KEY
@@ -36,12 +40,18 @@ touch "$DB_DATABASE"
 
 composer --working-dir=api check-platform-reqs
 sh scripts/check-quality.sh php
-(cd api && DB_DATABASE=:memory: php vendor/bin/phpunit && php artisan migrate --no-interaction)
+(cd api && DB_DATABASE=:memory: php vendor/bin/phpunit)
 npm --prefix web run api:routes
 npm --prefix web run test
 npm --prefix web run typecheck
 npm --prefix web run lint
 ./scripts/build-local.sh
+
+# Keep the HTTP profile closed without overriding PHPUnit fixture flags.
+export ACCOUNT_PASSWORD_RECOVERY_ENABLED=false AUTH_PASSKEY_ENABLED=false PORTAL_REALTIME_ENABLED=false
+export TEAM_WORKSPACE_ENABLED=false TEAM_ACCESS_REQUESTS_ENABLED=false TEAM_MEMBER_ADMISSION_ENABLED=false
+export PORTAL_ROLE_DEFINITIONS_ENABLED=false PORTAL_ROLE_ASSIGNMENTS_ENABLED=false
+export WEB_PUSH_ENABLED=false SESSION_EXPIRE_ON_CLOSE=false
 
 smoke_email=profile-smoke@example.test
 smoke_password=$(php -r 'echo bin2hex(random_bytes(24));')
@@ -49,32 +59,26 @@ smoke_name='Updated Smoke Admin'
 disabled_email=disabled-smoke@example.test
 disabled_name='Disabled %_ Sample'
 member_password=$(php -r 'echo bin2hex(random_bytes(24));')
-if ! (cd api && SMOKE_EMAIL="$smoke_email" SMOKE_PASSWORD="$smoke_password" \
-    DISABLED_EMAIL="$disabled_email" DISABLED_NAME="$disabled_name" MEMBER_PASSWORD="$member_password" \
-    LOG_CHANNEL='"null"' php <<'PHP'
+printf '%s\n' "$smoke_password" | (
+    cd api
+    INSTALL_ADMIN_NAME='Smoke Admin' INSTALL_ADMIN_USERNAME=smoke-admin INSTALL_ADMIN_EMAIL="$smoke_email" \
+        INSTALL_DEFAULT_TEAM_NAME='Smoke workspace' php artisan app:install --no-interaction --password-stdin
+)
+if ! (cd api && DISABLED_EMAIL="$disabled_email" DISABLED_NAME="$disabled_name" MEMBER_PASSWORD="$member_password" php <<'PHP'
 <?php
 require 'vendor/autoload.php';
 (require 'bootstrap/app.php')->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
-$admin = new App\Models\User([
-    'name' => 'Smoke Admin',
-    'email' => getenv('SMOKE_EMAIL'),
-    'password' => getenv('SMOKE_PASSWORD'),
-]);
-$admin->is_admin = true;
 $disabled = new App\Models\User([
     'name' => getenv('DISABLED_NAME'),
     'email' => getenv('DISABLED_EMAIL'),
     'password' => getenv('MEMBER_PASSWORD'),
 ]);
 $disabled->is_disabled = true;
-$admin->saveOrFail();
 $disabled->saveOrFail();
-App\Platform\Installation\InstallationState::create(config('permission.teams'));
-app(Database\Seeders\PermissionCatalogSeeder::class)->run();
 PHP
 ) >/dev/null 2>&1; then
-    printf 'Could not create the disposable smoke accounts.\n' >&2
+    printf 'Could not create the disposable disabled account.\n' >&2
     exit 1
 fi
 
@@ -87,7 +91,7 @@ portal_mount=${portal_prefix:+/$portal_prefix}
 APP_ENV=local PORTAL_PREFIX="$portal_prefix" SESSION_DRIVER=database SESSION_CONNECTION=sqlite LOG_CHANNEL='"null"' \
     php -d display_errors=0 -d log_errors=0 -S 127.0.0.1:0 -t api/public scripts/local-http-router.php >"$scratch/server.log" 2>&1 &
 server_pid=$!
-for attempt in 1 2 3 4 5; do
+for _attempt in 1 2 3 4 5; do
     port=$(sed -n 's/.*(http:\/\/127\.0\.0\.1:\([0-9][0-9]*\)) started.*/\1/p' "$scratch/server.log")
     [ -z "$port" ] || break
     sleep 1
@@ -106,7 +110,14 @@ test "$(get -o /dev/null -w '%{http_code}' "$base/")" = 302
 test "$(get -L -o /dev/null -w '%{url_effective}' "$base/")" = "$sign_in"
 get --fail "$sign_in" -o "$scratch/shell.html"
 grep -Fq 'id="root"' "$scratch/shell.html"
-test "$(get --fail "$base/api/v1/auth/capabilities")" = "{\"data\":{\"portal_prefix\":\"$portal_prefix\",\"password_recovery\":\"off\",\"passkey_sign_in\":false,\"remember_session\":true}}"
+get --fail "$base/api/v1/auth/capabilities" -o "$scratch/capabilities.json"
+php -r '
+    $data = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR)["data"] ?? [];
+    exit(($data["portal_prefix"] ?? null) === $argv[2]
+        && ($data["password_recovery"] ?? null) === "off"
+        && ($data["passkey_sign_in"] ?? null) === false
+        && ($data["remember_session"] ?? null) === true && empty($data["realtime"]) ? 0 : 1);
+' "$scratch/capabilities.json" "$portal_prefix"
 test "$(get -o /dev/null -w '%{http_code}' "$base$portal_mount/missing.js")" = 404
 test "$(get -o /dev/null -w '%{http_code}' "$base/portal-assets/assets/missing.js")" = 404
 asset=$(php -r '
@@ -158,8 +169,8 @@ preferences_request() {
         if ($argv[2] === "200") {
             $data = $response["data"] ?? [];
             ksort($data);
-            exit($response === ["data" => $data] &&
-                $data === ["locale" => $argv[3], "theme" => $argv[4]] ? 0 : 1);
+            exit(array_keys($response) === ["data"] &&
+                $data === ["locale" => $argv[3], "theme" => $argv[4], "timezone" => null, "web_push_enabled" => true] ? 0 : 1);
         }
         $errors = $response["errors"] ?? [];
         exit(is_string($response["message"] ?? null) && !isset($response["data"]) &&
@@ -351,7 +362,8 @@ directory_request() {
             }
             ksort($row);
             if ($row !== ["email" => $admin ? $adminEmail : $disabledEmail, "id" => $row["id"],
-                "is_admin" => $admin, "is_disabled" => $disabled, "name" => $admin ? $adminName : $disabledName]) {
+                "is_admin" => $admin, "is_disabled" => $disabled, "name" => $admin ? $adminName : $disabledName,
+                "platform_role" => $admin ? "super-admin" : null]) {
                 exit(1);
             }
         }

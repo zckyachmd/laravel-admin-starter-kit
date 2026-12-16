@@ -58,6 +58,7 @@ const configuredOnly = new Set([
   'GET /api/v1/teams/{team}/notifications',
   'PATCH /api/v1/teams/{team}/notifications/{notification}/read',
   'POST /api/v1/teams/{team}/notifications/broadcast-auth',
+  'POST /api/v1/teams/{team}/notifications/presentation',
   'PUT /api/v1/auth/team',
   'GET /api/v1/auth/access-request/teams',
   'GET /api/v1/teams/{team}/access-requests',

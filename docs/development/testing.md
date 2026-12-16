@@ -1,9 +1,9 @@
 # Test layout
 
-- **Laravel endpoint behavior:** `api/tests/Feature/Api/V1/` mirrors the transport version. Auth includes real session, invitation, recovery, TOTP and passkey entry points; Account covers the authenticated account surface; Users covers directory and import/export; Roles covers permission checks and role definitions. Portal covers operational API endpoints. For a future V2 contract, add a V2 group while keeping unchanged domain tests shared.
+- **Laravel endpoint behavior:** `api/tests/Feature/Api/V1/` mirrors the transport version. Auth includes real session, invitation, recovery, TOTP and passkey entry points; Account covers the authenticated account surface; Users covers directory and CSV export; Roles covers permission checks and role definitions. Portal covers operational API endpoints. For a future V2 contract, add a V2 group while keeping unchanged domain tests shared.
 - **Laravel workflow and domain behavior:** use `Feature/Console` for Artisan commands, `Feature/Integration` for application composition and persistence, `Feature/Security` for security behavior independent of a transport version, and `Unit/Support` for small helpers. Add other folders only when tests need them.
 - **React:** small tests live under `web/tests/`, mirroring their feature module or shared component. Use `web/tests/integration` when a test composes multiple features. Keep generated OpenAPI types checked against `contracts/openapi/v1.yaml`.
-- **Cross-app smoke:** run `./scripts/check-local.sh` from a disposable checkout without an environment file. It uses only fictional test data and a local database. See [release checks](../operations/release.md) for MySQL and operator QA; never run tests against existing production data.
+- **Cross-app smoke:** run `./scripts/check-local.sh` from a disposable checkout without an environment file. It runs the standard installer for a fictional Super Admin, then checks real HTTP against a disposable SQLite database. See [release checks](../operations/release.md) for MySQL and operator QA; never run tests against existing production data.
 
 ## Static quality gate
 

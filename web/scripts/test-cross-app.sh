@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")/../.."
-for env_file in api/.env api/.env.testing web/.env web/.env.local web/.env.production web/.env.production.local; do
+for env_file in api/.env api/.env.local api/.env.testing web/.env web/.env.local web/.env.production web/.env.production.local; do
     if [ -e "$env_file" ] || [ -L "$env_file" ]; then
         printf 'Run from a disposable checkout without %s.\n' "$env_file" >&2
         exit 1

@@ -1,9 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 umask 077
-root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
 cd "$root"
-for env_file in api/.env api/.env.testing; do
+for env_file in api/.env api/.env.local api/.env.testing; do
     if [ -e "$env_file" ] || [ -L "$env_file" ]; then
         printf 'The disposable fixture refuses %s.\n' "$env_file" >&2
         exit 1
