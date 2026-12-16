@@ -14,7 +14,7 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 ## Directory export
 
-- The same-origin directory CSV endpoint is available to enabled administrators. It applies the directory filters, includes only name, role and status, and rejects exports above 1,000 matching accounts before sending a file. See the [admin guide](../guides/portal.md).
+- The same-origin directory CSV endpoint is available to enabled administrators. It applies the directory filters, includes only name, role and status, and rejects exports above 1,000 matching accounts before sending a file. See the [admin guide](../guides/portal.md). Each instance export reads those fields together in one bounded database statement, then writes the file. Separate downloads can reflect later changes.
 
 ## Instance directory onboarding
 

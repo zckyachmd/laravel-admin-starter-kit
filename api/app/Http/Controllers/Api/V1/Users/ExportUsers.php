@@ -25,7 +25,10 @@ class ExportUsers
         $actor = $request->user('web');
         $users = $directory->filtered($filters, $directory->teams($actor))
             ->limit(self::MAX_ROWS + 1)
-            ->get(['id', 'name', 'is_disabled']);
+            ->select(['name', 'is_disabled'])
+            // Role and account fields must come from the same bounded SELECT.
+            ->addSelect(['platform_role' => PlatformRoles::nameForAccountColumn('users.id')])
+            ->get();
 
         if ($users->count() > self::MAX_ROWS) {
             throw ValidationException::withMessages([
@@ -33,13 +36,12 @@ class ExportUsers
             ]);
         }
 
-        $roles = PlatformRoles::namesForAccounts($users->modelKeys());
         $format = $filters['format'] ?? 'csv';
         $filename = 'users-'.now('UTC')->format('Ymd\THis\Z').'.'.$format;
-        $rows = (static function () use ($users, $roles): \Generator {
+        $rows = (static function () use ($users): \Generator {
             yield ['Name', 'Role', 'Status'];
             foreach ($users as $user) {
-                yield [$user->name, $roles[$user->id] ?? '', $user->is_disabled ? 'Disabled' : 'Active'];
+                yield [$user->name, $user->getAttribute('platform_role') ?? '', $user->is_disabled ? 'Disabled' : 'Active'];
             }
         })();
 

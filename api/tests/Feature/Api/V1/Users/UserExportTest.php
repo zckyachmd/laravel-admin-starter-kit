@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Support\SpreadsheetXlsx;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -75,6 +76,36 @@ class UserExportTest extends TestCase
             ->assertJsonFragment(['id' => $flagOnly->id, 'platform_role' => null]);
         $this->get(self::PATH)->assertOk()
             ->assertStreamedContent("Name,Role,Status\r\nApp,app-admin,Active\r\nFlag,,Active\r\nZoe,super-admin,Active\r\n");
+    }
+
+    public function test_export_does_not_mix_account_state_with_a_later_role_assignment(): void
+    {
+        $admin = $this->createPortalAdmin(['name' => 'Other']);
+        $account = User::factory()->create(['name' => 'Snapshot']);
+        $this->actingAs($admin, 'web');
+        $committed = false;
+        // Run an atomic change after the export SELECT has fetched the rows,
+        // but before a subsequent SELECT could fetch a newer role.
+        DB::listen(static function (QueryExecuted $query) use ($account, &$committed): void {
+            $sql = strtolower(str_replace(['"', '`'], '', $query->sql));
+            if ($committed || ! str_contains($sql, 'from users') || ! str_contains($sql, 'limit 1001')) {
+                return;
+            }
+
+            $committed = true;
+            DB::transaction(static function () use ($account): void {
+                app(PortalPermissions::class)->grant($account, PlatformRoles::APP_ADMIN);
+                DB::table('users')->where('id', $account->id)->update(['is_disabled' => true]);
+            });
+        });
+
+        $this->get(self::PATH.'?q=Snapshot')
+            ->assertOk()
+            ->assertStreamedContent("Name,Role,Status\r\nSnapshot,,Active\r\n");
+        $this->assertTrue($committed);
+        $this->get(self::PATH.'?q=Snapshot')
+            ->assertOk()
+            ->assertStreamedContent("Name,Role,Status\r\nSnapshot,app-admin,Disabled\r\n");
     }
 
     public function test_xlsx_is_a_real_workbook_of_literal_cells_with_no_identity_details(): void

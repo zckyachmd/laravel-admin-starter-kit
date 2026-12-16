@@ -5,6 +5,7 @@ namespace App\Platform\Auth\Access;
 use App\Models\User;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -39,13 +40,24 @@ final class PlatformRoles
             return [];
         }
 
+        return self::registeredAssignments()->whereIn('assignments.user_id', $accountIds)
+            ->pluck('role.name', 'assignments.user_id')->all();
+    }
+
+    public static function nameForAccountColumn(string $accountColumn): QueryBuilder
+    {
+        return self::registeredAssignments()
+            ->whereColumn('assignments.user_id', $accountColumn)
+            ->select('role.name');
+    }
+
+    private static function registeredAssignments(): QueryBuilder
+    {
         $table = config('permission.table_names.roles');
 
         return DB::table(self::ASSIGNMENTS.' as assignments')
             ->join($table.' as role', 'role.id', '=', 'assignments.role_id')
-            ->whereIn('assignments.user_id', $accountIds)
-            ->whereIn('assignments.role_id', self::registered()->select('id'))
-            ->pluck('role.name', 'assignments.user_id')->all();
+            ->whereIn('assignments.role_id', self::registered()->select('id'));
     }
 
     /** @return Builder<Role> */
@@ -138,7 +150,7 @@ final class PlatformRoles
             ->selectRaw('? as role_id', [$superRole->id]));
     }
 
-    private static function verifyRestoredCatalog(\Illuminate\Database\Query\Builder $accounts): void
+    private static function verifyRestoredCatalog(QueryBuilder $accounts): void
     {
         $roles = self::registered()->with('permissions')->get()->keyBy('name');
         if ($roles->count() !== 2) {
