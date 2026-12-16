@@ -81,7 +81,8 @@ final class TeamObserverTest extends TestCase
             ->assertJsonPath('data.navigation.users', true)
             ->assertJsonPath('data.navigation.activity', false)
             ->assertJsonPath('data.navigation.audit_trail', false)
-            ->assertJsonPath('data.navigation.roles', false);
+            ->assertJsonPath('data.navigation.roles', false)
+            ->assertJsonPath('data.navigation.access_requests', false);
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $team);
         $this->getJson($path.'/users')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->id)

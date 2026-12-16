@@ -42,7 +42,7 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   const dialog = page.getByRole('dialog', { name: 'Search commands' });
   const input = dialog.getByRole('combobox');
   await expect(dialog.locator('.portal-command-hints')).toContainText('Esc');
-  await expect(dialog.getByRole('option', { name: /Role access/ }).locator('.portal-command-result-icon svg')).toHaveClass(/lucide-shield-check/);
+  await expect(dialog.getByRole('option', { name: /Roles/ }).locator('.portal-command-result-icon svg')).toHaveClass(/lucide-shield-check/);
 
   await expect(input).toBeFocused();
   const close = await expectCenteredClose(dialog, 'Close', 36);
@@ -55,8 +55,8 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await dialog.getByRole('button', { name: 'Clear search' }).click();
   await expect(input).toBeEmpty();
   await expect(input).toBeFocused();
-  await input.fill('role access');
-  const role = dialog.getByRole('option', { name: /Role access/ });
+  await input.fill('roles');
+  const role = dialog.getByRole('option', { name: /Roles/ });
   await expect(role).toContainText('Access');
   await expect(role).toContainText('Users');
   await page.keyboard.press('Escape');
@@ -65,8 +65,8 @@ test('command opens by keyboard, shows a real breadcrumb, and recovers from no m
   await dialog.getByRole('combobox').fill('role access');
   await expect(role).toBeVisible();
   await dialog.getByRole('combobox').press('Enter');
-  await expect(page).toHaveURL(/\/users\?lang=en#users-roles$/);
-  await expect(page.locator('#users-roles')).toBeFocused();
+  await expect(page).toHaveURL(/\/roles\?lang=en$/);
+  await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeVisible();
 });
 
 for (const width of [320, 390]) test(`mobile command opens from the drawer, fits and restores focus at ${width}px`, async ({ page }) => {

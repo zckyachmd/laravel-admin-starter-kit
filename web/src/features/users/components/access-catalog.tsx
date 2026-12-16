@@ -7,10 +7,12 @@ import { RoleManagement } from './role-management';
 
 type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content']['application/json']['data'];
 
-export function AccessCatalog({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
+export function AccessCatalog({ locale, expireSession, initiallyOpen = false }: {
+  locale: Locale; expireSession: () => void; initiallyOpen?: boolean;
+}) {
   const t = copy[locale];
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
 
   return (
     <div className="mt-4">

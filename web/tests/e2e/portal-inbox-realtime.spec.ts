@@ -213,7 +213,7 @@ for (const enabled of [false, true]) {
     await expect(bodyLink).toBeVisible();
     await expect(summary.getByRole('button', { name: 'View', exact: true })).toHaveCount(0);
     await bodyLink.press('Enter');
-    await expect(page).toHaveURL(/\/users(?:\?lang=en)?#users-access-requests$/);
+    await expect(page).toHaveURL(/\/access-requests(?:\?lang=en)?$/);
     await expect(summary).toBeHidden();
     await expect(page.getByRole('heading', { level: 1, name: /User Directory|Team members/i })).toBeVisible();
     await page.getByRole('button', { name: 'Account menu', exact: true }).click();

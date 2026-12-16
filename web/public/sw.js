@@ -6,7 +6,7 @@ const trustedTargets = new Set(['dashboard', 'users'].map((page) => new URL(page
 
 const knownPages = new Set([
   'login', 'register', 'forgot-password', 'reset-password', 'accept-team-invitation',
-  'dashboard', 'users', 'activity', 'audit-trail', 'settings', 'diagnostics', 'help', 'account',
+  'dashboard', 'users', 'roles', 'teams', 'access-requests', 'activity', 'audit-trail', 'settings', 'diagnostics', 'help', 'account',
 ]);
 const offlineUrl = new URL('offline.html', scope).href;
 const cachePrefix = `starter-offline:${scope.pathname}:`;

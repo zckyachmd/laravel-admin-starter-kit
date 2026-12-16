@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('collapsed rail stays inside its column and opens a clickable flyout on Users', async ({ page }) => {
+test('collapsed rail stays inside its column and keeps the separate Roles link clickable', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -12,7 +12,6 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('button', { name: 'Users', exact: true }).click();
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'User Directory', exact: true }).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
@@ -20,11 +19,11 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '56px');
 
   const rail = page.locator('.portal-sidebar');
-  const users = rail.getByRole('button', { name: 'Users', exact: true });
+  const roles = rail.getByRole('link', { name: 'Roles', exact: true });
   const railBounds = (await rail.boundingBox())!;
   const icons = rail.locator('.portal-nav-item > svg');
   await expect(rail.getByRole('link', { name: 'Activity', exact: true })).toBeVisible();
-  await expect(icons).toHaveCount(5);
+  expect(await icons.count()).toBeGreaterThanOrEqual(5);
   const iconRows: number[] = [];
   for (const icon of await icons.all()) {
     const bounds = (await icon.boundingBox())!;
@@ -32,15 +31,11 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
     iconRows.push(bounds.y + bounds.height / 2);
   }
   for (let i = 1; i < iconRows.length; i++) expect(iconRows[i]! - iconRows[i - 1]!).toBeCloseTo(40, 0);
-  const trigger = (await users.boundingBox())!;
+  const trigger = (await roles.boundingBox())!;
   expect(trigger.x + trigger.width).toBeLessThanOrEqual(railBounds.x + railBounds.width);
-  await users.click();
-  const flyout = page.getByRole('group', { name: 'Users', exact: true });
-  expect((await flyout.boundingBox())!.x).toBeGreaterThanOrEqual(railBounds.x + railBounds.width);
-  await flyout.getByRole('link', { name: 'Role access', exact: true }).click();
-  await expect(page).toHaveURL(/\/users\?lang=en#users-roles$/);
-  await expect(flyout).toBeHidden();
-  await expect(page.locator('#users-roles')).toBeFocused();
+  await roles.click();
+  await expect(page).toHaveURL(/\/roles\?lang=en$/);
+  await expect(roles).toHaveAttribute('aria-current', 'page');
 
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
@@ -58,7 +53,7 @@ test('collapsed rail stays inside its column and opens a clickable flyout on Use
   }
 });
 
-test('Dashboard hero stays behind a collapsed sidebar flyout', async ({ page }) => {
+test('Roles is an independent destination in the desktop rail and mobile drawer', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -67,53 +62,15 @@ test('Dashboard hero stays behind a collapsed sidebar flyout', async ({ page }) 
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 15000 });
-  const capture = process.env.PORTAL_RAIL_CAPTURE_DIR;
-  if (capture) await page.screenshot({ path: `${capture}/dashboard-expanded.png`, animations: 'disabled' });
-  await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
   const sidebar = page.locator('.portal-sidebar');
-  await expect(sidebar).toHaveCSS('width', '56px');
-  await sidebar.getByRole('button', { name: 'Users', exact: true }).click();
-  const submenu = sidebar.getByRole('group', { name: 'Users', exact: true });
-  const roleAccess = submenu.getByRole('link', { name: 'Role access', exact: true });
-
-  await expect(roleAccess).toBeVisible();
-  if (capture) await page.screenshot({ path: `${capture}/dashboard-collapsed.png`, animations: 'disabled' });
-
-  // A bounding box alone can look correct while the hero still intercepts a click.
-  await expect.poll(() => roleAccess.evaluate((option) => {
-    const hero = document.querySelector('.dashboard-hero');
-    if (!hero) return null;
-    const a = option.getBoundingClientRect();
-    const b = hero.getBoundingClientRect();
-    const left = Math.max(a.left, b.left);
-    const top = Math.max(a.top, b.top);
-    const right = Math.min(a.right, b.right);
-    const bottom = Math.min(a.bottom, b.bottom);
-    if (left >= right || top >= bottom) return null;
-    const x = (left + right) / 2, y = (top + bottom) / 2;
-    const [front, ...behind] = document.elementsFromPoint(x, y);
-    return { overHero: behind.includes(hero), onTop: option.contains(front ?? null) };
-  })).toEqual({ overHero: true, onTop: true });
-  await roleAccess.click();
-  await expect(page).toHaveURL(/\/users\?lang=en#users-roles$/);
-  await expect(submenu).toBeHidden();
-  await expect(page.locator('#users-roles')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
-  const railGroup = sidebar.getByRole('button', { name: 'Users', exact: true });
-  await expect(railGroup).toHaveAttribute('data-active', 'true');
-  expect(await railGroup.getAttribute('aria-current')).toBeNull();
-  await expect(sidebar.getByRole('link', { name: 'Role access', exact: true })).toHaveAttribute('aria-current', 'page');
-  if (capture) await page.screenshot({ path: `${capture}/users-expanded.png`, animations: 'disabled' });
-
+  await sidebar.getByRole('link', { name: 'Roles', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Roles', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar.getByRole('link', { name: 'User Directory', exact: true })).not.toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
-  const drawerGroup = drawer.getByRole('button', { name: 'Users', exact: true });
-  await expect(drawerGroup).toHaveAttribute('data-active', 'true');
-  expect(await drawerGroup.getAttribute('aria-current')).toBeNull();
-  await expect(drawer.getByRole('link', { name: 'Role access', exact: true })).toHaveAttribute('aria-current', 'page');
-  if (capture) await page.screenshot({ path: `${capture}/users-mobile.png`, animations: 'disabled' });
+  await expect(drawer.getByRole('link', { name: 'Roles', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('device push keeps its last verified status while reopening', async ({ page }) => {

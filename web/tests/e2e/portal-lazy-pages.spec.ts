@@ -30,9 +30,8 @@ test('Dashboard does not fetch heavy page chunks; slow page navigation keeps the
     await expect(page.locator('#account-security')).toBeFocused();
     await expect(page.getByRole('status').filter({ hasText: 'Loading page…' })).toHaveCount(0);
 
-    await page.goto('/users?lang=en#users-roles');
-    await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeVisible();
-    await expect(page.locator('#users-roles')).toBeFocused();
+    await page.goto('/roles?lang=en');
+    await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeVisible();
     await page.route(/\/assets\/instance-settings-[^/]+\.js$/, (route) => route.abort());
     await page.getByRole('link', { name: 'Instance Settings', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'This page could not load.' })).toBeVisible();

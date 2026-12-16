@@ -95,7 +95,7 @@ test('shows truthful inbox and device states with whole-row interactions across 
   await mobile.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(mobile.getByText('Could not refresh notifications.', { exact: true })).toHaveCount(0);
   await mobile.getByRole('link', { name: /New Portal access request.*Unread/ }).click();
-  await expect(page).toHaveURL(/\/users\?lang=en#users-access-requests$/);
+  await expect(page).toHaveURL(/\/access-requests\?lang=en$/);
   await expect.poll(() => markCount).toBe(1);
 });
 

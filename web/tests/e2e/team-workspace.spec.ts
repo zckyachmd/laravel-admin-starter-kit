@@ -50,8 +50,7 @@ test('switching teams keeps the session and fetches only the explicit new team d
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard(?:\?.*)?$/);
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-  await nav.getByRole('button', { name: 'Users' }).click();
-  await nav.getByRole('link', { name: 'User Directory' }).click();
+  await nav.getByRole('link', { name: 'Teams', exact: true }).click();
   await expect(page.getByText('Design Fixture', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Manage access · Design Fixture', exact: true }).click();
   const access = page.getByRole('dialog', { name: /Manage access:/ });
@@ -110,8 +109,7 @@ test('team admission exposes consent by default and requires the server option f
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-  await nav.getByRole('button', { name: 'Users' }).click();
-  await nav.getByRole('link', { name: 'User Directory' }).click();
+  await nav.getByRole('link', { name: 'Teams', exact: true }).click();
 
   const retry = page.getByRole('button', { name: 'Try again', exact: true });
   await expect(page.getByText('Couldn’t load team admission options.')).toBeVisible();
@@ -183,8 +181,7 @@ test('application admin can view a team directory without seeing team actions, t
   await page.getByRole('button', { name: 'Switch team: Application' }).click();
   await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: 'Delivery Read only' }).click();
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-  await nav.getByRole('button', { name: 'Users' }).click();
-  await nav.getByRole('link', { name: 'User Directory' }).click();
+  await nav.getByRole('link', { name: 'Teams', exact: true }).click();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Read-only access', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download team directory' })).toHaveCount(0);
@@ -193,8 +190,8 @@ test('application admin can view a team directory without seeing team actions, t
   await expect(nav.getByRole('link', { name: /Activity|Settings|Diagnostics/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Search commands', exact: true }).click();
   const commands = page.getByRole('dialog');
-  await expect(commands.getByRole('option', { name: /Role access|Activity/ })).toHaveCount(0);
-  await expect(commands.getByRole('option', { name: /User Directory/ })).toBeVisible();
+  await expect(commands.getByRole('option', { name: /Roles|Activity/ })).toHaveCount(0);
+  await expect(commands.getByRole('option', { name: /Teams/ })).toBeVisible();
   await page.keyboard.press('Escape');
 
 
@@ -203,6 +200,7 @@ test('application admin can view a team directory without seeing team actions, t
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Diagnostics' })).toBeVisible();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Roles', exact: true }).click();
   await page.getByRole('button', { name: 'Manage access · Browser Fixture Admin', exact: true }).click();
   const access = page.getByRole('dialog', { name: 'Manage access: Browser Fixture Admin' });
   await expect(access).toContainText('Access scope: Application');
@@ -239,8 +237,8 @@ test('stale team page recovers without clearing search, language or section', as
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/dashboard/);
-  await page.goto('/users?lang=en&q=Design&page=2#users-roles');
-  await expect(page).toHaveURL(/\/users\?lang=en&q=Design#users-roles$/);
+  await page.goto('/teams?lang=en&q=Design&page=2');
+  await expect(page).toHaveURL(/\/teams\?lang=en&q=Design$/);
   await expect(page.getByText('Design Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Couldn’t load team admission options.')).toHaveCount(0);
   expect(pages).toEqual(['2', '1']);

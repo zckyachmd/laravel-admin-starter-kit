@@ -43,9 +43,9 @@ test('committed Portal modules persist one visit each, independent of locale, ha
   const usersVisit = waitForVisit('users');
   await search('User Directory');
   expect((await usersVisit).status()).toBe(204);
-  await search('Role access');
-  await expect(page).toHaveURL(/\/users\?lang=en#users-roles$/);
-  await expect(page.locator('#users-roles')).toBeFocused();
+  await search('Roles');
+  await expect(page).toHaveURL(/\/roles\?lang=en$/);
+  await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeVisible();
 
   const accountMenu = page.getByRole('button', { name: 'Account menu', exact: true });
   const menu = page.getByRole('group', { name: 'Account menu', exact: true });

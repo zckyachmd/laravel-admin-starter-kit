@@ -1,7 +1,6 @@
 import type { Identity } from '@/features/auth';
 import { accountSectionFromHash, accountSectionHash, accountSectionId } from '@/features/account/account-sections';
 import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
-import { directorySectionFromHash } from '@/features/users/directory-sections';
 import { accountLayoutCopy } from '@/locales/account';
 import type { ReactNode } from 'react';
 import { lazy } from 'react';
@@ -25,6 +24,11 @@ import type { WorkspaceOutletContext } from './portal-workspace';
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
 const AuditTrailPage = lazy(() => import('@/features/audit-trail/audit-trail-page').then((module) => ({ default: module.AuditTrailPage })));
 const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
+const AccessCatalog = lazy(() => import('@/features/users/components/access-catalog').then((module) => ({ default: module.AccessCatalog })));
+const InstanceRoleAssignments = lazy(() => import('@/features/users/components/instance-role-assignments').then((module) => ({ default: module.InstanceRoleAssignments })));
+const RoleManagement = lazy(() => import('@/features/users/components/role-management').then((module) => ({ default: module.RoleManagement })));
+const AccessRequestMonitor = lazy(() => import('@/features/access-requests/components/access-request-monitor').then((module) => ({ default: module.AccessRequestMonitor })));
+const TeamSwitcher = lazy(() => import('@/features/teams/components/team-switcher').then((module) => ({ default: module.TeamSwitcher })));
 const TeamDirectory = lazy(() => import('@/features/teams/pages/team-directory').then((module) => ({ default: module.TeamDirectory })));
 const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
 const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
@@ -49,14 +53,55 @@ function AccountRoute() {
     passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />;
 }
 
+type NavigationIdentity = Pick<Identity, 'navigation' | 'active_team_id' | 'active_team_read_only' | 'teams'>;
+export function workspaceAccess(identity: NavigationIdentity) {
+  const view = identity.navigation;
+  const teamActive = identity.active_team_id != null;
+  const observer = identity.active_team_read_only === true;
+  return {
+    users: !teamActive && !observer && view?.users === true,
+    roles: !observer && view?.roles === true,
+    teams: (teamActive && view?.users === true) || (!teamActive && !!identity.teams?.length),
+    accessRequests: !observer && view?.access_requests === true,
+  };
+}
+const accessTitles = {
+  en: { roles: 'Roles', teams: 'Teams', accessRequests: 'Access requests', selectTeam: 'Choose a team to manage its members and invitations.' },
+  id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', selectTeam: 'Pilih tim untuk mengelola anggota dan undangannya.' },
+} satisfies Record<Locale, Record<string, string>>;
+
 function UsersRoute() {
-  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const { locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  return <UsersDirectory locale={locale} expireSession={expireSession} />;
+}
+
+function TeamsRoute() {
+  const { identity, locale, expireSession, updateIdentity, controlsDisabled } = useOutletContext<WorkspaceOutletContext>();
   const teamId = identity.active_team_id;
   const readOnly = identity.active_team_read_only === true;
   return teamId
     ? <TeamDirectory key={`${teamId}:${readOnly}`} teamId={teamId} readOnly={readOnly}
         teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />
-    : <UsersDirectory locale={locale} expireSession={expireSession} />;
+    : <><h1 className="ui-title">{accessTitles[locale].teams}</h1><section className="ui-panel mt-4 grid w-fit gap-3">
+      <p>{accessTitles[locale].selectTeam}</p>
+      <TeamSwitcher identity={identity} locale={locale} disabled={controlsDisabled} updateIdentity={updateIdentity} expireSession={expireSession} />
+    </section></>;
+}
+
+function RolesRoute() {
+  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const teamId = identity.active_team_id ?? undefined;
+  return <><h1 className="ui-title">{accessTitles[locale].roles}</h1>
+    {teamId === undefined ? <><AccessCatalog locale={locale} expireSession={expireSession} initiallyOpen />
+      {identity.navigation?.users === true && <InstanceRoleAssignments locale={locale} expireSession={expireSession} />}</>
+      : <RoleManagement key={teamId} teamId={teamId} locale={locale} expireSession={expireSession} />}</>;
+}
+
+function AccessRequestsRoute() {
+  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const teamId = identity.active_team_id ?? undefined;
+  return <><h1 className="ui-title">{accessTitles[locale].accessRequests}</h1>
+    <AccessRequestMonitor key={teamId ?? 'instance'} teamId={teamId} locale={locale} expireSession={expireSession} /></>;
 }
 
 function ActivityRoute() {
@@ -91,9 +136,10 @@ function DiagnosticsRoute() {
 }
 
 export type WorkspaceRouteHandle = {
-  module: ActivityModule | 'activity' | 'auditTrail';
+  module: ActivityModule | 'activity' | 'auditTrail' | 'roles' | 'teams' | 'accessRequests';
   title: (locale: Locale) => string;
   gate?: keyof NonNullable<Identity['navigation']>;
+  available?: (identity: NavigationIdentity) => boolean;
   anchor?: (hash: string, locale: Locale) => { id: string; title?: string } | undefined;
   pending?: (hash: string) => ReactNode;
   visit?: ActivityVisit;
@@ -101,8 +147,10 @@ export type WorkspaceRouteHandle = {
 
 export const workspacePages = {
   dashboard: { title: (locale) => workspaceCopy[locale].dashboard, Component: DashboardRoute, visit: { module: 'dashboard', scope: 'active-team' } },
-  users: { gate: 'users', title: (locale) => usersTitle[locale], Component: UsersRoute, visit: { module: 'users', scope: 'active-team' },
-    anchor: (hash) => { const id = directorySectionFromHash(hash); return id ? { id } : undefined; } },
+  users: { available: (identity) => workspaceAccess(identity).users, title: (locale) => usersTitle[locale], Component: UsersRoute, visit: { module: 'users', scope: 'active-team' } },
+  roles: { available: (identity) => workspaceAccess(identity).roles, title: (locale) => accessTitles[locale].roles, Component: RolesRoute },
+  teams: { available: (identity) => workspaceAccess(identity).teams, title: (locale) => accessTitles[locale].teams, Component: TeamsRoute },
+  accessRequests: { available: (identity) => workspaceAccess(identity).accessRequests, title: (locale) => accessTitles[locale].accessRequests, Component: AccessRequestsRoute },
   activity: { gate: 'activity', title: (locale) => activityCopy[locale].title, Component: ActivityRoute },
   auditTrail: { gate: 'audit_trail', title: (locale) => auditTrailCopy[locale].title, Component: AuditTrailRoute },
   diagnostics: { gate: 'diagnostics', title: (locale) => diagnosticsTitle[locale], Component: DiagnosticsRoute, visit: { module: 'diagnostics', scope: 'instance' } },

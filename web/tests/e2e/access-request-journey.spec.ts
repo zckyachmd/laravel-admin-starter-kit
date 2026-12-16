@@ -51,7 +51,7 @@ test('a signed-in member requests access, admin reviews it, and reapplying does 
     const write = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().endsWith('/read'));
     await row.click({ position: { x: 2, y: 2 } });
     expect((await write).status()).toBe(200);
-    await expect(page).toHaveURL(/\/users\?lang=en#users-access-requests$/);
+    await expect(page).toHaveURL(/\/access-requests\?lang=en$/);
     await expect(bell).toHaveAccessibleDescription('0 unread');
     await expect(bell.locator('.portal-notification-badge')).toHaveCount(0);
     await expect(inbox).toBeHidden();

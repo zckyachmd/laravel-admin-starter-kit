@@ -120,7 +120,7 @@ class AuthTest extends TestCase
             'id' => User::query()->sole()->id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
             'active_team_name' => 'Default team',
             'navigation' => [
-                'users' => true, 'roles' => false, 'activity' => true,
+                'users' => true, 'roles' => false, 'access_requests' => true, 'activity' => true,
                 'audit_trail' => true, 'settings' => true, 'diagnostics' => true,
             ],
         ]]);

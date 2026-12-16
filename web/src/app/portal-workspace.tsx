@@ -1,5 +1,4 @@
 import { AppLoadingScreen } from '@/components/app-loading-screen';
-import { directorySectionHash } from '@/features/users/directory-sections';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useRealtimeTransport } from '@/lib/realtime/use-realtime';
 import { useSessionRealtime } from '@/features/auth/hooks/use-session-realtime';
@@ -96,7 +95,8 @@ type WorkspaceProps = {
 export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, recheckSession, passwordChanged, authenticatorEnabled, busy, sessionPaused = false, locale: fallbackLocale, notice }: WorkspaceProps) {
   const route = useMatches().at(-1)?.handle as WorkspaceRouteHandle;
   const page = route.module;
-  const telemetryPage = page === 'auditTrail' ? 'audit' : page;
+  const telemetryPage = page === 'auditTrail' ? 'audit'
+    : page === 'accessRequests' || page === 'roles' || page === 'teams' ? 'users' : page;
   useLayoutEffect(() => listenForClientErrors(telemetryPage, identity.id), [identity.id, telemetryPage]);
   const teamReadOnly = identity.active_team_read_only === true;
   const location = useLocation();
@@ -161,7 +161,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     : realtimeStatuses.includes('connecting') ? 'connecting'
       : realtimeStatuses.includes('connected') ? 'connected' : 'not-expected';
   const languageQuery = override ? `?lang=${override}` : '';
-  const notificationReviewHref = workspacePaths.users + languageQuery + directorySectionHash('accessRequests');
+  const notificationReviewHref = workspacePaths.accessRequests + languageQuery;
   useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined);
 
   const [action, setAction] = useState<Action>();
@@ -188,14 +188,13 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   const currentTitle = route.title(locale);
-  const routeUnavailable = route.gate !== undefined && identity.navigation?.[route.gate] !== true;
+  const routeUnavailable = route.available?.(identity) === false
+    || (route.gate !== undefined && identity.navigation?.[route.gate] !== true);
   const anchor = routeUnavailable ? undefined : route.anchor?.(location.hash, locale);
-  const { sections, accountItems, commandSections, sectionFor, destinationFor, adminLinks } = workspaceNavigation(locale, identity);
+  const { sections, accountItems, commandSections, sectionFor, adminLinks } = workspaceNavigation(locale, identity);
   const routePath = workspacePaths[page];
   const group = sectionFor(routePath);
-  const anchorTitle = anchor?.title ?? (page === 'users' && location.hash
-    ? destinationFor(routePath + location.hash)?.name
-    : undefined);
+  const anchorTitle = anchor?.title;
   const breadcrumbParents = page === 'dashboard' ? [] : [
     { label: t.dashboard, path: workspacePaths.dashboard },
     ...(group ? [{ label: group }] : []),
