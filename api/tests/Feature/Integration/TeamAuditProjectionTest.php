@@ -61,4 +61,44 @@ final class TeamAuditProjectionTest extends TestCase
         $this->assertNull($rows[3]['before']);
         $this->assertStringNotContainsString('private', json_encode($rows, JSON_THROW_ON_ERROR));
     }
+
+    public function test_admission_history_preserves_authenticated_targets_and_anonymous_decline(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $team = Team::query()->where('slug', 'default')->firstOrFail();
+        $db = DB::connection();
+        $db->transaction(function () use ($admin, $db, $team): void {
+            $writer = app(AuditLogWriter::class);
+            $id = $admin->id;
+            $extra = ['request_id' => str_repeat('a', 32), 'token_digest' => 'secret', 'recipient_email' => 'private@example.test'];
+
+            foreach ([
+                ['team_invitation_issued', $id, null, ['issuer_scope' => 'instance'], $team->id],
+                ['team_invitation_accepted', $id, $id, [], $team->id],
+                ['team_invitation_declined', null, null, [], $team->id],
+                ['team_member_added', $id, 41, [], $team->id],
+                ['team_invitation_accepted', $id, 41, [], $team->id],
+                ['team_invitation_declined', $id, null, [], $team->id],
+                ['team_invitation_issued', $id, null, ['issuer_scope' => 'unknown'], $team->id],
+                ['team_member_added', $id, 41, [], 21],
+                ['team_member_added', $id, 41, [], null],
+            ] as [$event, $actor, $subject, $properties, $teamId]) {
+                $writer->record($db, $actor, $subject, $event, 'Test admission', properties: $properties + $extra, teamId: $teamId);
+            }
+        });
+
+        $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(0, 'data');
+        $request = Request::create('/api/v1/teams/20/audit-trail?team_id=21');
+        $request->setUserResolver(fn () => $admin);
+        $request->attributes->set(Team::class, $team);
+        $rows = app(ListAuditTrail::class)(app(AuditTrailEntry::class), $request, app(TeamPermissions::class))->getData(true)['data'];
+
+        $this->assertSame(['team_member_added', 'team_invitation_declined', 'team_invitation_accepted', 'team_invitation_issued'], array_column($rows, 'event'));
+        $this->assertSame([$admin->id, null, $admin->id, $admin->id], array_column($rows, 'actor_id'));
+        $this->assertSame([41, null, $admin->id, null], array_column($rows, 'subject_user_id'));
+        $this->assertSame('instance', $rows[3]['issuer_scope']);
+        $this->assertStringNotContainsString('private', json_encode($rows, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('secret', json_encode($rows, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('request_id', json_encode($rows, JSON_THROW_ON_ERROR));
+    }
 }

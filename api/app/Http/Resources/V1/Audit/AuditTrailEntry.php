@@ -9,6 +9,7 @@ final class AuditTrailEntry
 {
     private const array TEAM_EVENTS = [
         'team_role_created', 'team_role_updated', 'team_role_assignment_changed', 'team_member_removed',
+        'team_invitation_issued', 'team_invitation_accepted', 'team_invitation_declined', 'team_member_added',
     ];
 
     public const array EVENTS = [
@@ -42,12 +43,13 @@ final class AuditTrailEntry
         $noSubject = $entry->subject_type === null && $entry->subject_id === null;
 
         $definition = in_array($event, ['portal_role_definition_created', 'portal_role_definition_updated', 'team_role_created', 'team_role_updated'], true);
-        $subjectless = $definition || $event === SettingsAudit::PORTAL_SETTING_CHANGED;
+        $subjectless = $definition || in_array($event, [SettingsAudit::PORTAL_SETTING_CHANGED, 'team_invitation_issued', 'team_invitation_declined'], true);
         if ($subjectless ? ! $noSubject : $subject === null) {
             return null;
         }
 
         $allowsNoActor = in_array($event, [
+            'team_invitation_declined',
             'console_user_created',
             'member_invitation.issued', 'member_invitation.failed', 'member_invitation.accepted',
             'portal_access_request.resolved',
@@ -65,6 +67,10 @@ final class AuditTrailEntry
             'user_status_changed' => $this->booleanDiff($entry, ['is_disabled']),
             'console_user_created' => $this->consoleCreation($entry, $actor),
             'console_user_two_factor_reset' => [],
+            'team_invitation_issued' => $this->teamInvitationIssuer($entry),
+            'team_invitation_accepted' => $actor === $subject ? [] : null,
+            'team_invitation_declined' => $noActor ? [] : null,
+            'team_member_added' => [],
             'team_role_created', 'team_role_updated' => $this->teamRoleDefinition($entry),
             'team_role_assignment_changed' => $this->teamRoleAssignment($entry),
             'team_member_removed' => data_get($entry->attribute_changes, 'old.member') === true
@@ -155,6 +161,14 @@ final class AuditTrailEntry
             'role_id' => $role, 'name_changed' => $nameChanged, 'permissions_changed' => $permissionsChanged,
             'field' => 'permission_count', 'before' => $before, 'after' => $after,
         ];
+    }
+
+    /** @return array{issuer_scope: 'instance'|'team'}|null */
+    private function teamInvitationIssuer(AuditLog $entry): ?array
+    {
+        $scope = $entry->getProperty('issuer_scope');
+
+        return $scope === 'instance' || $scope === 'team' ? ['issuer_scope' => $scope] : null;
     }
 
     /** @return array{role_id: int, assigned: bool}|null */
