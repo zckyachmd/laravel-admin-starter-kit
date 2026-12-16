@@ -35,7 +35,7 @@ export function PreferencesPanel({ state, ...props }: PanelProps) {
   const { preferences, loadError, retry } = state;
   return <section className="ui-panel account-preferences" aria-labelledby={heading}>
     <AccountCardHeading id={heading} icon={Settings2} title={layout.preferencesTitle} description={layout.preferenceDescription} />
-    {preferences && <PreferencesForm key={JSON.stringify([preferences, props.override])} {...props} state={state} preferences={preferences} />}
+    {preferences && <PreferencesForm {...props} state={state} preferences={preferences} />}
     {!preferences && !loadError && <div role="status"><span className="sr-only">{t.loading}</span>
       <AccountPendingRows /></div>}
     {loadError && <Alert variant="destructive"><AlertDescription>{loadError === 'checkFailed' ? t.checkFailed : authCopy[props.locale][loadError]}
@@ -47,11 +47,15 @@ export function PreferencesPanel({ state, ...props }: PanelProps) {
 function PreferencesForm({ preferences, state, locale, override, clearOverride, controlsDisabled, runSave }: PanelProps & { preferences: Preferences }) {
   const t = copy[locale];
   const layout = accountLayoutCopy[locale];
-  const [language, setLanguage] = useState(override ?? preferences.locale);
-  const [theme, setTheme] = useState(preferences.theme);
-  const [push, setPush] = useState(preferences.web_push_enabled ?? true);
+  const [languageDraft, setLanguage] = useState<Preferences['locale']>();
+  const [themeDraft, setTheme] = useState<Preferences['theme']>();
+  const [pushDraft, setPush] = useState<boolean>();
   const [reduced, setReduced] = useState(reduceMotionOnDevice);
-  const [zone, setZone] = useState(preferences.timezone ?? '');
+  const [zoneDraft, setZone] = useState<string>();
+  const language = languageDraft ?? override ?? preferences.locale;
+  const theme = themeDraft ?? preferences.theme;
+  const push = pushDraft ?? preferences.web_push_enabled ?? true;
+  const zone = zoneDraft ?? preferences.timezone ?? '';
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<ReturnType<typeof authError<'saveFailed'>>>();
   const origin = useRef<ThemeOrigin>(undefined);
@@ -77,6 +81,10 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       try {
         const saved = await state.save({ locale: language, theme, timezone: zone.trim() || null, web_push_enabled: push }, clickOrigin);
         if (saved) {
+          setLanguage(undefined);
+          setTheme(undefined);
+          setPush(undefined);
+          setZone(undefined);
           clearOverride();
           toast.success(copy[saved.locale].saved, { id: 'account-preferences-saved' });
         }
@@ -92,7 +100,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
     <div className="account-row"><span className="account-row-icon"><Globe aria-hidden="true" /></span>
       <span className="account-row-copy"><strong id={languageId}>{t.locale}</strong><small>{layout.localeDescription}</small></span>
       <Select name="locale" value={language} disabled={controlsDisabled}
-        onValueChange={(value) => { const next = parseLocale(value); if (next) setLanguage(next); }}>
+        onValueChange={(value) => { const next = parseLocale(value); if (next) setLanguage(next === (override ?? preferences.locale) ? undefined : next); }}>
         <SelectTrigger className="account-language-select" aria-labelledby={languageId}><SelectValue lang={language}>{localeNames[language]}</SelectValue></SelectTrigger>
         <SelectContent align="end"><SelectGroup>
           <SelectItem value="en" lang="en">{localeNames.en}</SelectItem>
@@ -104,12 +112,12 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       <span className="account-row-copy"><strong id={themeId}>{t.theme}</strong><small>{layout.themeDescription}</small></span>
       <fieldset aria-labelledby={themeId} disabled={controlsDisabled}>
         {themes.map((choice) => <label key={choice}><input className="sr-only" type="radio" name="theme" value={choice}
-          checked={theme === choice} onChange={() => setTheme(choice)} /><span>{t[choice]}</span></label>)}
+          checked={theme === choice} onChange={() => setTheme(choice === preferences.theme ? undefined : choice)} /><span>{t[choice]}</span></label>)}
       </fieldset>
     </div>
     <div className="account-row"><span className="account-row-icon"><Clock aria-hidden="true" /></span>
       <span className="account-row-copy"><strong>{layout.timezone}</strong><small>{layout.timezoneDescription}</small></span>
-      <AccountTimeZonePicker locale={locale} value={zone} disabled={controlsDisabled} onChange={setZone} />
+      <AccountTimeZonePicker locale={locale} value={zone} disabled={controlsDisabled} onChange={(next) => setZone(next === (preferences.timezone ?? '') ? undefined : next)} />
     </div>
     <label className="account-row">
       <span className="account-row-icon"><Activity aria-hidden="true" /></span>
@@ -125,7 +133,7 @@ function PreferencesForm({ preferences, state, locale, override, clearOverride, 
       <span className="account-row-icon"><Bell aria-hidden="true" /></span>
       <span className="account-row-copy"><strong id={pushId}>{t.webPush}</strong><small id={pushDescriptionId}>{t.webPushHint}</small></span>
       <Switch checked={push} disabled={controlsDisabled} aria-labelledby={pushId} aria-describedby={pushDescriptionId}
-        onChange={(event) => setPush(event.target.checked)} />
+        onChange={(event) => setPush(event.target.checked === (preferences.web_push_enabled ?? true) ? undefined : event.target.checked)} />
     </label>
     {error && <Alert variant="destructive" id={errorId}><AlertDescription>{error}</AlertDescription></Alert>}
     <div className="account-dialog-footer">{changed &&
