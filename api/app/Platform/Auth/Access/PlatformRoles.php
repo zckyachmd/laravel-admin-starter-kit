@@ -15,8 +15,6 @@ final class PlatformRoles
 
     public const APP_ADMIN = 'app-admin';
 
-    public const ROLES = 'platform_roles';
-
     public const ASSIGNMENTS = 'platform_role_assignments';
 
     /** @return list<string> */
@@ -78,7 +76,7 @@ final class PlatformRoles
     }
 
     /** Must be serialized by the installation lifecycle. */
-    private static function initialize(bool $teams, bool $legacyRegistry): void
+    private static function initialize(bool $teams): void
     {
         $scope = $teams ? [config('permission.column_names.team_foreign_key') => null] : [];
         foreach ([self::SUPER_ADMIN, self::APP_ADMIN] as $name) {
@@ -86,17 +84,14 @@ final class PlatformRoles
                 throw new DomainException('A reserved platform role already exists without trusted registration.');
             }
             $role = Role::query()->create($scope + ['name' => $name, 'guard_name' => 'web']);
-            if ($legacyRegistry) {
-                DB::table(self::ROLES)->insert(['name' => $name, 'role_id' => $role->getKey()]);
-            }
             $ids = collect(self::grants($name))
                 ->map(fn (string $grant) => Permission::findOrCreate($grant, 'web')->getKey())->all();
             $role->permissions()->sync($ids);
         }
     }
 
-    /** Copy only the old admission predicate, never the Admin flag alone. */
-    public static function initializeFromLegacy(bool $teams, bool $legacyRegistry = true): void
+    /** Require a provisioned Admin, never the account flag alone. */
+    public static function initializeFromProvisionedAdmin(bool $teams): void
     {
         $scope = [];
         $teamId = null;
@@ -131,30 +126,26 @@ final class PlatformRoles
             throw new DomainException('Platform access must retain an enabled Super Admin with a password.');
         }
 
-        if (self::roles($teams)->exists() || DB::table(self::ASSIGNMENTS)->exists()
-            || ($legacyRegistry && DB::table(self::ROLES)->exists())) {
-            self::verifyRestoredCatalog($accounts, $legacyRegistry);
+        if (self::roles($teams)->exists() || DB::table(self::ASSIGNMENTS)->exists()) {
+            self::verifyRestoredCatalog($accounts);
 
             return;
         }
 
-        self::initialize($teams, $legacyRegistry);
+        self::initialize($teams);
         $superRole = self::registered()->where('name', self::SUPER_ADMIN)->sole();
         DB::table(self::ASSIGNMENTS)->insertUsing(['user_id', 'role_id'], $accounts->select('id')
             ->selectRaw('? as role_id', [$superRole->id]));
     }
 
-    private static function verifyRestoredCatalog(\Illuminate\Database\Query\Builder $accounts, bool $legacyRegistry): void
+    private static function verifyRestoredCatalog(\Illuminate\Database\Query\Builder $accounts): void
     {
         $roles = self::registered()->with('permissions')->get()->keyBy('name');
-        if ($roles->count() !== 2 || ($legacyRegistry && DB::table(self::ROLES)->count() !== 2)) {
+        if ($roles->count() !== 2) {
             throw new DomainException('A partially populated platform role registry requires operator recovery.');
         }
         foreach ([self::SUPER_ADMIN, self::APP_ADMIN] as $name) {
             $role = $roles->get($name);
-            if ($legacyRegistry && ! DB::table(self::ROLES)->where(['name' => $name, 'role_id' => $role?->id])->exists()) {
-                throw new DomainException('The existing platform role registry does not match its Spatie role IDs.');
-            }
             $expected = self::grants($name);
             sort($expected);
             $actual = $role?->permissions->where('guard_name', 'web')->pluck('name')->sort()->values()->all();

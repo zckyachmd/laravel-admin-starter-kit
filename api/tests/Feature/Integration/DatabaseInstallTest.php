@@ -41,6 +41,8 @@ final class DatabaseInstallTest extends TestCase
         $this->assertDatabaseMissing('roles', ['name' => 'member']);
         $this->assertDatabaseMissing('permissions', ['name' => 'users.import']);
         $this->assertFalse(Schema::hasTable('account_profile_audits'));
+        $this->assertFalse(Schema::hasColumn('audit_log', 'legacy_source'));
+        $this->assertFalse(Schema::hasColumn('audit_log', 'legacy_id'));
         $owner = User::query()->sole();
         config(['installation.admin_email' => 'another@example.test']);
         $this->artisan('app:install', $options)->assertSuccessful();

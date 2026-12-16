@@ -4,6 +4,7 @@ namespace Tests\Feature\Integration;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,34 @@ class PermissionCatalogSeederTest extends TestCase
         $this->assertDatabaseCount('roles', 0);
         $this->assertDatabaseCount('teams', 0);
         $this->assertNull(InstallationState::read()?->permission_catalog_ready_at);
+    }
+
+    #[DataProvider('modes')]
+    public function test_platform_initialization_refuses_an_unprovisioned_flag_and_mismatched_existing_assignments(bool $teams): void
+    {
+        config(['permission.teams' => $teams]);
+        $this->migratePermissionSchema();
+        InstallationState::create($teams);
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->seed(PermissionCatalogSeeder::class);
+        $flagOnly = User::factory()->create(['is_admin' => true]);
+
+        $assignments = DB::table(PlatformRoles::ASSIGNMENTS);
+        $roleId = $assignments->where('user_id', $admin->id)->value('role_id');
+        DB::table(PlatformRoles::ASSIGNMENTS)->where('user_id', $admin->id)->update(['user_id' => $flagOnly->id]);
+
+        try {
+            PlatformRoles::initializeFromProvisionedAdmin($teams);
+            $this->fail('Existing platform assignments must match provisioned accounts.');
+        } catch (LogicException $exception) {
+            $this->assertStringContainsString('no rows were changed', $exception->getMessage());
+        }
+        $this->assertDatabaseHas(PlatformRoles::ASSIGNMENTS, ['user_id' => $flagOnly->id, 'role_id' => $roleId]);
+        $this->assertDatabaseMissing(PlatformRoles::ASSIGNMENTS, ['user_id' => $admin->id]);
+
+        DB::table('model_has_roles')->where('model_id', $admin->id)->delete();
+        $this->expectExceptionMessage('Platform access must retain an enabled Super Admin with a password.');
+        PlatformRoles::initializeFromProvisionedAdmin($teams);
     }
 
     /** @return array<string, array{bool}> */

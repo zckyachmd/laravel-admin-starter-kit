@@ -100,7 +100,7 @@ final class PermissionCatalogSeeder extends Seeder
                         ]);
                     }
                 }
-                PlatformRoles::initializeFromLegacy($teams, legacyRegistry: false);
+                PlatformRoles::initializeFromProvisionedAdmin($teams);
                 InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
 
                 // Readiness and effective admission must commit together.
