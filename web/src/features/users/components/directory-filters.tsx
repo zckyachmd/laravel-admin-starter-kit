@@ -21,7 +21,7 @@ export function DirectoryFilters({ locale, query, teams, apply }: {
   <div className="users-inline-filters">
     <Select value={query.status ?? 'all'} onValueChange={(status) => apply({ status: status === 'active' || status === 'disabled' ? status : undefined, page: 1 })}>
       <SelectTrigger aria-label={copy.status}><SelectValue /></SelectTrigger>
-      <SelectContent><SelectItem value="all">{copy.status}: {copy.all}</SelectItem><SelectItem value="active">{copy.active}</SelectItem><SelectItem value="disabled">{copy.disabled}</SelectItem></SelectContent>
+      <SelectContent><SelectItem value="all">{copy.all}</SelectItem><SelectItem value="active">{copy.active}</SelectItem><SelectItem value="disabled">{copy.disabled}</SelectItem></SelectContent>
     </Select>
     {teams !== undefined && <Select value={query.team_id ? String(query.team_id) : 'all'}
       onValueChange={(team) => apply({ team_id: teams.find(({ id }) => String(id) === team)?.id, page: 1 })}>

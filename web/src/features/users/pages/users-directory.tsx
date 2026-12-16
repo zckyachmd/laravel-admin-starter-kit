@@ -135,20 +135,22 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence }
             onClick={() => navigate({ q: undefined, page: 1 })}><XIcon size={16} aria-hidden="true" /></Button>}
         </form>
         <DirectoryFilters locale={locale} query={{ q, status, page, sort, team_id }} teams={priorMeta?.teams} apply={navigate} />
-        <Select value={mode} onValueChange={(value) => { if (value === 'page' || value === 'cursor') changeTable(value); }}>
-          <SelectTrigger aria-label={labels.mode} className="users-table-mode"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="cursor">{labels.scroll}</SelectItem><SelectItem value="page">{labels.pages}</SelectItem></SelectContent>
-        </Select>
         <DirectoryExport key={JSON.stringify([q, status, sort, team_id])} locale={locale} query={{ q, status, sort, team_id }}
           total={meta?.total} expireSession={expireSession} />
       </div>
       <div className="users-toolbar-summary">
         <span aria-live="polite">{meta ? ui.results(number.format(meta.total)) : ''}</span>
-        <div>
+        <div className="users-summary-controls">
+        <Select value={mode} onValueChange={(value) => { if (value === 'page' || value === 'cursor') changeTable(value); }}>
+          <SelectTrigger aria-label={labels.mode} className="users-table-mode"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="cursor">{labels.scroll}</SelectItem><SelectItem value="page">{labels.pages}</SelectItem></SelectContent>
+        </Select>
+          <div className="users-filter-chips">
           {status && <Button variant="ghost" onClick={() => navigate({ status: undefined, page: 1 })}>
             {status === 'active' ? t.active : t.disabled}<XIcon size={12} aria-hidden="true" />
           </Button>}
           {team && <Button variant="ghost" onClick={() => navigate({ team_id: undefined, page: 1 })}>{team.name}<XIcon size={12} aria-hidden="true" /></Button>}
+          </div>
         </div>
       </div>
       <DirectoryResults key={key} accountId={accountId} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
