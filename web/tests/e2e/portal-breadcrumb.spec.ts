@@ -11,6 +11,7 @@ test(`topbar breadcrumb navigates account and Dashboard with prefix ${prefix || 
     data: { id: 9876, name: 'Nadia', email: 'nav@example.test' },
     meta: { account_preferences: { locale: 'id', theme: 'system', timezone: 'Asia/Jakarta' } },
   } }));
+  await page.route('**/api/v1/account/sessions', (route) => route.fulfill({ json: { data: [] } }));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${prefix}/account?lang=id#account-security`);
   const trail = page.getByRole('navigation', { name: 'Lokasi halaman' });
