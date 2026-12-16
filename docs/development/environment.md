@@ -64,8 +64,41 @@ these settings from the web directory; values already exported in the shell
 take precedence. Restart Vite after changing an environment file.
 
 Proxy and polling settings are read only by the Vite development server.
-The public `VITE_APP_VERSION` and `VITE_SUPPORT_EMAIL` values can be baked
-into the frontend at build time; never use `VITE_*` for secrets. Auth and
-realtime capabilities still come from the API. For a production-style
-local check, follow the [root README](../../README.md) to build and serve the
-whole app from one loopback port instead of running the development server.
+The optional public `VITE_SUPPORT_EMAIL` is baked into the frontend at build
+time; inject it when building the web image or bundle, not at deployment
+runtime. An empty value hides the support email. Do not put secrets in any
+`VITE_*` variable. Auth and realtime capabilities come from the API, as does
+the optional public `APP_VERSION` release label. Set that label on the API
+deployment using a SemVer-shaped value up to 48 ASCII characters (e.g.
+`1.2.3` or `1.2.3-rc.1`); a blank or invalid value hides the label. For a production-style local check,
+follow the [root README](../../README.md) to build and serve the whole app
+from one loopback port instead of running the development server.
+
+## Standalone production API
+
+Treat the active values in `api/.env.example` as a loopback starting point,
+not a production profile. Set `APP_ENV=production`, `APP_DEBUG=false` and
+`APP_URL` to the real HTTPS origin. Generate a stable per-install `APP_KEY`,
+inject credentials with the deployment's secret tooling, and use durable
+SQL storage with a dedicated account. Configure HTTPS session cookies
+(`SESSION_SECURE_COOKIE=true`) with trusted proxy handling and keep the
+cookie domain unset unless a supported deployment requires sharing it.
+When running multiple web/worker processes, use shared database or Redis
+stores as required by the selected session, lock and queue drivers.
+
+Keep optional auth and delivery flags disabled until their dependencies are
+ready. Email verification, account recovery and team invitations need real
+named mailers when enabled; never use the log mailer with real verification
+or recovery links. Run supervised workers for the enabled queues and point
+Reverb at a same-origin WSS reverse proxy when enabled. Keep VAPID and Reverb
+secrets in the API/deployment only. See [authentication configuration](auth-configuration.md)
+and the [Docker guide](docker.md) for feature setup. Rebuild Laravel's config
+cache after changing production environment values, and restart long-lived
+processes so they pick up the new configuration. Do not copy `api/.env` into
+a container image.
+
+The template lists optional settings as commented assignments. Leave them
+commented to retain the PHP config defaults; uncomment only those relevant
+to the chosen driver/provider. Detailed fallbacks and setting behavior live
+in [`api/config/`](../../api/config/). Optional providers may require an
+additional library or PHP extension; listing a variable does not install it.
