@@ -23,7 +23,7 @@ Keep service names stable:
 | `api` | Laravel API and migrations |
 | `worker` | Runs Laravel queues using the same API image |
 | `database` | Dev only: PostgreSQL 17 in a project-scoped named volume |
-| `mailpit` | Dev only: captures SMTP in an ephemeral inbox |
+| `mailpit` | Dev only: captures SMTP in a project-scoped named volume |
 | `rustfs` | Dev only: private S3-compatible storage in a project-scoped named volume |
 
 Dev image tags are `<project>-api:dev` and `<project>-web:dev`. Production uses
@@ -380,7 +380,9 @@ while the profile is disabled.
 
 - Mailpit inbox: `http://localhost:8025` (`PORTAL_MAILPIT_PORT`).
   The API and worker use `mailpit:1025` only. SMTP is not published to the host
-  and has no external relay. The inbox is temporary; use synthetic addresses.
+  and has no external relay. The `mailpit_data` volume keeps captured messages
+  across restarts and container replacement. Keep the same Compose project
+  name and avoid `down -v`. Use synthetic addresses only.
   App email verification and password recovery remain unavailable in standard
   HTTP development; their production HTTPS protections are unchanged.
 - RustFS console: `http://localhost:9001/rustfs/console/` (`PORTAL_RUSTFS_PORT`).

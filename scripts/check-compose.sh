@@ -121,6 +121,9 @@ for name, port in (("mailpit", 8025), ("rustfs", 9001)):
 assert services["web"]["environment"]["VITE_DEV_POLLING"] == "true"
 assert services["web"]["environment"]["APP_URL"] == services["api"]["environment"]["APP_URL"]
 assert "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS" not in services["web"]["environment"]
+mailpit = services["mailpit"]
+assert mailpit["environment"]["MP_DATABASE"] == "/data/mailpit.db"
+assert any(mount["type"] == "volume" and mount["source"] == "mailpit_data" and mount["target"] == "/data" for mount in mailpit["volumes"])
 assert "reverb" not in services
 assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
 for name in ("api", "worker"):

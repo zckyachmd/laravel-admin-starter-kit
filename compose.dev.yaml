@@ -179,6 +179,10 @@ services:
     restart: "no"
     ports:
       - "127.0.0.1:${PORTAL_MAILPIT_PORT:-8025}:8025"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit_data:/data
 
   rustfs:
     image: rustfs/rustfs:1.0.7
@@ -194,6 +198,7 @@ services:
       - rustfs_data:/data
 
 volumes:
+  mailpit_data:
   rustfs_data:
   postgres_data:
   vendor:
