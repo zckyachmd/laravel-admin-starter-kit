@@ -1,14 +1,15 @@
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { MailIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { PasswordInput } from '@/components/password-input';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { accountEmailCopy } from '@/locales/account-email';
-import { hasAccountEmailLink, takeAccountEmailLink, readAccountEmail, writeAccountEmail } from '../api/account-email';
+import { AccountEmailValidationError, hasAccountEmailLink, takeAccountEmailLink, readAccountEmail, writeAccountEmail } from '../api/account-email';
 
 export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified, onStatus }: {
   locale: Locale; accountId: number; sessionEmail: string; onVerified?: () => void; onStatus?: (verifiedEmail: string | undefined) => void;
@@ -18,14 +19,17 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
   const [verifying, setVerifying] = useState(hasAccountEmailLink);
   const [notice, setNotice] = useState<'failure' | 'invalid' | 'unavailable' | 'limited'>();
   const [editor, setEditor] = useState<'change' | 'resend'>();
-  const [fieldError, setFieldError] = useState<'email' | 'unchanged-email' | 'password'>();
+  const [fieldErrors, setFieldErrors] = useState<Array<'email' | 'unchanged-email' | 'current_password'>>([]);
+  const emailId = useId();
+  const passwordId = useId();
+  const requestForm = useRef<HTMLFormElement>(null);
   const [editorError, setEditorError] = useState<'failure' | 'unavailable' | 'limited'>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const isChangingAddress = identity?.pending_email != null && identity.pending_email.toLowerCase() !== identity.email.toLowerCase();
   const writing = useRef<AbortController | null>(null);
-  const invalidAddress = fieldError === 'email' || fieldError === 'unchanged-email';
+  const invalidAddress = fieldErrors.includes('email') || fieldErrors.includes('unchanged-email');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,7 +55,7 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
     writing.current = controller;
     setBusy(true);
     setNotice(undefined);
-    setFieldError(undefined);
+    setFieldErrors([]);
     setEditorError(undefined);
     try {
       await writeAccountEmail(action, accountId, body, controller.signal);
@@ -67,8 +71,10 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
       if (controller.signal.aborted) return;
       if (action === 'confirm' && error instanceof ApiHttpError && [401, 403, 409, 422].includes(error.status)) {
         setNotice('invalid');
-      } else if (action === 'request' && error instanceof ApiHttpError && [409, 422].includes(error.status)) {
-        setFieldError(error.status === 409 ? 'email' : 'password');
+      } else if (action === 'request' && error instanceof AccountEmailValidationError && error.fields.length) {
+        showRequestFieldErrors(error.fields);
+      } else if (action === 'request' && error instanceof ApiHttpError && error.status === 409) {
+        showRequestFieldErrors(['email']);
       } else {
         const reason = error instanceof ApiHttpError && error.status === 503 ? 'unavailable'
           : error instanceof ApiHttpError && error.status === 429 ? 'limited' : 'failure';
@@ -100,6 +106,14 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
     return () => window.clearTimeout(timer);
   }, [identity, verifying]);
 
+  function showRequestFieldErrors(fields: Array<'email' | 'current_password'>) {
+    setFieldErrors(fields);
+    requestAnimationFrame(() => {
+      const field = requestForm.current?.elements.namedItem(fields[0] ?? '');
+      if (field instanceof HTMLInputElement) field.focus();
+    });
+  }
+
   function request(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -107,7 +121,7 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
     const email = String(fields.get('email') ?? '').trim();
     if (email.toLowerCase() === (identity?.email ?? sessionEmail).trim().toLowerCase()) {
       setEditorError(undefined);
-      setFieldError('unchanged-email');
+      setFieldErrors(['unchanged-email']);
       const emailField = form.elements.namedItem('email');
       if (emailField instanceof HTMLInputElement) emailField.focus();
       return;
@@ -120,7 +134,7 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
 
   return <section className="account-email" aria-label={copy.label} aria-busy={busy || verifying}>
     <Dialog open={editor !== undefined} onOpenChange={(open) => {
-      if (!open && !busy) { setEditor(undefined); setFieldError(undefined); setEditorError(undefined); }
+      if (!open && !busy) { setEditor(undefined); setFieldErrors([]); setEditorError(undefined); }
     }}>
       <div className="account-row account-email-row">
         <span className="account-row-icon"><MailIcon aria-hidden="true" /></span>
@@ -150,21 +164,22 @@ export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified,
             {editorError && <Alert variant="destructive"><AlertDescription>{copy[editorError]}</AlertDescription></Alert>}
             {!identity.can_deliver ? <div className="account-dialog-footer">
               <DialogClose asChild><Button type="button" variant="secondary">{copy.close}</Button></DialogClose>
-            </div> : editor === 'change' ? <form className="ui-form" method="post" onSubmit={request}>
-              <label className="ui-field">{copy.newEmail}
-                <input className="ui-input" type="email" name="email" autoComplete="email" maxLength={254} required disabled={busy}
-                  aria-invalid={invalidAddress || undefined}
-                  aria-describedby={invalidAddress ? 'account-new-email-error' : undefined}
-                  onInput={() => { if (invalidAddress) setFieldError(undefined); }} />
-                {invalidAddress && <span id="account-new-email-error" role="alert">{fieldError === 'unchanged-email' ? copy.sameAddressError : copy.addressError}</span>}
-              </label>
-              <label className="ui-field">{copy.password}
-                <PasswordInput locale={locale} name="current_password" autoComplete="current-password" disabled={busy} required
-                  aria-invalid={fieldError === 'password' || undefined}
-                  aria-describedby={fieldError === 'password' ? 'account-email-password-error' : undefined}
-                  onInput={() => { if (fieldError === 'password') setFieldError(undefined); }} />
-                {fieldError === 'password' && <span id="account-email-password-error" role="alert">{copy.passwordError}</span>}
-              </label>
+            </div> : editor === 'change' ? <form ref={requestForm} className="ui-form" method="post" onSubmit={request}>
+              <Field>
+                <FieldLabel htmlFor={emailId}>{copy.newEmail}</FieldLabel>
+                <input id={emailId} className="ui-input" type="email" name="email" autoComplete="email" maxLength={254} required disabled={busy}
+                  aria-invalid={invalidAddress || undefined} aria-describedby={invalidAddress ? emailId + '-error' : undefined}
+                  onInput={() => setFieldErrors((fields) => fields.filter((field) => field === 'current_password'))} />
+                {invalidAddress && <FieldError id={emailId + '-error'}>{fieldErrors.includes('unchanged-email') ? copy.sameAddressError : copy.addressError}</FieldError>}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={passwordId}>{copy.password}</FieldLabel>
+                <PasswordInput id={passwordId} locale={locale} name="current_password" autoComplete="current-password" disabled={busy} required
+                  aria-invalid={fieldErrors.includes('current_password') || undefined}
+                  aria-describedby={fieldErrors.includes('current_password') ? passwordId + '-error' : undefined}
+                  onInput={() => setFieldErrors((fields) => fields.filter((field) => field !== 'current_password'))} />
+                {fieldErrors.includes('current_password') && <FieldError id={passwordId + '-error'}>{copy.passwordError}</FieldError>}
+              </Field>
               <div className="account-dialog-footer">
                 <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>{copy.cancel}</Button></DialogClose>
                 <Button type="submit" disabled={busy}>{busy ? copy.sending : copy.request}</Button>

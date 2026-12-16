@@ -1,6 +1,6 @@
 import { requireWorkspaceConnection } from '@/lib/api/session-write-gate';
 import { csrfHeaders } from '@/lib/api/csrf';
-import { ApiHttpError } from '@/lib/api/errors';
+import { ApiHttpError, validationErrorFields } from '@/lib/api/errors';
 import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 
 type EmailStatus = { email: string; status: 'verified' | 'unverified' | 'pending'; pending_email: string | null; pending_expired: boolean; can_deliver: boolean };
@@ -14,6 +14,10 @@ export async function readAccountEmail(signal: AbortSignal): Promise<EmailStatus
   return data;
 }
 
+export class AccountEmailValidationError extends ApiHttpError {
+  constructor(readonly fields: Array<'email' | 'current_password'>) { super(422); }
+}
+
 export async function writeAccountEmail(
   action: 'request' | 'resend' | 'confirm', accountId: number,
   body: Record<string, string>, signal: AbortSignal,
@@ -25,6 +29,13 @@ export async function writeAccountEmail(
       ...await csrfHeaders(signal) },
     body: JSON.stringify(body),
   });
+  if (action === 'request' && response.status === 422) {
+    const content: unknown = await response.json().catch(() => null);
+    const fields = validationErrorFields(content, ['email', 'current_password'] as const);
+    // Wrong current password is a plain Laravel JSON 422 without an errors bag.
+    const passwordRejected = content && typeof content === 'object' && 'message' in content && !('errors' in content);
+    throw new AccountEmailValidationError(fields ?? (passwordRejected ? ['current_password'] : []));
+  }
   if (response.status !== 204) throw new ApiHttpError(response.status);
 }
 

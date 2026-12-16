@@ -6,6 +6,7 @@
 .ui-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
 .ui-input, .ui-button, .ui-button-secondary { min-height: 42px; border-radius: 12px; padding: 8px 12px; }
 .ui-input { width: 100%; color: var(--text); border: 1px solid var(--control); font-size: 16px; }
+.ui-input[aria-invalid="true"] { border-color: var(--destructive); }
 select.ui-input { background: var(--panel); }
 .ui-button, .ui-button-secondary { font-weight: 650; cursor: pointer; }
 .ui-button { background: var(--primary); color: var(--primary-foreground); }
@@ -33,7 +34,7 @@ select.ui-input { background: var(--panel); }
   .ui-input-group-action { width: 44px; height: 44px; }
 }
 
-.ui-field-error { color: var(--field-error); font-size: .8125rem; font-weight: 500; }
+.ui-field .ui-field-error { margin: 0; color: var(--field-error); font-size: .8125rem; font-weight: 500; }
 .ui-checkbox { display: inline-grid; appearance: none; place-content: center; border: 1px solid var(--control); background: var(--panel); color: var(--primary-foreground); }
 .ui-checkbox:checked { background: var(--primary); border-color: var(--primary); }
 .ui-checkbox:checked::after { content: ""; display: block; width: .52rem; height: .28rem; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-.5px) rotate(-45deg); }

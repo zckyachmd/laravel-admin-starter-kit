@@ -32,7 +32,9 @@ test('registration returns to localized sign-in with one toast on a narrow phone
   await page.getByLabel('Kata sandi', { exact: true }).fill('fixture-password');
   await page.getByLabel('Konfirmasi kata sandi').fill('other-password');
   await page.getByRole('button', { name: 'Buat akun' }).click();
-  await expect(page.getByRole('alert')).toContainText('Konfirmasi kata sandi tidak cocok.');
+  const confirmation = page.getByLabel('Konfirmasi kata sandi');
+  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toHaveAccessibleDescription('Kedua kata sandi harus sama.');
   await page.getByLabel('Konfirmasi kata sandi').fill('fixture-password');
   await page.getByRole('button', { name: 'Buat akun' }).click();
   await expect(page).toHaveURL(/\/login\?lang=id$/);
@@ -76,4 +78,31 @@ test('create account shares the sign-in frame on desktop and fits a narrow viewp
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
+});
+
+test('signup puts allowlisted request validation below the affected fields', async ({ page }) => {
+  await capabilities(page, true);
+  await page.route('**/api/v1/auth/register', (route) => route.fulfill({ status: 422, json: {
+    errors: { email: ['Internal validation message'], password: ['Never render response text'] },
+  } }));
+  await page.goto('/register?lang=en');
+  await page.getByLabel('Full name').fill('Fixture Name');
+  const email = page.getByLabel('Email', { exact: true });
+  const password = page.getByLabel('Password', { exact: true });
+  await email.fill('fixture@example.test');
+  await password.fill('fixture-only-password');
+  await page.getByLabel('Confirm password', { exact: true }).fill('fixture-only-password');
+  await page.getByRole('button', { name: 'Create an account', exact: true }).click();
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAccessibleDescription('Enter a valid email address.');
+  await expect(password).toHaveAccessibleDescription('Check the password requirements.');
+  const border = await email.evaluate((input) => getComputedStyle(input).borderTopColor);
+  const normal = await page.getByLabel('Full name').evaluate((input) => getComputedStyle(input).borderTopColor);
+  expect(border).not.toBe(normal);
+  await expect(password.locator('..')).toHaveCSS('border-top-color', border);
+  await expect(page.getByText('Internal validation message')).toHaveCount(0);
+  await expect(page.getByText('Never render response text')).toHaveCount(0);
+  await email.fill('other-fixture@example.test');
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(password).toHaveAttribute('aria-invalid', 'true');
 });

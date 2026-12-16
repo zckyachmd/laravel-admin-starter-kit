@@ -195,3 +195,47 @@ for (const scenario of [
     expect(sends).toBe(2);
   });
 }
+
+test('change email distinguishes server field validation from the current password check', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Run with the disposable cross-app fixture.');
+  const email = 'browser-fixture@example.test';
+  let requests = 0;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
+    email, status: 'verified', pending_email: null, pending_expired: false, can_deliver: true,
+  } } }));
+  await page.route('**/api/v1/account/email/request', (route) => {
+    requests++;
+    return route.fulfill({ status: 422, json: requests === 1
+      ? { errors: { email: ['Raw server error'] } } : { message: 'Raw password verification error' } });
+  });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.goto('/account?lang=en#account-profile');
+  await page.getByRole('button', { name: 'Change email' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change email' });
+  const target = dialog.getByLabel('New email address');
+  const proof = dialog.getByLabel('Current password', { exact: true });
+  await target.fill('new-fixture@example.test');
+  await proof.fill('fixture-only-password');
+  const request = dialog.getByRole('button', { name: 'Send verification link' });
+  await request.click();
+  await expect(target).toBeFocused();
+  await expect(target).toHaveAccessibleDescription('Use a different email address that is available.');
+  const red = await target.evaluate((input) => getComputedStyle(input).borderTopColor);
+  await expect(proof.locator('..')).not.toHaveCSS('border-top-color', red);
+  await target.fill('other-fixture@example.test');
+  await proof.fill('fixture-only-password');
+  await request.click();
+  await expect(proof).toBeFocused();
+  await expect(proof).toHaveAccessibleDescription('Could not verify the password. Check it and try again.');
+  await expect(proof.locator('..')).toHaveCSS('border-top-color', red);
+  await expect(dialog.getByText('Raw server error')).toHaveCount(0);
+  await expect(dialog.getByText('Raw password verification error')).toHaveCount(0);
+  await expect(proof).toBeEmpty();
+});
