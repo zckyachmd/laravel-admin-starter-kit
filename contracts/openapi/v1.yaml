@@ -2479,7 +2479,7 @@ paths:
     get:
       operationId: listPortalUsers
       summary: List application accounts for an enabled administrator
-      description: Read-only directory sorted by name then ID. Search trims surrounding whitespace and matches a literal substring in name or email using the database case rules. Returns no credentials or session data.
+      description: Application accounts ordered by the selected name direction, then ascending ID. Summary counts precede all filters. Team names are limited to visible teams. Security indicators are boolean and only returned to accounts with the existing status management permission.
       parameters:
         - name: q
           in: query
@@ -2493,6 +2493,20 @@ paths:
           schema:
             type: string
             enum: [active, disabled]
+        - name: team_id
+          in: query
+          required: false
+          description: Filter accounts by an active team the caller is authorized to see; does not switch data scope.
+          schema:
+            type: integer
+            minimum: 1
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [name_asc, name_desc]
+            default: name_asc
         - name: page
           in: query
           required: false
@@ -2538,6 +2552,18 @@ paths:
                           type: [string, 'null']
                           enum: [super-admin, app-admin, null]
                           description: Explicit application role assignment, not a team role or legacy account flag.
+                        teams:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/UserDirectoryTeam'
+                        security:
+                          type: object
+                          additionalProperties: false
+                          required: [email_verified, passkey_configured, totp_configured]
+                          properties:
+                            email_verified: { type: boolean }
+                            passkey_configured: { type: boolean }
+                            totp_configured: { type: boolean }
                         is_admin:
                           type: boolean
                         is_disabled:
@@ -2547,7 +2573,7 @@ paths:
                           description: Present and true for a pending imported account, even if invitation issuance is disabled.
                   meta:
                     type: object
-                    required: [current_page, last_page, per_page, total]
+                    required: [current_page, last_page, per_page, total, stats, can_change_status]
                     additionalProperties: false
                     properties:
                       current_page:
@@ -2558,6 +2584,20 @@ paths:
                         type: integer
                       total:
                         type: integer
+                      stats:
+                        type: object
+                        additionalProperties: false
+                        required: [total, active, disabled, requires_setup]
+                        properties:
+                          total: { type: integer }
+                          active: { type: integer }
+                          disabled: { type: integer }
+                          requires_setup: { type: integer }
+                      can_change_status: { type: boolean }
+                      teams:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UserDirectoryTeam'
                       custom_role_assignment_available:
                         type: boolean
                         description: Present for an opted-in full Admin in a reconciled scope.
@@ -2565,13 +2605,15 @@ paths:
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
+        '404':
+          description: Selected team is not available to the caller
         '422':
           description: Invalid filter or page parameters
   /api/v1/users/export:
     get:
       operationId: exportPortalUsers
-      summary: Download the filtered directory as CSV for an enabled administrator
-      description: Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status. Role is the platform role code or blank, not the Admin provisioning flag. The header is still returned when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
+      summary: Download the filtered directory as CSV or XLSX for an enabled administrator
+      description: Same authorized filters and ordering as the directory, independent of pagination. Files contain only Name, Role and Status. The role column uses the platform role code or blank. CSV is the default. A JSON error precedes downloads above 1000 rows.
       parameters:
         - name: q
           in: query
@@ -2585,9 +2627,30 @@ paths:
           schema:
             type: string
             enum: [active, disabled]
+        - name: team_id
+          in: query
+          required: false
+          description: Filter accounts by an active team the caller is authorized to see; does not switch data scope.
+          schema:
+            type: integer
+            minimum: 1
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [name_asc, name_desc]
+            default: name_asc
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [csv, xlsx]
+            default: csv
       responses:
         '200':
-          description: Spreadsheet-safe directory CSV
+          description: Spreadsheet-safe directory CSV or XLSX
           headers:
             Cache-Control:
               schema:
@@ -2602,10 +2665,16 @@ paths:
               schema:
                 type: string
                 format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
         '401':
           description: No valid authenticated session
         '403':
           description: Admin access denied or request from another origin
+        '404':
+          description: Selected team is not available to the caller
         '422':
           description: Invalid filters or more than 1000 matching accounts (errors.export)
           content:
@@ -2668,6 +2737,13 @@ paths:
                           type: boolean
                         new_is_disabled:
                           type: boolean
+                        reason:
+                          type: [string, 'null']
+                          enum: [policy, security, account_recovery, account_verification, administrative, other, null]
+                          description: Status managers only; null for older events.
+                        reason_detail:
+                          type: [string, 'null']
+                          description: Status managers only; null for older events.
                         occurred_at:
                           type: string
                           format: date-time
@@ -2712,10 +2788,17 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [is_disabled]
+              required: [is_disabled, reason, reason_detail]
               properties:
                 is_disabled:
                   type: boolean
+                reason:
+                  type: string
+                  enum: [policy, security, account_recovery, account_verification, administrative, other]
+                reason_detail:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
       responses:
         '200':
           description: Saved account state; an already applied state is a no-op
@@ -3474,6 +3557,13 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    UserDirectoryTeam:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        name: { type: string }
     WorkspaceNavigation:
       type: object
       description: Display hints for the validated workspace, not authorization grants.
@@ -3483,6 +3573,8 @@ components:
         roles: { type: boolean }
         activity: { type: boolean }
         audit_trail: { type: boolean }
+        access_requests: { type: boolean }
+        instance_users: { type: boolean }
         settings: { type: boolean }
         diagnostics: { type: boolean }
 

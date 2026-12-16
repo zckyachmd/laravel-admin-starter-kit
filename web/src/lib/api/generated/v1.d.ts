@@ -1175,7 +1175,7 @@ export interface paths {
         };
         /**
          * List application accounts for an enabled administrator
-         * @description Read-only directory sorted by name then ID. Search trims surrounding whitespace and matches a literal substring in name or email using the database case rules. Returns no credentials or session data.
+         * @description Application accounts ordered by the selected name direction, then ascending ID. Summary counts precede all filters. Team names are limited to visible teams. Security indicators are boolean and only returned to accounts with the existing status management permission.
          */
         get: operations["listPortalUsers"];
         put?: never;
@@ -1194,8 +1194,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Download the filtered directory as CSV for an enabled administrator
-         * @description Uses the directory's literal name or email search and status filter and sorts by name then ID. The UTF-8 CSV contains only Name, Role and Status. Role is the platform role code or blank, not the Admin provisioning flag. The header is still returned when no accounts match. Returns a JSON error before starting the download if more than 1000 accounts match.
+         * Download the filtered directory as CSV or XLSX for an enabled administrator
+         * @description Same authorized filters and ordering as the directory, independent of pagination. Files contain only Name, Role and Status. The role column uses the platform role code or blank. CSV is the default. A JSON error precedes downloads above 1000 rows.
          */
         get: operations["exportPortalUsers"];
         put?: never;
@@ -1604,12 +1604,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UserDirectoryTeam: {
+            id: number;
+            name: string;
+        };
         /** @description Display hints for the validated workspace, not authorization grants. */
         WorkspaceNavigation: {
             users: boolean;
             roles: boolean;
             activity: boolean;
             audit_trail: boolean;
+            access_requests?: boolean;
+            instance_users?: boolean;
             settings: boolean;
             diagnostics: boolean;
         };
@@ -6792,6 +6798,9 @@ export interface operations {
             query?: {
                 q?: string;
                 status?: "active" | "disabled";
+                /** @description Filter accounts by an active team the caller is authorized to see; does not switch data scope. */
+                team_id?: number;
+                sort?: "name_asc" | "name_desc";
                 page?: number;
                 per_page?: number;
             };
@@ -6818,6 +6827,12 @@ export interface operations {
                              * @enum {string|null}
                              */
                             platform_role: "super-admin" | "app-admin" | null;
+                            teams?: components["schemas"]["UserDirectoryTeam"][];
+                            security?: {
+                                email_verified: boolean;
+                                passkey_configured: boolean;
+                                totp_configured: boolean;
+                            };
                             is_admin: boolean;
                             is_disabled: boolean;
                             /** @description Present and true for a pending imported account, even if invitation issuance is disabled. */
@@ -6828,6 +6843,14 @@ export interface operations {
                             last_page: number;
                             per_page: number;
                             total: number;
+                            stats: {
+                                total: number;
+                                active: number;
+                                disabled: number;
+                                requires_setup: number;
+                            };
+                            can_change_status: boolean;
+                            teams?: components["schemas"]["UserDirectoryTeam"][];
                             /** @description Present for an opted-in full Admin in a reconciled scope. */
                             custom_role_assignment_available?: boolean;
                         };
@@ -6848,6 +6871,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Selected team is not available to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Invalid filter or page parameters */
             422: {
                 headers: {
@@ -6862,6 +6892,10 @@ export interface operations {
             query?: {
                 q?: string;
                 status?: "active" | "disabled";
+                /** @description Filter accounts by an active team the caller is authorized to see; does not switch data scope. */
+                team_id?: number;
+                sort?: "name_asc" | "name_desc";
+                format?: "csv" | "xlsx";
             };
             header?: never;
             path?: never;
@@ -6869,7 +6903,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Spreadsheet-safe directory CSV */
+            /** @description Spreadsheet-safe directory CSV or XLSX */
             200: {
                 headers: {
                     /** @example no-store, private */
@@ -6880,6 +6914,7 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             /** @description No valid authenticated session */
@@ -6891,6 +6926,13 @@ export interface operations {
             };
             /** @description Admin access denied or request from another origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selected team is not available to the caller */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6936,6 +6978,13 @@ export interface operations {
                             actor_name: string | null;
                             old_is_disabled: boolean;
                             new_is_disabled: boolean;
+                            /**
+                             * @description Status managers only; null for older events.
+                             * @enum {string|null}
+                             */
+                            reason?: "policy" | "security" | "account_recovery" | "account_verification" | "administrative" | "other" | null;
+                            /** @description Status managers only; null for older events. */
+                            reason_detail?: string | null;
                             /** Format: date-time */
                             occurred_at: string;
                         }[];
@@ -6994,6 +7043,9 @@ export interface operations {
             content: {
                 "application/json": {
                     is_disabled: boolean;
+                    /** @enum {string} */
+                    reason: "policy" | "security" | "account_recovery" | "account_verification" | "administrative" | "other";
+                    reason_detail: string;
                 };
             };
         };
