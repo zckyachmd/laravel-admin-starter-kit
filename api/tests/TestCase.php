@@ -44,7 +44,7 @@ abstract class TestCase extends BaseTestCase
     {
         config([
             'realtime.enabled' => true,
-            'realtime.origin' => 'https://portal.example.test',
+            'app.url' => 'https://portal.example.test',
             'session.secure' => true,
             'queue.default' => 'database',
             'broadcasting.connections.reverb.app_id' => 'fixture',

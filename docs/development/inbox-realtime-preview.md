@@ -12,9 +12,9 @@ and unique `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET` values.
 The public client key is at least 16 URL-safe characters; use a random secret at
 least 32 characters long. Only the public key and fixed WSS path are returned.
 
-- Set `PORTAL_REALTIME_ORIGIN` to the exact external HTTPS origin, including
-  a non-default port, if it differs from `APP_URL`. This does not change
-  recovery or other application URL configuration.
+- Set `APP_URL` to the exact external HTTPS origin, including any non-default
+  port and no trailing slash. The browser, API, and Reverb use this same origin;
+  do not use the private PHP listener address as the application URL.
 - If the preview serves PHP over HTTP behind a separate, trusted process,
   pin its exact address in `PORTAL_REALTIME_PROXY_IP`. The TLS edge must
   overwrite `X-Forwarded-Proto`, preserve the canonical Host and enforce the
@@ -31,6 +31,6 @@ least 32 characters long. Only the public key and fixed WSS path are returned.
   Laravel HTTP POST. The PHP preview image must include `pcntl`.
 - The instance auth POST is `/api/v1/notifications/broadcast-auth`; the active team uses `/api/v1/teams/{team}/notifications/broadcast-auth`. Both use the session cookie and XSRF token. A team subscription also requires eligible membership and a scoped grant, and cannot sign a different user or team. The browser drops its old subscription on a scope switch and reconciles unread state against the selected HTTP inbox.
 
-For a production rollout, use the [private Compose overlay](docker.md#optional-production-realtime) and verify proxy, origin, both channels on one connection and
+For a production rollout, use the [private production Compose profile](docker.md#optional-production-realtime) and verify proxy, origin, both channels on one connection and
 worker supervision; test access revocation, reconnect, and Web Push
 separately. Opting out must leave the inbox available over HTTP.

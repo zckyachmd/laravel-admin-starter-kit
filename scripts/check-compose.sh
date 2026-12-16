@@ -83,6 +83,8 @@ for name in ("api", "worker"):
     log_mounts[name] = mount["source"]
 assert log_mounts["api"] == log_mounts["worker"]
 assert "VITE_DEV_POLLING" in services["web"]["environment"]
+assert services["web"]["environment"]["APP_URL"] == services["api"]["environment"]["APP_URL"]
+assert "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS" not in services["web"]["environment"]
 assert "reverb" not in services
 assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
 for name in ("api", "worker"):
@@ -101,11 +103,14 @@ assert config["networks"]["realtime"]["internal"] is True
 assert not reverb.get("ports") and not reverb.get("volumes")
 assert not any(key.startswith("DB_") for key in reverb["environment"])
 assert reverb["environment"]["REVERB_SERVER_HOST"] == "0.0.0.0"
+assert reverb["environment"]["APP_URL"] == "https://starter.example.test:8443"
+assert "PORTAL_REALTIME_ORIGIN" not in reverb["environment"]
 for name in ("api", "worker"):
     assert set(services[name]["networks"]) == {"default", "realtime"}, name
     env = services[name]["environment"]
     assert env["REVERB_HOST"] == "reverb" and env["PORTAL_REALTIME_ENABLED"] == "true", name
-    assert env["PORTAL_REALTIME_ORIGIN"] == "https://starter.example.test:8443", name
+    assert env["APP_URL"] == "https://starter.example.test:8443", name
+    assert "PORTAL_REALTIME_ORIGIN" not in env, name
     assert env["REVERB_APP_SECRET"] == os.environ["REVERB_APP_SECRET"], name
 for name in ("web", "worker"):
     assert "reverb" not in services[name].get("depends_on", {}), name

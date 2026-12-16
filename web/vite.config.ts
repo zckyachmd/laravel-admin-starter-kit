@@ -51,9 +51,27 @@ function portalStateReload(): Plugin {
   };
 }
 
+// The dev reverse proxy preserves Host. Admit only the browser-facing APP_URL
+// hostname; no extra allowed-host setting or subdomain wildcard is needed.
+function applicationHost(origin: string | undefined): string[] {
+  if (!origin) return [];
+  try {
+    const url = new URL(origin);
+    if ((url.protocol === 'http:' || url.protocol === 'https:') && url.origin === origin
+      && url.hostname.length <= 253 && url.hostname.split('.').every(
+        (label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label),
+      )) {
+      return [url.hostname];
+    }
+  } catch {
+    // Invalid application origins cannot grant extra hosts.
+  }
+  return [];
+}
+
 export default defineConfig(({ command, mode }) => {
   const env = command === 'serve'
-    ? loadEnv(mode, webRoot, ['VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING'])
+    ? loadEnv(mode, webRoot, ['APP_URL', 'VITE_API_PROXY_TARGET', 'VITE_DEV_POLLING'])
     : {};
 
   const contact = loadEnv(mode, webRoot, ['VITE_SUPPORT_EMAIL']).VITE_SUPPORT_EMAIL?.trim() ?? '';
@@ -74,6 +92,7 @@ export default defineConfig(({ command, mode }) => {
     build: { manifest: 'manifest.json' },
     server: {
       host: '127.0.0.1',
+      allowedHosts: applicationHost(env.APP_URL),
       watch: env.VITE_DEV_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,
       // Keep the browser's Host so Laravel can verify the same-origin dev request.
       proxy: {

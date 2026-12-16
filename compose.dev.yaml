@@ -57,7 +57,6 @@ services:
       TEAM_INVITATIONS_LOCAL_PREVIEW: "false"
       SESSION_SECURE_COOKIE: "false"
       PORTAL_REALTIME_ENABLED: "false"
-      PORTAL_REALTIME_ORIGIN: ""
       REVERB_APP_ID: ""
       REVERB_APP_KEY: ""
       REVERB_APP_SECRET: ""
@@ -119,7 +118,7 @@ services:
       PORTAL_REALTIME_PUBLIC_KEY: ""
       VITE_API_PROXY_TARGET: http://api:8000
       VITE_DEV_POLLING: ${VITE_DEV_POLLING:-true}
-      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: ${DEV_VITE_ALLOWED_HOST:-}
+      APP_URL: ${APP_URL}
     volumes:
       - ./web:/workspace/web
       - node_modules:/workspace/web/node_modules

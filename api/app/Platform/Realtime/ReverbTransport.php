@@ -66,10 +66,10 @@ final class ReverbTransport
 
     private static function origin(): ?string
     {
-        $configured = config('realtime.origin') ?: config('app.url');
+        $configured = config('app.url');
 
-        return is_string($configured) && preg_match('~\Ahttps://[a-z0-9.-]+(?::[1-9][0-9]{0,4})?/?\z~', $configured) === 1
-            ? rtrim($configured, '/')
+        return is_string($configured) && preg_match('~\Ahttps://[a-z0-9.-]+(?::[1-9][0-9]{0,4})?\z~', $configured) === 1
+            ? $configured
             : null;
     }
 }

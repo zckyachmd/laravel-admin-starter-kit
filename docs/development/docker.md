@@ -339,8 +339,9 @@ restart the worker and API after configuration changes. Compose dev disables
 outbound Web Push by default and never inherits the production VAPID values.
 For a private preview, set the separate `DEV_WEB_PUSH_*` values in its
 untracked Compose env file, including `DEV_WEB_PUSH_ENABLED=true`. For Kiri or
-another local HTTPS reverse proxy, allow only the exact preview hostname via
-`DEV_VITE_ALLOWED_HOST` (without scheme, port, or path). Recreate only the dev
+another local HTTPS reverse proxy, use its exact browser-facing origin as
+`APP_URL` (scheme and any non-default port, no path). Vite derives only that
+hostname for its dev allowlist and does not expose the setting to the browser. Recreate only the dev
 API, worker, and web services; keep the database and its volumes running.
 Enable device notifications in the same HTTPS origin used for the preview.
 Disable the feature to stop queueing and delivery;
@@ -506,8 +507,6 @@ DEV_LOG_DAILY_DAYS=7
 PORTAL_DB_PORT=13315
 # Create this directory before starting Compose.
 PORTAL_DEV_LOG_DIR=./docker/dev-logs
-# Optional: exact HTTPS preview proxy hostname, not a URL or wildcard.
-DEV_VITE_ALLOWED_HOST=
 ```
 
 ### Development authentication preview

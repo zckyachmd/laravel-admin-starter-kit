@@ -3,7 +3,6 @@ name: starter-prod
 # The production realtime profile also gates injection of Reverb credentials.
 x-realtime-app: &realtime-app
   PORTAL_REALTIME_ENABLED: ${COMPOSE_PROFILES:+true}
-  PORTAL_REALTIME_ORIGIN: ${COMPOSE_PROFILES:+${APP_URL}}
   REVERB_APP_ID: ${COMPOSE_PROFILES:+${REVERB_APP_ID}}
   REVERB_APP_KEY: ${COMPOSE_PROFILES:+${REVERB_APP_KEY}}
   REVERB_APP_SECRET: ${COMPOSE_PROFILES:+${REVERB_APP_SECRET}}
@@ -182,6 +181,7 @@ services:
       LOG_CHANNEL: stderr_json
       LOG_LEVEL: info
       REVERB_SERVER_HOST: "0.0.0.0"
+      APP_URL: ${APP_URL}
     networks: [realtime]
     logging:
       driver: json-file

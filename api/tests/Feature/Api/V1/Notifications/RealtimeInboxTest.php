@@ -38,16 +38,16 @@ final class RealtimeInboxTest extends TestCase
             ->assertDontSee(self::SECRET)
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->getJson('https://portal.example.test/api/v1/auth/capabilities')->assertJsonMissingPath('data.realtime');
-        config(['queue.default' => 'sync']);
+        config(['app.url' => self::ORIGIN.'/']);
+        $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertJsonMissingPath('data.realtime');
+        config(['app.url' => self::ORIGIN, 'queue.default' => 'sync']);
         $this->getJson(self::ORIGIN.'/api/v1/auth/capabilities')->assertJsonMissingPath('data.realtime');
     }
 
-    public function test_preview_override_accepts_forwarded_https_only_from_a_pinned_proxy(): void
+    public function test_canonical_origin_accepts_forwarded_https_only_from_a_pinned_proxy(): void
     {
         $this->enableRealtime();
         config([
-            'app.url' => 'http://localhost:19015',
-            'realtime.origin' => self::ORIGIN,
             'realtime.proxy_ip' => '172.20.0.7',
         ]);
 

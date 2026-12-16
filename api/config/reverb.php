@@ -31,9 +31,9 @@ return [
             'key' => env('REVERB_APP_KEY'),
             'secret' => env('REVERB_APP_SECRET'),
             'app_id' => env('REVERB_APP_ID'),
-            // PORTAL_REALTIME_ORIGIN falls back to APP_URL here; Reverb compares the hostname.
+            // APP_URL is the canonical browser origin; Reverb compares the hostname.
             // The HTTPS edge and private authorization endpoints still enforce the exact scheme and port.
-            'allowed_origins' => array_values(array_filter([(string) parse_url((string) env('PORTAL_REALTIME_ORIGIN') ?: env('APP_URL', ''), PHP_URL_HOST)])),
+            'allowed_origins' => array_values(array_filter([(string) parse_url((string) env('APP_URL', ''), PHP_URL_HOST)])),
             // Ping/activity intervals are seconds; limits below cap connections and message size in bytes.
             'ping_interval' => 60,
             'activity_timeout' => 30,
