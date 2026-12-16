@@ -95,7 +95,7 @@ test('directory hides manage access for a roleless user without assignment permi
   await expect(page).toHaveURL(/\/dashboard/);
   await page.goto('/users?lang=en');
   const member = page.getByRole('row', { name: /Browser Fixture Member/ });
-  await expect(member).toContainText('No application role.');
+  await expect(member).toContainText('No app role');
   await expect(member.getByRole('button', { name: /Manage access/ })).toHaveCount(0);
 });
 
