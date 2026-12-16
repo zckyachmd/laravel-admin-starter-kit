@@ -1702,7 +1702,7 @@ paths:
                           description: Current display name for an enabled actor, only returned when the reader also has users.read.
                         event:
                           type: string
-                          enum: [display_name_changed, user_activated, user_deactivated, user_directory_exported, module_visited]
+                          enum: [display_name_changed, account_profile_updated, user_activated, user_deactivated, user_directory_exported, module_visited]
                         module:
                           description: Present only for module visit events.
                           $ref: '#/components/schemas/PortalActivityModule'

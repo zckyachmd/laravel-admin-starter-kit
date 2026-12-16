@@ -14,6 +14,7 @@ const kinds = ['all', 'actions', 'visits'] as const satisfies readonly ActivityK
 
 const legacyModules = {
   display_name_changed: 'account',
+  account_profile_updated: 'account',
   user_activated: 'users',
   user_deactivated: 'users',
   user_directory_exported: 'users',

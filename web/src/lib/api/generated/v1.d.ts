@@ -4232,7 +4232,7 @@ export interface operations {
                             /** @description Current display name for an enabled actor, only returned when the reader also has users.read. */
                             actor_name?: string;
                             /** @enum {string} */
-                            event: "display_name_changed" | "user_activated" | "user_deactivated" | "user_directory_exported" | "module_visited";
+                            event: "display_name_changed" | "account_profile_updated" | "user_activated" | "user_deactivated" | "user_directory_exported" | "module_visited";
                             /** @description Present only for module visit events. */
                             module?: components["schemas"]["PortalActivityModule"];
                             /** Format: date-time */
