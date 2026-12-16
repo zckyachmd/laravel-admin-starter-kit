@@ -130,7 +130,11 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
         || !['signed-in', 'access-denied', 'checking'].includes(sessionStatus.current)) return;
       // The shared signal is a hint, not session state. Discard a possibly stale read and verify the current cookie.
       abortSessionRead.current();
-      checkSession();
+      if (Date.now() < notBefore) {
+        timer = setTimeout(() => checkSession(), connectionRetryDelay(0, notBefore));
+      } else {
+        checkSession();
+      }
     }
     queueMicrotask(() => checkSession());
     function reconnect() {
