@@ -72,3 +72,7 @@ permissions enabled but the team workspace turned off can still display its
 existing default-team label without enabling switching.
 
 Theme changes in an authenticated workspace repaint immediately and save in the background. A failed save restores the last server-confirmed appearance. Other preference values remain confirmed-only, and the client serializes preference writes so one in-flight change cannot overwrite another.
+
+Authenticated workspace navigation hints are computed in the current validated
+scope by the session API and replaced on a successful team switch. They only
+control visible links; protected endpoints still enforce their own policies.

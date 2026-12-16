@@ -37,6 +37,22 @@ final readonly class ManageTeamAccess
         private TeamAdministratorGuard $administrators,
     ) {}
 
+    public function canReadRoles(int $teamId, User $actor): bool
+    {
+        return $this->featureAvailable('role_definitions') && $this->canReadCatalog($teamId, $actor);
+    }
+
+    private function featureAvailable(string $feature): bool
+    {
+        return config('auth.access.'.$feature.'_allowed') === true && InstanceSettings::values()[$feature];
+    }
+
+    private function canReadCatalog(int $teamId, User $actor): bool
+    {
+        return $this->permissions->allows($actor, $teamId, PermissionCatalog::READ_ACCESS_CATALOG)
+            && $this->administrators->holdsCompleteRole($teamId, $actor);
+    }
+
     public function canAssignRoles(Team $team, User $actor): bool
     {
         try {
@@ -197,10 +213,9 @@ final readonly class ManageTeamAccess
     private function authorize(Team $team, User $actor, ?string $feature): void
     {
         if ($feature !== null) {
-            abort_unless(config('auth.access.'.$feature.'_allowed') === true && InstanceSettings::values()[$feature], 404);
+            abort_unless($this->featureAvailable($feature), 404);
         }
-        abort_unless($this->permissions->allows($actor, $team->id, PermissionCatalog::READ_ACCESS_CATALOG), 403);
-        abort_unless($this->administrators->holdsCompleteRole($team->id, $actor), 403);
+        abort_unless($this->canReadCatalog($team->id, $actor), 403);
     }
 
     /** @return Builder<Role> */

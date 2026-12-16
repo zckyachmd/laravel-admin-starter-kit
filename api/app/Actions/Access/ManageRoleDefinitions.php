@@ -30,6 +30,23 @@ final class ManageRoleDefinitions
 
     public function __construct(private PortalPermissions $portal, private SensitiveActionProof $proof, private AuditLogWriter $audit) {}
 
+    public function canReadCatalog(User $actor): bool
+    {
+        return $this->definitionsAvailable() && $this->portal->roleDefinitionScope() !== null
+            && $this->canReadScope($actor);
+    }
+
+    private function definitionsAvailable(): bool
+    {
+        return config('auth.access.role_definitions_allowed') === true && InstanceSettings::values()['role_definitions']
+            && ! (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true);
+    }
+
+    private function canReadScope(User $actor): bool
+    {
+        return ! $actor->requires_setup && $this->portal->isSuperAdmin($actor);
+    }
+
     /** @return array{roles: list<array{id:int,name:string,permissions:list<string>,is_system:bool}>,permissions:list<string>,requires_totp:bool} */
     public function catalog(User $actor): array
     {
@@ -121,13 +138,10 @@ final class ManageRoleDefinitions
     /** @return array{array<string,int>,array{permissions:list<string>,roles:array<string,list<string>>},list<string>} */
     private function authorize(User $actor): array
     {
-        abort_unless(config('auth.access.role_definitions_allowed') === true && InstanceSettings::values()['role_definitions'], 404);
-        // With an active team workspace, role changes require an explicit team route and membership.
-        abort_if(config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true, 404);
-        abort_if(config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true, 404);
+        abort_unless($this->definitionsAvailable(), 404);
         $scope = $this->portal->roleDefinitionScope();
         abort_unless($scope !== null, 404);
-        abort_unless($actor->requires_setup === false && $this->portal->isSuperAdmin($actor), 403);
+        abort_unless($this->canReadScope($actor), 403);
 
         try {
             $catalog = PermissionCatalog::configured();

@@ -1135,6 +1135,8 @@ paths:
                       has_avatar:
                         type: boolean
                         description: A private avatar is available to the signed-in account; the storage key is never exposed.
+                      navigation:
+                        $ref: '#/components/schemas/WorkspaceNavigation'
                       active_team_name:
                         type: string
                         description: Display name of the active Portal team, present only in team-scoped installations.
@@ -1246,6 +1248,8 @@ paths:
                     type: object
                     required: [active_team_id]
                     properties:
+                      navigation:
+                        $ref: '#/components/schemas/WorkspaceNavigation'
                       active_team_id: { type: [integer, 'null'] }
                       active_team_name: { type: string }
                       active_team_read_only: { type: boolean, const: true }
@@ -3470,6 +3474,18 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    WorkspaceNavigation:
+      type: object
+      description: Display hints for the validated workspace, not authorization grants.
+      required: [users, roles, activity, audit_trail, settings, diagnostics]
+      properties:
+        users: { type: boolean }
+        roles: { type: boolean }
+        activity: { type: boolean }
+        audit_trail: { type: boolean }
+        settings: { type: boolean }
+        diagnostics: { type: boolean }
+
     NotificationPresentationRequest:
       type: object
       required: [notification_ids, installation_id]

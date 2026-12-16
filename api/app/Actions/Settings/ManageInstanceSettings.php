@@ -20,10 +20,15 @@ final readonly class ManageInstanceSettings
         private SettingsAudit $audit,
     ) {}
 
+    public function canRead(User $actor): bool
+    {
+        return ! $actor->requires_setup
+            && $this->permissions->allows($actor, PermissionCatalog::READ_ACCESS_CATALOG);
+    }
+
     private function authorize(User $actor): void
     {
-        abort_unless(! $actor->requires_setup
-            && $this->permissions->allows($actor, PermissionCatalog::READ_ACCESS_CATALOG), 403);
+        abort_unless($this->canRead($actor), 403);
     }
 
     /** @return array<string, bool> */

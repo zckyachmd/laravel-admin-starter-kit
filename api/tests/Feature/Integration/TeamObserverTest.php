@@ -55,7 +55,11 @@ final class TeamObserverTest extends TestCase
             ->assertJsonFragment(['id' => $team, 'name' => 'Engineering', 'read_only' => true])
             ->assertJsonPath('data.active_team_id', null);
         $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
-            ->assertJsonPath('data.active_team_read_only', true);
+            ->assertJsonPath('data.active_team_read_only', true)
+            ->assertJsonPath('data.navigation.users', true)
+            ->assertJsonPath('data.navigation.activity', false)
+            ->assertJsonPath('data.navigation.audit_trail', false)
+            ->assertJsonPath('data.navigation.roles', false);
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $team);
         $this->getJson($path.'/users')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->id)
@@ -100,6 +104,9 @@ final class TeamObserverTest extends TestCase
         $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk()
             ->assertJsonFragment(['id' => $team, 'name' => 'Limited'])
             ->assertJsonMissingPath('data.teams.1.read_only');
+        $this->withoutMiddleware(RequireXsrfToken::class)->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
+            ->assertJsonPath('data.navigation.users', false)
+            ->assertJsonPath('data.navigation.diagnostics', true);
         $this->getJson("/api/v1/teams/{$team}/users")->assertForbidden();
         $this->assertDatabaseMissing('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team]);
     }

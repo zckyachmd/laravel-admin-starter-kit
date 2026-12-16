@@ -75,6 +75,9 @@ final class TeamWorkspaceTest extends TestCase
         $this->withoutMiddleware(RequireXsrfToken::class)
             ->putJson('/api/v1/auth/team', ['team_id' => $foreign])->assertForbidden();
         $this->putJson('/api/v1/auth/team', ['team_id' => $second])->assertOk()
+            ->assertJsonPath('data.navigation.users', true)
+            ->assertJsonPath('data.navigation.settings', false)
+            ->assertJsonPath('data.navigation.diagnostics', false)
             ->assertJsonPath('data.active_team_id', $second)->assertSessionHas('active_team_id', $second);
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $second);
 

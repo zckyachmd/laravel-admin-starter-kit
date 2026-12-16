@@ -119,6 +119,10 @@ class AuthTest extends TestCase
         $reopened = $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
             'id' => User::query()->sole()->id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
             'active_team_name' => 'Default team',
+            'navigation' => [
+                'users' => true, 'roles' => false, 'activity' => true,
+                'audit_trail' => true, 'settings' => true, 'diagnostics' => true,
+            ],
         ]]);
         $this->assertGreaterThan(now()->timestamp, $reopened->getCookie(config('session.cookie'))->getExpiresTime());
         $this->requestAuth('GET', '/session', $signedIn, site: 'cross-site')->assertForbidden();
@@ -381,7 +385,10 @@ class AuthTest extends TestCase
         $user->forceFill(['is_admin' => true])->save();
         $this->getJson('/api/v1/auth/session')->assertForbidden();
         $user = $this->createPortalAdmin();
-        $this->actingAs($user)->getJson('/api/v1/auth/session')->assertOk();
+        $this->actingAs($user)->getJson('/api/v1/auth/session')->assertOk()
+            ->assertJsonPath('data.navigation.users', true)
+            ->assertJsonPath('data.navigation.settings', true)
+            ->assertJsonPath('data.navigation.diagnostics', true);
         $user->forceFill(['is_disabled' => true])->save();
         $this->getJson('/api/v1/auth/session')->assertForbidden();
     }

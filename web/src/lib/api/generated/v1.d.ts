@@ -1604,6 +1604,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Display hints for the validated workspace, not authorization grants. */
+        WorkspaceNavigation: {
+            users: boolean;
+            roles: boolean;
+            activity: boolean;
+            audit_trail: boolean;
+            settings: boolean;
+            diagnostics: boolean;
+        };
         NotificationPresentationRequest: {
             notification_ids: string[];
             /**
@@ -4221,6 +4230,7 @@ export interface operations {
                             username?: components["schemas"]["AccountUsername"];
                             /** @description A private avatar is available to the signed-in account; the storage key is never exposed. */
                             has_avatar?: boolean;
+                            navigation?: components["schemas"]["WorkspaceNavigation"];
                             /** @description Display name of the active Portal team, present only in team-scoped installations. */
                             active_team_name?: string;
                             /** @description Server-validated selected team when scoped workspaces are enabled; never a grant. */
@@ -4375,6 +4385,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            navigation?: components["schemas"]["WorkspaceNavigation"];
                             active_team_id: number | null;
                             active_team_name?: string;
                             /** @constant */

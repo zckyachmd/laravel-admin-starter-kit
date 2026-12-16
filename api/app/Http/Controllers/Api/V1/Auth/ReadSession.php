@@ -8,6 +8,7 @@ use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamWorkspaceAccess;
+use App\Platform\Auth\Access\WorkspaceNavigation;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\SessionRealtime;
 use App\Platform\Auth\TotpContext;
@@ -18,7 +19,7 @@ use Illuminate\Http\Request;
 
 class ReadSession extends Controller
 {
-    public function __invoke(Request $request, GetAccountPreferences $preferences, TeamWorkspaceAccess $permissions): JsonResponse
+    public function __invoke(Request $request, GetAccountPreferences $preferences, TeamWorkspaceAccess $permissions, WorkspaceNavigation $navigation): JsonResponse
     {
         /** @var User $user */
         $user = $request->user('web');
@@ -30,6 +31,10 @@ class ReadSession extends Controller
             $data['has_avatar'] = true;
         }
         $data += $permissions->current($user, $request->session()->get('active_team_id'));
+        $snapshot = $navigation->for($user, $data['active_team_id'] ?? null, ($data['active_team_read_only'] ?? false) === true);
+        if ($snapshot !== null) {
+            $data['navigation'] = $snapshot;
+        }
 
         if ($user->username !== null) {
             $data['username'] = $user->username;
