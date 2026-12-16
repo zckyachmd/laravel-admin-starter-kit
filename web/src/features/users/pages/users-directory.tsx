@@ -1,111 +1,102 @@
-import { directorySectionIds } from '@/features/users/directory-sections';
-import { AccessRequestMonitor } from '@/features/access-requests/components/access-request-monitor';
+import { SearchIcon, XIcon } from 'lucide-react';
+import { useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ApiHttpError } from '@/lib/api/errors';
-import { useRef, useState, type FormEvent } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
 import type { Locale } from '@/locales';
-import { usersDirectoryCopy as copy } from '@/locales/users';
-import { AccessCatalog } from '../components/access-catalog';
+import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { DirectoryExport } from '../components/directory-export';
-import { DirectoryResults, type DirectoryFeedback } from '../components/directory-results';
-import { maxSearchLength, updateUserStatus, usersQuery, type UsersPage } from '../api/users-api';
+import { DirectoryFilters } from '../components/directory-filters';
+import { DirectoryResults } from '../components/directory-results';
+import type { DirectoryPresence } from '../components/user-summary';
+import { listUsers, maxSearchLength, usersQuery, type UsersPage, type UsersQuery } from '../api/users-api';
+import './users-directory.css';
 
-type User = UsersPage['data'][number];
+type Result = UsersPage | 'failed' | 'forbidden' | 'missing';
+type Snapshot = { key: string; result: Result };
 
-export function UsersDirectory({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
-  const t = copy[locale];
+export function UsersDirectory({ locale, expireSession, getPresence }: { locale: Locale; expireSession: () => void; getPresence?: DirectoryPresence }) {
+  const t = usersDirectoryCopy[locale];
+  const ui = directoryUi[locale];
   const [search, setSearch] = useSearchParams();
-  const { key } = useLocation();
-  const { q, status, page } = usersQuery(search);
+  const { q, status, page, sort, team_id } = usersQuery(search);
   const title = useRef<HTMLHeadingElement>(null);
-  const writing = useRef(false);
-  const [pending, setPending] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [feedback, setFeedback] = useState<DirectoryFeedback>();
+  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const expire = useEffectEvent(expireSession);
+  const key = JSON.stringify([q, status, page, sort, team_id, revision]);
+  const result = snapshot?.key === key ? snapshot.result : undefined;
+  const meta = typeof result === 'object' ? result.meta : undefined;
+  const priorMeta = typeof snapshot?.result === 'object' ? snapshot.result.meta : undefined;
+  const stats = meta?.stats ?? priorMeta?.stats;
+  const number = new Intl.NumberFormat(locale);
+  const team = team_id === undefined ? undefined : priorMeta?.teams?.find(({ id }) => id === team_id);
 
-  async function changeStatus(user: User) {
-    if (writing.current || user.is_admin || user.platform_role) return;
-    writing.current = true;
-    setPending(true);
-    setFeedback(undefined);
-    try {
-      await updateUserStatus(user.id, !user.is_disabled);
-      title.current?.focus();
-      setRevision((value) => value + 1);
-      setFeedback('saved');
-    } catch (error) {
-      const status = error instanceof ApiHttpError ? error.status : undefined;
-      if (status === 401) expireSession();
-      else setFeedback(status === 409 ? 'protected' : status === 503 ? 'unavailable' : 'updateFailed');
-    } finally {
-      writing.current = false;
-      setPending(false);
-    }
-  }
+  useLayoutEffect(() => {
+    const controller = new AbortController();
+    listUsers({ q, status, page, sort, team_id }, controller.signal).then((data) => {
+      if (!controller.signal.aborted) setSnapshot({ key, result: data });
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      const code = error instanceof ApiHttpError ? error.status : undefined;
+      if (code === 401) expire();
+      else setSnapshot({ key, result: code === 403 ? 'forbidden' : code === 404 ? 'missing' : 'failed' });
+    });
+    return () => controller.abort();
+  }, [q, status, page, sort, team_id, key]);
 
-  function reload() {
-    if (writing.current) return;
-    title.current?.focus();
-    setFeedback(undefined);
-    setRevision((value) => value + 1);
-  }
-
-  function navigate(next: Partial<ReturnType<typeof usersQuery>>) {
-    if (writing.current) return;
-    setFeedback(undefined);
+  function navigate(next: UsersQuery) {
     const params = new URLSearchParams(search);
-    for (const [name, value] of Object.entries(next)) {
-      if (value === undefined || (name === 'page' && value === 1)) params.delete(name);
+    for (const name of Object.keys(next) as Array<keyof UsersQuery>) {
+      const value = next[name];
+      if (value === undefined || (name === 'page' && value === 1) || (name === 'sort' && value === 'name_asc')) params.delete(name);
       else params.set(name, String(value));
     }
     if (params.toString() !== search.toString()) setSearch(params);
   }
-
-  function apply(event: FormEvent<HTMLFormElement>) {
+  function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const filters = usersQuery(new URLSearchParams({
-      q: String(fields.get('q') ?? ''),
-      status: String(fields.get('status') ?? ''),
-    }));
-    navigate(filters);
+    const value = new FormData(event.currentTarget).get('q');
+    if (typeof value === 'string') navigate({ q: usersQuery(new URLSearchParams({ q: value })).q, page: 1 });
+  }
+  function reload() {
+    title.current?.focus();
+    setRevision((value) => value + 1);
   }
 
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
-        <DirectoryExport key={JSON.stringify([q, status])} locale={locale} q={q} status={status} expireSession={expireSession} />
-      </div>
-      <div id={directorySectionIds.accessRequests} tabIndex={-1}><AccessRequestMonitor locale={locale} expireSession={expireSession} /></div>
-      <div id={directorySectionIds.roles} tabIndex={-1}><AccessCatalog locale={locale} expireSession={expireSession} /></div>
-      <section className="ui-panel mt-6">
-        <form key={key} className="flex flex-wrap items-end gap-4" role="search" aria-label={t.title} onSubmit={apply}>
-          <label className="ui-field min-w-0 flex-1 basis-56">
-            <span>{t.search}</span>
-            <input className="ui-input" name="q" type="search" disabled={pending} defaultValue={q ?? ''} maxLength={maxSearchLength} />
+  return <div className="users-directory">
+    <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
+    <div className="users-metrics-block">
+      <p>{ui.audiences}</p>
+      <dl className="users-metrics">
+        {[[ui.total, stats?.total], [t.active, stats?.active], [t.disabled, stats?.disabled]].map(([label, value]) =>
+          <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? number.format(value) : <Skeleton aria-hidden="true" />}</dd></div>)}
+      </dl>
+    </div>
+    <section className="users-panel">
+      <div className="users-toolbar">
+        <form key={q ?? ''} role="search" aria-label={t.title} onSubmit={applySearch}>
+          <label className="users-search">
+            <span className="sr-only">{t.search}</span><SearchIcon size={17} aria-hidden="true" />
+            <input className="ui-input" name="q" type="search" placeholder={t.search} defaultValue={q ?? ''} maxLength={maxSearchLength} />
           </label>
-          <label className="ui-field">
-            <span>{t.status}</span>
-            <select className="ui-input bg-[var(--panel)]" name="status" disabled={pending} defaultValue={status ?? ''}>
-              <option value="">{t.all}</option>
-              <option value="active">{t.active}</option>
-              <option value="disabled">{t.disabled}</option>
-            </select>
-          </label>
-          <button className="ui-button" type="submit" disabled={pending}>{t.apply}</button>
         </form>
-        <p role="status">{pending ? t.saving : feedback === 'saved' ? t.saved : ''}</p>
-        {feedback && feedback !== 'saved' && (
-          <div className="mt-3">
-            <p className="ui-error" role="alert">{t[feedback]}</p>
-            <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" onClick={reload}>{t.reload}</button>
-          </div>
-        )}
-        <DirectoryResults key={JSON.stringify([q, status, page])} locale={locale} q={q} status={status} page={page}
-          expireSession={expireSession} setPage={(page) => navigate({ page })} changeStatus={changeStatus}
-          pending={pending} feedback={feedback} revision={revision} />
-      </section>
-    </>
-  );
+        <DirectoryFilters locale={locale} query={{ q, status, page, sort, team_id }} teams={priorMeta?.teams} apply={navigate} />
+        <DirectoryExport key={JSON.stringify([q, status, sort, team_id])} locale={locale} query={{ q, status, sort, team_id }}
+          total={meta?.total} expireSession={expireSession} />
+      </div>
+      <div className="users-toolbar-summary">
+        <span aria-live="polite">{meta ? ui.results(number.format(meta.total)) : ''}</span>
+        <div>
+          {status && <Button variant="ghost" onClick={() => navigate({ status: undefined, page: 1 })}>
+            {status === 'active' ? t.active : t.disabled}<XIcon size={12} aria-hidden="true" />
+          </Button>}
+          {team && <Button variant="ghost" onClick={() => navigate({ team_id: undefined, page: 1 })}>{team.name}<XIcon size={12} aria-hidden="true" /></Button>}
+        </div>
+      </div>
+      <DirectoryResults key={key} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
+        setQuery={navigate} reload={reload} getPresence={getPresence} restoreDirectoryFocus={() => title.current?.focus()} />
+    </section>
+  </div>;
 }

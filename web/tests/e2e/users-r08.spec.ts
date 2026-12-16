@@ -1,0 +1,122 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const member = {
+  id: 78, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, platform_role: null, is_disabled: false,
+  teams: [{ id: 14, name: 'Design' }, { id: 21, name: 'Support' }],
+  security: { email_verified: true, passkey_configured: false, totp_configured: true },
+};
+const admin = { id: 26, name: 'Fixture Admin', email: 'fixture@example.test', is_admin: true, platform_role: 'super-admin', is_disabled: false };
+
+async function signIn(page: Page) {
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(process.env.CROSS_APP_FIXTURE_PASSWORD!);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+}
+
+async function mockDirectory(page: Page, canChange = true) {
+  await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+    data: [member, admin],
+    meta: { current_page: 1, last_page: 1, total: 2, per_page: 25, can_change_status: canChange,
+      custom_role_assignment_available: false, stats: { total: 2, active: 2, disabled: 0, requires_setup: 0 },
+      teams: member.teams },
+  } }));
+}
+
+test('desktop uses one menu for ellipsis, context and keyboard; filters and both exports are consistent', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockDirectory(page);
+  await signIn(page);
+  await page.goto('/users?lang=en');
+  await expect(page.getByRole('columnheader')).toHaveCount(5);
+  const action = page.getByRole('button', { name: 'Actions for Nara Lestari' });
+  const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
+  await action.click();
+  await expect(menu.getByRole('menuitem', { name: 'View details' })).toBeFocused();
+  await menu.getByRole('menuitem', { name: 'View details' }).press('ArrowDown');
+  await expect(menu.getByRole('menuitem', { name: 'Status history' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(action).toBeFocused();
+  await page.getByRole('rowheader', { name: /Nara Lestari/ }).click({ button: 'right' });
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await action.press('Shift+F10');
+  await menu.getByRole('menuitem', { name: 'View details' }).click();
+  let modal = page.getByRole('dialog');
+  await expect(modal.getByText('Design, Support')).toBeVisible();
+  await expect(modal.getByText('No passkey set up')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(action).toBeFocused();
+  const adminAction = page.getByRole('button', { name: 'Actions for Fixture Admin' });
+  await adminAction.click();
+  await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Name', exact: true }).click();
+  await expect(page).toHaveURL(/sort=name_desc/);
+  await expect(page.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
+  await page.getByRole('button', { name: /^Filter/ }).click();
+  modal = page.getByRole('dialog');
+  await modal.getByLabel('Teams', { exact: true }).click();
+  await page.getByRole('option', { name: 'Design' }).click();
+  await modal.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page).toHaveURL(/team_id=14/);
+  await mockDirectory(page);
+  for (const format of ['csv', 'xlsx'] as const) {
+    await page.route('**/api/v1/users/export?*', (route) => {
+      const url = new URL(route.request().url());
+      expect(url.searchParams.get('team_id')).toBe('14');
+      expect(url.searchParams.get('sort')).toBe('name_desc');
+      expect(url.searchParams.get('page')).toBeNull();
+      expect(url.searchParams.get('format')).toBe(format === 'csv' ? null : format);
+      return route.fulfill({
+        headers: { 'Content-Type': format === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'Content-Disposition': `attachment; filename="users-fixture.${format}"` }, body: 'dummy download',
+      });
+    }, { times: 1 });
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download ' + format.toUpperCase() }).click();
+    expect((await download).suggestedFilename()).toBe('users-fixture.' + format);
+  }
+  const capture = process.env.USERS_R08_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: capture + '/users-desktop.png', animations: 'disabled' });
+});
+
+test('mobile unfolds compact rows, protects unknown security and preserves a failed status draft', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await mockDirectory(page);
+  await signIn(page);
+  await page.goto('/users?lang=en');
+  await expect(page.getByRole('button', { name: 'Show details · Nara Lestari' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show details · Nara Lestari' }).click();
+  await expect(page.getByRole('button', { name: 'Hide details · Nara Lestari' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByText('Design, Support')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Email verified', exact: true })).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const capture = process.env.USERS_R08_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: capture + '/users-mobile.png', animations: 'disabled' });
+
+  let writes = 0;
+  await page.route('**/api/v1/users/78/status', (route) => {
+    writes++;
+    expect(route.request().postDataJSON()).toEqual({ is_disabled: true, reason: 'security', reason_detail: 'Synthetic reason only' });
+    return route.fulfill({ status: 409, json: { message: 'Synthetic conflict' } });
+  });
+  await page.getByRole('button', { name: 'Actions for Nara Lestari' }).click();
+  await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+  const modal = page.getByRole('dialog');
+  await expect(modal.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await modal.getByRole('button', { name: 'Deactivate' }).click();
+  await expect(modal.getByText('Enter a reason to continue.')).toBeVisible();
+  expect(writes).toBe(0);
+  await modal.getByLabel('Reason category').click();
+  await page.getByRole('option', { name: 'Account security' }).click();
+  await modal.getByLabel('Reason', { exact: true }).fill('Synthetic reason only');
+  await modal.getByRole('button', { name: 'Deactivate' }).click();
+  await expect(modal.getByText('The account changed.', { exact: false })).toBeVisible();
+  await expect(modal.getByLabel('Reason', { exact: true })).toHaveValue('Synthetic reason only');
+  await expect(modal.getByRole('button', { name: 'Deactivate' })).toBeDisabled();
+  expect(writes).toBe(1);
+  if (capture) await page.screenshot({ path: capture + '/users-mobile-conflict.png', animations: 'disabled' });
+});

@@ -66,3 +66,22 @@ export const statusHistoryCopy = {
 export const statusHistoryLabel = 'Status history';
 
 export const usersTitle = usersDirectoryCopy.title;
+
+export const directoryUi = {
+  audiences: 'All accounts', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
+  filters: 'Filter', filterTitle: 'Filter and sort', sort: 'Sort by name', ascending: 'Name · A–Z', descending: 'Name · Z–A',
+  clear: 'Reset', export: 'Export', exportTitle: 'Export users', csv: 'Download CSV', xlsx: 'Download XLSX',
+  exportFailed: 'The export could not be downloaded.', downloading: 'Preparing download…', exportScope: 'Includes permitted results across all pages matching these filters.',
+  details: 'View details', show: 'Show details', hide: 'Hide details', close: 'Close', reasonCategory: 'Reason category', chooseReason: 'Select a category',
+  reasonDetail: 'Reason', reasonHint: 'Saved in Audit Trail. Do not include passwords or codes.', reasonMissing: 'Enter a reason to continue.',
+  categoryMissing: 'Select a valid reason category.', changeConflict: 'The account changed. Check the latest status before trying again.',
+  changeForbidden: 'You no longer have permission to change this account.', changeExpired: 'The form expired. Close it and open it again.',
+  changeUncertain: 'The change could not be confirmed. Check the current status before trying again.',
+  activateDetails: 'The user can sign in again. Previous sessions are not restored.',
+  deactivateDetails: 'Active sessions end. The user cannot sign in until the account is reactivated.',
+  emailVerified: 'Email verified', emailNotVerified: 'Email not verified', passkeySet: 'Passkey set up', passkeyUnset: 'No passkey set up',
+  totpSet: 'Two-factor authentication enabled', totpUnset: 'Two-factor authentication not enabled', securityUnknown: 'Security details not available',
+  noRole: 'No app role', noTeam: 'No team', rowLabel: (name: string) => 'Actions for ' + name,
+  results: (value: string) => value + ' results', range: (first: string, last: string, total: string) => `${first}–${last} of ${total}`,
+  reasons: { policy: 'Policy or access change', security: 'Account security', account_recovery: 'Account recovery', account_verification: 'Account verification', administrative: 'Administrative', other: 'Other' },
+} as const;

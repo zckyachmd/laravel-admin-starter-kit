@@ -1,26 +1,27 @@
-import { statusHistoryCopy as copy, statusHistoryLabel } from '@/locales/users';
-export { statusHistoryLabel } from '@/locales/users';
+import { CircleAlertIcon } from 'lucide-react';
+import { useEffectEvent, useLayoutEffect, useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ApiHttpError } from '@/lib/api/errors';
-import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { listStatusHistory, type StatusHistoryPage } from '../api/users-api';
+import { directoryUi, statusHistoryCopy } from '@/locales/users';
+import { listStatusHistory, statusReasons, type StatusHistoryPage } from '../api/users-api';
 
-export function StatusHistory({ id, user, locale, expireSession, close }: {
-  id: string; user: { id: number; name: string }; locale: Locale; expireSession: () => void; close: () => void;
+export { statusHistoryLabel } from '@/locales/users';
+
+export function StatusHistory({ id, user, locale, expireSession }: {
+  id: string; user: { id: number; name: string }; locale: Locale; expireSession: () => void;
 }) {
-  const t = copy[locale];
+  const copy = statusHistoryCopy[locale];
+  const ui = directoryUi[locale];
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<StatusHistoryPage | 'failed' | 'forbidden' | 'missing'>();
-  const heading = useRef<HTMLHeadingElement>(null);
   const expire = useEffectEvent(expireSession);
   const userId = user.id;
-
-  useLayoutEffect(() => {
-    heading.current?.focus();
-  }, []);
 
   useLayoutEffect(() => {
     const controller = new AbortController();
@@ -35,71 +36,43 @@ export function StatusHistory({ id, user, locale, expireSession, close }: {
     return () => controller.abort();
   }, [userId, page, attempt]);
 
-  function load(nextPage: number) {
-    heading.current?.focus();
+  function load(next: number) {
     setResult(undefined);
-    setPage(nextPage);
-    if (nextPage === page) setAttempt((value) => value + 1);
+    setPage(next);
+    if (next === page) setAttempt((value) => value + 1);
   }
 
-  const timeZone = useDisplayTimeZone();
-  const dateTime = new Intl.DateTimeFormat(locale, {
-    timeZone,
-    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  const date = new Intl.DateTimeFormat(locale, {
+    timeZone: useDisplayTimeZone(), year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   });
   const number = new Intl.NumberFormat(locale);
   const meta = typeof result === 'object' ? result.meta : undefined;
-  return (
-    <section id={id} className="mt-6 border-t border-[var(--line)] pt-4" aria-labelledby={`${id}-title`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="font-semibold" ref={heading} tabIndex={-1}>
-          {statusHistoryLabel[locale]} · {user.name}
-        </h2>
-        <button className="ui-button-secondary" type="button" onClick={close}>{t.close}</button>
-      </div>
-      <p className="mt-2" role="status">
-        {result === undefined ? t.loading : meta && (
-          meta.total === 0 ? t.empty : t.page(number.format(meta.current_page), number.format(meta.last_page))
-        )}
-      </p>
-      {typeof result === 'string' && (
-        <div className="mt-2">
-          <p className="ui-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t[result]}</p>
-          {result === 'failed' && (
-            <button className="ui-button-secondary mt-2" type="button" onClick={() => load(page)}>{t.retry}</button>
-          )}
-        </div>
-      )}
-      {typeof result === 'object' && result.data.length > 0 && (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left" aria-labelledby={`${id}-title`}>
-            <thead><tr>
-              <th scope="col" className="pb-2 pr-2">{t.when}</th>
-              <th scope="col" className="pb-2 pr-2">{t.actor}</th>
-              <th scope="col" className="pb-2 pr-2">{t.before}</th>
-              <th scope="col" className="pb-2">{t.after}</th>
-            </tr></thead>
-            <tbody>
-              {result.data.map((entry) => (
-                <tr key={entry.id} className="border-t border-[var(--line)] align-top">
-                  <td className="py-3 pr-2"><time dateTime={entry.occurred_at}>{dateTime.format(new Date(entry.occurred_at))}</time></td>
-                  <td className="py-3 pr-2">{entry.actor_name ?? t.unknownActor}</td>
-                  <td className="py-3 pr-2">{entry.old_is_disabled ? t.inactive : t.active}</td>
-                  <td className="py-3">{entry.new_is_disabled ? t.inactive : t.active}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {meta && (meta.last_page > 1 || meta.current_page > 1) && (
-        <nav className="mt-3 flex flex-wrap gap-2" aria-label={t.pages}>
-          <button className="ui-button-secondary" type="button" disabled={meta.current_page <= 1}
-            onClick={() => load(Math.min(meta.current_page - 1, meta.last_page))}>{t.previous}</button>
-          <button className="ui-button-secondary" type="button" disabled={meta.current_page >= meta.last_page}
-            onClick={() => load(meta.current_page + 1)}>{t.next}</button>
-        </nav>
-      )}
-    </section>
-  );
+  const unavailable = locale === 'id' ? 'Tidak tercatat' : 'Not recorded';
+  return <section id={id} className="users-history" aria-busy={result === undefined}>
+    <p className={result === undefined || Boolean(meta?.total) ? 'sr-only' : 'ui-muted'} role="status">
+      {result === undefined ? copy.loading : meta ? meta.total === 0 ? copy.empty : copy.page(number.format(meta.current_page), number.format(meta.last_page)) : ''}
+    </p>
+    {result === undefined && <div className="users-history-skeleton"><Skeleton /><Skeleton /></div>}
+    {typeof result === 'string' && <>
+      <Alert variant="destructive"><CircleAlertIcon aria-hidden="true" /><AlertDescription>{result === 'forbidden' ? authCopy[locale].forbidden : copy[result]}</AlertDescription></Alert>
+      {result === 'failed' && <Button variant="secondary" onClick={() => load(page)}>{copy.retry}</Button>}
+    </>}
+    {typeof result === 'object' && result.data.length > 0 && <ol className="users-history-list">
+      {result.data.map((entry) => {
+        const reason = statusReasons.find((reason) => reason === entry.reason);
+        return <li key={entry.id}>
+          <p><strong>{entry.old_is_disabled ? copy.inactive : copy.active} → {entry.new_is_disabled ? copy.inactive : copy.active}</strong></p>
+          <p className="ui-muted"><time dateTime={entry.occurred_at}>{date.format(new Date(entry.occurred_at))}</time> · {entry.actor_name ?? copy.unknownActor}</p>
+          <dl className="users-details">
+            <div><dt>{ui.reasonCategory}</dt><dd>{reason ? ui.reasons[reason] : unavailable}</dd></div>
+            <div><dt>{ui.reasonDetail}</dt><dd>{entry.reason_detail?.trim() || unavailable}</dd></div>
+          </dl>
+        </li>;
+      })}
+    </ol>}
+    {meta && (meta.last_page > 1 || meta.current_page > 1) && <nav className="users-dialog-actions" aria-label={copy.pages}>
+      <Button variant="secondary" disabled={meta.current_page <= 1} onClick={() => load(Math.min(meta.current_page - 1, meta.last_page))}>{copy.previous}</Button>
+      <Button variant="secondary" disabled={meta.current_page >= meta.last_page} onClick={() => load(meta.current_page + 1)}>{copy.next}</Button>
+    </nav>}
+  </section>;
 }

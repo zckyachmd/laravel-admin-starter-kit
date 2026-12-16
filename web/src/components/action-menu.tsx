@@ -1,0 +1,71 @@
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import './action-menu.css';
+
+export type MenuAction = { id: string; label: string; icon?: ReactNode; destructive?: boolean; separator?: boolean; select: () => void };
+
+export function ActionMenu({ id, anchor, label, items, close }: {
+  id: string; anchor: HTMLElement; label: string; items: readonly MenuAction[]; close: (restoreFocus: boolean) => void;
+}) {
+  const menu = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(close);
+  useLayoutEffect(() => { closeRef.current = close; }, [close]);
+
+  useLayoutEffect(() => {
+    const panel = menu.current;
+    if (!panel) return;
+    function position() {
+      const box = anchor.getBoundingClientRect();
+      const { width, height } = panel!.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const left = viewport?.offsetLeft ?? 0;
+      const top = viewport?.offsetTop ?? 0;
+      const right = left + (viewport?.width ?? document.documentElement.clientWidth);
+      const bottom = top + (viewport?.height ?? window.innerHeight);
+      const y = box.bottom + 6 + height <= bottom ? box.bottom + 6 : box.top - height - 6;
+      panel!.style.top = Math.max(top + 8, Math.min(y, bottom - height - 8)) + 'px';
+      panel!.style.left = Math.max(left + 8, Math.min(box.right - width, right - width - 8)) + 'px';
+    }
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !panel!.contains(event.target) && !anchor.contains(event.target)) closeRef.current(false);
+    }
+    function closeOnScroll(event: Event) {
+      if (event.target instanceof Node && !panel!.contains(event.target)) closeRef.current(false);
+    }
+    position();
+    panel.querySelector('button')?.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', outside, true);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', closeOnScroll, true);
+    window.visualViewport?.addEventListener('resize', position);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', closeOnScroll, true);
+      window.visualViewport?.removeEventListener('resize', position);
+    };
+  }, [anchor]);
+
+  function onKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      close(true);
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+      : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  }
+
+  return createPortal(<div ref={menu} className="ui-action-menu" role="menu" aria-label={label} id={id} onKeyDown={onKey}>
+    {items.map((item) => <div role="none" key={item.id}>
+      {item.separator && <div role="separator" />}
+      <button role="menuitem" type="button" tabIndex={-1} data-destructive={item.destructive || undefined}
+        onClick={() => { close(false); item.select(); }}>{item.icon}{item.label}</button>
+    </div>)}
+  </div>, document.body);
+}

@@ -1,0 +1,98 @@
+import { TriangleAlertIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ApiHttpError } from '@/lib/api/errors';
+import type { Locale } from '@/locales';
+import { directoryUi, usersDirectoryCopy } from '@/locales/users';
+import { type DirectoryUser, InvalidStatusFields, maxReasonLength, statusReasons, type StatusReason, updateUserStatus } from '../api/users-api';
+
+export function ChangeUserStatus({ user, locale, expireSession, close, saved, restoreFocus }: {
+  user: DirectoryUser; locale: Locale; expireSession: () => void; close: () => void; saved: () => void; restoreFocus: () => void;
+}) {
+  const copy = usersDirectoryCopy[locale];
+  const ui = directoryUi[locale];
+  const [reason, setReason] = useState<StatusReason>();
+  const [detail, setDetail] = useState('');
+  const [invalid, setInvalid] = useState<{ reason?: boolean; detail?: boolean }>({});
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const working = useRef(false);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const reasonField = useRef<HTMLButtonElement>(null);
+  const detailField = useRef<HTMLTextAreaElement>(null);
+  const action = user.is_disabled ? copy.activate : copy.deactivate;
+
+  async function submit() {
+    if (working.current || error) return;
+    if (!reason || !detail.trim()) {
+      setInvalid({ reason: !reason, detail: !detail.trim() });
+      (reason ? detailField : reasonField).current?.focus();
+      return;
+    }
+    working.current = true;
+    setPending(true);
+    setInvalid({});
+    try {
+      await updateUserStatus(user.id, !user.is_disabled, reason, detail.trim());
+      saved();
+    } catch (cause) {
+      if (cause instanceof InvalidStatusFields) {
+        const category = cause.fields.includes('status.reason');
+        setInvalid({ reason: category, detail: cause.fields.includes('status.reason_detail') });
+        requestAnimationFrame(() => (category ? reasonField : detailField).current?.focus());
+      } else {
+        const status = cause instanceof ApiHttpError ? cause.status : undefined;
+        if (status === 401) expireSession();
+        else setError(status === 403 ? ui.changeForbidden : status === 409 || status === 404 ? ui.changeConflict
+          : status === 419 ? ui.changeExpired : status === 503 ? copy.unavailable : ui.changeUncertain);
+      }
+    } finally {
+      working.current = false;
+      setPending(false);
+    }
+  }
+
+  return <Dialog open onOpenChange={(next) => { if (!next && !working.current) close(); }}>
+    <DialogContent className="users-dialog" placement="responsive"
+      onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
+      onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
+      <DialogHeader title={action + '?'} closeLabel={ui.close} />
+      <DialogDescription className="users-dialog-person"><strong>{user.name}</strong><span>{user.email}</span></DialogDescription>
+      <Alert variant="warning"><TriangleAlertIcon aria-hidden="true" /><AlertDescription>{user.is_disabled ? ui.activateDetails : ui.deactivateDetails}</AlertDescription></Alert>
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+      <form className="users-status-form" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate aria-busy={pending}>
+        <Field>
+          <FieldLabel htmlFor="users-status-reason">{ui.reasonCategory} <span aria-hidden="true">*</span></FieldLabel>
+          <Select value={reason ?? ''} onValueChange={(next) => {
+            const valid = statusReasons.find((reason) => reason === next);
+            if (valid) { setReason(valid); setInvalid((previous) => ({ ...previous, reason: false })); }
+          }} disabled={pending} required>
+            <SelectTrigger id="users-status-reason" ref={reasonField} aria-invalid={invalid.reason || undefined}
+              aria-describedby={invalid.reason ? 'users-status-category-error' : undefined}><SelectValue placeholder={ui.chooseReason} /></SelectTrigger>
+            <SelectContent>{statusReasons.map((item) => <SelectItem value={item} key={item}>{ui.reasons[item]}</SelectItem>)}</SelectContent>
+          </Select>
+          {invalid.reason && <FieldError id="users-status-category-error">{ui.categoryMissing}</FieldError>}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="users-status-detail">{ui.reasonDetail} <span aria-hidden="true">*</span></FieldLabel>
+          <textarea className="ui-input" id="users-status-detail" ref={detailField} rows={3} maxLength={maxReasonLength}
+            value={detail} disabled={pending} required aria-invalid={invalid.detail || undefined}
+            aria-describedby={invalid.detail ? 'users-status-detail-error' : 'users-status-hint'}
+            onChange={(event) => { setDetail(event.target.value); setInvalid((previous) => ({ ...previous, detail: false })); }} />
+          {invalid.detail ? <FieldError id="users-status-detail-error">{ui.reasonMissing}</FieldError>
+            : <p id="users-status-hint" className="ui-muted">{ui.reasonHint}</p>}
+        </Field>
+        <div className="users-dialog-actions">
+          <Button variant="secondary" ref={cancel} disabled={pending} onClick={close}>{copy.cancel}</Button>
+          <Button type="submit" className={!user.is_disabled ? 'users-destructive' : undefined} disabled={pending || Boolean(error)}>
+            {pending ? copy.saving : action}
+          </Button>
+        </div>
+      </form>
+    </DialogContent>
+  </Dialog>;
+}

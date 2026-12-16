@@ -3,15 +3,14 @@ import { expect, test, vi } from 'vitest';
 import { StatusHistory } from '@/features/users/components/status-history';
 
 test.each([
-  ['en', 'Status history', 'Loading status history…', 'Close history'],
-  ['id', 'Riwayat status', 'Memuat riwayat status…', 'Tutup riwayat'],
-] as const)('names the selected user and announces loading in %s', (locale, label, loading, close) => {
+  ['en', 'Loading status history…'],
+  ['id', 'Memuat riwayat status…'],
+] as const)('announces on-demand history loading inside its parent dialog in %s', (locale, loading) => {
   const markup = renderToStaticMarkup(
-    <StatusHistory id="history" user={{ id: 2, name: 'Example Member' }} locale={locale}
-      expireSession={vi.fn()} close={vi.fn()} />,
+    <StatusHistory id="history" user={{ id: 2, name: 'Example Member' }} locale={locale} expireSession={vi.fn()} />,
   );
-  expect(markup).toContain('aria-labelledby="history-title"');
-  expect(markup).toContain(`tabindex="-1">${label} · Example Member</h2>`);
+  expect(markup).toContain('id="history"');
   expect(markup).toContain(`role="status">${loading}</p>`);
-  expect(markup).toContain(`>${close}</button>`);
+  expect(markup).toContain('aria-busy="true"');
+  expect(markup).not.toContain('<button');
 });

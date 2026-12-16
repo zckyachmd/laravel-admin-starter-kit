@@ -1,44 +1,64 @@
+import { DownloadIcon, SheetIcon, FileTextIcon } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { ApiHttpError } from '@/lib/api/errors';
-import { type Locale } from '@/locales';
-import { usersDirectoryCopy as copy } from '@/locales/users';
+import type { Locale } from '@/locales';
+import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { downloadUsersExport, usersQuery } from '../api/users-api';
+import { downloadUsersExport, type ExportFormat, type UsersQuery } from '../api/users-api';
 
-export function DirectoryExport({ locale, q, status, expireSession }: Pick<ReturnType<typeof usersQuery>, 'q' | 'status'> & {
-  locale: Locale; expireSession: () => void;
+export function DirectoryExport({ locale, query, expireSession, total }: {
+  locale: Locale; query: UsersQuery; expireSession: () => void; total?: number;
 }) {
-  const t = copy[locale];
+  const ui = directoryUi[locale];
+  const t = usersDirectoryCopy[locale];
   const request = useRef<AbortController | undefined>(undefined);
-  const [pending, setPending] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState<ExportFormat>();
   const [error, setError] = useState<string>();
-
   useLayoutEffect(() => () => request.current?.abort(), []);
 
-  async function exportCsv() {
+  async function download(format: ExportFormat) {
     if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
-    setPending(true);
+    setPending(format);
     setError(undefined);
     try {
-      await downloadUsersExport({ q, status }, controller.signal);
+      await downloadUsersExport(query, controller.signal, format);
+      if (!controller.signal.aborted) setOpen(false);
     } catch (cause) {
       if (controller.signal.aborted) return;
       const status = cause instanceof ApiHttpError ? cause.status : undefined;
       if (status === 401) expireSession();
-      else setError(status === 422 ? t.exportLimit : t.exportFailed);
+      else setError(status === 422 ? t.exportLimit : ui.exportFailed);
     } finally {
       request.current = undefined;
-      if (!controller.signal.aborted) setPending(false);
+      if (!controller.signal.aborted) setPending(undefined);
     }
   }
 
-  return (
-    <div>
-      <button type="button" className="ui-button-secondary" disabled={pending} onClick={() => void exportCsv()}>
-        {pending ? t.exporting : t.export}
-      </button>
-      {error && <p className="ui-error mt-2" role="alert">{error}</p>}
-    </div>
-  );
+  return <Dialog open={open} onOpenChange={(next) => {
+    if (!next && pending) return;
+    setOpen(next);
+    setError(undefined);
+  }}>
+    <DialogTrigger asChild><Button variant="secondary"><DownloadIcon size={16} aria-hidden="true" />{ui.export}</Button></DialogTrigger>
+    <DialogContent className="users-dialog" placement="responsive">
+      <DialogHeader title={ui.exportTitle} closeLabel={ui.close} />
+      <DialogDescription className="ui-muted">{ui.exportScope}
+        {total !== undefined && <span className="users-export-results"> · {ui.results(new Intl.NumberFormat(locale).format(total))}</span>}
+      </DialogDescription>
+      <div className="users-dialog-options">
+        <Button variant="secondary" disabled={Boolean(pending)} onClick={() => void download('csv')}>
+          <FileTextIcon size={16} aria-hidden="true" />{pending === 'csv' ? ui.downloading : ui.csv}
+        </Button>
+        <Button variant="secondary" disabled={Boolean(pending)} onClick={() => void download('xlsx')}>
+          <SheetIcon size={16} aria-hidden="true" />{pending === 'xlsx' ? ui.downloading : ui.xlsx}
+        </Button>
+      </div>
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+    </DialogContent>
+  </Dialog>;
 }

@@ -66,3 +66,22 @@ export const statusHistoryCopy = {
 export const statusHistoryLabel = 'Riwayat status';
 
 export const usersTitle = usersDirectoryCopy.title;
+
+export const directoryUi = {
+  audiences: 'Semua akun', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
+  filters: 'Filter', filterTitle: 'Filter dan urutkan', sort: 'Urutkan berdasarkan nama', ascending: 'Nama · A–Z', descending: 'Nama · Z–A',
+  clear: 'Reset', export: 'Ekspor', exportTitle: 'Ekspor pengguna', csv: 'Unduh CSV', xlsx: 'Unduh XLSX',
+  exportFailed: 'Ekspor tidak dapat diunduh.', downloading: 'Menyiapkan unduhan…', exportScope: 'Mencakup semua hasil terfilter yang diizinkan, bukan hanya halaman ini.',
+  details: 'Lihat detail', show: 'Buka detail', hide: 'Ciutkan detail', close: 'Tutup', reasonCategory: 'Kategori alasan', chooseReason: 'Pilih kategori',
+  reasonDetail: 'Alasan', reasonHint: 'Tersimpan di Audit. Jangan masukkan kata sandi atau kode.', reasonMissing: 'Isi alasan sebelum melanjutkan.',
+  categoryMissing: 'Pilih kategori alasan yang valid.', changeConflict: 'Akun ini berubah. Periksa status terbaru sebelum mencoba lagi.',
+  changeForbidden: 'Anda tidak lagi memiliki izin mengubah akun ini.', changeExpired: 'Formulir kedaluwarsa. Tutup lalu buka kembali.',
+  changeUncertain: 'Perubahan belum dapat dipastikan. Periksa status terkini sebelum mencoba lagi.',
+  activateDetails: 'Pengguna bisa masuk kembali. Sesi sebelumnya tidak dipulihkan.',
+  deactivateDetails: 'Sesi aktif berakhir. Pengguna tidak bisa masuk sampai akunnya diaktifkan kembali.',
+  emailVerified: 'Email terverifikasi', emailNotVerified: 'Email belum terverifikasi', passkeySet: 'Passkey sudah disiapkan', passkeyUnset: 'Belum ada passkey',
+  totpSet: 'Autentikasi dua faktor aktif', totpUnset: 'Autentikasi dua faktor belum aktif', securityUnknown: 'Detail keamanan tidak tersedia',
+  noRole: 'Tidak ada peran aplikasi', noTeam: 'Belum ada tim', rowLabel: (name: string) => 'Aksi untuk ' + name,
+  results: (value: string) => value + ' hasil', range: (first: string, last: string, total: string) => `${first}–${last} dari ${total}`,
+  reasons: { policy: 'Kebijakan atau perubahan akses', security: 'Keamanan akun', account_recovery: 'Pemulihan akun', account_verification: 'Verifikasi akun', administrative: 'Administratif', other: 'Lainnya' },
+} as const;

@@ -10,3 +10,4 @@ export const roleManagementCopy = { en: en.roleManagementCopy, id: id.roleManage
 export const statusHistoryCopy = { en: en.statusHistoryCopy, id: id.statusHistoryCopy };
 export const statusHistoryLabel = { en: en.statusHistoryLabel, id: id.statusHistoryLabel };
 export const usersTitle = { en: en.usersTitle, id: id.usersTitle };
+export const directoryUi = { en: en.directoryUi, id: id.directoryUi };

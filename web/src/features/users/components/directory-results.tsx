@@ -1,153 +1,134 @@
-import { ApiHttpError } from '@/lib/api/errors';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, EllipsisIcon, HistoryIcon, UserCheckIcon, UserRoundIcon, UserXIcon } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { DataTable } from '@/components/data-table';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { roleAssignmentCopy, usersDirectoryCopy as copy } from '@/locales/users';
-import { InlineConfirmation } from '@/components/inline-confirmation';
-import { useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
-import { StatusHistory, statusHistoryLabel } from './status-history';
-import { roleAssignmentLabel, RoleAssignmentDialog } from './role-assignment';
-import { listUsers, maxPage, usersQuery, type UsersPage } from '../api/users-api';
+import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
+import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
+import { StatusHistory } from './status-history';
+import { ChangeUserStatus } from './change-user-status';
+import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
-type User = UsersPage['data'][number];
-export type DirectoryFeedback = 'saved' | 'protected' | 'unavailable' | 'updateFailed';
+type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ locale, q, status, page, expireSession, setPage, changeStatus, pending, feedback, revision }: ReturnType<typeof usersQuery> & {
-  locale: Locale; expireSession: () => void; setPage: (page: number) => void;
-  changeStatus: (user: User) => Promise<void>; pending: boolean; feedback?: DirectoryFeedback; revision: number;
+export function DirectoryResults({ locale, query, result, expireSession, setQuery, reload, getPresence, restoreDirectoryFocus }: {
+  locale: Locale; query: UsersQuery; result: Result; expireSession: () => void; setQuery: (query: UsersQuery) => void;
+  reload: () => void; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
-  const t = copy[locale];
-  const [result, setResult] = useState<UsersPage | 'failed' | 'forbidden'>();
-  const [selected, setSelected] = useState<User>();
-  const [historyUser, setHistoryUser] = useState<User>();
-  const [roleUser, setRoleUser] = useState<User>();
-  const roleTrigger = useRef<HTMLButtonElement>(null);
+  const copy = usersDirectoryCopy[locale];
+  const ui = directoryUi[locale];
+  const menuId = useId();
+  const rowId = useId();
   const historyId = useId();
-  const historyTrigger = useRef<HTMLButtonElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
-  const blocked = pending || feedback === 'protected' || feedback === 'unavailable';
+  const [expanded, setExpanded] = useState<number>();
+  const [menu, setMenu] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
+  const [dialog, setDialog] = useState<{ kind: 'details' | 'history' | 'status'; user: DirectoryUser; anchor: HTMLButtonElement }>();
 
-  useLayoutEffect(() => {
-    if (selected) cancel.current?.focus();
-  }, [selected]);
+  if (result === undefined) return <>
+    <p className="sr-only" role="status">{copy.loading}</p>
+    <div className="users-table-skeleton" aria-hidden="true">{[0, 1, 2, 3].map((row) => <div key={row}>
+      <Skeleton className="users-avatar" /><span><Skeleton /><Skeleton /></span><Skeleton className="users-skeleton-tail" />
+    </div>)}</div>
+  </>;
+  if (typeof result === 'string') return <div className="users-table-feedback">
+    <Alert variant="destructive"><AlertDescription>{result === 'forbidden' ? authCopy[locale].forbidden : copy.failed}</AlertDescription></Alert>
+    {result !== 'forbidden' && <Button variant="secondary" onClick={result === 'missing' ? () => setQuery({ team_id: undefined, page: 1 }) : reload}>
+      {result === 'missing' ? ui.clear : copy.retry}
+    </Button>}
+  </div>;
+  if (!result.data.length) return <div className="users-table-feedback">
+    <p role="status">{copy.empty}</p>
+    {(query.q || query.status || query.team_id) && <Button variant="secondary" onClick={() => setQuery({ q: undefined, team_id: undefined, status: undefined, page: 1 })}>{ui.clear}</Button>}
+  </div>;
 
-  const [attempt, setAttempt] = useState(0);
-  const expire = useEffectEvent(expireSession);
-
-  // Cancel at commit so a superseded request cannot expire the current view.
-  useLayoutEffect(() => {
-    setResult(undefined);
-    setSelected(undefined);
-    setHistoryUser(undefined);
-    setRoleUser(undefined);
-    const controller = new AbortController();
-    listUsers({ q, status, page }, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setResult(data);
-    }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
-      const code = error instanceof ApiHttpError ? error.status : undefined;
-      if (code === 401) expire();
-      else setResult(code === 403 ? 'forbidden' : 'failed');
-    });
-    return () => controller.abort();
-  }, [q, status, page, attempt, revision]);
-
-  if (typeof result === 'string') return (
-    <>
-      <p className="ui-error" role="alert">{result === 'forbidden' ? authCopy[locale].forbidden : t.failed}</p>
-      {result === 'failed' && <button className="ui-button-secondary mt-3" type="button" onClick={() => {
-        setAttempt((value) => value + 1);
-      }}>{t.retry}</button>}
-    </>
-  );
-
-  const canAssignRoles = result?.meta.custom_role_assignment_available === true;
-  const canEditCustom = (user: User) => canAssignRoles && !user.is_admin && !user.platform_role && !user.is_disabled && user.requires_setup !== true;
-  const current = result?.meta.current_page ?? page;
-  const last = Math.min(result?.meta.last_page ?? 1, maxPage);
   const number = new Intl.NumberFormat(locale);
-  return (
-    <>
-      <p role="status">{!result ? t.loading : result.data.length === 0 ? t.empty : t.page(number.format(current), number.format(last))}</p>
-      {selected && (
-        <InlineConfirmation prompt={selected.is_disabled ? t.confirmActivate(selected.name) : t.confirmDeactivate(selected.name)}>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button className="ui-button-secondary" type="button" ref={cancel} disabled={pending} onClick={() => {
-              setSelected(undefined);
-              trigger.current?.focus();
-            }}>{t.cancel}</button>
-            <button className="ui-button" type="button" disabled={blocked}
-              onClick={() => void changeStatus(selected)}>{feedback === 'updateFailed' ? t.retry : t.confirm}</button>
-          </div>
-        </InlineConfirmation>
-      )}
-      {!!result?.data.length && (
-        <div className="relative mt-3 max-w-full overflow-x-auto focus-visible:-outline-offset-2" role="region" aria-label={t.title} tabIndex={0}>
-          <table className="w-full min-w-[36rem] table-fixed text-left [overflow-wrap:anywhere]" aria-label={t.title}>
-            <thead><tr>
-              <th scope="col" className="w-1/4 pb-2 pr-2">{t.name}</th>
-              <th scope="col" className="w-[30%] pb-2 pr-2">{t.email}</th>
-              <th scope="col" className="pb-2 pr-2">{t.role}</th>
-              <th scope="col" className="w-1/5 pb-2">{t.status}</th>
-            </tr></thead>
-            <tbody>
-              {result.data.map((user) => (
-                <tr key={user.id} className="border-t border-[var(--line)] align-top">
-                  <th scope="row" className="py-3 pr-2 font-semibold">{user.name}</th>
-                  <td className="py-3 pr-2">{user.email}</td>
-                  <td className="py-3 pr-2">{user.platform_role === 'super-admin' ? roleAssignmentCopy[locale].superAdmin : user.platform_role === 'app-admin' ? roleAssignmentCopy[locale].appAdmin : user.is_admin ? t.admin : roleAssignmentCopy[locale].noPlatformRole}</td>
-                  <td className="py-3">
-                    <div>{user.requires_setup ? t.setupRequired : user.is_disabled ? t.disabled : t.active}</div>
-                    {!user.is_admin && !user.platform_role && user.requires_setup !== true && (
-                      <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
-                        aria-expanded={selected?.id === user.id}
-                        aria-label={`${user.is_disabled ? t.activate : t.deactivate} · ${user.name}`}
-                        onClick={(event) => {
-                          trigger.current = event.currentTarget;
-                          setSelected(user);
-                        }}>{user.is_disabled ? t.activate : t.deactivate}</button>
-                    )}
-                    {(Boolean(user.platform_role) || canEditCustom(user)) && (
-                      <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button" disabled={blocked}
-                        aria-haspopup="dialog" aria-label={`${roleAssignmentLabel[locale]} · ${user.name}`}
-                        onClick={(event) => { roleTrigger.current = event.currentTarget; setRoleUser(user); }}>
-                        {roleAssignmentLabel[locale]}
-                      </button>
-                    )}
-                    <button className="ui-button-secondary mt-2 max-w-full whitespace-normal" type="button"
-                      aria-expanded={historyUser?.id === user.id}
-                      aria-controls={historyUser?.id === user.id ? historyId : undefined}
-                      aria-label={`${statusHistoryLabel[locale]} · ${user.name}`}
-                      onClick={(event) => {
-                        historyTrigger.current = event.currentTarget;
-                        setHistoryUser(historyUser?.id === user.id ? undefined : user);
-                      }}>{statusHistoryLabel[locale]}</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {result && (last > 1 || current > 1) && (
-        <nav className="mt-3 flex flex-wrap gap-2" aria-label={t.pages}>
-          <button className="ui-button-secondary" type="button" disabled={pending || current <= 1}
-            onClick={() => setPage(Math.min(current - 1, last))}>{t.previous}</button>
-          <button className="ui-button-secondary" type="button" disabled={pending || current >= last}
-            onClick={() => setPage(current + 1)}>{t.next}</button>
-        </nav>
-      )}
-      {roleUser && <RoleAssignmentDialog key={roleUser.id} user={roleUser} locale={locale} expireSession={expireSession}
-        platformRole={roleUser.platform_role}
-        canEdit={canEditCustom(roleUser)}
-        close={() => { setRoleUser(undefined); roleTrigger.current?.focus(); }} />}
-      {historyUser && (
-        <StatusHistory key={historyUser.id} id={historyId} user={historyUser} locale={locale}
-          expireSession={expireSession} close={() => {
-            setHistoryUser(undefined);
-            historyTrigger.current?.focus();
-          }} />
-      )}
-    </>
-  );
+  const current = result.meta.current_page;
+  const last = Math.min(result.meta.last_page, maxPage);
+  const count = result.meta.total;
+  const first = (current - 1) * result.meta.per_page + 1;
+  const end = Math.min(count, first + result.data.length - 1);
+  const descending = query.sort === 'name_desc';
+  function restore(anchor: HTMLButtonElement) {
+    if (anchor.isConnected) anchor.focus({ preventScroll: true });
+    else restoreDirectoryFocus();
+  }
+  function items(choice: NonNullable<typeof menu>): MenuAction[] {
+    const { user, anchor } = choice;
+    const select = (kind: NonNullable<typeof dialog>['kind']) => () => setDialog({ kind, user, anchor });
+    const values: MenuAction[] = [
+      { id: 'detail', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: select('details') },
+      { id: 'history', label: statusHistoryLabel[locale], icon: <HistoryIcon size={16} aria-hidden="true" />, select: select('history') },
+    ];
+    if (typeof result === 'object' && result.meta.can_change_status === true && !user.is_admin && !user.platform_role && !user.requires_setup) {
+      const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
+      values.push({ id: 'status', label: user.is_disabled ? copy.activate : copy.deactivate,
+        icon: <Icon size={16} aria-hidden="true" />, separator: true, destructive: !user.is_disabled, select: select('status') });
+    }
+    return values;
+  }
+
+  return <>
+    <DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} onContext={(user, anchor) => setMenu({ user, anchor })}
+      details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} /> } : undefined}
+      columns={[
+        { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
+          label: <Button variant="ghost" onClick={() => setQuery({ sort: descending ? undefined : 'name_desc', page: 1 })}>{copy.name}
+            {descending ? <ArrowDownIcon size={13} aria-hidden="true" /> : <ArrowUpIcon size={13} aria-hidden="true" />}</Button>,
+          render: (user) => <div className="users-row-person">
+            <Button variant="ghost" className="users-row-expand" aria-label={(expanded === user.id ? ui.hide : ui.show) + ' · ' + user.name}
+              aria-controls={expanded === user.id ? rowId + user.id : undefined} aria-expanded={expanded === user.id}
+              onClick={() => setExpanded((current) => current === user.id ? undefined : user.id)}>
+              <ChevronDownIcon size={17} aria-hidden="true" />
+            </Button><UserIdentity user={user} locale={locale} getPresence={getPresence} />
+          </div> },
+        { id: 'role', label: copy.role, hideOnCompact: true, render: (user) => <span className="users-role">{roleLabel(user, locale)}</span> },
+        { id: 'teams', label: ui.teams, hideOnCompact: true, render: (user) => user.teams?.length ? <>
+          {user.teams[0]?.name}{user.teams.length > 1 && <> <span className="users-count" title={user.teams.slice(1).map((team) => team.name).join(', ')}>+{number.format(user.teams.length - 1)}</span></>}
+        </> : <span aria-label={user.teams ? ui.noTeam : undefined}>—</span> },
+        { id: 'security', label: ui.security, hideOnCompact: true, render: (user) => <UserSecurity user={user} locale={locale} /> },
+        { id: 'actions', label: <span className="sr-only">{ui.action}</span>, render: (user): ReactNode =>
+          <Button variant="ghost" className="users-row-menu" data-row-actions aria-label={ui.rowLabel(user.name)} aria-haspopup="menu"
+            aria-controls={menu?.user.id === user.id ? menuId : undefined} aria-expanded={menu?.user.id === user.id}
+            onClick={(event) => {
+              const anchor = event.currentTarget;
+              setMenu((current) => current?.user.id === user.id ? undefined : { user, anchor });
+            }}>
+            <EllipsisIcon size={19} aria-hidden="true" />
+          </Button> },
+      ]} />
+    <nav className="users-pagination" aria-label={copy.pages}>
+      <span>{ui.range(number.format(first), number.format(end), number.format(count))}</span>
+      <div>
+        <Button variant="ghost" disabled={current <= 1} aria-label={copy.previous} onClick={() => setQuery({ page: current - 1 })}><ChevronLeftIcon size={18} aria-hidden="true" /></Button>
+        <span>{copy.page(number.format(current), number.format(last))}</span>
+        <Button variant="ghost" disabled={current >= last} aria-label={copy.next} onClick={() => setQuery({ page: current + 1 })}><ChevronRightIcon size={18} aria-hidden="true" /></Button>
+      </div>
+    </nav>
+    {menu && <ActionMenu id={menuId} anchor={menu.anchor} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
+      if (focus) restore(menu.anchor);
+      setMenu(undefined);
+    }} />}
+    {dialog?.kind === 'status' && <ChangeUserStatus user={dialog.user} locale={locale} expireSession={expireSession}
+      close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
+        setDialog(undefined);
+        toast.success(copy.saved);
+        reload();
+      }} />}
+    {dialog && dialog.kind !== 'status' && <Dialog open onOpenChange={(open) => { if (!open) setDialog(undefined); }}>
+      <DialogContent className="users-dialog users-detail-dialog" placement="responsive" onCloseAutoFocus={(event) => {
+        event.preventDefault(); restore(dialog.anchor);
+      }}>
+        <DialogHeader title={dialog.kind === 'history' ? statusHistoryLabel[locale] : ui.details} closeLabel={ui.close} />
+        <DialogDescription className="users-dialog-person"><strong>{dialog.user.name}</strong><span>{dialog.user.email}</span></DialogDescription>
+        {dialog.kind === 'details' ? <UserDetails user={dialog.user} locale={locale} labelled />
+          : <StatusHistory id={historyId} user={dialog.user} locale={locale} expireSession={expireSession} />}
+      </DialogContent>
+    </Dialog>}
+  </>;
 }

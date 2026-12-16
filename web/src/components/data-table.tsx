@@ -1,0 +1,68 @@
+import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+
+export type DataColumn<Row> = {
+  id: string;
+  label: ReactNode;
+  render: (row: Row) => ReactNode;
+  scope?: 'row';
+  sort?: 'ascending' | 'descending';
+  hideOnCompact?: boolean;
+};
+
+type RowContext = (anchor: HTMLButtonElement) => void;
+
+function anchorFor(row: HTMLTableRowElement): HTMLButtonElement | null {
+  return row.querySelector('[data-row-actions]');
+}
+
+function contextMenu(event: MouseEvent<HTMLTableRowElement>, open: RowContext) {
+  if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select, [contenteditable], [role=button]')) return;
+  const selected = window.getSelection();
+  if (selected && !selected.isCollapsed) return;
+  const anchor = anchorFor(event.currentTarget);
+  if (!anchor) return;
+  event.preventDefault();
+  open(anchor);
+}
+
+function contextKey(event: KeyboardEvent<HTMLTableRowElement>, open: RowContext) {
+  if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+  if (event.target instanceof Element && event.target.closest('a[href], input, textarea, select, [contenteditable]')) return;
+  const anchor = anchorFor(event.currentTarget);
+  if (!anchor) return;
+  event.preventDefault();
+  open(anchor);
+}
+
+export function DataTable<Row>({ label, rows, rowId, columns, details, onContext }: {
+  label: string;
+  rows: readonly Row[];
+  rowId: (row: Row) => string | number;
+  columns: readonly DataColumn<Row>[];
+  details?: (row: Row) => { id: string; content: ReactNode } | undefined;
+  onContext?: (row: Row, anchor: HTMLButtonElement) => void;
+}) {
+  return <table className="data-table" aria-label={label}>
+    <thead><tr>
+      {columns.map((column) => <th key={column.id} scope="col" data-column={column.id}
+        data-compact-hidden={column.hideOnCompact || undefined} aria-sort={column.sort}>{column.label}</th>)}
+    </tr></thead>
+    <tbody>
+      {rows.map((row) => {
+        const detail = details?.(row);
+        return <Fragment key={rowId(row)}>
+          <tr data-expanded={Boolean(detail) || undefined}
+            onContextMenu={onContext ? (event) => contextMenu(event, (anchor) => onContext(row, anchor)) : undefined}
+            onKeyDown={onContext ? (event) => contextKey(event, (anchor) => onContext(row, anchor)) : undefined}>
+            {columns.map((column) => {
+              const Cell = column.scope === 'row' ? 'th' : 'td';
+              return <Cell key={column.id} data-column={column.id} scope={column.scope}
+                data-compact-hidden={column.hideOnCompact || undefined}>{column.render(row)}</Cell>;
+            })}
+          </tr>
+          {detail && <tr className="data-table-expanded" id={detail.id}><td colSpan={columns.length}>{detail.content}</td></tr>}
+        </Fragment>;
+      })}
+    </tbody>
+  </table>;
+}
