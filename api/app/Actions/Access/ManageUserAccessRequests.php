@@ -148,10 +148,11 @@ final class ManageUserAccessRequests
         $connection = (new UserAccessRequest)->getConnection();
 
         return $connection->transaction(function () use ($connection, $actorId, $requestId, $teamId): UserAccessRequest {
-            $actor = User::query()->lockForUpdate()->find($actorId);
             if ($teamId !== null) {
+                // Match submissions, invitations, and grants: lock the team before its accounts.
                 Team::query()->active()->lockForUpdate()->findOrFail($teamId);
             }
+            $actor = User::query()->lockForUpdate()->find($actorId);
             abort_unless($actor !== null && $this->review->allows($actor, $teamId), 403);
 
             $entry = UserAccessRequest::query()->where('team_id', $teamId)->lockForUpdate()->findOrFail($requestId);
