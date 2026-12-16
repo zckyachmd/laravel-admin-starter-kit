@@ -80,7 +80,7 @@ and dates are rendered in Portal, not recorded as translated event text.
 | --- | --- |
 | `account_profile_audits` | New events in `activity_log`; old source retired without a backfill by explicit decision. |
 | `user_status_audits` | `audit_log`; Activity and status history project these events without duplicate writes. |
-| `user_import_audits` | Renamed to `user_import_runs`; batch IDs and results remain historical business data. Migration 000060 removes the obsolete web `users.import` grant and its pivots, never these rows or audit history. That grant migration is forward-only; use a verified database backup for a deliberate rollback. |
+| `user_import_audits` | Renamed to `user_import_runs` in migration 000048 and dropped in 000063. Migration 000060 removed the obsolete web `users.import` grant. The drop does not rewrite `audit_log`, accounts, or invitations. Recovery of retired batch rows requires a verified pre-drop backup. |
 | `portal_role_definition_audits`, `portal_role_assignment_audits`, `user_role_audits` | `audit_log`, with separate definitions, assignment, and operator Admin-grant events. |
 | `console_user_creation_audits`, `console_user_two_factor_reset_audits` | `audit_log`, without credentials or recovery codes. |
 | `member_invitation_audits`, `portal_access_request_audits` | `audit_log`; invitation and access-request workflow tables and pending-request uniqueness stay intact. |

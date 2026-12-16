@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -43,17 +44,31 @@ final class StatusAndImportLegacyMigrationTest extends TestCase
         $this->assertDatabaseCount('activity_log', 0);
     }
 
-    public function test_import_run_ids_and_totals_survive_rename_and_rollback(): void
+    public function test_retirement_removes_import_rows_without_touching_accounts_or_audit_records(): void
     {
-        $migration = require database_path('migrations/2026_12_16_000048_rename_user_import_runs.php');
-        $record = ['id' => 12, 'actor_id' => 9, 'created' => 2, 'skipped' => 3, 'rejected' => 1, 'created_at' => '2026-12-16 00:00:00'];
-        $migration->down();
-        DB::table('user_import_audits')->insert($record);
-        $migration->up();
+        $this->assertFalse(Schema::hasTable('user_import_runs'));
         $this->assertFalse(Schema::hasTable('user_import_audits'));
-        $this->assertDatabaseHas('user_import_runs', $record);
-        $migration->down();
-        $this->assertDatabaseHas('user_import_audits', $record);
+
+        // Recreate the last installed predecessor schema to exercise a populated upgrade.
+        (require database_path('migrations/2026_12_15_000001_create_user_import_audits_table.php'))->up();
+        (require database_path('migrations/2026_12_16_000048_rename_user_import_runs.php'))->up();
+        $user = User::factory()->create();
+        DB::table('user_import_runs')->insert([
+            'id' => 12, 'actor_id' => $user->id, 'created' => 2, 'skipped' => 3, 'rejected' => 1,
+            'created_at' => '2026-12-16 00:00:00',
+        ]);
+        $audit = DB::table('audit_log')->insertGetId([
+            'log_name' => 'audit', 'description' => 'Historical audit event', 'event' => 'historical_import',
+        ]);
+
+        $migration = require database_path('migrations/2026_12_16_000063_drop_retired_user_import_runs.php');
         $migration->up();
+        $migration->up();
+
+        $this->assertFalse(Schema::hasTable('user_import_runs'));
+        $this->assertFalse(Schema::hasTable('user_import_audits'));
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+        $this->assertDatabaseHas('audit_log', ['id' => $audit, 'event' => 'historical_import']);
+        $this->assertTrue(Schema::hasTable('member_invitations'));
     }
 }

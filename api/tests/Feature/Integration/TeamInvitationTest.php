@@ -33,7 +33,7 @@ final class TeamInvitationTest extends TestCase
         $this->assertFalse(Schema::hasTable('teams'));
         $this->assertFalse(Schema::hasTable('team_invitations'));
         $this->assertFalse(Schema::hasTable('team_user_import_runs'));
-        $this->assertTrue(Schema::hasTable('user_import_runs'));
+        $this->assertFalse(Schema::hasTable('user_import_runs'));
     }
 
     public function test_invite_is_opaque_and_database_jobs_hold_only_encrypted_proofs(): void

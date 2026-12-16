@@ -7,7 +7,7 @@
 | 1B | Portal shell: React route composition, accessible sidebar/topbar, EN/ID, UI tokens | Local fixtures, responsive keyboard/empty/error testing. No fake admin or business stats. |
 | 2 | Account: profile/consent, avatar, preferences, password/security, TOTP/passkey/recovery/session revoke | Authorization, no-store, real WebAuthn checks, expiry and disabled-feature matrix. |
 | 3 | Users/Roles, navigation, settings, guides | Last-admin protection, access catalog, filter/export scope, audited writes. |
-| 4 | Activity/audit, CSV/XLSX import/export, operator diagnostics | Redaction, retention, bounded files, permission and queued jobs tests. |
+| 4 | Activity/audit, CSV export, operator diagnostics | Redaction, retention, permissions and queued jobs tests. |
 | 5 | Backup/restore and release handoff | Restore DB/files in disposable target, independent review and repeatable install. |
 
 Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/SSO, large framework abstractions, live-data migration, or an SSR runtime in this baseline.
@@ -18,7 +18,7 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 
 ## Instance directory onboarding
 
-- Instance CSV import is retired. Existing pending accounts remain eligible for the invitation flow; historical import batches and audit evidence are retained. CSV export remains available.
+- Instance CSV import is retired. Existing pending accounts remain eligible for the invitation flow; legacy batch storage is removed. Separate audit evidence and CSV export remain available. Future import has no committed design.
 
 ## Operator diagnostics
 
@@ -29,7 +29,7 @@ Optional landing is not on the phase 1 critical path. Out of scope: CMS, tenant/
 - The install, sign-in, account and directory baseline is running on the same origin. Verified features include browser sign-in/sign-out, profile display name, password change, own-session review/revocation, saved language/theme, and activate/deactivate for non-admin accounts. See [verification evidence](../operations/baseline-evidence.md).
 - Keep invite or reset mail limited to test transports until delivery settings have been explicitly configured. Do not expose account recovery, enrollment, MFA, or passkey controls before their end-to-end paths are verified.
 - Keep permission design explicit: use the existing administrator gate until a role and permission catalog has a product decision. Do not add open registration, expose account contacts in audit exports, or change who can enter the workspace as a side effect of design work.
-- Keep export/import and release evidence separate from visual parity. Record a verified restore into a disposable environment before considering production readiness. Visual parity is a later review against the [legacy UI reference](../design/portal-ui-review.md), using shared primitives and a single semantic palette.
+- Keep export and release evidence separate from visual parity. Record a verified restore into a disposable environment before considering production readiness. Visual parity is a later review against the [legacy UI reference](../design/portal-ui-review.md), using shared primitives and a single semantic palette.
 
 ### Portal focus and fullscreen
 

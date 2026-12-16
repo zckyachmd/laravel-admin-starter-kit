@@ -34,8 +34,6 @@ final class RetiredImportPermissionTest extends TestCase
             'permission_id' => $old->id, 'model_id' => $admin->id, 'model_type' => (new User)->getMorphClass(),
         ]);
 
-        $run = ['id' => 25, 'actor_id' => $admin->id, 'created' => 2, 'skipped' => 3, 'rejected' => 1, 'created_at' => '2026-12-16 00:00:00'];
-        DB::table('user_import_runs')->insert($run);
         DB::table('audit_log')->insert(['log_name' => 'audit', 'description' => 'Historic import', 'event' => 'historical_import']);
 
         $migration = require database_path('migrations/2026_12_16_000060_retire_user_import_permission.php');
@@ -49,7 +47,6 @@ final class RetiredImportPermissionTest extends TestCase
         $this->assertSame([], $legacy->fresh()->permissions->pluck('name')->all());
         $this->assertSame([PermissionCatalog::READ_USERS], $kept->fresh()->permissions->pluck('name')->all());
         $this->assertEqualsCanonicalizing(PermissionCatalog::builtInPermissions(), $reserved->fresh()->permissions->pluck('name')->all());
-        $this->assertDatabaseHas('user_import_runs', $run);
         $this->assertDatabaseHas('audit_log', ['event' => 'historical_import']);
 
         $caseVariant = Permission::findOrCreate('Users.Import', 'web');
