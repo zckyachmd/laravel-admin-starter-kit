@@ -16,8 +16,7 @@ final class SelectActiveTeam extends Controller
         $user = $request->user('web');
         $value = $request->validated('team_id');
         $id = $value === null ? null : (int) $value;
-        $team = $id === null ? null : collect($permissions->choices($user))->firstWhere('id', '===', $id);
-        abort_if($id === null ? ! $user->can('access-admin') : $team === null, 403);
+        $team = $permissions->select($user, $id);
 
         // A session preference never authorizes another request or changes an explicit route scope.
         $request->session()->put('active_team_id', $id);

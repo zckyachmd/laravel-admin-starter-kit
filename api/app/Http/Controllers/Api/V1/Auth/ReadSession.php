@@ -15,7 +15,6 @@ use App\Platform\Realtime\ReverbTransport;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ReadSession extends Controller
 {
@@ -30,32 +29,7 @@ class ReadSession extends Controller
         if ($user->avatar_key !== null && $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT)) {
             $data['has_avatar'] = true;
         }
-        if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
-            $teams = $permissions->choices($user);
-            $instance = $user->can('access-admin');
-            abort_if($teams === [] && ! $instance, 403);
-            $preferred = $request->session()->get('active_team_id');
-            $memberDefault = collect($teams)->first(static fn (array $team): bool => ! isset($team['read_only']));
-            // Instance actors open Application unless their exact saved team is still available.
-            $active = collect($teams)->firstWhere('id', '===', $preferred) ?? ($instance ? null : $memberDefault);
-            $data['teams'] = $teams;
-            $data['can_use_instance'] = $instance;
-            $data['active_team_id'] = $active['id'] ?? null;
-            if ($active !== null) {
-                $data['active_team_name'] = $active['name'];
-                $data['active_team_read_only'] = $active['read_only'] ?? false;
-            }
-        } elseif (config('permission.teams') === true) {
-            $teamName = DB::table('teams')
-                ->join('team_memberships', 'team_memberships.team_id', '=', 'teams.id')
-                ->where('teams.slug', 'default')
-                ->where('team_memberships.user_id', $user->getKey())
-                ->value('teams.name');
-
-            if (is_string($teamName) && $teamName !== '') {
-                $data['active_team_name'] = $teamName;
-            }
-        }
+        $data += $permissions->current($user, $request->session()->get('active_team_id'));
 
         if ($user->username !== null) {
             $data['username'] = $user->username;
