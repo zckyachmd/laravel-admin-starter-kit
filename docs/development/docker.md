@@ -179,6 +179,59 @@ via a deployment-specific override (do not pass MySQL root credentials).
 Run a supervised `php artisan queue:work database` process from the same API
 image and environment, following the recovery and release runbooks.
 
+### Optional production realtime
+
+Use the realtime overlay with the same private environment and existing Compose
+project name. Nothing changes for deployments started with only
+`compose.yaml` or the dev override. Realtime is independent of Web Push.
+
+Set `APP_URL` to the exact canonical HTTPS origin with no trailing slash
+(`https://portal.example.test:8443` if the public TLS port is not 443).
+Set a unique `REVERB_APP_ID` (1–64 URL-safe characters), a public
+`REVERB_APP_KEY` (16–64 URL-safe characters), and a random
+`REVERB_APP_SECRET` (at least 32 characters). Keep the secret out of browser
+assets and logs. The override gives it to API, worker and Reverb, not Nginx.
+Pull the matched image pair including the new production gateway configuration:
+
+```sh
+docker compose --env-file .env.compose.prod -p starter-prod \
+  -f compose.yaml -f compose.realtime.yaml pull
+```
+
+For an existing deployment, drain queues and migrate first using the
+[release cutover](../operations/release.md#existing-installations-schema-and-worker-cutover).
+Use `-f compose.yaml -f compose.realtime.yaml` consistently for rollout and
+maintenance. This overlay runs one Reverb process from the same API image;
+Reverb has no published port and only joins the internal realtime network.
+The API and queue worker publish internally. HTTP and other queue jobs can
+start when Reverb is unavailable. This single-instance service has bounded
+connections, message size, memory and process count; no scaling is configured.
+
+At the TLS edge, preserve the canonical Host and overwrite
+`X-Forwarded-Proto` with the actual connection scheme. Forward HTTP/1.1
+WebSocket Upgrade and Connection headers for the exact
+`/realtime/app/<public-key>` route to the loopback gateway, including when
+`PORTAL_PREFIX` is set. Do not rewrite the Origin or proxy `/apps`. The
+container gateway rejects incorrect Host/Origin, different keys and non-upgrade
+requests, and forwards only WebSocket handshake headers to Reverb. Private
+channel authorization stays in the regular HTTPS API, with its session and
+CSRF checks.
+
+Run `python3 scripts/check-realtime-gateway.py "$APP_URL" "$REVERB_APP_KEY"`
+against the authorized HTTPS candidate to check upgrade routing and
+rejections. For a private test CA, pass `--ca-file` with its PEM; the smoke
+does not disable TLS validation or submit any signed event.
+
+Before accepting traffic, confirm that HTTPS capabilities advertise the
+expected public key, the browser receives a 101 on the WSS upgrade and subscribes
+to both its inbox and session channel on one socket, and a notification and
+session-revocation event reach their intended clients. Check that a foreign or
+missing Origin, a broken upgrade, a wrong key and `/apps/…` get no upgrade.
+Confirm ordinary HTTP behavior with realtime disabled, and use separate
+checks for Web Push. To disable realtime without removing data, stop the
+overlay's Reverb service and recreate API/worker/web using only the base
+Compose file, following the same queue cutover procedure.
+
 ## Inspect the development MySQL database
 
 The dev override binds MySQL to loopback only, at `127.0.0.1:13315` by default

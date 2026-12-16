@@ -31,6 +31,6 @@ least 32 characters long. Only the public key and fixed WSS path are returned.
   Laravel HTTP POST. The PHP preview image must include `pcntl`.
 - The instance auth POST is `/api/v1/notifications/broadcast-auth`; the active team uses `/api/v1/teams/{team}/notifications/broadcast-auth`. Both use the session cookie and XSRF token. A team subscription also requires eligible membership and a scoped grant, and cannot sign a different user or team. The browser drops its old subscription on a scope switch and reconciles unread state against the selected HTTP inbox.
 
-Do not promote to production without proxy, origin, connection-limit and
-worker supervision tests; test access revocation, reconnect, and Web Push
+For a production rollout, use the [private Compose overlay](docker.md#optional-production-realtime) and verify proxy, origin, both channels on one connection and
+worker supervision; test access revocation, reconnect, and Web Push
 separately. Opting out must leave the inbox available over HTTP.

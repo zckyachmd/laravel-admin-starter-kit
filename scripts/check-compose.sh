@@ -26,6 +26,8 @@ for name in ("api", "worker"):
     assert not any(volume["target"].endswith("/storage/logs") for volume in services[name]["volumes"]), name
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
 assert not services["database"].get("ports")
+assert "reverb" not in services
+assert "PORTAL_REALTIME_ENABLED" not in services["api"]["environment"]
 queues = next(arg.removeprefix("--queue=") for arg in services["worker"]["command"] if arg.startswith("--queue="))
 assert "team-invitations" in queues.split(","), queues
 '
@@ -62,4 +64,39 @@ for name in ("api", "worker"):
 assert log_mounts["api"] == log_mounts["worker"]
 assert "VITE_DEV_POLLING" in services["web"]["environment"]
 '
-printf '%s\n' "Compose prod (registry only) and dev (local builds and bind mounts) validated."
+export REVERB_APP_ID=compose-check REVERB_APP_KEY=compose-check-public-key
+export REVERB_APP_SECRET=compose-check-private-placeholder-not-used
+APP_URL=https://starter.example.test:8443 docker compose --env-file /dev/null -p starter-compose-check     -f compose.yaml -f compose.realtime.yaml config --format json | python3 -c '
+import json, os, sys
+config = json.load(sys.stdin)
+services = config["services"]
+reverb = services["reverb"]
+assert reverb["image"] == services["api"]["image"] == services["worker"]["image"]
+assert reverb["pull_policy"] == "always" and "build" not in reverb
+assert list(reverb["networks"]) == ["realtime"]
+assert config["networks"]["realtime"]["internal"] is True
+assert not reverb.get("ports") and not reverb.get("volumes")
+assert not any(key.startswith("DB_") for key in reverb["environment"])
+assert reverb["environment"]["REVERB_SERVER_HOST"] == "0.0.0.0"
+for name in ("api", "worker"):
+    assert set(services[name]["networks"]) == {"default", "realtime"}, name
+    env = services[name]["environment"]
+    assert env["REVERB_HOST"] == "reverb" and env["PORTAL_REALTIME_ENABLED"] == "true", name
+    assert env["PORTAL_REALTIME_ORIGIN"] == "https://starter.example.test:8443", name
+    assert env["REVERB_APP_SECRET"] == os.environ["REVERB_APP_SECRET"], name
+for name in ("web", "worker"):
+    assert "reverb" not in services[name].get("depends_on", {}), name
+web = services["web"]["environment"]
+assert web["PORTAL_REALTIME_ORIGIN"] == "https://starter.example.test:8443"
+assert web["PORTAL_REALTIME_PUBLIC_KEY"] == os.environ["REVERB_APP_KEY"]
+assert not {"APP_KEY", "REVERB_APP_SECRET", "REVERB_APP_ID"}.intersection(web)
+'
+
+for missing in REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET; do
+    if (unset "$missing"; docker compose --env-file /dev/null -p starter-compose-check         -f compose.yaml -f compose.realtime.yaml config --quiet) >/dev/null 2>&1; then
+        echo "Realtime Compose must reject a missing $missing." >&2
+        exit 1
+    fi
+done
+
+printf '%s\n' "Compose production, development and private realtime overlay validated."

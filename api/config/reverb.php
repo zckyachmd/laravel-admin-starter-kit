@@ -1,12 +1,12 @@
 <?php
 
 return [
-    // One optional process in the API network namespace. Only the browser
-    // upgrade route is proxied; the signed publishing API remains internal.
+    // Loopback by default; the production overlay binds to its private network.
+    // Only the browser upgrade route is proxied.
     'default' => 'reverb',
     'servers' => [
         'reverb' => [
-            'host' => '127.0.0.1',
+            'host' => env('REVERB_SERVER_HOST', '127.0.0.1'),
             'port' => (int) env('REVERB_SERVER_PORT', 18080),
             'path' => '',
             'hostname' => null,
@@ -28,7 +28,8 @@ return [
             'activity_timeout' => 30,
             'max_connections' => 100,
             'max_message_size' => 2_048,
-            'max_channels_per_connection' => 1,
+            // Inbox and session revocation share the same authenticated socket.
+            'max_channels_per_connection' => 2,
             'accept_client_events_from' => 'none',
             'rate_limiting' => [
                 'enabled' => true,

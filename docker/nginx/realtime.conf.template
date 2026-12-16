@@ -1,0 +1,8 @@
+# Only the canonical origin and browser-visible key are rendered into this image.
+map "" $portal_realtime_origin {
+    default "${PORTAL_REALTIME_ORIGIN}";
+}
+
+map "" $portal_realtime_public_key {
+    default "${PORTAL_REALTIME_PUBLIC_KEY}";
+}

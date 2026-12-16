@@ -25,11 +25,20 @@ COPY docker/php/production-fpm.conf /usr/local/etc/php-fpm.d/zz-portal.conf
 COPY api/composer.json api/composer.lock ./
 RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader
 COPY api/ ./
-RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
+# Checkout source may have owner-only modes after local edits; keep code
+# root-owned and grant the runtime process read/traverse access only.
+RUN chmod -R a+rX app artisan bootstrap config database lang public resources routes \
+    && composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
+    && mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
+        storage/framework/sessions storage/framework/views storage/logs \
     && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
 
 FROM nginx:stable-alpine AS web
+ENV PORTAL_REALTIME_ORIGIN="" PORTAL_REALTIME_PUBLIC_KEY="" NGINX_ENVSUBST_FILTER="^PORTAL_REALTIME_"
+COPY docker/nginx/15-validate-realtime.sh /docker-entrypoint.d/15-validate-realtime.sh
+COPY docker/nginx/realtime.conf.template /etc/nginx/templates/realtime.conf.template
+COPY docker/nginx/realtime-routes.conf /etc/nginx/realtime-routes.conf
 COPY docker/nginx/portal-routes.conf /etc/nginx/portal-routes.conf
 COPY docker/nginx/site.conf /etc/nginx/conf.d/default.conf
 RUN sed -i '/fastcgi_pass/i\    fastcgi_param HTTPS $portal_https;' /etc/nginx/portal-routes.conf \

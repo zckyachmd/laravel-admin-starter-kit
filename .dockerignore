@@ -8,6 +8,8 @@
 **/dist
 api/public/portal-assets
 api/bootstrap/cache/*.php
+# Runtime uploads and local preview outputs are not release inputs.
+api/storage/app
 api/storage/framework/views/*.php
 api/storage/framework/cache/data/*
 api/storage/framework/sessions/*

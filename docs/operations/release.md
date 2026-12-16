@@ -10,8 +10,8 @@
 
 Run `./scripts/check-compose.sh` with Docker Compose v2 and Python 3. It
 renders production and development, verifies that production cannot build and
-requires both registry refs, and verifies that dev keeps bind mounts and local
-build targets. It does not run Docker services or prove image availability.
+requires both registry refs, verifies that dev keeps bind mounts and local
+build targets, and checks the optional private Reverb overlay. It does not run Docker services or prove image availability.
 
 After QA, publish both image targets from the same reviewed commit using your
 release pipeline. No repository workflow publishes container images. Record
@@ -25,7 +25,7 @@ pull, install, and rollback guidance.
 1. Preflight backups, current migration state, locked installation mode and the exact candidate image pair. Put the workspace in maintenance and stop all writers and queue producers (HTTP, scheduler and other producers). Keep the prior worker image available until drain is verified.
 2. Under the **prior release**, finish ready, delayed, and reserved notifications, realtime and Web Push jobs, including inbox continuations. Resolve or retire retryable failures whose serialized job or enum class changes; keep a private record and do not retry them under the candidate. Confirm the three affected queues are empty. See [notification worker cutover](../development/notification-delivery.md#job-class-and-dispatch-table-cutover).
 3. Stop the old workers, then run the candidate API image as a one-off process against the backed-up database, without starting candidate API/web/worker service containers. Apply pending migrations, including `000071` when upgrading to per-installation notification delivery. It replaces the account-wide alert column, so old workers and old browser bundles must not keep using the former contract. Keep the DB service running. Rebuild config/event/route caches from the candidate where used. Check mode, tables, row counts, memberships, foreign keys, checkpoint rows, and admin access. Schema and traffic must not be switched independently.
-4. Start the matched API, worker and web images, run health/contract/auth and notification smoke tests, then reopen producers and traffic. Do not reset the volume. If reversing, pause intake, drain candidate jobs under the candidate, and approve compatible schema rollback or restore before starting old code; never swap workers with the other class version still queued.
+4. Start the matched API, worker and web images (and Reverb if using the [optional overlay](../development/docker.md#optional-production-realtime)), run health/contract/auth and notification smoke tests, then reopen producers and traffic. Do not reset the volume. If reversing, pause intake, drain candidate jobs under the candidate, and approve compatible schema rollback or restore before starting old code; never swap workers with the other class version still queued.
 
 
 ## Installer concurrency
