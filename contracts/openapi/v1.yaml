@@ -1507,11 +1507,123 @@ paths:
           description: Missing or invalid CSRF token
         '429':
           description: Too many avatar changes
+  /api/v1/account/email:
+    get:
+      operationId: readAccountEmail
+      summary: Read the authenticated account email and proof status
+      responses:
+        '200':
+          description: Current email, proof status and mail availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [email, status, pending_email, pending_expired, can_deliver]
+                    properties:
+                      email: {type: string, format: email}
+                      status: {type: string, enum: [verified, unverified, pending]}
+                      pending_email: {type: [string, 'null'], format: email}
+                      pending_expired: {type: boolean}
+                      can_deliver: {type: boolean}
+        '401': {description: Sign-in required}
+        '403': {description: Account access unavailable}
+  /api/v1/account/email/request:
+    post:
+      operationId: requestAccountEmailChange
+      summary: Send proof to a new address while retaining the current login and recovery address
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - name: X-Expected-Account
+          in: header
+          required: true
+          description: Must match the displayed authenticated account ID
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, current_password]
+              properties:
+                email: {type: string, format: email}
+                current_password: {type: string, format: password}
+      responses:
+        '204': {description: Action accepted}
+        '401': {description: Sign-in required}
+        '403': {description: Account or origin does not match}
+        '409': {description: Request cannot be completed for this account}
+        '419': {description: Security check expired}
+        '422': {description: Input or mailbox proof not accepted}
+        '429': {description: Too many attempts}
+        '503': {description: Email verification service unavailable}
+  /api/v1/account/email/resend:
+    post:
+      operationId: resendAccountEmailVerification
+      summary: Send a fresh link to the pending or current unverified address
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - name: X-Expected-Account
+          in: header
+          required: true
+          description: Must match the displayed authenticated account ID
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '204': {description: Action accepted}
+        '401': {description: Sign-in required}
+        '403': {description: Account or origin does not match}
+        '409': {description: Request cannot be completed for this account}
+        '419': {description: Security check expired}
+        '422': {description: Input or mailbox proof not accepted}
+        '429': {description: Too many attempts}
+        '503': {description: Email verification service unavailable}
+  /api/v1/account/email/confirm:
+    post:
+      operationId: confirmAccountEmail
+      summary: Confirm the mailbox proof for the authenticated owner
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - name: X-Expected-Account
+          in: header
+          required: true
+          description: Must match the displayed authenticated account ID
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: {type: string}
+      responses:
+        '204': {description: Action accepted}
+        '401': {description: Sign-in required}
+        '403': {description: Account or origin does not match}
+        '409': {description: Request cannot be completed for this account}
+        '419': {description: Security check expired}
+        '422': {description: Input or mailbox proof not accepted}
+        '429': {description: Too many attempts}
+        '503': {description: Email verification service unavailable}
   /api/v1/account/profile:
     patch:
       operationId: updateAccountProfile
       summary: Update the signed-in admin's display name and optional login username
-      description: The authenticated account is the only target. Email is read-only. Omit username to leave it unchanged, or pass null to clear it. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
+      description: The authenticated account is the only target. Email changes use the dedicated verification flow. Omit username to leave it unchanged, or pass null to clear it. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
         - name: X-Expected-Account

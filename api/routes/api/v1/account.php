@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Account\AccountAvatarController;
+use App\Http\Controllers\Api\V1\Account\AccountEmailController;
 use App\Http\Controllers\Api\V1\Account\ChangeAccountPassword;
 use App\Http\Controllers\Api\V1\Account\ListAccountSessions;
 use App\Http\Controllers\Api\V1\Account\PasskeysController;
@@ -71,4 +72,13 @@ Route::get('/avatar', [AccountAvatarController::class, 'show'])->name('avatar.sh
 Route::middleware([RequireXsrfToken::class, 'throttle:8,1,account-avatar:'])->group(function (): void {
     Route::post('/avatar', [AccountAvatarController::class, 'store'])->name('avatar.store');
     Route::delete('/avatar', [AccountAvatarController::class, 'destroy'])->name('avatar.destroy');
+});
+
+Route::prefix('email')->name('email.')->group(function (): void {
+    Route::get('/', [AccountEmailController::class, 'show'])->name('show');
+    Route::middleware([RequireXsrfToken::class, 'throttle:6,1,account-email:'])->group(function (): void {
+        Route::post('/request', [AccountEmailController::class, 'request'])->block(10, 5)->name('request');
+        Route::post('/resend', [AccountEmailController::class, 'resend'])->block(10, 5)->name('resend');
+        Route::post('/confirm', [AccountEmailController::class, 'confirm'])->block(10, 5)->name('confirm');
+    });
 });

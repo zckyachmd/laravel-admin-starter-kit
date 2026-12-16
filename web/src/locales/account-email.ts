@@ -1,0 +1,26 @@
+export const accountEmailCopy = {
+  en: {
+    label: 'Email address', verified: 'Verified', unverified: 'Unverified', pending: 'Waiting for verification', expired: 'Verification link expired',
+    help: 'Your current email remains your sign-in and recovery address until the new address is verified.',
+    newEmail: 'New email address', password: 'Current password', request: 'Send verification link',
+    resend: 'Resend link', verify: 'Verify email', sent: 'Verification link sent. Check the destination inbox.',
+    pendingAddress: 'Verify this address:', unavailable: 'Email delivery is unavailable. No verification email can be sent right now.',
+    failure: 'Could not finish the request. Check the address and password, then try again.',
+    invalid: 'This link is invalid, expired, or for another account. Request a fresh link.',
+    confirm: 'Confirm email address', proof: 'Verify the mailbox for this signed-in account.',
+    done: 'Email verified.', loading: 'Checking email status…', retry: 'Try again',
+    signIn: 'Sign in', reopen: 'Sign in with the original account, then reopen the verification link from your email.',
+  },
+  id: {
+    label: 'Alamat email', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', pending: 'Menunggu verifikasi', expired: 'Tautan verifikasi kedaluwarsa',
+    help: 'Email lama tetap dipakai untuk masuk dan pemulihan sampai email baru terverifikasi.',
+    newEmail: 'Alamat email baru', password: 'Kata sandi saat ini', request: 'Kirim tautan verifikasi',
+    resend: 'Kirim ulang tautan', verify: 'Verifikasi email', sent: 'Tautan verifikasi dikirim. Periksa kotak masuk tujuan.',
+    pendingAddress: 'Verifikasi alamat ini:', unavailable: 'Pengiriman email tidak tersedia. Tautan verifikasi belum bisa dikirim.',
+    failure: 'Permintaan belum berhasil. Periksa alamat dan kata sandi, lalu coba lagi.',
+    invalid: 'Tautan tidak valid, kedaluwarsa, atau untuk akun lain. Minta tautan baru.',
+    confirm: 'Konfirmasi alamat email', proof: 'Verifikasi kotak masuk akun yang sedang Anda gunakan.',
+    done: 'Email terverifikasi.', loading: 'Memeriksa status email…', retry: 'Coba lagi',
+    signIn: 'Masuk', reopen: 'Masuk dengan akun semula, lalu buka kembali tautan verifikasi dari email.',
+  },
+} as const;

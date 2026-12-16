@@ -3,6 +3,12 @@
 use App\Models\User;
 
 return [
+    // Mailbox proof does not change the login email until the signed-in owner confirms the link.
+    'account_email' => [
+        'enabled' => env('ACCOUNT_EMAIL_VERIFICATION_ENABLED', false),
+        'mailer' => env('ACCOUNT_EMAIL_VERIFICATION_MAILER'),
+    ],
+
     // Recovery is opt-in and separate from Laravel's password broker settings below.
     'recovery' => [
         'enabled' => env('ACCOUNT_PASSWORD_RECOVERY_ENABLED', false),

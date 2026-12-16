@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
+import { createBrowserRouter, Link, Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
 import { AuthPage, AuthScreen, PasswordRecoveryPage, useAuthSession, type AuthSession } from '../features/auth';
 import { consumeInvitationLocation } from '../features/invitations';
 import { TeamInvitationPage } from '../features/invitations/pages/team-invitation-page';
@@ -6,6 +6,8 @@ import { parseLocale, type Locale } from '@/locales';
 import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { authCopy } from '@/locales/auth';
+import { accountEmailCopy } from '@/locales/account-email';
+import { accountEmailLink, clearAccountEmailLink, consumeAccountEmailFragment } from '@/features/account/api/account-email';
 import { teamInvitationCopy } from '@/locales/team-invitations';
 import { startupCopy } from '@/locales/startup';
 import { configurePortalPaths, workspacePaths } from './portal-paths';
@@ -52,7 +54,14 @@ function LoginEntry() {
 function WorkspaceEntry() {
   const { locale, query, changeLocale } = useEntryLocale();
   return <AuthPage locale={locale} onChangeLocale={changeLocale}
-    signedOutView={(notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace />}
+    signedOutView={(notice) => accountEmailLink().opened ? <main className="auth-content" lang={locale}>
+      <section className="ui-panel mx-auto w-full max-w-xl space-y-4">
+        <h1 className="ui-title">{accountEmailCopy[locale].confirm}</h1>
+        <p>{accountEmailCopy[locale].reopen}</p>
+        <Link className="ui-button-secondary inline-flex" replace to={workspacePaths.login + query}
+          onClick={clearAccountEmailLink}>{accountEmailCopy[locale].signIn}</Link>
+      </section>
+    </main> : <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace />}
     renderWorkspace={(state) => <Workspace key={state.identity.id} {...state} locale={locale} />} />;
 }
 
@@ -83,6 +92,7 @@ function PortalEntry() {
 export function createPortalRouter() {
   const capabilities = authCapabilities();
   configurePortalPaths(capabilities.portal_prefix);
+  consumeAccountEmailFragment(workspacePaths.account);
   // Strip recovery and invitation material before the router retains its initial location.
   initialTeamInvitationToken = consumeInvitationLocation(window.location, window.history, workspacePaths.teamInvitation);
   if (capabilities.password_recovery === 'off' && window.location.pathname === workspacePaths.resetPassword && window.location.hash) {
