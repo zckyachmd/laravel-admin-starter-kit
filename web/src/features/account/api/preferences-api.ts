@@ -17,7 +17,7 @@ export async function readPreferences(signal: AbortSignal) {
   throw new ApiHttpError(response.status);
 }
 
-export async function savePreferences({ locale, theme, timezone }: Preferences, signal: AbortSignal) {
+export async function savePreferences({ locale, theme }: Pick<Preferences, 'locale' | 'theme'>, signal: AbortSignal, timezone?: string | null) {
   try {
     const headers = await csrfHeaders(signal);
     signal.throwIfAborted();

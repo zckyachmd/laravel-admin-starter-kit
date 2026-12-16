@@ -75,7 +75,8 @@ export function usePreferences(expireSession: () => void, initialPreferences?: P
         ? revealTheme(() => { if (!controller.signal.aborted) setOptimisticTheme(value.theme); }, origin)
         : Promise.resolve();
       // Keep the save parallel to the reveal. Wait for paint before reconciling, even on a fast failure.
-      const [result] = await Promise.allSettled([savePreferences(value, controller.signal), visual]);
+      const timezone = (value.timezone ?? null) === (confirmed.current?.timezone ?? null) ? undefined : value.timezone;
+      const [result] = await Promise.allSettled([savePreferences(value, controller.signal, timezone), visual]);
       if (controller.signal.aborted) return;
       if (result.status === 'rejected') throw result.reason;
 

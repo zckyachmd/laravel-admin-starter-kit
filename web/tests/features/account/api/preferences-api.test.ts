@@ -50,6 +50,18 @@ test('an appearance change never overwrites the push preference or timezone from
   });
 });
 
+test.each(['Asia/Jakarta', null])('writes the timezone only when explicitly changed (%s)', async (timezone) => {
+  const signal = new AbortController().signal;
+  mockCsrf();
+  const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({
+    response: new Response(), data: { data: { ...preferences, timezone } },
+  });
+  await expect(savePreferences(preferences, signal, timezone)).resolves.toMatchObject({ timezone });
+  expect(write).toHaveBeenCalledExactlyOnceWith(endpoint, {
+    signal, params: { header: { 'X-XSRF-TOKEN': 'synthetic+token' } }, body: { ...preferences, timezone },
+  });
+});
+
 test.each([401, 403, 422, 500])('surfaces HTTP %i without replaying the write', async (status) => {
   const get = mockCsrf();
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({ error: undefined, response: new Response(null, { status }) });
