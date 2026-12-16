@@ -65,7 +65,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Forward-only: preserve history even if the migration is marked rolled back.
+        throw new LogicException('Lifecycle audit was consolidated; a schema rollback cannot reconstruct the original tables.');
     }
 
     /**
@@ -105,6 +105,9 @@ return new class extends Migration
     /** @param list<array<string, mixed>> $imports */
     private function store(array $imports): void
     {
-        DB::table('audit_log')->upsert($imports, ['legacy_source', 'legacy_id'], ['legacy_id']);
+        DB::table('audit_log')->upsert($imports, ['legacy_source', 'legacy_id'], [
+            'log_name', 'event', 'description', 'causer_type', 'causer_id', 'subject_type', 'subject_id',
+            'attribute_changes', 'properties', 'created_at', 'updated_at',
+        ]);
     }
 };

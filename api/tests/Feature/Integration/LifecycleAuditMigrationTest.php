@@ -42,7 +42,12 @@ final class LifecycleAuditMigrationTest extends TestCase
 
         $migration = $this->migration();
         $migration->up();
-        $migration->down();
+        try {
+            $migration->down();
+            $this->fail('Consolidated lifecycle history cannot be rolled back silently.');
+        } catch (LogicException $error) {
+            $this->assertStringContainsString('cannot reconstruct', $error->getMessage());
+        }
         $migration->up();
 
         $this->assertFalse(Schema::hasTable('member_invitation_audits'));
