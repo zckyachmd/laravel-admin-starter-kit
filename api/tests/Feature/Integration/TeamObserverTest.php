@@ -73,7 +73,7 @@ final class TeamObserverTest extends TestCase
         $path = "/api/v1/teams/{$team}";
         $this->withoutMiddleware(RequireXsrfToken::class);
 
-        $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk()
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson('/api/v1/auth/session')->assertOk()
             ->assertJsonFragment(['id' => $team, 'name' => 'Engineering', 'read_only' => true])
             ->assertJsonPath('data.active_team_id', null);
         $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
@@ -124,7 +124,7 @@ final class TeamObserverTest extends TestCase
             'team_id' => $team, 'model_id' => $admin->id, 'model_type' => $admin->getMorphClass(), 'role_id' => $role->id,
         ]);
 
-        $this->actingAs($admin)->getJson('/api/v1/auth/session')->assertOk()
+        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson('/api/v1/auth/session')->assertOk()
             ->assertJsonFragment(['id' => $team, 'name' => 'Limited'])
             ->assertJsonMissingPath('data.teams.1.read_only');
         $this->withoutMiddleware(RequireXsrfToken::class)->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()

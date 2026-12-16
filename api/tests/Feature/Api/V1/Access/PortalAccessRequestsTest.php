@@ -73,6 +73,7 @@ final class PortalAccessRequestsTest extends TestCase
             ->assertJsonPath('meta.total', 1);
         $this->browser('GET', self::ADMIN.'?status=all', $adminCookies)->assertUnprocessable();
         $this->browser('POST', $resolve, $adminCookies, [], false)->assertStatus(419);
+        $this->browser('POST', $resolve, $adminCookies, bind: false)->assertConflict();
         $this->browser('POST', $resolve, $adminCookies)->assertOk()->assertJsonPath('data.status', 'resolved')->assertJsonPath('data.user.email_verified', false);
         $this->browser('POST', $resolve, $adminCookies)->assertConflict();
         $this->browser('GET', self::ADMIN, $adminCookies)->assertJsonCount(0, 'data');
@@ -419,9 +420,11 @@ final class PortalAccessRequestsTest extends TestCase
     {
         $guest = $this->cookies($this->browser('GET', '/api/v1/auth/csrf')->assertNoContent());
 
-        return $this->cookies($this->browser('POST', '/api/v1/auth/login', $guest, [
+        $cookies = $this->cookies($this->browser('POST', '/api/v1/auth/login', $guest, [
             'email' => $user->email, 'password' => self::PASSWORD,
         ])->assertOk()->assertJsonPath('two_factor', false));
+
+        return $cookies + ['test_expected_account' => (string) $user->id];
     }
 
     private function cookies(TestResponse $response): array
@@ -434,7 +437,7 @@ final class PortalAccessRequestsTest extends TestCase
         return $cookies;
     }
 
-    private function browser(string $method, string $path, array $cookies = [], array $body = [], bool $csrf = true): TestResponse
+    private function browser(string $method, string $path, array $cookies = [], array $body = [], bool $csrf = true, bool $bind = true): TestResponse
     {
         Auth::forgetGuards();
         $this->app->forgetInstance('auth.driver');
@@ -447,6 +450,11 @@ final class PortalAccessRequestsTest extends TestCase
         if ($csrf && isset($cookies['XSRF-TOKEN'])) {
             $headers['HTTP_X_XSRF_TOKEN'] = $cookies['XSRF-TOKEN'];
         }
+
+        if ($bind && isset($cookies['test_expected_account'])) {
+            $headers['HTTP_X_EXPECTED_ACCOUNT'] = $cookies['test_expected_account'];
+        }
+        unset($cookies['test_expected_account']);
 
         return $this->call($method, 'https://identity.example.test'.$path, [], $cookies, [], $headers, json_encode($body))
             ->assertHeader('Cache-Control', 'no-store, private');

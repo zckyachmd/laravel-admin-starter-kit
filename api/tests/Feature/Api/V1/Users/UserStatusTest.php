@@ -105,11 +105,12 @@ class UserStatusTest extends TestCase
     #[DataProvider('invalidBodies')]
     public function test_requires_exact_json_boolean(string $body, string $contentType = 'application/json'): void
     {
-        $this->signIn();
+        $actor = $this->signIn();
         $target = User::factory()->create();
 
         $this->call('PATCH', $this->path($target->id).'?is_disabled=true', [], [], [], [
             'CONTENT_TYPE' => $contentType,
+            'HTTP_X_EXPECTED_ACCOUNT' => (string) $actor->id,
         ], $body)->assertUnprocessable()->assertHeader('Cache-Control', 'no-store, private');
 
         $this->assertFalse($target->refresh()->is_disabled);
@@ -272,7 +273,7 @@ class UserStatusTest extends TestCase
     private function signIn(): User
     {
         $admin = $this->createPortalAdmin();
-        $this->actingAs($admin, 'web');
+        $this->actingAs($admin, 'web')->withHeader('X-Expected-Account', (string) $admin->id);
 
         return $admin;
     }

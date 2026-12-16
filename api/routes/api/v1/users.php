@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Users\ExportUsers;
 use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
 use App\Http\Controllers\Api\V1\Users\UpdateUserStatus;
+use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\Route;
@@ -23,7 +24,7 @@ Route::get('/status-history', ListUserStatusHistory::class)
 
 Route::patch('/{user}/status', UpdateUserStatus::class)
     ->where('user', '[1-9][0-9]*')
-    ->middleware([RequireXsrfToken::class, 'throttle:5,1,portal-user-status:'])
+    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:5,1,portal-user-status:'])
     ->can(PermissionCatalog::CHANGE_MEMBER_STATUS)
     ->name('status.update');
 

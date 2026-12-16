@@ -17,6 +17,7 @@ use App\Http\Middleware\PrepareLoginRequest;
 use App\Http\Middleware\RememberPendingTotp;
 use App\Http\Middleware\ReportPendingTotp;
 use App\Http\Middleware\RequireRecoveryContext;
+use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\RecoveryAvailability;
@@ -66,7 +67,7 @@ Route::post('/session/broadcast-auth', AuthorizeSessionBroadcast::class)
     ->name('session.broadcast-auth');
 if ($teamWorkspace) {
     Route::put('/team', SelectActiveTeam::class)
-        ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:30,1,team-selection:'])
+        ->middleware(['auth:web', RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:30,1,team-selection:'])
         ->block(10, 5)->name('team.select');
 }
 Route::middleware('auth:web')->group(function (): void {

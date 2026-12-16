@@ -3578,6 +3578,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path: {
                 accessRequest: number;
@@ -3618,7 +3620,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request already resolved */
+            /** @description Request already resolved or expected account is missing or mismatched */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3701,6 +3703,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path: {
                 team: components["parameters"]["WorkspaceTeamId"];
@@ -3742,7 +3746,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request already resolved */
+            /** @description Request already resolved or expected account is missing or mismatched */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4383,6 +4387,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path?: never;
             cookie?: never;
@@ -4428,6 +4434,13 @@ export interface operations {
             };
             /** @description Scoped workspaces are not enabled */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expected account is missing or does not match the active session */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7046,6 +7059,8 @@ export interface operations {
             header: {
                 /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
                 "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
             };
             path: {
                 user: number;
@@ -7102,7 +7117,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Administrator account is protected */
+            /** @description Administrator account is protected or expected account is missing or mismatched */
             409: {
                 headers: {
                     [name: string]: unknown;

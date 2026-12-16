@@ -66,7 +66,7 @@ final class TeamWorkspaceTest extends TestCase
             $maintenance->deactivate();
         }
 
-        $this->actingAs($candidate)->getJson('/api/v1/auth/session')->assertForbidden();
+        $this->actingAs($candidate)->withHeader('X-Expected-Account', (string) $candidate->id)->getJson('/api/v1/auth/session')->assertForbidden();
         config(['auth.access.team_workspace_enabled' => true]);
         Route::prefix('api/v1/auth')->middleware('web')->group(base_path('routes/api/v1/auth.php'));
         $this->getJson('/api/v1/auth/session')->assertOk()

@@ -789,6 +789,7 @@ paths:
       summary: Close a pending access request without granting access
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
         - in: path
           name: accessRequest
           required: true
@@ -813,7 +814,7 @@ paths:
         '404':
           description: Request not found
         '409':
-          description: Request already resolved
+          description: Request already resolved or expected account is missing or mismatched
         '419':
           description: Missing, invalid, or expired CSRF token
         '429':
@@ -870,6 +871,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
         - in: path
           name: accessRequest
           required: true
@@ -894,7 +896,7 @@ paths:
         '404':
           description: Request not found
         '409':
-          description: Request already resolved
+          description: Request already resolved or expected account is missing or mismatched
         '419':
           description: Missing, invalid, or expired CSRF token
         '429':
@@ -1226,6 +1228,7 @@ paths:
       summary: Save the preferred team or return to the application workspace
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
         required: true
         content:
@@ -1259,6 +1262,8 @@ paths:
           description: Team is not eligible for this account
         '404':
           description: Scoped workspaces are not enabled
+        '409':
+          description: Expected account is missing or does not match the active session
         '419':
           description: Missing, invalid, or expired CSRF token
         '422':
@@ -2779,6 +2784,7 @@ paths:
       description: Requires an enabled admin and the browser CSRF token. Administrator accounts are protected. Deactivation removes the target's database sessions and both transitions are audited. Reactivation does not restore old sessions or grant any new permissions.
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
         - name: user
           in: path
           required: true
@@ -2836,7 +2842,7 @@ paths:
         '404':
           description: Account not found
         '409':
-          description: Administrator account is protected
+          description: Administrator account is protected or expected account is missing or mismatched
         '419':
           description: Missing, invalid, or expired CSRF token
         '422':
