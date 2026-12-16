@@ -68,8 +68,15 @@
 .portal-drawer-command { padding: 0 8px 8px; }
 .portal-command-trigger-drawer { justify-content: flex-start; width: 100%; min-height: 44px; padding-inline: 11px; }
 
-/* Only the result list shrinks and scrolls when the mobile keyboard opens. */
+/* Pin the page, not the portalled dialog: iOS can scroll the page through a modal. */
 @media (max-width: 767px) {
+  html[data-command-scroll-lock] { overflow: hidden; overscroll-behavior: none; }
+  html[data-command-scroll-lock] #root {
+    position: fixed;
+    inset: var(--command-background-top) 0 auto;
+  }
+
+  /* Only the result list shrinks and scrolls when the mobile keyboard opens. */
   .ui-dialog-content.portal-command-dialog { display: flex; flex-direction: column; overflow: clip; }
   .portal-command-dialog > .ui-dialog-header { flex: none; }
   .portal-command-dialog [cmdk-root] { display: flex; min-height: 0; flex-direction: column; }

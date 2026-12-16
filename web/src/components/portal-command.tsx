@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
 import { createPortal } from 'react-dom';
 import { XIcon } from 'lucide-react';
 import { Command } from 'cmdk';
 import { useLocation, useNavigate } from 'react-router';
 import { portalHref } from '@/layouts/portal-navigation';
+import { usePortalMobile } from '@/layouts/use-portal-mobile';
 import type { Locale } from '@/locales';
 import { portalToolsCopy } from '@/locales/portal-tools';
 import { Kbd } from '@/components/ui/kbd';
@@ -13,6 +14,44 @@ import './portal-tools.css';
 
 function SearchIcon() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.5 15.5 4.5 4.5"/></svg>;
+}
+
+function lockCommandBackground() {
+  const html = document.documentElement;
+  const { scrollX, scrollY } = window;
+  html.style.setProperty('--command-background-top', `${-scrollY}px`);
+  html.setAttribute('data-command-scroll-lock', '');
+
+  let lastY: number | undefined;
+  function startTouch(event: TouchEvent) {
+    lastY = event.touches.length === 1 ? event.touches[0]?.clientY : undefined;
+  }
+
+  function guardTouch(event: TouchEvent) {
+    const y = event.touches.length === 1 ? event.touches[0]?.clientY : undefined;
+    const previousY = lastY;
+    lastY = y;
+    if (y === undefined || previousY === undefined || y === previousY || !event.cancelable) return;
+
+    // Only a vertical pan that the result list can consume should reach Safari's scroll handling.
+    const list = event.target instanceof Element
+      ? event.target.closest<HTMLElement>('.portal-command-dialog .portal-command-results') : null;
+    if (!list || list.scrollHeight <= list.clientHeight
+      || (y > previousY && list.scrollTop <= 0)
+      || (y < previousY && list.scrollHeight - list.clientHeight - list.scrollTop <= 1)) {
+      event.preventDefault();
+    }
+  }
+
+  document.addEventListener('touchstart', startTouch, { capture: true, passive: true });
+  document.addEventListener('touchmove', guardTouch, { capture: true, passive: false });
+  return () => {
+    document.removeEventListener('touchstart', startTouch, true);
+    document.removeEventListener('touchmove', guardTouch, true);
+    html.removeAttribute('data-command-scroll-lock');
+    html.style.removeProperty('--command-background-top');
+    window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
+  };
 }
 
 export function PortalCommand({ locale, sections, languageQuery, mobile }: {
@@ -25,11 +64,16 @@ export function PortalCommand({ locale, sections, languageQuery, mobile }: {
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const [open, setOpen] = useState(false);
+  const phone = usePortalMobile();
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const { matches, suggestions } = matchPortalCommands(sections, query, pathname + hash);
   const usingSuggestions = !matches.length && !!suggestions.length;
   const entries = usingSuggestions ? suggestions : matches;
+
+  useLayoutEffect(() => {
+    if (open && phone) return lockCommandBackground();
+  }, [open, phone]);
 
   function changeOpen(value: boolean) {
     setOpen(value);
@@ -68,7 +112,7 @@ export function PortalCommand({ locale, sections, languageQuery, mobile }: {
       </button>, mobile.container,
     )}
     <DialogContent className="portal-command-dialog" placement="responsive" lang={locale} onCloseAutoFocus={(event) => {
-      if (window.matchMedia('(max-width: 767px)').matches) {
+      if (phone) {
         event.preventDefault();
         mobile.restoreFocus();
       }

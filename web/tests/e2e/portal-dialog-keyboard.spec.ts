@@ -86,3 +86,57 @@ test('mobile keyboard keeps command input, results and close control above the o
   await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(confirmation).toBeHidden();
 });
+
+test('mobile command scrolls its results and restores the background position on close', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Run with the disposable cross-app fixture.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const pageHeading = page.locator('.portal-content h1');
+  await expect(pageHeading).toHaveText('Dashboard');
+
+  await page.addStyleTag({ content: '.portal-content { min-height: 1400px; }' });
+  await page.evaluate(() => window.scrollTo(0, 220));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(220);
+  const backgroundTop = (await pageHeading.boundingBox())!.y;
+
+  // The keyboard shortcut lets us open the palette without moving to the topbar first.
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog', { name: 'Search commands' });
+  await expect(dialog.getByRole('combobox')).toBeFocused();
+  await showKeyboard(page, 0, 302);
+  const results = dialog.locator('.portal-command-results');
+  const list = (await results.boundingBox())!;
+  await page.mouse.move(list.x + list.width / 2, list.y + list.height / 2);
+  await page.mouse.wheel(0, 110);
+  await expect.poll(() => results.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  await page.mouse.wheel(0, 900);
+  await expect.poll(() => results.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThanOrEqual(1);
+  await page.mouse.wheel(0, 900);
+
+  // Exercise touch handling at the list boundary and on its non-scrolling sibling.
+  for (const target of [results, dialog.locator('.ui-dialog-header')]) {
+    expect(await target.evaluate((node) => {
+      const event = (name: string, clientY: number) => {
+        const touch = new Event(name, { bubbles: true, cancelable: true });
+        Object.defineProperty(touch, 'touches', { value: [{ clientY }] });
+        return touch;
+      };
+      node.dispatchEvent(event('touchstart', 180));
+      return !node.dispatchEvent(event('touchmove', 120));
+    })).toBe(true);
+  }
+
+  await page.evaluate(() => window.scrollTo(0, 440));
+  expect((await pageHeading.boundingBox())!.y).toBeCloseTo(backgroundTop, 0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(220);
+  expect((await pageHeading.boundingBox())!.y).toBeCloseTo(backgroundTop, 0);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
+});

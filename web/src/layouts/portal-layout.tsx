@@ -232,7 +232,7 @@ export function PortalLayout({ avatar,
               {command?.({
                 container: mobileCommandContainer,
                 closeDrawer: () => drawer.current?.close('command'),
-                restoreFocus: () => drawerToggle.current?.focus(),
+                restoreFocus: () => drawerToggle.current?.focus({ preventScroll: true }),
               })}
               <div className="portal-shell-utilities">
                 {changeTheme && <Button variant="ghost" className="portal-shell-icon portal-shell-theme" data-theme={theme}
