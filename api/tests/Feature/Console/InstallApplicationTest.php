@@ -124,13 +124,16 @@ class InstallApplicationTest extends TestCase
         $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => false]);
     }
 
-    public function test_existing_install_records_its_config_without_changing_the_first_admin(): void
+    public function test_install_does_not_adopt_an_existing_pre_rbac_claim(): void
     {
         $this->install()->assertSuccessful();
         $admin = User::query()->sole()->getAttributes();
         DB::table('first_admin_claims')->where('id', 1)->update(['permission_teams' => null]);
-        $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
-        $this->assertDatabaseHas('first_admin_claims', ['id' => 1, 'permission_teams' => true]);
+        $claim = DB::table('first_admin_claims')->where('id', 1)->first();
+        $this->artisan('app:install', ['--no-interaction' => true])
+            ->expectsOutputToContain('Pre-RBAC installations are not adopted by app:install.')
+            ->assertFailed();
+        $this->assertEquals($claim, DB::table('first_admin_claims')->where('id', 1)->first());
         $this->assertSame($admin, User::query()->sole()->getAttributes());
     }
 

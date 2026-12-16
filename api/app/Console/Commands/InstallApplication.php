@@ -62,7 +62,7 @@ class InstallApplication extends Command implements Isolatable
             return self::FAILURE;
         }
         if (! $this->checkPermissionSchema($teams)
-            || (Schema::hasColumn('first_admin_claims', 'permission_teams') && ! $this->checkPermissionMode($teams))) {
+            || ! $this->checkPermissionMode($teams)) {
             return self::FAILURE;
         }
 
@@ -73,9 +73,6 @@ class InstallApplication extends Command implements Isolatable
             return $status;
         }
 
-        // Adopt the fixed configuration only when this is an existing pre-RBAC install.
-        DB::table('first_admin_claims')->where('id', 1)->whereNull('permission_teams')
-            ->update(['permission_teams' => $teams]);
         if (! $this->checkPermissionMode($teams)) {
             return self::FAILURE;
         }
@@ -122,9 +119,28 @@ class InstallApplication extends Command implements Isolatable
 
     private function checkPermissionMode(bool $teams): bool
     {
-        $saved = DB::table('first_admin_claims')->where('id', 1)->value('permission_teams');
-        if ($saved === null || in_array($saved, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {
+        if (! Schema::hasTable('first_admin_claims')) {
             return true;
+        }
+
+        $claims = DB::table('first_admin_claims')->where('id', 1);
+        if (! Schema::hasColumn('first_admin_claims', 'permission_teams')) {
+            if (! $claims->exists()) {
+                return true;
+            }
+            $this->error('Pre-RBAC installations are not adopted by app:install.');
+
+            return false;
+        }
+
+        $claim = $claims->first(['permission_teams']);
+        if ($claim === null || in_array($claim->permission_teams, $teams ? [true, 1, '1'] : [false, 0, '0'], true)) {
+            return true;
+        }
+        if ($claim->permission_teams === null) {
+            $this->error('Pre-RBAC installations are not adopted by app:install.');
+
+            return false;
         }
 
         $this->error('The installed permission.teams mode cannot be changed. Restore the original application configuration.');
