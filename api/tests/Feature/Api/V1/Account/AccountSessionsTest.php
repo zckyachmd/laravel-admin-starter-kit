@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Api\V1\Account;
 
+use App\Jobs\Auth\BroadcastSessionRevoked;
 use App\Models\User;
+use App\Platform\Auth\SessionRealtime;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -85,6 +88,49 @@ class AccountSessionsTest extends TestCase
         $this->assertFalse($this->sessions()->where('id', $first)->exists());
         $this->assertTrue($this->sessions()->where('id', self::CURRENT)->exists());
         $this->postJson(self::PATH.'/revoke', ['session_token' => $token])->assertNotFound();
+    }
+
+    public function test_realtime_only_signs_the_current_session_and_revocation_targets_the_deleted_session(): void
+    {
+        Queue::fake();
+        $origin = 'https://sessions.example.test';
+        $secret = str_repeat('q', 32);
+        config([
+            'app.url' => $origin,
+            'notifications-realtime.enabled' => true,
+            'session.secure' => true,
+            'queue.default' => 'database',
+            'broadcasting.connections.reverb.app_id' => 'fixture',
+            'broadcasting.connections.reverb.key' => 'test_public_app_key',
+            'broadcasting.connections.reverb.secret' => $secret,
+        ]);
+
+        $auth = $origin.'/api/v1/auth/session/broadcast-auth';
+        $own = 'private-'.SessionRealtime::channel(self::CURRENT);
+        $otherId = str_repeat('b', 40);
+        $other = 'private-'.SessionRealtime::channel($otherId);
+        $body = ['socket_id' => '123.456', 'channel_name' => $own];
+
+        $this->postJson($auth, $body)->assertUnauthorized();
+        $admin = $this->signIn();
+        $this->sessionRow($admin, self::CURRENT);
+        $this->sessionRow($admin, $otherId);
+        $this->getJson($origin.'/api/v1/auth/session')->assertOk()
+            ->assertJsonPath('data.realtime_session_channel', $own)
+            ->assertDontSee(self::CURRENT)->assertDontSee($otherId);
+        $this->postJson($auth, $body)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertExactJson(['auth' => 'test_public_app_key:'.hash_hmac('sha256', '123.456:'.$own, $secret)]);
+        $this->postJson($auth, [...$body, 'channel_name' => $other])->assertForbidden();
+        $this->postJson($auth, [...$body, 'socket_id' => 'invalid'])->assertUnprocessable();
+        $this->postJson($auth, $body, ['Sec-Fetch-Site' => 'cross-site'])->assertForbidden();
+
+        $token = $this->getJson($origin.self::PATH)->assertOk()->json('data.1.session_token');
+        $this->postJson($origin.self::PATH.'/revoke', ['session_token' => $token])->assertNoContent();
+        $this->assertFalse($this->sessions()->where('id', $otherId)->exists());
+        $this->assertTrue($this->sessions()->where('id', self::CURRENT)->exists());
+        Queue::assertPushedOn('portal-realtime', BroadcastSessionRevoked::class,
+            fn (BroadcastSessionRevoked $job): bool => $job->channel === SessionRealtime::channel($otherId));
+        Queue::assertCount(1);
     }
 
     public function test_selector_cannot_be_reused_by_another_account_or_for_a_reassigned_record(): void

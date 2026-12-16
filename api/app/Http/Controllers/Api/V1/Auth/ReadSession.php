@@ -9,7 +9,9 @@ use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamWorkspaceAccess;
 use App\Platform\Auth\PasskeyContext;
+use App\Platform\Auth\SessionRealtime;
 use App\Platform\Auth\TotpContext;
+use App\Platform\Notifications\RealtimeInbox;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,6 +24,9 @@ class ReadSession extends Controller
         /** @var User $user */
         $user = $request->user('web');
         $data = $user->only(['id', 'name', 'email']);
+        if (RealtimeInbox::capability($request) !== null) {
+            $data['realtime_session_channel'] = 'private-'.SessionRealtime::channel($request->session()->getId());
+        }
         if ($user->avatar_key !== null && $user->can(PermissionCatalog::MANAGE_OWN_ACCOUNT)) {
             $data['has_avatar'] = true;
         }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Access\OwnAccessRequestController;
+use App\Http\Controllers\Api\V1\Auth\AuthorizeSessionBroadcast;
 use App\Http\Controllers\Api\V1\Auth\CompleteTotp;
 use App\Http\Controllers\Api\V1\Auth\IssueCsrfCookie;
 use App\Http\Controllers\Api\V1\Auth\PasskeySignInController;
@@ -44,6 +45,9 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->midd
 $teamWorkspace = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
 Route::get('/session', ReadSession::class)
     ->middleware($teamWorkspace ? ['auth:web'] : ['auth:web', 'can:access-admin'])->name('session');
+Route::post('/session/broadcast-auth', AuthorizeSessionBroadcast::class)
+    ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:30,1,session-broadcast-auth:'])
+    ->name('session.broadcast-auth');
 if ($teamWorkspace) {
     Route::put('/team', SelectActiveTeam::class)
         ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:30,1,team-selection:'])

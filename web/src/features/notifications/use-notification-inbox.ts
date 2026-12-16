@@ -9,12 +9,15 @@ function accessDenied(error: unknown) {
   return error instanceof ApiHttpError && (error.status === 401 || error.status === 403);
 }
 
-export function useNotificationInbox({ identityId, teamId, teamName, readOnly, enabled }: {
+export function useNotificationInbox({ identityId, teamId, teamName, readOnly, enabled, sessionChannel, expireSession, recheckSession }: {
   identityId: number;
   teamId?: number;
   teamName?: string;
   readOnly: boolean;
   enabled: boolean;
+  sessionChannel?: string;
+  expireSession?: () => void;
+  recheckSession?: () => void;
 }) {
   const scope = JSON.stringify([identityId, teamId ?? teamName, readOnly]);
   const [feed, setFeed] = useState<{ scope: string; page: NotificationPage }>();
@@ -62,7 +65,9 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     setFailure({ scope, error: 'forbidden' });
   }, [scope, updateFeed, setWebPushConfiguration]);
 
-  const { live, realtimeStatus } = useInboxRealtime(error === 'forbidden' || !enabled ? undefined : identityId, refresh, teamId);
+  const { live, realtimeStatus } = useInboxRealtime(
+    error === 'forbidden' || !enabled ? undefined : identityId, refresh, teamId, sessionChannel, expireSession, recheckSession,
+  );
 
   useEffect(() => {
     if (!enabled) return;

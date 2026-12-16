@@ -1,5 +1,5 @@
 import type { Preferences } from '@/features/account/api/preferences-api';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canRetryConnection, connectionRetryDelay, connectionRetryDelays, retryAfterTime } from '@/lib/api/connection-retry';
 import { ApiHttpError } from '@/lib/api/errors';
 import { authError, completeAuthenticator, PortalAccessDenied, readSessionDetails, redeemRecoveryCode, signIn, signOut, type Identity } from '../api/auth-api';
@@ -22,6 +22,12 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
   const [rechecking, setRechecking] = useState(false);
   const [sessionPaused, setSessionPaused] = useState(() => navigator.onLine === false);
   const retry = useRef<() => void>(() => {});
+  const abortSessionRead = useRef<() => void>(() => {});
+  const expireSession = useCallback(() => {
+    abortSessionRead.current();
+    setSession({ status: 'signed-out', notice: 'expired' });
+  }, []);
+  const recheckSession = useCallback(() => retry.current(), []);
   const sessionStatus = useRef<Session['status']>('checking');
   useLayoutEffect(() => { sessionStatus.current = session.status; }, [session.status]);
   const [busy, setBusy] = useState(false);
@@ -92,6 +98,12 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       });
     }
 
+    abortSessionRead.current = () => {
+      controller?.abort();
+      controller = undefined;
+      clearTimeout(timer);
+      setRechecking(false);
+    };
     retry.current = () => {
       if (navigator.onLine === false) { setCheckedOffline(true); return; }
       checkSession();
@@ -216,7 +228,8 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
     updateIdentity: (identity: Identity) => setSession((current) => current.status === 'signed-in' && current.identity.id === identity.id
       ? { ...current, identity: { ...current.identity, ...identity } }
       : current),
-    expireSession: () => setSession({ status: 'signed-out', notice: 'expired' }),
+    expireSession,
+    recheckSession,
     passwordChanged: () => setSession({ status: 'signed-out', notice: 'passwordChanged' }),
     authenticatorEnabled: () => {
       const enrolledAccount = session.identity.id;

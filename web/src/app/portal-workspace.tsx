@@ -89,10 +89,10 @@ export type WorkspaceOutletContext = Pick<WorkspaceProps, 'identity' | 'locale' 
 
 type WorkspaceProps = {
   identity: Identity; initialPreferences?: Preferences; signOut: () => Promise<void>; updateIdentity: (identity: Identity) => void;
-  expireSession: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; sessionPaused?: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en'];
+  expireSession: () => void; recheckSession?: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; sessionPaused?: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en'];
 };
 
-export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, passwordChanged, authenticatorEnabled, busy, sessionPaused = false, locale: fallbackLocale, notice }: WorkspaceProps) {
+export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, recheckSession, passwordChanged, authenticatorEnabled, busy, sessionPaused = false, locale: fallbackLocale, notice }: WorkspaceProps) {
   const route = useMatches().at(-1)?.handle as WorkspaceRouteHandle;
   const page = route.module;
   useLayoutEffect(() => listenForClientErrors(page, identity.id), [identity.id, page]);
@@ -129,6 +129,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const inbox = useNotificationInbox({
     identityId: identity.id, teamId: identity.active_team_id ?? undefined, teamName: identity.active_team_name,
     readOnly: teamReadOnly, enabled: !loading && !busy && !teamReadOnly,
+    sessionChannel: identity.realtime_session_channel, expireSession, recheckSession,
   });
   const languageQuery = override ? `?lang=${override}` : '';
   const notificationReviewHref = workspacePaths.users + languageQuery + '#users-access-requests';

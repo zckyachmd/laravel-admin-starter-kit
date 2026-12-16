@@ -1027,6 +1027,10 @@ paths:
                       totp_backup_codes:
                         type: boolean
                         description: Present only for a confirmed authenticator when backup codes are enabled.
+                      realtime_session_channel:
+                        type: string
+                        pattern: '^private-auth[.]session[.][a-f0-9]{64}$'
+                        description: Private channel label for this session only; does not grant authentication.
                       passkeys_available:
                         type: boolean
                         const: true
@@ -1041,6 +1045,38 @@ paths:
           description: No authenticated session or session expired
         '403':
           description: Account disabled, admin access denied, or browser request from another origin
+  /api/v1/auth/session/broadcast-auth:
+    post:
+      operationId: authorizeSessionBroadcast
+      summary: Sign the private revocation channel of the current session
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id, channel_name]
+              properties:
+                socket_id: { type: string, pattern: '^[0-9]{1,20}[.][0-9]{1,20}$' }
+                channel_name: { type: string, pattern: '^private-auth[.]session[.][a-f0-9]{64}$' }
+      responses:
+        '200':
+          description: Signature for this socket and session channel
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth]
+                properties:
+                  auth: { type: string }
+        '401': { description: No authenticated session }
+        '403': { description: The channel belongs to a different session }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Invalid socket or channel identifier }
+        '429': { description: Too many attempts }
+        '503': { description: Realtime is not configured for this origin }
   /api/v1/auth/team:
     put:
       operationId: selectActiveTeam
