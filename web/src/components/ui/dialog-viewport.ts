@@ -27,7 +27,7 @@ export function observeDialogViewport() {
 
     const focused = document.activeElement;
     if (!(focused instanceof HTMLElement)) return;
-    const dialog = focused.closest<HTMLElement>('.ui-dialog-content, dialog[open]:not(.portal-drawer)');
+    const dialog = focused.closest<HTMLElement>('.ui-dialog-content, [data-slot="drawer-content"], dialog[open]:not(.portal-drawer)');
     if (!dialog) return;
     // A dialog can pin its header and actions and scroll only the form body.
     const body = focused.closest<HTMLElement>('[data-dialog-scroll-body]');

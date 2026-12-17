@@ -22,6 +22,7 @@ for (const width of [370, 1440]) {
     await page.goto('/users/42?lang=id&from=q%3DNara');
     const detail = page.getByRole('dialog', { name: 'Detail pengguna' });
     await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
+    await expect(detail).toHaveAttribute('data-vaul-drawer-direction', 'right');
     await expect(detail.locator('.user-detail-name').getByText('Aktif', { exact: true })).toBeVisible();
     await expect(detail.getByText('Peran aplikasi', { exact: true })).toBeVisible();
     await detail.getByRole('link', { name: 'Akses', exact: true }).click();
@@ -118,6 +119,8 @@ test('authorized directory shortcut opens the verified-email confirmation and se
   }
   const confirmation = page.getByRole('group', { name: /Send a verification link/ });
   await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.mouse.click(20, 20);
+  await expect(confirmation).toBeVisible();
   const emailAction = page.getByRole('button', { name: 'Send verification email' });
   await expect(emailAction).toHaveCount(0);
   const capture = process.env.USER_DRAWER_CAPTURE_DIR;

@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, XIcon } from 'lucide-react';
 import { workspacePaths } from '@/app/portal-paths';
-import { Drawer } from '@/components/ui/drawer';
+import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { UsersDirectory } from './users-directory';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -42,8 +42,16 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const usersHref = workspacePaths.users + (back.size ? '?' + back : '');
   return <>
     <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles }} backgroundSearch={back} />
-    <Drawer title={t.title} closeLabel={locale === 'id' ? 'Tutup detail pengguna' : 'Close user details'}
-      onClose={() => void navigate(usersHref, { replace: true, state: { focusDirectory: true } })}>
+    <Drawer direction="right" open autoFocus handleOnly repositionInputs={false}
+      onOpenChange={(open) => { if (!open) void navigate(usersHref, { replace: true, state: { focusDirectory: true } }); }}>
+    <DrawerContent aria-describedby={undefined} onPointerDownOutside={(event) => event.preventDefault()}>
+    <DrawerHeader>
+      <DrawerTitle>{t.title}</DrawerTitle>
+      <DrawerClose asChild><Button variant="ghost" className="ui-drawer-close" aria-label={locale === 'id' ? 'Tutup detail pengguna' : 'Close user details'}>
+        <XIcon size={18} aria-hidden="true" />
+      </Button></DrawerClose>
+    </DrawerHeader>
+    <div className="ui-drawer-body" data-dialog-scroll-body="">
     <div className="user-detail-view">
     {detail === undefined && <div className="ui-panel user-detail-panel" aria-busy="true">
       <span role="status" className="sr-only">{t.loading}</span>
@@ -77,6 +85,8 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
       </div>
     </section>}
     </div>
+    </div>
+    </DrawerContent>
     </Drawer>
   </>;
 }
