@@ -9,9 +9,11 @@ import { SecurityActionDialog, SecurityActionForm } from './security-action-dial
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 
 const copy = {
-  id: { email: 'Verifikasi email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', noPasskeys: 'Belum diatur', inactive: 'Belum aktif', unavailable: 'Tidak diketahui', action: 'Kirim email verifikasi', title: 'Kirim email verifikasi?', prompt: 'Tautan verifikasi dikirim ke alamat email saat ini. Akun tidak langsung terverifikasi.', send: 'Kirim email', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
-  en: { email: 'Email verification', passkey: 'Passkeys', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Enabled', noPasskeys: 'None registered', inactive: 'Not enabled', unavailable: 'Unknown', action: 'Send verification email', title: 'Send verification email?', prompt: 'A verification link goes to the current email address. This does not verify the account automatically.', send: 'Send email', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
+  id: { heading: 'Metode masuk', approval: 'Persetujuan pemilik akun diperlukan sebelum metode masuk dapat dihapus.', email: 'Verifikasi email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', noPasskeys: 'Belum diatur', inactive: 'Belum aktif', unavailable: 'Tidak diketahui', action: 'Kirim email verifikasi', title: 'Kirim email verifikasi?', prompt: 'Tautan verifikasi dikirim ke alamat email saat ini. Akun tidak langsung terverifikasi.', send: 'Kirim email', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
+  en: { heading: 'Sign-in methods', approval: 'Account owner approval is required before a sign-in factor can be removed.', email: 'Email verification', passkey: 'Passkeys', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Enabled', noPasskeys: 'None registered', inactive: 'Not enabled', unavailable: 'Unknown', action: 'Send verification email', title: 'Send verification email?', prompt: 'A verification link goes to the current email address. This does not verify the account automatically.', send: 'Send email', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
 };
+
+export const signInMethodsLabel = { id: copy.id.heading, en: copy.en.heading } as const;
 
 export function RecoveryControls({ id, accountId, locale, expireSession, security, name, email, passkeyCount, refresh, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; email?: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void }) {
   const t = copy[locale];
@@ -45,7 +47,13 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     { name: t.passkey, enabled: security?.passkey_configured, positive: registered, negative: t.noPasskeys },
     { name: t.totp, enabled: security?.totp_configured, positive: t.active, negative: t.inactive },
   ];
-  return <ul className="user-detail-methods">
+  const requiresApproval = methods.slice(1).some(({ enabled }, index) => enabled === true && canRecover(index === 0 ? 'passkeys' : 'totp'));
+  return <>
+    <div className="user-detail-section-heading">
+      <h3>{t.heading}</h3>
+      {requiresApproval && <p>{t.approval}</p>}
+    </div>
+    <ul className="user-detail-methods">
     {methods.map(({ name, enabled, positive, negative }, index) => {
       const method = index === 1 ? 'passkeys' : 'totp';
       const hasAction = index === 0 ? canSend : enabled === true && canRecover(method);
@@ -61,12 +69,13 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
           variant="secondary" onClick={() => setOpen(true)}>{t.action}</Button>}
       </li>;
     })}
+    </ul>
     {confirming && <UserVerificationConfirm {...{ id, accountId, locale, expireSession }} close={() => setOpen(false)}
       dialog={{ target: email ? name + ' · ' + email : name, restoreFocus: () => actionButton.current?.focus({ preventScroll: true }) }} />}
     {factor && <AssistedFactorDialog user={id} factor={factor} {...{ name, email, accountId, locale, expireSession }}
       close={() => setFactor(undefined)} restoreFocus={() => factorTrigger.current?.focus({ preventScroll: true })}
       refresh={() => { setCapabilities(undefined); setRecoveryRevision((value) => value + 1); refresh(); }} />}
-  </ul>;
+  </>;
 }
 
 export function UserVerificationConfirm({ id, accountId, locale, expireSession, close, dialog }: {

@@ -53,7 +53,8 @@
   .user-detail-tabs { gap: .5rem; }
 }
 
-.user-detail-section-heading p { color: var(--muted); font-size: .875rem; }
+.user-detail-section-heading p { margin: .25rem 0 0; color: var(--muted); font-size: .875rem; }
+.user-detail-security .user-detail-section-heading { padding-block-end: .65rem; border-block-end: 1px solid var(--line); }
 .user-detail-methods { display: grid; margin: 0; padding: 0; list-style: none; }
 .user-detail-method {
   display: grid;

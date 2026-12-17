@@ -20,11 +20,11 @@ import { backToDirectoryLink, detailTabs, directoryReturnSearch, type UserDetail
 import './users-directory.css';
 import './user-detail.css';
 import { RoleAssignmentDialog } from '../components/role-assignment';
-import { RecoveryControls } from '../components/recovery-controls';
+import { RecoveryControls, signInMethodsLabel } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Buka Tim', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Aktivitas akun' },
-  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', accountStatus: 'Account status', teams: 'Team memberships', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account activity' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Buka Tim', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: signInMethodsLabel.id, historyTitle: 'Aktivitas akun' },
+  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', accountStatus: 'Account status', teams: 'Team memberships', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: signInMethodsLabel.en, historyTitle: 'Account activity' },
 };
 
 export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
@@ -157,10 +157,10 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
             })}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
           </section>
         </div>}
-        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><div className="user-detail-security"><RecoveryControls key={id} name={detail.name} email={detail.email} security={detail.security} passkeyCount={safePasskeyCount(detail.security)} refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} />
-          {sessions && <UserSessionsSection name={detail.name} email={detail.email} control={sessions} onEnded={retry}
+        {tab === 'security' && <div className="user-detail-security"><RecoveryControls key={id} name={detail.name} email={detail.email} security={detail.security} passkeyCount={safePasskeyCount(detail.security)} refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} />
+          {sessions && <UserSessionsSection name={detail.name} email={detail.email} control={sessions} onEnded={retry} showUnavailable={detail.is_disabled}
             onConfirmingChange={setSessionConfirming} {...{ id, accountId, locale, expireSession }} />}
-        </div></>}
+        </div>}
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} onDetailOpenChange={setHistoryOpen} /></>}
         </>}
       </div>
@@ -217,10 +217,10 @@ function DetailPlaceholder({ tab, t, canManageRoles, canOpenTeams }: { tab: User
         </section>
       </div>;
     case 'security':
-      return <div className="user-detail-placeholder" aria-hidden="true">
-        <div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div>
-        <ul className="user-detail-methods">{[1, 2, 3].map((n) => <li key={n} className="user-detail-method">
-          <Skeleton className="size-8" /><div className="user-detail-method-label"><Skeleton className="h-4 w-28" /><Skeleton className="h-4 w-16" /></div>
+      return <div className="user-detail-placeholder user-detail-security" aria-hidden="true">
+        <div className="user-detail-section-heading"><h3>{t.securityTitle}</h3></div>
+        <ul className="user-detail-methods">{[1, 2, 3].map((n) => <li key={n} className="user-detail-method security-method">
+          <Skeleton className="h-4 w-28 max-w-full" /><Skeleton className="h-3 w-16" />
         </li>)}</ul>
       </div>;
     case 'history':

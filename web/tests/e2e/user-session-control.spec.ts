@@ -49,7 +49,7 @@ test('detail Security shows passkey count and requires explicit actor proof befo
   await confirm.getByRole('button', { name: 'End all sessions' }).click();
   await expect(page.getByText('Sessions ended: 2')).toBeVisible();
   await expect(confirm).toHaveCount(0);
-  await expect(sessions.getByText('0 active sessions', { exact: true })).toBeVisible();
+  await expect(sessions.getByText('No active sessions', { exact: true })).toBeVisible();
   expect(writes).toBe(1);
 });
 
@@ -134,7 +134,7 @@ test('authorized session section distinguishes unavailable count from zero witho
   await page.goto('/users/42?lang=en&tab=security');
   const sessions = page.getByRole('region', { name: 'Sessions', exact: true });
   await expect(sessions.getByText('Active session count unavailable')).toBeVisible();
-  await expect(sessions.getByText('0 active sessions')).toHaveCount(0);
+  await expect(sessions.getByText('No active sessions')).toHaveCount(0);
   await expect(sessions.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -182,3 +182,75 @@ test('320px Security uses the localized authenticator confirmation without remov
   expect(starts).toBe(1);
   expect(removals).toBe(0);
 });
+
+for (const width of [320, 390, 1440]) {
+  test(`R11 Security matches the action states and confirmations at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 780 });
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await fixtures(page);
+
+    const base = { email_verified: false, passkey_configured: false, passkey_count: 0, totp_configured: false };
+    const states = [
+      { id: 43, label: 'unverified', name: 'Maya Santoso', email: 'maya@example.test', security: base, active_sessions: 0 },
+      { id: 44, label: 'disabled', name: 'Dea Prameswari', email: 'dea@example.test', security: { ...base, email_verified: true }, active_sessions: null },
+      { id: 45, label: 'assisted', name: 'Ari Wijaya', email: 'ari@example.test', security: { ...user.security, passkey_count: 1 }, active_sessions: 2 },
+    ];
+    await page.route(/\/api\/v1\/users\/(43|44|45)$/, (route) => {
+      const state = states.find(({ id }) => route.request().url().endsWith('/' + id))!;
+      return route.fulfill({ json: { data: {
+        ...user, id: state.id, name: state.name, email: state.email, is_disabled: state.id === 44, security: state.security,
+        session_control: { can_end_all: state.id !== 44, requires_totp: state.id === 45, active_sessions: state.active_sessions },
+      } } });
+    });
+    await page.route(/\/api\/v1\/users\/(43|44|45)\/security-recovery$/, (route) => {
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({ json: { data: {
+        can_resend_verification: path.includes('/43/'),
+        can_disable_passkeys: path.includes('/45/'), can_disable_totp: path.includes('/45/'),
+      } } });
+    });
+    let writes = 0;
+    await page.route(/\/(security-recovery\/(requests|resend-verification)|sessions\/end-all)$/, (route) => {
+      writes++;
+      return route.fulfill({ status: 500 });
+    });
+    for (const state of states) {
+      await page.goto(`/users/${state.id}?lang=en&tab=security`);
+      const drawer = page.getByRole('dialog', { name: 'User details' });
+      await expect(drawer.getByRole('heading', { name: 'Sign-in methods' })).toBeVisible();
+      const hint = drawer.getByText(/Account owner approval is required/);
+      await expect(hint).toHaveCount(state.id === 45 ? 1 : 0);
+      await expect(drawer.getByText(state.id === 43 ? 'No active sessions' : state.id === 44
+        ? 'Active session count unavailable' : '2 active sessions', { exact: true })).toBeVisible();
+      const actions: [string, string][] = state.id === 43 ? [['Send verification email', 'Send verification email?']] : state.id === 45 ? [
+        ['Recover passkey sign-in', 'Request passkey recovery?'],
+        ['Recover authenticator sign-in', 'Request authenticator recovery?'],
+        ['End all sessions', 'End all sessions?'],
+      ] : [];
+      for (const title of ['Send verification email', 'Recover passkey sign-in', 'Recover authenticator sign-in', 'End all sessions']) {
+        await expect(drawer.getByRole('button', { name: title, exact: true })).toHaveCount(actions.some(([action]) => action === title) ? 1 : 0);
+      }
+      await page.screenshot({ path: info.outputPath(state.label + '.png'), animations: 'disabled' });
+      for (const [index, [name, title]] of actions.entries()) {
+        const button = drawer.getByRole('button', { name, exact: true });
+        await button.click();
+        const dialog = page.getByRole('dialog', { name: title, exact: true });
+        await expect(dialog.getByText('What happens')).toBeVisible();
+        await expect(dialog.getByText(state.name + ' · ' + state.email)).toBeVisible();
+        await expect(dialog.getByLabel('Reason (optional)')).toBeVisible();
+        const confirm = dialog.getByRole('button', { name: 'Cancel' });
+        await expect(confirm).toBeFocused();
+        if (name === 'End all sessions') {
+          await expect(dialog.getByLabel('Your current password')).toBeVisible();
+          await expect(dialog.getByLabel('Your authenticator code')).toBeVisible();
+        }
+        expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        await page.screenshot({ path: info.outputPath(state.label + '-confirm-' + index + '.png'), animations: 'disabled' });
+        await confirm.click();
+        await expect(button).toBeFocused();
+      }
+    }
+    expect(writes).toBe(0);
+  });
+}

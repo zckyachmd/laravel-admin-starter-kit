@@ -65,7 +65,7 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(detail.getByRole('heading', { name: 'Peran aplikasi' })).toBeVisible();
       await page.goForward();
     }
-    await expect(detail.getByRole('heading', { name: 'Pemulihan akses' })).toBeVisible();
+    await expect(detail.getByRole('heading', { name: 'Metode masuk' })).toBeVisible();
     await expect(detail.getByText('Terverifikasi', { exact: true })).toBeVisible();
     await expect(detail.getByText('Belum diatur', { exact: true })).toBeVisible();
     await expect(detail.getByText('Autentikator (2FA)', { exact: true })).toBeVisible();
