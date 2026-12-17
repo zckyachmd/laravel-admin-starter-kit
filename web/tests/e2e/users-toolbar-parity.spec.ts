@@ -119,15 +119,29 @@ for (const width of [1440, 390, 320]) {
     const compactRow = await style(statusItem);
     expect(compactRow[0]).toBe(width < 720 ? 44 : 32);
     expect(compactRow[3]).toBe('8px');
-    const statusWidth = (await statusList.boundingBox())!.width;
+    const expectAligned = async (trigger: typeof filter, popup: typeof filter) => {
+      const field = (await trigger.boundingBox())!;
+      const overlay = (await popup.boundingBox())!;
+      expect(Math.abs(overlay.x - field.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(overlay.x + overlay.width - field.x - field.width)).toBeLessThanOrEqual(1);
+      expect(overlay.x).toBeGreaterThanOrEqual(0);
+      expect(overlay.x + overlay.width).toBeLessThanOrEqual(width);
+    };
+    await expectAligned(page.locator('.users-filter-form [aria-expanded=true]'), statusList);
     await capture('status-select');
     await page.keyboard.press('Escape');
+    await expect(statusList).toBeHidden();
+    await expect(status).toBeFocused();
 
     await teams.press('Enter');
     const teamSelect = page.getByRole('dialog', { name: 'Search teams' });
     await expect(teamSelect.getByRole('combobox')).toBeFocused();
     expect((await surface(teams)).background).toBe(openSelectBackground);
-    expect(Math.abs((await teamSelect.boundingBox())!.width - statusWidth)).toBeLessThan(2);
+    await expectAligned(teams, teamSelect);
+    const teamOverlay = (await teamSelect.boundingBox())!;
+    const searchField = (await teamSelect.locator('.ui-select-search-input').boundingBox())!;
+    expect(searchField.x - teamOverlay.x).toBeCloseTo(4);
+    expect(teamOverlay.x + teamOverlay.width - searchField.x - searchField.width).toBeCloseTo(4);
     expect(await style(teamSelect.getByRole('option', { name: 'All teams' }))).toEqual(compactRow);
     await capture('teams-select');
     await page.keyboard.press('Escape');

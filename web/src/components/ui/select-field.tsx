@@ -19,7 +19,8 @@ export function SelectField({ search, ...props }: SelectFieldProps) {
   if (search) return <SearchableSelect search={search} {...props} />;
   return <Select value={props.value} onValueChange={props.onValueChange}>
     <SelectTrigger data-density={props.density} id={props.id} ref={props.triggerRef} className="ui-select-field-trigger"><SelectValue /></SelectTrigger>
-    <SelectContent data-density={props.density}>{props.options.map(({ value, label }) => <SelectItem value={value} key={value}>{label}</SelectItem>)}</SelectContent>
+    <SelectContent data-density={props.density} align={props.density === 'compact' ? 'start' : undefined}
+      collisionPadding={props.density === 'compact' ? 8 : undefined}>{props.options.map(({ value, label }) => <SelectItem value={value} key={value}>{label}</SelectItem>)}</SelectContent>
   </Select>;
 }
 
