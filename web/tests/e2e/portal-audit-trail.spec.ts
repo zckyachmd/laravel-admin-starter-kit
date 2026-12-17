@@ -63,3 +63,29 @@ test('shows a recorded account status reason in authorized instance audit detail
   await expect(detail.getByText(reason, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('shows authorized administrative session and factor events in the audit trail', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.goto(prefix + '/login?lang=en');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.route('**/api/v1/audit-trail*', (route) => route.fulfill({ json: { data: [
+    { event: 'user_sessions_ended', occurred_at: '2026-12-17T01:00:00Z', actor_id: 1, subject_user_id: 2,
+      sessions_ended: 2, reason: 'Synthetic audit note' },
+    { event: 'user_sign_in_factor_disabled', occurred_at: '2026-12-17T00:30:00Z', actor_id: 1, subject_user_id: 2,
+      factor: 'totp', sessions_revoked: 0 },
+  ], has_more: false } }));
+  await page.goto(prefix + '/audit-trail?lang=en');
+  const sessions = page.locator('details').filter({ hasText: 'User sessions ended by administrator' });
+  await sessions.locator('summary').click();
+  await expect(sessions.getByText('Synthetic audit note')).toBeVisible();
+  await expect(sessions.getByText('2', { exact: true })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Changes', exact: true }).click();
+  const recovery = page.locator('details').filter({ hasText: 'Sign-in method disabled after recovery' });
+  await recovery.locator('summary').click();
+  await expect(recovery.getByText('Authenticator (2FA)', { exact: true })).toBeVisible();
+  await expect(recovery.getByText('Synthetic audit note')).toHaveCount(0);
+});
