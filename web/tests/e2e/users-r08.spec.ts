@@ -52,7 +52,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(page.getByRole('heading', { name: member.name })).toBeVisible();
   await page.getByRole('link', { name: 'Access', exact: true }).click();
   await expect(page.getByText('Design', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: /Back to/ }).click();
+  await page.getByRole('button', { name: 'Close user details' }).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   const adminAction = page.getByRole('button', { name: 'Actions for Fixture Admin' });
   await adminAction.click();
