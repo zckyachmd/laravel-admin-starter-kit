@@ -73,7 +73,7 @@ test('Roles is an independent destination in the desktop rail and mobile drawer'
   await expect(drawer.getByRole('link', { name: 'Roles', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
-test('device push keeps its last verified status while reopening', async ({ page }) => {
+test('device push waits for a fresh check before offering Enable on reopen', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
   let reads = 0;
@@ -100,7 +100,7 @@ test('device push keeps its last verified status while reopening', async ({ page
 
   await bell.click();
   await expect.poll(() => release.has(2)).toBe(true);
-  await expect(controls.getByRole('button', { name: 'Enable' })).toBeVisible();
+  await expect(controls.getByRole('button', { name: 'Enable' })).toHaveCount(0);
   release.get(2)!();
   await expect(controls).toHaveCount(0);
   await page.keyboard.press('Escape');
