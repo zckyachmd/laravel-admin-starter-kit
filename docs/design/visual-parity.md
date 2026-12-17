@@ -103,7 +103,7 @@ Passkey management keeps the device list, add form, and removal confirmation as 
 ### Error and sign-in branding
 
 - Set the deployment’s public **APP_NAME** on the API. Sign-in and error screens use that same value, not a separate web label. The browser remembers only the validated public name so a later cold error/offline visit can still show it. A first visit without a response or a browser that disallows storage uses the localized label “Application”/“Aplikasi”.
-- To publish a custom header logo, add a regular PNG file at `web/branding/logo.png` (max. 512 × 512, 64 KiB) and rebuild the web image or restart Vite. The same artwork is embedded in the sign-in and error header and the one public offline snapshot; it is never fetched from a remote URL or drawn from profile data. Without a logo, the header shows the public name’s initial. The PWA installation icons are separate assets and are not substituted as a custom header logo.
+- To publish a custom header logo, add a regular PNG file at `web/branding/logo.png` (max. 512 × 512, 64 KiB) and rebuild the web image or restart Vite. The same artwork is embedded in the sign-in and error header, both sidebar variants, and the public offline snapshot; it is never fetched from a remote URL or drawn from profile data. Without a loadable logo, the sidebar and headers show the public name’s initial. The PWA installation icons are separate assets and are not substituted as a custom header logo.
 - The offline document follows device language and appearance changes across open tabs. An explicit language on the interrupted URL stays pinned unless changed in that tab. With JavaScript/storage unavailable, the manual fallback still works without borrowing an account preference.
 
 ### Dismissing feedback

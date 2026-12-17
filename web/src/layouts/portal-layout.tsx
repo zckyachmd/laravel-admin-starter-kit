@@ -1,4 +1,5 @@
 import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { publicBrandLogo, publicBrandTagline } from '@/lib/public-brand';
 import { prefersReducedMotion } from '@/lib/motion-preference';
 import { AccountAvatar } from '@/components/account-avatar';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -43,12 +44,12 @@ export function PortalNavIcon({ children, className }: { children: ReactNode; cl
 
 function BrandLockup({ brand, short }: { brand: Brand; short?: boolean }) {
   const [failedLogo, setFailedLogo] = useState<string>();
+  const logo = brand.logo !== failedLogo ? brand.logo : undefined;
+  const initial = (brand.name.match(/\p{L}|\p{N}/u)?.[0] ?? Array.from(brand.name.trim())[0] ?? 'P').toUpperCase();
   return (
     <div className="portal-shell-brand" data-short={short || undefined}>
-      <span className="portal-mark" aria-hidden="true">
-        {brand.logo && brand.logo !== failedLogo
-          ? <img src={brand.logo} alt="" onError={() => setFailedLogo(brand.logo)} />
-          : brand.name.match(/\p{L}|\p{N}/u)?.[0].toUpperCase() ?? 'P'}
+      <span className="portal-mark" data-custom-logo={logo ? true : undefined} aria-hidden="true">
+        {logo ? <img src={logo} width={36} height={36} alt="" onError={() => setFailedLogo(logo)} /> : initial}
       </span>
       <span className="portal-shell-brand-copy"><strong tabIndex={0} title={brand.name} aria-label={brand.name}>{short ? brand.shortName ?? brand.name : brand.name}</strong>
         {brand.tagline && <small title={brand.tagline}>{brand.tagline}</small>}
@@ -67,7 +68,7 @@ function readSidebarPreference(): boolean {
 
 export function PortalLayout({ avatar,
   locale, loading, identity, labels: t, sections, languageQuery, breadcrumbParents, currentTitle,
-  controlsDisabled, signingOut, signOut, children, alerts, brand = { name: authCapabilities().app_name, tagline: defaultTagline[locale] },
+  controlsDisabled, signingOut, signOut, children, alerts, brand = { name: authCapabilities().app_name, logo: publicBrandLogo, tagline: publicBrandTagline || defaultTagline[locale] },
   command, notifications, unreadNotifications, notificationScope, onNotificationsOpen, teamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {

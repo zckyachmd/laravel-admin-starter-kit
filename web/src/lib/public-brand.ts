@@ -27,3 +27,4 @@ export function publicAppName(locale: Locale): string {
 }
 
 export const publicBrandLogo: string | undefined = import.meta.env.PUBLIC_BRAND_LOGO;
+export const publicBrandTagline: string | undefined = import.meta.env.VITE_BRAND_TAGLINE;

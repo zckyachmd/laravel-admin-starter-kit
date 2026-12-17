@@ -166,14 +166,19 @@ export default defineConfig(({ command, mode }) => {
   }
   const https = tlsDirectory ? readDevTls(tlsDirectory, new URL(origin).hostname) : undefined;
 
-  const contact = loadEnv(mode, webRoot, ['VITE_SUPPORT_EMAIL']).VITE_SUPPORT_EMAIL?.trim() ?? '';
+  const publicEnv = loadEnv(mode, webRoot, ['VITE_SUPPORT_EMAIL', 'VITE_BRAND_TAGLINE']);
+  const contact = publicEnv.VITE_SUPPORT_EMAIL?.trim() ?? '';
   const supportEmail = contact.length <= 254 && /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$/.test(contact)
     ? contact : '';
+
+  const tagline = publicEnv.VITE_BRAND_TAGLINE?.trim() ?? '';
+  const brandTagline = tagline.length <= 120 && !/[\p{Cc}\p{Cf}]/u.test(tagline) ? tagline : '';
 
   const logo = publicBrandLogo();
   return {
     define: {
       'import.meta.env.VITE_SUPPORT_EMAIL': JSON.stringify(supportEmail),
+      'import.meta.env.VITE_BRAND_TAGLINE': JSON.stringify(brandTagline),
       'import.meta.env.PUBLIC_BRAND_LOGO': JSON.stringify(logo),
     },
     plugins: [portalStateReload(), react(), tailwindcss(), portalInstallAssets(logo)],
@@ -182,7 +187,7 @@ export default defineConfig(({ command, mode }) => {
       include: ['tests/**/*.{test,spec}.{ts,tsx}'],
       exclude: [...configDefaults.exclude, 'tests/e2e/**', 'tests/contract/**', 'tests/webkit/**'],
     },
-    // The proxy and watcher are server-side; only the public support contact and packaged logo are explicitly exposed.
+    // The proxy and watcher are server-side; only approved public branding and support fields are explicitly exposed.
     envPrefix: [],
     base: command === 'build' ? '/portal-assets/' : '/',
     build: { manifest: 'manifest.json' },

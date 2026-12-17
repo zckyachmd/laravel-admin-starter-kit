@@ -86,10 +86,14 @@ take precedence. Restart Vite after changing an environment file.
 
 Proxy and polling settings are read only by the Vite development server.
 The optional public `VITE_SUPPORT_EMAIL` is baked into the frontend when
-running the standalone web build. A blank value hides it. The stock Docker
-image does not accept this value at deployment runtime or as a build argument;
-derived images can supply it explicitly in their frontend build stage. Do
-not put secrets in any `VITE_*` variable. Auth and realtime capabilities come from the API, as does
+running the standalone web build. A blank value hides it. For Docker, use the web build argument on a custom image; the deployed
+image does not read it at runtime. Do
+not put secrets in any `VITE_*` variable. The sidebar also accepts a public build-time `VITE_BRAND_TAGLINE` (up to 120
+characters, excluding control and invisible formatting characters). An exported
+shell value wins over `web/.env`; values are trimmed. Blank or invalid values
+show the localized default (Internal workspace / Ruang kerja internal). This
+does not alter the app name, sign-in page, or install manifest.
+Auth and realtime capabilities come from the API, as does
 the optional public `APP_VERSION` release label. Set that label on the API
 deployment using a SemVer-shaped value up to 48 ASCII characters (e.g.
 `1.2.3` or `1.2.3-rc.1`); a blank or invalid value hides the label. For a production-style local check,

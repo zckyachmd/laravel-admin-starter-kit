@@ -6,6 +6,7 @@ ARG VITE_SUPPORT_EMAIL
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+ARG VITE_BRAND_TAGLINE
 RUN npm run build
 
 FROM php:8.4-fpm-bookworm AS php-runtime

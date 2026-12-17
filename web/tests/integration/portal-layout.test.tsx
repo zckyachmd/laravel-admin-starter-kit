@@ -22,7 +22,8 @@ test('renders only supplied controls and marks the real link within a submenu', 
   expect(markup).toMatch(/href="\/workspace\/dashboard\?lang=en"[^>]*>Dashboard<\/a>/);
   expect(markup).toContain('<span aria-current="page" title="Roles">Roles</span>');
   expect(markup).toContain('title="An unusually long Portal brand"');
-  expect(markup).toContain('>Portal</strong>');
+  expect(markup).toContain('>An unusually long Portal brand</strong>');
+  expect(markup).toContain('>Workspace</small>');
   expect(markup).toContain('aria-expanded="true"');
   expect(markup).toMatch(/aria-current="page"[^>]+href="\/workspace\/users\/roles\?lang=en"/);
   expect(markup).toContain('<div class="portal-footer-actions"><a href="/workspace/help">Help</a>');

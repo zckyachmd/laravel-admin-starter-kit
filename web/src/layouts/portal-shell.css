@@ -48,6 +48,7 @@
 .portal-shell-brand-copy small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; line-height: 1.25; color: var(--muted); }
 .portal-shell-brand:focus-within .portal-shell-brand-label { position: absolute; inset: 100% auto auto 2px; z-index: 3; clip-path: none; max-width: min(280px, 85vw); min-width: min-content; overflow-wrap: anywhere; padding: .5rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: .75rem; }
 .portal-shell-brand .portal-mark { overflow: hidden; flex: none; width: 36px; height: 36px; border-radius: 11px; }
+.portal-shell-brand .portal-mark[data-custom-logo] { background: var(--panel); }
 .portal-shell-brand img { width: 100%; height: 100%; object-fit: contain; }
 
 .portal-nav-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; min-width: 0; }

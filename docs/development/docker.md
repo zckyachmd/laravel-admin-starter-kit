@@ -430,7 +430,11 @@ Set the optional public release label through the API's `APP_VERSION` in
 either mode; the web image reads it from the API at runtime. The optional public [`VITE_SUPPORT_EMAIL`](../../web/.env.example) is read from
 the Compose env in development. For a custom production web image, pass it
 as a Docker build argument (`--build-arg VITE_SUPPORT_EMAIL`) when building
-the `web` target. Production does not read it from runtime environment.
+the `web` target. The sidebar tagline uses the same split: set the public
+`VITE_BRAND_TAGLINE` in the dev Compose env, or supply
+`--build-arg VITE_BRAND_TAGLINE="Internal operations"` for a custom production
+`web` image before publishing it. Production reads neither value at runtime;
+without a tagline, the sidebar uses its localized default.
 
 ### Optional production realtime
 
