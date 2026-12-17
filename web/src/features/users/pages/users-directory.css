@@ -186,13 +186,11 @@
     position: absolute;
     z-index: -1;
     inset: 5px;
-    border: 1px solid var(--line);
     border-radius: .5rem;
-    background: var(--panel);
+    background: transparent;
   }
   .users-panel .data-table .users-row-menu:is(:active,[aria-expanded=true]) { background: transparent; }
   .users-row-menu:is(:active,[aria-expanded=true])::before {
-    border-color: var(--control);
     background: color-mix(in srgb, var(--text) 7%, var(--panel));
   }
   @media (hover: hover) {
@@ -202,6 +200,6 @@
     }
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    :root:not([data-reduce-motion]) .users-row-menu::before { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+    :root:not([data-reduce-motion]) .users-row-menu::before { transition: background-color 120ms ease-out; }
   }
 }
