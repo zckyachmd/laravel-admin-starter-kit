@@ -22,16 +22,16 @@ for (const width of [1440, 390, 320]) {
       expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     } else {
       await expect(trigger.locator('kbd')).toHaveCount(1);
-      await expect(trigger.locator('kbd')).toHaveCSS('borderRadius', '4px');
+      await expect(trigger.locator('kbd')).toHaveCSS('border-radius', '4px');
     }
-    await expect(trigger).toHaveCSS('borderRadius', radius);
+    await expect(trigger).toHaveCSS('border-radius', radius);
     await page.screenshot({ path: info.outputPath('command-launcher.png'), animations: 'disabled' });
     if (width < 768) await trigger.click();
     else await trigger.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Search commands' });
     const input = dialog.getByRole('combobox');
     await expect(input).toBeFocused();
-    await expect(dialog.locator('.portal-command-query')).toHaveCSS('borderRadius', radius);
+    await expect(dialog.locator('.portal-command-query')).toHaveCSS('border-radius', radius);
     await input.fill('Users');
     await expect(dialog.getByRole('option', { name: /Users/ })).toBeVisible();
     await page.screenshot({ path: info.outputPath('command-field.png'), animations: 'disabled' });
