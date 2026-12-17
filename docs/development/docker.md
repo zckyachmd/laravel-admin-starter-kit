@@ -9,6 +9,9 @@ The shared image stages live in `docker/Dockerfile`, with service-specific
 configuration in `docker/php/` and `docker/nginx/`. The dev override and
 external release pipeline build from the repository root; production Compose
 has no build context and does not need the application source tree.
+The dev and production API targets share the digest-pinned PHP 8.5 FPM
+Bookworm base in the Dockerfile. Composer resolves against PHP 8.5.0,
+while the image uses the pinned security patch.
 
 ## Names and environment boundaries
 
@@ -43,7 +46,7 @@ Use a separate checkout for each development instance to isolate its data.
 
 ```sh
 cp .env.example .env.compose.dev
-docker run --rm php:8.4-cli-bookworm php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'
+docker run --rm php:8.5.14-fpm-bookworm php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'
 ```
 
 Put the generated value in `APP_KEY` in `.env.compose.dev`, set

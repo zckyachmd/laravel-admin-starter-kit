@@ -1,6 +1,6 @@
 # Architecture
 
-Internal workspace first. React 19 + TypeScript + Vite + Tailwind on the frontend; Laravel 13, PHP 8.4-compatible source (tested only on the installed Mac runtime unless a matrix says otherwise), and Fortify on the backend. Docker dev uses PostgreSQL 17, while production uses an external database configured through Laravel. The stock Docker API includes PostgreSQL and MySQL drivers; the release checks record independently verified engines. The `access-admin` gate requires an enabled, setup-complete Admin with a reconciled Spatie Admin role and the required permission. The account flag alone cannot grant access. Resolve patches and JS toolchain versions from the repository locks. Node is a build tool, not a production service.
+Internal workspace first. React 19 + TypeScript + Vite + Tailwind on the frontend; Laravel 13, PHP 8.5+ (both Docker targets use the same PHP 8.5 FPM Bookworm base), and Fortify on the backend. Docker dev uses PostgreSQL 17, while production uses an external database configured through Laravel. The stock Docker API includes PostgreSQL and MySQL drivers; the release checks record independently verified engines. The `access-admin` gate requires an enabled, setup-complete Admin with a reconciled Spatie Admin role and the required permission. The account flag alone cannot grant access. Resolve patches and JS toolchain versions from the repository locks. Node is a build tool, not a production service.
 
 | Location | Responsibility |
 |---|---|

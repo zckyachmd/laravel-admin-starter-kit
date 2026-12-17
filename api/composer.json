@@ -10,7 +10,7 @@
     "license": "MIT",
     "require": {
         "ext-zip": "*",
-        "php": "^8.4",
+        "php": "^8.5",
         "laravel/fortify": "^1.45",
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.0",
@@ -77,7 +77,7 @@
             "php-http/discovery": true
         },
         "platform": {
-            "php": "8.4.0"
+            "php": "8.5.0"
         }
     },
     "minimum-stability": "stable",

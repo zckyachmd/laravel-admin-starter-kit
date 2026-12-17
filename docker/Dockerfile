@@ -9,7 +9,7 @@ COPY web/ ./
 ARG VITE_BRAND_TAGLINE
 RUN npm run build
 
-FROM php:8.4-fpm-bookworm AS php-runtime
+FROM php:8.5.14-fpm-bookworm@sha256:8d7da055fe7a7992630ce226c5b8845000a465c602a5170cbe0064345a9109d1 AS php-runtime
 COPY --from=busybox:1.37.0-musl /bin/busybox /usr/local/bin/busybox
 RUN ln -s /usr/local/bin/busybox /usr/local/bin/unzip \
     && sed -i "s|http://deb.debian.org|https://deb.debian.org|g" /etc/apt/sources.list.d/debian.sources \
