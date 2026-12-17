@@ -1,3 +1,4 @@
+import { UserSessionsSection } from '../components/end-user-sessions';
 import { sessionControl, safePasskeyCount } from '../api/user-session-control-api';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -42,12 +43,14 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const { key: locationKey } = useLocation();
   const [drawer, setDrawer] = useState({ locationKey, open: true });
   const [emailConfirming, setEmailConfirming] = useState(false);
+  const [sessionConfirming, setSessionConfirming] = useState(false);
   const closeRequested = useRef<string>(null);
   if (drawer.locationKey !== locationKey) setDrawer({ locationKey, open: true });
   useLayoutEffect(() => () => { closeRequested.current = null; }, [locationKey]);
   const { detail, retry } = useUserDetail(accountId, id, expireSession);
 
   const href = (tab: UserDetailTab) => userDetailHref(id, tab, back.toString());
+  const sessions = detail && sessionControl(detail);
   const usersHref = workspacePaths.users + (back.size ? '?' + back : '');
   return <>
     <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles, presenceTransport }} backgroundSearch={back} />
@@ -58,7 +61,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           setDrawer({ locationKey, open: false });
         }
       }}>
-    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (emailConfirming) event.preventDefault(); }}
+    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (emailConfirming || sessionConfirming) event.preventDefault(); }}
       onCloseAutoFocus={(event) => {
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
@@ -114,7 +117,10 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
             </li>;
           })}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
         </>}
-        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} name={detail.name} security={detail.security} sessionControl={sessionControl(detail)} passkeyCount={safePasskeyCount(detail.security)} refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} /></>}
+        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} name={detail.name} security={detail.security} passkeyCount={safePasskeyCount(detail.security)} refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} />
+          {sessions && <UserSessionsSection name={detail.name} control={sessions} onEnded={retry}
+            onConfirmingChange={setSessionConfirming} {...{ id, accountId, locale, expireSession }} />}
+        </>}
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}
         </>}
       </div>

@@ -10,7 +10,7 @@ import { endUserSessions, type SessionControl } from '../api/user-session-contro
 
 const copy = {
   en: {
-    action: 'End all sessions', label: 'Sign-in sessions', status: 'Ends the user’s sessions on all devices',
+    action: 'End all sessions', label: 'Sessions', unavailableCount: 'Active session count unavailable', count: (n: string) => n + ' active sessions',
     prompt: 'This signs the user out on all devices, including remembered sign-ins. Their account, password, passkeys and authenticator settings stay unchanged.',
     cancel: 'Cancel', close: 'Close', password: 'Your current password', code: 'Your authenticator code',
     reason: 'Reason (optional)', pending: 'Ending sessions…', success: (count: string) => count === '0' ? 'No sessions needed to be ended.' : 'Sessions ended: ' + count,
@@ -19,7 +19,7 @@ const copy = {
     failed: 'Could not confirm whether the sessions ended. Check before trying again.',
   },
   id: {
-    action: 'Akhiri semua sesi', label: 'Sesi masuk', status: 'Keluarkan pengguna dari semua perangkat',
+    action: 'Akhiri semua sesi', label: 'Sesi', unavailableCount: 'Jumlah sesi aktif tidak tersedia', count: (n: string) => n + ' sesi aktif',
     prompt: 'Pengguna akan keluar dari semua perangkat, termasuk sesi yang diingat. Akun, kata sandi, passkey, dan autentikatornya tidak berubah.',
     cancel: 'Batal', close: 'Tutup', password: 'Kata sandimu saat ini', code: 'Kode autentikatormu',
     reason: 'Alasan (opsional)', pending: 'Mengakhiri sesi…', success: (count: string) => count === '0' ? 'Tidak ada sesi yang perlu diakhiri.' : 'Sesi diakhiri: ' + count,
@@ -31,9 +31,9 @@ const copy = {
 
 export const endSessionsLabel = { en: copy.en.action, id: copy.id.action } as const;
 
-export function EndUserSessions({ id, name, accountId, locale, control, expireSession, close, restoreFocus }: {
+export function EndUserSessions({ id, name, accountId, locale, control, expireSession, close, restoreFocus, onEnded }: {
   id: number; name: string; accountId: number; locale: Locale; control: SessionControl;
-  expireSession: () => void; close: () => void; restoreFocus: () => void;
+  expireSession: () => void; close: () => void; restoreFocus: () => void; onEnded: () => void;
 }) {
   const t = copy[locale];
   const field = useId();
@@ -62,6 +62,7 @@ export function EndUserSessions({ id, name, accountId, locale, control, expireSe
     }, controller.signal).then((ended) => {
       if (controller.signal.aborted) return;
       close();
+      onEnded();
       toast.success(t.success(new Intl.NumberFormat(locale).format(ended)));
     }).catch((failure: unknown) => {
       if (controller.signal.aborted) return;
@@ -105,9 +106,9 @@ export function EndUserSessions({ id, name, accountId, locale, control, expireSe
   </Dialog>;
 }
 
-export function EndUserSessionsRow({ id, name, accountId, locale, control, expireSession, onConfirmingChange }: {
+export function UserSessionsSection({ id, name, accountId, locale, control, expireSession, onConfirmingChange, onEnded }: {
   id: number; name: string; accountId: number; locale: Locale; control: SessionControl;
-  expireSession: () => void; onConfirmingChange: (confirming: boolean) => void;
+  expireSession: () => void; onConfirmingChange: (confirming: boolean) => void; onEnded: () => void;
 }) {
   const t = copy[locale];
   const [open, setOpen] = useState(false);
@@ -117,12 +118,15 @@ export function EndUserSessionsRow({ id, name, accountId, locale, control, expir
     onConfirmingChange(true);
     return () => onConfirmingChange(false);
   }, [open, onConfirmingChange]);
-  if (!control.can_end_all) return null;
-  return <li className="user-detail-method">
-    <span className="user-detail-method-icon"><LogOutIcon size={17} aria-hidden="true" /></span>
-    <div className="user-detail-method-label"><strong>{t.label}</strong><span className="ui-muted">{t.status}</span></div>
-    <Button ref={button} variant="secondary" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>
-    {open && <EndUserSessions {...{ id, name, accountId, locale, control, expireSession }} close={() => setOpen(false)}
+  return <section aria-label={t.label}>
+    <div className="user-detail-section-heading"><h3>{t.label}</h3></div>
+    <ul className="user-detail-methods"><li className="user-detail-method">
+      <span className="user-detail-method-icon"><LogOutIcon size={17} aria-hidden="true" /></span>
+      <span className="user-detail-method-label"><strong aria-live="polite">{control.active_sessions === null
+        ? t.unavailableCount : t.count(new Intl.NumberFormat(locale).format(control.active_sessions))}</strong></span>
+      {control.can_end_all && <Button ref={button} variant="secondary" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>}
+    </li></ul>
+    {open && control.can_end_all && <EndUserSessions {...{ id, name, accountId, locale, control, expireSession, onEnded }} close={() => setOpen(false)}
       restoreFocus={() => button.current?.focus({ preventScroll: true })} />}
-  </li>;
+  </section>;
 }

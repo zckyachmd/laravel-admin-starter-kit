@@ -8,23 +8,20 @@ import { InlineConfirmation } from '@/components/inline-confirmation';
 import { ApiHttpError } from '@/lib/api/errors';
 import { readUserSecurityRecovery, requestUserVerificationEmail, type RecoveryFactor } from '../api/user-security-recovery-api';
 import type { Locale } from '@/locales';
-import type { SessionControl } from '../api/user-session-control-api';
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
-import { EndUserSessionsRow } from './end-user-sessions';
 
 const copy = {
   id: { email: 'Email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', inactive: 'Belum diatur', unavailable: 'Tidak diketahui', action: 'Kirim email verifikasi', prompt: 'Kirim tautan verifikasi ke alamat email akun saat ini?', cancel: 'Batal', send: 'Kirim', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
   en: { email: 'Email', passkey: 'Passkey', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Active', inactive: 'Not set up', unavailable: 'Unknown', action: 'Send verification email', prompt: 'Send a verification link to this account’s current email address?', cancel: 'Cancel', send: 'Send', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
 };
 
-export function RecoveryControls({ id, accountId, locale, expireSession, security, name, passkeyCount, sessionControl, refresh, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; passkeyCount?: number; sessionControl?: SessionControl; refresh: () => void; onConfirmingChange: (confirming: boolean) => void }) {
+export function RecoveryControls({ id, accountId, locale, expireSession, security, name, passkeyCount, refresh, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void }) {
   const t = copy[locale];
   const [capabilities, setCapabilities] = useState<Awaited<ReturnType<typeof readUserSecurityRecovery>>>();
   const [factor, setFactor] = useState<RecoveryFactor>();
   const [recoveryRevision, setRecoveryRevision] = useState(0);
   const factorTrigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [endingSessions, setEndingSessions] = useState(false);
   const actionButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -39,9 +36,9 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
   const canSend = capabilities?.can_resend_verification === true && security?.email_verified === false;
   const confirming = canSend && open;
   useLayoutEffect(() => {
-    onConfirmingChange(confirming || endingSessions || factor !== undefined);
-    return () => { if (confirming || endingSessions || factor !== undefined) onConfirmingChange(false); };
-  }, [confirming, endingSessions, factor, onConfirmingChange]);
+    onConfirmingChange(confirming || factor !== undefined);
+    return () => { if (confirming || factor !== undefined) onConfirmingChange(false); };
+  }, [confirming, factor, onConfirmingChange]);
   const canRecover = (method: RecoveryFactor) => (method === 'passkeys'
     ? capabilities?.can_disable_passkeys === true : capabilities?.can_disable_totp === true);
   const methods = [
@@ -72,7 +69,6 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     {factor && <AssistedFactorDialog user={id} factor={factor} {...{ name, accountId, locale, expireSession }}
       close={() => setFactor(undefined)} restoreFocus={() => factorTrigger.current?.focus({ preventScroll: true })}
       refresh={() => { setCapabilities(undefined); setRecoveryRevision((value) => value + 1); refresh(); }} />}
-    {sessionControl && <EndUserSessionsRow {...{ id, name, accountId, locale, expireSession }} control={sessionControl} onConfirmingChange={setEndingSessions} />}
   </ul>;
 }
 

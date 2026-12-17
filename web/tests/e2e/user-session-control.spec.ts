@@ -19,9 +19,10 @@ async function fixtures(page: Page) {
 
 test('detail Security shows passkey count and requires explicit actor proof before ending sessions', async ({ page }) => {
   await fixtures(page);
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
-    session_control: { can_end_all: true, requires_totp: true } } } }));
   let writes = 0;
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+    session_control: { can_end_all: true, requires_totp: true, active_sessions: writes ? 0 : 2 } } } }));
+
   await page.route('**/api/v1/users/42/sessions/end-all', (route) => {
     writes++;
     const request = route.request();
@@ -35,6 +36,8 @@ test('detail Security shows passkey count and requires explicit actor proof befo
 
   await page.goto('/users/42?lang=en&tab=security');
   await expect(page.getByText('2 passkeys', { exact: true })).toBeVisible();
+  const sessions = page.getByRole('region', { name: 'Sessions', exact: true });
+  await expect(sessions.getByText('2 active sessions', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'End all sessions' }).click();
   const confirm = page.getByRole('dialog', { name: 'End all sessions' });
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -46,6 +49,7 @@ test('detail Security shows passkey count and requires explicit actor proof befo
   await confirm.getByRole('button', { name: 'End all sessions' }).click();
   await expect(page.getByText('Sessions ended: 2')).toBeVisible();
   await expect(confirm).toHaveCount(0);
+  await expect(sessions.getByText('0 active sessions', { exact: true })).toBeVisible();
   expect(writes).toBe(1);
 });
 
@@ -107,4 +111,18 @@ test('Security drawer exposes only available recovery actions and never starts r
   await dialog.getByRole('button', { name: 'Request approval' }).click();
   await expect(dialog.getByText('Waiting for the account owner to approve.')).toBeVisible();
   expect(starts).toBe(1);
+});
+
+
+test('authorized session section distinguishes unavailable count from zero without suggesting an unavailable write', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await fixtures(page);
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+    session_control: { can_end_all: false, requires_totp: false, active_sessions: null } } } }));
+  await page.goto('/users/42?lang=en&tab=security');
+  const sessions = page.getByRole('region', { name: 'Sessions', exact: true });
+  await expect(sessions.getByText('Active session count unavailable')).toBeVisible();
+  await expect(sessions.getByText('0 active sessions')).toHaveCount(0);
+  await expect(sessions.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

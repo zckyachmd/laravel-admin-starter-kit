@@ -4,14 +4,16 @@ import type { operations } from '@/lib/api/generated/v1';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { requireWorkspaceConnection } from '@/lib/api/session-write-gate';
 
-export type SessionControl = { can_end_all: true; requires_totp: boolean };
+export type SessionControl = { can_end_all: boolean; requires_totp: boolean; active_sessions: number | null };
 
 export function sessionControl(detail: unknown): SessionControl | undefined {
   if (!detail || typeof detail !== 'object' || !('session_control' in detail)) return;
   const control = detail.session_control;
-  if (!control || typeof control !== 'object' || !('can_end_all' in control) || control.can_end_all !== true
+  if (!control || typeof control !== 'object' || !('can_end_all' in control) || typeof control.can_end_all !== 'boolean'
     || !('requires_totp' in control) || typeof control.requires_totp !== 'boolean') return;
-  return { can_end_all: true, requires_totp: control.requires_totp };
+  const raw = 'active_sessions' in control ? control.active_sessions : undefined;
+  const active_sessions = typeof raw === 'number' && Number.isSafeInteger(raw) && raw >= 0 ? raw : null;
+  return { can_end_all: control.can_end_all, requires_totp: control.requires_totp, active_sessions };
 }
 
 export function safePasskeyCount(security: unknown): number | undefined {

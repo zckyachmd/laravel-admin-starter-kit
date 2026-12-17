@@ -52,7 +52,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     const abort = new AbortController();
     void readUser(menu.user.id, abort.signal).then((detail) => {
       const control = sessionControl(detail);
-      if (!abort.signal.aborted && control) setSessionMenu({ choice: menu, control });
+      if (!abort.signal.aborted && control?.can_end_all) setSessionMenu({ choice: menu, control });
     }).catch(() => { /* No projected capability, no action. */ });
     return () => abort.abort();
   }, [accountId, menu, pendingPage, query.page]);
@@ -186,7 +186,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       accountId={accountId} locale={locale} expireSession={expireSession} restoreFocus={() => restore(recovery.anchor)}
       close={() => setRecovery(undefined)} refresh={() => statusChanged(recovery.user.id)} />}
     {endingSessions && <EndUserSessions id={endingSessions.user.id} name={endingSessions.user.name} control={endingSessions.control}
-      {...{ accountId, locale, expireSession }} close={() => setEndingSessions(undefined)}
+      {...{ accountId, locale, expireSession }} close={() => setEndingSessions(undefined)} onEnded={() => statusChanged(endingSessions.user.id)}
       restoreFocus={() => restore(endingSessions.anchor)} />}
     {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
