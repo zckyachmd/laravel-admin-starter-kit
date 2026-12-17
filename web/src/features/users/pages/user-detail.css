@@ -3,6 +3,8 @@
 .user-detail-link:hover { color: var(--text); text-decoration: underline; }
 .user-detail-panel { padding: 0; min-inline-size: 0; overflow: hidden; }
 .user-detail-panel[aria-busy], .user-detail-panel:has(> [role=alert]) { padding: 1rem; }
+.user-detail-placeholder { display: flex; align-items: center; gap: .75rem; }
+.user-detail-placeholder > :first-child { flex: none; }
 .user-detail-identity { padding: 1rem 1.25rem; display: flex; align-items: center; gap: .75rem; overflow-wrap: anywhere; }
 .user-detail-identity .users-avatar { width: 2.75rem; height: 2.75rem; flex: none; }
 .user-detail-name { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .55rem; }

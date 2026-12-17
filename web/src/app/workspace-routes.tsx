@@ -30,7 +30,10 @@ const RoleManagement = lazy(() => import('@/features/users/components/role-manag
 const AccessRequestMonitor = lazy(() => import('@/features/access-requests/components/access-request-monitor').then((module) => ({ default: module.AccessRequestMonitor })));
 const TeamDirectory = lazy(() => import('@/features/teams/pages/team-directory').then((module) => ({ default: module.TeamDirectory })));
 const UsersQueryScope = lazy(() => import('@/features/users/users-query-scope').then((module) => ({ default: module.UsersQueryScope })));
-const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
+// Keep the drawer shell with the directory bundle; its data remains lazy and permission-bound.
+const loadUsersFeature = () => import('@/features/users');
+const UsersDirectory = lazy(() => loadUsersFeature().then((module) => ({ default: module.UsersDirectory })));
+const UserDetail = lazy(() => loadUsersFeature().then((module) => ({ default: module.UserDetail })));
 const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
 
 function DashboardRoute() {
@@ -70,7 +73,6 @@ const accessTitles = {
   id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', selectTeam: 'Gunakan pengalih ruang kerja untuk memilih tim.' },
 } satisfies Record<Locale, Record<string, string>>;
 
-const UserDetail = lazy(() => import('@/features/users/pages/user-detail').then((m) => ({ default: m.UserDetail })));
 function UsersQueryRoute() {
   const context = useOutletContext<WorkspaceOutletContext>();
   const identity = context.identity;

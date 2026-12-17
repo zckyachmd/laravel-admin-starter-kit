@@ -15,8 +15,8 @@ import './user-detail.css';
 import { RecoveryControls } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', access: 'Akses', security: 'Keamanan', history: 'Riwayat', profile: 'Profil akun', role: 'Peran aplikasi', teams: 'Tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
-  en: { title: 'User details', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', role: 'Application role', teams: 'Teams', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', access: 'Akses', security: 'Keamanan', history: 'Riwayat', profile: 'Profil akun', role: 'Peran aplikasi', teams: 'Tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
+  en: { title: 'User details', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', role: 'Application role', teams: 'Teams', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
 };
 
 export function UserDetail({ accountId, locale, expireSession, canManageRoles }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean }) {
@@ -45,7 +45,15 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     <Drawer title={t.title} closeLabel={locale === 'id' ? 'Tutup detail pengguna' : 'Close user details'}
       onClose={() => void navigate(usersHref, { replace: true, state: { focusDirectory: true } })}>
     <div className="user-detail-view">
-    {detail === undefined && <div className="ui-panel user-detail-panel" aria-busy="true"><Skeleton className="h-12 w-52" /><Skeleton className="mt-4 h-8 w-full" /></div>}
+    {detail === undefined && <div className="ui-panel user-detail-panel" aria-busy="true">
+      <span role="status" className="sr-only">{t.loading}</span>
+      <div className="user-detail-placeholder">
+        <Skeleton className="size-11 rounded-full" />
+        <div className="min-w-0"><Skeleton className="h-4 w-36 max-w-full" /><Skeleton className="mt-2 h-3 w-44 max-w-full" /></div>
+      </div>
+      <Skeleton className="mt-4 h-8 w-full" />
+      <Skeleton className="mt-3 h-16 w-full" />
+    </div>}
     {detail === 'failed' && <div className="ui-panel user-detail-panel"><p role="alert">{t.failed}</p><Button variant="secondary" onClick={retry}>{t.retry}</Button></div>}
     {detail && detail !== 'failed' && <section className="ui-panel user-detail-panel">
       <div className="user-detail-identity">

@@ -57,7 +57,12 @@ test('authorized directory shortcut opens the verified-email confirmation and se
     data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1,
       stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 }, can_change_status: false },
   } }));
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: member } }));
+  let finishDetail: () => void = () => {};
+  const detailResponse = new Promise<void>((resolve) => { finishDetail = resolve; });
+  await page.route('**/api/v1/users/42', async (route) => {
+    await detailResponse;
+    await route.fulfill({ json: { data: member } });
+  });
   let capabilityReads = 0;
   let allow = false;
   await page.route('**/api/v1/users/42/security-recovery', (route) => {
@@ -99,7 +104,18 @@ test('authorized directory shortcut opens the verified-email confirmation and se
   await expect(menu.getByRole('menuitem', { name: 'View details' })).toBeFocused();
   await expect(menu.getByRole('menuitem', { name: /Disable passkey|Disable authenticator/ })).toHaveCount(0);
   await shortcut.click();
-  await expect(page).toHaveURL(/tab=security&action=verification/);
+  try {
+    await expect(page).toHaveURL(/tab=security&action=verification/);
+    const drawer = page.getByRole('dialog', { name: 'User details' });
+    await expect(drawer.getByRole('button', { name: 'Close user details' })).toBeVisible();
+    await expect(drawer.locator('[aria-busy=true] [data-slot=skeleton]').first()).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0);
+    if (process.env.USER_DRAWER_CAPTURE_DIR) await page.screenshot({
+      path: process.env.USER_DRAWER_CAPTURE_DIR + '/users-security-loading.png', animations: 'disabled',
+    });
+  } finally {
+    finishDetail();
+  }
   const confirmation = page.getByRole('group', { name: /Send a verification link/ });
   await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
   const emailAction = page.getByRole('button', { name: 'Send verification email' });
