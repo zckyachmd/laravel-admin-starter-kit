@@ -1,7 +1,5 @@
 export const usersDirectoryCopy = {
   title: 'Pengguna', search: 'Cari berdasarkan nama atau email', status: 'Status', all: 'Semua status',
-  export: 'Ekspor CSV', exporting: 'Menyiapkan CSV…', exportFailed: 'CSV tidak dapat diunduh.',
-  exportLimit: 'Terlalu banyak pengguna. Persempit filter sebelum mengekspor.',
   apply: 'Terapkan filter', name: 'Nama', email: 'Email', role: 'Peran', admin: 'Admin', member: 'Anggota',
   active: 'Aktif', setupRequired: 'Perlu penyiapan akun', disabled: 'Nonaktif', loading: 'Memuat pengguna…', empty: 'Tidak ada pengguna yang ditemukan.',
   failed: 'Daftar pengguna tidak dapat dimuat.', retry: 'Coba lagi', pages: 'Halaman daftar pengguna',
@@ -72,8 +70,7 @@ export const directoryUi = {
   manageRoles: 'Kelola peran', requestVerification: 'Kirim email verifikasi',
   audiences: 'Semua akun', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
   filters: 'Filter', filterTitle: 'Filter dan urutkan', sort: 'Urutkan berdasarkan nama', ascending: 'Nama · A–Z', descending: 'Nama · Z–A',
-  clear: 'Reset', export: 'Ekspor', exportTitle: 'Ekspor pengguna', csv: 'Unduh CSV', xlsx: 'Unduh XLSX',
-  exportFailed: 'Ekspor tidak dapat diunduh.', downloading: 'Menyiapkan unduhan…', exportScope: 'Mencakup semua hasil terfilter yang diizinkan, bukan hanya halaman ini.',
+  clear: 'Reset',
   details: 'Lihat detail', show: 'Buka detail', hide: 'Ciutkan detail', close: 'Tutup', reasonCategory: 'Kategori alasan', chooseReason: 'Pilih kategori',
   reasonDetail: 'Alasan', reasonHint: 'Tersimpan di Audit. Jangan masukkan kata sandi atau kode.', reasonMissing: 'Isi alasan sebelum melanjutkan.',
   categoryMissing: 'Pilih kategori alasan yang valid.', refreshAfterConflict: 'Muat ulang direktori',

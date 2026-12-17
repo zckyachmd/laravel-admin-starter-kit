@@ -1,7 +1,5 @@
 export const usersDirectoryCopy = {
   title: 'User Directory', search: 'Search by name or email', status: 'Status', all: 'All statuses',
-  export: 'Export CSV', exporting: 'Preparing CSV…', exportFailed: 'CSV could not be downloaded.',
-  exportLimit: 'Too many users. Narrow the filters before exporting.',
   apply: 'Apply filters', name: 'Name', email: 'Email', role: 'Role', admin: 'Admin', member: 'Member',
   active: 'Active', setupRequired: 'Setup required', disabled: 'Disabled', loading: 'Loading users…', empty: 'No users found.',
   failed: 'We couldn’t load the user directory.', retry: 'Try again', pages: 'User directory pages',
@@ -72,8 +70,7 @@ export const directoryUi = {
   manageRoles: 'Manage roles', requestVerification: 'Send verification email',
   audiences: 'All accounts', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
   filters: 'Filter', filterTitle: 'Filter and sort', sort: 'Sort by name', ascending: 'Name · A–Z', descending: 'Name · Z–A',
-  clear: 'Reset', export: 'Export', exportTitle: 'Export users', csv: 'Download CSV', xlsx: 'Download XLSX',
-  exportFailed: 'The export could not be downloaded.', downloading: 'Preparing download…', exportScope: 'Includes permitted results across all pages matching these filters.',
+  clear: 'Reset',
   details: 'View details', show: 'Show details', hide: 'Hide details', close: 'Close', reasonCategory: 'Reason category', chooseReason: 'Select a category',
   reasonDetail: 'Reason', reasonHint: 'Saved in Audit Trail. Do not include passwords or codes.', reasonMissing: 'Enter a reason to continue.',
   categoryMissing: 'Select a valid reason category.', refreshAfterConflict: 'Refresh directory',
