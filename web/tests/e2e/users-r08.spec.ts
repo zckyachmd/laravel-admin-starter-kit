@@ -250,16 +250,18 @@ test('duplicate queued responses stay quiet and export notifications use standar
 
 test('a delayed first-row capability cannot move focus or add actions to a different open row', async ({ page }) => {
   await mockDirectory(page);
-  const release = Promise.withResolvers<void>();
-  const responseAttempted = Promise.withResolvers<void>();
+  let release = () => {};
+  const delay = new Promise<void>((resolve) => { release = resolve; });
+  let resolveAttempt = () => {};
+  const responseAttempted = new Promise<void>((resolve) => { resolveAttempt = resolve; });
   await page.route('**/api/v1/users/78', async (route) => {
-    await release.promise;
+    await delay;
     try {
       await route.fulfill({ json: { data: { ...member, session_control: { can_end_all: true, requires_totp: false, active_sessions: 2 } } } });
     } catch {
       // The previous row's request is expected to be canceled when its menu closes.
     } finally {
-      responseAttempted.resolve();
+      resolveAttempt();
     }
   });
   await signIn(page);
@@ -275,8 +277,8 @@ test('a delayed first-row capability cannot move focus or add actions to a diffe
   await second.press('Enter');
   const menu = page.getByRole('menu', { name: 'Actions for Fixture Admin' });
   await menu.getByRole('menuitem', { name: 'View details' }).press('ArrowDown');
-  release.resolve();
-  await responseAttempted.promise;
+  release();
+  await responseAttempted;
   await expect(menu.getByRole('menuitem', { name: 'Status history' })).toBeFocused();
   await expect(menu.getByRole('menuitem', { name: /End .*sessions/ })).toHaveCount(0);
   await page.keyboard.press('Tab');
