@@ -60,21 +60,21 @@ test('numbered page changes retain the confirmed footer and keep prior rows iner
   });
   await page.goto('/users?lang=en&view=page');
   const next = page.getByRole('button', { name: 'Next', exact: true });
-  await expect(page.getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
+  const picker = page.getByRole('button', { name: 'Go to page', exact: true });
+  await expect(picker).toContainText('Page 1');
   await next.click();
   try {
     await expect(page).toHaveURL(/page=2/);
     await expect(next).toBeFocused();
     await expect(next).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(picker).toContainText('Page 1');
     const pending = page.locator('.users-panel [inert][aria-busy=true]');
     await expect(pending.getByText('First page row')).toBeVisible();
     await expect(page.getByRole('button', { name: /Actions for First page row/ })).toHaveCount(0);
   } finally { release(); }
-  await expect(page.getByRole('button', { name: 'Page 2', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(picker).toContainText('Page 2');
   await expect(page.getByRole('rowheader', { name: /Second page row/ })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 780 });
-  const picker = page.getByRole('button', { name: 'Go to page', exact: true });
   await picker.click();
   const jump = page.getByRole('spinbutton', { name: 'Go to page' });
   await expect(jump).toBeFocused();

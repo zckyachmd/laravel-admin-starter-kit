@@ -87,4 +87,4 @@ export const directoryUi = {
   reasons: { policy: 'Kebijakan atau perubahan akses', security: 'Keamanan akun', account_recovery: 'Pemulihan akun', account_verification: 'Verifikasi akun', administrative: 'Administratif', other: 'Lainnya' },
 } as const;
 
-export const directoryPagingCopy = { mode: 'Mode tabel', scroll: 'Muat saat gulir', pages: 'Paginasi', more: 'Muat lagi', loading: 'Memuat pengguna berikutnya…', retry: 'Coba lagi', end: 'Semua hasil telah dimuat', first: 'Halaman pertama', last: 'Halaman terakhir', size: 'Baris per halaman', suffix: '/hal', jump: 'Lompat ke halaman', of: 'dari', clearQuery: 'Hapus pencarian' };
+export const directoryPagingCopy = { mode: 'Mode tabel', scroll: 'Muat saat gulir', pages: 'Paginasi', more: 'Muat lagi', loading: 'Memuat pengguna berikutnya…', retry: 'Coba lagi', end: 'Semua hasil telah dimuat', first: 'Halaman pertama', last: 'Halaman terakhir', jump: 'Lompat ke halaman', of: 'dari', clearQuery: 'Hapus pencarian' };

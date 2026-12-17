@@ -2,7 +2,7 @@ import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { tablePageSizes, type TablePageSize } from '@/components/data-table-pager';
+import { tablePageSizes } from '@/components/data-table-pager';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Locale } from '@/locales';
@@ -52,13 +52,11 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
     if (mode === 'page' && !params.has('page') && !params.has('view')) params.set('view', 'page');
     if (params.toString() !== search.toString()) setSearch(params);
   }
-  function changeTable(nextMode: 'page' | 'cursor', size: TablePageSize = pageSize) {
+  function changeTable(nextMode: 'page' | 'cursor') {
     setSearch((current) => {
       const next = new URLSearchParams(current);
       next.set('view', nextMode);
       next.delete('page');
-      if (size === 25) next.delete('per_page');
-      else next.set('per_page', String(size));
       return next;
     });
   }
@@ -120,9 +118,9 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
       <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
         pendingPage={directory.pendingPage}
         table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, copy: labels }
-          : { mode, pageSize, loading: labels.loading, changeSize: (size) => changeTable('page', size), copy: {
+          : { mode, pageSize, loading: labels.loading, copy: {
             label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
-            size: labels.size, sizeLabel: (value) => value + labels.suffix, jump: labels.jump, count: (value) => labels.of + ' ' + value,
+            jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
         setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={getPresence} restoreDirectoryFocus={() => title.current?.focus()} />
     </section>

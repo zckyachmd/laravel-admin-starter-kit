@@ -37,110 +37,54 @@
   @keyframes table-end-appear { from { opacity: 0; } }
 }
 
-/* R09.6: numbered desktop navigation, narrow page picker, quiet size control. */
+/* R09–R09.3: range at left, compact previous / current / next at right. */
 .data-table-pager {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: .5rem 1rem;
-  padding: .6rem .875rem;
+  justify-content: space-between;
+  gap: .25rem .625rem;
+  padding: .35rem .75rem;
   border-block-start: 1px solid var(--line);
   color: var(--muted);
-  font-size: .8125rem;
+  font-size: .75rem;
   font-variant-numeric: tabular-nums;
 }
-.data-table-pager-summary,
-.data-table-pager-controls,
-.data-table-page-numbers { display: flex; align-items: center; min-inline-size: 0; }
-.data-table-pager-summary { flex-wrap: wrap; gap: .375rem .875rem; }
-.data-table-pager-summary > span { font-weight: 550; }
-.data-table-pager .data-table-page-size {
-  position: relative;
-  isolation: isolate;
+.data-table-pager-summary { min-inline-size: 0; overflow-wrap: anywhere; }
+.data-table-pager-controls { display: flex; align-items: center; flex: none; }
+.data-table-pager-controls > button,
+.data-table-page-picker-trigger {
   min-block-size: 32px;
-  inline-size: auto;
-  padding-inline: .55rem;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: .75rem;
-  font-weight: 650;
-  gap: .35rem;
-}
-.data-table-page-size::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border: 1px solid var(--line);
+  padding-inline: .4rem;
   border-radius: .5rem;
-  background: var(--panel);
+  color: var(--text);
+  font-size: inherit;
 }
-.data-table-page-size > svg { inline-size: 12px; block-size: 12px; }
-.data-table-pager-controls > button:not(:disabled):active,
-.data-table-page-size[aria-expanded=true]::before {
+.data-table-pager-controls > button { inline-size: 32px; padding: 0; }
+.data-table-page-picker { position: relative; }
+.data-table-page-picker-trigger { white-space: nowrap; }
+.data-table-pager :is(.data-table-pager-controls > button:not(:disabled), .data-table-page-picker-trigger):active,
+.data-table-page-picker-trigger[aria-expanded=true] {
   background: color-mix(in srgb, var(--text) 7%, var(--panel));
 }
 @media (hover: hover) {
-  .data-table-pager-controls > button:not(:disabled):hover,
-  .data-table-page-size:hover::before {
+  .data-table-pager :is(.data-table-pager-controls > button:not(:disabled), .data-table-page-picker-trigger):hover {
     background: color-mix(in srgb, var(--text) 4%, var(--panel));
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion]) .data-table-pager-controls > button,
-  :root:not([data-reduce-motion]) .data-table-page-size::before {
+  :root:not([data-reduce-motion]) .data-table-pager :is(.data-table-pager-controls > button, .data-table-page-picker-trigger) {
     transition: background-color 120ms ease-out;
   }
 }
-.data-table-pager-controls, .data-table-page-numbers { gap: .14rem; }
-.data-table-page-numbers > span { min-inline-size: 1rem; text-align: center; }
-.data-table-pager-controls > button, .data-table-page-numbers > button {
-  flex: none;
-  inline-size: 32px;
-  min-block-size: 32px;
-  padding: 0;
-  border-radius: .5rem;
-  color: var(--text);
-  font-size: .75rem;
-  font-weight: 650;
-}
-.data-table-page-numbers > button[aria-current=page] {
-  background: color-mix(in srgb, var(--text) 6%, var(--panel));
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.data-table-page-picker { display: none; position: relative; }
-.data-table-page-picker[data-many] { display: block; }
-.data-table-page-picker-trigger {
-  min-block-size: 32px;
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  white-space: nowrap;
-  align-items: center;
-  justify-content: center;
-  gap: .3rem;
-  padding-inline: .48rem;
-  background: transparent;
-  color: var(--text);
-  font-size: .75rem;
-  font-weight: 650;
-}
-.data-table-page-picker-trigger::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border: 1px solid var(--line);
-  border-radius: .5rem;
-  background: var(--panel);
+@media (pointer: coarse) {
+  .data-table-pager :is(.data-table-pager-controls > button, .data-table-page-picker-trigger) { min-block-size: 44px; }
+  .data-table-pager-controls > button { inline-size: 44px; }
 }
 .data-table-page-jump {
   position: absolute;
   z-index: 5;
   inset-block-end: calc(100% + .4rem);
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
+  inset-inline-end: -1.65rem;
   inline-size: 11rem;
   padding: .5rem;
   display: grid;
@@ -154,27 +98,7 @@
 }
 .data-table-page-jump label { grid-column: 1 / -1; font-weight: 650; }
 .data-table-page-jump input { min-inline-size: 0; inline-size: 100%; }
-@media (hover: hover) {
-  .data-table-pager :is(.data-table-page-numbers > button, .data-table-page-picker-trigger):hover {
-    background: color-mix(in srgb, var(--text) 4%, var(--panel));
-  }
-}
-@container (max-width: 560px) {
-  .data-table-pager { grid-template-columns: minmax(0, 1fr); gap: .25rem; padding: .35rem .625rem; }
-  .data-table-pager-summary { justify-content: space-between; }
-  .data-table-pager-controls { justify-content: space-between; min-inline-size: 0; gap: 0; }
-  .data-table-page-numbers { display: none; }
-  .data-table-page-picker { display: block; }
-}
+.data-table-page-jump-boundaries { grid-column: 1 / -1; display: flex; justify-content: space-between; }
 @media (pointer: coarse) {
-  .data-table-pager .data-table-page-size,
-  .data-table-pager-controls > button, .data-table-page-picker-trigger { min-block-size: 44px; }
-  .data-table-pager-controls > button { inline-size: 44px; }
-  :is(.data-table-page-size, .data-table-page-picker-trigger)::before { inset-block: 6px; }
-}
-@container (max-width: 320px) {
-  .data-table-page-picker { min-inline-size: 0; }
-  .data-table-page-picker-trigger { max-inline-size: 100%; white-space: normal; line-height: 1.2; }
-  .data-table-page-picker-trigger > span { min-inline-size: 0; overflow-wrap: anywhere; }
-  .data-table-page-picker-trigger > svg { flex: none; }
+  .data-table-page-jump button { min-block-size: 44px; min-inline-size: 44px; }
 }

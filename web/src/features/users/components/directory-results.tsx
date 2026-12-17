@@ -21,7 +21,7 @@ import { ChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
 type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children'>
-  | { mode: 'page'; pageSize: TablePageSize; changeSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
+  | { mode: 'page'; pageSize: TablePageSize; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
 export function DirectoryResults({ accountId, canManageRoles, locale, query, result, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
@@ -141,7 +141,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     {table.mode === 'cursor' ? <DataTableViewport label={copy.title} {...table}>{contents}</DataTableViewport> : <>
       <div className="users-page-rows" inert={pendingPage || undefined} aria-hidden={pendingPage || undefined} aria-busy={pendingPage || undefined}>{contents}</div>
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
-        count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changeSize={table.changeSize} changePage={(page) => setQuery({ page })} />
+        count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePage={(page) => setQuery({ page })} />
     </>}
     {menu && menu.page === query.page && !pendingPage && <ActionMenu id={menuId} anchor={menu.anchor} point={menu.point} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
       if (focus) restore(menu.anchor);
