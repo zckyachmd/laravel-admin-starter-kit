@@ -6,13 +6,17 @@ import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import './directory-stats.css';
 
-function StatusInfo({ name, description, open, onOpenChange }: {
-  name: string; description: string; open: boolean; onOpenChange: (open: boolean) => void;
+function StatusInfo({ name, description, open, anotherOpen, onOpenChange }: {
+  name: string; description: string; open: boolean; anotherOpen: boolean; onOpenChange: (open: boolean) => void;
 }) {
   const touchWasOpen = useRef<boolean | undefined>(undefined);
 
   return <Tooltip open={open} onOpenChange={onOpenChange}>
     <TooltipTrigger type="button" className="users-metric-info" aria-label={name}
+      onPointerEnter={(event) => {
+        // Check the newly entered status even while the prior tooltip's hover corridor is active.
+        if (event.pointerType === 'mouse' && anotherOpen) onOpenChange(true);
+      }}
       onPointerDown={(event) => { touchWasOpen.current = event.pointerType === 'touch' ? open : undefined; }}
       onClick={(event) => {
         if (touchWasOpen.current === undefined || event.detail === 0) return;
@@ -57,7 +61,7 @@ export function DirectoryStats({ locale, stats, pending }: {
           <span className="users-metric-dot" aria-hidden="true" />
           <span className="users-metric-label">
             <span>{label}</span>
-            <StatusInfo name={ui.metricInfo(label)} description={description} open={openHint === kind}
+            <StatusInfo name={ui.metricInfo(label)} description={description} open={openHint === kind} anotherOpen={openHint !== undefined && openHint !== kind}
               onOpenChange={(open) => setOpenHint((current) => open ? kind : current === kind ? undefined : current)} />
           </span>
         </dt>
