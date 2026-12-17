@@ -2,6 +2,13 @@ import { expect, test } from '@playwright/test';
 
 test('user details keep account status in the header and preserve a filtered return link', async ({ page }) => {
   await page.setViewportSize({ width: 370, height: 800 });
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw Error('Use the disposable cross-app fixture.');
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
     data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
     meta: { account_preferences: { locale: 'id', theme: 'system' } },
@@ -12,16 +19,17 @@ test('user details keep account status in the header and preserve a filtered ret
   } }));
   await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
   await page.goto('/users/42?lang=id&from=q%3DNara');
-  await expect(page.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
-  await expect(page.locator('.user-detail-name').getByText('Aktif', { exact: true })).toBeVisible();
-  await expect(page.getByText('Peran aplikasi', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Akses', exact: true }).click();
-  await expect(page.getByText('Operasional', { exact: true })).toBeVisible();
-  await expect(page.getByText('Peran aplikasi', { exact: true })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Keamanan', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Metode keamanan' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Kembali ke Pengguna' })).toHaveAttribute('href', '/users?q=Nara&lang=id');
+  const detail = page.getByRole('dialog', { name: 'Detail pengguna' });
+  await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
+  await expect(detail.locator('.user-detail-name').getByText('Aktif', { exact: true })).toBeVisible();
+  await expect(detail.getByText('Peran aplikasi', { exact: true })).toBeVisible();
+  await detail.getByRole('link', { name: 'Akses', exact: true }).click();
+  await expect(detail.getByText('Operasional', { exact: true })).toBeVisible();
+  await expect(detail.getByText('Peran aplikasi', { exact: true })).toHaveCount(0);
+  await detail.getByRole('link', { name: 'Keamanan', exact: true }).click();
+  await expect(detail.getByRole('heading', { name: 'Metode keamanan' })).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
+  await expect(detail.getByRole('link', { name: 'Kembali ke Pengguna' })).toHaveAttribute('href', '/users?q=Nara&lang=id');
 });
 
 test('authorized directory shortcut opens the verified-email confirmation and sends a bound empty JSON request', async ({ page }) => {
