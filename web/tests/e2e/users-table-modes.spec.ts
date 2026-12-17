@@ -75,6 +75,7 @@ test('mobile pagination sends exact size and page, fits the viewport, and jumps 
   await page.getByRole('button', { name: 'Last page' }).click();
   await expect(page).toHaveURL(/page=6/);
   const jump = page.getByRole('spinbutton', { name: 'Go to page' });
+  await expect(jump).toHaveValue('6');
   await jump.fill('3');
   await jump.press('Enter');
   await expect(page).toHaveURL(/page=3/);
