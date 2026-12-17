@@ -14,7 +14,7 @@ has no build context and does not need the application source tree.
 
 The base project name is `starter-prod`; adding `compose.dev.yaml` changes the
 default to `starter-dev`. Container names include the project and service,
-for example `starter-dev-database-1` and `starter-prod-worker-1`.
+for example `starter-dev-database` and `starter-prod-worker`.
 Keep service names stable:
 
 | Service | Role |
@@ -22,22 +22,24 @@ Keep service names stable:
 | `web` | Vite with hot reload in dev; Nginx and the built Portal in production |
 | `api` | Laravel API and migrations |
 | `worker` | Runs Laravel queues using the same API image |
-| `database` | Dev only: PostgreSQL 17 in a project-scoped named volume |
-| `mailpit` | Dev only: captures SMTP in a project-scoped named volume |
-| `rustfs` | Dev only: private S3-compatible storage in a project-scoped named volume |
+| `database` | Dev only: PostgreSQL 17 with host-bound data |
+| `mailpit` | Dev only: captures SMTP with host-bound data |
+| `rustfs` | Private S3-compatible storage with separate production and development host directories |
 
 Dev image tags are `<project>-api:dev` and `<project>-web:dev`. Production uses
 the configured registry images, without a local build. Existing deployments
 must keep their explicit `-p` value when upgrading, because changing a project
-name selects a different volume. Do not fix container names manually; Compose
-service names are also the internal DNS names.
+name selects a different volume. Explicit names use `<project>-<service>`; choose
+a unique project name on each host. A fixed container name limits each service
+to one replica. Compose service names remain the internal DNS names.
 
 ## Development (explicit override)
 
 Use a Docker engine with Linux containers and Docker Compose v2.24.4 or later. On Windows, run these commands in
 Git Bash or WSL 2. A checkout inside the WSL filesystem usually gives better file
-watching than a Windows-mounted path. Use a distinct Compose project name from
-production so the volumes and database never overlap.
+watching than a Windows-mounted path. Use a distinct Compose project name and
+distinct host paths for each environment; project names do not isolate bind mounts.
+Use a separate checkout for each development instance to isolate its data.
 
 ```sh
 cp .env.example .env.compose.dev
@@ -49,6 +51,49 @@ Put the generated value in `APP_KEY` in `.env.compose.dev`, set
 `DB_PASSWORD` for the local PostgreSQL role. Keep that file private. If using another
 port, change both `PORTAL_PORT` and `APP_URL`.
 
+For a fresh development instance, prepare the bind directories under this
+repository's `./docker` directory. Docker Desktop users must share the checkout
+with the Linux engine.
+
+```sh
+mkdir -p ./docker/dev-data/storage/app/private ./docker/dev-data/storage/app/public ./docker/dev-data/storage/framework/cache/data ./docker/dev-data/storage/framework/sessions ./docker/dev-data/storage/framework/views ./docker/dev-data/storage/logs ./docker/dev-data/postgres ./docker/dev-data/mailpit ./docker/dev-data/rustfs ./docker/dev-data/vendor ./docker/dev-data/node_modules ./docker/dev-data/web-logs
+```
+
+### Linux host account access
+
+Set both values in the private Compose env file using the output of
+`id -u apps` and `id -g apps` on the Docker host:
+
+```dotenv
+HOST_UID=1000
+HOST_GID=1000
+```
+
+Use a dedicated non-root host account. Compose runs the services with those
+numeric IDs, so the account owns files they create on bind mounts on rootful
+Linux without user namespace remapping. Prepare directories as that account.
+For an existing deployment, stop writers, back up data, and transfer ownership
+of the relevant bind directories to the configured identity before restarting.
+Migrating from Alpine PostgreSQL to Debian PostgreSQL requires a verified
+logical dump and restore into a fresh data directory. PostgreSQL requires
+restrictive data directory permissions. Use SQL or a dump to inspect contents.
+
+Production Nginx access and error logs are in
+`./docker/production-data/web-logs` (`WEB_DATA_PATH`). Development Vite output
+is in `./docker/dev-data/web-logs/vite.log`. Configure host log rotation for
+these files. For Nginx, reopen log files after rotating them with
+`docker compose kill -s USR1 web` using the deployment's Compose options.
+Restart Vite after rotating its redirected output.
+
+For an existing dev instance, stop writers and back up the old project-scoped
+`postgres_data`, `mailpit_data`, and `rustfs_data` volumes and `api/storage`.
+Copy their complete contents to the corresponding new directories while the
+services are stopped, preserving ownership and permissions; verify the copy
+before starting. Keep the original volumes for rollback. Empty directories start
+a fresh database and object store, they do not migrate previous data. Inspect
+PostgreSQL through its client and RustFS through its console or S3 API; their
+host directories are internal data formats, not files to edit directly.
+
 ```sh
 docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml up --build --wait --wait-timeout 360
 ```
@@ -57,16 +102,16 @@ Wait for `up` to succeed before starting the installer. The dev health checks
 wait for Composer and npm installs, then check that Vite can reach Laravel.
 The dev worker waits for the install and access catalog to become ready
 before consuming jobs.
-The existing API source bind keeps API and worker daily Laravel logs in
-`api/storage/logs/` (seven daily files by default). No extra mount or Docker
+API and worker daily Laravel logs are in
+`./docker/dev-data/storage/logs/` (seven daily files by default). No Docker
 command is needed to read them:
 
 ```sh
-tail -F "api/storage/logs/laravel-$(date -u +%F).log"
+tail -F "./docker/dev-data/storage/logs/laravel-$(date -u +%F).log"
 ```
 
-Keep local Laravel logs private. Vite startup and PostgreSQL output are available
-via Compose `logs`. Client logs stay in browser diagnostics or the app's
+Keep local Laravel logs private. PostgreSQL output is available via Compose
+`logs`. Client logs stay in browser diagnostics or the app's
 telemetry, not a synthetic Docker log file. Production continues to use
 bounded container JSON logs.
 
@@ -170,12 +215,41 @@ bundle. Use the provider hostname. `DB_SSLROOTCERT` is the trusted CA file
 path for either driver; mount the provider's CA inside the container if it
 is not already in the image's system bundle. Never reuse the
 dev database or credentials.
-For a **fresh install only**, use the base file:
+For a **fresh install only**, first prepare the host directories. The API image
+runs as UID/GID 33 and RustFS as UID/GID 10001; ensure the Docker host can
+write the configured paths. For default IDs on a Linux Docker host. When setting `HOST_UID` and
+`HOST_GID`, use that pair for all three ownership commands:
+
+```sh
+sudo mkdir -p ./docker/production-data/storage/app/private ./docker/production-data/storage/app/public ./docker/production-data/storage/framework/cache/data ./docker/production-data/storage/framework/sessions ./docker/production-data/storage/framework/views ./docker/production-data/storage/logs ./docker/production-data/rustfs ./docker/production-data/web-logs
+sudo chmod 700 ./docker/production-data/storage ./docker/production-data/rustfs
+sudo chown -R 33:33 ./docker/production-data/storage
+sudo chown 10001:10001 ./docker/production-data/rustfs
+sudo chown 101:101 ./docker/production-data/web-logs
+```
+
+Set `API_DATA_PATH` and `RUSTFS_DATA_PATH` for different host locations;
+both directories must already exist. Restrict host access because they contain
+private data. Docker Desktop paths and ownership depend on its file sharing
+configuration. Production Laravel logs remain structured Docker logs with
+rotation: use `docker compose --env-file .env.compose.prod -p starter-prod logs api worker web rustfs`.
+Existing Compose env files must rename `PORTAL_STORAGE_PATH` to `API_DATA_PATH`
+and `WEB_LOG_PATH` to `WEB_DATA_PATH` before upgrading, preserving their values.
+Do not edit live RustFS data directly; use the S3 API for object operations.
+
+Existing installations must stop writers, back up and copy the complete old
+named `storage` volume to the new host directory preserving contents and runtime
+ownership, verify it and retain the old volume for rollback before starting the
+new configuration. If migrating an earlier RustFS volume, follow RustFS's
+documented migration procedure and validate a restore; do not start against an
+empty directory and assume previous objects were moved.
+
+Set the RustFS root credentials as described below, then use the base file:
 
 ```sh
 docker compose --env-file .env.compose.prod -p starter-prod pull
 # Verify the immutable image pairing before starting services (see release guide).
-docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never api web
+docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never rustfs api web
 docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:install --force
 docker compose --env-file .env.compose.prod -p starter-prod exec api php artisan app:ready --security
 docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never worker
@@ -255,10 +329,39 @@ default sender use the base name. Neither registry image nor Vite needs a
 separate name or rebuild for a rename. Existing installations should plan
 for cookie/cache namespace changes when changing the base name.
 
+### Production RustFS container
+
+Production Compose runs RustFS 1.0.7 on one host, with a persistent host bind
+and no published API or console port. A single host is not highly
+available or a backup; arrange independent backups and test a restore before
+relying on it. See the [RustFS Docker instructions](https://docs.rustfs.com/en/installation/container/docker).
+
+Set unique, strong `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` in the private
+production env file. Start only the storage service first:
+
+```sh
+docker compose --env-file .env.compose.prod -p starter-prod pull rustfs
+docker compose --env-file .env.compose.prod -p starter-prod up -d --no-build --pull never rustfs
+docker compose --env-file .env.compose.prod -p starter-prod ps rustfs
+```
+
+Wait for healthy status. Provision a private bucket and a separate application
+credential with list/read/write/delete permissions using an authorized S3
+administration client on the same private network. Do not use the RustFS root
+credentials as application credentials. Set `AWS_ENDPOINT=http://rustfs:9000`
+and the other S3 settings below to that bucket and application credential.
+The connection is unencrypted on the Docker network; protect the host and
+network, and use TLS for traffic crossing hosts.
+Provisioning, bucket permissions, object backup and restore are operator steps;
+starting the container does not perform them. Check an authenticated avatar and
+directory export against the private bucket before accepting traffic.
+Validate the configuration without starting services with
+`sh docker/tests/rustfs-compose.test.sh`.
+
 ### Optional external RustFS storage
 
-Production Compose does not run RustFS, initialize a bucket, or contact an S3
-service by default. Laravel's default filesystem remains local, including avatars.
+Production Compose does not initialize a bucket or contact an S3 service by
+default. Laravel's default filesystem remains local, including avatars.
 To opt into an operator-managed RustFS server, first provision a private S3 bucket,
 then set the following in the private production Compose env:
 
@@ -445,9 +548,8 @@ is local only; it does not enable realtime on HTTP in production.
 
 - Mailpit inbox: `http://localhost:8025` (`PORTAL_MAILPIT_PORT`).
   The API and worker use `mailpit:1025` only. SMTP is not published to the host
-  and has no external relay. The `mailpit_data` volume keeps captured messages
-  across restarts and container replacement. Keep the same Compose project
-  name and avoid `down -v`. Use synthetic addresses only.
+  and has no external relay. `./docker/dev-data/mailpit` keeps captured messages
+  across restarts and container replacement. Use synthetic addresses only.
   App email verification and password recovery remain unavailable in standard
   HTTP development; their production HTTPS protections are unchanged.
 - RustFS console: `http://localhost:9001/rustfs/console/` (`PORTAL_RUSTFS_PORT`).
@@ -456,10 +558,10 @@ is local only; it does not enable realtime on HTTP in production.
   `starter-dev` bucket on startup, and profile avatars use that bucket through
   the existing authenticated avatar API. Development storage does not import
   existing local avatar files; re-upload fixture avatars if switching drivers.
-  The `rustfs_data` volume preserves objects on restart; the console uses only
+  `./docker/dev-data/rustfs` preserves objects on restart; the console uses only
   the synthetic local access key and secret in `compose.dev.yaml`.
 
-Neither service exists in the production Compose stack; production uses external RustFS only when explicitly enabled.
+Production Compose includes a separate RustFS service and no Mailpit service.
 
 ## Inspect the development PostgreSQL database
 

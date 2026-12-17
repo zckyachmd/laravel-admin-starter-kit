@@ -140,7 +140,7 @@ Search for that ID in the log sink for the running mode:
 # Docker production: use the env file and project name used at startup.
 docker compose --env-file .env.compose.prod -p starter-prod logs web api | grep -F '<request-id>'
 # Docker development: Laravel's daily logs are already available on the host.
-grep -F '<request-id>' api/storage/logs/laravel-*.log
+grep -F '<request-id>' ./docker/dev-data/storage/logs/laravel-*.log
 ```
 
 Authenticated client reports of API 5xx failures carry a module, page, status

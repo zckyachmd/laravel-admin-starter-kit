@@ -9,6 +9,8 @@ x-realtime-app: &realtime-app
 
 services:
   api:
+    container_name: ${COMPOSE_PROJECT_NAME}-api
+    user: "${HOST_UID:-33}:${HOST_GID:-33}"
     image: ${PORTAL_API_IMAGE:-}
     pull_policy: always
     logging: &bounded-json-logs
@@ -88,10 +90,21 @@ services:
       DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in your Compose env file}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your Compose env file}
     volumes:
-      - storage:/var/www/starter/api/storage
+      - type: bind
+        source: ${API_DATA_PATH:-./docker/production-data/storage}
+        target: /var/www/starter/api/storage
+        bind:
+          create_host_path: false
     networks: [default, realtime]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   worker:
+    container_name: ${COMPOSE_PROJECT_NAME}-worker
+    user: "${HOST_UID:-33}:${HOST_GID:-33}"
     logging: *bounded-json-logs
     image: ${PORTAL_API_IMAGE:-}
     pull_policy: always
@@ -104,10 +117,16 @@ services:
     command: [php, artisan, "queue:work", database, "--queue=portal-realtime,password-recovery,account-email,notifications,default,web-push,team-invitations", "--sleep=1", "--timeout=45"]
     environment: *api-environment
     volumes:
-      - storage:/var/www/starter/api/storage
+      - type: bind
+        source: ${API_DATA_PATH:-./docker/production-data/storage}
+        target: /var/www/starter/api/storage
+        bind:
+          create_host_path: false
     networks: [default, realtime]
 
   web:
+    container_name: ${COMPOSE_PROJECT_NAME}-web
+    user: "${HOST_UID:-101}:${HOST_GID:-101}"
     logging: *bounded-json-logs
     image: ${PORTAL_WEB_IMAGE:-}
     pull_policy: always
@@ -121,10 +140,61 @@ services:
       PORTAL_REALTIME_ORIGIN: ${COMPOSE_PROFILES:+${APP_URL}}
       PORTAL_REALTIME_PUBLIC_KEY: ${COMPOSE_PROFILES:+${REVERB_APP_KEY}}
     networks: [default, realtime]
+    volumes:
+      - type: bind
+        source: ${WEB_DATA_PATH:-./docker/production-data/web-logs}
+        target: /var/log/portal
+        bind:
+          create_host_path: false
     ports:
       - "127.0.0.1:${PORTAL_PORT:?Set PORTAL_PORT in your Compose env file}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  rustfs:
+    container_name: ${COMPOSE_PROJECT_NAME}-rustfs
+    user: "${HOST_UID:-10001}:${HOST_GID:-10001}"
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-json-logs
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        if [ -z "$$RUSTFS_ACCESS_KEY" ] || [ -z "$$RUSTFS_SECRET_KEY" ] ||
+           [ "$$RUSTFS_ACCESS_KEY" = rustfsadmin ] || [ "$$RUSTFS_SECRET_KEY" = rustfsadmin ]; then
+          echo 'Set unique RustFS credentials.' >&2
+          exit 1
+        fi
+        exec /etc/rustfs/entrypoint.sh "$$@"
+      - rustfs-entrypoint
+    command: [rustfs]
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_OBS_LOG_DIRECTORY: /tmp/rustfs-logs
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - type: bind
+        source: ${RUSTFS_DATA_PATH:-./docker/production-data/rustfs}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:9000/health/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   reverb:
+    container_name: ${COMPOSE_PROJECT_NAME}-reverb
+    user: "${HOST_UID:-33}:${HOST_GID:-33}"
     image: ${PORTAL_API_IMAGE:-}
     profiles: [realtime]
     pull_policy: always
@@ -178,6 +248,3 @@ services:
 networks:
   realtime:
     internal: true
-
-volumes:
-  storage:

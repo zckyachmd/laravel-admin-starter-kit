@@ -1,4 +1,6 @@
 .git
+docker/production-data
+docker/dev-data
 **/node_modules
 **/vendor
 **/.env

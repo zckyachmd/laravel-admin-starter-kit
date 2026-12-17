@@ -1,5 +1,5 @@
 #!/bin/sh
-# Called from the API or web working directory, with dependencies on a named volume.
+# Called from the API or web working directory, with dependencies on a mounted directory.
 set -eu
 
 case "${1:-}" in

@@ -50,13 +50,18 @@ FROM nginx:stable-alpine AS web
 ARG RELEASE_REVISION
 LABEL org.opencontainers.image.revision="$RELEASE_REVISION" \
       io.starter-kit.component="web"
-ENV PORTAL_REALTIME_ORIGIN="" PORTAL_REALTIME_PUBLIC_KEY="" NGINX_ENVSUBST_FILTER="^PORTAL_REALTIME_"
+ENV PORTAL_REALTIME_ORIGIN="" PORTAL_REALTIME_PUBLIC_KEY="" NGINX_ENVSUBST_OUTPUT_DIR=/tmp NGINX_ENVSUBST_FILTER="^PORTAL_REALTIME_"
 COPY --chmod=0755 docker/nginx/15-validate-realtime.sh docker/nginx/16-configure-ingress.sh /docker-entrypoint.d/
 COPY --chmod=0644 docker/nginx/realtime.conf.template /etc/nginx/templates/realtime.conf.template
 COPY --chmod=0644 docker/nginx/realtime-routes.conf /etc/nginx/realtime-routes.conf
 COPY --chmod=0644 docker/nginx/portal-routes.conf /etc/nginx/portal-routes.conf
 COPY --chmod=0644 docker/nginx/portal-document-headers.conf /etc/nginx/portal-document-headers.conf
 COPY --chmod=0644 docker/nginx/site.conf /etc/nginx/conf.d/default.conf
-RUN sed -i '/fastcgi_pass/i\    fastcgi_param HTTPS $portal_https;' /etc/nginx/portal-routes.conf \
+RUN chmod -R a+rX /etc/nginx /docker-entrypoint.d \
+    && sed -i -e '/^user /d' -e 's@^pid .*;@pid /tmp/nginx.pid;@' \
+        -e '/include \/etc\/nginx\/conf.d/i\    include /tmp/starter-ingress.conf;\n    include /tmp/realtime.conf;\n    client_body_temp_path /tmp/client_body;\n    proxy_temp_path /tmp/proxy;\n    fastcgi_temp_path /tmp/fastcgi;\n    uwsgi_temp_path /tmp/uwsgi;\n    scgi_temp_path /tmp/scgi;' /etc/nginx/nginx.conf \
+    && sed -i '/fastcgi_pass/i\    fastcgi_param HTTPS $portal_https;' /etc/nginx/portal-routes.conf \
+    && sed -i 's@/var/log/nginx/error.log@/var/log/portal/error.log@' /etc/nginx/nginx.conf \
+    && sed -i 's@/var/log/nginx/access.log@/var/log/portal/access.log@' /etc/nginx/portal-routes.conf \
     && sed -i 's/127\.0\.0\.1:9000/api:9000/' /etc/nginx/portal-routes.conf
 COPY --from=frontend /workspace/web/dist /var/www/starter/api/public/portal-assets

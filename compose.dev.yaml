@@ -2,6 +2,7 @@ name: starter-dev
 
 services:
   api:
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
     image: ${COMPOSE_PROJECT_NAME}-api:dev
     pull_policy: never
     build:
@@ -20,6 +21,7 @@ services:
         && php /usr/local/bin/prepare-dev-api.php
         && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     environment: &api-dev-environment
+      COMPOSER_HOME: /tmp/starter-composer
       APP_ENV: local
       APP_DEV_TLS_PROXY: web
       DB_CONNECTION: pgsql
@@ -69,8 +71,22 @@ services:
         condition: service_started
     volumes:
       - ./api:/var/www/starter/api
-      - vendor:/var/www/starter/api/vendor
-      - node_modules:/var/www/starter/web/node_modules:ro
+      - type: bind
+        source: ./docker/dev-data/storage
+        target: /var/www/starter/api/storage
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./docker/dev-data/vendor
+        target: /var/www/starter/api/vendor
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./docker/dev-data/node_modules
+        target: /var/www/starter/web/node_modules
+        read_only: true
+        bind:
+          create_host_path: false
       - type: bind
         source: ./contracts/openapi/v1.yaml
         target: /var/www/starter/contracts/openapi/v1.yaml
@@ -99,6 +115,7 @@ services:
       retries: 60
 
   worker:
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
     image: ${COMPOSE_PROJECT_NAME}-api:dev
     pull_policy: never
     restart: "no"
@@ -116,9 +133,19 @@ services:
         condition: service_healthy
     volumes:
       - ./api:/var/www/starter/api
-      - vendor:/var/www/starter/api/vendor
+      - type: bind
+        source: ./docker/dev-data/storage
+        target: /var/www/starter/api/storage
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./docker/dev-data/vendor
+        target: /var/www/starter/api/vendor
+        bind:
+          create_host_path: false
 
   web:
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
     image: ${COMPOSE_PROJECT_NAME}-web:dev
     pull_policy: never
     build:
@@ -131,16 +158,26 @@ services:
       - -ec
       - >-
         sh /usr/local/bin/install-dev-dependencies npm
-        && exec npm run dev -- --host 0.0.0.0 --port 8080 --strictPort
+        && exec npm run dev -- --host 0.0.0.0 --port 8080 --strictPort >> /var/log/portal/vite.log 2>&1
     environment:
+      npm_config_cache: /tmp/starter-npm
       VITE_API_PROXY_TARGET: http://api:8000
       VITE_DEV_POLLING: "true"
       VITE_SUPPORT_EMAIL:
       PORTAL_DEV_TLS_DIR: /run/starter-dev-tls
       APP_URL: ${APP_URL}
     volumes:
+      - type: bind
+        source: ./docker/dev-data/web-logs
+        target: /var/log/portal
+        bind:
+          create_host_path: false
       - ./web:/workspace/web
-      - node_modules:/workspace/web/node_modules
+      - type: bind
+        source: ./docker/dev-data/node_modules
+        target: /workspace/web/node_modules
+        bind:
+          create_host_path: false
       - *dev-dependencies
       - ./.env.compose.dev.tls:/run/starter-dev-tls:ro
 
@@ -152,6 +189,7 @@ services:
       retries: 60
 
   reverb:
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
     image: ${COMPOSE_PROJECT_NAME}-api:dev
     pull_policy: never
     restart: "no"
@@ -167,10 +205,17 @@ services:
         condition: service_healthy
     volumes:
       - ./api:/var/www/starter/api:ro
-      - vendor:/var/www/starter/api/vendor:ro
+      - type: bind
+        source: ./docker/dev-data/vendor
+        target: /var/www/starter/api/vendor
+        read_only: true
+        bind:
+          create_host_path: false
 
   database:
-    image: postgres:17-alpine
+    container_name: ${COMPOSE_PROJECT_NAME}-database
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
+    image: postgres:17-bookworm
     restart: "no"
     ports:
       - "127.0.0.1:${PORTAL_DB_PORT:?Set PORTAL_DB_PORT in your Compose dev env file}:5432"
@@ -184,9 +229,15 @@ services:
       timeout: 3s
       retries: 20
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - type: bind
+        source: ./docker/dev-data/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
 
   mailpit:
+    container_name: ${COMPOSE_PROJECT_NAME}-mailpit
+    user: "${HOST_UID:-0}:${HOST_GID:-0}"
     image: ghcr.io/axllent/mailpit:v1.33.1
     restart: "no"
     ports:
@@ -194,7 +245,11 @@ services:
     environment:
       MP_DATABASE: /data/mailpit.db
     volumes:
-      - mailpit_data:/data
+      - type: bind
+        source: ./docker/dev-data/mailpit
+        target: /data
+        bind:
+          create_host_path: false
 
   rustfs:
     image: rustfs/rustfs:1.0.7
@@ -207,11 +262,8 @@ services:
       RUSTFS_ACCESS_KEY: starter-local
       RUSTFS_SECRET_KEY: starter-local-storage-only
     volumes:
-      - rustfs_data:/data
-
-volumes:
-  mailpit_data:
-  rustfs_data:
-  postgres_data:
-  vendor:
-  node_modules:
+      - type: bind
+        source: ./docker/dev-data/rustfs
+        target: /data
+        bind:
+          create_host_path: false

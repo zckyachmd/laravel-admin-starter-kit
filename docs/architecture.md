@@ -29,7 +29,7 @@ owns role mutations and `Actions/Settings` owns settings changes.
 The web server serves the static React entry and hashed assets. Laravel never renders Portal pages.
 HTTP adapters live in their owning module (for example `Activity`, `Audit`, `Settings`, `System`, and `Users`). The `portal.php` route file groups routes behind Portal admission without introducing an API URL prefix. Keep role and assignment adapters and their requests under `Access`.
 
-An optional public landing can be build-time React prerendered later. Public components must be renderable without browser globals or privileged state; add request-time SSR only for a real publishing/SEO requirement. The health endpoint serves liveness only; the signed-in workspace is an internal application. Sanctum, a runtime SSR service, Redis, Docker, object storage and a global client store are not added by default.
+An optional public landing can be build-time React prerendered later. Public components must be renderable without browser globals or privileged state; add request-time SSR only for a real publishing/SEO requirement. The health endpoint serves liveness only; the signed-in workspace is an internal application. Production Compose includes RustFS, while selecting the S3 disk and provisioning its private bucket are explicit operator steps. Sanctum, a runtime SSR service, Redis and a global client store are not added by default.
 
 See [Authentication and access configuration](development/auth-configuration.md) for the boundaries between Laravel/vendor settings, app settings, validation, and catalogs.
 

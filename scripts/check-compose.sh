@@ -3,10 +3,12 @@
 set -eu
 cd "$(dirname "$0")/.."
 sh docker/tests/dev-dependencies.test.sh
+sh docker/tests/rustfs-compose.test.sh
 export APP_KEY=qa-not-used APP_URL=http://localhost:19014
 export DB_PASSWORD=qa-not-used DB_CONNECTION=pgsql DB_HOST=postgres.example.test DB_PORT=5432
 export APP_NAME=Laravel DB_DATABASE=starter DB_USERNAME=starter PORTAL_PORT=19014 PORTAL_DB_PORT=15432
 unset COMPOSE_PROFILES AUTH_TOTP_ENABLED AUTH_PASSKEY_ENABLED
+unset API_DATA_PATH RUSTFS_DATA_PATH WEB_DATA_PATH
 unset APP_LOCALE APP_FALLBACK_LOCALE SESSION_LIFETIME SESSION_EXPIRE_ON_CLOSE MAIL_FROM_NAME DB_SSLMODE DB_SSLROOTCERT
 unset TEAM_WORKSPACE_ENABLED TEAM_ACCESS_REQUESTS_ENABLED TEAM_MEMBER_ADMISSION_ENABLED
 unset ACCOUNT_EMAIL_VERIFICATION_ENABLED ACCOUNT_PASSWORD_RECOVERY_ENABLED ROLE_DEFINITIONS_ENABLED ROLE_ASSIGNMENTS_ENABLED MAIL_MAILER MAIL_URL
@@ -36,7 +38,8 @@ for name in ("api", "worker"):
         assert services[name]["environment"][flag] == "false", flag
     assert not any(volume["target"].endswith("/storage/logs") for volume in services[name]["volumes"]), name
 assert services["web"]["ports"][0]["host_ip"] == "127.0.0.1"
-assert {"database", "mailpit", "rustfs"}.isdisjoint(services)
+assert {"database", "mailpit"}.isdisjoint(services)
+assert "rustfs" in services
 for name in ("api", "worker"):
     env = services[name]["environment"]
     assert env["DB_CONNECTION"] == env["SESSION_CONNECTION"] == "pgsql"
@@ -73,7 +76,7 @@ for image_var in PORTAL_API_IMAGE PORTAL_WEB_IMAGE APP_NAME DB_CONNECTION DB_HOS
 done
 
 DB_CONNECTION=mysql VITE_DEV_POLLING=false docker compose --env-file /dev/null -p starter-compose-check -f compose.yaml -f compose.dev.yaml config --format json | python3 -E -c '
-import json, sys
+import json, os, sys
 services = json.load(sys.stdin)["services"]
 for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")):
     service = services[name]
@@ -89,10 +92,11 @@ for name, target, manager in (("api", "php", "composer"), ("web", "node", "npm")
 assert services["worker"]["depends_on"]["api"]["condition"] == "service_healthy"
 assert "php artisan app:ready" in " ".join(services["worker"]["entrypoint"])
 database = services["database"]
-assert database["image"] == "postgres:17-alpine"
+assert database["image"] == "postgres:17-bookworm"
 assert database["ports"][0]["host_ip"] == "127.0.0.1"
 assert database["ports"][0]["target"] == 5432
-assert database["volumes"][0]["source"] == "postgres_data"
+assert database["volumes"][0]["source"] == os.path.abspath("docker/dev-data/postgres")
+assert database["volumes"][0]["type"] == "bind" and not database["volumes"][0]["bind"]["create_host_path"]
 for name in ("api", "worker"):
     assert services[name]["environment"]["DB_CONNECTION"] == services[name]["environment"]["SESSION_CONNECTION"] == "pgsql"
     assert services[name]["environment"]["DB_HOST"] == "database"
@@ -110,6 +114,8 @@ for name in ("api", "worker"):
     assert service["environment"]["FILESYSTEM_DISK"] == "s3", name
     assert service["environment"]["AWS_ENDPOINT"] == "http://rustfs:9000", name
     assert service["environment"]["AWS_USE_PATH_STYLE_ENDPOINT"] == "true", name
+    storage = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api/storage")
+    assert storage["type"] == "bind" and storage["source"] == os.path.abspath("docker/dev-data/storage") and not storage["bind"]["create_host_path"], name
     mount = next(volume for volume in service["volumes"] if volume["target"] == "/var/www/starter/api")
     assert mount["type"] == "bind" and mount["source"].endswith("/api"), name
     assert not any(volume["target"].endswith("/storage/logs") for volume in service["volumes"]), name
@@ -119,6 +125,8 @@ for name, port in (("mailpit", 8025), ("rustfs", 9001)):
     endpoints = services[name]["ports"]
     assert len(endpoints) == 1 and endpoints[0]["host_ip"] == "127.0.0.1", name
     assert endpoints[0]["target"] == port, name
+rustfs_data = next(v for v in services["rustfs"]["volumes"] if v["target"] == "/data")
+assert rustfs_data["type"] == "bind" and rustfs_data["source"] == os.path.abspath("docker/dev-data/rustfs") and not rustfs_data["bind"]["create_host_path"]
 assert services["web"]["environment"]["VITE_DEV_POLLING"] == "true"
 assert services["web"]["environment"]["PORTAL_DEV_TLS_DIR"] == "/run/starter-dev-tls"
 assert any(mount["target"] == "/run/starter-dev-tls" and mount["read_only"] for mount in services["web"]["volumes"])
@@ -130,7 +138,7 @@ assert services["web"]["environment"]["APP_URL"] == services["api"]["environment
 assert "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS" not in services["web"]["environment"]
 mailpit = services["mailpit"]
 assert mailpit["environment"]["MP_DATABASE"] == "/data/mailpit.db"
-assert any(mount["type"] == "volume" and mount["source"] == "mailpit_data" and mount["target"] == "/data" for mount in mailpit["volumes"])
+assert any(mount["type"] == "bind" and mount["source"] == os.path.abspath("docker/dev-data/mailpit") and mount["target"] == "/data" and not mount["bind"]["create_host_path"] for mount in mailpit["volumes"])
 assert "reverb" not in services
 assert not services["web"]["environment"]["PORTAL_REALTIME_PUBLIC_KEY"]
 for name in ("api", "worker"):

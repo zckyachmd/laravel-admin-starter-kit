@@ -1,4 +1,6 @@
 .DS_Store
+/docker/production-data/
+/docker/dev-data/
 .env
 .env.*
 !.env.example

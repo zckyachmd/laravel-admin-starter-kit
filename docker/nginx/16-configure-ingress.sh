@@ -48,5 +48,5 @@ render() {
 if [ "${1:-}" = --render ]; then
     render
 else
-    render > /etc/nginx/conf.d/starter-ingress.conf
+    render > /tmp/starter-ingress.conf
 fi
