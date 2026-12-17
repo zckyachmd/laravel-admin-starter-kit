@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { PasswordInput } from '@/components/password-input';
-import { SecurityActionDialog, SecurityActionImpact } from './security-action-dialog';
+import { SecurityActionDialog, SecurityActionImpact, SecurityRowAction } from './security-action-dialog';
 import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
@@ -118,7 +118,7 @@ export function UserSessionsSection({ id, name, email, accountId, locale, contro
     <ul className="user-detail-methods"><li className="user-detail-method security-sessions">
       <span className="user-detail-method-label"><strong>{t.devices}</strong><span className="security-method-state" aria-live="polite">{control.active_sessions === null
         ? t.unavailableCount : control.active_sessions === 0 ? t.empty : t.count(new Intl.NumberFormat(locale).format(control.active_sessions), control.active_sessions === 1)}</span></span>
-      {eligible && <Button ref={button} variant="secondary" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>}
+      {eligible && <SecurityRowAction ref={button} onClick={() => setOpen(true)}>{t.action}</SecurityRowAction>}
     </li></ul>
     {confirming && <EndUserSessions {...{ id, name, email, accountId, locale, control, expireSession, onEnded }} close={() => setOpen(false)}
       restoreFocus={() => button.current?.focus({ preventScroll: true })} />}

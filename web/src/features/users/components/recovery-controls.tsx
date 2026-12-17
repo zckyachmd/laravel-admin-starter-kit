@@ -1,16 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DirectoryUser } from '../api/users-api';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import { readUserSecurityRecovery, requestUserVerificationEmail, type RecoveryFactor } from '../api/user-security-recovery-api';
 import type { Locale } from '@/locales';
-import { SecurityActionDialog, SecurityActionForm } from './security-action-dialog';
+import { SecurityActionDialog, SecurityActionForm, SecurityRowAction } from './security-action-dialog';
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 
 const copy = {
-  id: { heading: 'Metode masuk', approval: 'Persetujuan pemilik akun diperlukan sebelum metode masuk dapat dihapus.', email: 'Verifikasi email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', noPasskeys: 'Belum diatur', inactive: 'Belum aktif', unavailable: 'Tidak diketahui', action: 'Kirim email verifikasi', title: 'Kirim email verifikasi?', prompt: 'Tautan verifikasi dikirim ke alamat email saat ini. Akun tidak langsung terverifikasi.', send: 'Kirim email', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
-  en: { heading: 'Sign-in methods', approval: 'Account owner approval is required before a sign-in factor can be removed.', email: 'Email verification', passkey: 'Passkeys', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Enabled', noPasskeys: 'None registered', inactive: 'Not enabled', unavailable: 'Unknown', action: 'Send verification email', title: 'Send verification email?', prompt: 'A verification link goes to the current email address. This does not verify the account automatically.', send: 'Send email', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
+  id: { heading: 'Metode masuk', approval: 'Persetujuan pemilik akun diperlukan sebelum metode masuk dapat dihapus.', email: 'Verifikasi email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', noPasskeys: 'Belum diatur', inactive: 'Belum aktif', unavailable: 'Tidak diketahui', action: 'Kirim email verifikasi', shortAction: 'Kirim email', recoverTotp: 'Pulihkan 2FA', recoverPasskey: 'Pulihkan passkey', title: 'Kirim email verifikasi?', prompt: 'Tautan verifikasi dikirim ke alamat email saat ini. Akun tidak langsung terverifikasi.', send: 'Kirim email', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
+  en: { heading: 'Sign-in methods', approval: 'Account owner approval is required before a sign-in factor can be removed.', email: 'Email verification', passkey: 'Passkeys', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Enabled', noPasskeys: 'None registered', inactive: 'Not enabled', unavailable: 'Unknown', action: 'Send verification email', shortAction: 'Send verification', recoverTotp: 'Recover 2FA', recoverPasskey: 'Recover passkey', title: 'Send verification email?', prompt: 'A verification link goes to the current email address. This does not verify the account automatically.', send: 'Send email', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
 };
 
 export const signInMethodsLabel = { id: copy.id.heading, en: copy.en.heading } as const;
@@ -61,12 +60,13 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
       return <li key={name} className="user-detail-method security-method" data-has-action={hasAction || undefined}>
         <strong>{name}</strong>
         <span className="security-method-state" data-verified={index === 0 && enabled === true || undefined}>{status}</span>
-        {index !== 0 && hasAction && <Button type="button" variant="secondary" className="user-detail-method-action"
+        {index !== 0 && hasAction && <SecurityRowAction
+          aria-label={method === 'totp' ? t.recoverTotp : locale === 'id' ? t.recoverPasskey : assistedFactorLabel(method, locale)}
           onClick={(event) => { factorTrigger.current = event.currentTarget; setFactor(method); }}>
-          {assistedFactorLabel(method, locale)}
-        </Button>}
-        {index === 0 && hasAction && <Button ref={actionButton} className="user-detail-method-action"
-          variant="secondary" onClick={() => setOpen(true)}>{t.action}</Button>}
+          {method === 'passkeys' ? t.recoverPasskey : t.recoverTotp}
+        </SecurityRowAction>}
+        {index === 0 && hasAction && <SecurityRowAction ref={actionButton} aria-label={t.action}
+          onClick={() => setOpen(true)}>{t.shortAction}</SecurityRowAction>}
       </li>;
     })}
     </ul>

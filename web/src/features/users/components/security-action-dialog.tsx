@@ -1,4 +1,5 @@
-import { useId, useRef, type FormEvent, type ReactNode } from 'react';
+import { ChevronRightIcon } from 'lucide-react';
+import { useId, useRef, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
 import type { Locale } from '@/locales';
@@ -8,6 +9,12 @@ const copy = {
   en: { impact: 'What happens', reason: 'Reason (optional)', placeholder: 'Add context for this action', cancel: 'Cancel', close: 'Close' },
   id: { impact: 'Dampaknya', reason: 'Alasan (opsional)', placeholder: 'Tambahkan konteks tindakan', cancel: 'Batal', close: 'Tutup' },
 };
+
+export function SecurityRowAction({ children, ...props }: Omit<ComponentProps<typeof Button>, 'className' | 'variant'>) {
+  return <Button {...props} type="button" variant="ghost" className="security-row-action" aria-haspopup="dialog">
+    <span className="security-row-action-label">{children}<ChevronRightIcon aria-hidden="true" size={14} /></span>
+  </Button>;
+}
 
 export function SecurityActionDialog({ locale, title, target, pending, close, restoreFocus, children }: {
   locale: Locale; title: string; target: string; pending: boolean; close: () => void; restoreFocus: () => void; children: ReactNode;

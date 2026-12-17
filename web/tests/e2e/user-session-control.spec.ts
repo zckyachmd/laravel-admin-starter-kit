@@ -108,7 +108,7 @@ test('Security drawer exposes only available recovery actions and never starts r
   });
   await page.goto('/users/42?lang=en&tab=security');
   await page.getByRole('button', { name: 'Recover passkey sign-in' }).click();
-  await expect(page.getByRole('button', { name: 'Recover authenticator sign-in' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Recover 2FA' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
   const dialog = page.getByRole('dialog', { name: 'Request passkey recovery?' });
   await expect(dialog).toBeVisible();
@@ -163,7 +163,7 @@ test('320px Security uses the localized authenticator confirmation without remov
   });
 
   await page.goto('/users/42?lang=id&tab=security');
-  const action = page.getByRole('button', { name: 'Pulihkan akses 2FA' });
+  const action = page.getByRole('button', { name: 'Pulihkan 2FA' });
   await expect(action).toBeVisible();
   await expect(page.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Sesi', exact: true })).toHaveCount(0);
@@ -224,15 +224,22 @@ for (const width of [320, 390, 1440]) {
         ? 'Active session count unavailable' : '2 active sessions', { exact: true })).toBeVisible();
       const actions: [string, string][] = state.id === 43 ? [['Send verification email', 'Send verification email?']] : state.id === 45 ? [
         ['Recover passkey sign-in', 'Request passkey recovery?'],
-        ['Recover authenticator sign-in', 'Request authenticator recovery?'],
+        ['Recover 2FA', 'Request authenticator recovery?'],
         ['End all sessions', 'End all sessions?'],
       ] : [];
-      for (const title of ['Send verification email', 'Recover passkey sign-in', 'Recover authenticator sign-in', 'End all sessions']) {
+      for (const title of ['Send verification email', 'Recover passkey sign-in', 'Recover 2FA', 'End all sessions']) {
         await expect(drawer.getByRole('button', { name: title, exact: true })).toHaveCount(actions.some(([action]) => action === title) ? 1 : 0);
       }
       await page.screenshot({ path: info.outputPath(state.label + '.png'), animations: 'disabled' });
       for (const [index, [name, title]] of actions.entries()) {
         const button = drawer.getByRole('button', { name, exact: true });
+        await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+        const hitArea = (await button.boundingBox())!;
+        const capsule = (await button.locator('.security-row-action-label').boundingBox())!;
+        expect(hitArea.height).toBeGreaterThanOrEqual(width <= 720 ? 44 : 36);
+        expect(capsule.height).toBeLessThanOrEqual(32);
+        expect(capsule.height).toBeLessThan(hitArea.height);
+        expect(capsule.width).toBeLessThanOrEqual(166);
         await button.click();
         const dialog = page.getByRole('dialog', { name: title, exact: true });
         await expect(dialog.getByText('What happens')).toBeVisible();

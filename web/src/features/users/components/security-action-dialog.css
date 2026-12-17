@@ -17,5 +17,38 @@
 .security-method[data-has-action] > strong { grid-column: 1; grid-row: 1; align-self: end; }
 .security-method[data-has-action] > .security-method-state { grid-column: 1; grid-row: 2; justify-self: start; align-self: start; }
 .security-method[data-has-action] > button { grid-column: 2; grid-row: 1 / span 2; }
-.security-method .user-detail-method-action,
-.security-sessions .user-detail-method-action { min-block-size: 44px; max-inline-size: min(52vw, 12rem); text-align: center; }
+.security-sessions .security-method-state { justify-self: start; }
+.security-row-action.portal-ghost {
+  display: inline-flex;
+  justify-content: end;
+  align-items: center;
+  min-block-size: 36px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+}
+.security-row-action-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-block-size: 30px;
+  padding-inline: .65rem .45rem;
+  border: 1px solid var(--line);
+  border-radius: inherit;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.security-row-action-label svg { flex: none; color: var(--muted); }
+.security-row-action.portal-ghost:not(:disabled):hover { background: transparent; }
+.security-row-action:not(:disabled):hover .security-row-action-label {
+  background: var(--canvas);
+  border-color: var(--control);
+}
+.security-row-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (max-width: 720px), (pointer: coarse) {
+  .security-row-action.portal-ghost { min-block-size: 44px; }
+  .user-detail-method.security-method, .user-detail-method.security-sessions { padding-block: .5rem; }
+}
