@@ -100,6 +100,7 @@ test('mobile pagination sends exact size and page, fits the viewport, and jumps 
   await expect(page).toHaveURL(/per_page=10/);
   await page.getByRole('button', { name: 'Last page' }).click();
   await expect(page).toHaveURL(/page=6/);
+  await page.getByRole('button', { name: 'Go to page' }).click();
   const jump = page.getByRole('spinbutton', { name: 'Go to page' });
   await expect(jump).toHaveValue('6');
   await jump.fill('3');
@@ -119,11 +120,12 @@ test.describe('touch pagination', () => {
     await openDirectory(page);
     await page.goto('/users?lang=id&view=page&page=3&per_page=10');
     const pager = page.locator('.data-table-pager');
-    await expect(pager.getByText('dari 10.000', { exact: true })).toBeVisible();
+    await expect(pager.getByText('Hal. 3 dari 10.000', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     const next = pager.getByRole('button', { name: 'Berikutnya' });
     const box = await next.boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(44);
     expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(320);
   });
 });

@@ -1,5 +1,5 @@
-import { ChevronFirstIcon, ChevronLastIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, type FormEvent } from 'react';
+import { ChevronDownIcon, ChevronFirstIcon, ChevronLastIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -18,19 +18,39 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
   changePage: (page: number) => void; changeSize: (size: TablePageSize) => void; pendingLabel?: string;
 }) {
   const jumpId = useId();
-  const jumpInput = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => { if (jumpInput.current) jumpInput.current.value = String(current); }, [current]);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const jumpGroup = useRef<HTMLDivElement>(null);
+  const jumpTrigger = useRef<HTMLButtonElement>(null);
+  const jumpField = useRef<HTMLInputElement>(null);
   const format = new Intl.NumberFormat(locale);
   const first = count ? (current - 1) * pageSize + 1 : 0;
   const end = count ? Math.min(total, first + count - 1) : 0;
+  const windowStart = Math.max(1, Math.min(current - 2, last - 4));
+  const pages = Array.from({ length: Math.min(5, last) }, (_, index) => windowStart + index);
+  const pageLabel = (page: number) => (locale === 'id' ? 'Hal. ' : 'Page ') + format.format(page);
+
+  useEffect(() => {
+    if (!jumpOpen) return;
+    jumpField.current?.focus();
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !jumpGroup.current?.contains(event.target)) setJumpOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [jumpOpen]);
+
+  function closeJump() {
+    setJumpOpen(false);
+    jumpTrigger.current?.focus({ preventScroll: true });
+  }
 
   function jump(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pendingLabel) return;
     const value = Number(new FormData(event.currentTarget).get('page'));
-    if (Number.isSafeInteger(value) && value >= 1 && value <= last && value !== current) {
-      if (jumpInput.current) jumpInput.current.value = String(current);
-      changePage(value);
+    if (Number.isSafeInteger(value) && value >= 1 && value <= last) {
+      closeJump();
+      if (value !== current) changePage(value);
     }
   }
 
@@ -49,11 +69,31 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
     <div className="data-table-pager-controls">
       <Button type="button" variant="ghost" disabled={current <= 1} aria-disabled={pendingLabel ? true : undefined} aria-label={copy.first} onClick={() => !pendingLabel && changePage(1)}><ChevronFirstIcon aria-hidden="true" size={16} /></Button>
       <Button type="button" variant="ghost" disabled={current <= 1} aria-disabled={pendingLabel ? true : undefined} aria-label={copy.previous} onClick={() => !pendingLabel && changePage(current - 1)}><ChevronLeftIcon aria-hidden="true" size={16} /></Button>
-      <form onSubmit={jump} className="data-table-page-jump">
-        <label htmlFor={jumpId} className="sr-only">{copy.jump}</label>
-        <input ref={jumpInput} id={jumpId} className="ui-input" type="number" name="page" inputMode="numeric" min={1} max={last} defaultValue={current} readOnly={Boolean(pendingLabel)} required />
-        <span>{copy.count(format.format(last))}</span>
-      </form>
+      <div className="data-table-page-numbers">
+        {windowStart > 1 && <span aria-hidden="true">…</span>}
+        {pages.map(page => <Button key={page} type="button" variant="ghost" aria-label={pageLabel(page)}
+          aria-current={current === page ? 'page' : undefined} aria-disabled={pendingLabel ? true : undefined}
+          onClick={() => !pendingLabel && page !== current && changePage(page)}>{format.format(page)}</Button>)}
+        {pages.at(-1)! < last && <span aria-hidden="true">…</span>}
+      </div>
+      <div ref={jumpGroup} className="data-table-page-picker" data-many={last > 5 || undefined}
+        onBlur={event => {
+          if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setJumpOpen(false);
+        }}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && jumpOpen) { event.stopPropagation(); closeJump(); }
+        }}>
+        <Button ref={jumpTrigger} variant="ghost" className="data-table-page-picker-trigger"
+          aria-label={copy.jump} aria-expanded={jumpOpen} aria-controls={jumpOpen ? jumpId : undefined}
+          aria-disabled={pendingLabel ? true : undefined} onClick={() => !pendingLabel && setJumpOpen(value => !value)}>
+          {pageLabel(current)} {copy.count(format.format(last))}<ChevronDownIcon aria-hidden="true" size={12} />
+        </Button>
+        {jumpOpen && <form id={jumpId} onSubmit={jump} className="data-table-page-jump">
+          <label htmlFor={jumpId + '-value'}>{copy.jump}</label>
+          <input ref={jumpField} id={jumpId + '-value'} className="ui-input" type="number" name="page" inputMode="numeric" min={1} max={last} defaultValue={current} required />
+          <Button variant="secondary" type="submit">{locale === 'id' ? 'Buka' : 'Go'}</Button>
+        </form>}
+      </div>
       <Button type="button" variant="ghost" disabled={current >= last} aria-disabled={pendingLabel ? true : undefined} aria-label={copy.next} onClick={() => !pendingLabel && changePage(current + 1)}><ChevronRightIcon aria-hidden="true" size={16} /></Button>
       <Button type="button" variant="ghost" disabled={current >= last} aria-disabled={pendingLabel ? true : undefined} aria-label={copy.last} onClick={() => !pendingLabel && changePage(last)}><ChevronLastIcon aria-hidden="true" size={16} /></Button>
     </div>

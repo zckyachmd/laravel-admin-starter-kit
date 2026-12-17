@@ -37,7 +37,7 @@
   @keyframes table-end-appear { from { opacity: 0; } }
 }
 
-/* One navigation group, separate from the result range and size control. */
+/* R09.6: numbered desktop navigation, narrow page picker, quiet size control. */
 .data-table-pager {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -51,58 +51,124 @@
 }
 .data-table-pager-summary,
 .data-table-pager-controls,
-.data-table-page-jump { display: flex; align-items: center; min-inline-size: 0; }
+.data-table-page-numbers { display: flex; align-items: center; min-inline-size: 0; }
 .data-table-pager-summary { flex-wrap: wrap; gap: .375rem .875rem; }
 .data-table-pager-summary > span { font-weight: 550; }
-.data-table-pager .data-table-page-size { min-block-size: 36px; inline-size: auto; }
-.data-table-pager-controls {
-  border: 1px solid var(--control);
-  border-radius: .625rem;
-}
-.data-table-pager-controls > button {
-  flex: none;
-  inline-size: 34px;
-  min-block-size: 34px;
-  padding: 0;
-  border-radius: .5rem;
-}
-.data-table-pager-controls > button:focus-visible { z-index: 1; }
-.data-table-page-jump {
-  min-block-size: 34px;
-  padding-inline-end: .4rem;
-  border-inline: 1px solid var(--line);
-  white-space: nowrap;
-}
-.data-table-page-jump > span { font-size: .75rem; }
-.data-table-pager .data-table-page-jump .ui-input {
-  inline-size: 3rem;
-  min-block-size: inherit;
-  padding: .125rem .2rem;
+.data-table-pager .data-table-page-size {
+  position: relative;
+  isolation: isolate;
+  min-block-size: 32px;
+  inline-size: auto;
+  padding-inline: .55rem;
   border: 0;
-  border-radius: 0;
   background: transparent;
   color: var(--text);
-  font-size: inherit;
+  font-size: .75rem;
   font-weight: 650;
-  text-align: center;
-  appearance: textfield;
+  gap: .35rem;
 }
-.data-table-page-jump:focus-within { outline: 2px solid var(--ring); outline-offset: -2px; }
-.data-table-pager .data-table-page-jump .ui-input:focus-visible { outline: none; }
-.data-table-page-jump input::-webkit-inner-spin-button { appearance: none; }
-@container (max-width: 560px) {
-  .data-table-pager {
-    grid-template-columns: minmax(0, 1fr);
-    gap: .5rem;
-    padding: .5rem .625rem .625rem;
+.data-table-page-size::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--panel);
+}
+.data-table-page-size > svg { inline-size: 12px; block-size: 12px; }
+.data-table-pager-controls > button:not(:disabled):active,
+.data-table-page-size[aria-expanded=true]::before {
+  background: color-mix(in srgb, var(--text) 7%, var(--panel));
+}
+@media (hover: hover) {
+  .data-table-pager-controls > button:not(:disabled):hover,
+  .data-table-page-size:hover::before {
+    background: color-mix(in srgb, var(--text) 4%, var(--panel));
   }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .data-table-pager-controls > button,
+  :root:not([data-reduce-motion]) .data-table-page-size::before {
+    transition: background-color 120ms ease-out;
+  }
+}
+.data-table-pager-controls, .data-table-page-numbers { gap: .14rem; }
+.data-table-page-numbers > span { min-inline-size: 1rem; text-align: center; }
+.data-table-pager-controls > button, .data-table-page-numbers > button {
+  flex: none;
+  inline-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border-radius: .5rem;
+  color: var(--text);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.data-table-page-numbers > button[aria-current=page] {
+  background: color-mix(in srgb, var(--text) 6%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.data-table-page-picker { display: none; position: relative; }
+.data-table-page-picker[data-many] { display: block; }
+.data-table-page-picker-trigger {
+  min-block-size: 32px;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  padding-inline: .48rem;
+  background: transparent;
+  color: var(--text);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.data-table-page-picker-trigger::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--panel);
+}
+.data-table-page-jump {
+  position: absolute;
+  z-index: 5;
+  inset-block-end: calc(100% + .4rem);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: 11rem;
+  padding: .5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .375rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: var(--panel);
+  box-shadow: 0 .35rem 1rem color-mix(in srgb, var(--text) 12%, transparent);
+}
+.data-table-page-jump label { grid-column: 1 / -1; font-weight: 650; }
+.data-table-page-jump input { min-inline-size: 0; inline-size: 100%; }
+@media (hover: hover) {
+  .data-table-pager :is(.data-table-page-numbers > button, .data-table-page-picker-trigger):hover {
+    background: color-mix(in srgb, var(--text) 4%, var(--panel));
+  }
+}
+@container (max-width: 560px) {
+  .data-table-pager { grid-template-columns: minmax(0, 1fr); gap: .25rem; padding: .35rem .625rem; }
   .data-table-pager-summary { justify-content: space-between; }
-  .data-table-pager-controls { justify-self: center; max-inline-size: 100%; }
-  .data-table-pager .data-table-page-jump .ui-input { inline-size: 2.5rem; }
-  .data-table-page-jump > span { white-space: normal; }
+  .data-table-pager-controls { justify-content: space-between; min-inline-size: 0; gap: 0; }
+  .data-table-page-numbers { display: none; }
+  .data-table-page-picker { display: block; }
 }
 @media (pointer: coarse) {
   .data-table-pager .data-table-page-size,
-  .data-table-pager-controls > button, .data-table-page-jump { min-block-size: 44px; }
+  .data-table-pager-controls > button, .data-table-page-picker-trigger { min-block-size: 44px; }
   .data-table-pager-controls > button { inline-size: 44px; }
+  :is(.data-table-page-size, .data-table-page-picker-trigger)::before { inset-block: 6px; }
 }
