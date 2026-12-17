@@ -80,8 +80,11 @@ test('provides a closed mobile menu and a localized landmark and current locatio
 
   expect(markup).toContain('href="#portal-workspace-content">Lewati ke konten</a>');
   expect(markup).toContain('id="portal-workspace-content" tabindex="-1"');
-  expect(markup).toContain('<dialog class="portal-drawer"');
-  expect(markup).not.toContain('<dialog open');
+  const mobileMenu = markup.match(/<button[^>]*portal-shell-mobile-toggle[^>]*>/)?.[0];
+  expect(mobileMenu).toContain('aria-label="Menu"');
+  expect(mobileMenu).toContain('aria-haspopup="dialog"');
+  expect(mobileMenu).toContain('aria-expanded="false"');
+  expect(markup).not.toContain('data-slot="sheet-content"');
   expect(markup).toContain('class="portal-nav-groups portal-nav-scroll" aria-label="Navigasi utama"');
   const breadcrumb = markup.match(/<nav[^>]+aria-label="Lokasi halaman">.*?<\/nav>/)?.[0] ?? '';
   expect(breadcrumb).toMatch(/<a[^>]+href="\/dashboard\?lang=id"[^>]*>Dasbor<\/a>/);
