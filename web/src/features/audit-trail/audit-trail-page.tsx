@@ -82,7 +82,7 @@ function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps
   const continuation = typeof result !== 'string' && result?.has_more ? result.next_cursor : undefined;
 
   const visible = typeof result === 'object' ? result.data.filter((row) => kind === 'all'
-    || (kind === 'changes') === ('before' in row || 'assigned' in row)) : [];
+    || (kind === 'changes') === ('before' in row || 'assigned' in row || row.event === 'user_sign_in_factor_disabled')) : [];
 
   return <>
     <h1 className="ui-title">{t.title}</h1>
@@ -113,11 +113,19 @@ function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps
                 {'subject_user_id' in row && row.subject_user_id !== null && <div><dt className="inline font-medium">{t.subject}: </dt><dd className="inline">{row.subject_user_id}</dd></div>}
                 {'role_id' in row && <div><dt className="inline font-medium">{t.role}: </dt><dd className="inline">{row.role_id}</dd></div>}
                 {'before' in row && <div><dt className="inline font-medium">{t.change}: </dt><dd className="inline">{auditFieldLabel(row.field, locale) ?? t.change}: {displayValue(row.before)} → {displayValue(row.after)}</dd></div>}
-                {teamId === undefined && row.event === 'user_status_changed' && row.reason && row.reason_detail
+                {teamId === undefined && (row.event === 'user_status_changed' || row.event === 'user_sign_in_factor_disabled') && row.reason && row.reason_detail
                   && Object.hasOwn(reasonCopy.reasons, row.reason) && <>
                     <div><dt className="inline font-medium">{reasonCopy.reasonCategory}: </dt><dd className="inline">{reasonCopy.reasons[row.reason]}</dd></div>
                     <div><dt className="font-medium">{reasonCopy.reasonDetail}</dt><dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{row.reason_detail}</dd></div>
                   </>}
+                {teamId === undefined && row.event === 'user_sessions_ended' && <>
+                  <div><dt className="inline font-medium">{t.sessionsEnded}: </dt><dd className="inline">{row.sessions_ended}</dd></div>
+                  {row.reason && <div><dt className="font-medium">{reasonCopy.reasonDetail}</dt><dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{row.reason}</dd></div>}
+                </>}
+                {teamId === undefined && row.event === 'user_sign_in_factor_disabled' && <>
+                  <div><dt className="inline font-medium">{t.signInMethod}: </dt><dd className="inline">{row.factor === 'passkeys' ? t.passkeys : t.totp}</dd></div>
+                  <div><dt className="inline font-medium">{t.sessionsEnded}: </dt><dd className="inline">{row.sessions_revoked}</dd></div>
+                </>}
                 {'assigned' in row && <div>{row.assigned ? t.assigned : t.unassigned}</div>}
                 {'access_request_id' in row && <div><dt className="inline font-medium">{t.request}: </dt><dd className="inline">{row.access_request_id}</dd></div>}
               </dl>

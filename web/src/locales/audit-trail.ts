@@ -8,7 +8,7 @@ export const auditTrailCopy = {
     unknown: 'Audit event', actor: 'Actor ID', system: 'System', subject: 'Account ID', role: 'Role ID', request: 'Access request ID',
     change: 'Change', assigned: 'Role assigned', unassigned: 'Role removed', loadMore: 'Load more',
     cursorExpired: 'This list has expired. Reload to continue.', loadMoreFailed: 'Could not load more records.', restart: 'Reload list',
-    yes: 'Yes', no: 'No',
+    yes: 'Yes', no: 'No', sessionsEnded: 'Sessions ended', signInMethod: 'Sign-in method', passkeys: 'Passkeys', totp: 'Authenticator (2FA)',
   },
   id: {
     title: 'Jejak audit', description: 'Tinjau perubahan dan peristiwa administratif yang tercatat.',
@@ -19,7 +19,7 @@ export const auditTrailCopy = {
     unknown: 'Peristiwa audit', actor: 'ID pelaku', system: 'Sistem', subject: 'ID akun', role: 'ID peran', request: 'ID pengajuan akses',
     change: 'Perubahan', assigned: 'Peran diberikan', unassigned: 'Peran dicabut', loadMore: 'Muat lagi',
     cursorExpired: 'Daftar ini sudah kedaluwarsa. Muat ulang untuk melanjutkan.', loadMoreFailed: 'Catatan berikutnya belum bisa dimuat.', restart: 'Muat ulang daftar',
-    yes: 'Ya', no: 'Tidak',
+    yes: 'Ya', no: 'Tidak', sessionsEnded: 'Sesi diakhiri', signInMethod: 'Metode masuk', passkeys: 'Passkey', totp: 'Autentikator (2FA)',
   },
 } as const;
 
@@ -34,6 +34,8 @@ const labels: Record<string, readonly [string, string]> = {
   portal_role_definition_created: ['Role created', 'Peran dibuat'],
   portal_role_definition_updated: ['Role updated', 'Peran diperbarui'],
   user_email_verification_requested: ['User email verification requested', 'Verifikasi email pengguna diminta'],
+  user_sessions_ended: ['User sessions ended by administrator', 'Sesi pengguna diakhiri administrator'],
+  user_sign_in_factor_disabled: ['Sign-in method disabled after recovery', 'Metode masuk dinonaktifkan setelah pemulihan'],
   user_status_changed: ['Account status changed', 'Status akun diubah'],
   'member_invitation.issued': ['Invitation issued', 'Undangan dibuat'],
   'member_invitation.failed': ['Invitation failed', 'Undangan gagal'],
