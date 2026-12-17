@@ -16,7 +16,7 @@ import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/u
 import { maxPage, readUser, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate, useSearchParams } from 'react-router';
 import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
-import { AssistedFactorDialog } from './assisted-factor-dialog';
+import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 import { readUserSecurityRecovery, type RecoveryFactor } from '../api/user-security-recovery-api';
 import { EndUserSessions, endSessionsLabel } from './end-user-sessions';
 import { sessionControl, type SessionControl } from '../api/user-session-control-api';
@@ -121,8 +121,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     if (capability?.choice === choice) {
       for (const factor of ['passkeys', 'totp'] as const) {
         if (factor === 'passkeys' ? capability.data.can_disable_passkeys : capability.data.can_disable_totp) {
-          const label = locale === 'id' ? (factor === 'passkeys' ? 'Pulihkan akses passkey' : 'Pulihkan akses 2FA')
-            : (factor === 'passkeys' ? 'Recover passkey sign-in' : 'Recover authenticator sign-in');
+          const label = assistedFactorLabel(factor, locale);
           values.push({ id: factor, label, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: () => setRecovery({ user, anchor, factor }) });
         }
       }

@@ -6,9 +6,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/compon
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/inline-confirmation';
 import { ApiHttpError } from '@/lib/api/errors';
-import { readUserSecurityRecovery, requestUserVerificationEmail } from '../api/user-security-recovery-api';
+import { readUserSecurityRecovery, requestUserVerificationEmail, type RecoveryFactor } from '../api/user-security-recovery-api';
 import type { Locale } from '@/locales';
 import type { SessionControl } from '../api/user-session-control-api';
+import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 import { EndUserSessionsRow } from './end-user-sessions';
 
 const copy = {
@@ -16,9 +17,12 @@ const copy = {
   en: { email: 'Email', passkey: 'Passkey', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Active', inactive: 'Not set up', unavailable: 'Unknown', action: 'Send verification email', prompt: 'Send a verification link to this account’s current email address?', cancel: 'Cancel', send: 'Send', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
 };
 
-export function RecoveryControls({ id, accountId, locale, expireSession, security, name, passkeyCount, sessionControl, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; passkeyCount?: number; sessionControl?: SessionControl; onConfirmingChange: (confirming: boolean) => void }) {
+export function RecoveryControls({ id, accountId, locale, expireSession, security, name, passkeyCount, sessionControl, refresh, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; passkeyCount?: number; sessionControl?: SessionControl; refresh: () => void; onConfirmingChange: (confirming: boolean) => void }) {
   const t = copy[locale];
-  const [allowed, setAllowed] = useState(false);
+  const [capabilities, setCapabilities] = useState<Awaited<ReturnType<typeof readUserSecurityRecovery>>>();
+  const [factor, setFactor] = useState<RecoveryFactor>();
+  const [finished, setFinished] = useState<RecoveryFactor>();
+  const factorTrigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [endingSessions, setEndingSessions] = useState(false);
   const actionButton = useRef<HTMLButtonElement>(null);
@@ -27,17 +31,19 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     const abort = new AbortController();
     void readUserSecurityRecovery(id, abort.signal)
       .then((data) => {
-        if (!abort.signal.aborted) setAllowed(data.can_resend_verification);
+        if (!abort.signal.aborted) setCapabilities(data);
       }).catch(() => {});
     return () => abort.abort();
   }, [id]);
 
-  const canSend = allowed && security?.email_verified === false;
+  const canSend = capabilities?.can_resend_verification === true && security?.email_verified === false;
   const confirming = canSend && open;
   useLayoutEffect(() => {
-    onConfirmingChange(confirming || endingSessions);
-    return () => { if (confirming || endingSessions) onConfirmingChange(false); };
-  }, [confirming, endingSessions, onConfirmingChange]);
+    onConfirmingChange(confirming || endingSessions || factor !== undefined);
+    return () => { if (confirming || endingSessions || factor !== undefined) onConfirmingChange(false); };
+  }, [confirming, endingSessions, factor, onConfirmingChange]);
+  const canRecover = (method: RecoveryFactor) => finished !== method && (method === 'passkeys'
+    ? capabilities?.can_disable_passkeys === true : capabilities?.can_disable_totp === true);
   const methods = [
     { name: t.email, Icon: MailIcon, enabled: security?.email_verified, positive: t.verified, negative: t.unverified },
     { name: t.passkey, Icon: KeyRoundIcon, enabled: security?.passkey_configured, positive: t.registered, negative: t.inactive },
@@ -50,6 +56,11 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
         <span className="users-status" data-status={enabled === true ? 'active' : undefined}>{enabled == null ? t.unavailable : enabled ? positive : negative}</span>
         {index === 1 && passkeyCount !== undefined && <span className="ui-muted">{new Intl.NumberFormat(locale).format(passkeyCount)} {locale === 'id' || passkeyCount === 1 ? 'passkey' : 'passkeys'}</span>}
       </div>
+      {index !== 0 && canRecover(index === 1 ? 'passkeys' : 'totp') && <Button type="button"
+        variant="secondary" className="user-detail-method-action"
+        onClick={(event) => { factorTrigger.current = event.currentTarget; setFactor(index === 1 ? 'passkeys' : 'totp'); }}>
+        {assistedFactorLabel(index === 1 ? 'passkeys' : 'totp', locale)}
+      </Button>}
       {index === 0 && canSend && !open && <Button ref={actionButton} className="user-detail-method-action" variant="secondary" onClick={() => setOpen(true)}>{t.action}</Button>}
       {index === 0 && canSend && open && <div className="user-detail-method-confirm">
         <UserVerificationConfirm {...{ id, accountId, locale, expireSession }} close={() => {
@@ -58,6 +69,9 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
         }} />
       </div>}
     </li>)}
+    {factor && <AssistedFactorDialog user={id} factor={factor} {...{ name, accountId, locale, expireSession }}
+      close={() => setFactor(undefined)} restoreFocus={() => factorTrigger.current?.focus({ preventScroll: true })}
+      refresh={() => { setFinished(factor); refresh(); }} />}
     {sessionControl && <EndUserSessionsRow {...{ id, name, accountId, locale, expireSession }} control={sessionControl} onConfirmingChange={setEndingSessions} />}
   </ul>;
 }

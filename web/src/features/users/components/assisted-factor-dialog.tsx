@@ -12,6 +12,11 @@ const copy = {
 } as const;
 const reasons = ['account_recovery', 'security', 'other'] as const;
 
+export function assistedFactorLabel(factor: RecoveryFactor, locale: Locale) {
+  if (locale === 'id') return factor === 'passkeys' ? 'Pulihkan akses passkey' : 'Pulihkan akses 2FA';
+  return factor === 'passkeys' ? 'Recover passkey sign-in' : 'Recover authenticator sign-in';
+}
+
 export function AssistedFactorDialog({ user, name, factor, accountId, locale, close, restoreFocus, expireSession, refresh }: {
   user: number; name: string; factor: RecoveryFactor; accountId: number; locale: Locale; close: () => void;
   restoreFocus: () => void; expireSession: () => void; refresh: () => void;
