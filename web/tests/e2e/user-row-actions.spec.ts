@@ -133,6 +133,7 @@ for (const width of [390, 1440]) {
     await page.keyboard.press('End');
     await expect(statusAction).toBeFocused();
     await expect(statusAction).toBeInViewport({ ratio: .8 });
+    await page.screenshot({ path: info.outputPath('dropdown-scroll-end.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     await trigger.click({ button: 'right' });

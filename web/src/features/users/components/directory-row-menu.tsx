@@ -99,7 +99,7 @@ export function DirectoryRowMenu({ kind, label, groupLabels, items, close, resto
       }
     },
   };
-  return <Content {...common} {...(kind === 'dropdown' ? { align: 'end' as const, sideOffset: 6, loop: true } : { sideOffset: 0 })}>
+  return <Content {...common} {...(kind === 'dropdown' ? { align: 'end' as const, sideOffset: 6, loop: true } : { sideOffset: 0, sticky: 'always' as const })}>
     <Label aria-hidden="true" className="users-row-options-title" title={label}>{label}</Label>
     {groups.map(({ id, actions }, index) => {
       const heading = id === 'access' || id === 'assistance' ? groupLabels[id] : undefined;
