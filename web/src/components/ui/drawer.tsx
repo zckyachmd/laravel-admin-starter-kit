@@ -8,7 +8,7 @@ export function Drawer({ title, closeLabel, onClose, children }: {
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="ui-side-drawer" aria-describedby={undefined}>
       <DialogHeader title={title} closeLabel={closeLabel} />
-      <div className="ui-side-drawer-body">{children}</div>
+      <div className="ui-side-drawer-body" data-dialog-scroll-body="">{children}</div>
     </DialogContent>
   </Dialog>;
 }

@@ -1,12 +1,12 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { workspacePaths } from '@/app/portal-paths';
 import { Drawer } from '@/components/ui/drawer';
 import { UsersDirectory } from './users-directory';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
-import { AccountStatus, roleLabel, UserSecurity } from '../components/user-summary';
+import { AccountStatus, roleLabel } from '../components/user-summary';
 import { StatusHistory } from '../components/status-history';
 import { useUserDetail } from '../hooks/use-users-query';
 import { detailTabs, type UserDetailTab, userDetailHref } from '../lib/user-detail-links';
@@ -15,8 +15,8 @@ import './user-detail.css';
 import { RecoveryControls } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', back: 'Kembali ke Pengguna', summary: 'Ringkasan', access: 'Akses', security: 'Keamanan', history: 'Riwayat', profile: 'Profil akun', role: 'Peran aplikasi', teams: 'Tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', securityTitle: 'Metode keamanan', historyTitle: 'Perubahan status akun' },
-  en: { title: 'User details', back: 'Back to User Directory', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', role: 'Application role', teams: 'Teams', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', securityTitle: 'Security methods', historyTitle: 'Account status changes' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', access: 'Akses', security: 'Keamanan', history: 'Riwayat', profile: 'Profil akun', role: 'Peran aplikasi', teams: 'Tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
+  en: { title: 'User details', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', role: 'Application role', teams: 'Teams', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
 };
 
 export function UserDetail({ accountId, locale, expireSession, canManageRoles }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean }) {
@@ -45,7 +45,6 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     <Drawer title={t.title} closeLabel={locale === 'id' ? 'Tutup detail pengguna' : 'Close user details'}
       onClose={() => void navigate(usersHref, { replace: true, state: { focusDirectory: true } })}>
     <div className="user-detail-view">
-    <Link className="user-detail-link" to={usersHref} replace state={{ focusDirectory: true }}><ArrowLeft size={15} aria-hidden="true" />{t.back}</Link>
     {detail === undefined && <div className="ui-panel user-detail-panel" aria-busy="true"><Skeleton className="h-12 w-52" /><Skeleton className="mt-4 h-8 w-full" /></div>}
     {detail === 'failed' && <div className="ui-panel user-detail-panel"><p role="alert">{t.failed}</p><Button variant="secondary" onClick={retry}>{t.retry}</Button></div>}
     {detail && detail !== 'failed' && <section className="ui-panel user-detail-panel">
@@ -63,7 +62,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           {detail.teams?.length ? <ul className="user-detail-teams">{detail.teams.map((team) => <li key={team.id}><strong>{team.name}</strong></li>)}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
           {canManageRoles && <Link className="user-detail-link user-detail-role-link" to={workspacePaths.roles + (language ? '?lang=' + encodeURIComponent(language) : '')}>{t.manage}<ArrowRight size={14} aria-hidden="true" /></Link>}
         </>}
-        {tab === 'security' && <><h3>{t.securityTitle}</h3><UserSecurity user={detail} locale={locale} labelled /><RecoveryControls key={id} {...{ id, accountId, locale, expireSession }} /></>}
+        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} security={detail.security} {...{ id, accountId, locale, expireSession }} /></>}
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}
       </div>
     </section>}

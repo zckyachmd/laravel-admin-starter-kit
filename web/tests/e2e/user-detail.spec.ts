@@ -1,36 +1,50 @@
 import { expect, test } from '@playwright/test';
 
-test('user details keep account status in the header and preserve a filtered return link', async ({ page }) => {
-  await page.setViewportSize({ width: 370, height: 800 });
-  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
-  if (!password) throw Error('Use the disposable cross-app fixture.');
-  await page.goto('/login?lang=en');
-  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
-  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
-    meta: { account_preferences: { locale: 'id', theme: 'system' } },
-  } }));
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: {
-    data: { id: 42, name: 'Nara Lestari', email: 'nara@example.test', username: 'nara', is_disabled: false, is_admin: false, requires_setup: false,
-      platform_role: 'app-admin', teams: [{ id: 3, name: 'Operasional' }], security: { email_verified: true, passkey_configured: false, totp_configured: true } },
-  } }));
-  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
-  await page.goto('/users/42?lang=id&from=q%3DNara');
-  const detail = page.getByRole('dialog', { name: 'Detail pengguna' });
-  await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
-  await expect(detail.locator('.user-detail-name').getByText('Aktif', { exact: true })).toBeVisible();
-  await expect(detail.getByText('Peran aplikasi', { exact: true })).toBeVisible();
-  await detail.getByRole('link', { name: 'Akses', exact: true }).click();
-  await expect(detail.getByText('Operasional', { exact: true })).toBeVisible();
-  await expect(detail.getByText('Peran aplikasi', { exact: true })).toHaveCount(0);
-  await detail.getByRole('link', { name: 'Keamanan', exact: true }).click();
-  await expect(detail.getByRole('heading', { name: 'Metode keamanan' })).toBeVisible();
-  await expect(detail.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
-  await expect(detail.getByRole('link', { name: 'Kembali ke Pengguna' })).toHaveAttribute('href', '/users?q=Nara&lang=id');
-});
+for (const width of [370, 1440]) {
+  test('user details preserve filters and show three security methods at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw Error('Use the disposable cross-app fixture.');
+    await page.goto('/login?lang=en');
+    await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      meta: { account_preferences: { locale: 'id', theme: 'system' } },
+    } }));
+    await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: {
+      data: { id: 42, name: 'Nara Lestari', email: 'nara@example.test', username: 'nara', is_disabled: false, is_admin: false, requires_setup: false,
+        platform_role: 'app-admin', teams: [{ id: 3, name: 'Operasional' }], security: { email_verified: true, passkey_configured: false, totp_configured: true } },
+    } }));
+    await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
+    await page.goto('/users/42?lang=id&from=q%3DNara');
+    const detail = page.getByRole('dialog', { name: 'Detail pengguna' });
+    await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
+    await expect(detail.locator('.user-detail-name').getByText('Aktif', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Peran aplikasi', { exact: true })).toBeVisible();
+    await detail.getByRole('link', { name: 'Akses', exact: true }).click();
+    await expect(detail.getByText('Operasional', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Peran aplikasi', { exact: true })).toHaveCount(0);
+    await detail.getByRole('link', { name: 'Keamanan', exact: true }).click();
+    await expect(detail.getByRole('heading', { name: 'Pemulihan akses' })).toBeVisible();
+    await expect(detail.getByText('Terverifikasi', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Belum diatur', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Autentikator (2FA)', { exact: true })).toBeVisible();
+    const box = await detail.boundingBox();
+    expect(box?.width).toBe(width === 370 ? 370 : 720);
+    expect(box?.height).toBe(800);
+    const capture = process.env.USER_DRAWER_CAPTURE_DIR;
+    if (capture) await page.screenshot({ path: capture + '/users-security-' + width + '.png', animations: 'disabled' });
+    await expect(detail.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
+    if (width === 370) await detail.getByRole('button', { name: 'Tutup detail pengguna' }).click();
+    else await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/users\?q=Nara&lang=id$/);
+    await expect(detail).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Pengguna', exact: true })).toBeFocused();
+  });
+}
 
 test('authorized directory shortcut opens the verified-email confirmation and sends a bound empty JSON request', async ({ page }) => {
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
@@ -88,9 +102,18 @@ test('authorized directory shortcut opens the verified-email confirmation and se
   await expect(page).toHaveURL(/tab=security&action=verification/);
   const confirmation = page.getByRole('group', { name: /Send a verification link/ });
   await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  const emailAction = page.getByRole('button', { name: 'Send verification email' });
+  await expect(emailAction).toHaveCount(0);
+  const capture = process.env.USER_DRAWER_CAPTURE_DIR;
+  if (capture) await page.screenshot({ path: capture + '/users-security-confirm.png', animations: 'disabled' });
+  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  await expect(emailAction).toBeFocused();
+  await emailAction.click();
+  await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
   expect(posts).toBe(0);
   await confirmation.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('Verification email request accepted.')).toBeVisible();
   await expect(confirmation).toHaveCount(0);
   expect(posts).toBe(1);
+  await expect(emailAction).toBeFocused();
 });
