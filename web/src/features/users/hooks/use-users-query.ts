@@ -12,8 +12,18 @@ function useExpireOnUnauthorized(error: unknown, expireSession: () => void) {
   useEffect(() => { if (errorStatus(error) === 401) expire(); }, [error]);
 }
 
+export function useUserStatusChanged(accountId: number) {
+  const client = useQueryClient();
+  return (userId: number) => {
+    // A status change may move the row between filters; restart cursor reads from the first page.
+    void client.resetQueries({ queryKey: directoryKey(accountId) });
+    void client.invalidateQueries({ queryKey: detailKey(accountId, userId), exact: true });
+  };
+}
+
 export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', filters: UsersQuery, expireSession: () => void) {
   const client = useQueryClient();
+  const statusChanged = useUserStatusChanged(accountId);
   const { page: pageNumber, ...criteria } = filters;
   const view = [...directoryKey(accountId), mode, criteria] as const;
   const key = [...view, pageNumber] as const;
@@ -68,11 +78,7 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
       : query.hasNextPage ? 'ready' as const : 'end' as const,
     loadMore,
     reload: () => void client.resetQueries({ queryKey: key, exact: true }),
-    statusChanged: (userId: number) => {
-      // A status change may move the row between filters; restart cursor reads from the first page.
-      void client.resetQueries({ queryKey: directoryKey(accountId) });
-      void client.invalidateQueries({ queryKey: detailKey(accountId, userId), exact: true });
-    },
+    statusChanged,
   };
 }
 

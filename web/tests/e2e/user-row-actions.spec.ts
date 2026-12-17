@@ -1,0 +1,67 @@
+import { expect, test } from '../cross-app-test';
+
+for (const width of [390, 1440]) {
+  test('row action surfaces share authorized shortcuts and the drawer reuses status confirmation at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 840 });
+    const reviewer = { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } };
+    const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
+      requires_setup: false, status_revision: 0, teams: [{ id: 3, name: 'Operasional' }] };
+    const self = { ...member, id: 7, name: 'Reviewer' };
+    const protectedUser = { ...member, id: 43, name: 'Protected Admin', is_admin: true };
+    const readOnlyMember = { ...member, id: 44, name: 'Read-only Detail', status_revision: undefined };
+    const data = [member, self, protectedUser, readOnlyMember];
+    let writes = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'PATCH' && new URL(request.url()).pathname.endsWith('/status')) writes++;
+    });
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+      data: reviewer, meta: { account_preferences: { locale: 'en', theme: 'light' } },
+    } }));
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: { data, meta: {
+      current_page: 1, last_page: 1, per_page: 25, total: data.length, next_cursor: null, can_change_status: true,
+    } } }));
+    await page.route(/\/api\/v1\/users\/\d+$/, (route) => route.fulfill({ json: {
+      data: data.find((item) => route.request().url().endsWith('/' + item.id)),
+    } }));
+    await page.goto('/users?lang=en');
+    const row = page.getByRole('row').filter({ hasText: member.name });
+    const trigger = row.locator('[data-row-actions]');
+    const menu = page.getByRole('menu', { name: /Nara Lestari/ });
+    await trigger.click();
+    const actions = await menu.getByRole('menuitem').allTextContents();
+    expect(actions).toEqual(expect.arrayContaining(['Manage roles', 'Teams', 'Deactivate']));
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    if (width > 400) {
+      await row.getByRole('rowheader').click({ button: 'right' });
+      await expect(menu.getByRole('menuitem')).toHaveText(actions);
+      await page.keyboard.press('Escape');
+    }
+    await trigger.press('Shift+F10');
+    await expect(menu.getByRole('menuitem')).toHaveText(actions);
+    await menu.getByRole('menuitem', { name: 'Teams', exact: true }).click();
+    const drawer = page.getByRole('dialog', { name: 'User details' });
+    await expect(drawer.getByText('Operasional')).toBeVisible();
+    await drawer.getByRole('link', { name: 'Overview' }).click();
+    const deactivate = drawer.getByRole('button', { name: 'Deactivate' });
+    await deactivate.click();
+    const confirmation = page.getByRole('dialog', { name: 'Deactivate?' });
+    await expect(confirmation.getByText(member.email)).toBeVisible();
+    const cancel = confirmation.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeFocused();
+    await cancel.click();
+    await expect(drawer).toBeVisible();
+    await expect(deactivate).toBeFocused();
+    expect(writes).toBe(0);
+    await drawer.getByRole('button', { name: 'Close user details' }).click();
+    for (const target of [self, protectedUser, readOnlyMember]) {
+      await page.getByRole('row').filter({ hasText: target.name }).locator('[data-row-actions]').click();
+      await expect(page.getByRole('menu').getByRole('menuitem', { name: /activate/i })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await page.goto('/users/' + target.id + '?lang=en');
+      await expect(drawer.getByRole('heading', { name: target.name })).toBeVisible();
+      await expect(drawer.getByRole('button', { name: /activate/i })).toHaveCount(0);
+      await page.goto('/users?lang=en');
+    }
+  });
+}

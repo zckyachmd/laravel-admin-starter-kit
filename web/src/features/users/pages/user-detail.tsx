@@ -1,4 +1,6 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { ArrowRight, XIcon } from 'lucide-react';
 import { workspacePaths } from '@/app/portal-paths';
 import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
@@ -8,8 +10,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { AccountStatus, roleLabel } from '../components/user-summary';
 import { StatusHistory } from '../components/status-history';
-import { useUserDetail } from '../hooks/use-users-query';
+import { useUserDetail, useUserStatusChanged } from '../hooks/use-users-query';
 import { detailTabs, type UserDetailTab, userDetailHref, userRolesHref } from '../lib/user-detail-links';
+import { usersDirectoryCopy } from '@/locales/users';
+import { type DirectoryUser } from '../api/users-api';
+import { ChangeUserStatus, canChangeUserStatus } from '../components/change-user-status';
 import './users-directory.css';
 import './user-detail.css';
 import { RecoveryControls } from '../components/recovery-controls';
@@ -36,6 +41,10 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const language = query.get('lang');
   if (language === 'id' || language === 'en') back.set('lang', language);
   const tab = detailTabs.find((t) => t === query.get('tab')) ?? 'summary';
+  const statusCopy = usersDirectoryCopy[locale];
+  const [statusTarget, setStatusTarget] = useState<DirectoryUser>();
+  const statusButton = useRef<HTMLButtonElement>(null);
+  const statusChanged = useUserStatusChanged(accountId);
   const { detail, retry } = useUserDetail(accountId, id, expireSession);
 
   const href = (tab: UserDetailTab) => userDetailHref(id, tab, back.toString());
@@ -73,7 +82,13 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
         {tab === 'summary' && <><h3>{t.profile}</h3><dl className="users-details">
           {detail.username && <div><dt>Username</dt><dd>{detail.username}</dd></div>}
           <div><dt>{t.role}</dt><dd><span className="users-role">{detail.platform_role || detail.is_admin ? roleLabel(detail, locale) : locale === 'id' ? 'Pengguna' : 'User'}</span></dd></div>
-        </dl></>}
+        </dl>
+          {canChangeUserStatus(detail, accountId) && <div className="mt-4">
+            <Button ref={statusButton} variant="secondary"
+              className={detail.is_disabled ? undefined : 'text-destructive'}
+              onClick={() => setStatusTarget(detail)}>{detail.is_disabled ? statusCopy.activate : statusCopy.deactivate}</Button>
+          </div>}
+        </>}
         {tab === 'access' && <><h3>{t.teams}</h3>
           {detail.teams?.length ? <ul className="user-detail-teams">{detail.teams.map((team) => <li key={team.id}><strong>{team.name}</strong>
             {detail.team_roles?.find(({ team_id }) => team_id === team.id)?.roles.map((role) => <span key={role} className="users-role">{role}</span>)}
@@ -86,6 +101,13 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     </section>}
     </div>
     </div>
+    {statusTarget && <ChangeUserStatus user={statusTarget} {...{ accountId, locale, expireSession }} refresh={retry}
+      close={() => setStatusTarget(undefined)} restoreFocus={() => statusButton.current?.focus({ preventScroll: true })}
+      saved={() => {
+        setStatusTarget(undefined);
+        toast.success(statusCopy.saved);
+        statusChanged(statusTarget.id);
+      }} />}
     </DrawerContent>
     </Drawer>
   </>;

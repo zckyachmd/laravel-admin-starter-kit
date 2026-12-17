@@ -17,7 +17,7 @@ import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '..
 import { useNavigate, useSearchParams } from 'react-router';
 import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
 import { readUserSecurityRecovery } from '../api/user-security-recovery-api';
-import { ChangeUserStatus } from './change-user-status';
+import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
 type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children'>
@@ -88,7 +88,8 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       values.push({ id: 'roles', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
         void navigate(userRolesHref(user.id, language));
       } });
-    } else if (user.teams !== undefined) {
+    }
+    if (user.teams !== undefined) {
       values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: open('access') });
     }
     if (user.security !== undefined) {
@@ -99,8 +100,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
         void navigate(userDetailHref(user.id, 'security', search.toString(), 'verification'));
       } });
     }
-    if (typeof result === 'object' && result.meta.can_change_status === true && Number.isSafeInteger(user.status_revision) && (user.status_revision ?? -1) >= 0
-      && !user.is_admin && !user.platform_role && !user.requires_setup) {
+    if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
       values.push({ id: 'status', label: user.is_disabled ? copy.activate : copy.deactivate,
         icon: <Icon size={16} aria-hidden="true" />, destructive: !user.is_disabled, select: () => setDialog({ user, anchor }) });

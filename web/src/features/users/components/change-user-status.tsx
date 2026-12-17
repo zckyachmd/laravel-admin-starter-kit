@@ -10,6 +10,12 @@ import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { type DirectoryUser, InvalidStatusFields, maxReasonLength, statusReasons, type StatusReason, updateUserStatus } from '../api/users-api';
 
+export function canChangeUserStatus(user: DirectoryUser, accountId: number): boolean {
+  const revision = user.status_revision;
+  return user.id !== accountId && !user.is_admin && !user.platform_role && !user.requires_setup
+    && revision !== undefined && Number.isSafeInteger(revision) && revision >= 0;
+}
+
 export function ChangeUserStatus({ user, accountId, locale, expireSession, close, saved, restoreFocus, refresh }: {
   user: DirectoryUser; accountId: number; refresh: () => void; locale: Locale; expireSession: () => void; close: () => void; saved: () => void; restoreFocus: () => void;
 }) {
