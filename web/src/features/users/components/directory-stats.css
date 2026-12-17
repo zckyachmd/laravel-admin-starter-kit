@@ -1,44 +1,39 @@
 .users-metrics {
   display: grid;
-  grid-template-columns: 1.44fr 1fr 1fr;
-  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .45rem;
+  padding: .46rem;
   margin: 0;
-  padding: 1rem 1.1rem;
   border: 1px solid var(--line);
   border-radius: var(--users-radius-card);
   background: var(--panel);
 }
 .users-metric {
   display: grid;
+  position: relative;
   min-inline-size: 0;
-  gap: .3rem;
-  padding: .25rem 1.1rem;
+  align-content: center;
+  gap: .25rem;
+  padding: .5rem .75rem;
+  border-radius: var(--users-radius-item);
+  background: color-mix(in srgb, var(--canvas) 82%, var(--panel));
 }
-.users-metric + .users-metric { border-inline-start: 1px solid var(--line); }
 .users-metric dt {
   display: flex;
   align-items: center;
-  gap: .38rem;
   min-block-size: 1.2rem;
   color: var(--muted);
   font-size: .8125rem;
   font-weight: 600;
 }
-.users-metric[data-kind=total] {
-  position: relative;
-  padding-inline-start: 2.7rem;
-}
+.users-metric[data-kind=total] dt { padding-inline-end: 1.3rem; }
 .users-metric-icon {
   position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 50%;
-  translate: 0 -50%;
+  inset-inline-end: .75rem;
+  inset-block-start: .64rem;
   display: grid;
   place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: .55rem;
-  background: var(--canvas);
+  color: var(--muted);
 }
 .users-metric-label {
   position: relative;
@@ -60,7 +55,7 @@
   background: transparent;
   cursor: help;
 }
-.users-metric-info::before { content: ''; position: absolute; inset: -6px -5px -2px -3px; }
+.users-metric-info::before { content: ''; position: absolute; inset: -6px -5px -6px -3px; }
 .users-metric-info:is(:hover, :focus-visible) { color: var(--text); }
 .users-metric-info:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .users-metric-tooltip { max-inline-size: min(14rem, var(--radix-tooltip-content-available-width)); }
@@ -81,15 +76,10 @@
   inline-size: min(3rem, 80%);
 }
 @media (max-width: 640px) {
-  .users-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 .8rem; }
-  .users-metric[data-kind=total] {
-    grid-column: 1 / -1;
-    padding: .58rem 0 .53rem 2.3rem;
-    border-block-end: 1px solid var(--line);
-  }
-  .users-metric-icon { inline-size: 1.7rem; block-size: 1.7rem; }
-  .users-metric[data-kind=total] dd { font-size: 1.55rem; }
-  .users-metric + .users-metric { margin-block: .42rem; padding: .12rem .75rem; gap: .2rem; }
-  .users-metric[data-kind=active] { padding-inline-start: 0; border-inline-start: 0; }
-  .users-metric dd { font-size: 1.22rem; }
+  .users-metrics { padding: .34rem; gap: .28rem; }
+  .users-metric { padding: .34rem .43rem; }
+  .users-metric[data-kind=total] dt { padding: 0; }
+  .users-metric-icon { display: none; }
+  .users-metric dt { font-size: .7rem; }
+  .users-metric dd, .users-metric[data-kind=total] dd { font-size: 1.22rem; }
 }

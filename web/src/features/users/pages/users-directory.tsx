@@ -2,6 +2,7 @@ import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
 import { Button } from '@/components/ui/button';
+import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Badge } from '@/components/ui/badge';
 import { tablePageSizes } from '@/components/data-table-pager';
 import type { Locale } from '@/locales';
@@ -16,7 +17,7 @@ import type { DisplayPresence } from '../hooks/use-directory-presence';
 import { useUserDirectory } from '../hooks/use-users-query';
 import './users-directory.css';
 
-export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, backgroundSearch, renderDetail }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; renderDetail?: (presence: ReadonlyMap<number, DisplayPresence>) => ReactNode }) {
+export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, canOpenTeams = false, backgroundSearch, renderDetail }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; canOpenTeams?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; renderDetail?: (presence: ReadonlyMap<number, DisplayPresence>) => ReactNode }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const { state: locationState, key: locationKey } = usePortalLocation();
@@ -27,9 +28,12 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const pageSize = tablePageSizes.find((size) => String(size) === search.get('per_page')) ?? 25;
   const labels = directoryPagingCopy[locale];
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [input, setInput] = useState({ q, text: q ?? '' });
+  const draft = input.q === q ? input.text : q ?? '';
   const filtersId = useId();
   const filterTrigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const restoredAt = useRef<string>(null);
   const filterCount = Number(status !== undefined) + Number(team_id !== undefined);
   const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id,
@@ -81,13 +85,14 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     <DirectoryStats locale={locale} stats={stats} pending={result === undefined} />
     <section className="users-panel" ref={panel} tabIndex={-1}>
       <div className="users-toolbar">
-        <form key={q ?? ''} role="search" aria-label={t.title} onSubmit={applySearch}>
-          <label className="users-search">
-            <span className="sr-only">{t.search}</span><SearchIcon size={17} aria-hidden="true" />
-            <input className="ui-input" name="q" type="text" inputMode="search" placeholder={t.searchPlaceholder} defaultValue={q ?? ''} maxLength={maxSearchLength} />
-          </label>
-          {q && <Button type="button" variant="ghost" className="users-search-clear" aria-label={labels.clearQuery}
-            onClick={() => navigate({ q: undefined, page: 1 })}><XIcon size={16} aria-hidden="true" /></Button>}
+        <form role="search" aria-label={t.title} onSubmit={applySearch}>
+          <InputGroup className="users-search">
+            <SearchIcon size={17} aria-hidden="true" />
+            <InputGroupInput ref={searchInput} aria-label={t.search} name="q" type="text" inputMode="search" enterKeyHint="search" placeholder={t.searchPlaceholder} value={draft} onChange={(event) => setInput({ q, text: event.currentTarget.value })} maxLength={maxSearchLength} />
+            {(draft || q) && <InputGroupButton type="button" aria-label={labels.clearQuery}
+              onClick={() => { setInput({ q: undefined, text: '' }); navigate({ q: undefined, page: 1 }); searchInput.current?.focus({ preventScroll: true }); }}><XIcon size={16} aria-hidden="true" /></InputGroupButton>}
+            <InputGroupButton type="submit" className="users-search-submit">{ui.submitSearch}</InputGroupButton>
+          </InputGroup>
         </form>
         <Button ref={filterTrigger} type="button" variant="secondary" className="users-toolbar-action"
           aria-expanded={filtersOpen} aria-controls={filtersOpen ? filtersId : undefined} onClick={() => setFiltersOpen((value) => !value)}>
@@ -96,11 +101,11 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
           <ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
         </Button>
         {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
-          total={meta.total} filterCount={filterCount} expireSession={expireSession} />}
+          total={meta.total} expireSession={expireSession} />}
       </div>
       <DirectoryFilters open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
         apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
-      <div className={filterCount ? 'users-toolbar-summary' : 'sr-only'}>
+      <div className={filterCount || q ? 'users-toolbar-summary' : 'sr-only'}>
         <span aria-live="polite" data-slot="directory-result-count">{meta ? ui.results(number.format(meta.total), meta.total) : ''}</span>
         {(statusLabel || teamLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
           {statusLabel && <Badge asChild variant="outline">
@@ -113,9 +118,13 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
               <span>{teamLabel}</span><XIcon aria-hidden="true" />
             </button>
           </Badge>}
+          {!filtersOpen && <Button type="button" variant="ghost" className="users-clear-filters" onClick={() => {
+            navigate({ status: undefined, team_id: undefined, page: 1 });
+            filterTrigger.current?.focus({ preventScroll: true });
+          }}>{ui.clearFilters}</Button>}
         </div>}
       </div>
-      <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
+      <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} canOpenTeams={canOpenTeams} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
         pendingPage={directory.pendingPage} coolingDown={directory.coolingDown}
         table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, retryDisabled: directory.coolingDown,
           copy: { ...labels, retry: directory.restartRequired ? labels.restart : directory.coolingDown ? labels.waitToRetry : labels.retry } }

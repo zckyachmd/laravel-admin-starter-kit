@@ -45,7 +45,7 @@ for (const width of [1440, 390, 320]) {
     await page.keyboard.press('ArrowDown');
     await expect(xlsx).toBeFocused();
     expect((await xlsx.boundingBox())!.height).toBe(mobile ? 44 : 32);
-    const summary = menu.getByText('1 result · 1 active filter');
+    const summary = menu.getByText('1 matching account');
     await expect(summary).toBeVisible();
     await expect(summary).toHaveCSS('text-align', 'center');
     await expect(menu.locator('[role=menuitem] svg')).toHaveCount(0);

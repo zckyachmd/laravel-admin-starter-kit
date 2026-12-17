@@ -69,13 +69,13 @@ export function ChangeUserStatus({ user, accountId, locale, expireSession, close
   }
 
   return <Dialog open onOpenChange={(next) => { if (!next && !working.current) close(); }}>
-    <DialogContent className="users-dialog" placement="responsive"
+    <DialogContent className="users-dialog users-status-confirmation" placement="responsive"
       onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader title={action + '?'} closeLabel={ui.close} />
       <div className="users-dialog-body">
         <DialogDescription className="users-dialog-person"><strong>{user.name}</strong><span>{user.email}</span></DialogDescription>
-        <Alert variant="warning"><TriangleAlertIcon aria-hidden="true" /><AlertDescription>{user.is_disabled ? ui.activateDetails : ui.deactivateDetails}</AlertDescription></Alert>
+        <Alert variant={user.is_disabled ? "default" : "warning"} dismissible={false}><TriangleAlertIcon aria-hidden="true" /><AlertDescription>{user.is_disabled ? ui.activateDetails : ui.deactivateDetails}</AlertDescription></Alert>
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         <form className="users-status-form" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate aria-busy={pending}>
           <Field>

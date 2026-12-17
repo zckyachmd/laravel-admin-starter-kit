@@ -8,28 +8,31 @@ import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from '@
 import { UsersDirectory } from './users-directory';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from 'sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import type { Locale } from '@/locales';
 import { AccountStatus, UserAvatar, roleLabel } from '../components/user-summary';
 import { StatusHistory } from '../components/status-history';
-import { useUserDetail } from '../hooks/use-users-query';
-import { backToDirectoryLink, detailTabs, directoryReturnSearch, type UserDetailTab, userDetailLink, userRolesLink } from '../lib/user-detail-links';
+import { ChangeUserStatus, canChangeUserStatus } from '../components/change-user-status';
+import { usersDirectoryCopy } from '@/locales/users';
+import { useUserDetail, useUserStatusChanged } from '../hooks/use-users-query';
+import { backToDirectoryLink, detailTabs, directoryReturnSearch, type UserDetailTab, userDetailLink, userRolesLink, userTeamsLink } from '../lib/user-detail-links';
 import './users-directory.css';
 import './user-detail.css';
 import { RoleAssignmentDialog } from '../components/role-assignment';
 import { RecoveryControls } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Akses seluruh portal', roleScope: 'Berlaku di seluruh aplikasi.', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', teamScope: 'Peran hanya berlaku di tim terkait.', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran aplikasi', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
-  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Portal-wide access', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage application roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Buka Tim', roleScope: 'Berlaku di seluruh aplikasi.', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', teamScope: 'Peran hanya berlaku di tim terkait.', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
+  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
 };
 
-export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
-  return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles, presenceTransport }} />;
+export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean; presenceTransport?: RealtimeTransport }) {
+  return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }} />;
 }
 
-function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
+function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean; presenceTransport?: RealtimeTransport }) {
   const t = copy[locale];
   const [query] = usePortalSearchParams();
   const navigate = useNavigate();
@@ -42,6 +45,10 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const [drawer, setDrawer] = useState({ locationKey, open: true });
   const [emailConfirming, setEmailConfirming] = useState(false);
   const [sessionConfirming, setSessionConfirming] = useState(false);
+  const [reactivating, setReactivating] = useState(false);
+  const reactivateButton = useRef<HTMLButtonElement>(null);
+  const detailTitle = useRef<HTMLHeadingElement>(null);
+  const statusChanged = useUserStatusChanged(accountId);
   const [assigningTeam, setAssigningTeam] = useState<{ id: number; name: string; userName: string }>();
   const teamRolesChanged = useRef(false);
   const closeRequested = useRef<string>(null);
@@ -65,7 +72,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   // Derive typed destinations, but keep the drawer's explicit aria-current behavior via PortalLink.
   const href = (tab: UserDetailTab) => router.buildLocation(userDetailLink(id, tab, back.toString())).publicHref;
   const sessions = detail && sessionControl(detail);
-  return <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles, presenceTransport }} backgroundSearch={back}
+  return <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }} backgroundSearch={back}
     renderDetail={(presence) => <Drawer direction="right" open={drawer.open} autoFocus handleOnly repositionInputs={false}
       onOpenChange={(open) => {
         if (!open && closeRequested.current !== locationKey) {
@@ -73,7 +80,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           setDrawer({ locationKey, open: false });
         }
       }}>
-    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (emailConfirming || sessionConfirming || assigningTeam) event.preventDefault(); }}
+    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (reactivating || emailConfirming || sessionConfirming || assigningTeam) event.preventDefault(); }}
       onCloseAutoFocus={(event) => {
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
@@ -81,7 +88,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
         void navigate(backToDirectoryLink(back, id));
       }}>
     <DrawerHeader>
-      <DrawerTitle>{t.title}</DrawerTitle>
+      <DrawerTitle ref={detailTitle} tabIndex={-1}>{t.title}</DrawerTitle>
       <DrawerClose asChild><Button variant="ghost" className="ui-drawer-close" aria-label={locale === 'id' ? 'Tutup detail pengguna' : 'Close user details'}>
         <XIcon size={18} aria-hidden="true" />
       </Button></DrawerClose>
@@ -96,11 +103,13 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           <Skeleton className="user-detail-avatar-placeholder rounded-full" />
           <div className="user-detail-identity-copy"><Skeleton className="h-4 w-28" /><Skeleton className="mt-1 h-3 w-40 max-w-full" /></div>
         </> : <>
-          <TooltipProvider><UserAvatar name={detail.name} locale={locale} presence={presence.get(id) ?? 'unknown'} /></TooltipProvider>
+          <TooltipProvider><UserAvatar name={detail.name} locale={locale} presence={presence.get(id)} /></TooltipProvider>
           <div className="user-detail-identity-copy">
             <h2 title={detail.name}>{detail.name}</h2>
             <p className="ui-muted" title={detail.email}>{detail.email}</p>
           </div>
+          {tab === 'summary' && detail.is_disabled && canChangeUserStatus(detail, accountId) &&
+            <Button ref={reactivateButton} className="user-detail-reactivate" onClick={() => setReactivating(true)}>{usersDirectoryCopy[locale].activate}</Button>}
         </>}
       </div>
       {detail === undefined
@@ -109,21 +118,27 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
       <div className="user-detail-body" key={tab}>
         {detail === undefined ? <DetailPlaceholder tab={tab} t={t} /> : <>
         {tab === 'summary' && <div className="user-detail-summary">
+          <section aria-labelledby="user-detail-sign-in">
+            <div className="user-detail-membership-header">
+              <div><h3 id="user-detail-sign-in">{t.signIn}</h3><p className="ui-muted">{detail.requires_setup ? t.setup : detail.is_disabled ? t.blocked : t.enabled}</p></div>
+              <AccountStatus user={detail} locale={locale} />
+            </div>
+          </section>
           <section aria-labelledby="user-detail-portal-role">
             <div className="user-detail-membership-header">
-              <div><h3 id="user-detail-portal-role">{t.role}</h3><p className="ui-muted">{t.roleScope}</p></div>
+              <h3 id="user-detail-portal-role">{t.role}</h3>
               {canManageRoles && <PortalLink className="portal-ghost user-detail-role-link" to={router.buildLocation(userRolesLink(id, language)).publicHref}>
                 {t.manage}<ArrowRight size={14} aria-hidden="true" />
               </PortalLink>}
             </div>
             <span className="users-role">{roleLabel(detail, locale)}</span>
-            {(detail.is_disabled || detail.requires_setup) && <dl className="user-detail-account-status">
-              <dt>{t.accountStatus}</dt><dd><AccountStatus user={detail} locale={locale} /></dd>
-            </dl>}
           </section>
           <section aria-labelledby="user-detail-team-memberships">
             <div className="user-detail-membership-header">
-              <div><h3 id="user-detail-team-memberships" ref={membershipHeading} tabIndex={-1}>{t.teams}</h3><p className="ui-muted">{t.teamScope}</p></div>
+              <h3 id="user-detail-team-memberships" ref={membershipHeading} tabIndex={-1}>{t.teams}</h3>
+              {canOpenTeams && <PortalLink className="portal-ghost user-detail-role-link" to={router.buildLocation(userTeamsLink(language)).publicHref}>
+                {t.openTeams}<ArrowRight size={14} aria-hidden="true" />
+              </PortalLink>}
             </div>
             {detail.teams?.length ? <ul className="user-detail-teams">{detail.teams.map((team) => {
               const roles = detail.team_roles?.find(({ team_id }) => team_id === team.id)?.roles;
@@ -150,6 +165,14 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     </section>}
     </div>
     </div>
+    {reactivating && detail && detail !== 'failed' && <ChangeUserStatus user={detail} {...{ accountId, locale, expireSession }}
+      close={() => setReactivating(false)} refresh={retry}
+      restoreFocus={() => (reactivateButton.current ?? detailTitle.current)?.focus({ preventScroll: true })}
+      saved={() => {
+        setReactivating(false);
+        statusChanged(id);
+        toast.success(usersDirectoryCopy[locale].saved);
+      }} />}
     {assigningTeam && <RoleAssignmentDialog
       user={{ id, name: assigningTeam.userName }} teamId={assigningTeam.id} teamName={assigningTeam.name}
       onChanged={() => { teamRolesChanged.current = true; }}

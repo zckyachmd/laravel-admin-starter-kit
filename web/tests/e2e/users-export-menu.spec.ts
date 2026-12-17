@@ -29,7 +29,7 @@ test('export menu queues both formats with the current filters and blocks duplic
   const trigger = page.getByRole('button', { name: 'Export', exact: true });
   const menu = page.getByRole('menu', { name: 'Export' });
   await trigger.press('Enter');
-  await expect(menu.getByText('2 results · 1 active filter')).toBeVisible();
+  await expect(menu.getByText('2 matching accounts')).toBeVisible();
   const csv = menu.getByRole('menuitem', { name: 'Export CSV' });
   await expect(csv).toBeFocused();
   await csv.press('Enter');

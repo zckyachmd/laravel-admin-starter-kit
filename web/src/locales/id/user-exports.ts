@@ -1,8 +1,6 @@
 export const userExportsCopy = {
     menu: 'Ekspor', csv: 'Ekspor CSV', xlsx: 'Ekspor XLSX',
-    summary: (results: string | undefined, filters: string) => [
-      results && results + ' hasil', filters + ' filter aktif',
-    ].filter(Boolean).join(' · '),
+    summary: (results: string) => results + ' akun cocok',
     queued: 'Ekspor dalam antrean', queuedHint: 'Cek notifikasi saat file siap diunduh.',
     requestFailed: 'Permintaan ekspor gagal', tooMany: 'Terlalu banyak permintaan ekspor. Coba lagi sebentar.',
     sessionChanged: 'Sesi berubah. Buka ulang halaman lalu coba lagi.',

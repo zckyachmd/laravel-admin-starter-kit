@@ -68,7 +68,7 @@ for (const width of [1440, 768, 390, 320]) {
     await filter.click();
     await expect(filter).toHaveAttribute('aria-expanded', 'true');
     if (width >= 768) {
-      const search = await page.locator('input[name=q]').boundingBox();
+      const search = await page.getByRole('search').locator('.ui-input-group').boundingBox();
       const control = await filter.boundingBox();
       expect(search?.y).toBe(control?.y);
     }
@@ -95,7 +95,7 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(heading).toHaveCSS('overflow-wrap', 'anywhere');
     const identity = detail.locator('.user-detail-identity');
     await expect(identity.getByText(longEmail, { exact: true })).toBeVisible();
-    await expect(identity.locator('[data-presence="unknown"]')).toBeVisible();
+    await expect(identity.locator('[data-presence]')).toHaveCount(0);
     const box = (await detail.boundingBox())!;
     expect(box.y).toBe(0);
     expect(width - box.x - box.width).toBe(0);

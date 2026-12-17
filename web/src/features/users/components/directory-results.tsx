@@ -16,21 +16,21 @@ import { directoryPagingCopy, directoryUi, statusHistoryLabel, usersDirectoryCop
 import { maxPage, readUser, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate } from '@tanstack/react-router';
 import { usePortalSearchParams } from '@/lib/portal-routing';
-import { userDetailLink, userRolesLink, type UserDetailTarget } from '../lib/user-detail-links';
+import { userDetailLink, userRolesLink, userTeamsLink, type UserDetailTarget } from '../lib/user-detail-links';
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 import { readUserSecurityRecovery, type RecoveryFactor } from '../api/user-security-recovery-api';
 import { EndUserSessions, endSessionsLabel } from './end-user-sessions';
 import { sessionControl, type SessionControl } from '../api/user-session-control-api';
 import { UserVerificationConfirm } from './recovery-controls';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
-import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
+import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
 type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children'>
   | { mode: 'page'; pageSize: TablePageSize; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ accountId, canManageRoles, locale, query, result, coolingDown, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
-  accountId: number; canManageRoles: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
+export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
+  accountId: number; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
   table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
@@ -126,8 +126,10 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
         void navigate(userRolesLink(user.id, language));
       } });
     }
-    if (user.teams !== undefined) {
-      values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: open('teams') });
+    if (canOpenTeams) {
+      values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
+        void navigate(userTeamsLink(search.get('lang')));
+      } });
     }
     if (user.security !== undefined) {
       values.push({ id: 'security', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
@@ -177,7 +179,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
           {choice ? renderMenu(choice) : false}
         </DirectoryRowContext>;
       }}
-      details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} labelled /> } : undefined}
+      details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} labelled showStatus={false} /> } : undefined}
       columns={[
         { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
           label: <Button variant="ghost" onClick={() => setQuery({ sort: descending ? undefined : 'name_desc', page: 1 })}>{copy.name}
@@ -189,6 +191,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
               <ChevronDownIcon size={17} aria-hidden="true" />
             </Button><UserIdentity user={user} locale={locale} getPresence={getPresence} />
           </div> },
+        { id: 'status', label: copy.status, render: (user) => <AccountStatus user={user} locale={locale} /> },
         { id: 'role', label: copy.role, hideOnCompact: true, render: (user) => <span className="users-role users-table-text" title={roleLabel(user, locale)}>{roleLabel(user, locale)}</span> },
         { id: 'teams', label: ui.teams, hideOnCompact: true, render: (user) => user.teams?.length ? <span className="users-team-cell">
           <span className="users-table-text" title={user.teams[0]?.name}>{user.teams[0]?.name}</span>

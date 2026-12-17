@@ -24,8 +24,8 @@ for (const { width, locale, theme } of [
     await expect(header.getByRole('heading', { level: 1 })).toHaveText(locale === 'id' ? 'Pengguna' : 'User Directory');
     await expect(header.getByRole('heading')).not.toBeFocused();
     await expect(header.locator('p')).toHaveText(locale === 'id'
-      ? 'Kelola akun pengguna, tinjau akses, dan cek status keamanan.'
-      : 'Manage user accounts, review access, and check security status.');
+      ? 'Cari akun, kelola akses, atau bantu pengguna masuk.'
+      : 'Find an account, manage access, or help someone sign in.');
     const metrics = page.locator('dl.users-metrics');
     await expect(metrics.locator('dt')).toHaveText(locale === 'id' ? ['Total akun', 'Aktif', 'Nonaktif'] : ['Total accounts', 'Active', 'Disabled']);
     await expect(metrics.locator('dd')).toHaveText(['12,843', '12,798', '42'].map((value) => locale === 'id' ? value.replace(',', '.') : value));
@@ -36,9 +36,13 @@ for (const { width, locale, theme } of [
     const totalMetric = metrics.locator('[data-kind=total]');
     const totalIcon = totalMetric.locator('.users-metric-icon');
     await expect(totalIcon.locator('svg')).toHaveAttribute('width', '14');
-    const [metricBounds, iconBounds] = await Promise.all([totalMetric.boundingBox(), totalIcon.boundingBox()]);
-    expect(Math.abs(iconBounds!.y + iconBounds!.height / 2 - (metricBounds!.y + metricBounds!.height / 2))).toBeLessThanOrEqual(1);
-    expect(iconBounds!.width).toBeLessThanOrEqual(32);
+    if (touch) await expect(totalIcon).toBeHidden();
+    else {
+      const [metricBounds, iconBounds] = await Promise.all([totalMetric.boundingBox(), totalIcon.boundingBox()]);
+      expect(iconBounds!.y - metricBounds!.y).toBeLessThanOrEqual(14);
+      expect(metricBounds!.x + metricBounds!.width - (iconBounds!.x + iconBounds!.width)).toBeLessThanOrEqual(15);
+      expect(iconBounds!.width).toBeLessThanOrEqual(32);
+    }
     const boxes = await metrics.locator('.users-metric-label').evaluateAll((labels) => labels.map((label) => {
       const text = label.querySelector('span')!.getBoundingClientRect();
       const trigger = label.querySelector('button')!.getBoundingClientRect();

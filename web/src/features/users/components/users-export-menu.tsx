@@ -11,8 +11,8 @@ import { requestDirectoryExport, type UserExportFilters, type UserExportFormat }
 
 const acknowledgedExports = new Set<string>();
 
-export function UsersExportMenu({ query, accountId, total, filterCount, locale, expireSession }: {
-  query: UserExportFilters; accountId: number; total?: number; filterCount: number; locale: Locale; expireSession?: () => void;
+export function UsersExportMenu({ query, accountId, total, locale, expireSession }: {
+  query: UserExportFilters; accountId: number; total?: number; locale: Locale; expireSession?: () => void;
 }) {
   const copy = userExportsCopy[locale];
   const active = useRef<AbortController>(undefined);
@@ -58,12 +58,12 @@ export function UsersExportMenu({ query, accountId, total, filterCount, locale, 
       onKeyDown={(event) => { if (event.key === 'Tab') { event.preventDefault(); setOpen(false); } }}>
       <DropdownMenuGroup>
         {(['csv', 'xlsx'] as const).map((format) => (
-          <DropdownMenuItem key={format} onSelect={() => { void queue(format); }}>{copy[format]}</DropdownMenuItem>
+          <DropdownMenuItem key={format} aria-label={copy[format]} onSelect={() => { void queue(format); }}>{format.toUpperCase()}</DropdownMenuItem>
         ))}
       </DropdownMenuGroup>
-      <DropdownMenuLabel className="users-export-summary">
-        {copy.summary(total === undefined ? undefined : number.format(total), number.format(filterCount))}
-      </DropdownMenuLabel>
+      {total !== undefined && <DropdownMenuLabel className="users-export-summary">
+        {copy.summary(number.format(total), total)}
+      </DropdownMenuLabel>}
     </DropdownMenuContent>
   </DropdownMenu>;
 }

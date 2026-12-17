@@ -23,14 +23,13 @@
 .user-detail-tabs :is(a[aria-current], span[data-current]) { color: var(--text); border-color: currentColor; font-weight: 650; }
 .user-detail-body { display: grid; gap: .65rem; padding-block: 1rem; padding-inline: var(--detail-inline-gutter); }
 .user-detail-body h3 { font-weight: 650; }
-.user-detail-summary { display: grid; gap: 1rem; }
+.user-detail-summary { display: grid; gap: .72rem; }
 .user-detail-summary > section { display: grid; justify-items: start; gap: .45rem; }
 .user-detail-summary > section + section { padding-block-start: .75rem; border-block-start: 1px solid var(--line); }
-.user-detail-account-status { display: flex; align-items: center; gap: .5rem; font-size: .8125rem; color: var(--muted); }
 .user-detail-summary .user-detail-teams { inline-size: 100%; }
-.user-detail-membership-header p { font-size: .8125rem; }
+.user-detail-membership-header p { font-size: .77rem; margin-block-start: .16rem; }
 .user-detail-membership-header { inline-size: 100%; display: flex; justify-content: space-between; align-items: center; gap: .5rem; min-block-size: 36px; }
-.user-detail-membership-header .user-detail-role-link { display: inline-flex; align-items: center; white-space: nowrap; min-block-size: 36px; color: var(--muted); gap: .25rem; padding-inline: .6rem; margin-inline-end: -.6rem; border-radius: 7px; font-size: .875rem; font-weight: 650; }
+.user-detail-membership-header .user-detail-role-link { display: inline-flex; align-items: center; white-space: normal; text-align: end; min-block-size: 36px; color: var(--muted); gap: .25rem; padding-inline: .6rem; margin-inline-end: -.6rem; border-radius: 7px; font-size: .875rem; font-weight: 650; }
 .user-detail-membership-header .user-detail-role-link:focus-visible { background: var(--canvas); color: var(--text); }
 .user-detail-teams { display: grid; }
 .user-detail-teams li { display: flex; align-items: center; justify-content: space-between; gap: .5rem .75rem; min-block-size: 46px; padding-block: .6rem; }
@@ -88,4 +87,12 @@
 @media (max-width: 440px) {
   .user-detail-method-action { max-inline-size: 8.25rem; min-block-size: 44px; padding-inline: .5rem; }
   .user-detail-method-confirm { grid-column: 1 / -1; }
+}
+
+
+.user-detail-reactivate { min-block-size: 44px; flex: none; }
+.user-detail-membership-header .user-detail-role-link svg { flex: none; }
+@media (max-width: 359px) {
+  .user-detail-identity:has(.user-detail-reactivate) { flex-wrap: wrap; }
+  .user-detail-reactivate { margin-inline-start: auto; }
 }

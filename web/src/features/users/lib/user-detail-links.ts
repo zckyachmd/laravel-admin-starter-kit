@@ -37,6 +37,12 @@ export function userRolesLink(userId: number, locale?: string | null) {
   return linkOptions({ to: '/roles', search: rawSearch(query), ...keepScroll, state: { portal: null } });
 }
 
+export function userTeamsLink(locale?: string | null) {
+  const query = new URLSearchParams();
+  if (locale === 'id' || locale === 'en') query.set('lang', locale);
+  return linkOptions({ to: '/teams', search: rawSearch(query), state: { portal: null } });
+}
+
 export function backToDirectoryLink(query: URLSearchParams, userId: number) {
   return linkOptions({ to: '/users', search: rawSearch(query), ...keepScroll, replace: true, state: { portal: { focusDirectoryUser: userId } } });
 }

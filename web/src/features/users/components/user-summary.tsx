@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { KeyRoundIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Locale } from '@/locales';
@@ -41,7 +42,7 @@ export function AccountStatus({ user, locale }: { user: DirectoryUser; locale: L
   const t = usersDirectoryCopy[locale];
   const status = user.requires_setup ? 'setup' : user.is_disabled ? 'disabled' : 'active';
   const label = status === 'setup' ? t.setupRequired : status === 'disabled' ? t.disabled : t.active;
-  return <span className="users-status" data-status={status}>{label}</span>;
+  return <Badge variant={status === 'disabled' ? 'destructive' : status === 'active' ? 'outline' : 'secondary'} className="users-status" data-status={status}>{label}</Badge>;
 }
 
 export function UserSecurity({ user, locale, labelled = false }: { user: DirectoryUser; locale: Locale; labelled?: boolean }) {
@@ -67,7 +68,7 @@ export function UserSecurity({ user, locale, labelled = false }: { user: Directo
   </span>;
 }
 
-export function UserDetails({ user, locale, labelled = false }: { user: DirectoryUser; locale: Locale; labelled?: boolean }) {
+export function UserDetails({ user, locale, labelled = false, showStatus = true }: { user: DirectoryUser; locale: Locale; labelled?: boolean; showStatus?: boolean }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   return <dl className="users-details">
@@ -75,6 +76,6 @@ export function UserDetails({ user, locale, labelled = false }: { user: Director
     <div><dt>{t.role}</dt><dd><span className="users-role">{roleLabel(user, locale)}</span></dd></div>
     {user.teams !== undefined && <div><dt>{ui.teams}</dt><dd>{user.teams.map((team) => team.name).join(', ') || ui.noTeam}</dd></div>}
     <div><dt>{ui.security}</dt><dd><UserSecurity user={user} locale={locale} labelled={labelled} /></dd></div>
-    <div><dt>{t.status}</dt><dd><AccountStatus user={user} locale={locale} /></dd></div>
+    {showStatus && <div><dt>{t.status}</dt><dd><AccountStatus user={user} locale={locale} /></dd></div>}
   </dl>;
 }

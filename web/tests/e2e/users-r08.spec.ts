@@ -30,7 +30,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
   await signIn(page);
   await page.goto('/users?lang=en');
-  await expect(page.getByRole('columnheader')).toHaveCount(5);
+  await expect(page.getByRole('columnheader')).toHaveCount(6);
   const action = page.getByRole('button', { name: 'Actions for Nara Lestari' });
   const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
   await action.click();
@@ -82,8 +82,8 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
     }, { times: 1 });
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     const exportMenu = page.getByRole('menu', { name: 'Export' });
-    await expect(exportMenu).toContainText('2 results · 1 active filter');
-    await expect(exportMenu.getByText('2 results · 1 active filter')).toHaveCSS('text-align', 'center');
+    await expect(exportMenu).toContainText('2 matching accounts');
+    await expect(exportMenu.getByText('2 matching accounts')).toHaveCSS('text-align', 'center');
     const queued = page.waitForResponse('**/api/v1/users/exports');
     await page.getByRole('menuitem', { name: 'Export ' + format.toUpperCase() }).click();
     expect((await queued).status()).toBe(202);

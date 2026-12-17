@@ -31,8 +31,8 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
     await expect(detail).toHaveAttribute('data-vaul-drawer-direction', 'right');
     await expect(detail.locator('.user-detail-identity').getByText('nara@example.test', { exact: true })).toBeVisible();
-    await expect(detail.locator('.users-avatar [data-presence=unknown]')).toBeVisible();
-    await expect(detail.getByRole('heading', { name: 'Akses seluruh portal' })).toBeVisible();
+    await expect(detail.locator('.users-avatar [data-presence]')).toHaveCount(0);
+    await expect(detail.getByRole('heading', { name: 'Peran aplikasi' })).toBeVisible();
     await expect(detail.getByRole('link', { name: 'Ringkasan', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(detail.getByRole('link', { name: 'Akses', exact: true })).toHaveCount(0);
     const capture = process.env.USER_DRAWER_CAPTURE_DIR;
@@ -50,7 +50,7 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(teams.getByRole('listitem').last().getByText('Anggota')).toBeVisible();
       await expect(teams.getByRole('listitem').last()).toHaveCSS('border-bottom-width', '0px');
     }
-    const manage = detail.getByRole('link', { name: 'Kelola peran aplikasi' });
+    const manage = detail.getByRole('link', { name: 'Kelola peran' });
     if (width === 390) await expect(manage).toHaveCount(0);
     else {
       await expect(manage).toHaveAttribute('href', prefix + '/roles?user=42&lang=id');
@@ -62,7 +62,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page).toHaveURL((url) => url.pathname === prefix + '/users/42' && url.searchParams.get('tab') === 'security');
     if (width === 1440) {
       await page.goBack();
-      await expect(detail.getByRole('heading', { name: 'Akses seluruh portal' })).toBeVisible();
+      await expect(detail.getByRole('heading', { name: 'Peran aplikasi' })).toBeVisible();
       await page.goForward();
     }
     await expect(detail.getByRole('heading', { name: 'Pemulihan akses' })).toBeVisible();

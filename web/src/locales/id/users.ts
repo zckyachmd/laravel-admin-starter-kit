@@ -60,7 +60,8 @@ export const usersTitle = usersDirectoryCopy.title;
 export const directoryUi = {
   presence: { online: 'Daring', idle: 'Tidak aktif sementara', offline: 'Luring', unknown: 'Status koneksi belum tersedia' },
   manageRoles: 'Kelola peran', requestVerification: 'Kirim email verifikasi',
-  description: 'Kelola akun pengguna, tinjau akses, dan cek status keamanan.', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
+  description: 'Cari akun, kelola akses, atau bantu pengguna masuk.', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
+  submitSearch: 'Cari',
   metricInfo: (label: string) => 'Arti status ' + label,
   activeMetricHint: 'Sudah menyelesaikan penyiapan akun dan tidak dinonaktifkan. Bukan status online.',
   disabledMetricHint: 'Akses masuk diblokir sampai admin mengaktifkan kembali akun.',
