@@ -77,8 +77,15 @@ for (const width of [1440, 390, 320]) {
       await expect(page.locator(locator)).toBeHidden();
     }
     await resetScroll();
-    // On a clipped mobile viewport, put part of the table above the fixed footer.
-    if (width < 1024) await page.evaluate(() => window.scrollTo(0, 180));
+    // The compact fixture can already be at its page end when the table first
+    // clears the sticky footer. Give the page content after the table to scroll into.
+    if (width < 1024) await page.evaluate(() => {
+      const remainingPage = document.createElement('div');
+      remainingPage.setAttribute('aria-hidden', 'true');
+      remainingPage.style.height = '400px';
+      document.querySelector('main.portal-content')!.append(remainingPage);
+      window.scrollTo(0, 180);
+    });
     const viewport = page.locator('.data-table-viewport');
     await viewport.evaluate((node) => { node.scrollTop = node.scrollHeight; });
     await expect(viewport.getByText('All results loaded')).toBeVisible();
