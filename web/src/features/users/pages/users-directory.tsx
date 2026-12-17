@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/users';
-import { DirectoryExport } from '../components/directory-export';
+import { UsersExportMenu } from '../components/users-export-menu';
 import { DirectoryFilters } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
 import type { DirectoryPresence } from '../components/user-summary';
@@ -135,8 +135,8 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence }
             onClick={() => navigate({ q: undefined, page: 1 })}><XIcon size={16} aria-hidden="true" /></Button>}
         </form>
         <DirectoryFilters locale={locale} query={{ q, status, page, sort, team_id }} teams={priorMeta?.teams} apply={navigate} />
-        <DirectoryExport key={JSON.stringify([q, status, sort, team_id])} locale={locale} query={{ q, status, sort, team_id }}
-          total={meta?.total} expireSession={expireSession} />
+        {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
+          total={meta.total} filterCount={Number(Boolean(status)) + Number(Boolean(team_id))} expireSession={expireSession} />}
       </div>
       <div className="users-toolbar-summary">
         <span aria-live="polite">{meta ? ui.results(number.format(meta.total)) : ''}</span>

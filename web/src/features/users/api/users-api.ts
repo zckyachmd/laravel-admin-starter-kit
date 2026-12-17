@@ -3,7 +3,6 @@ import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 import { csrfHeaders } from '@/lib/api/csrf';
 import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
-import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 
 type ListUsers = operations['listPortalUsers'];
 export type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
@@ -21,8 +20,6 @@ export const maxReasonLength = 500;
 export class InvalidStatusFields extends Error {
   constructor(readonly fields: Array<'status.reason' | 'status.reason_detail'>) { super('Invalid status reason'); }
 }
-export type ExportFormat = 'csv' | 'xlsx';
-type ExportQuery = Pick<UsersQuery, 'q' | 'status' | 'team_id' | 'sort'>;
 
 export const maxPage = 10_000;
 export const maxSearchLength = 100;
@@ -83,37 +80,4 @@ export async function updateUserStatus(id: number, isDisabled: boolean, reason: 
     }
     throw error;
   }
-}
-
-export function usersExportUrl({ q, status, team_id, sort }: ExportQuery, format: ExportFormat = 'csv'): string {
-  const query = new URLSearchParams();
-  if (q) query.set('q', q);
-  if (status) query.set('status', status);
-  if (team_id) query.set('team_id', String(team_id));
-  if (sort) query.set('sort', sort);
-  if (format !== 'csv') query.set('format', format);
-  return query.size ? `/api/v1/users/export?${query}` : '/api/v1/users/export';
-}
-
-export async function downloadUsersExport(query: ExportQuery, signal: AbortSignal, format: ExportFormat = 'csv') {
-  const mime = format === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  const response = await fetchWithApiTelemetry(usersExportUrl(query, format), {
-    signal,
-    credentials: 'same-origin',
-    headers: { Accept: mime + ', application/json' },
-  });
-  if (!response.ok) throw new ApiHttpError(response.status);
-  if (response.headers.get('Content-Type')?.toLowerCase().split(';')[0]?.trim() !== mime) throw new InvalidApiResponse();
-
-  const file = await response.blob();
-  if (signal.aborted) return;
-  const filename = response.headers.get('Content-Disposition')?.match(/filename="?([a-z0-9_-]+\.(?:csv|xlsx))"?(?:;|$)/i)?.[1];
-  const href = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = href;
-  link.download = filename?.toLowerCase().endsWith('.' + format) ? filename : 'users.' + format;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(href), 1_000);
 }

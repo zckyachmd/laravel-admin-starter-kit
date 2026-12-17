@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1\Users;
 use App\Actions\Access\ManageRoleAssignments;
 use App\Actions\Users\UserDirectory;
 use App\Actions\Users\UserDirectoryCursor;
+use App\Actions\Users\UserExportFiles;
+use App\Jobs\Users\WriteUserDirectoryExport;
 use App\Http\Requests\V1\Users\ListUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\User;
@@ -60,6 +62,8 @@ class ListUsers
                 ...$pagination,
                 'stats' => $stats,
                 'can_change_status' => $canChangeStatus,
+                ...($actor->can(PermissionCatalog::EXPORT_USERS) && UserExportFiles::configured() && WriteUserDirectoryExport::queueReady()
+                    ? ['can_export' => true] : []),
                 ...($showTeams ? ['teams' => $teams] : []),
                 ...($roleAssignments->availableFor($request->user()) ? ['custom_role_assignment_available' => true] : []),
             ],

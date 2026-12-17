@@ -18,7 +18,7 @@ async function signIn(page: Page) {
 async function mockDirectory(page: Page, canChange = true) {
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
     data: [member, admin],
-    meta: { current_page: 1, last_page: 1, total: 2, per_page: 25, can_change_status: canChange,
+    meta: { current_page: 1, last_page: 1, total: 2, per_page: 25, can_change_status: canChange, can_export: true,
       custom_role_assignment_available: false, stats: { total: 2, active: 2, disabled: 0, requires_setup: 0 },
       teams: member.teams },
   } }));
@@ -68,21 +68,18 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await modal.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/team_id=14/);
   for (const format of ['csv', 'xlsx'] as const) {
-    await page.route('**/api/v1/users/export?*', (route) => {
-      const url = new URL(route.request().url());
-      expect(url.searchParams.get('team_id')).toBe('14');
-      expect(url.searchParams.get('sort')).toBe('name_desc');
-      expect(url.searchParams.get('page')).toBeNull();
-      expect(url.searchParams.get('format')).toBe(format === 'csv' ? null : format);
-      return route.fulfill({
-        headers: { 'Content-Type': format === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'Content-Disposition': `attachment; filename="users-fixture.${format}"` }, body: 'dummy download',
-      });
+    await page.route('**/api/v1/users/exports', (route) => {
+      expect(route.request().method()).toBe('POST');
+      expect(route.request().headers()['x-expected-account']).toMatch(/^\d+$/);
+      expect(route.request().postDataJSON()).toEqual({ team_id: 14, sort: 'name_desc', format, locale: 'en' });
+      return route.fulfill({ status: 202, json: { data: { id: 'fixture-export', status: 'queued' } } });
     }, { times: 1 });
     await page.getByRole('button', { name: 'Export', exact: true }).click();
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download ' + format.toUpperCase() }).click();
-    expect((await download).suggestedFilename()).toBe('users-fixture.' + format);
+    await expect(page.getByRole('menu', { name: 'Export' })).toContainText('2 results · 1 active filter');
+    const queued = page.waitForResponse('**/api/v1/users/exports');
+    await page.getByRole('menuitem', { name: 'Export ' + format.toUpperCase() }).click();
+    expect((await queued).status()).toBe(202);
+    await expect(page.getByText('Export requested', { exact: true }).last()).toBeVisible();
   }
   const capture = process.env.USERS_R08_CAPTURE_DIR;
   if (capture) await page.screenshot({ path: capture + '/users-desktop.png', animations: 'disabled' });

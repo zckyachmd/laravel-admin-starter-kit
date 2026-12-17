@@ -7108,6 +7108,11 @@ export interface operations {
                                 requires_setup: number;
                             };
                             can_change_status: boolean;
+                            /**
+                             * @description Private asynchronous export is available to this account
+                             * @constant
+                             */
+                            can_export?: true;
                             teams?: components["schemas"]["UserDirectoryTeam"][];
                             /** @description Present for an opted-in full Admin in a reconciled scope. */
                             custom_role_assignment_available?: boolean;

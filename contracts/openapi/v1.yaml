@@ -2614,6 +2614,7 @@ paths:
                           disabled: { type: integer }
                           requires_setup: { type: integer }
                       can_change_status: { type: boolean }
+                      can_export: { type: boolean, const: true, description: Private asynchronous export is available to this account }
                       teams:
                         type: array
                         items:

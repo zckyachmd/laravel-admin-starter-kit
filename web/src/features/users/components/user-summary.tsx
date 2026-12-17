@@ -31,7 +31,7 @@ export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUse
 export function roleLabel(user: DirectoryUser, locale: Locale) {
   const t = roleAssignmentCopy[locale];
   return user.platform_role === 'super-admin' ? t.superAdmin : user.platform_role === 'app-admin' ? t.appAdmin
-    : user.is_admin ? usersDirectoryCopy[locale].admin : directoryUi[locale].noRole;
+    : user.is_admin ? usersDirectoryCopy[locale].admin : (locale === 'id' ? 'Pengguna' : 'User');
 }
 
 export function AccountStatus({ user, locale }: { user: DirectoryUser; locale: Locale }) {

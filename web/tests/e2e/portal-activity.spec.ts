@@ -127,12 +127,26 @@ test('Activity filters request the server and keep names, failures and empty sta
   await expect(page.getByText('No actions recorded yet.', { exact: true })).toBeVisible();
   await expect(filters.getByRole('button', { name: 'Actions', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
-  expect((await page.request.get('/api/v1/users/export', { headers: { Accept: 'text/csv, application/json' } })).status()).toBe(200);
+  // Exercise a real action without requiring a storage worker in the browser fixture.
+  const writes = await page.evaluate(async () => {
+    await fetch('/api/v1/auth/csrf');
+    const token = document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='))?.slice(11);
+    if (!token) throw new Error('Missing fixture CSRF token');
+    const update = (name: string) => fetch('/api/v1/account/profile', {
+      method: 'PATCH',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) },
+      body: JSON.stringify({ name }),
+    });
+    const changed = await update('Activity Directory Fixture');
+    const restored = await update('Browser Fixture Admin');
+    return [changed.status, restored.status];
+  });
+  expect(writes).toEqual([200, 200]);
   await filters.getByRole('button', { name: 'All', exact: true }).click();
-  await expect(table.getByRole('rowheader', { name: 'Exported user directory', exact: true }).first()).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: 'Updated display name', exact: true }).first()).toBeVisible();
   await expect(table.getByRole('rowheader', { name: 'Visited a module', exact: true }).first()).toBeVisible();
   await filters.getByRole('button', { name: 'Actions', exact: true }).click();
-  await expect(table.getByRole('rowheader', { name: 'Exported user directory', exact: true }).first()).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: 'Updated display name', exact: true }).first()).toBeVisible();
   await expect(table.getByRole('rowheader', { name: 'Visited a module', exact: true })).toHaveCount(0);
 
   let release = () => {};
@@ -159,7 +173,7 @@ test('Activity filters request the server and keep names, failures and empty sta
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
   expect((await visits).status()).toBe(200);
   await expect(table.getByRole('rowheader', { name: 'Visited a module', exact: true }).first()).toBeVisible();
-  await expect(table.getByRole('rowheader', { name: 'Exported user directory', exact: true })).toHaveCount(0);
+  await expect(table.getByRole('rowheader', { name: 'Updated display name', exact: true })).toHaveCount(0);
 
   await page.route(/\/api\/v1\/activity\?kind=all$/, (route) => route.fulfill({ status: 200, json: {
     data: [{ actor_id: 412, event: 'module_visited', module: 'users', occurred_at: '2026-12-16T00:10:00Z' }],
