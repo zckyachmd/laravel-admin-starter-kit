@@ -2,8 +2,10 @@ import { accountSectionFromHash, accountSectionHash, accountSectionId } from '@/
 import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
 import { accountLayoutCopy } from '@/locales/account';
 import type { ReactNode } from 'react';
-import { lazy } from 'react';
-import { Outlet } from '@tanstack/react-router';
+import { lazy, Suspense } from 'react';
+import { Outlet, useMatch } from '@tanstack/react-router';
+import { directoryReturnSearch } from '@/features/users/lib/user-detail-links';
+import { usePortalSearchParams } from '@/lib/portal-routing';
 import { useWorkspaceOutlet } from './workspace-context';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
@@ -62,25 +64,32 @@ const accessTitles = {
 } satisfies Record<Locale, Record<string, string>>;
 
 export function UsersQueryRoute() {
-  const context = useWorkspaceOutlet();
-  const identity = context.identity;
+  const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
+  const detailMatch = useMatch({ from: '/_workspace/_users/users_/$userId', shouldThrow: false });
+  const [search] = usePortalSearchParams();
   // This feature is instance-only; a team switch or revoked navigation cannot render its cache.
-  if (!workspaceVisibility(identity).users) return null;
+  const visibility = workspaceVisibility(identity);
+  if (!visibility.users) return null;
   const membership = identity.teams?.map(({ id, read_only }) => [id, read_only === true] as const)
     .sort(([left], [right]) => left - right);
-  const scope = JSON.stringify([identity.id, workspaceVisibility(identity).roles, membership]);
-  return <UsersQueryScope key={scope}><Outlet /></UsersQueryScope>;
+  const scope = JSON.stringify([identity.id, visibility.roles, membership]);
+  const backgroundSearch = detailMatch ? directoryReturnSearch(search.get('from') ?? '', search.get('lang')) : undefined;
+  // The list is the persistent backdrop. Only the drawer outlet changes on detail navigation.
+  return <UsersQueryScope key={scope}>
+    <UsersDirectory accountId={identity.id} locale={locale} expireSession={expireSession}
+      canManageRoles={visibility.roles} canOpenTeams={visibility.teams} presenceTransport={directoryPresenceTransport}
+      backgroundSearch={backgroundSearch} drawer={<Suspense fallback={null}><Outlet /></Suspense>} />
+  </UsersQueryScope>;
 }
 
 export function UserDetailRoute({ id }: { id: number }) {
-  const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
-  return <UserDetail id={id} presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceVisibility(identity).roles} canOpenTeams={workspaceVisibility(identity).teams} />;
+  const { identity, locale, expireSession } = useWorkspaceOutlet();
+  const visibility = workspaceVisibility(identity);
+  return <UserDetail id={id} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={visibility.roles} canOpenTeams={visibility.teams} />;
 }
 
-function UsersRoute() {
-  const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
-  return <UsersDirectory presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceVisibility(identity).roles} canOpenTeams={workspaceVisibility(identity).teams} />;
-}
+// The shared Users route owns the directory; the index contributes only route metadata.
+function UsersRoute() { return null; }
 
 function TeamsRoute() {
   const { identity, locale, expireSession } = useWorkspaceOutlet();

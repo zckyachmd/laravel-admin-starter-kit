@@ -2,15 +2,14 @@ import { UserSessionsSection } from '../components/end-user-sessions';
 import { sessionControl, safePasskeyCount } from '../api/user-session-control-api';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { PortalLink, usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, XIcon } from 'lucide-react';
 import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
-import { UsersDirectory } from './users-directory';
+import { UserDirectoryPresenceContext } from '../user-directory-presence-context';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import type { Locale } from '@/locales';
 import { AccountStatus, UserAvatar, roleLabel } from '../components/user-summary';
 import { StatusHistory } from '../components/status-history';
@@ -28,12 +27,13 @@ const copy = {
   en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account activity' },
 };
 
-export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean; presenceTransport?: RealtimeTransport }) {
-  return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }} />;
+export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
+  return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }} />;
 }
 
-function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean; presenceTransport?: RealtimeTransport }) {
+function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
   const t = copy[locale];
+  const presence = useContext(UserDirectoryPresenceContext);
   const [query] = usePortalSearchParams();
   const navigate = useNavigate();
   const router = useRouter();
@@ -74,8 +74,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const href = (tab: UserDetailTab) => router.buildLocation(userDetailLink(id, tab, back.toString())).publicHref;
   const sessions = detail && sessionControl(detail);
   const hasNestedDialog = Boolean(reactivating || emailConfirming || sessionConfirming || (tab === 'history' && historyOpen) || assigningTeam);
-  return <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }} backgroundSearch={back}
-    renderDetail={(presence) => <Drawer direction="right" open={drawer.open} autoFocus handleOnly repositionInputs={false}
+  return <Drawer direction="right" open={drawer.open} autoFocus handleOnly repositionInputs={false}
       onOpenChange={(open) => {
         if (!open && !hasNestedDialog && closeRequested.current !== locationKey) {
           closeRequested.current = locationKey;
@@ -187,7 +186,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
         }
       }} {...{ accountId, locale, expireSession }} />}
     </DrawerContent>
-    </Drawer>} />;
+    </Drawer>;
 }
 
 

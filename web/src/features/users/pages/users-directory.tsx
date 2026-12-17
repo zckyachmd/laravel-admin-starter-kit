@@ -1,6 +1,7 @@
 import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
+import { UserDirectoryPresenceContext } from '../user-directory-presence-context';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Badge } from '@/components/ui/badge';
@@ -13,11 +14,10 @@ import { DirectoryFilters } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
-import type { DisplayPresence } from '../hooks/use-directory-presence';
 import { useUserDirectory } from '../hooks/use-users-query';
 import './users-directory.css';
 
-export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, canOpenTeams = false, backgroundSearch, renderDetail }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; canOpenTeams?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; renderDetail?: (presence: ReadonlyMap<number, DisplayPresence>) => ReactNode }) {
+export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, canOpenTeams = false, backgroundSearch, drawer }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; canOpenTeams?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; drawer?: ReactNode }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const { state: locationState, key: locationKey } = usePortalLocation();
@@ -134,5 +134,5 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
           } }}
         setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
     </section>
-  </div>{renderDetail?.(directory.presence)}</>;
+  </div>{drawer && <UserDirectoryPresenceContext value={directory.presence}>{drawer}</UserDirectoryPresenceContext>}</>;
 }
