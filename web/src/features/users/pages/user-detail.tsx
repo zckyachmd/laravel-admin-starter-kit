@@ -24,8 +24,8 @@ import { RoleAssignmentDialog } from '../components/role-assignment';
 import { RecoveryControls } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Buka Tim', roleScope: 'Berlaku di seluruh aplikasi.', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', teamScope: 'Peran hanya berlaku di tim terkait.', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
-  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Buka Tim', roleScope: 'Berlaku di seluruh aplikasi.', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', teamScope: 'Peran hanya berlaku di tim terkait.', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Aktivitas akun' },
+  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account activity' },
 };
 
 export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean; presenceTransport?: RealtimeTransport }) {
@@ -45,6 +45,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const [drawer, setDrawer] = useState({ locationKey, open: true });
   const [emailConfirming, setEmailConfirming] = useState(false);
   const [sessionConfirming, setSessionConfirming] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [reactivating, setReactivating] = useState(false);
   const reactivateButton = useRef<HTMLButtonElement>(null);
   const detailTitle = useRef<HTMLHeadingElement>(null);
@@ -80,7 +81,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           setDrawer({ locationKey, open: false });
         }
       }}>
-    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (reactivating || emailConfirming || sessionConfirming || assigningTeam) event.preventDefault(); }}
+    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (reactivating || emailConfirming || sessionConfirming || (tab === 'history' && historyOpen) || assigningTeam) event.preventDefault(); }}
       onCloseAutoFocus={(event) => {
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
@@ -155,11 +156,11 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
             })}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
           </section>
         </div>}
-        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><div className="user-detail-security"><RecoveryControls key={id} name={detail.name} security={detail.security} passkeyCount={safePasskeyCount(detail.security)} refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} />
-          {sessions && <UserSessionsSection name={detail.name} control={sessions} onEnded={retry}
+        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><div className="user-detail-security"><RecoveryControls key={id} name={detail.name} email={detail.email} security={detail.security} passkeyCount={safePasskeyCount(detail.security)} refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} />
+          {sessions && <UserSessionsSection name={detail.name} email={detail.email} control={sessions} onEnded={retry}
             onConfirmingChange={setSessionConfirming} {...{ id, accountId, locale, expireSession }} />}
         </div></>}
-        {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}
+        {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} onDetailOpenChange={setHistoryOpen} /></>}
         </>}
       </div>
     </section>}

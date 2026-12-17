@@ -3,7 +3,7 @@
 .status-history-item {
   width: 100%; min-height: 52px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center; gap: .6rem; padding: .5rem .6rem; text-align: start;
-  border: 0; border-radius: calc(var(--radius) - 2px); background: transparent; color: var(--text);
+  border: 0; border-radius: var(--users-radius-item, 8px); background: transparent; color: var(--text);
   overflow-wrap: anywhere; cursor: pointer;
 }
 .status-history-item:hover { background: var(--canvas); }
@@ -34,8 +34,8 @@
 .status-history-changes[open] summary > svg { rotate: 180deg; }
 .status-history-count { margin-inline-start: auto; color: var(--muted); min-width: 1.25rem; border: 1px solid var(--line); border-radius: 999px; text-align: center; font-size: .7rem; }
 .status-history-change-list { display: grid; gap: .5rem; margin-block-start: .6rem; }
-.status-history-change { background: var(--canvas); border-radius: calc(var(--radius) - 2px); padding: .6rem .7rem; }
+.status-history-change { background: var(--canvas); border-radius: var(--users-radius-item, 8px); padding: .6rem .7rem; }
 .status-history-change h5 { margin-block-end: .45rem; font-size: .8rem; }
-.status-history-transition { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: .5rem; }
-.status-history-transition > svg { color: var(--muted); }
+.status-history-transition { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: start; gap: .5rem; }
+.status-history-transition > svg { color: var(--muted); margin-block-start: 1rem; }
 .status-history-dialog-footer { flex: none; display: flex; justify-content: flex-end; padding: .6rem var(--dialog-gutter); border-block-start: 1px solid var(--line); }
