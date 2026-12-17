@@ -5,8 +5,9 @@ export type MenuAction = { id: string; label: string; icon?: ReactNode; destruct
 
 const rowControls = 'a, button, input, textarea, select, [contenteditable], [role=button]';
 
-export function DirectoryRowContext({ row, open, close, choose, children }: {
-  row: ReactElement; open: boolean; close: () => void; choose: (anchor: HTMLButtonElement) => void; children: ReactNode;
+export function DirectoryRowContext({ row, open, close, choose, chooseFromKeyboard, children }: {
+  row: ReactElement; open: boolean; close: () => void; choose: (anchor: HTMLButtonElement) => void;
+  chooseFromKeyboard: (anchor: HTMLButtonElement) => void; children: ReactNode;
 }) {
   return <ContextMenu modal={false} onOpenChange={(next) => { if (!next && open) close(); }}>
     <ContextMenuTrigger asChild
@@ -14,6 +15,16 @@ export function DirectoryRowContext({ row, open, close, choose, children }: {
       onPointerDown={(event) => {
         // Kebab is the touch path; do not start Radix's context long-press timer.
         if (event.pointerType !== 'mouse') event.preventDefault();
+      }}
+      onKeyDown={(event) => {
+        if (event.defaultPrevented || (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))) return;
+        if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)
+          || event.target.closest('a[href], input, textarea, select, [contenteditable]')) return;
+        const anchor = event.currentTarget.querySelector<HTMLButtonElement>('[data-row-actions]');
+        if (anchor) {
+          event.preventDefault();
+          chooseFromKeyboard(anchor);
+        }
       }}
       onContextMenuCapture={(event) => {
         const selection = window.getSelection();
@@ -39,12 +50,7 @@ export function DirectoryRowDropdown({ open, close, choose, button, children }: 
     else close();
   }
   return <DropdownMenu open={open} modal={false} onOpenChange={changeOpen}>
-    <DropdownMenuTrigger asChild ref={anchor} onKeyDown={(event) => {
-      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-        event.preventDefault();
-        changeOpen(true);
-      }
-    }}>{button}</DropdownMenuTrigger>
+    <DropdownMenuTrigger asChild ref={anchor}>{button}</DropdownMenuTrigger>
     {open && children}
   </DropdownMenu>;
 }

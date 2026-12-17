@@ -171,7 +171,8 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
   const contents = <TooltipProvider><DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} wrapRow={(user, row) => {
         const choice = visibleChoice(user, 'context');
         return <DirectoryRowContext row={row} open={Boolean(choice)} close={() => closeMenu(choice)}
-          choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'context' })}>
+          choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'context' })}
+          chooseFromKeyboard={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'dropdown' })}>
           {choice ? renderMenu(choice) : false}
         </DirectoryRowContext>;
       }}
