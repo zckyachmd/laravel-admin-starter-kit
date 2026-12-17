@@ -42,11 +42,16 @@ for (const width of [1440, 390, 320]) {
       await page.mouse.move(x, y!);
       const before = await scrolls();
       expect(before.lock, name).toBeNull();
-      await page.mouse.wheel(0, 220 * direction);
-      await expect.poll(async () => {
+      // A separate wheel tick can start a new native scroll sequence after the
+      // programmatic edge positioning. The page must move while still at that edge.
+      let outerDelta = 0;
+      for (let tick = 0; tick < 3 && outerDelta <= 0; tick++) {
+        await page.mouse.wheel(0, 220 * direction);
+        await page.waitForTimeout(250);
         const after = await scrolls();
-        return direction * (after.body + after.main - before.body - before.main);
-      }, { message: name }).toBeGreaterThan(0);
+        outerDelta = direction * (after.body + after.main - before.body - before.main);
+      }
+      expect(outerDelta, name).toBeGreaterThan(0);
     }
     const load = async (type: string) => {
       if (type === 'status') {
