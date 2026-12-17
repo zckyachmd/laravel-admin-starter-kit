@@ -8,16 +8,19 @@ import { InlineConfirmation } from '@/components/inline-confirmation';
 import { ApiHttpError } from '@/lib/api/errors';
 import { readUserSecurityRecovery, requestUserVerificationEmail } from '../api/user-security-recovery-api';
 import type { Locale } from '@/locales';
+import type { SessionControl } from '../api/user-session-control-api';
+import { EndUserSessionsRow } from './end-user-sessions';
 
 const copy = {
   id: { email: 'Email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', inactive: 'Belum diatur', unavailable: 'Tidak diketahui', action: 'Kirim email verifikasi', prompt: 'Kirim tautan verifikasi ke alamat email akun saat ini?', cancel: 'Batal', send: 'Kirim', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
   en: { email: 'Email', passkey: 'Passkey', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Active', inactive: 'Not set up', unavailable: 'Unknown', action: 'Send verification email', prompt: 'Send a verification link to this account’s current email address?', cancel: 'Cancel', send: 'Send', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
 };
 
-export function RecoveryControls({ id, accountId, locale, expireSession, security, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; onConfirmingChange: (confirming: boolean) => void }) {
+export function RecoveryControls({ id, accountId, locale, expireSession, security, name, passkeyCount, sessionControl, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; passkeyCount?: number; sessionControl?: SessionControl; onConfirmingChange: (confirming: boolean) => void }) {
   const t = copy[locale];
   const [allowed, setAllowed] = useState(false);
   const [open, setOpen] = useState(false);
+  const [endingSessions, setEndingSessions] = useState(false);
   const actionButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -32,9 +35,9 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
   const canSend = allowed && security?.email_verified === false;
   const confirming = canSend && open;
   useLayoutEffect(() => {
-    onConfirmingChange(confirming);
-    return () => { if (confirming) onConfirmingChange(false); };
-  }, [confirming, onConfirmingChange]);
+    onConfirmingChange(confirming || endingSessions);
+    return () => { if (confirming || endingSessions) onConfirmingChange(false); };
+  }, [confirming, endingSessions, onConfirmingChange]);
   const methods = [
     { name: t.email, Icon: MailIcon, enabled: security?.email_verified, positive: t.verified, negative: t.unverified },
     { name: t.passkey, Icon: KeyRoundIcon, enabled: security?.passkey_configured, positive: t.registered, negative: t.inactive },
@@ -45,6 +48,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
       <span className="user-detail-method-icon"><Icon size={17} aria-hidden="true" /></span>
       <div className="user-detail-method-label"><strong>{name}</strong>
         <span className="users-status" data-status={enabled === true ? 'active' : undefined}>{enabled == null ? t.unavailable : enabled ? positive : negative}</span>
+        {index === 1 && passkeyCount !== undefined && <span className="ui-muted">{new Intl.NumberFormat(locale).format(passkeyCount)} {locale === 'id' || passkeyCount === 1 ? 'passkey' : 'passkeys'}</span>}
       </div>
       {index === 0 && canSend && !open && <Button ref={actionButton} className="user-detail-method-action" variant="secondary" onClick={() => setOpen(true)}>{t.action}</Button>}
       {index === 0 && canSend && open && <div className="user-detail-method-confirm">
@@ -54,6 +58,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
         }} />
       </div>}
     </li>)}
+    {sessionControl && <EndUserSessionsRow {...{ id, name, accountId, locale, expireSession }} control={sessionControl} onConfirmingChange={setEndingSessions} />}
   </ul>;
 }
 

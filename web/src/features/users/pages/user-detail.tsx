@@ -1,3 +1,4 @@
+import { sessionControl, safePasskeyCount } from '../api/user-session-control-api';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, XIcon } from 'lucide-react';
@@ -113,7 +114,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
             </li>;
           })}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
         </>}
-        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} security={detail.security} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} /></>}
+        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} name={detail.name} security={detail.security} sessionControl={sessionControl(detail)} passkeyCount={safePasskeyCount(detail.security)} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} /></>}
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}
         </>}
       </div>

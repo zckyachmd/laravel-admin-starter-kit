@@ -1,0 +1,84 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const user = {
+  id: 42, name: 'Fixture Member', email: 'member@example.test', is_admin: false, is_disabled: false,
+  security: { email_verified: true, passkey_configured: true, passkey_count: 2, totp_configured: true },
+};
+
+async function fixtures(page: Page) {
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { id: 7, name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    meta: { account_preferences: { locale: 'en', theme: 'system' } },
+  } }));
+  await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+    data: [user], meta: { current_page: 1, last_page: 1, total: 1, per_page: 25, can_change_status: false,
+      stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 } },
+  } }));
+  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ status: 403 }));
+}
+
+test('detail Security shows passkey count and requires explicit actor proof before ending sessions', async ({ page }) => {
+  await fixtures(page);
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+    session_control: { can_end_all: true, requires_totp: true } } } }));
+  let writes = 0;
+  await page.route('**/api/v1/users/42/sessions/end-all', (route) => {
+    writes++;
+    const request = route.request();
+    expect(request.headers()['x-expected-account']).toBe('7');
+    expect(request.headers()['x-xsrf-token']).toBeTruthy();
+    expect(request.headers()['content-type']).toContain('application/json');
+    expect(Object.keys(request.postDataJSON()).sort()).toEqual(['password', 'reason', 'totp_code']);
+    expect(request.postDataJSON().reason).toBe('Confirmed service request');
+    return route.fulfill({ json: { data: { sessions_ended: 2 } } });
+  });
+
+  await page.goto('/users/42?lang=en&tab=security');
+  await expect(page.getByText('2 passkeys', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'End all sessions' }).click();
+  const confirm = page.getByRole('dialog', { name: 'End all sessions' });
+  await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(confirm.getByText(/password, passkeys and authenticator settings stay unchanged/i)).toBeVisible();
+  expect(writes).toBe(0);
+  await confirm.getByLabel('Your current password').fill('disposable fixture proof');
+  await confirm.getByLabel('Your authenticator code').fill('123456');
+  await confirm.getByLabel('Reason (optional)').fill('Confirmed service request');
+  await confirm.getByRole('button', { name: 'End all sessions' }).click();
+  await expect(page.getByText('Sessions ended: 2')).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+  expect(writes).toBe(1);
+});
+
+test('row action is projected per open, then opens confirmation directly and does not replay a 409', async ({ page }) => {
+  await fixtures(page);
+  let eligible = false;
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+    session_control: { can_end_all: eligible, requires_totp: false } } } }));
+  let writes = 0;
+  await page.route('**/api/v1/users/42/sessions/end-all', (route) => {
+    writes++;
+    expect(Object.keys(route.request().postDataJSON())).toEqual(['password']);
+    return route.fulfill({ status: 409 });
+  });
+  await page.goto('/users?lang=en');
+  const action = page.getByRole('button', { name: 'Actions for Fixture Member' });
+  const response = page.waitForResponse((reply) => new URL(reply.url()).pathname === '/api/v1/users/42');
+  await action.click();
+  await response;
+  await expect(page.getByRole('menuitem', { name: 'End all sessions' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  eligible = true;
+  await action.click();
+  await page.getByRole('menuitem', { name: 'End all sessions' }).click();
+  await expect(page).toHaveURL(/\/users\?lang=en$/);
+  const confirm = page.getByRole('dialog', { name: 'End all sessions' });
+  await expect(confirm.getByLabel('Your authenticator code')).toHaveCount(0);
+  await confirm.getByLabel('Your current password').fill('disposable fixture proof');
+  await confirm.getByRole('button', { name: 'End all sessions' }).click();
+  await expect(confirm.getByRole('alert')).toContainText('active account changed');
+  await expect(confirm.getByLabel('Your current password')).toHaveValue('');
+  await expect(confirm.getByRole('button', { name: 'End all sessions' })).toBeDisabled();
+  expect(writes).toBe(1);
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(action).toBeFocused();
+});

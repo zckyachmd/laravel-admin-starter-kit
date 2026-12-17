@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, MailIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, LogOutIcon, MailIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
@@ -13,11 +13,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
-import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
+import { maxPage, readUser, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate, useSearchParams } from 'react-router';
 import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
 import { AssistedFactorDialog } from './assisted-factor-dialog';
 import { readUserSecurityRecovery, type RecoveryFactor } from '../api/user-security-recovery-api';
+import { EndUserSessions, endSessionsLabel } from './end-user-sessions';
+import { sessionControl, type SessionControl } from '../api/user-session-control-api';
 import { UserVerificationConfirm } from './recovery-controls';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
@@ -42,6 +44,18 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
   const [verification, setVerification] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
   const [capability, setCapability] = useState<{ choice: NonNullable<typeof menu>; data: Awaited<ReturnType<typeof readUserSecurityRecovery>> }>();
   const [recovery, setRecovery] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; factor: RecoveryFactor }>();
+  const [sessionMenu, setSessionMenu] = useState<{ choice: NonNullable<typeof menu>; control: SessionControl }>();
+  const [endingSessions, setEndingSessions] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; control: SessionControl }>();
+  useEffect(() => {
+    if (pendingPage || !menu || menu.page !== query.page || menu.user.id === accountId || menu.user.is_admin
+      || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup) return;
+    const abort = new AbortController();
+    void readUser(menu.user.id, abort.signal).then((detail) => {
+      const control = sessionControl(detail);
+      if (!abort.signal.aborted && control) setSessionMenu({ choice: menu, control });
+    }).catch(() => { /* No projected capability, no action. */ });
+    return () => abort.abort();
+  }, [accountId, menu, pendingPage, query.page]);
   useEffect(() => {
     if (pendingPage || !menu || menu.page !== query.page || menu.user.id === accountId || menu.user.is_admin || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup
       || !menu.user.security || (menu.user.security.email_verified !== false && !menu.user.security.passkey_configured && !menu.user.security.totp_configured)) return;
@@ -113,6 +127,11 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
         }
       }
     }
+    if (sessionMenu?.choice === choice) {
+      const control = sessionMenu.control;
+      values.push({ id: 'end-sessions', label: endSessionsLabel[locale], destructive: true,
+        icon: <LogOutIcon size={16} aria-hidden="true" />, select: () => setEndingSessions({ user, anchor, control }) });
+    }
     if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
       values.push({ id: 'status', label: user.is_disabled ? copy.activate : copy.deactivate,
@@ -167,6 +186,9 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     {recovery && <AssistedFactorDialog user={recovery.user.id} name={recovery.user.name} factor={recovery.factor}
       accountId={accountId} locale={locale} expireSession={expireSession} restoreFocus={() => restore(recovery.anchor)}
       close={() => setRecovery(undefined)} refresh={() => statusChanged(recovery.user.id)} />}
+    {endingSessions && <EndUserSessions id={endingSessions.user.id} name={endingSessions.user.name} control={endingSessions.control}
+      {...{ accountId, locale, expireSession }} close={() => setEndingSessions(undefined)}
+      restoreFocus={() => restore(endingSessions.anchor)} />}
     {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
         setDialog(undefined);

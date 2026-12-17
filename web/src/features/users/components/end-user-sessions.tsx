@@ -1,0 +1,128 @@
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { LogOutIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import { PasswordInput } from '@/components/password-input';
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { ApiHttpError } from '@/lib/api/errors';
+import type { Locale } from '@/locales';
+import { endUserSessions, type SessionControl } from '../api/user-session-control-api';
+
+const copy = {
+  en: {
+    action: 'End all sessions', label: 'Sign-in sessions', status: 'Ends the user’s sessions on all devices',
+    prompt: 'This signs the user out on all devices, including remembered sign-ins. Their account, password, passkeys and authenticator settings stay unchanged.',
+    cancel: 'Cancel', close: 'Close', password: 'Your current password', code: 'Your authenticator code',
+    reason: 'Reason (optional)', pending: 'Ending sessions…', success: (count: string) => count === '0' ? 'No sessions needed to be ended.' : 'Sessions ended: ' + count,
+    forbidden: 'You cannot end sessions for this user.', changed: 'Access or the active account changed. Close this dialog and check again.',
+    invalid: 'Check your password, authenticator code and optional reason.', unavailable: 'Safe session sign-out is currently unavailable.',
+    failed: 'Could not confirm whether the sessions ended. Check before trying again.',
+  },
+  id: {
+    action: 'Akhiri semua sesi', label: 'Sesi masuk', status: 'Keluarkan pengguna dari semua perangkat',
+    prompt: 'Pengguna akan keluar dari semua perangkat, termasuk sesi yang diingat. Akun, kata sandi, passkey, dan autentikatornya tidak berubah.',
+    cancel: 'Batal', close: 'Tutup', password: 'Kata sandimu saat ini', code: 'Kode autentikatormu',
+    reason: 'Alasan (opsional)', pending: 'Mengakhiri sesi…', success: (count: string) => count === '0' ? 'Tidak ada sesi yang perlu diakhiri.' : 'Sesi diakhiri: ' + count,
+    forbidden: 'Kamu tidak bisa mengakhiri sesi pengguna ini.', changed: 'Akses atau akun aktif berubah. Tutup dialog dan periksa lagi.',
+    invalid: 'Periksa kata sandi, kode autentikator, dan alasan jika diisi.', unavailable: 'Pengakhiran sesi yang aman sedang tidak tersedia.',
+    failed: 'Belum bisa dipastikan apakah sesi berakhir. Periksa sebelum mencoba lagi.',
+  },
+} as const;
+
+export const endSessionsLabel = { en: copy.en.action, id: copy.id.action } as const;
+
+export function EndUserSessions({ id, name, accountId, locale, control, expireSession, close, restoreFocus }: {
+  id: number; name: string; accountId: number; locale: Locale; control: SessionControl;
+  expireSession: () => void; close: () => void; restoreFocus: () => void;
+}) {
+  const t = copy[locale];
+  const field = useId();
+  const write = useRef<AbortController>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
+  const [stale, setStale] = useState(false);
+  useEffect(() => () => write.current?.abort(), []);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!control.can_end_all || write.current || stale) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const password = String(fields.get('password') ?? '');
+    const code = String(fields.get('totp_code') ?? '');
+    const reason = String(fields.get('reason') ?? '').trim();
+    form.reset();
+    const controller = new AbortController();
+    write.current = controller;
+    setPending(true);
+    setError(undefined);
+    void endUserSessions(id, accountId, {
+      password, ...(control.requires_totp ? { totp_code: code } : {}), ...(reason ? { reason } : {}),
+    }, controller.signal).then((ended) => {
+      if (controller.signal.aborted) return;
+      close();
+      toast.success(t.success(new Intl.NumberFormat(locale).format(ended)));
+    }).catch((failure: unknown) => {
+      if (controller.signal.aborted) return;
+      const status = failure instanceof ApiHttpError ? failure.status : undefined;
+      if (status === 401) { expireSession(); return; }
+      if (status === 403 || status === 404 || status === 409 || status === 419 || status === 503) setStale(true);
+      setError(status === 403 || status === 404 ? t.forbidden : status === 409 || status === 419 ? t.changed
+        : status === 422 ? t.invalid : status === 503 ? t.unavailable : t.failed);
+    }).finally(() => {
+      if (write.current === controller) write.current = null;
+      if (!controller.signal.aborted) setPending(false);
+    });
+  }
+
+  return <Dialog open onOpenChange={(open) => { if (!open && !write.current) close(); }}>
+    <DialogContent className="users-dialog" placement="responsive"
+      onPointerDownOutside={(event) => event.preventDefault()}
+      onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
+      onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
+      <DialogHeader title={t.action} closeLabel={t.close} />
+      <div className="users-dialog-body">
+        <DialogDescription><strong>{name}</strong><br />{t.prompt}</DialogDescription>
+        <form className="users-status-form" onSubmit={submit}>
+          <label htmlFor={field + '-password'}>{t.password}</label>
+          <PasswordInput locale={locale} id={field + '-password'} name="password" autoComplete="current-password" maxLength={72} disabled={pending || stale} required />
+          {control.requires_totp && <>
+            <label htmlFor={field + '-code'}>{t.code}</label>
+            <input className="ui-input" id={field + '-code'} name="totp_code" autoComplete="one-time-code" inputMode="numeric" maxLength={6}
+              pattern="[0-9]{6}" disabled={pending || stale} required />
+          </>}
+          <label htmlFor={field + '-reason'}>{t.reason}</label>
+          <textarea id={field + '-reason'} className="ui-input" name="reason" maxLength={500} rows={2} disabled={pending || stale} />
+          {error && <p role="alert">{error}</p>}
+          <div className="users-dialog-actions">
+            <Button type="button" ref={cancel} variant="secondary" disabled={pending} onClick={close}>{t.cancel}</Button>
+            <Button type="submit" className="users-destructive" disabled={pending || stale}>{pending ? t.pending : t.action}</Button>
+          </div>
+        </form>
+      </div>
+    </DialogContent>
+  </Dialog>;
+}
+
+export function EndUserSessionsRow({ id, name, accountId, locale, control, expireSession, onConfirmingChange }: {
+  id: number; name: string; accountId: number; locale: Locale; control: SessionControl;
+  expireSession: () => void; onConfirmingChange: (confirming: boolean) => void;
+}) {
+  const t = copy[locale];
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    onConfirmingChange(true);
+    return () => onConfirmingChange(false);
+  }, [open, onConfirmingChange]);
+  if (!control.can_end_all) return null;
+  return <li className="user-detail-method">
+    <span className="user-detail-method-icon"><LogOutIcon size={17} aria-hidden="true" /></span>
+    <div className="user-detail-method-label"><strong>{t.label}</strong><span className="ui-muted">{t.status}</span></div>
+    <Button ref={button} variant="secondary" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>
+    {open && <EndUserSessions {...{ id, name, accountId, locale, control, expireSession }} close={() => setOpen(false)}
+      restoreFocus={() => button.current?.focus({ preventScroll: true })} />}
+  </li>;
+}
