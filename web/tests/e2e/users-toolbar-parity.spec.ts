@@ -97,7 +97,7 @@ for (const width of [1440, 390, 320]) {
     await status.press('Enter');
     const statusList = page.getByRole('listbox');
     await expect(statusList).toBeVisible();
-    const openSelectBackground = (await surface(status)).background;
+    const openSelectBackground = (await surface(page.locator('.users-filter-form [aria-expanded=true]'))).background;
     expect(await statusList.getByRole('combobox').count()).toBe(0);
     const style = (item: typeof filter) => item.evaluate((element) => {
       const css = getComputedStyle(element);
