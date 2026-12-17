@@ -2,10 +2,45 @@ openapi: 3.1.0
 info:
   title: Laravel Portal Starter Kit
   version: 1.0.0
+tags:
+  - name: System
+    description: Public health, instance diagnostics, and client-error reporting.
+  - name: Authentication
+    description: Sign-in, session bootstrap, sign-out, and CSRF.
+  - name: Registration and recovery
+    description: Registration, email verification for new accounts, and password recovery.
+  - name: Account
+    description: Profile, avatar, email, password, and preferences for the current account.
+  - name: Account security
+    description: Manage the current account’s authenticators, passkeys, and sessions.
+  - name: Access requests
+    description: Request, review, approve, and decline workspace access.
+  - name: Users
+    description: List accounts, prepare private exports, review account details, and request verification.
+  - name: Roles and permissions
+    description: View access policy, define roles, and assign application roles.
+  - name: Teams
+    description: Switch teams and manage team membership, team roles, and invitations.
+  - name: Notifications
+    description: Inbox, delivery presentation, realtime subscription authorization, and device push.
+  - name: Activity and audit
+    description: Read activity and audit history and record permitted activity.
+  - name: Settings
+    description: Inspect and change instance feature settings.
+x-tagGroups:
+  - name: Identity
+    tags: [Authentication, Registration and recovery, Account, Account security]
+  - name: Access management
+    tags: [Users, Roles and permissions, Access requests, Teams]
+  - name: Communications and history
+    tags: [Notifications, Activity and audit]
+  - name: Operations
+    tags: [System, Settings]
 paths:
   /api/v1/client-errors:
     post:
       operationId: reportPortalClientError
+      tags: [System]
       summary: Record a sanitized client error for an authenticated portal session
       parameters:
         - name: X-XSRF-TOKEN
@@ -41,6 +76,7 @@ paths:
   /api/v1/push/config:
     get:
       operationId: readPortalPushConfig
+      tags: [Notifications]
       summary: Read opt-in device notification availability and ownership status
       parameters:
         - name: endpoint_hash
@@ -71,6 +107,7 @@ paths:
   /api/v1/push/subscriptions:
     post:
       operationId: subscribePortalPush
+      tags: [Notifications]
       summary: Register the current administrator's opt-in browser device
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -104,6 +141,7 @@ paths:
         '503': { description: Device notifications not configured }
     delete:
       operationId: unsubscribePortalPush
+      tags: [Notifications]
       summary: Remove only the current administrator's matching browser device
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -129,6 +167,7 @@ paths:
   /api/v1/settings:
     get:
       operationId: readPortalSettings
+      tags: [Settings]
       summary: Read operational settings and their deployment availability
       responses:
         '200': { $ref: '#/components/responses/PortalSettings' }
@@ -136,6 +175,7 @@ paths:
         '403': { description: Completed administrator account required }
     patch:
       operationId: updatePortalSettings
+      tags: [Settings]
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       summary: Save changed instance settings as a verified administrator
@@ -170,6 +210,7 @@ paths:
   /api/v1/health:
     get:
       operationId: readHealth
+      tags: [System]
       summary: Check HTTP liveness without publishing diagnostics
       responses:
         '200':
@@ -192,6 +233,7 @@ paths:
   /api/v1/auth/capabilities:
     get:
       operationId: readAuthCapabilities
+      tags: [Authentication]
       summary: Read public Portal presentation capabilities for this origin
       description: No session is started. These flags are not permission grants.
       responses:
@@ -242,6 +284,7 @@ paths:
   /api/v1/auth/csrf:
     get:
       operationId: initializeAuthSession
+      tags: [Authentication]
       summary: Start a same-origin session and issue the XSRF-TOKEN cookie
       responses:
         '204':
@@ -253,6 +296,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: signIn
+      tags: [Authentication]
       summary: Sign in with an email or username and password
       description: Send exactly one of email or username. Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Consume updated cookies after login. Remembering sign-in persists only the existing revocable session cookie through its normal idle lifetime, not a separate login token.
       requestBody:
@@ -306,6 +350,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: completeLocalTotp
+      tags: [Authentication]
       summary: Verify an enrolled account authenticator challenge
       description: Available only for a pending authenticated-factor challenge after password verification, independently of new enrollment availability. Send the current browser session cookie and the URL-decoded XSRF-TOKEN in X-XSRF-TOKEN.
       requestBody:
@@ -340,6 +385,7 @@ paths:
   /api/v1/auth/two-factor-challenge/cancel:
     post:
       operationId: cancelAuthenticatorChallenge
+      tags: [Authentication]
       summary: Cancel this browser session's pending authenticator challenge
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -357,6 +403,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: redeemLocalTotpRecoveryCode
+      tags: [Authentication]
       summary: Redeem a single-use backup code for a pending account challenge
       description: Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires the pending browser session after valid password entry and the X-XSRF-TOKEN header. Never returns the submitted code.
       requestBody:
@@ -391,6 +438,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: rotateLocalTotpRecoveryCodes
+      tags: [Account security]
       summary: Replace a confirmed admin authenticator's backup codes
       description: Requires explicit deployment opt-in and secure deployment settings, or the loopback local/testing opt-in. Requires an authenticated admin session, CSRF, and current password. New codes are returned once in this non-cacheable response. There is no saved-code read endpoint.
       requestBody:
@@ -441,6 +489,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: startPortalPasskeySignIn
+      tags: [Authentication]
       summary: Start a configured discoverable passkey sign-in
       responses:
         '200':
@@ -463,6 +512,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: completePortalPasskeySignIn
+      tags: [Authentication]
       summary: Sign in an eligible administrator with a user-verified passkey
       description: A verified passkey replaces the password-and-authenticator sign-in flow. Incomplete or invalid authenticator setup remains ineligible.
       requestBody:
@@ -488,6 +538,7 @@ paths:
   /api/v1/auth/access-request:
     get:
       operationId: readOwnAccessRequest
+      tags: [Access requests]
       summary: Read the signed-in account’s instance and team access requests
       responses:
         '200':
@@ -511,6 +562,7 @@ paths:
           description: Portal access policy is unavailable
     post:
       operationId: submitOwnAccessRequest
+      tags: [Access requests]
       summary: Request Portal access for the authenticated account
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -556,6 +608,7 @@ paths:
   /api/v1/auth/access-request/teams:
     get:
       operationId: listAccessRequestTeams
+      tags: [Access requests]
       summary: List minimal eligible team targets for the signed-in requester
       parameters:
         - in: query
@@ -598,6 +651,7 @@ paths:
   /api/v1/notifications:
     get:
       operationId: listNotifications
+      tags: [Notifications]
       summary: Read the signed-in account’s notifications
       parameters:
         - in: query
@@ -637,6 +691,7 @@ paths:
   /api/v1/notifications/broadcast-auth:
     post:
       operationId: authorizeInboxBroadcast
+      tags: [Notifications]
       summary: Sign the current reviewer's private realtime inbox channel
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -670,6 +725,7 @@ paths:
   /api/v1/notifications/presentation:
     post:
       operationId: presentNotifications
+      tags: [Notifications]
       summary: Reserve or acknowledge foreground notifications for this installation
       description: Returns IDs reserved or acknowledged on this installation. Only a timely display acknowledgment prevents Web Push for this device.
       parameters:
@@ -709,6 +765,7 @@ paths:
   /api/v1/notifications/{notification}/read:
     patch:
       operationId: markNotificationRead
+      tags: [Notifications]
       summary: Mark an owned notification read without overwriting its original read time
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -745,6 +802,7 @@ paths:
   /api/v1/access-requests:
     get:
       operationId: listAccessRequests
+      tags: [Access requests]
       summary: List access requests for authorized Portal administrators
       parameters:
         - in: query
@@ -789,6 +847,7 @@ paths:
   /api/v1/access-requests/{accessRequest}/resolve:
     post:
       operationId: resolveAccessRequest
+      tags: [Access requests]
       summary: Close a pending access request without granting access
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -825,6 +884,7 @@ paths:
   /api/v1/teams/{team}/access-requests:
     get:
       operationId: listTeamAccessRequests
+      tags: [Access requests]
       summary: List access requests in the explicitly selected team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -870,6 +930,7 @@ paths:
   /api/v1/teams/{team}/access-requests/{accessRequest}/resolve:
     post:
       operationId: resolveTeamAccessRequest
+      tags: [Access requests]
       summary: Close a pending request in the selected team without granting access
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -907,6 +968,7 @@ paths:
   /api/v1/auth/register:
     post:
       operationId: registerAccount
+      tags: [Registration and recovery]
       summary: Request a new account without workspace access
       description: Requires the canonical HTTPS origin and secure sessions. Does not send a verification email or require mailbox verification.
       parameters:
@@ -934,6 +996,7 @@ paths:
   /api/v1/auth/registration-email:
     get:
       operationId: readRegistrationEmailStatus
+      tags: [Registration and recovery]
       summary: Check whether the signed-in account can request optional email verification
       responses:
         '204': { description: Verification email can be requested }
@@ -944,6 +1007,7 @@ paths:
   /api/v1/auth/registration-email/resend:
     post:
       operationId: resendRegistrationEmail
+      tags: [Registration and recovery]
       summary: Request verification of the signed-in account's current email
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -958,6 +1022,7 @@ paths:
   /api/v1/auth/registration-email/confirm:
     post:
       operationId: confirmRegistrationEmail
+      tags: [Registration and recovery]
       summary: Verify the signed-in account's original registration email
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -981,6 +1046,7 @@ paths:
   /api/v1/auth/forgot-password:
     post:
       operationId: requestPasswordReset
+      tags: [Registration and recovery]
       summary: Request an account recovery link
       description: Available only when password recovery is configured. Requires a guest session, canonical same origin, and CSRF.
       parameters:
@@ -1036,6 +1102,7 @@ paths:
   /api/v1/auth/reset-password:
     post:
       operationId: resetPassword
+      tags: [Registration and recovery]
       summary: Reset a password using a recovery link
       description: Available only when password recovery is configured. Requires a guest session, canonical same origin, and CSRF. A matching current password is rejected without consuming a valid recovery token.
       parameters:
@@ -1093,6 +1160,7 @@ paths:
         - $ref: '#/components/parameters/SessionXsrfToken'
         - $ref: '#/components/parameters/RequiredExpectedAccount'
       operationId: signOut
+      tags: [Authentication]
       summary: Invalidate the current session
       description: Send cookies and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
       responses:
@@ -1109,6 +1177,7 @@ paths:
   /api/v1/auth/session:
     get:
       operationId: readAuthSession
+      tags: [Authentication]
       summary: Read the signed-in admin's identity
       parameters:
         - name: Prefer
@@ -1206,6 +1275,7 @@ paths:
   /api/v1/auth/session/broadcast-auth:
     post:
       operationId: authorizeSessionBroadcast
+      tags: [Authentication]
       summary: Sign the private revocation channel of the current session
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -1238,6 +1308,7 @@ paths:
   /api/v1/auth/team:
     put:
       operationId: selectActiveTeam
+      tags: [Teams]
       summary: Save the preferred team or return to the application workspace
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -1286,6 +1357,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: disableAccountTotp
+      tags: [Account security]
       summary: Disable the current account authenticator and invalidate its backup codes
       description: Requires the current password from an authenticated session. The verified browser remains signed in with a rotated session. Other sessions and remembered sign-ins are revoked.
       requestBody:
@@ -1321,6 +1393,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: startLocalTotpEnrollment
+      tags: [Account security]
       summary: Start authenticator setup with the current admin password
       requestBody:
         required: true
@@ -1371,6 +1444,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: cancelLocalTotpEnrollment
+      tags: [Account security]
       summary: Discard the current session's pending authenticator setup
       requestBody:
         content:
@@ -1402,6 +1476,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: verifyLocalTotpEnrollment
+      tags: [Account security]
       summary: Verify a setup code and issue pending backup codes without activating the factor
       requestBody:
         required: true
@@ -1452,6 +1527,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: confirmLocalTotpEnrollment
+      tags: [Account security]
       summary: Activate verified enrollment, rotate this session, and revoke other sessions
       description: Requires the same session and verified attempt. The client confirms that copying the new codes succeeded or that download started.
       requestBody:
@@ -1486,6 +1562,7 @@ paths:
   /api/v1/account/passkeys:
     get:
       operationId: listAccountPasskeys
+      tags: [Account security]
       summary: List passkeys for the authenticated account
       responses:
         '200':
@@ -1528,6 +1605,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: enrollAccountPasskey
+      tags: [Account security]
       summary: Complete the bounded account passkey enrollment
       requestBody:
         required: true
@@ -1563,6 +1641,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: startAccountPasskeyEnrollment
+      tags: [Account security]
       summary: Reconfirm the password and start passkey enrollment
       requestBody:
         required: true
@@ -1604,6 +1683,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: startAccountPasskeyVerification
+      tags: [Account security]
       summary: Start a same-account passkey check without changing the session
       responses:
         '200':
@@ -1634,6 +1714,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: verifyAccountPasskey
+      tags: [Account security]
       summary: Check a passkey owned by the current authenticated account
       requestBody:
         required: true
@@ -1664,6 +1745,7 @@ paths:
   /api/v1/account/passkeys/{key}:
     delete:
       operationId: removeAccountPasskey
+      tags: [Account security]
       summary: Remove an owned passkey after reconfirming the password
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -1702,6 +1784,7 @@ paths:
   /api/v1/account/avatar:
     get:
       operationId: readAccountAvatar
+      tags: [Account]
       summary: Read the authenticated account's own normalized avatar
       description: Returns a private 256 × 256 PNG, or 404 for the initials fallback. Never returns the uploaded source or a public URL.
       parameters:
@@ -1724,6 +1807,7 @@ paths:
           description: Avatar storage temporarily unavailable
     post:
       operationId: uploadAccountAvatar
+      tags: [Account]
       summary: Replace the authenticated account's own avatar
       description: Maximum 768 KiB, 4096 px per side and 4,194,304 pixels. JPEG, PNG or WebP only. The server center-crops and re-encodes a 256 × 256 PNG, stripping source metadata. Crop and downsize larger selections in the client before upload.
       parameters:
@@ -1762,6 +1846,7 @@ paths:
           description: Image processing or storage temporarily unavailable
     delete:
       operationId: deleteAccountAvatar
+      tags: [Account]
       summary: Remove the authenticated account's own avatar
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -1782,6 +1867,7 @@ paths:
   /api/v1/account/email:
     get:
       operationId: readAccountEmail
+      tags: [Account]
       summary: Read the authenticated account email and proof status
       responses:
         '200':
@@ -1806,6 +1892,7 @@ paths:
   /api/v1/account/email/request:
     post:
       operationId: requestAccountEmailChange
+      tags: [Account]
       summary: Send proof to a new address while retaining the current login and recovery address
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -1837,6 +1924,7 @@ paths:
   /api/v1/account/email/resend:
     post:
       operationId: resendAccountEmailVerification
+      tags: [Account]
       summary: Send a fresh link to the pending or current unverified address
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -1864,6 +1952,7 @@ paths:
   /api/v1/account/email/confirm:
     post:
       operationId: confirmAccountEmail
+      tags: [Account]
       summary: Confirm the mailbox proof for the authenticated owner
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -1894,6 +1983,7 @@ paths:
   /api/v1/account/profile:
     patch:
       operationId: updateAccountProfile
+      tags: [Account]
       summary: Update the signed-in admin's display name and optional login username
       description: The authenticated account is the only target. Email changes use the dedicated verification flow. Omit username to leave it unchanged, or pass null to clear it. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
       parameters:
@@ -1962,6 +2052,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/RequiredExpectedAccount'
       operationId: readAccountPreferences
+      tags: [Account]
       summary: Read the signed-in administrator's preferences
       description: Returns locale en and theme system when the account has no saved preferences. Reading defaults does not save them.
       responses:
@@ -1978,6 +2069,7 @@ paths:
         - $ref: '#/components/parameters/SessionXsrfToken'
         - $ref: '#/components/parameters/RequiredExpectedAccount'
       operationId: updateAccountPreferences
+      tags: [Account]
       summary: Update the signed-in administrator's selected preferences
       description: Send one or more changed fields and the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN. Omitted fields retain their saved values. The session identifies the only account that can be updated.
       requestBody:
@@ -2010,6 +2102,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: changeAccountPassword
+      tags: [Account]
       summary: Change the signed-in administrator's password
       description: Verify the current password. The new password must differ, have at least 8 characters, fit in 72 UTF-8 bytes, and contain no NUL. On success this browser is signed out and previous sign-ins cannot be reused. Send the URL-decoded XSRF-TOKEN cookie in X-XSRF-TOKEN.
       requestBody:
@@ -2050,6 +2143,7 @@ paths:
   /api/v1/account/sessions:
     get:
       operationId: listAccountSessions
+      tags: [Account security]
       summary: List up to 50 recent browser sessions owned by the current admin
       description: Requires Laravel database sessions. Entries are records within the configured session lifetime, not a live device presence signal. Raw session IDs, IPs, user agents and payloads are not returned.
       responses:
@@ -2092,6 +2186,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
       operationId: revokeAccountSession
+      tags: [Account security]
       summary: End another browser session owned by the current admin
       description: Requires the current session cookie and decoded XSRF-TOKEN in X-XSRF-TOKEN. Use the session selector from the list, not a raw session ID.
       requestBody:
@@ -2129,6 +2224,7 @@ paths:
   /api/v1/access/roles:
     get:
       operationId: listPortalRoleDefinitions
+      tags: [Roles and permissions]
       summary: List role definitions and allowed delegated permissions in the installed scope
       description: >
         Requires the separately enabled role-definition feature, reconciled Portal RBAC enforcement, and the
@@ -2156,6 +2252,7 @@ paths:
           description: The reserved Admin permission definition or configured catalog is unavailable
     post:
       operationId: createPortalRoleDefinition
+      tags: [Roles and permissions]
       summary: Create one unassigned custom role definition in the installed scope
       description: >
         Requires full Admin access, same-origin session and CSRF, the current password, and an authenticator
@@ -2188,6 +2285,7 @@ paths:
   /api/v1/access/roles/{role}:
     patch:
       operationId: updatePortalRoleDefinition
+      tags: [Roles and permissions]
       summary: Replace the name and grants of one unassigned custom role definition
       description: >
         Same proof and scope as creation. Configured system roles, roles with nondelegable existing grants,
@@ -2232,6 +2330,7 @@ paths:
       - $ref: '#/components/parameters/PortalRoleAssignmentUser'
     get:
       operationId: listPortalUserRoleAssignments
+      tags: [Roles and permissions]
       summary: List safe custom role choices for a default-scope Member
       description: Assignments do not grant Portal access.
       responses:
@@ -2273,6 +2372,7 @@ paths:
         schema: {type: integer, minimum: 1}
     put:
       operationId: assignPortalUserCustomRole
+      tags: [Roles and permissions]
       summary: Store one supplemental role without granting Portal access
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -2293,6 +2393,7 @@ paths:
         '503': {description: Catalog or audit storage unavailable}
     delete:
       operationId: revokePortalUserCustomRole
+      tags: [Roles and permissions]
       summary: Remove a supplemental role without altering Member status
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -2314,6 +2415,7 @@ paths:
   /api/v1/access-catalog:
     get:
       operationId: readPortalAccessCatalog
+      tags: [Roles and permissions]
       summary: Read the built-in Admin access summary
       description: Shows whether the baseline Admin role can sign in and enter the workspace. It is not a complete role listing and does not grant or edit access.
       responses:
@@ -2349,6 +2451,7 @@ paths:
   /api/v1/diagnostics:
     get:
       operationId: readPortalDiagnostics
+      tags: [System]
       summary: Check whether the enabled administrator can reach the application
       description: Does not open a separate database connection or test any dependency.
       responses:
@@ -2384,6 +2487,7 @@ paths:
   /api/v1/activity:
     get:
       operationId: listPortalActivity
+      tags: [Activity and audit]
       summary: List the latest redacted administrative events
       description: Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. Requires activity.read. No target identifiers, email addresses, credentials, or field values.
       parameters:
@@ -2444,6 +2548,7 @@ paths:
   /api/v1/activity/visits:
     post:
       operationId: recordPortalModuleVisit
+      tags: [Activity and audit]
       summary: Record a permitted Portal module visit
       description: Best-effort usage signal. The server takes the actor from the authenticated session and deduplicates the same actor and module for five minutes.
       parameters:
@@ -2475,6 +2580,7 @@ paths:
   /api/v1/audit-trail:
     get:
       operationId: listPortalAuditTrail
+      tags: [Activity and audit]
       summary: List recent allowlisted Audit Trail events
       description: Requires audit.read. Returns case-specific fields only; no user names, request correlation identifiers, secrets, or raw properties. The newest 50 visible records are ordered by timestamp and then insertion ID, both descending. A lifecycle event need not contain a value change.
       parameters:
@@ -2511,6 +2617,7 @@ paths:
   /api/v1/users:
     get:
       operationId: listPortalUsers
+      tags: [Users]
       summary: List application accounts for an enabled administrator
       description: Application accounts ordered by the selected name direction, then ascending ID. Summary counts precede all filters. Team names are limited to visible teams. Security indicators are boolean and only returned to accounts with the existing status management permission.
       parameters:
@@ -2633,6 +2740,7 @@ paths:
   /api/v1/users/exports:
     post:
       operationId: createUserDirectoryExport
+      tags: [Users]
       summary: Queue a private, filtered user directory export
       description: Returns after the request and its jobs are durable. The owner is notified in the application inbox when the file is prepared. Files expire 24 hours after completion.
       parameters:
@@ -2674,6 +2782,7 @@ paths:
         schema: { type: string, format: uuid }
     get:
       operationId: readUserDirectoryExport
+      tags: [Users]
       summary: Read the status of an owned user export
       responses:
         '200':
@@ -2694,6 +2803,7 @@ paths:
         schema: { type: string, format: uuid }
     get:
       operationId: downloadUserDirectoryExport
+      tags: [Users]
       summary: Download an unexpired, owned export
       description: Streams private storage through the same-origin authorized endpoint. No public storage URL is returned.
       responses:
@@ -2718,6 +2828,7 @@ paths:
   /api/v1/users/status-history:
     get:
       operationId: listPortalUserStatusHistory
+      tags: [Users]
       summary: List status changes for one existing account
       description: Requires an enabled administrator. Returns the selected account's audit entries in descending audit ID order, 25 per page. Actor names reflect current accounts and are null if the actor was deleted.
       parameters:
@@ -2795,6 +2906,7 @@ paths:
   /api/v1/users/{user}:
     get:
       operationId: readPortalUser
+      tags: [Users]
       summary: Read one account in the application directory
       description: Uses the same authorization, membership visibility, and security indicator access as the Users list.
       parameters:
@@ -2827,6 +2939,7 @@ paths:
         schema: { type: integer, minimum: 1 }
     get:
       operationId: readUserSecurityRecovery
+      tags: [Users]
       summary: Read available administrative account-assistance actions
       description: Requires the application-scoped users.resend-verification permission; does not expose a mailbox or factor details.
       responses:
@@ -2861,6 +2974,7 @@ paths:
         schema: { type: integer, minimum: 1 }
     post:
       operationId: resendUserEmailVerification
+      tags: [Users]
       summary: Request verification for the target account's current mailbox
       description: Requires the application-scoped users.resend-verification permission and a same-origin secure session. Accepts no address. Queues the owner's ordinary verification flow and does not verify or change the address.
       parameters:
@@ -2899,6 +3013,7 @@ paths:
   /api/v1/users/{user}/status:
     patch:
       operationId: updatePortalUserStatus
+      tags: [Users]
       summary: Activate or deactivate an existing non-administrator account
       description: Requires an enabled admin and the browser CSRF token. Administrator accounts are protected. Deactivation removes the target's database sessions and both transitions are audited. Reactivation does not restore old sessions or grant any new permissions.
       parameters:
@@ -2975,6 +3090,7 @@ paths:
   /api/v1/teams/{team}/notifications:
     get:
       operationId: listTeamNotifications
+      tags: [Notifications]
       summary: Read the signed-in account’s notifications in this team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3015,6 +3131,7 @@ paths:
   /api/v1/teams/{team}/notifications/broadcast-auth:
     post:
       operationId: authorizeTeamInboxBroadcast
+      tags: [Notifications]
       summary: Sign the current reviewer's private realtime inbox channel
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3049,6 +3166,7 @@ paths:
   /api/v1/teams/{team}/notifications/presentation:
     post:
       operationId: presentTeamNotifications
+      tags: [Notifications]
       summary: Reserve or acknowledge team foreground notifications for this installation
       description: Returns only notification IDs won by this installation in the selected team. Other devices remain eligible for push.
       parameters:
@@ -3089,6 +3207,7 @@ paths:
   /api/v1/teams/{team}/notifications/{notification}/read:
     patch:
       operationId: markTeamNotificationRead
+      tags: [Notifications]
       summary: Mark an owned notification read without overwriting its original read time
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3126,6 +3245,7 @@ paths:
   /api/v1/teams/{team}/activity:
     get:
       operationId: listTeamActivity
+      tags: [Activity and audit]
       summary: List the latest redacted administrative events
       description: Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. Requires activity.read. No target identifiers, email addresses, credentials, or field values.
       parameters:
@@ -3187,6 +3307,7 @@ paths:
   /api/v1/teams/{team}/activity/visits:
     post:
       operationId: recordTeamModuleVisit
+      tags: [Activity and audit]
       summary: Record a permitted Portal module visit
       description: Best-effort usage signal. The server takes the actor from the authenticated session and deduplicates the same actor and module for five minutes.
       parameters:
@@ -3220,6 +3341,7 @@ paths:
   /api/v1/teams/{team}/audit-trail:
     get:
       operationId: listTeamAuditTrail
+      tags: [Activity and audit]
       summary: List recent allowlisted Audit Trail events
       description: Requires audit.read. Returns case-specific fields only; no user names, request correlation identifiers, secrets, or raw properties. The newest 50 visible records are ordered by timestamp and then insertion ID, both descending. A lifecycle event need not contain a value change.
       parameters:
@@ -3258,6 +3380,7 @@ paths:
   /api/v1/teams/{team}/users:
     get:
       operationId: listTeamUsers
+      tags: [Teams]
       summary: Paginated directory restricted to active membership in the explicit team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3306,6 +3429,7 @@ paths:
   /api/v1/teams/{team}/users/export:
     get:
       operationId: exportTeamUsers
+      tags: [Teams]
       summary: Export only matching names of members in the explicit team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3324,6 +3448,7 @@ paths:
   /api/v1/teams/{team}/roles:
     get:
       operationId: listTeamRoles
+      tags: [Teams]
       summary: List role definitions in the explicit team for a verified team Admin
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3346,6 +3471,7 @@ paths:
         '404': { description: Scope or feature unavailable }
     post:
       operationId: createTeamRole
+      tags: [Teams]
       summary: Create a custom role inside the explicit team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3363,6 +3489,7 @@ paths:
   /api/v1/teams/{team}/roles/{role}:
     patch:
       operationId: updateTeamRole
+      tags: [Teams]
       summary: Edit an unassigned custom role inside the explicit team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3389,6 +3516,7 @@ paths:
   /api/v1/teams/{team}/users/{user}/role-assignment:
     get:
       operationId: listTeamRoleAssignments
+      tags: [Teams]
       summary: List scoped role choices and assignments for the selected team member
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3428,6 +3556,7 @@ paths:
         '404': { description: Member not found in scope }
     put:
       operationId: updateTeamRoleAssignment
+      tags: [Teams]
       summary: Assign or revoke a custom role in one team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3456,6 +3585,7 @@ paths:
   /api/v1/teams/{team}/users/{user}:
     delete:
       operationId: removeTeamMember
+      tags: [Teams]
       summary: Remove membership without disabling the global account
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3481,6 +3611,7 @@ paths:
   /api/v1/teams/{team}/users/invitations:
     post:
       operationId: inviteTeamMember
+      tags: [Teams]
       summary: Invite a registered user to this team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3497,6 +3628,7 @@ paths:
   /api/v1/team-administration/{team}/invitations:
     post:
       operationId: inviteTeamMemberAsInstanceAdmin
+      tags: [Teams]
       summary: Invite a registered user as an instance administrator
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3513,6 +3645,7 @@ paths:
   /api/v1/teams/{team}/users/admissions:
     post:
       operationId: addTeamMember
+      tags: [Teams]
       summary: Add a registered user directly when enabled in Settings
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3529,6 +3662,7 @@ paths:
   /api/v1/teams/{team}/users/admission:
     get:
       operationId: readTeamAdmission
+      tags: [Teams]
       summary: Read current membership admission options for this team
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
@@ -3554,6 +3688,7 @@ paths:
   /api/v1/auth/team-invitations/context:
     post:
       operationId: readTeamInvitation
+      tags: [Teams]
       summary: Context a team invitation as the registered recipient
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -3581,6 +3716,7 @@ paths:
   /api/v1/auth/team-invitations/accept:
     post:
       operationId: acceptTeamInvitation
+      tags: [Teams]
       summary: Accept a team invitation as the registered recipient
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'
@@ -3595,6 +3731,7 @@ paths:
   /api/v1/auth/team-invitations/decline:
     post:
       operationId: declineTeamInvitation
+      tags: [Teams]
       summary: Decline a team invitation as the registered recipient
       parameters:
         - $ref: '#/components/parameters/SessionXsrfToken'

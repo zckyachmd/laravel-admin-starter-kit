@@ -120,5 +120,5 @@ Install frontend development dependencies with `npm ci --prefix web` and open
 `/api/docs/openapi.yaml` serves the repository’s canonical OpenAPI contract.
 The Scalar browser bundle uses the pinned dev dependency, not a CDN. This is a
 read-only reference: the request client, credential persistence and Scalar
-Agent are disabled. The docs make no browser API calls and return 404 outside
+Agent are disabled. **Run health check** opens the public status endpoint in a new tab; it does not sign in or test protected routes. The reference page itself makes no browser API calls and returns 404 outside
 the local environment. Do not expose the development server publicly.
