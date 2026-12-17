@@ -183,6 +183,6 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(html).toHaveAttribute('data-drawer-animation-route', '/users/1');
     await expect(page).toHaveURL(/\/users\?q=Nara&lang=en$/);
     await expect(drawer).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeFocused();
   });
 }

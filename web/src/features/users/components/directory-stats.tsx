@@ -8,32 +8,20 @@ import './directory-stats.css';
 
 function StatusInfo({ name, description }: { name: string; description: string }) {
   const [open, setOpen] = useState(false);
-  const [offset, setOffset] = useState(6);
-  const anchor = useRef<HTMLButtonElement>(null);
   const touchWasOpen = useRef<boolean | undefined>(undefined);
 
-  function changeOpen(next: boolean) {
-    const button = anchor.current;
-    const panel = button?.closest('.users-metrics');
-    if (next && button && panel) {
-      // Keep the arrow aligned to the info icon but the popup clear of the counts.
-      setOffset(Math.max(6, panel.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom + 3));
-    }
-    setOpen(next);
-  }
-
-  return <Tooltip open={open} onOpenChange={changeOpen}>
-    <TooltipTrigger ref={anchor} type="button" className="users-metric-info" aria-label={name}
+  return <Tooltip open={open} onOpenChange={setOpen}>
+    <TooltipTrigger type="button" className="users-metric-info" aria-label={name}
       onPointerDown={(event) => { touchWasOpen.current = event.pointerType === 'touch' ? open : undefined; }}
       onClick={(event) => {
         if (touchWasOpen.current === undefined || event.detail === 0) return;
         event.preventDefault();
-        changeOpen(!touchWasOpen.current);
+        setOpen(!touchWasOpen.current);
         touchWasOpen.current = undefined;
       }}>
       <InfoIcon size={13} aria-hidden="true" />
     </TooltipTrigger>
-    <TooltipContent side="bottom" sideOffset={offset} collisionPadding={8} className="users-metric-tooltip">
+    <TooltipContent side="top" collisionPadding={8} className="users-metric-tooltip">
       {description}
     </TooltipContent>
   </Tooltip>;

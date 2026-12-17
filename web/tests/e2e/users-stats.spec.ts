@@ -22,6 +22,7 @@ for (const { width, locale, theme } of [
     await page.goto('/users?lang=' + locale);
     const header = page.locator('.users-directory-heading');
     await expect(header.getByRole('heading', { level: 1 })).toHaveText(locale === 'id' ? 'Pengguna' : 'User Directory');
+    await expect(header.getByRole('heading')).not.toBeFocused();
     await expect(header.locator('p')).toHaveText(locale === 'id'
       ? 'Kelola akun pengguna, tinjau akses, dan cek status keamanan.'
       : 'Manage user accounts, review access, and check security status.');
@@ -60,7 +61,7 @@ for (const { width, locale, theme } of [
       const outside = (await header.locator('p').boundingBox())!;
       await page.mouse.move(outside.x + 12, outside.y + outside.height / 2, { steps: 8 });
       await expect(tooltip).toBeHidden();
-      await header.getByRole('heading').focus();
+      await page.getByRole('main').focus();
       await page.keyboard.press('Tab');
       await expect(trigger).toBeFocused();
     }
@@ -68,8 +69,10 @@ for (const { width, locale, theme } of [
     await expect(tooltip).toContainText(width === 390 ? 'tidak bisa masuk' : locale === 'id' ? 'bukan status online' : 'who is online');
     expect(await counts()).toEqual(before);
     const tip = (await tooltip.boundingBox())!;
-    const panel = (await metrics.boundingBox())!;
-    expect(tip.y).toBeGreaterThanOrEqual(panel.y + panel.height);
+    const triggerBounds = (await trigger.boundingBox())!;
+    const gap = tip.y < triggerBounds.y ? triggerBounds.y - (tip.y + tip.height) : tip.y - (triggerBounds.y + triggerBounds.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(18);
     expect(tip.x).toBeGreaterThanOrEqual(0);
     expect(tip.x + tip.width).toBeLessThanOrEqual(width);
     await page.screenshot({ path: info.outputPath('users-stats-tooltip.png'), animations: 'disabled' });

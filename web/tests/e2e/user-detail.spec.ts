@@ -45,7 +45,7 @@ for (const width of [370, 1440]) {
     else await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/\/users\?q=Nara&lang=id$/);
     await expect(detail).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Pengguna', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeFocused();
   });
 }
 

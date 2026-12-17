@@ -29,9 +29,8 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
   const filtersId = useId();
   const filterTrigger = useRef<HTMLButtonElement>(null);
   const filterCount = Number(status !== undefined) + Number(team_id !== undefined);
-  const title = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
-    if (!backgroundSearch && locationState?.focusDirectory === true) title.current?.focus();
+    if (!backgroundSearch && locationState?.focusDirectory === true) filterTrigger.current?.focus({ preventScroll: true });
   }, [backgroundSearch, locationKey, locationState]);
   const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id,
     ...(mode === 'page' ? { page, per_page: pageSize } : { pagination: 'cursor', per_page: 25 }),
@@ -64,13 +63,13 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
     if (typeof value === 'string') navigate({ q: usersQuery(new URLSearchParams({ q: value })).q, page: 1 });
   }
   function reload() {
-    title.current?.focus();
+    filterTrigger.current?.focus({ preventScroll: true });
     directory.reload();
   }
 
   return <div className="users-directory">
     <header className="users-directory-heading">
-      <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
+      <h1 className="ui-title">{t.title}</h1>
       <p>{ui.description}</p>
     </header>
     <DirectoryStats locale={locale} stats={stats} pending={result === undefined} />
@@ -117,7 +116,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
             label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
-        setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={getPresence} restoreDirectoryFocus={() => title.current?.focus()} />
+        setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={getPresence} restoreDirectoryFocus={() => filterTrigger.current?.focus({ preventScroll: true })} />
     </section>
   </div>;
 }
