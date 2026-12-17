@@ -1,14 +1,36 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { useCallback, useEffect, useEffectEvent, useMemo } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { useDirectoryReconnect } from './use-directory-reconnect';
 import { useDirectoryPresenceChannel, useDirectoryPresenceRows } from './use-directory-presence';
-import { listUsers, readUser, type UsersPage, type UsersQuery } from '../api/users-api';
+import { DirectoryRateLimitError, listUsers, readUser, type UsersPage, type UsersQuery } from '../api/users-api';
 
 const directoryKey = (accountId: number) => ['users', accountId, 'directory'] as const;
 const detailKey = (accountId: number, userId: number) => ['users', accountId, 'detail', userId] as const;
 const errorStatus = (error: unknown) => error instanceof ApiHttpError ? error.status : undefined;
+
+function blockedRetry(error: unknown): DirectoryRateLimitError | undefined {
+  return error instanceof DirectoryRateLimitError && error.retryAt > Date.now() ? error : undefined;
+}
+
+function useDirectoryCooldown(error: unknown): boolean {
+  const limit = error instanceof DirectoryRateLimitError && error.retryAt > 0 ? error : undefined;
+  const [expired, setExpired] = useState<DirectoryRateLimitError>();
+  useEffect(() => {
+    if (!limit || expired === limit) return;
+    const deadline = limit.retryAt;
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) setExpired(limit);
+      else timer = setTimeout(refresh, Math.min(remaining, 2_147_483_647));
+    }
+    timer = setTimeout(refresh, Math.max(0, Math.min(deadline - Date.now(), 2_147_483_647)));
+    return () => clearTimeout(timer);
+  }, [limit, expired]);
+  return limit !== undefined && limit !== expired;
+}
 
 function useExpireOnUnauthorized(error: unknown, expireSession: () => void) {
   const expire = useEffectEvent(expireSession);
@@ -19,7 +41,7 @@ export function useUserStatusChanged(accountId: number) {
   const client = useQueryClient();
   return (userId: number) => {
     // A status change may move the row between filters; restart cursor reads from the first page.
-    void client.resetQueries({ queryKey: directoryKey(accountId) });
+    void client.resetQueries({ queryKey: directoryKey(accountId), predicate: (candidate) => errorStatus(candidate.state.error) !== 429 });
     void client.invalidateQueries({ queryKey: detailKey(accountId, userId), exact: true });
   };
 }
@@ -27,13 +49,16 @@ export function useUserStatusChanged(accountId: number) {
 export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', filters: UsersQuery, expireSession: () => void, presenceTransport?: RealtimeTransport) {
   const client = useQueryClient();
   const statusChanged = useUserStatusChanged(accountId);
-  const { page: pageNumber, ...criteria } = filters;
-  const view = [...directoryKey(accountId), mode, criteria] as const;
-  const key = [...view, pageNumber] as const;
+  const { page: pageNumber, q, status, sort, team_id, pagination, per_page } = filters;
+  const view = useMemo(() => [...directoryKey(accountId), mode, { q, status, sort, team_id, pagination, per_page }] as const,
+    [accountId, mode, q, status, sort, team_id, pagination, per_page]);
+  const key = useMemo(() => [...view, pageNumber] as const, [view, pageNumber]);
   const viewId = JSON.stringify(view);
   const query = useInfiniteQuery<UsersPage, Error, InfiniteData<UsersPage, string | null>, typeof key, string | null>({
     queryKey: key,
     placeholderData: (previous, source) => mode === 'page' && source && JSON.stringify(source.queryKey.slice(0, -1)) === viewId ? previous : undefined,
+    // An errored query does not restart when its filters become active again.
+    enabled: (candidate) => errorStatus(candidate.state.error) !== 429,
     initialPageParam: null,
     queryFn: ({ pageParam, signal }) => listUsers({ ...filters, ...(pageParam ? { cursor: pageParam } : {}) }, signal),
     getNextPageParam: (last, _pages, _param, params) => {
@@ -43,6 +68,7 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
   });
   useExpireOnUnauthorized(query.error, expireSession);
   const code = errorStatus(query.error);
+  const coolingDown = useDirectoryCooldown(query.error);
   const page = useMemo(() => {
     const pages = query.data?.pages;
     if (!pages?.length) return undefined;
@@ -70,12 +96,17 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
 
   const { fetchNextPage, hasNextPage, isFetching } = query;
   const presenceEnabled = useDirectoryPresenceChannel(presenceTransport, priorMeta?.realtime_presence_channel, isFetching,
-    () => void client.invalidateQueries({ queryKey: directoryKey(accountId) }, { cancelRefetch: false }), expireSession);
+    () => void client.invalidateQueries({ queryKey: directoryKey(accountId), predicate: (candidate) => errorStatus(candidate.state.error) !== 429 },
+      { cancelRefetch: false }), expireSession);
   useDirectoryReconnect(client, key, presenceEnabled);
   const presence = useDirectoryPresenceRows(typeof result === 'object' ? result.data : undefined, presenceEnabled);
+  const canRequest = useCallback(() => {
+    const state = client.getQueryState(key);
+    return state?.fetchStatus !== 'fetching' && !blockedRetry(state?.error);
+  }, [client, key]);
   const loadMore = useCallback(() => {
-    if (hasNextPage && !isFetching) void fetchNextPage({ cancelRefetch: false });
-  }, [fetchNextPage, hasNextPage, isFetching]);
+    if (hasNextPage && !isFetching && canRequest()) void fetchNextPage({ cancelRefetch: false });
+  }, [fetchNextPage, hasNextPage, isFetching, canRequest]);
   return {
     key: viewId,
     pendingPage: query.isPlaceholderData,
@@ -85,7 +116,8 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
     tail: query.isFetchingNextPage ? 'loading' as const : query.isFetchNextPageError ? 'failed' as const
       : query.hasNextPage ? 'ready' as const : 'end' as const,
     loadMore,
-    reload: () => void client.resetQueries({ queryKey: key, exact: true }),
+    coolingDown,
+    reload: () => { if (canRequest()) void client.resetQueries({ queryKey: key, exact: true }); },
     statusChanged,
   };
 }

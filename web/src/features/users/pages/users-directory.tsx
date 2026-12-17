@@ -110,8 +110,9 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
         </div>}
       </div>
       <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
-        pendingPage={directory.pendingPage}
-        table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, copy: labels }
+        pendingPage={directory.pendingPage} coolingDown={directory.coolingDown}
+        table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, retryDisabled: directory.coolingDown,
+          copy: directory.coolingDown ? { ...labels, retry: labels.waitToRetry } : labels }
           : { mode, pageSize, loading: labels.loading, copy: {
             label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,

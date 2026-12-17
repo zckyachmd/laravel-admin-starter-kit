@@ -114,11 +114,11 @@ test('a rate-limited directory read does not retry on focus or reconnect', async
     return route.fulfill({ status: 429, headers: { 'Retry-After': '60' }, json: { message: 'Too many attempts.' } });
   });
   await page.goto('/users?lang=en');
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Wait to retry' })).toBeDisabled();
   await page.evaluate(() => {
     window.dispatchEvent(new Event('focus'));
     window.dispatchEvent(new Event('online'));
   });
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Wait to retry' })).toBeDisabled();
   expect(calls).toBe(1);
 });

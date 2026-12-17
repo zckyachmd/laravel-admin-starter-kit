@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
+import { directoryPagingCopy, directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
 import { maxPage, readUser, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate, useSearchParams } from 'react-router';
 import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
@@ -28,8 +28,8 @@ type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableVi
   | { mode: 'page'; pageSize: TablePageSize; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ accountId, canManageRoles, locale, query, result, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
-  accountId: number; canManageRoles: boolean; locale: Locale; query: UsersQuery; result: Result; expireSession: () => void; setQuery: (query: UsersQuery) => void;
+export function DirectoryResults({ accountId, canManageRoles, locale, query, result, coolingDown, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
+  accountId: number; canManageRoles: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
   table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
@@ -91,9 +91,9 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     </div>)}</div>
   </>;
   if (typeof result === 'string') return <div className="users-table-feedback">
-    <Alert variant="destructive"><AlertDescription>{result === 'forbidden' ? authCopy[locale].forbidden : copy.failed}</AlertDescription></Alert>
-    {result !== 'forbidden' && <Button variant="secondary" onClick={result === 'missing' ? () => setQuery({ team_id: undefined, page: 1 }) : reload}>
-      {result === 'missing' ? ui.clear : copy.retry}
+    <Alert variant="destructive"><AlertDescription>{result === 'forbidden' ? authCopy[locale].forbidden : coolingDown ? authCopy[locale].limited : copy.failed}</AlertDescription></Alert>
+    {result !== 'forbidden' && <Button variant="secondary" disabled={result === 'failed' && coolingDown} onClick={result === 'missing' ? () => setQuery({ team_id: undefined, page: 1 }) : reload}>
+      {result === 'missing' ? ui.clear : coolingDown ? directoryPagingCopy[locale].waitToRetry : copy.retry}
     </Button>}
   </div>;
   if (!result.data.length) return <div className="users-table-feedback users-table-empty">

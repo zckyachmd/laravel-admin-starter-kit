@@ -5,9 +5,9 @@ import './data-table-viewport.css';
 
 type LoadState = 'ready' | 'loading' | 'failed' | 'end';
 
-export function DataTableViewport({ label, state, copy, loadMore, children }: {
+export function DataTableViewport({ label, state, copy, loadMore, retryDisabled, children }: {
   label: string; state: LoadState; copy: { more: string; loading: string; retry: string; end: string };
-  loadMore: () => void; children: ReactNode;
+  loadMore: () => void; retryDisabled?: boolean; children: ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
@@ -57,7 +57,7 @@ export function DataTableViewport({ label, state, copy, loadMore, children }: {
       <div ref={marker} className="data-table-sentinel" aria-hidden="true" />
       {state === 'loading' && <div className="data-table-scroll-status" role="status"><Skeleton aria-hidden="true" />{copy.loading}</div>}
       {(state === 'failed' || (state === 'ready' && needsManualLoad)) && <div className="data-table-scroll-status">
-        <Button type="button" variant="ghost" onClick={loadMore}>{state === 'failed' ? copy.retry : copy.more}</Button>
+        <Button type="button" variant="ghost" disabled={state === 'failed' && retryDisabled} onClick={loadMore}>{state === 'failed' ? copy.retry : copy.more}</Button>
       </div>}
       <div ref={endNote} role="status" className={state === 'end' && atEnd ? 'data-table-scroll-end' : 'sr-only'}>
         {state === 'end' && atEnd ? <span>{copy.end}</span> : null}

@@ -1,6 +1,7 @@
 import { ApiHttpError, InvalidApiResponse, validationErrorFields } from '@/lib/api/errors';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
+import { retryAfterTime } from '@/lib/api/connection-retry';
 import { csrfHeaders } from '@/lib/api/csrf';
 import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 
@@ -43,8 +44,19 @@ export function usersQuery(search: URLSearchParams) {
   } satisfies UsersQuery;
 }
 
+export class DirectoryRateLimitError extends ApiHttpError {
+  readonly retryAt: number;
+
+  constructor(retryAfter: string | null) {
+    super(429, retryAfter);
+    const deadline = retryAfterTime(this);
+    this.retryAt = Number.isFinite(deadline) ? deadline : 0;
+  }
+}
+
 export async function listUsers(query: UsersQuery, signal: AbortSignal): Promise<UsersPage> {
   const { response, data } = await api.GET('/api/v1/users', { params: { query }, signal });
+  if (response.status === 429) throw new DirectoryRateLimitError(response.headers.get('Retry-After'));
   if (response.status !== 200) throw new ApiHttpError(response.status);
   if (!data) throw new InvalidApiResponse();
   return data;

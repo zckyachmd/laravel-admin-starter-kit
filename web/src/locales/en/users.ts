@@ -92,4 +92,4 @@ export const directoryUi = {
   reasons: { policy: 'Policy or access change', security: 'Account security', account_recovery: 'Account recovery', account_verification: 'Account verification', administrative: 'Administrative', other: 'Other' },
 } as const;
 
-export const directoryPagingCopy = { more: 'Load more', loading: 'Loading more users…', retry: 'Try again', end: 'All results loaded', first: 'First page', last: 'Last page', jump: 'Go to page', of: 'of', clearQuery: 'Clear search' };
+export const directoryPagingCopy = { waitToRetry: 'Wait to retry', more: 'Load more', loading: 'Loading more users…', retry: 'Try again', end: 'All results loaded', first: 'First page', last: 'Last page', jump: 'Go to page', of: 'of', clearQuery: 'Clear search' };
