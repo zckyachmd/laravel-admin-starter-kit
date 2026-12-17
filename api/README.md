@@ -120,5 +120,22 @@ Install frontend development dependencies with `npm ci --prefix web` and open
 `/api/docs/openapi.yaml` serves the repository’s canonical OpenAPI contract.
 The Scalar browser bundle uses the pinned dev dependency, not a CDN. This is a
 read-only reference: the request client, credential persistence and Scalar
-Agent are disabled. **Run health check** opens the public status endpoint in a new tab; it does not sign in or test protected routes. The reference page itself makes no browser API calls and returns 404 outside
-the local environment. Do not expose the development server publicly.
+Agent are disabled. This page makes no browser API calls and returns 404
+outside the local environment. Do not expose the development server publicly.
+
+#### Try Request sandbox
+
+From the repository root, run the separate, loopback-only host listener:
+
+```sh
+php -S 127.0.0.1:19024 api/scripts/scalar-sandbox.php
+```
+
+Open [Scalar sandbox](http://127.0.0.1:19024/) and test the health operation.
+By default the sandbox checks the running local app at
+`https://starter.localhost:19014/api/v1/health`. A standalone instance can set
+`SCALAR_SANDBOX_API_ORIGIN` to its explicit loopback origin (for example
+`http://127.0.0.1:8000`). HTTPS verification remains on. The browser sends no
+credentials, and the server makes only an uncredentialed health request. No
+other API operations, third-party proxy, or public listener are supported.
+Never connect this listener to a reverse proxy or tunnel.
