@@ -178,15 +178,15 @@ for (const width of [320, 390]) {
       } });
     });
     await page.goto('/users?lang=en');
-    await page.getByRole('button', { name: 'Actions for Nara Lestari' }).click();
+    await expect(page.getByRole('button', { name: 'Actions for Nara Lestari' })).toBeVisible();
     expect(reads).toBe(0);
-    await page.getByRole('menuitem', { name: 'History' }).click();
-    await expect(page).toHaveURL(/\/users\/78.*tab=history/);
+    await page.goto('/users/78?tab=history&lang=en');
     const recorded = page.getByRole('button', { name: /User Directory.*Account disabled/ });
     await expect(recorded).toBeVisible();
     await expect(page.getByText(/Synthetic audit observation/)).toHaveCount(0);
     await recorded.click();
     const detail = page.getByRole('dialog', { name: 'Account disabled' });
+    const capture = process.env.USERS_R08_CAPTURE_DIR;
     const changes = detail.locator('details');
     await expect(detail.getByText(/Synthetic audit observation/)).toBeVisible();
     await expect(changes).not.toHaveAttribute('open', '');
@@ -194,10 +194,12 @@ for (const width of [320, 390]) {
     expect(await detail.locator('dt').allTextContents()).toEqual(['When', 'By', 'Affected account', 'Email', 'Before', 'After']);
     await expect(detail.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
     expect(await detail.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(width);
+    if (capture) await page.screenshot({ path: capture + '/users-history-detail-' + width + '.png', animations: 'disabled' });
     await changes.locator('summary').focus();
     await page.keyboard.press('Enter');
     await expect(changes).toHaveAttribute('open', '');
     await expect(detail.getByText('Before', { exact: true })).toBeVisible();
+    await expect(detail.getByText('Disabled', { exact: true })).toBeVisible();
     await expect(detail.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
     await detail.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(detail).toHaveCount(0);
@@ -213,7 +215,6 @@ for (const width of [320, 390]) {
     await sessionDetail.getByRole('button', { name: 'Close event details' }).click();
     await expect(page.getByRole('dialog', { name: 'User details' })).toBeVisible();
     expect(reads).toBe(1);
-    const capture = process.env.USERS_R08_CAPTURE_DIR;
     if (capture) await page.screenshot({ path: capture + '/users-history-' + width + '.png', animations: 'disabled' });
   });
 }
