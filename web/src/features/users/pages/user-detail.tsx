@@ -72,25 +72,25 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     </DrawerHeader>
     <div className="ui-drawer-body" data-dialog-scroll-body="">
     <div className="user-detail-view">
-    {detail === undefined && <div className="user-detail-panel" aria-busy="true">
-      <span role="status" className="sr-only">{t.loading}</span>
-      <div className="user-detail-placeholder">
-        <Skeleton className="size-11 rounded-full" />
-        <div className="min-w-0"><Skeleton className="h-4 w-36 max-w-full" /><Skeleton className="mt-2 h-3 w-44 max-w-full" /></div>
-      </div>
-      <Skeleton className="mt-4 h-8 w-full" />
-      <Skeleton className="mt-3 h-16 w-full" />
-    </div>}
-    {detail === 'failed' && <div className="user-detail-panel"><p role="alert">{t.failed}</p><Button variant="secondary" onClick={retry}>{t.retry}</Button></div>}
-    {detail && detail !== 'failed' && <section className="user-detail-panel">
+    {detail === undefined && <span role="status" className="sr-only">{t.loading}</span>}
+    {detail === 'failed' && <div className="user-detail-body"><p role="alert">{t.failed}</p><Button variant="secondary" className="justify-self-start" onClick={retry}>{t.retry}</Button></div>}
+    {detail !== 'failed' && <section className="user-detail-panel" aria-busy={detail === undefined || undefined}>
       <div className="user-detail-identity">
-        <span className="users-avatar" aria-hidden="true">{detail.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]?.toLocaleUpperCase(locale)).join('')}</span>
-        <div className="user-detail-identity-copy">
-          <div className="user-detail-name"><h2 title={detail.name}>{detail.name}</h2><AccountStatus user={detail} locale={locale} /></div>
-        </div>
+        {detail === undefined ? <>
+          <Skeleton className="user-detail-avatar-placeholder rounded-full" />
+          <div className="user-detail-name"><Skeleton className="h-4 w-28" /><Skeleton className="h-4 w-12" /></div>
+        </> : <>
+          <span className="users-avatar" aria-hidden="true">{detail.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]?.toLocaleUpperCase(locale)).join('')}</span>
+          <div className="user-detail-identity-copy">
+            <div className="user-detail-name"><h2 title={detail.name}>{detail.name}</h2><AccountStatus user={detail} locale={locale} /></div>
+          </div>
+        </>}
       </div>
-      <nav className="user-detail-tabs" aria-label={t.title}>{detailTabs.map((section) => <Link key={section} to={href(section)} aria-current={tab === section ? 'page' : undefined}>{t[section]}</Link>)}</nav>
+      {detail === undefined
+        ? <div className="user-detail-tabs" aria-hidden="true">{detailTabs.map((section) => <span key={section} data-current={tab === section || undefined}>{t[section]}</span>)}</div>
+        : <nav className="user-detail-tabs" aria-label={t.title}>{detailTabs.map((section) => <Link key={section} to={href(section)} aria-current={tab === section ? 'page' : undefined}>{t[section]}</Link>)}</nav>}
       <div className="user-detail-body" key={tab}>
+        {detail === undefined ? <DetailPlaceholder tab={tab} t={t} /> : <>
         {tab === 'summary' && <><h3>{t.profile}</h3><dl className="users-details">
           <div><dt>{t.name}</dt><dd>{detail.name}</dd></div>
           <div><dt>{t.email}</dt><dd>{detail.email}</dd></div>
@@ -115,6 +115,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
         </>}
         {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} security={detail.security} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} /></>}
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}
+        </>}
       </div>
     </section>}
     </div>
@@ -122,4 +123,35 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     </DrawerContent>
     </Drawer>
   </>;
+}
+
+
+function DetailPlaceholder({ tab, t }: { tab: UserDetailTab; t: typeof copy.en }) {
+  switch (tab) {
+    case 'summary':
+      return <div className="user-detail-placeholder" aria-hidden="true">
+        <h3>{t.profile}</h3>
+        <div className="users-details">{[t.name, t.email, t.role].map((label) => <div key={label}><span>{label}</span><Skeleton className="h-4 w-36 max-w-full" /></div>)}</div>
+      </div>;
+    case 'access':
+      return <div className="user-detail-placeholder" aria-hidden="true">
+        <div className="user-detail-membership-header"><h3>{t.teams}</h3></div>
+        <ul className="user-detail-teams">{[1, 2].map((n) => <li key={n}>
+          <Skeleton className="h-4 w-32 max-w-full" />
+          <div className="user-detail-team-roles"><Skeleton className="h-4 w-16" /></div>
+        </li>)}</ul>
+      </div>;
+    case 'security':
+      return <div className="user-detail-placeholder" aria-hidden="true">
+        <div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div>
+        <ul className="user-detail-methods">{[1, 2, 3].map((n) => <li key={n} className="user-detail-method">
+          <Skeleton className="size-8" /><div className="user-detail-method-label"><Skeleton className="h-4 w-28" /><Skeleton className="h-4 w-16" /></div>
+        </li>)}</ul>
+      </div>;
+    case 'history':
+      return <div className="user-detail-placeholder" aria-hidden="true">
+        <h3>{t.historyTitle}</h3>
+        <div className="users-history-skeleton"><Skeleton /><Skeleton /></div>
+      </div>;
+  }
 }
