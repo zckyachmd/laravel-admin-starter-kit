@@ -34,9 +34,12 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
   const t = locale === 'id' ? idHistory : enHistory;
   const [state, setState] = useState<State>({ entries: [], pending: true });
   const [selected, setSelected] = useState<Entry>();
+  const [endSeen, setEndSeen] = useState(false);
   const request = useRef<AbortController | null>(null);
   const section = useRef<HTMLElement>(null);
   const footer = useRef<HTMLDivElement>(null);
+  const endMarker = useRef<HTMLLIElement>(null);
+  const lastScrollInput = useRef(-Infinity);
   const opener = useRef<HTMLButtonElement>(null);
   const userId = user.id;
 
@@ -44,6 +47,8 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
     if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
+    lastScrollInput.current = -Infinity;
+    if (!cursor) setEndSeen(false);
     setState((previous) => ({ ...previous, pending: true, failed: undefined }));
     void listUserHistory(userId, cursor, controller.signal).then(({ data, meta }) => {
       if (controller.signal.aborted) return;
@@ -88,24 +93,66 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
   }, []);
 
   const next = state.meta?.next_cursor ?? undefined;
-  useEffect(() => {
-    const scrollBody = section.current?.closest<HTMLElement>('[data-dialog-scroll-body]');
-    if (!scrollBody || !next || state.pending || state.failed || selected) return;
-    const body = scrollBody;
-    const page = next;
-    let previous = body.scrollTop;
-    function onScroll() {
-      const current = body.scrollTop;
-      const movingDown = current > previous;
-      previous = current;
-      const end = footer.current;
-      if (movingDown && end && end.getBoundingClientRect().top <= body.getBoundingClientRect().bottom + 64) {
-        load(page);
-      }
+  const completed = Boolean(state.meta && !next && state.entries.length);
+  const onHistoryScroll = useEffectEvent((body: HTMLElement, userScroll: boolean) => {
+    if (selected || state.pending || state.failed) return;
+    const end = footer.current;
+    if (next && end && end.getBoundingClientRect().top <= body.getBoundingClientRect().bottom + 64) {
+      load(next);
+    } else if (completed && userScroll && body.scrollHeight - body.clientHeight - body.scrollTop <= 1) {
+      setEndSeen(true);
     }
-    scrollBody.addEventListener('scroll', onScroll, { passive: true });
-    return () => scrollBody.removeEventListener('scroll', onScroll);
-  }, [next, selected, state.pending, state.failed, load]);
+  });
+  useEffect(() => {
+    const body = section.current?.closest<HTMLElement>('[data-dialog-scroll-body]');
+    if (!body) return;
+
+    // Browsers also emit trusted scroll events for focus restoration and layout.
+    // Require a downward input in this scroll container as well as real movement.
+    let previous = body.scrollTop;
+    let touchY: number | undefined;
+    const remember = (event: Event) => { if (event.isTrusted) lastScrollInput.current = performance.now(); };
+    const wheel = (event: WheelEvent) => { if (event.deltaY > 0 && !event.ctrlKey) remember(event); };
+    const key = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable]')) return;
+      if (['ArrowDown', 'PageDown', 'End'].includes(event.key) || (event.key === ' ' && event.target === body)) remember(event);
+    };
+    const touchStart = (event: TouchEvent) => { touchY = event.touches.length === 1 ? event.touches[0]?.clientY : undefined; };
+    const touchMove = (event: TouchEvent) => {
+      const y = event.touches.length === 1 ? event.touches[0]?.clientY : undefined;
+      if (y !== undefined && touchY !== undefined && y < touchY) remember(event);
+      touchY = y;
+    };
+    const scroll = () => {
+      const current = body.scrollTop;
+      const down = current > previous;
+      previous = current;
+      if (down) onHistoryScroll(body, performance.now() - lastScrollInput.current < 1_000);
+    };
+
+    body.addEventListener('wheel', wheel, { passive: true });
+    body.addEventListener('keydown', key);
+    body.addEventListener('touchstart', touchStart, { passive: true });
+    body.addEventListener('touchmove', touchMove, { passive: true });
+    body.addEventListener('scroll', scroll, { passive: true });
+    return () => {
+      body.removeEventListener('wheel', wheel);
+      body.removeEventListener('keydown', key);
+      body.removeEventListener('touchstart', touchStart);
+      body.removeEventListener('touchmove', touchMove);
+      body.removeEventListener('scroll', scroll);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const body = section.current?.closest<HTMLElement>('[data-dialog-scroll-body]');
+    const note = endMarker.current;
+    if (!endSeen || !body || !note) return;
+    const remaining = body.scrollHeight - body.clientHeight - body.scrollTop;
+    // Reveal the new line if the reader is still at the old end.
+    if (remaining > 0 && remaining <= note.offsetHeight + 2) body.scrollTop += remaining;
+  }, [endSeen]);
 
   const timeZone = useDisplayTimeZone();
   const date = new Intl.DateTimeFormat(locale, {
@@ -142,7 +189,6 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
     window.addEventListener('keydown', onEscape, true);
     return () => window.removeEventListener('keydown', onEscape, true);
   }, [closeEvent, selected]);
-  const completed = Boolean(state.meta && !next && state.entries.length);
   const initial = !state.meta && state.pending;
 
   return <section id={id} className="users-history status-history" ref={section} aria-busy={state.pending}>
@@ -163,7 +209,7 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
           </button>
         </li>;
       })}
-      {completed && <li className="status-history-end"><span role="status">{t.end}</span></li>}
+      {completed && endSeen && <li className="status-history-end" ref={endMarker}><span role="status">{t.end}</span></li>}
     </ol>}
     <div className="status-history-footer" ref={footer}>
       {state.pending && <p className={initial ? 'sr-only' : 'ui-muted'} role="status">{t.loading}</p>}

@@ -219,6 +219,25 @@ for (const width of [320, 390]) {
   });
 }
 
+test('short history does not show an end marker without actual scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 630 });
+  await mockDirectory(page, false);
+  await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
+  await page.route('**/api/v1/users/78/history', (route) => route.fulfill({ json: {
+    data: [{ id: 1, actor_name: null, occurred_at: '2026-12-16T10:00:00Z', event: 'verification_requested', context: 'security' }],
+    meta: { next_cursor: null },
+  } }));
+  await signIn(page);
+  await page.goto('/users/78?tab=history&lang=en');
+  const drawer = page.getByRole('dialog', { name: 'User details' });
+  await expect(drawer.getByRole('button', { name: /Email verification requested/ })).toBeVisible();
+  const body = drawer.locator('[data-dialog-scroll-body]').first();
+  await body.hover({ position: { x: 65, y: 110 } });
+  await page.mouse.wheel(0, 700);
+  expect(await body.evaluate((node) => node.scrollTop)).toBe(0);
+  await expect(drawer.getByText('End of history')).toHaveCount(0);
+});
+
 test('appends history only after drawer scrolling; transient retries retain entries', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 630 });
   await mockDirectory(page, false);
@@ -242,6 +261,8 @@ test('appends history only after drawer scrolling; transient retries retain entr
   const scroller = drawer.locator('[data-dialog-scroll-body]').first();
   const rows = drawer.locator('.status-history-item');
   await expect(rows).toHaveCount(18);
+  const end = drawer.getByText('End of history');
+  await expect(end).toHaveCount(0);
   expect(pages).toEqual(['1']);
   expect(await scroller.evaluate((body) => body.scrollTop)).toBe(0);
   await scroller.hover({ position: { x: 100, y: 130 } });
@@ -272,7 +293,15 @@ test('appends history only after drawer scrolling; transient retries retain entr
   expect(pages).toEqual(['1', '2', '3']);
   await drawer.getByRole('button', { name: 'Try again' }).click();
   await expect(rows).toHaveCount(30);
-  await expect(drawer.getByText('End of history')).toBeVisible();
+  await expect(end).toHaveCount(0);
+  // Ignore non-input scrolling, such as focus restoration and layout changes.
+  await scroller.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+  await expect(end).toHaveCount(0);
+  await scroller.evaluate((node) => { node.scrollTop = 0; });
+  await scroller.hover({ position: { x: 100, y: 130 } });
+  await page.mouse.wheel(0, 3000);
+  await expect(end).toBeInViewport();
+  await expect(drawer.locator('ol > li.status-history-end')).toHaveText('End of history');
   expect(pages).toEqual(['1', '2', '3', '3']);
 });
 
