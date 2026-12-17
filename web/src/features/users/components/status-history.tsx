@@ -1,5 +1,5 @@
 import { ArrowRightIcon, ChevronDownIcon, ChevronRightIcon, CircleAlertIcon, KeyRoundIcon, UserRoundIcon, UsersRoundIcon, XIcon } from 'lucide-react';
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -126,10 +126,22 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
     ? t.teams + ' · ' + entry.team_name
     : t[entry.context];
   const reason = statusReasons.find((reason) => reason === selected?.reason);
-  const closeEvent = () => {
+  const closeEvent = useCallback(() => {
     setSelected(undefined);
     onDetailOpenChange?.(false);
-  };
+  }, [onDetailOpenChange]);
+  useLayoutEffect(() => {
+    if (!selected) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      // The event dialog owns Escape while open, before the drawer's document listener.
+      event.preventDefault();
+      event.stopPropagation();
+      closeEvent();
+    };
+    window.addEventListener('keydown', onEscape, true);
+    return () => window.removeEventListener('keydown', onEscape, true);
+  }, [closeEvent, selected]);
   const completed = Boolean(state.meta && !next && state.entries.length);
   const initial = !state.meta && state.pending;
 
@@ -165,11 +177,7 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
         : next && <Button variant="ghost" disabled={state.pending} onClick={() => load(next)}>{t.load}</Button>}
     </div>
     <Dialog open={Boolean(selected)} onOpenChange={(open) => { if (!open) closeEvent(); }}>
-      {selected && <DialogContent layer="above-drawer" className="status-history-dialog" onEscapeKeyDown={(event) => {
-        // Vaul and Radix can both receive Escape. Only this top dialog should close.
-        event.preventDefault();
-        closeEvent();
-      }} onCloseAutoFocus={(event) => {
+      {selected && <DialogContent layer="above-drawer" className="status-history-dialog" onCloseAutoFocus={(event) => {
         event.preventDefault();
         if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
       }}>
