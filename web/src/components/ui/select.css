@@ -32,7 +32,7 @@
   cursor: default;
 }
 .ui-select-item[data-highlighted] { background: var(--canvas); }
-.ui-select-item[data-disabled] { opacity: .5; pointer-events: none; }
+.ui-select-item[data-disabled]:not([data-disabled="false"]) { opacity: .5; pointer-events: none; }
 .ui-select-scroll { display: grid; place-items: center; padding-block: 4px; color: var(--muted); }
 @media (pointer: coarse) {
   .ui-select-item { min-block-size: 44px; }
