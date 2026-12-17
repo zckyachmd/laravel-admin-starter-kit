@@ -58,7 +58,10 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await adminAction.click();
   await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Name', exact: true }).click();
+  const sort = page.getByRole('button', { name: 'Name', exact: true });
+  await sort.hover();
+  expect(await sort.evaluate((button) => parseFloat(getComputedStyle(button).borderTopLeftRadius))).toBeGreaterThan(0);
+  await sort.click();
   await expect(page).toHaveURL(/sort=name_desc/);
   await expect(page.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
   await page.getByRole('button', { name: /^Filter/ }).click();
@@ -76,7 +79,9 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
       return route.fulfill({ status: 202, json: { data: { id: 'fixture-export', status: 'queued' } } });
     }, { times: 1 });
     await page.getByRole('button', { name: 'Export', exact: true }).click();
-    await expect(page.getByRole('menu', { name: 'Export' })).toContainText('2 results · 1 active filter');
+    const exportMenu = page.getByRole('menu', { name: 'Export' });
+    await expect(exportMenu).toContainText('2 results · 1 active filter');
+    await expect(exportMenu.getByText('2 results · 1 active filter')).toHaveCSS('text-align', 'center');
     const queued = page.waitForResponse('**/api/v1/users/exports');
     await page.getByRole('menuitem', { name: 'Export ' + format.toUpperCase() }).click();
     expect((await queued).status()).toBe(202);

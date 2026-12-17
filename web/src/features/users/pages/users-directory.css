@@ -51,7 +51,7 @@
 .data-table [data-column=name] { width: 37%; }
 .data-table [data-column=role], .data-table [data-column=teams] { width: 20%; }
 .data-table [data-column=actions] { width: 3.65rem; text-align: center; padding-inline: .4rem; }
-.data-table [aria-sort] button { display: inline-flex; align-items: center; gap: .22rem; white-space: nowrap; padding: .08rem .16rem; min-height: 32px; }
+.data-table [aria-sort] button { display: inline-flex; align-items: center; gap: .22rem; white-space: nowrap; margin-inline-start: -.3rem; padding: .08rem .45rem; min-height: 32px; border-radius: .5rem; }
 .data-table tbody > tr[data-expanded], .data-table-expanded { background: color-mix(in srgb, var(--text) 3%, var(--panel)); }
 .data-table tbody > tr[data-expanded] { border-bottom-color: transparent; }
 .data-table-expanded { display: none; }
