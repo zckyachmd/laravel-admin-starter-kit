@@ -62,11 +62,13 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(page).toHaveURL(/sort=name_desc/);
   await expect(page.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
   await page.getByRole('button', { name: /^Filter/ }).click();
-  const modal = page.getByRole('dialog');
-  await modal.getByLabel('Teams', { exact: true }).click();
+  const filter = page.getByRole('region', { name: /Filter/ });
+  await filter.getByLabel('Teams', { exact: true }).click();
   await page.getByRole('option', { name: 'Design' }).click();
-  await modal.getByRole('button', { name: 'Apply filters' }).click();
+  await filter.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/team_id=14/);
+  await expect(page.getByRole('button', { name: /^Filter/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Filter/ })).toHaveAccessibleName('Filter 1');
   for (const format of ['csv', 'xlsx'] as const) {
     await page.route('**/api/v1/users/exports', (route) => {
       expect(route.request().method()).toBe('POST');
@@ -90,6 +92,14 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   await mockDirectory(page);
   await signIn(page);
   await page.goto('/users?lang=en');
+  const filterTrigger = page.getByRole('button', { name: /^Filter/ });
+  await filterTrigger.click();
+  const filterRegion = page.getByRole('region', { name: /Filter/ });
+  await expect(filterRegion).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await filterTrigger.click();
+  await expect(filterRegion).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Show details · Nara Lestari' })).toBeVisible();
   const actionBounds = await page.getByRole('button', { name: 'Actions for Nara Lestari' }).boundingBox();
   expect(actionBounds!.x + actionBounds!.width).toBeLessThanOrEqual(320);

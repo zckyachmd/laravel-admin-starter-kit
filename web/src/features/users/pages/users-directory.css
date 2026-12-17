@@ -9,17 +9,24 @@
 .users-metrics dd { margin: .13rem 0 0; min-block-size: 1.65rem; font-size: clamp(1.1rem, 3vw, 1.55rem); font-weight: 780; overflow-wrap: anywhere; }
 .users-metrics dd [data-slot=skeleton] { margin-block: .25rem; width: min(3rem, 80%); height: 1.05rem; }
 .users-panel { container-type: inline-size; min-width: 0; }
-.users-toolbar { display: grid; grid-template-columns: minmax(8rem, 1fr) repeat(3, auto); gap: .55rem; padding: .76rem; }
+.users-toolbar { display: grid; grid-template-columns: minmax(8rem, 1fr) repeat(2, auto); gap: .55rem; padding: .76rem; }
 .users-toolbar > form { min-width: 0; position: relative; }
 .users-toolbar > form:has(.users-search-clear) input { padding-inline-end: 2.5rem; }
 .users-toolbar .users-search-clear { position: absolute; inset-block: 0; inset-inline-end: .15rem; width: 2.4rem; padding: 0; border-radius: .5rem; }
-.users-inline-filters { display: flex; gap: .4rem; }
-.users-inline-filters button { max-width: 10rem; justify-content: space-between; }
-.users-inline-filters [data-slot=select-value] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.users-inline-filters { padding: .65rem .76rem .8rem; margin: 0 .76rem .65rem; border: 1px solid var(--line); border-radius: .7rem; }
+.users-inline-filters h2 { margin: 0 0 .5rem; color: var(--muted); font-size: .8125rem; font-weight: 650; }
+.users-filter-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: .55rem; }
+.users-filter-form [data-slot=select-trigger] { width: 100%; min-width: 0; }
+.users-filter-form [data-slot=select-value] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.users-filter-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.users-filter-toggle[aria-expanded='true'] .users-filter-chevron { transform: rotate(180deg); }
 .users-table-mode { order: 2; width: auto; min-height: 2rem; font-size: .75rem; }
-@container (max-width: 880px) {
-  .users-inline-filters { display: none; }
-  .users-toolbar { grid-template-columns: minmax(8rem, 1fr) repeat(2, auto); }
+@container (max-width: 760px) {
+  .users-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .users-filter-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+@container (max-width: 420px) {
+  .users-filter-form { grid-template-columns: minmax(0, 1fr); }
 }
 .users-toolbar button, .users-search input { min-height: 44px; }
 .users-toolbar button { display: inline-flex; align-items: center; white-space: nowrap; min-width: 0; justify-content: center; gap: .42rem; }

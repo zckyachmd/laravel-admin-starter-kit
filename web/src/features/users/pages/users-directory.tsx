@@ -1,5 +1,5 @@
-import { SearchIcon, XIcon } from 'lucide-react';
-import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
+import { useCallback, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { tablePageSizes, type TablePageSize } from '@/components/data-table-pager';
@@ -25,6 +25,10 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
   const mode = search.get('view') === 'page' || (search.has('page') && !search.has('view')) ? 'page' : 'cursor';
   const pageSize = tablePageSizes.find((size) => String(size) === search.get('per_page')) ?? 25;
   const labels = directoryPagingCopy[locale];
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
+  const filterTrigger = useRef<HTMLButtonElement>(null);
+  const filterCount = Number(status !== undefined) + Number(team_id !== undefined);
   const title = useRef<HTMLHeadingElement>(null);
   const [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot>();
@@ -134,10 +138,17 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
           {q && <Button type="button" variant="ghost" className="users-search-clear" aria-label={labels.clearQuery}
             onClick={() => navigate({ q: undefined, page: 1 })}><XIcon size={16} aria-hidden="true" /></Button>}
         </form>
-        <DirectoryFilters locale={locale} query={{ q, status, page, sort, team_id }} teams={priorMeta?.teams} apply={navigate} />
+        <Button ref={filterTrigger} type="button" variant="secondary" className="users-filter-toggle"
+          aria-expanded={filtersOpen} aria-controls={filtersOpen ? filtersId : undefined} onClick={() => setFiltersOpen((value) => !value)}>
+          <ListFilterIcon size={16} aria-hidden="true" />{ui.filters}
+          {filterCount > 0 && <span className="users-count">{filterCount}</span>}
+          <ChevronDownIcon size={14} aria-hidden="true" className="users-filter-chevron" />
+        </Button>
         {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
-          total={meta.total} filterCount={Number(Boolean(status)) + Number(Boolean(team_id))} expireSession={expireSession} />}
+          total={meta.total} filterCount={filterCount} expireSession={expireSession} />}
       </div>
+      {filtersOpen && <DirectoryFilters id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
+        apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />}
       <div className="users-toolbar-summary">
         <span aria-live="polite">{meta ? ui.results(number.format(meta.total)) : ''}</span>
         <div className="users-summary-controls">
