@@ -1,7 +1,9 @@
 import { useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-export type MenuAction = { id: string; label: string; icon?: ReactNode; destructive?: boolean; select: () => void };
+import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+const groupOrder = ['record', 'access', 'assistance', 'lifecycle'] as const;
+type MenuGroup = typeof groupOrder[number];
+export type MenuAction = { id: string; group: MenuGroup; label: string; icon?: ReactNode; destructive?: boolean; select: () => void };
 
 const rowControls = 'a, button, input, textarea, select, [contenteditable], [role=button]';
 
@@ -28,7 +30,9 @@ export function DirectoryRowContext({ row, open, close, choose, chooseFromKeyboa
       }}
       onContextMenuCapture={(event) => {
         const selection = window.getSelection();
-        if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target) || event.target.closest(rowControls) || (selection && !selection.isCollapsed)) {
+        const target = event.target;
+        if (!(target instanceof Element) || !event.currentTarget.contains(target)
+          || (target.closest(rowControls) && !target.closest('[data-row-actions]')) || (selection && !selection.isCollapsed)) {
           event.stopPropagation(); // Preserve the browser's native context menu.
           return;
         }
@@ -60,13 +64,17 @@ export function DirectoryRowDropdown({ open, close, choose, button, children }: 
   </DropdownMenu>;
 }
 
-export function DirectoryRowMenu({ kind, label, items, close, restore }: {
-  kind: 'dropdown' | 'context'; label: string; items: readonly MenuAction[]; close: () => void; restore: () => void;
+export function DirectoryRowMenu({ kind, label, groupLabels, items, close, restore }: {
+  kind: 'dropdown' | 'context'; label: string; groupLabels: Pick<Record<MenuGroup, string>, 'access' | 'assistance'>;
+  items: readonly MenuAction[]; close: () => void; restore: () => void;
 }) {
   const Content = kind === 'dropdown' ? DropdownMenuContent : ContextMenuContent;
   const Item = kind === 'dropdown' ? DropdownMenuItem : ContextMenuItem;
   const Separator = kind === 'dropdown' ? DropdownMenuSeparator : ContextMenuSeparator;
-  const separator = items.findIndex((item, index) => index > 0 && item.destructive);
+  const Group = kind === 'dropdown' ? DropdownMenuGroup : ContextMenuGroup;
+  const Label = kind === 'dropdown' ? DropdownMenuLabel : ContextMenuLabel;
+  const groups = groupOrder.map((id) => ({ id, actions: items.filter((item) => item.group === id) }))
+    .filter(({ actions }) => actions.length > 0);
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -92,11 +100,19 @@ export function DirectoryRowMenu({ kind, label, items, close, restore }: {
     },
   };
   return <Content {...common} {...(kind === 'dropdown' ? { align: 'end' as const, sideOffset: 6, loop: true } : { sideOffset: 0 })}>
-    {items.map((action, index) => <div role="none" key={action.id}>
-      {index === separator && <Separator />}
-      <Item data-destructive={action.destructive || undefined} onSelect={() => { close(); action.select(); }}>
-        {action.icon}{action.label}
-      </Item>
-    </div>)}
+    <Label aria-hidden="true" className="users-row-options-title" title={label}>{label}</Label>
+    {groups.map(({ id, actions }, index) => {
+      const heading = id === 'access' || id === 'assistance' ? groupLabels[id] : undefined;
+      return <div role="none" key={id}>
+        {index > 0 && <Separator />}
+        <Group aria-label={heading}>
+          {heading && <Label aria-hidden="true" className="users-row-options-section">{heading}</Label>}
+          {actions.map((action) => <Item key={action.id} data-destructive={action.destructive || undefined}
+            onSelect={() => { close(); action.select(); }}>
+            {action.icon}<span>{action.label}</span>
+          </Item>)}
+        </Group>
+      </div>;
+    })}
   </Content>;
 }

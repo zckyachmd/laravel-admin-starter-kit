@@ -36,7 +36,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await action.click();
   await expect(menu.getByRole('menuitem', { name: 'View details' })).toBeFocused();
   await menu.getByRole('menuitem', { name: 'View details' }).press('ArrowDown');
-  await expect(menu.getByRole('menuitem', { name: 'History' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Account history' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(action).toBeFocused();
   const rowHeader = page.getByRole('rowheader', { name: /Nara Lestari/ });
@@ -44,7 +44,9 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await rowHeader.click({ button: 'right', position: { x: 15, y: 12 } });
   await expect(menu).toBeVisible();
   expect(Math.abs((await menu.boundingBox())!.x - (rowBounds.x + 15))).toBeLessThan(2);
-  await expect(menu.getByRole('separator')).toHaveCount(1);
+  await expect(menu.getByRole('group', { name: 'Access management' })).toBeVisible();
+  await expect(menu.getByRole('group', { name: 'Account assistance' })).toBeVisible();
+  await expect(menu.getByRole('separator')).toHaveCount(3);
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
   await expect(action).toBeFocused();
@@ -401,7 +403,7 @@ test('a delayed first-row capability cannot move focus or add actions to a diffe
   await menu.getByRole('menuitem', { name: 'View details' }).press('ArrowDown');
   release();
   await responseAttempted;
-  await expect(menu.getByRole('menuitem', { name: 'History' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Account history' })).toBeFocused();
   await expect(menu.getByRole('menuitem', { name: /End .*sessions/ })).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(menu).toHaveCount(0);
@@ -419,7 +421,9 @@ for (const width of [320, 390]) {
       await trigger.tap();
       const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
       await expect(menu).toBeVisible();
-      await expect(menu.getByRole('separator')).toHaveCount(1);
+      await expect(menu.getByRole('group', { name: 'Access management' })).toBeVisible();
+      await expect(menu.getByRole('group', { name: 'Account assistance' })).toBeVisible();
+      await expect(menu.getByRole('separator')).toHaveCount(3);
       const { x, width: menuWidth } = (await menu.boundingBox())!;
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x + menuWidth).toBeLessThanOrEqual(width);

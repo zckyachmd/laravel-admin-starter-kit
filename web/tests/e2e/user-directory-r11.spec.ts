@@ -92,11 +92,11 @@ test('Teams menu uses navigation policy and routes directly without changing sco
   await page.goto('/users?lang=en');
   const actions = page.getByRole('button',{name:'Actions for Browser Fixture Member'});
   await actions.click();
-  await expect(page.getByRole('menuitem',{name:'Teams',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('menuitem',{name:'Team memberships',exact:true})).toHaveCount(0);
   hasTeams = true;
   await page.goto('/users?lang=en');
   await actions.click();
-  await page.getByRole('menuitem',{name:'Teams',exact:true}).click();
+  await page.getByRole('menuitem',{name:'Team memberships',exact:true}).click();
   await expect(page).toHaveURL((url) => url.pathname === '/teams'
     && url.searchParams.get('lang') === 'en' && url.searchParams.get('q') === 'Browser Fixture Member');
   await expect(page.getByRole('heading',{name:'Teams',exact:true})).toBeVisible();

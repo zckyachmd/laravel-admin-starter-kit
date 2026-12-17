@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
-import { directoryPagingCopy, directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
+import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { maxPage, readUser, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate } from '@tanstack/react-router';
 import { usePortalSearchParams } from '@/lib/portal-routing';
@@ -117,25 +117,25 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
       void navigate(userDetailLink(user.id, tab, search.toString()));
     };
     const values: MenuAction[] = [
-      { id: 'detail', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: open('summary') },
-      { id: 'history', label: statusHistoryLabel[locale], icon: <HistoryIcon size={16} aria-hidden="true" />, select: open('history') },
+      { id: 'detail', group: 'record', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: open('summary') },
+      { id: 'history', group: 'record', label: ui.accountHistory, icon: <HistoryIcon size={16} aria-hidden="true" />, select: open('history') },
     ];
     if (canManageRoles) {
       const language = search.get('lang');
-      values.push({ id: 'roles', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
+      values.push({ id: 'roles', group: 'access', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
         void navigate(userRolesLink(user.id, language));
       } });
     }
     if (canOpenTeams) {
-      values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
+      values.push({ id: 'access', group: 'access', label: ui.teamMemberships, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
         void navigate(userTeamsLink(user.name, search.get('lang')));
       } });
     }
     if (user.security !== undefined) {
-      values.push({ id: 'security', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
+      values.push({ id: 'security', group: 'assistance', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
     }
     if (capability?.choice === choice && capability.data.can_resend_verification) {
-      values.push({ id: 'verify-email', label: ui.requestVerification, icon: <MailIcon size={16} aria-hidden="true" />, select: () => {
+      values.push({ id: 'verify-email', group: 'assistance', label: ui.requestVerification, icon: <MailIcon size={16} aria-hidden="true" />, select: () => {
         setVerification({ user, anchor });
       } });
     }
@@ -143,18 +143,18 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
       for (const factor of ['passkeys', 'totp'] as const) {
         if (factor === 'passkeys' ? capability.data.can_disable_passkeys : capability.data.can_disable_totp) {
           const label = assistedFactorLabel(factor, locale);
-          values.push({ id: factor, label, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: () => setRecovery({ user, anchor, factor }) });
+          values.push({ id: factor, group: 'assistance', label, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: () => setRecovery({ user, anchor, factor }) });
         }
       }
     }
     if (sessionMenu?.choice === choice) {
       const control = sessionMenu.control;
-      values.push({ id: 'end-sessions', label: endSessionsLabel[locale], destructive: true,
+      values.push({ id: 'end-sessions', group: 'assistance', label: endSessionsLabel[locale], destructive: true,
         icon: <LogOutIcon size={16} aria-hidden="true" />, select: () => setEndingSessions({ user, anchor, control }) });
     }
     if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
-      values.push({ id: 'status', label: user.is_disabled ? copy.activate : copy.deactivate,
+      values.push({ id: 'status', group: 'lifecycle', label: user.is_disabled ? copy.activate : copy.deactivate,
         icon: <Icon size={16} aria-hidden="true" />, destructive: !user.is_disabled, select: () => setDialog({ user, anchor }) });
     }
     return values;
@@ -168,6 +168,7 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
   }
   function renderMenu(choice: NonNullable<typeof menu>) {
     return <DirectoryRowMenu kind={choice.kind} items={items(choice)} label={ui.rowLabel(choice.user.name)}
+      groupLabels={{ access: ui.accessManagement, assistance: ui.accountAssistance }}
       close={() => closeMenu(choice)} restore={() => restore(choice.anchor)} />;
   }
 
@@ -200,9 +201,11 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
         { id: 'security', label: ui.security, hideOnCompact: true, render: (user) => <UserSecurity user={user} locale={locale} /> },
         { id: 'actions', label: <span className="sr-only">{ui.action}</span>, render: (user): ReactNode => {
           const choice = visibleChoice(user, 'dropdown');
+          const contextOpen = Boolean(visibleChoice(user, 'context'));
           return <DirectoryRowDropdown open={Boolean(choice)} close={() => closeMenu(choice)}
             choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'dropdown' })}
-            button={<Button variant="ghost" className="users-row-menu" data-row-actions data-directory-user-action={user.id} aria-label={ui.rowLabel(user.name)}>
+            button={<Button variant="ghost" className="users-row-menu" data-row-actions data-directory-user-action={user.id}
+              data-context-open={contextOpen || undefined} aria-label={ui.rowLabel(user.name)}>
               <EllipsisIcon size={19} aria-hidden="true" />
             </Button>}>
             {choice ? renderMenu(choice) : false}

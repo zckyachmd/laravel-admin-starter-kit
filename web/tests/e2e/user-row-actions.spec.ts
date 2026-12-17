@@ -31,7 +31,7 @@ for (const width of [320, 390, 1440]) {
     expect((await menu.getByRole('menuitem').first().boundingBox())!.height).toBe(width < 720 ? 44 : 34);
     const actions = await menu.getByRole('menuitem').allTextContents();
     expect(actions).toEqual(expect.arrayContaining(['View details', 'Manage roles', 'Deactivate']));
-    await expect(menu.getByRole('menuitem', { name: 'Teams', exact: true })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Team memberships', exact: true })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('authorized-row-actions.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
@@ -70,5 +70,96 @@ for (const width of [320, 390, 1440]) {
       await expect(drawer.getByRole('button', { name: /activate/i })).toHaveCount(0);
       await page.goto('/users?lang=en');
     }
+  });
+}
+
+for (const width of [390, 1440]) {
+  test('each row menu entry point preserves named groups, order, and confirmation at ' + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 840 });
+    const name = 'Ari Wijaya';
+    const email = 'ari@example.test';
+    const member = { id: 42, name, email, is_admin: false, is_disabled: false,
+      requires_setup: false, status_revision: 0, teams: [{ id: 3, name: 'Operations' }],
+      security: { email_verified: false, passkey_configured: true, totp_configured: true } };
+    const restricted = { ...member, id: 43, name: 'Dea Prameswari', email: 'dea@example.test', security: undefined, is_disabled: true };
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true },
+        teams: [{ id: 3, name: 'Operations' }] },
+      meta: { account_preferences: { locale: 'en', theme: width === 390 ? 'dark' : 'light' } },
+    } }));
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: [member, restricted], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2,
+        can_change_status: true, can_export: true, stats: { total: 2, active: 1, disabled: 1, requires_setup: 0 } },
+    } }));
+    await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: {
+      ...member, session_control: { can_end_all: true, requires_totp: false, active_sessions: 1 },
+    } } }));
+    await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: {
+      can_resend_verification: true, can_disable_passkeys: true, can_disable_totp: true,
+    } } }));
+    let writes = 0;
+    page.on('request', (request) => {
+      if (/\/api\/v1\/users\/\d+\//.test(request.url()) && request.method() !== 'GET') writes++;
+    });
+
+    await page.goto('/users?lang=en');
+    const row = page.getByRole('row').filter({ hasText: name });
+    const trigger = row.getByRole('button', { name: 'Actions for ' + name, exact: true });
+    const menu = page.getByRole('menu', { name: 'Actions for ' + name, exact: true });
+    async function checkMenu() {
+      await expect(page.getByRole('menu')).toHaveCount(1);
+      await expect(menu.getByText('Actions for ' + name, { exact: true })).toBeVisible();
+      await expect(menu.getByRole('group', { name: 'Access management' }).getByRole('menuitem'))
+        .toHaveText(['Manage roles', 'Team memberships']);
+      await expect(menu.getByRole('group', { name: 'Account assistance' }).getByRole('menuitem'))
+        .toHaveText(['Security', 'Send verification', 'Recover passkey sign-in', 'Recover authenticator sign-in', 'End all sessions']);
+      await expect(menu.getByRole('menuitem')).toHaveText([
+        'View details', 'Account history', 'Manage roles', 'Team memberships', 'Security', 'Send verification',
+        'Recover passkey sign-in', 'Recover authenticator sign-in', 'End all sessions', 'Deactivate',
+      ]);
+      await expect(menu.getByRole('separator')).toHaveCount(3);
+      const box = (await menu.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(840);
+    }
+    await trigger.click();
+    await checkMenu();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await page.screenshot({ path: info.outputPath('dropdown-screen.png'), animations: 'disabled' });
+    await menu.screenshot({ path: info.outputPath('dropdown-menu.png'), animations: 'disabled' });
+    const statusAction = menu.getByRole('menuitem', { name: 'Deactivate', exact: true });
+    await page.keyboard.press('End');
+    await expect(statusAction).toBeFocused();
+    await expect(statusAction).toBeInViewport({ ratio: .8 });
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await trigger.click({ button: 'right' });
+    await checkMenu();
+    await expect(trigger).toHaveAttribute('data-context-open', 'true');
+    await page.screenshot({ path: info.outputPath('context-screen.png'), animations: 'disabled' });
+    await menu.screenshot({ path: info.outputPath('context-menu-action-button.png'), animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await row.getByRole('rowheader').click({ button: 'right' });
+    await checkMenu();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+
+    await trigger.press('Shift+F10');
+    await checkMenu();
+    await menu.getByRole('menuitem', { name: 'Send verification', exact: true }).click();
+    const confirmation = page.getByRole('dialog', { name: 'Send verification email?' });
+    await expect(confirmation.getByText(email, { exact: false })).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(trigger).toBeFocused();
+    expect(writes).toBe(0);
+
+    await page.getByRole('button', { name: 'Actions for Dea Prameswari' }).click();
+    const disabledMenu = page.getByRole('menu', { name: 'Actions for Dea Prameswari' });
+    await expect(disabledMenu.getByRole('group', { name: 'Account assistance' })).toHaveCount(0);
+    await expect(disabledMenu.getByRole('menuitem', { name: 'Activate', exact: true })).toBeVisible();
+    await expect(disabledMenu.getByRole('separator')).toHaveCount(2);
   });
 }

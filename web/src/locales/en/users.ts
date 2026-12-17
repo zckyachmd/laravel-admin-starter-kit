@@ -59,6 +59,7 @@ export const usersTitle = 'Users';
 
 export const directoryUi = {
   presence: { online: 'Online', idle: 'Idle', offline: 'Offline', unknown: 'Presence unavailable' },
+  accountHistory: 'Account history', accessManagement: 'Access management', accountAssistance: 'Account assistance', teamMemberships: 'Team memberships',
   manageRoles: 'Manage roles', requestVerification: 'Send verification',
   description: 'Find an account, manage access, or help someone sign in.', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
   submitSearch: 'Search',
