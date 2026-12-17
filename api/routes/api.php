@@ -9,7 +9,6 @@ use App\Http\Middleware\RequireXsrfToken;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
-use App\Platform\Notifications\NotificationType;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('docs')->name('api.docs.')->controller(ApiDocumentation::class)->group(function (): void {
@@ -34,7 +33,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
             ->middleware([RequireXsrfToken::class, 'throttle:10,1,portal-client-errors:'])
             ->name('client-errors.store');
 
-        Route::prefix('notifications')->name('notifications.')->middleware('can:'.NotificationType::AccessRequestSubmitted->permission())
+        Route::prefix('notifications')->name('notifications.')
             ->group(__DIR__.'/api/v1/notifications.php');
         Route::prefix('access-requests')->name('access-requests.')->middleware('can:'.AccessRequestReview::CAPABILITY)
             ->group(__DIR__.'/api/v1/user-access-requests.php');

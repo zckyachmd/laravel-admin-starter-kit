@@ -3,3 +3,4 @@
 .ui-action-menu [role=menuitem]:is(:hover,:focus-visible) { background: var(--canvas); }
 .ui-action-menu [role=menuitem][data-destructive] { color: var(--alert-danger-text); }
 .ui-action-menu [role=separator] { margin: .2rem 0; border-top: 1px solid var(--line); }
+.ui-action-menu-footer { margin: .2rem .2rem 0; padding: .45rem .35rem; border-top: 1px solid var(--line); font-size: .75rem; color: var(--muted); }

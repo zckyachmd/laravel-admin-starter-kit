@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
 use App\Http\Controllers\Api\V1\Users\ReadUser;
 use App\Http\Controllers\Api\V1\Users\UpdateUserStatus;
+use App\Http\Controllers\Api\V1\Users\UserDirectoryExportsController;
 use App\Http\Controllers\Api\V1\Users\UserSecurityRecoveryController;
 use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireXsrfToken;
@@ -19,6 +20,12 @@ Route::get('/', ListUsers::class)
 Route::get('/export', ExportUsers::class)
     ->can(PermissionCatalog::EXPORT_USERS)
     ->name('export');
+
+Route::prefix('exports')->name('exports.')->can(PermissionCatalog::EXPORT_USERS)->controller(UserDirectoryExportsController::class)->group(function (): void {
+    Route::post('/', 'store')->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,users-export:'])->name('store');
+    Route::get('/{export}', 'show')->whereUuid('export')->name('show');
+    Route::get('/{export}/download', 'download')->whereUuid('export')->name('download');
+});
 
 Route::get('/status-history', ListUserStatusHistory::class)
     ->can(PermissionCatalog::READ_USERS)

@@ -5,8 +5,9 @@ import './action-menu.css';
 
 export type MenuAction = { id: string; label: string; icon?: ReactNode; destructive?: boolean; separator?: boolean; select: () => void };
 
-export function ActionMenu({ id, anchor, point, label, items, close }: {
-  id: string; anchor: HTMLElement; point?: MenuPoint; label: string; items: readonly MenuAction[]; close: (restoreFocus: boolean) => void;
+export function ActionMenu({ id, anchor, point, label, items, close, footer }: {
+  id: string; anchor: HTMLElement; point?: MenuPoint; label: string; items: readonly MenuAction[];
+  footer?: ReactNode; close: (restoreFocus: boolean) => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
   const closeRef = useRef(close);
@@ -73,5 +74,6 @@ export function ActionMenu({ id, anchor, point, label, items, close }: {
       <button role="menuitem" type="button" tabIndex={-1} data-destructive={item.destructive || undefined}
         onClick={() => { close(false); item.select(); }}>{item.icon}{item.label}</button>
     </div>)}
+    {footer && <div role="none" className="ui-action-menu-footer">{footer}</div>}
   </div>, document.body);
 }

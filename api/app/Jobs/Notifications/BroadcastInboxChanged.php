@@ -4,7 +4,6 @@ namespace App\Jobs\Notifications;
 
 use App\Models\User;
 use App\Platform\Notifications\InboxScope;
-use App\Platform\Notifications\NotificationType;
 use App\Platform\Notifications\RealtimeInbox;
 use App\Platform\Realtime\ReverbTransport;
 use Illuminate\Broadcasting\BroadcastManager;
@@ -36,7 +35,7 @@ final class BroadcastInboxChanged implements ShouldQueue
         }
 
         $recipient = User::query()->find($this->recipientId);
-        if ($recipient === null || ! InboxScope::allows($recipient, $this->teamId, NotificationType::AccessRequestSubmitted)) {
+        if ($recipient === null || InboxScope::readableTypes($recipient, $this->teamId) === []) {
             return;
         }
 

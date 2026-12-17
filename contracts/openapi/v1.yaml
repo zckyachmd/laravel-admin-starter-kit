@@ -2711,6 +2711,91 @@ paths:
                       type: array
                       items:
                         type: string
+  /api/v1/users/exports:
+    post:
+      operationId: createUserDirectoryExport
+      summary: Queue a private, filtered user directory export
+      description: Returns after the request and its jobs are durable. The owner is notified in the application inbox when the file is prepared. Files expire 24 hours after completion.
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                q: { type: string, maxLength: 100 }
+                status: { type: string, enum: [active, disabled] }
+                team_id: { type: integer, minimum: 1 }
+                sort: { type: string, enum: [name_asc, name_desc] }
+                format: { type: string, enum: [csv, xlsx], default: csv }
+                locale: { type: string, enum: [en, id], default: en }
+      responses:
+        '202':
+          description: Export request accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDirectoryExportResponse'
+        '401': { description: No valid authenticated session }
+        '403': { description: Export permission required }
+        '404': { description: Selected team is unavailable }
+        '409': { description: The authenticated account changed }
+        '419': { description: CSRF token missing or expired }
+        '422': { description: Invalid export filters }
+        '429': { description: Export request limit reached }
+        '503': { description: Private storage or database queue is not configured }
+  /api/v1/users/exports/{export}:
+    parameters:
+      - name: export
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: readUserDirectoryExport
+      summary: Read the status of an owned user export
+      responses:
+        '200':
+          description: Owned export status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDirectoryExportResponse'
+        '401': { description: No valid authenticated session }
+        '403': { description: Export permission required }
+        '404': { description: Export or selected team not available to caller }
+        '410': { description: Export expired }
+  /api/v1/users/exports/{export}/download:
+    parameters:
+      - name: export
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: downloadUserDirectoryExport
+      summary: Download an unexpired, owned export
+      description: Streams private storage through the same-origin authorized endpoint. No public storage URL is returned.
+      responses:
+        '200':
+          description: Private user directory export
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'private, no-store' }
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename=users-20261217T000000Z.csv' }
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '401': { description: No valid authenticated session }
+        '403': { description: Export permission required }
+        '404': { description: Export or selected team not available to caller }
+        '409': { description: Export is not ready }
+        '410': { description: Export expired or file unavailable }
+        '503': { description: Private storage is not configured }
   /api/v1/users/status-history:
     get:
       operationId: listPortalUserStatusHistory
@@ -4084,6 +4169,22 @@ components:
     PortalActivityModule:
       type: string
       enum: [dashboard, users, account, settings, diagnostics, help]
+    UserDirectoryExportResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [id, format, status, row_count, failure, expires_at]
+          properties:
+            id: { type: string, format: uuid }
+            format: { type: string, enum: [csv, xlsx] }
+            status: { type: string, enum: [queued, ready, failed] }
+            row_count: { type: [integer, 'null'], minimum: 1, maximum: 1000 }
+            failure: { type: [string, 'null'], enum: [empty, limit, unavailable, failed, null] }
+            expires_at: { type: string, format: date-time }
     PortalNotification:
       type: object
       required: [id, type, created_at, read_at]
@@ -4091,7 +4192,9 @@ components:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [portal_access_request_submitted]
+          enum: [portal_access_request_submitted, user_directory_export_ready, user_directory_export_failed]
+        expires_at: { type: string, format: date-time, description: Download deadline for export-ready notifications. }
+        failure: { type: string, enum: [empty, limit, unavailable, failed] }
         created_at: { type: string, format: date-time }
         read_at:
           type: [string, "null"]

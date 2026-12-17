@@ -123,3 +123,4 @@
   .portal-notification-skeleton { animation-timing-function: ease-out; animation-duration: 100ms; }
 }
 @keyframes portal-inbox-placeholder { to { opacity: 1; } }
+.portal-notification-export { width: 100%; text-align: start; cursor: pointer; border: 0; background: transparent; }

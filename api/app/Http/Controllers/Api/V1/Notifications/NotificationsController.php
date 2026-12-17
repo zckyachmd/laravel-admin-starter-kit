@@ -100,7 +100,7 @@ final class NotificationsController
     private function scopedInbox(InboxScope $scope): MorphMany
     {
         $notifications = $scope->user->notifications();
-        $notifications->reorder()->where('type', NotificationType::AccessRequestSubmitted->value);
+        $notifications->reorder()->whereIn('type', InboxScope::readableTypes($scope->user, $scope->teamId));
         if ($scope->teamId === null) {
             $notifications->whereNull('team_id');
         } else {
@@ -110,7 +110,7 @@ final class NotificationsController
         return $notifications;
     }
 
-    /** @return array{id: string, type: string, created_at: string, read_at: string|null} */
+    /** @return array<string, mixed> */
     private static function present(DatabaseNotification $notification): array
     {
         return [
@@ -118,6 +118,12 @@ final class NotificationsController
             'type' => $notification->type,
             'created_at' => $notification->created_at->toISOString(),
             'read_at' => $notification->read_at?->toISOString(),
+            ...($notification->type === NotificationType::UserExportReady->value ? [
+                'expires_at' => $notification->data['expires_at'],
+            ] : []),
+            ...($notification->type === NotificationType::UserExportFailed->value ? [
+                'failure' => $notification->data['failure'],
+            ] : []),
         ];
     }
 }

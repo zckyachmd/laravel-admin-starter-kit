@@ -1,11 +1,14 @@
 import { createElement, useEffect, useEffectEvent, useRef } from 'react';
-import { BellIcon } from 'lucide-react';
+import { BellIcon, DownloadIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { dismissAppToast, showAppToast } from '@/lib/app-toast';
 import type { Locale } from '@/locales';
 import { notificationsCopy } from '@/locales/notifications';
 import { presentNotifications, type NotificationPage } from './notifications-api';
 import type { NotificationInbox } from './use-notification-inbox';
+import { downloadFromNotification, exportNotification } from './export-notification';
+import { userExportsCopy } from '@/locales/user-exports';
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 
 function foreground() {
   return document.visibilityState === 'visible' && document.hasFocus();
@@ -13,7 +16,10 @@ function foreground() {
 
 export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number) {
   const navigate = useNavigate();
+  const timeZone = useDisplayTimeZone();
   const currentCopy = useEffectEvent(() => notificationsCopy[locale]);
+  const currentLocale = useEffectEvent(() => locale);
+  const currentTimeZone = useEffectEvent(() => timeZone);
   const baseline = useRef<{ scope: string; newest: NotificationPage['data'][number] | undefined }>(undefined);
   const lifetime = useRef<{ controller: AbortController; toasts: Set<string | number> }>(null);
   useEffect(() => {
@@ -73,9 +79,26 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
         id: toastId, icon: createElement(BellIcon, { size: 16, 'aria-hidden': true }), description: copy.inApp,
         onDismiss: forgetToast, onAutoClose: forgetToast,
       };
+      const item = feed.data.find(({ id }) => id === first);
+      const localeAtDelivery = currentLocale();
+      const exported = exportNotification(item, localeAtDelivery, currentTimeZone());
       if (accepted.length > 1) {
-        showAppToast(copy.newArrivals(accepted.length), {
+        const includesExport = feed.data.some((notice) => accepted.includes(notice.id) && notice.type !== 'portal_access_request_submitted');
+        showAppToast(copy.newArrivals(accepted.length), includesExport ? visual : {
           ...visual, bodyAction: { to: reviewHref, canActivate: () => !signal.aborted },
+        });
+      } else if (exported) {
+        showAppToast(exported.title, {
+          ...visual, icon: createElement(DownloadIcon, { size: 16, 'aria-hidden': true }),
+          description: exported.detail ?? copy.inApp,
+          ...(exported.downloadable ? { action: {
+            label: userExportsCopy[localeAtDelivery].download,
+            onClick: () => {
+              if (signal.aborted) return;
+              void markRead(first);
+              void downloadFromNotification(first, localeAtDelivery, signal);
+            },
+          } } : {}),
         });
       } else {
         showAppToast(copy.accessRequest, {

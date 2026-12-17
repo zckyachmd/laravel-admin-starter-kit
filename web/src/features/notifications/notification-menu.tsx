@@ -1,6 +1,6 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { BellIcon, BellOffIcon, KeyRoundIcon } from 'lucide-react';
+import { BellIcon, BellOffIcon, DownloadIcon, KeyRoundIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
@@ -9,6 +9,7 @@ import type { Locale } from '@/locales';
 import { WebPushControls } from './web-push-controls';
 import { useNotificationPages } from './use-notification-pages';
 import type { NotificationInbox } from './use-notification-inbox';
+import { downloadFromNotification, exportNotification } from './export-notification';
 import './notification-menu.css';
 
 function NotificationList({ children, count, endLabel, more }: {
@@ -121,21 +122,26 @@ export function NotificationMenu({ accountId, locale, reviewHref, onNavigate, in
               </Button>
             </div>
           ) : undefined}>
-            {visible.map((item) => <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
-              <Link to={reviewHref} onClick={() => {
-                if (!item.read_at) void markRead(item.id);
-                onNavigate();
-              }} className="portal-notification-link">
-                <span className="portal-notification-icon"><KeyRoundIcon aria-hidden="true" size={16} /></span>
+            {visible.map((item) => {
+              const exportNotice = exportNotification(item, locale, timeZone);
+              const navigate = () => { if (!item.read_at) void markRead(item.id); onNavigate(); };
+              const content = <>
+                <span className="portal-notification-icon">{exportNotice ? <DownloadIcon aria-hidden="true" size={16} /> : <KeyRoundIcon aria-hidden="true" size={16} />}</span>
                 <span className="portal-notification-summary">
-                  <span>{copy.accessRequest}</span>
+                  <span>{exportNotice?.title ?? copy.accessRequest}</span>
                   <span className="portal-notification-meta">
-                    <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>
-                    {!item.read_at && <span className="portal-notification-read-state"><span aria-hidden="true"> ·</span>{' '}{copy.unreadTab}</span>}
+                    {exportNotice?.detail ? exportNotice.detail : <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>}
+                    {!item.read_at && <span className="portal-notification-read-state"><span aria-hidden="true"> · </span>{' '}{copy.unreadTab}</span>}
                   </span>
                 </span>
-              </Link>
-            </li>)}
+              </>;
+              return <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
+                {exportNotice ? <button type="button" className="portal-notification-link portal-notification-export" onClick={() => {
+                  if (exportNotice.downloadable) void downloadFromNotification(item.id, locale);
+                  navigate();
+                }}>{content}</button> : <Link to={reviewHref} onClick={navigate} className="portal-notification-link">{content}</Link>}
+              </li>;
+            })}
           </NotificationList>}
           {markFailed && <Alert variant="destructive"><AlertDescription>{copy.markFailed}</AlertDescription></Alert>}
         </>}

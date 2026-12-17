@@ -22,9 +22,18 @@ final readonly class InboxScope
         abort_if($request->route('team') !== null && ! $team instanceof Team, 404);
         $teamId = $team instanceof Team ? (int) $team->getKey() : null;
 
-        abort_unless(self::allows($user, $teamId, NotificationType::AccessRequestSubmitted), 403);
+        abort_unless(self::readableTypes($user, $teamId) !== [], 403);
 
         return new self($user, $teamId);
+    }
+
+    /** @return list<string> */
+    public static function readableTypes(User $user, ?int $teamId): array
+    {
+        return array_values(array_map(
+            static fn (NotificationType $type): string => $type->value,
+            array_filter(NotificationType::cases(), static fn (NotificationType $type): bool => self::allows($user, $teamId, $type)),
+        ));
     }
 
     /**
@@ -34,6 +43,10 @@ final readonly class InboxScope
      */
     public static function allows(User $user, ?int $teamId, NotificationType $type): bool
     {
+        if ($teamId !== null && $type !== NotificationType::AccessRequestSubmitted) {
+            return false;
+        }
+
         return $teamId === null
             ? Gate::forUser($user)->allows($type->permission())
             : app(TeamPermissions::class)->allows($user, $teamId, $type->permission());
