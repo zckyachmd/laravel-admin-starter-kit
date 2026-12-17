@@ -14,7 +14,7 @@
 .user-detail-avatar-placeholder { inline-size: 2.6rem; block-size: 2.6rem; flex: none; }
 .user-detail-identity { padding-block: 1rem .55rem; padding-inline: var(--detail-inline-gutter); display: flex; align-items: center; gap: .75rem; overflow-wrap: anywhere; }
 .user-detail-identity .users-avatar { width: 2.6rem; height: 2.6rem; flex: none; }
-.user-detail-identity-copy { flex: 1; min-inline-size: 0; }
+.user-detail-identity-copy { flex: 1; min-inline-size: 0; min-block-size: 2.9rem; }
 .user-detail-identity-copy h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.25; }
 .user-detail-identity-copy p { font-size: .875rem; margin-block-start: .125rem; }
 .user-detail-identity-copy :is(h2,p) { overflow-wrap: anywhere; }
