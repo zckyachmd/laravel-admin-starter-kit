@@ -84,9 +84,9 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
           if (event.key === 'Escape' && jumpOpen) { event.stopPropagation(); closeJump(); }
         }}>
         <Button ref={jumpTrigger} variant="ghost" className="data-table-page-picker-trigger"
-          aria-label={copy.jump} aria-expanded={jumpOpen} aria-controls={jumpOpen ? jumpId : undefined}
+          aria-label={copy.jump} aria-describedby={jumpId + '-current'} aria-expanded={jumpOpen} aria-controls={jumpOpen ? jumpId : undefined}
           aria-disabled={pendingLabel ? true : undefined} onClick={() => !pendingLabel && setJumpOpen(value => !value)}>
-          {pageLabel(current)} {copy.count(format.format(last))}<ChevronDownIcon aria-hidden="true" size={12} />
+          <span id={jumpId + '-current'}>{pageLabel(current)} {copy.count(format.format(last))}</span><ChevronDownIcon aria-hidden="true" size={12} />
         </Button>
         {jumpOpen && <form id={jumpId} onSubmit={jump} className="data-table-page-jump">
           <label htmlFor={jumpId + '-value'}>{copy.jump}</label>
