@@ -62,6 +62,9 @@ visible and does not gate entry. In the same run, navigating to Users fetched
 only its directory and access-request data, not startup again. This is not a
 physical iPhone or a Vite development-server measurement.
 
+See [web performance evidence](development/web-performance.md) for the Users
+reconnect and cold-entry measurements.
+
 Keep HTML, session and authorization responses, CSRF, and protected API
 payloads out of persistent caches. A signed-in workspace can retain its
 already-rendered view and inbox results in memory while disconnected, but it

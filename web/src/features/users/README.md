@@ -1,40 +1,22 @@
-# User directory
+# Users directory
 
-Non-admin rows offer Activate or Deactivate. Both require inline confirmation.
-Deactivation ends the user's active sessions. Activation allows future sign-ins
-without restoring those sessions. The server enforces the administrator
-restriction and requires database-backed sessions on the application connection.
+This feature manages accounts in the application directory without changing the active team. Team membership management has its own feature under [Teams](../teams/). Application-level roles and team roles have different scope. The Roles route composes the existing role-management components here; Teams owns team membership and does not reuse the instance directory. Move role components only with a concrete ownership change, not as part of a folder rename.
 
-A successful update reloads the current search, status filter, and page. If the
-outcome is uncertain, the operator can explicitly retry or reload the list to
-check the current status. Reloading only reads the directory.
+| To change | Start here |
+| --- | --- |
+| List route and typed user-detail parameter | [List route](../../routes/_workspace._users.users.tsx), [detail route](../../routes/_workspace._users.users_.$userId.tsx) |
+| Search, filter, page/cursor mode and focus return | [Users directory](pages/users-directory.tsx), [query hooks](hooks/use-users-query.ts), [query parameters](api/users-api.ts) |
+| Table and contextual actions | [Directory results](components/directory-results.tsx), [row menu](components/directory-row-menu.tsx) |
+| User drawer and history | [User detail](pages/user-detail.tsx), [status history](components/status-history.tsx) |
+| Account status mutations | [Status dialog](components/change-user-status.tsx) |
+| CSV/XLSX | [Export menu](components/users-export-menu.tsx), [export lifecycle and operations](../../../../docs/development/user-exports.md) |
 
-**Status history** (**Riwayat status**) opens a read-only section for the
-selected directory row, including when the account has no recorded changes.
-Entries appear newest first with the time in the browser's time zone, the
-actor's name when available, and the status before and after. History pages
-leave the directory filters and pagination in place.
+The list defaults to cursor loading; the same server-backed search and filters also support page mode. The detail URL retains the list context for navigation back. Keep query scope account-bound and permission-sensitive, and keep all writes authorized by the API.
 
-Live Mac QA at 320 and 390 px confirmed the directory keeps long synthetic names, email addresses and both row actions readable. The table retains its local scroll region; the 320 px page itself had no horizontal overflow. TypeScript, build and all 123 web tests passed, with no change to filters or actions.
+After confirmed API recovery, reconcile only the active directory when its realtime subscription is not live. Do not poll, replay a 429 automatically, or retry a rejected cursor. The rejected-cursor state keeps loaded rows until the operator starts over. Presence expires to Unknown; it does not become an inferred Offline.
 
-### Scope, export, and status reasons
+Team filters and labels include only teams where the actor is an active member with directory read permission. Observer access stays on the separate team directory route. Totals are computed before list filters; setup is separate from active and disabled counts. Directory security indicators are booleans, not credentials.
 
-The application directory never changes the active team. When team workspaces
-are enabled, its team filter and per-account team labels only show active teams
-where the actor is a member with team directory read permission. Read-only
-observer access remains on its own audited team-directory route.
+Status changes require a category and an explanation. Deactivation ends active sessions; activation does not restore prior sessions. Retain the server-confirmed status and history behavior on any redesign. Export is queued and downloaded through the application inbox after completion; do not describe it as an immediate download or add a public storage URL. CSV and XLSX preserve filter and sort, cap at 1,000 rows, and omit emails, team membership and authentication details.
 
-Totals are computed before search, status or team filters; the setup count is
-separate from enabled/disabled counts. Email verification, passkey enrollment,
-and authenticator enrollment are boolean-only and require the existing status
-management permission. No credential material is selected or returned.
-
-CSV remains the default. XLSX uses PHP's ZIP extension (included in the Docker
-image) and text-only spreadsheet cells. Both formats apply the same filter and
-sort as the list, include at most 1,000 matching rows, and export only Name,
-Role and Status, without email, team labels or authentication details.
-
-Status changes require a category and a nonblank explanation. Do not enter
-credentials or unnecessary personal data. The status audit records the reason
-atomically with the change and shows it only in status history for status
-managers. Older history entries have no reason.
+Use the [Users directory design pattern](../../../../docs/design/patterns/users-directory.md) and [test guide](../../../../docs/development/testing.md) for new work or handover.

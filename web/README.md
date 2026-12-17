@@ -4,16 +4,28 @@ The frontend is a static React/TypeScript application deployed on the same origi
 
 | Path | Purpose |
 |---|---|
-| `src/main.tsx` | Mount React and load global styles. |
-| `src/app/` | Compose the router and the dashboard, directory, and diagnostics pages; derive portal URLs from the server-provided prefix. |
-| `src/layouts/portal-layout.tsx` | Reusable authenticated shell: navigation, account and sign-out chrome, mobile menu, breadcrumbs and landmarks. Feature content is passed as children. |
-| `src/features/` | Keep a feature’s API calls, UI, and hooks together. Keep translated copy in `src/locales/<language>/<feature>.ts`. For example, `users/` uses `api/`, `components/` and `pages/`; `account/` adds a `hooks/` only because it owns preference state. Small features can stay flat. |
-| `src/components/ui/`, `src/styles/` | Common UI primitives and global styles. Put reused feature-independent composites directly in `components/`. |
-| `src/lib/api/` | The common fetch client and types generated from `../contracts/openapi/v1.yaml`. Feature-specific calls stay in their features. |
+| `src/main.tsx`, `src/app/` | Start the client, load public capabilities, configure the runtime portal prefix, and compose the authenticated workspace. |
+| `src/routes/` | TanStack file-based URL definitions, guest and workspace layouts, and route-specific parameters. `_guest` and `_workspace` are pathless. The generated route tree is committed for type checks; regenerate it with Vite instead of editing it. |
+| `src/app/workspace-routes.tsx`, `workspace-navigation.tsx` | Connect the routes to feature pages and their localized metadata; build sidebar and command entries from the shared workspace visibility rules in `workspace-access.ts`. UI gating does not replace Laravel authorization. |
+| `src/features/` | Feature page, data calls, and state. Keep small features flat; add folders only when they group files with the same owner. See the [Users entry points](src/features/users/README.md). |
+| `src/layouts/`, `src/components/` | Layouts own shell structure. Shared compositions live in `components/`; local shadcn primitives live in `components/ui/`. Feature-only UI stays with its feature. |
+| `src/locales/`, `src/styles/` | EN/ID dictionaries live in `locales/<language>/<feature>.ts`. Shared tokens live in `styles/theme.css`. Feature CSS can stay beside its owner; it is not a second theme. |
+| `src/lib/api/`, `src/lib/realtime/` | Shared API transport, generated OpenAPI types, and WebSocket transport. Business behavior belongs to the feature that calls them. |
 
-Keep Vitest tests in `web/tests/`, mirroring the corresponding feature or shared UI path. `web/tests/contract/` and `web/tests/e2e/` hold cross-app Playwright checks, with a separate runner from Vitest. Import a feature's public interface through its `index.ts` where available; do not import business logic into global UI primitives, the layout, or the API transport. Do not add empty layers for hooks, types, or services. The Laravel routes remain authoritative; React handles navigation inside the client.
+### Where to start a change
+
+- **Routed page:** start in `src/routes/`, then follow the page composition to its feature. For an actual URL addition or rename, check `src/app/portal-paths.ts`, cold document routing in [Nginx](../docker/nginx/portal-routes.conf) and the [local HTTP fixture](../scripts/local-http-router.php), the service worker document rules, and navigation entries when applicable. Test direct navigation and reload at the root and with a configured prefix; an unknown document or API route should still return 404.
+- **Server data:** start with the [OpenAPI contract](../contracts/openapi/v1.yaml), then the feature API module and query hook. Preserve account/team query scope and do not put server data in an unrelated UI store. Keep Activity (timeline) and Audit Trail (case evidence) separate. Use the URL for navigable state and local hooks for transient UI state; do not put a second copy of server data in Context or a global store.
+- **Look, copy, or behavior:** start with [Control Room](../DESIGN.md). Edit the owning feature first; reuse the existing UI primitive or shared composite. Keep loading, read-only, empty, denied, and error states distinct.
+- **Tests:** put Vitest tests under `web/tests/` near the matching source area. Playwright contract and browser scenarios use the separate `contract/` and `e2e/` runners. Use a disposable checkout for cross-app fixtures.
+
+Cross-feature imports should use an existing public feature entry point where possible. Do not add a barrel to every folder or put domain logic in the general UI layer. Laravel owns API permissions and responses; TanStack Router owns client navigation.
 
 From `web/`: `npm run api:generate` refreshes `src/lib/api/generated`. Check drift with `npm run api:check`, types with `npm run typecheck`, tests with `npm test`, and production assets with `npm run build`. In a disposable checkout, run `npm run test:integration` for Playwright contract and Chrome checks; `npm run test:contract` and `npm run test:e2e` run the suites separately. See the [test guide](../docs/development/testing.md#cross-app-contract-and-browser-tests).
+
+Use `npm run qa:static` for lint, types and OpenAPI drift. After building,
+verify `git diff --exit-code HEAD -- web/src/route-tree.gen.ts` from the repo root
+or commit the intended generated route update.
 
 ## When to split or share a file
 
@@ -28,6 +40,6 @@ authenticated workspace or its entry boundary.
 
 ## Lint and shared UI
 
-Run `npm run lint` for the flat ESLint configuration. It uses the recommended JavaScript and TypeScript rules and checks the Rules of Hooks and exhaustive dependencies. Generated OpenAPI types and production assets are excluded because they are regenerated, not maintained by hand.
+Run `npm run lint` for the flat ESLint configuration. It uses the recommended JavaScript and TypeScript rules and checks the Rules of Hooks and exhaustive dependencies. Generated OpenAPI types, the TanStack route tree and production assets are excluded because they are regenerated, not maintained by hand.
 
 `components.json` and `@/*` prepare this Vite project for shadcn/ui component imports. The shared primitives are maintained as local source. Use the [web styling guide](../docs/design/web-styling.md) for token and CSS ownership.
