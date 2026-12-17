@@ -5,6 +5,7 @@ export { roleAssignmentLabel } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { InlineConfirmation } from '@/components/inline-confirmation';
 import type { Locale } from '@/locales';
 import { readRoleAssignments, RoleAssignmentError, writeRoleAssignment, type AssignableRole, type RoleAssignments } from '../api/role-assignment-api';
@@ -28,12 +29,12 @@ export function roleAssignmentAction(role: AssignableRole, hasAssignment: boolea
 
 type PlatformRole = 'super-admin' | 'app-admin' | null;
 
-export function RoleAssignmentDialog({ user, accountId, locale, close, expireSession, teamId, teamName, platformRole, canEdit = true }: {
+export function RoleAssignmentDialog({ user, accountId, locale, close, expireSession, teamId, teamName, platformRole, canEdit = true, onChanged }: {
   user: { id: number; name: string }; accountId: number; teamId?: number; teamName?: string; platformRole?: PlatformRole;
-  canEdit?: boolean; locale: Locale; close: () => void; expireSession: () => void;
+  canEdit?: boolean; onChanged?: () => void; locale: Locale; close: () => void; expireSession: () => void;
 }) {
   const t = text[locale];
-  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement>(null);
   const write = useRef<AbortController>(null);
   const title = useId();
   const [data, setData] = useState<RoleAssignments>();
@@ -48,11 +49,7 @@ export function RoleAssignmentDialog({ user, accountId, locale, close, expireSes
   const expire = useEffectEvent(expireSession);
   const scope = teamId === undefined ? t.application : teamName ? `${t.team}: ${teamName}` : t.team;
 
-  useEffect(() => {
-    const element = dialog.current;
-    if (element && !element.open) element.showModal();
-    return () => { write.current?.abort(); if (element?.open) element.close(); };
-  }, []);
+  useEffect(() => () => write.current?.abort(), []);
 
   useEffect(() => {
     if (!canEdit) return;
@@ -98,6 +95,7 @@ export function RoleAssignmentDialog({ user, accountId, locale, close, expireSes
       setPending(undefined);
       setNeedsCode(false);
       setSaved(true);
+      onChanged?.();
 
       const confirmed = await readRoleAssignments(user.id, controller.signal, teamId, page);
       if (!controller.signal.aborted) {
@@ -118,10 +116,16 @@ export function RoleAssignmentDialog({ user, accountId, locale, close, expireSes
     }
   }
 
-  return <dialog ref={dialog} aria-labelledby={title} onCancel={(event) => { event.preventDefault(); if (!saving) close(); }}
-    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-[var(--native-dialog-backdrop)]">
-    <h2 id={title}>{t.title}: {user.name}</h2>
-    <p className="text-sm"><span className="font-medium">{t.scope}:</span> {scope}</p>
+  return <Dialog open onOpenChange={(open) => { if (!open && !saving) close(); }}>
+    <DialogContent placement="responsive" className="p-4 sm:p-5" onPointerDownOutside={(event) => event.preventDefault()}
+      onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }}
+      onOpenAutoFocus={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
+      }}>
+    <DialogTitle className="ui-dialog-title">{t.title}: {user.name}</DialogTitle>
+    <DialogDescription className="text-sm"><span className="font-medium">{t.scope}:</span> {scope}</DialogDescription>
     {teamId === undefined && platformRole !== undefined && (
       <div className="my-3 grid gap-1 rounded-md border border-[var(--line)] p-3 text-sm">
         <strong>{platformRole === 'super-admin' ? t.superAdmin : platformRole === 'app-admin' ? t.appAdmin : t.noPlatformRole}</strong>
@@ -166,6 +170,7 @@ export function RoleAssignmentDialog({ user, accountId, locale, close, expireSes
         </div>
       </form>
     </InlineConfirmation>}
-    {!pending && <div className="mt-4 flex justify-end"><Button variant="secondary" onClick={close}>{t.close}</Button></div>}
-  </dialog>;
+    {!pending && <div className="mt-4 flex justify-end"><Button variant="secondary" disabled={saving} onClick={close}>{t.close}</Button></div>}
+    </DialogContent>
+  </Dialog>;
 }

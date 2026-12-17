@@ -6,6 +6,7 @@ use App\Actions\Teams\ManageTeamAccess;
 use App\Actions\Users\EndUserSessions;
 use App\Actions\Users\UserDirectory;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
@@ -26,6 +27,9 @@ final class ReadUser
         $role = PlatformRoles::namesForAccounts([$entry->id])[$entry->id] ?? null;
 
         $teamIds = $showTeams ? $entry->teams->modelKeys() : [];
+        $manageableTeams = $showTeams
+            ? $entry->teams->filter(fn (Team $team): bool => $teamAccess->canAssignRoles($team, $actor))->modelKeys()
+            : [];
         $visibleRoles = array_values(array_filter($teamIds, fn (int $teamId): bool => $teamAccess->canReadRoles($teamId, $actor)));
 
         $data = UserDirectoryEntry::listing($entry, $role, $showTeams, $canChangeStatus);
@@ -38,6 +42,7 @@ final class ReadUser
             ...$data,
             ...($sessionControl === null ? [] : ['session_control' => $sessionControl]),
             'username' => $entry->username,
+            ...($manageableTeams === [] ? [] : ['role_manageable_team_ids' => array_values($manageableTeams)]),
             ...($visibleRoles === [] ? [] : ['team_roles' => $this->teamRoles($entry, $visibleRoles)]),
         ]]);
     }

@@ -3119,6 +3119,10 @@ paths:
                       - $ref: '#/components/schemas/UserDirectoryAccount'
                       - required: [username]
                         properties:
+                          role_manageable_team_ids:
+                            type: array
+                            description: Visible memberships where the viewer can use the existing team role assignment workflow.
+                            items: { type: integer }
                           team_roles:
                             type: array
                             description: Detail-only role names, for visible teams whose role catalog the viewer may read.

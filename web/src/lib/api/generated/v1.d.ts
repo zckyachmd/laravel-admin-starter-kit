@@ -8176,6 +8176,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["UserDirectoryAccount"] & {
+                            /** @description Visible memberships where the viewer can use the existing team role assignment workflow. */
+                            role_manageable_team_ids?: number[];
                             /** @description Detail-only role names, for visible teams whose role catalog the viewer may read. */
                             team_roles?: {
                                 team_id: number;

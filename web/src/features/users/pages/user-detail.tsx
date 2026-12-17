@@ -17,11 +17,12 @@ import { useUserDetail } from '../hooks/use-users-query';
 import { detailTabs, type UserDetailTab, userDetailHref, userRolesHref } from '../lib/user-detail-links';
 import './users-directory.css';
 import './user-detail.css';
+import { RoleAssignmentDialog } from '../components/role-assignment';
 import { RecoveryControls } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Akses seluruh portal', roleScope: 'Berlaku di seluruh aplikasi.', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', teamScope: 'Peran hanya berlaku di tim terkait.', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran aplikasi', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
-  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Portal-wide access', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage application roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Akses seluruh portal', roleScope: 'Berlaku di seluruh aplikasi.', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', teamScope: 'Peran hanya berlaku di tim terkait.', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran aplikasi', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
+  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Portal-wide access', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage application roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
 };
 
 export function UserDetail({ accountId, locale, expireSession, canManageRoles, presenceTransport }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
@@ -46,6 +47,8 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const [drawer, setDrawer] = useState({ locationKey, open: true });
   const [emailConfirming, setEmailConfirming] = useState(false);
   const [sessionConfirming, setSessionConfirming] = useState(false);
+  const [assigningTeam, setAssigningTeam] = useState<{ id: number; name: string; userName: string }>();
+  const teamRolesChanged = useRef(false);
   const closeRequested = useRef<string>(null);
   if (drawer.locationKey !== locationKey) setDrawer({ locationKey, open: true });
   useLayoutEffect(() => () => { closeRequested.current = null; }, [locationKey]);
@@ -75,7 +78,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           setDrawer({ locationKey, open: false });
         }
       }}>
-    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (emailConfirming || sessionConfirming) event.preventDefault(); }}
+    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (emailConfirming || sessionConfirming || assigningTeam) event.preventDefault(); }}
       onCloseAutoFocus={(event) => {
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
@@ -129,9 +132,15 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
             </div>
             {detail.teams?.length ? <ul className="user-detail-teams">{detail.teams.map((team) => {
               const roles = detail.team_roles?.find(({ team_id }) => team_id === team.id)?.roles;
+              const canAssign = detail.role_manageable_team_ids?.includes(team.id);
               return <li key={team.id}>
-                <strong>{team.name}</strong>
-                {roles?.length ? <div className="user-detail-team-roles">{roles.map((role) => <span key={role} className="users-role">{role}</span>)}</div> : null}
+                <div className="user-detail-team-copy">
+                  <strong>{team.name}</strong>
+                  {roles?.length ? <div className="user-detail-team-roles">{roles.map((role) => <span key={role} className="users-role">{role}</span>)}</div>
+                    : roles ? <small className="ui-muted">{t.noTeamRoles}</small> : null}
+                </div>
+                {canAssign && <Button variant="ghost" className="user-detail-method-action"
+                  aria-label={`${t.manageTeamRoles} · ${team.name}`} onClick={() => setAssigningTeam({ ...team, userName: detail.name })}>{t.manageTeamRoles}</Button>}
               </li>;
             })}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
           </section>
@@ -146,6 +155,16 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     </section>}
     </div>
     </div>
+    {assigningTeam && <RoleAssignmentDialog
+      user={{ id, name: assigningTeam.userName }} teamId={assigningTeam.id} teamName={assigningTeam.name}
+      onChanged={() => { teamRolesChanged.current = true; }}
+      close={() => {
+        setAssigningTeam(undefined);
+        if (teamRolesChanged.current) {
+          teamRolesChanged.current = false;
+          retry();
+        }
+      }} {...{ accountId, locale, expireSession }} />}
     </DrawerContent>
     </Drawer>} />;
 }

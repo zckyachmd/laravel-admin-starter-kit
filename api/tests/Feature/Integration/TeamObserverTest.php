@@ -85,9 +85,13 @@ final class TeamObserverTest extends TestCase
             ->assertJsonMissingPath('data.0.team_roles');
         $this->getJson('/api/v1/users/'.$member->id)->assertOk()
             ->assertJsonPath('data.team_roles', [['team_id' => $default, 'roles' => ['catalog-visible']]])
+            ->assertJsonPath('data.role_manageable_team_ids', [$default])
             ->assertDontSee('catalog-private');
         config(['auth.access.role_definitions_allowed' => false]);
-        $this->getJson('/api/v1/users/'.$member->id)->assertOk()->assertJsonMissingPath('data.team_roles');
+        $this->getJson('/api/v1/users/'.$member->id)->assertOk()->assertJsonMissingPath('data.team_roles')
+            ->assertJsonPath('data.role_manageable_team_ids', [$default]);
+        config(['auth.access.role_assignments_allowed' => false]);
+        $this->getJson('/api/v1/users/'.$member->id)->assertOk()->assertJsonMissingPath('data.role_manageable_team_ids');
     }
 
     #[DataProvider('platformRoles')]

@@ -36,7 +36,8 @@
 .user-detail-teams li { display: flex; align-items: center; justify-content: space-between; gap: .5rem .75rem; min-block-size: 46px; padding-block: .6rem; }
 .user-detail-teams li + li { border-block-start: 1px solid var(--line); }
 .user-detail-teams strong { font-size: .875rem; font-weight: 650; overflow-wrap: anywhere; }
-.user-detail-team-roles { display: flex; flex-wrap: wrap; justify-content: end; gap: .25rem; }
+.user-detail-team-copy { display: grid; min-inline-size: 0; gap: .25rem; }
+.user-detail-team-roles { display: flex; flex-wrap: wrap; gap: .25rem; }
 .user-detail-team-roles .users-role { white-space: normal; overflow-wrap: anywhere; }
 
 @media (max-width: 767px) {

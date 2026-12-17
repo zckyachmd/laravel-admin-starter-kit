@@ -1,6 +1,13 @@
+import type { PropsWithChildren } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { roleAssignmentAction, RoleAssignmentDialog } from '@/features/users/components/role-assignment';
+
+// Render the body in Node; Playwright verifies the real portal and focus behavior.
+vi.mock('@/components/ui/dialog', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/components/ui/dialog')>(),
+  DialogContent: ({ children }: PropsWithChildren) => <>{children}</>,
+}));
 
 const role = { id: 1, name: 'reviewer', permissions: ['users.read'] };
 
