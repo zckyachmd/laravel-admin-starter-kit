@@ -35,7 +35,7 @@ import { TeamSwitcher } from '@/features/teams/components/team-switcher';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
 import { workspaceNavigation } from './workspace-navigation';
-import type { WorkspaceRouteHandle } from './workspace-routes';
+import { workspaceAccess, type WorkspaceRouteHandle } from './workspace-routes';
 
 class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: Parameters<typeof reportRuntimeError>[0]; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -162,7 +162,8 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       : realtimeStatuses.includes('connected') ? 'connected' : 'not-expected';
   const languageQuery = override ? `?lang=${override}` : '';
   const notificationReviewHref = workspacePaths.accessRequests + languageQuery;
-  useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined);
+  const usersExportHref = workspaceAccess(identity).users ? workspacePaths.users + languageQuery : undefined;
+  useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined, usersExportHref);
 
   const [action, setAction] = useState<Action>();
   const [preferenceError, setPreferenceError] = useState(false);
@@ -222,7 +223,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       teamSwitcher={team}
       command={(mobile) => <CommandPalette locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} notificationScope={inbox.scope} onNotificationsOpen={inbox.opened}
-      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} accountId={identity.id} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} onNavigate={close} />}
+      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} accountId={identity.id} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} exportHref={usersExportHref} onNavigate={close} />}
       alerts={<>
         {preferences.loadError && page !== 'account' && <Alert variant="warning">
           <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>

@@ -76,7 +76,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
       expect(route.request().method()).toBe('POST');
       expect(route.request().headers()['x-expected-account']).toMatch(/^\d+$/);
       expect(route.request().postDataJSON()).toEqual({ team_id: 14, sort: 'name_desc', format, locale: 'en' });
-      return route.fulfill({ status: 202, json: { data: { id: 'fixture-export', status: 'queued' } } });
+      return route.fulfill({ status: 202, json: { data: { id: 'fixture-export-' + format, status: 'queued' } } });
     }, { times: 1 });
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     const exportMenu = page.getByRole('menu', { name: 'Export' });
@@ -85,7 +85,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
     const queued = page.waitForResponse('**/api/v1/users/exports');
     await page.getByRole('menuitem', { name: 'Export ' + format.toUpperCase() }).click();
     expect((await queued).status()).toBe(202);
-    await expect(page.getByText('Export requested', { exact: true }).last()).toBeVisible();
+    await expect(page.getByText('Export queued', { exact: true }).last()).toBeVisible();
   }
   const capture = process.env.USERS_R08_CAPTURE_DIR;
   if (capture) await page.screenshot({ path: capture + '/users-desktop.png', animations: 'disabled' });
@@ -181,4 +181,69 @@ test('loads only the opened account history and shows recorded reasons and hones
   expect(reads).toBe(1);
   const capture = process.env.USERS_R08_CAPTURE_DIR;
   if (capture) await page.screenshot({ path: capture + '/users-history.png', animations: 'disabled' });
+});
+
+test('duplicate queued responses stay quiet and export notifications use standard rows', async ({ page }) => {
+  await mockDirectory(page);
+  await signIn(page);
+  const now = Date.now();
+  const entry = { created_at: new Date(now).toISOString(), read_at: new Date(now).toISOString() };
+  await page.route(/\/api\/v1\/notifications(?:\?.*)?$/, (route) => route.fulfill({ json: { data: [
+    { ...entry, id: 'ready', type: 'user_directory_export_ready', expires_at: new Date(now + 600_000).toISOString() },
+    { ...entry, id: 'failed', type: 'user_directory_export_failed', failure: 'failed' },
+    { ...entry, id: 'expired', type: 'user_directory_export_ready', expires_at: new Date(now - 60_000).toISOString() },
+  ], meta: { unread_count: 0, next_cursor: null } } }));
+  let posts = 0;
+  await page.route('**/api/v1/users/exports', (route) => {
+    posts++;
+    return route.fulfill({ status: 202, json: { data: { id: 'same-queued-export', status: 'queued' } } });
+  });
+  let downloads = 0;
+  await page.route('**/api/v1/users/exports/*/download', (route) => {
+    downloads++;
+    expect(route.request().url()).toContain('/ready/download');
+    return route.fulfill({ contentType: 'text/csv', headers: { 'Content-Disposition': 'attachment; filename="users.csv"' }, body: 'Name\nSynthetic\n' });
+  });
+  await page.goto('/users?lang=en');
+  const menu = page.getByRole('button', { name: 'Export', exact: true });
+  const queuedToast = page.getByText('Export queued', { exact: true });
+  async function requestExport() {
+    await menu.click();
+    const responded = page.waitForResponse('**/api/v1/users/exports');
+    await page.getByRole('menuitem', { name: 'Export CSV' }).click();
+    expect((await responded).status()).toBe(202);
+    await expect(menu).toHaveAttribute('aria-busy', 'false');
+  }
+  await requestExport();
+  await expect(queuedToast).toBeVisible();
+  await queuedToast.hover();
+  await page.getByRole('button', { name: 'Dismiss message' }).click();
+  await expect(queuedToast).toHaveCount(0);
+  // A retry after navigation still returns the same id; that is not a new announcement.
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.getByRole('link', { name: 'Users', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/users/);
+  await requestExport();
+  expect(posts).toBe(2);
+  await expect(queuedToast).toHaveCount(0);
+
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+  for (const name of [/Could not prepare the user export/, /User export expired/]) {
+    await page.getByRole('link', { name: 'Dashboard', exact: true }).first().click();
+    await bell.click();
+    const row = page.getByRole('link', { name });
+    await expect(row).toBeVisible();
+    await expect(row.getByRole('button')).toHaveCount(0);
+    await row.click();
+    await expect(page).toHaveURL(/\/users/);
+    expect(posts).toBe(2);
+    expect(downloads).toBe(0);
+  }
+  await bell.click();
+  const ready = page.getByRole('button', { name: /User export ready/ });
+  const downloaded = page.waitForEvent('download');
+  await ready.click();
+  expect((await downloaded).suggestedFilename()).toBe('users.csv');
+  expect(downloads).toBe(1);
 });

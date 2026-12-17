@@ -14,7 +14,7 @@ function foreground() {
   return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number) {
+export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number, exportHref?: string) {
   const navigate = useNavigate();
   const timeZone = useDisplayTimeZone();
   const currentCopy = useEffectEvent(() => notificationsCopy[locale]);
@@ -88,18 +88,26 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
           ...visual, bodyAction: { to: reviewHref, canActivate: () => !signal.aborted },
         });
       } else if (exported) {
-        showAppToast(exported.title, {
+        const exportVisual = {
           ...visual, icon: createElement(DownloadIcon, { size: 16, 'aria-hidden': true }),
           description: exported.detail ?? copy.inApp,
-          ...(exported.downloadable ? { action: {
+        };
+        if (exported.downloadable) showAppToast(exported.title, {
+          ...exportVisual,
+          action: {
             label: userExportsCopy[localeAtDelivery].download,
             onClick: () => {
               if (signal.aborted) return;
               void markRead(first);
               void downloadFromNotification(first, localeAtDelivery, signal);
             },
-          } } : {}),
+          },
         });
+        else if (exportHref) showAppToast(exported.title, {
+          ...exportVisual,
+          bodyAction: { to: exportHref, canActivate: () => !signal.aborted, run: () => { if (!signal.aborted) void markRead(first); } },
+        });
+        else showAppToast(exported.title, exportVisual);
       } else {
         showAppToast(copy.accessRequest, {
           ...visual,
@@ -132,5 +140,5 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
     }).catch(() => {
       // An unreachable foreground claim must not prevent the background push fallback.
     });
-  }, [scope, feed, markRead, navigate, reviewHref, teamId]);
+  }, [scope, feed, markRead, navigate, reviewHref, teamId, exportHref]);
 }

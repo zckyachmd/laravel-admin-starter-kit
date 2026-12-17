@@ -3,7 +3,7 @@ export const userExportsCopy = {
     summary: (results: string | undefined, filters: string) => [
       results && results + ' hasil', filters + ' filter aktif',
     ].filter(Boolean).join(' · '),
-    queued: 'Permintaan ekspor dibuat', queuedHint: 'Notifikasi akan muncul di inbox aplikasi saat file siap.',
+    queued: 'Ekspor dalam antrean', queuedHint: 'Cek notifikasi saat file siap diunduh.',
     requestFailed: 'Permintaan ekspor gagal', tooMany: 'Terlalu banyak permintaan ekspor. Coba lagi sebentar.',
     sessionChanged: 'Sesi berubah. Buka ulang halaman lalu coba lagi.',
     ready: 'Ekspor pengguna siap', expired: 'Ekspor pengguna kedaluwarsa', failed: 'Ekspor pengguna gagal disiapkan',

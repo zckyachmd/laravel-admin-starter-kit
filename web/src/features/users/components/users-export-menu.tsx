@@ -3,10 +3,13 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ActionMenu } from '@/components/action-menu';
 import { Button } from '@/components/ui/button';
+import { showAppToast } from '@/lib/app-toast';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { userExportsCopy } from '@/locales/user-exports';
 import { requestDirectoryExport, type UserExportFilters, type UserExportFormat } from '../api/users-exports-api';
+
+const acknowledgedExports = new Set<string>();
 
 export function UsersExportMenu({ query, accountId, total, filterCount, locale, expireSession }: {
   query: UserExportFilters; accountId: number; total?: number; filterCount: number; locale: Locale; expireSession?: () => void;
@@ -25,8 +28,13 @@ export function UsersExportMenu({ query, accountId, total, filterCount, locale, 
     active.current = controller;
     setPending(true);
     try {
-      await requestDirectoryExport(query, format, locale, accountId, controller.signal);
-      if (!controller.signal.aborted) toast.success(copy.queued, { description: copy.queuedHint });
+      const result = await requestDirectoryExport(query, format, locale, accountId, controller.signal);
+      const key = `${accountId}:${result.id}`;
+      if (!controller.signal.aborted && !acknowledgedExports.has(key)) {
+        acknowledgedExports.add(key);
+        if (acknowledgedExports.size > 128) acknowledgedExports.delete(acknowledgedExports.values().next().value!);
+        showAppToast(copy.queued, { description: copy.queuedHint });
+      }
     } catch (error) {
       if (controller.signal.aborted) return;
       const status = error instanceof ApiHttpError ? error.status : undefined;

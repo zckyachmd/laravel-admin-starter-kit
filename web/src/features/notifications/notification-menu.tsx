@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BellIcon, BellOffIcon, DownloadIcon, KeyRoundIcon } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
@@ -45,15 +45,17 @@ function NotificationList({ children, count, endLabel, more }: {
   </div>;
 }
 
-export function NotificationMenu({ accountId, locale, reviewHref, onNavigate, inbox, webPushEnabled }: {
+export function NotificationMenu({ accountId, locale, reviewHref, exportHref, onNavigate, inbox, webPushEnabled }: {
   accountId: number;
   inbox: NotificationInbox;
   webPushEnabled: boolean;
   locale: Locale;
   reviewHref: string;
+  exportHref?: string;
   onNavigate: () => void;
 }) {
   const copy = notificationsCopy[locale];
+  const go = useNavigate();
   const { error, markFailed, refresh, markRead, feed, webPushConfiguration, setWebPushConfiguration } = inbox;
   const tabId = useId();
   const [tab, setView] = useState<'all' | 'unread'>('all');
@@ -124,7 +126,7 @@ export function NotificationMenu({ accountId, locale, reviewHref, onNavigate, in
           ) : undefined}>
             {visible.map((item) => {
               const exportNotice = exportNotification(item, locale, timeZone);
-              const navigate = () => { if (!item.read_at) void markRead(item.id); onNavigate(); };
+              const choose = () => { if (!item.read_at) void markRead(item.id); onNavigate(); };
               const content = <>
                 <span className="portal-notification-icon">{exportNotice ? <DownloadIcon aria-hidden="true" size={16} /> : <KeyRoundIcon aria-hidden="true" size={16} />}</span>
                 <span className="portal-notification-summary">
@@ -136,10 +138,13 @@ export function NotificationMenu({ accountId, locale, reviewHref, onNavigate, in
                 </span>
               </>;
               return <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
-                {exportNotice ? <button type="button" className="portal-notification-link portal-notification-export" onClick={() => {
-                  if (exportNotice.downloadable) void downloadFromNotification(item.id, locale);
-                  navigate();
-                }}>{content}</button> : <Link to={reviewHref} onClick={navigate} className="portal-notification-link">{content}</Link>}
+                {exportNotice && (exportNotice.downloadable || !exportHref) ? <button type="button" className="portal-notification-link portal-notification-export" onClick={() => {
+                  if (exportNotification(item, locale)?.downloadable) void downloadFromNotification(item.id, locale);
+                  else if (exportHref) void go(exportHref);
+                  choose();
+                }}>{content}</button> : (
+                  <Link to={exportNotice && exportHref ? exportHref : reviewHref} onClick={choose} className="portal-notification-link">{content}</Link>
+                )}
               </li>;
             })}
           </NotificationList>}

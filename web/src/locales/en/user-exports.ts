@@ -3,7 +3,7 @@ export const userExportsCopy = {
     summary: (results: string | undefined, filters: string) => [
       results && results + ' results', filters + (filters === '1' ? ' active filter' : ' active filters'),
     ].filter(Boolean).join(' · '),
-    queued: 'Export requested', queuedHint: 'We’ll notify you in the application inbox when the file is ready.',
+    queued: 'Export queued', queuedHint: 'Check your notifications when the file is ready.',
     requestFailed: 'Could not request the export', tooMany: 'Too many export requests. Try again shortly.',
     sessionChanged: 'Your session changed. Reopen the page and try again.',
     ready: 'User export ready', expired: 'User export expired', failed: 'Could not prepare the user export',
