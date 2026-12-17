@@ -1,0 +1,129 @@
+import { expect, test } from '../cross-app-test';
+
+for (const width of [1440, 390, 320]) {
+  test('Filter and Export share visual states at ' + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 840 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      meta: { account_preferences: { locale: 'en', theme: 'light' } },
+    } }));
+    const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
+      teams: [{ id: 3, name: 'Operations' }] };
+    let canExport = true;
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, can_export: canExport,
+        stats: { total: 1, active: 1, disabled: 0 }, teams: member.teams },
+    } }));
+    await page.goto('/users?lang=en&team_id=3');
+    const filter = page.getByRole('button', { name: /^Filter/ });
+    const exportButton = page.getByRole('button', { name: 'Export', exact: true });
+    const search = page.locator('.users-search input');
+    const menu = page.getByRole('menu', { name: 'Export' });
+    const capture = (state: string) => page.screenshot({ path: info.outputPath(state + '.png'), animations: 'disabled' });
+    const surface = (button: typeof filter) => button.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const icons = Array.from(element.querySelectorAll('svg')).map((icon) => {
+        const bounds = icon.getBoundingClientRect();
+        return [Math.round(bounds.width), Math.round(bounds.height)];
+      });
+      return { height: element.getBoundingClientRect().height, radius: style.borderRadius,
+        padding: style.paddingInline, gap: style.columnGap, background: style.backgroundColor,
+        outline: style.outline, outlineOffset: style.outlineOffset, icons };
+    });
+    await expect(exportButton).toBeVisible();
+    const idle = await surface(filter);
+    expect(idle.height).toBeGreaterThanOrEqual(44);
+    expect(await surface(exportButton)).toEqual(idle);
+    await capture('idle');
+
+    await filter.hover();
+    const hovered = await surface(filter);
+    await exportButton.hover();
+    expect(hovered.background).not.toBe(idle.background);
+    expect(await surface(exportButton)).toEqual(hovered);
+
+    await filter.hover();
+    await page.mouse.down();
+    const pressed = await surface(filter);
+    await page.mouse.up();
+    const filterOpen = await surface(filter);
+    await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    await capture('filter-open');
+    await filter.click();
+
+    await exportButton.hover();
+    await page.mouse.down();
+    expect(await surface(exportButton)).toEqual(pressed);
+    await page.mouse.up();
+    await expect(menu).toBeVisible();
+    expect((await surface(exportButton)).background).toBe(filterOpen.background);
+    expect(filterOpen.background).not.toBe(idle.background);
+    await capture('export-open');
+    await page.keyboard.press('Escape');
+
+    await page.mouse.move(0, 0);
+    await search.focus();
+    await page.keyboard.press('Tab');
+    await expect(filter).toBeFocused();
+    const focused = await surface(filter);
+    await page.keyboard.press('Tab');
+    await expect(exportButton).toBeFocused();
+    expect(focused.outline).not.toBe(idle.outline);
+    expect(await surface(exportButton)).toEqual(focused);
+
+    await filter.press('Enter');
+    const status = page.getByRole('combobox', { name: 'Status' });
+    const teams = page.getByRole('button', { name: 'Teams', exact: true });
+    const triggerGeometry = async (trigger: typeof filter) => {
+      const { outline, outlineOffset, ...geometry } = await surface(trigger);
+      return { ...geometry, focus: outline, focusOffset: outlineOffset };
+    };
+    expect(await triggerGeometry(status)).toEqual(await triggerGeometry(teams));
+    await status.hover();
+    const selectHover = await triggerGeometry(status);
+    await teams.hover();
+    expect(await triggerGeometry(teams)).toEqual(selectHover);
+    await page.mouse.move(0, 0);
+    await filter.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(status).toBeFocused();
+    const selectFocus = await triggerGeometry(status);
+    await page.keyboard.press('Tab');
+    await expect(teams).toBeFocused();
+    expect(await triggerGeometry(teams)).toEqual(selectFocus);
+
+    await status.press('Enter');
+    const statusList = page.getByRole('listbox');
+    await expect(statusList).toBeVisible();
+    const openSelectBackground = (await surface(status)).background;
+    expect(await statusList.getByRole('combobox').count()).toBe(0);
+    const style = (item: typeof filter) => item.evaluate((element) => {
+      const css = getComputedStyle(element);
+      return [element.getBoundingClientRect().height, css.paddingInline, css.paddingBlock, css.borderRadius, css.fontSize, css.cursor];
+    });
+    const statusItem = statusList.getByRole('option', { name: 'All statuses' });
+    const compactRow = await style(statusItem);
+    expect(compactRow[0]).toBe(width < 720 ? 44 : 32);
+    const statusWidth = (await statusList.boundingBox())!.width;
+    await capture('status-select');
+    await page.keyboard.press('Escape');
+
+    await teams.press('Enter');
+    const teamSelect = page.getByRole('dialog', { name: 'Search teams' });
+    await expect(teamSelect.getByRole('combobox')).toBeFocused();
+    expect((await surface(teams)).background).toBe(openSelectBackground);
+    expect(Math.abs((await teamSelect.boundingBox())!.width - statusWidth)).toBeLessThan(2);
+    expect(await style(teamSelect.getByRole('option', { name: 'All teams' }))).toEqual(compactRow);
+    await capture('teams-select');
+    await page.keyboard.press('Escape');
+
+    canExport = false;
+    await page.reload();
+    await expect(page.getByText(member.name)).toBeVisible();
+    await expect(exportButton).toHaveCount(0);
+    expect((await filter.boundingBox())!.y).toBe((await search.boundingBox())!.y);
+    await capture('without-export');
+  });
+}

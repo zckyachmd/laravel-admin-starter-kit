@@ -83,11 +83,11 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
           {q && <Button type="button" variant="ghost" className="users-search-clear" aria-label={labels.clearQuery}
             onClick={() => navigate({ q: undefined, page: 1 })}><XIcon size={16} aria-hidden="true" /></Button>}
         </form>
-        <Button ref={filterTrigger} type="button" variant="secondary" className="users-filter-toggle"
+        <Button ref={filterTrigger} type="button" variant="secondary" className="users-toolbar-action"
           aria-expanded={filtersOpen} aria-controls={filtersOpen ? filtersId : undefined} onClick={() => setFiltersOpen((value) => !value)}>
           <ListFilterIcon size={16} aria-hidden="true" />{ui.filters}
           {filterCount > 0 && <span className="users-count">{filterCount}</span>}
-          <ChevronDownIcon size={14} aria-hidden="true" className="users-filter-chevron" />
+          <ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
         </Button>
         {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
           total={meta.total} filterCount={filterCount} expireSession={expireSession} />}

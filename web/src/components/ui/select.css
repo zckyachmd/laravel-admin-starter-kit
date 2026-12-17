@@ -80,12 +80,20 @@
   font-size: .8125rem;
 }
 .ui-select-field-trigger[data-density=compact]:is(:active,[data-state=open]) { background: var(--canvas); }
-.ui-select-content[data-density=compact] { font-size: .8125rem; border-radius: .625rem; }
-.ui-select-search-content[data-density=compact] { inline-size: min(var(--radix-popover-trigger-width), 17rem); }
+.ui-select-field-trigger[data-density=compact][data-state=open] > svg:last-child { transform: rotate(180deg); }
+.ui-select-field-trigger[data-density=compact]:focus-visible { outline-offset: 2px; }
+.ui-select-content[data-density=compact] {
+  inline-size: min(var(--radix-popover-trigger-width, var(--radix-select-trigger-width, 17rem)), 17rem);
+  min-inline-size: 0;
+  max-inline-size: var(--radix-popover-content-available-width, var(--radix-select-content-available-width, calc(100vw - 16px)));
+  font-size: .8125rem;
+  border-radius: .625rem;
+}
 .ui-select-content[data-density=compact] .ui-select-item {
   min-block-size: 32px;
   padding: .25rem .5rem;
   border-radius: 7px;
+  cursor: pointer;
 }
 .ui-select-content[data-density=compact] .ui-select-item:active {
   background: color-mix(in srgb, var(--text) 9%, var(--panel));

@@ -27,8 +27,8 @@ function SearchableSelect({ id, value, onValueChange, options, triggerRef, searc
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   return <Popover.Root open={open} onOpenChange={setOpen}>
-    <Popover.Trigger data-density={density} id={id} ref={triggerRef} className="ui-input ui-select-trigger ui-select-field-trigger">
-      <span>{options.find((option) => option.value === value)?.label}</span><ChevronDownIcon size={16} aria-hidden="true" />
+    <Popover.Trigger data-slot="select-trigger" data-density={density} id={id} ref={triggerRef} className="ui-input ui-select-trigger ui-select-field-trigger">
+      <span data-slot="select-value">{options.find((option) => option.value === value)?.label}</span><ChevronDownIcon size={16} aria-hidden="true" />
     </Popover.Trigger>
     <Popover.Portal>
       <Popover.Content data-density={density} align="start" sideOffset={5} collisionPadding={8}

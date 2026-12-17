@@ -50,10 +50,10 @@ export function UsersExportMenu({ query, accountId, total, filterCount, locale, 
 
   const number = new Intl.NumberFormat(locale);
   return <>
-    <Button ref={trigger} type="button" variant="secondary" className="users-export-trigger" aria-haspopup="menu" aria-expanded={open}
+    <Button ref={trigger} type="button" variant="secondary" className="users-toolbar-action users-export-trigger" aria-haspopup="menu" aria-expanded={open}
       aria-controls={open ? id : undefined} aria-busy={pending} aria-disabled={pending || undefined}
       onClick={() => { if (!pending) setOpen((next) => !next); }}>
-      <DownloadIcon size={16} aria-hidden="true" />{copy.menu}<ChevronDownIcon size={14} aria-hidden="true" />
+      <DownloadIcon size={16} aria-hidden="true" />{copy.menu}<ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
     </Button>
     {open && trigger.current && <ActionMenu
       className="users-export-options" id={id} anchor={trigger.current} label={copy.menu}
