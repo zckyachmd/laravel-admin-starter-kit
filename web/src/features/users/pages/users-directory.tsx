@@ -17,7 +17,7 @@ import './users-directory.css';
 
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing';
 type Snapshot = { key: string; result: Result };
-export function UsersDirectory({ accountId, locale, expireSession, getPresence }: { accountId: number; locale: Locale; expireSession: () => void; getPresence?: DirectoryPresence }) {
+export function UsersDirectory({ accountId, locale, expireSession, getPresence, canManageRoles = false }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; getPresence?: DirectoryPresence }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const [search, setSearch] = useSearchParams();
@@ -153,7 +153,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence }
           </div>
         </div>
       </div>
-      <DirectoryResults key={key} accountId={accountId} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
+      <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
         table={mode === 'cursor' ? { mode, state: tail?.key === key ? tail.state : cursor ? 'ready' : 'end', loadMore, copy: labels }
           : { mode, pageSize, changeSize: (size) => changeTable('page', size), copy: {
             label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,

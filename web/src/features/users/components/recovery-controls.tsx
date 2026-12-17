@@ -3,9 +3,8 @@ import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/inline-confirmation';
-import { csrfHeaders } from '@/lib/api/csrf';
-import { requireWorkspaceConnection } from '@/lib/api/session-write-gate';
-import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
+import { ApiHttpError } from '@/lib/api/errors';
+import { readUserSecurityRecovery, requestUserVerificationEmail } from '../api/user-security-recovery-api';
 import type { Locale } from '@/locales';
 
 const copy = {
@@ -16,7 +15,6 @@ const copy = {
 export function RecoveryControls({ id, accountId, locale, expireSession }: { id: number; accountId: number; locale: Locale; expireSession: () => void }) {
   const t = copy[locale];
   const [query, setQuery] = useSearchParams();
-  const route = '/api/v1/users/' + id + '/security-recovery';
   const [allowed, setAllowed] = useState(false);
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -27,14 +25,12 @@ export function RecoveryControls({ id, accountId, locale, expireSession }: { id:
 
   useEffect(() => {
     const abort = new AbortController();
-    void fetchWithApiTelemetry(route, { signal: abort.signal, headers: { Accept: 'application/json' } })
-      .then(async (response) => {
-        if (!response.ok) return;
-        const payload = await response.json();
-        if (!abort.signal.aborted) setAllowed(payload.data?.can_resend_verification === true);
+    void readUserSecurityRecovery(id, abort.signal)
+      .then((data) => {
+        if (!abort.signal.aborted) setAllowed(data.can_resend_verification);
       }).catch(() => {});
     return () => { abort.abort(); write.current?.abort(); };
-  }, [route]);
+  }, [id]);
 
   const open = allowed && (requested || confirm);
   useEffect(() => { if (open) cancelButton.current?.focus(); }, [open]);
@@ -50,17 +46,14 @@ export function RecoveryControls({ id, accountId, locale, expireSession }: { id:
     write.current = abort;
     setPending(true);
     try {
-      requireWorkspaceConnection();
-      const csrf = await csrfHeaders(abort.signal);
-      requireWorkspaceConnection();
-      const response = await fetchWithApiTelemetry(route + '/resend-verification', {
-        signal: abort.signal, method: 'POST', headers: { ...csrf, Accept: 'application/json', 'X-Expected-Account': String(accountId) },
-      });
+      await requestUserVerificationEmail(id, accountId, abort.signal);
+      if (!abort.signal.aborted) { close(); toast.success(t.success); }
+    } catch (error) {
       if (abort.signal.aborted) return;
-      if (response.status === 204) { close(); toast.success(t.success); }
-      else if (response.status === 401) expireSession();
-      else toast.error(response.status === 429 ? t.limited : t.failed);
-    } catch { if (!abort.signal.aborted) toast.error(t.failed); }
+      const status = error instanceof ApiHttpError ? error.status : undefined;
+      if (status === 401) expireSession();
+      else toast.error(status === 429 ? t.limited : t.failed);
+    }
     finally {
       if (write.current === abort) write.current = null;
       if (!abort.signal.aborted) setPending(false);

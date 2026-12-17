@@ -23,3 +23,66 @@ test('user details keep account status in the header and preserve a filtered ret
   await expect(page.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Kembali ke Pengguna' })).toHaveAttribute('href', '/users?q=Nara&lang=id');
 });
+
+test('authorized directory shortcut opens the verified-email confirmation and sends a bound empty JSON request', async ({ page }) => {
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+    meta: { account_preferences: { locale: 'en', theme: 'system' } },
+  } }));
+  const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
+    security: { email_verified: false, passkey_configured: true, totp_configured: true } };
+  await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+    data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1,
+      stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 }, can_change_status: false },
+  } }));
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: member } }));
+  let capabilityReads = 0;
+  let allow = false;
+  await page.route('**/api/v1/users/42/security-recovery', (route) => {
+    capabilityReads++;
+    return route.fulfill({ json: { data: {
+      can_resend_verification: allow, can_disable_passkeys: false, can_disable_totp: false,
+    } } });
+  });
+  let posts = 0;
+  await page.route('**/api/v1/users/42/security-recovery/resend-verification', async (route) => {
+    posts++;
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({});
+    const headers = await route.request().allHeaders();
+    expect(headers['content-type']).toContain('application/json');
+    expect(headers['x-expected-account']).toBe('7');
+    expect(headers['x-xsrf-token']).toBeTruthy();
+    expect(headers.origin).toBe(new URL(page.url()).origin);
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.goto('/users?lang=en');
+  const action = page.getByRole('button', { name: 'Actions for Nara Lestari' });
+  const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
+  await expect(action).toBeVisible();
+  expect(capabilityReads).toBe(0);
+  const capability = () => page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/42/security-recovery'));
+  const denial = capability();
+  await action.click();
+  await denial;
+  await expect(menu.getByRole('menuitem', { name: 'Manage roles' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Send verification email' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  allow = true;
+  await action.click();
+  const shortcut = menu.getByRole('menuitem', { name: 'Send verification email' });
+  await expect(shortcut).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'View details' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: /Disable passkey|Disable authenticator/ })).toHaveCount(0);
+  await shortcut.click();
+  await expect(page).toHaveURL(/tab=security&action=verification/);
+  const confirmation = page.getByRole('group', { name: /Send a verification link/ });
+  await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  expect(posts).toBe(0);
+  await confirmation.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Verification email request accepted.')).toBeVisible();
+  await expect(confirmation).toHaveCount(0);
+  expect(posts).toBe(1);
+});

@@ -69,6 +69,7 @@ export const statusHistoryLabel = 'Riwayat status';
 export const usersTitle = usersDirectoryCopy.title;
 
 export const directoryUi = {
+  manageRoles: 'Kelola peran', requestVerification: 'Kirim email verifikasi',
   audiences: 'Semua akun', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
   filters: 'Filter', filterTitle: 'Filter dan urutkan', sort: 'Urutkan berdasarkan nama', ascending: 'Nama · A–Z', descending: 'Nama · Z–A',
   clear: 'Reset', export: 'Ekspor', exportTitle: 'Ekspor pengguna', csv: 'Unduh CSV', xlsx: 'Unduh XLSX',

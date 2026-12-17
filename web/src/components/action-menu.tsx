@@ -37,12 +37,15 @@ export function ActionMenu({ id, anchor, point, label, items, close, footer }: {
       if (event.target instanceof Node && !panel!.contains(event.target)) closeRef.current(false);
     }
     position();
+    const panelResize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(position);
+    panelResize?.observe(panel);
     panel.querySelector('button')?.focus({ preventScroll: true });
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('resize', position);
     window.addEventListener('scroll', closeOnScroll, true);
     window.visualViewport?.addEventListener('resize', position);
     return () => {
+      panelResize?.disconnect();
       document.removeEventListener('pointerdown', outside, true);
       window.removeEventListener('resize', position);
       window.removeEventListener('scroll', closeOnScroll, true);

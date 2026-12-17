@@ -77,7 +77,7 @@ function UserDetailRoute() {
 
 function UsersRoute() {
   const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
-  return <UsersDirectory accountId={identity.id} locale={locale} expireSession={expireSession} />;
+  return <UsersDirectory accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
 }
 
 function TeamsRoute() {

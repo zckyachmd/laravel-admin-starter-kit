@@ -1,5 +1,6 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, MailIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { workspacePaths } from '@/app/portal-paths';
 import { toast } from 'sonner';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { DataTable, type MenuPoint } from '@/components/data-table';
@@ -16,6 +17,7 @@ import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/u
 import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate, useSearchParams } from 'react-router';
 import { userDetailHref, type UserDetailTab } from '../lib/user-detail-links';
+import { readUserSecurityRecovery } from '../api/user-security-recovery-api';
 import { ChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
@@ -23,8 +25,8 @@ type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableVi
   | { mode: 'page'; pageSize: TablePageSize; changeSize: (size: TablePageSize) => void; copy: TablePagerCopy };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ accountId, locale, query, result, expireSession, setQuery, table, reload, getPresence, restoreDirectoryFocus }: {
-  accountId: number; locale: Locale; query: UsersQuery; result: Result; expireSession: () => void; setQuery: (query: UsersQuery) => void;
+export function DirectoryResults({ accountId, canManageRoles, locale, query, result, expireSession, setQuery, table, reload, getPresence, restoreDirectoryFocus }: {
+  accountId: number; canManageRoles: boolean; locale: Locale; query: UsersQuery; result: Result; expireSession: () => void; setQuery: (query: UsersQuery) => void;
   table: TableControls; reload: () => void; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
@@ -36,6 +38,16 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
   const [expanded, setExpanded] = useState<number>();
   const [menu, setMenu] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; point?: MenuPoint }>();
   const [dialog, setDialog] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
+  const [verificationMenu, setVerificationMenu] = useState<typeof menu>();
+  useEffect(() => {
+    if (!menu || menu.user.id === accountId || menu.user.is_admin || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup
+      || menu.user.security?.email_verified !== false) return;
+    const abort = new AbortController();
+    void readUserSecurityRecovery(menu.user.id, abort.signal).then((data) => {
+      if (!abort.signal.aborted && data.can_resend_verification) setVerificationMenu(menu);
+    }).catch(() => { /* Missing or denied capability must not surface an action. */ });
+    return () => abort.abort();
+  }, [accountId, menu]);
 
   if (result === undefined) return <>
     <p className="sr-only" role="status">{copy.loading}</p>
@@ -72,11 +84,21 @@ export function DirectoryResults({ accountId, locale, query, result, expireSessi
       { id: 'detail', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: open('summary') },
       { id: 'history', label: statusHistoryLabel[locale], icon: <HistoryIcon size={16} aria-hidden="true" />, select: open('history') },
     ];
-    if (user.teams !== undefined) {
+    if (canManageRoles) {
+      const language = search.get('lang');
+      values.push({ id: 'roles', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
+        void navigate(workspacePaths.roles + (language === 'en' || language === 'id' ? '?lang=' + language : ''));
+      } });
+    } else if (user.teams !== undefined) {
       values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: open('access') });
     }
     if (user.security !== undefined) {
       values.push({ id: 'security', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
+    }
+    if (verificationMenu === choice) {
+      values.push({ id: 'verify-email', label: ui.requestVerification, icon: <MailIcon size={16} aria-hidden="true" />, select: () => {
+        void navigate(userDetailHref(user.id, 'security', search.toString(), 'verification'));
+      } });
     }
     if (typeof result === 'object' && result.meta.can_change_status === true && Number.isSafeInteger(user.status_revision) && (user.status_revision ?? -1) >= 0
       && !user.is_admin && !user.platform_role && !user.requires_setup) {

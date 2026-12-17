@@ -69,6 +69,7 @@ export const statusHistoryLabel = 'Status history';
 export const usersTitle = usersDirectoryCopy.title;
 
 export const directoryUi = {
+  manageRoles: 'Manage roles', requestVerification: 'Send verification email',
   audiences: 'All accounts', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
   filters: 'Filter', filterTitle: 'Filter and sort', sort: 'Sort by name', ascending: 'Name · A–Z', descending: 'Name · Z–A',
   clear: 'Reset', export: 'Export', exportTitle: 'Export users', csv: 'Download CSV', xlsx: 'Download XLSX',
