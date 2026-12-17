@@ -21,13 +21,15 @@ for (const width of [1440, 390, 320]) {
     const identity = row.getByRole('rowheader');
     const action = row.getByRole('button', { name: 'Actions for Nara Lestari' });
     const paint = () => row.evaluate((element) => {
-      const layer = getComputedStyle(element, '::before');
+      const layer = getComputedStyle(element.firstElementChild!, '::before');
       return { radius: layer.borderRadius, position: layer.position, inset: layer.inset, hitTest: layer.pointerEvents,
         color: layer.backgroundColor, outline: layer.boxShadow, base: getComputedStyle(element).backgroundColor };
     });
     await expect(row).toBeVisible();
     await expect(last).toHaveCSS('border-bottom-width', '0px');
     expect(await identity.count()).toBe(1);
+    const heading = page.getByRole('columnheader', { name: 'Name' });
+    expect((await identity.boundingBox())!.x).toBe((await heading.boundingBox())!.x);
     const idle = await paint();
     expect(idle).toMatchObject({ radius: '8px', position: 'absolute', inset: '2px 4px', hitTest: 'none', outline: 'none' });
     const original = [await row.boundingBox(), await identity.boundingBox(), await action.boundingBox(), await last.boundingBox()];

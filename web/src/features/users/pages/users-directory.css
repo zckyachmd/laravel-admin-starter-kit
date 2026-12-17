@@ -203,12 +203,12 @@
 }
 
 .users-panel .data-table thead { background: color-mix(in srgb, var(--canvas) 80%, var(--panel)); }
-/* Paint feedback separately: collapsed table borders and row hit boxes stay unchanged. */
+/* Paint feedback separately: anchor the layer in a cell so it cannot become an anonymous table cell. */
 .users-panel .data-table tbody > tr:not(.data-table-expanded) {
   position: relative;
   isolation: isolate;
 }
-.users-panel .data-table tbody > tr:not(.data-table-expanded)::before {
+.users-panel .data-table tbody > tr:not(.data-table-expanded) > :first-child::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -216,10 +216,10 @@
   border-radius: var(--users-radius-item);
   pointer-events: none;
 }
-.users-panel .data-table tbody > tr:not(.data-table-expanded):active::before {
+.users-panel .data-table tbody > tr:not(.data-table-expanded):active > :first-child::before {
   background: color-mix(in srgb, var(--text) 6%, var(--panel));
 }
-.users-panel .data-table tbody > tr:not(.data-table-expanded):has(:focus-visible)::before {
+.users-panel .data-table tbody > tr:not(.data-table-expanded):has(:focus-visible) > :first-child::before {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ring) 40%, transparent);
 }
 .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button):active,
@@ -228,7 +228,7 @@
   background: color-mix(in srgb, var(--text) 7%, var(--panel));
 }
 @media (hover: hover) {
-  .users-panel .data-table tbody > tr:not(.data-table-expanded):hover:not(:active)::before {
+  .users-panel .data-table tbody > tr:not(.data-table-expanded):hover:not(:active) > :first-child::before {
     background: color-mix(in srgb, var(--text) 4%, var(--panel));
   }
   .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button):hover:not(:active):not([aria-expanded=true]) {
@@ -237,7 +237,7 @@
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion]) .users-panel .data-table tbody > tr:not(.data-table-expanded)::before { transition: background-color 120ms ease-out; }
+  :root:not([data-reduce-motion]) .users-panel .data-table tbody > tr:not(.data-table-expanded) > :first-child::before { transition: background-color 120ms ease-out; }
   :root:not([data-reduce-motion]) .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button) {
     transition: background-color 120ms ease-out, color 120ms ease-out;
   }
