@@ -174,7 +174,11 @@
 .users-row-person, .users-identity { display: flex; min-width: 0; align-items: center; gap: .55rem; }
 .users-identity-label { display: grid; grid-template-columns: minmax(0,1fr); gap: .06rem; min-width: 0; font-weight: 520; }
 .users-identity-label strong { font-size: .87rem; font-weight: 770; }
-.users-identity-label > span:not(.users-status) { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+.users-table-text { display: block; min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.users-identity-meta, .users-team-cell { display: flex; align-items: center; gap: .3rem; min-inline-size: 0; }
+.users-identity-meta { color: var(--muted); font-size: .75rem; }
+.users-identity-meta .users-status, .users-team-cell .users-count { flex: none; white-space: nowrap; }
+.data-table [data-column=role] .users-role.users-table-text { display: block; }
 .users-avatar { display: grid; place-items: center; position: relative; width: 2.3rem; height: 2.3rem; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--line) 65%, var(--panel)); color: var(--text); font-weight: 760; font-size: .72rem; }
 .users-avatar [data-presence] { position: absolute; inset: auto 0 0 auto; width: .65rem; height: .65rem; border: 2px solid var(--panel); border-radius: 50%; background: var(--muted); }
 .users-avatar [data-presence=online] { background: var(--alert-success-text); }
@@ -219,13 +223,13 @@
   .data-table tbody > tr.data-table-expanded { display: block; }
   .data-table :is([data-column=name], [data-column=actions]) { width: auto; min-width: 0; }
   .data-table th, .data-table td { padding-inline: .5rem; }
+  .data-table tbody > tr:not(.data-table-expanded) > :is(th, td) { padding-block: .22rem; }
   .data-table-expanded > td { padding: .18rem .86rem .68rem 3.15rem; font-size: .78rem; }
   .users-row-person { gap: .32rem; }
   .users-row-expand { display: inline-flex; flex: 0 0 44px; inline-size: 44px; min-block-size: 44px; padding: 0; align-self: center; align-items: center; justify-content: center; margin-inline-start: -.25rem; }
   .users-row-expand svg { color: var(--muted); }
   .users-row-expand[aria-expanded=false] svg { transform: rotate(-90deg); }
   .users-avatar { width: 1.95rem; height: 1.95rem; }
-  .users-identity-label :is(strong, span:not(.users-status)) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 600px) {
   .users-dialog-actions > button { flex: 1; }

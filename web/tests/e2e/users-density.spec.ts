@@ -1,16 +1,18 @@
 import { expect, test } from '../cross-app-test';
 
 const metrics = { total: 1284, active: 1195, disabled: 89, requires_setup: 0 };
-const longName = 'Nara Lestari Prameswari Adiningrum Kusumawardhani';
+const longName = 'Nara Lestari Prameswari Adiningrum Kusumawardhani Wijayakusuma Suryaningrat';
+const longEmail = 'nara.lestari.prameswari.adiningrum.kusumawardhani@example.test';
+const longTeam = 'Pengembangan Produk dan Layanan Regional Operasional Indonesia Timur';
 const shortName = 'Nara Lestari';
 const buildUser = (id: number) => ({
   id,
   name: id === 1 ? longName : 'Pengguna Demo ' + id,
-  email: id === 1 ? 'nara.lestari.prameswari.adiningrum@example.test' : 'user' + id + '@example.test',
+  email: id === 1 ? longEmail : 'user' + id + '@example.test',
   is_admin: false,
   is_disabled: id % 7 === 0,
   platform_role: id === 1 ? 'app-admin' : null,
-  teams: [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Pengembangan Produk dan Layanan' }],
+  teams: [{ id: 3, name: id === 1 ? longTeam : 'Operasional' }, { id: 4, name: 'Pengembangan Produk dan Layanan' }],
   security: { email_verified: id % 3 !== 0, passkey_configured: true, totp_configured: id % 2 === 0 },
 });
 
@@ -40,6 +42,22 @@ for (const width of [1440, 768, 390, 320]) {
     await page.goto('/users?lang=' + locale);
     const region = page.getByRole('region', { name: locale === 'id' ? 'Pengguna' : 'User Directory', exact: true });
     await expect(region.getByRole('rowheader')).toHaveCount(22);
+    const rowHeights = await region.locator('tbody tr').evaluateAll((rows) =>
+      rows.slice(0, 7).map((row) => row.getBoundingClientRect().height));
+    expect(Math.max(...rowHeights) - Math.min(...rowHeights)).toBeLessThanOrEqual(1);
+    const first = region.getByRole('row').nth(1);
+    const indicator = first.getByText(longName, { exact: true });
+    await expect(indicator).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(indicator).toHaveCSS('white-space', 'nowrap');
+    expect(await indicator.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    await expect(first.getByText(longEmail, { exact: true })).toHaveCSS('text-overflow', 'ellipsis');
+    if (width === 1440) {
+      await expect(first.getByText(longTeam, { exact: true })).toHaveCSS('text-overflow', 'ellipsis');
+      await expect(first.getByText('+1', { exact: true })).toBeVisible();
+    }
+    const action = await first.locator('.users-row-menu').boundingBox();
+    expect(action?.height).toBeGreaterThanOrEqual(44);
+    if (width < 620) expect((await first.locator('.users-row-expand').boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await capture('directory-dense');
 
     const filter = page.getByRole('button', { name: 'Filter', exact: true });
@@ -69,6 +87,17 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(detail.getByRole('heading', { name: longName })).toBeVisible();
     const tabs = detail.locator('.user-detail-tabs');
     expect(await tabs.evaluate((element) => element.scrollWidth)).toBe(await tabs.evaluate((element) => element.clientWidth));
+    const heading = detail.getByRole('heading', { name: longName });
+    await expect(heading).toHaveCSS('white-space', 'nowrap');
+    await expect(heading).toHaveCSS('text-overflow', 'ellipsis');
+    const identity = detail.locator('.user-detail-identity');
+    await expect(identity.getByText(longEmail, { exact: true })).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(identity.locator('[data-status="active"]')).toBeVisible();
     await capture('drawer-security');
+    await detail.getByRole('link', { name: locale === 'id' ? 'Ringkasan' : 'Overview' }).click();
+    const overview = detail.locator('.users-details');
+    await expect(overview.getByText(longName, { exact: true })).toHaveCSS('white-space', 'normal');
+    await expect(overview.getByText(longEmail, { exact: true })).toHaveCSS('white-space', 'normal');
+    await capture('drawer-full-identity');
   });
 }

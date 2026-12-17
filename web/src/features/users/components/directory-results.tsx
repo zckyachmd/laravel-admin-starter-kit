@@ -121,10 +121,11 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
               <ChevronDownIcon size={17} aria-hidden="true" />
             </Button><UserIdentity user={user} locale={locale} getPresence={getPresence} />
           </div> },
-        { id: 'role', label: copy.role, hideOnCompact: true, render: (user) => <span className="users-role">{roleLabel(user, locale)}</span> },
-        { id: 'teams', label: ui.teams, hideOnCompact: true, render: (user) => user.teams?.length ? <>
-          {user.teams[0]?.name}{user.teams.length > 1 && <> <span className="users-count" title={user.teams.slice(1).map((team) => team.name).join(', ')}>+{number.format(user.teams.length - 1)}</span></>}
-        </> : <span aria-label={user.teams ? ui.noTeam : undefined}>—</span> },
+        { id: 'role', label: copy.role, hideOnCompact: true, render: (user) => <span className="users-role users-table-text" title={roleLabel(user, locale)}>{roleLabel(user, locale)}</span> },
+        { id: 'teams', label: ui.teams, hideOnCompact: true, render: (user) => user.teams?.length ? <span className="users-team-cell">
+          <span className="users-table-text" title={user.teams[0]?.name}>{user.teams[0]?.name}</span>
+          {user.teams.length > 1 && <span className="users-count" title={user.teams.slice(1).map((team) => team.name).join(', ')}>+{number.format(user.teams.length - 1)}</span>}
+        </span> : <span aria-label={user.teams ? ui.noTeam : undefined}>—</span> },
         { id: 'security', label: ui.security, hideOnCompact: true, render: (user) => <UserSecurity user={user} locale={locale} /> },
         { id: 'actions', label: <span className="sr-only">{ui.action}</span>, render: (user): ReactNode =>
           <Button variant="ghost" className="users-row-menu" data-row-actions aria-label={ui.rowLabel(user.name)} aria-haspopup="menu"

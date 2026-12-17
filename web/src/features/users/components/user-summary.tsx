@@ -22,8 +22,12 @@ export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUse
         <TooltipContent>{presenceLabels[locale][presence]}</TooltipContent>
       </Tooltip>}
     </span>
-    <span className="users-identity-label"><strong>{user.name}</strong><span>{user.email}</span>
-      {user.is_disabled && <AccountStatus user={user} locale={locale} />}
+    <span className="users-identity-label">
+      <strong className="users-table-text" title={user.name}>{user.name}</strong>
+      <span className="users-identity-meta">
+        <span className="users-table-text" title={user.email}>{user.email}</span>
+        {user.is_disabled && <AccountStatus user={user} locale={locale} />}
+      </span>
     </span>
   </span>;
 }

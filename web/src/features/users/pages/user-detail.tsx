@@ -20,8 +20,8 @@ import './user-detail.css';
 import { RecoveryControls } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', access: 'Akses', security: 'Keamanan', history: 'Riwayat', profile: 'Profil akun', role: 'Peran aplikasi', teams: 'Tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
-  en: { title: 'User details', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', role: 'Application role', teams: 'Teams', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', access: 'Akses', security: 'Keamanan', history: 'Riwayat', profile: 'Profil akun', name: 'Nama lengkap', email: 'Email', role: 'Peran aplikasi', teams: 'Tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
+  en: { title: 'User details', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', name: 'Full name', email: 'Email', role: 'Application role', teams: 'Teams', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
 };
 
 export function UserDetail({ accountId, locale, expireSession, canManageRoles }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean }) {
@@ -75,11 +75,16 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     {detail && detail !== 'failed' && <section className="ui-panel user-detail-panel">
       <div className="user-detail-identity">
         <span className="users-avatar" aria-hidden="true">{detail.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]?.toLocaleUpperCase(locale)).join('')}</span>
-        <div><div className="user-detail-name"><h2>{detail.name}</h2><AccountStatus user={detail} locale={locale} /></div><p className="ui-muted">{detail.email}</p></div>
+        <div className="user-detail-identity-copy">
+          <div className="user-detail-name"><h2 title={detail.name}>{detail.name}</h2><AccountStatus user={detail} locale={locale} /></div>
+          <p className="ui-muted" title={detail.email}>{detail.email}</p>
+        </div>
       </div>
       <nav className="user-detail-tabs" aria-label={t.title}>{detailTabs.map((section) => <Link key={section} to={href(section)} aria-current={tab === section ? 'page' : undefined}>{t[section]}</Link>)}</nav>
       <div className="user-detail-body" key={tab}>
         {tab === 'summary' && <><h3>{t.profile}</h3><dl className="users-details">
+          <div><dt>{t.name}</dt><dd>{detail.name}</dd></div>
+          <div><dt>{t.email}</dt><dd>{detail.email}</dd></div>
           {detail.username && <div><dt>Username</dt><dd>{detail.username}</dd></div>}
           <div><dt>{t.role}</dt><dd><span className="users-role">{detail.platform_role || detail.is_admin ? roleLabel(detail, locale) : locale === 'id' ? 'Pengguna' : 'User'}</span></dd></div>
         </dl>
