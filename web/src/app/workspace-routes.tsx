@@ -4,7 +4,8 @@ import { AccountPageSkeleton } from '@/features/account/components/account-page-
 import { accountLayoutCopy } from '@/locales/account';
 import type { ReactNode } from 'react';
 import { lazy } from 'react';
-import { Outlet, useOutletContext, type RouteObject } from 'react-router';
+import { createRoute, Outlet, type AnyRoute } from '@tanstack/react-router';
+import { useWorkspaceOutlet } from './workspace-context';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
 import { HelpPage } from '@/features/help/help-page';
@@ -19,7 +20,6 @@ import type { Locale } from '@/locales';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import { portalHref } from '@/layouts/portal-navigation';
 import { workspacePaths } from './portal-paths';
-import type { WorkspaceOutletContext } from './portal-workspace';
 
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
 const AuditTrailPage = lazy(() => import('@/features/audit-trail/audit-trail-page').then((module) => ({ default: module.AuditTrailPage })));
@@ -37,7 +37,7 @@ const UserDetail = lazy(() => loadUsersFeature().then((module) => ({ default: mo
 const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
 
 function DashboardRoute() {
-  const { identity, locale, languageQuery, adminLinks } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, languageQuery, adminLinks } = useWorkspaceOutlet();
   return <DashboardPage identity={identity} locale={locale} timeZone={useDisplayTimeZone()} links={{
     users: adminLinks.users && portalHref(adminLinks.users, languageQuery),
     settings: adminLinks.settings && portalHref(adminLinks.settings, languageQuery),
@@ -48,7 +48,7 @@ function DashboardRoute() {
 
 function AccountRoute() {
   const { identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
-    updateIdentity, expireSession, passwordChanged, authenticatorEnabled, avatar, avatarChanged } = useOutletContext<WorkspaceOutletContext>();
+    updateIdentity, expireSession, passwordChanged, authenticatorEnabled, avatar, avatarChanged } = useWorkspaceOutlet();
   return <AccountPage avatar={avatar} avatarChanged={avatarChanged} identity={identity} locale={locale} copy={workspaceCopy[locale]}
     preferences={preferences} override={override} clearOverride={clearOverride} action={action}
     controlsDisabled={controlsDisabled || preferences.themeSaving || preferences.themeAnimating}
@@ -74,28 +74,28 @@ const accessTitles = {
 } satisfies Record<Locale, Record<string, string>>;
 
 function UsersQueryRoute() {
-  const context = useOutletContext<WorkspaceOutletContext>();
+  const context = useWorkspaceOutlet();
   const identity = context.identity;
   // This feature is instance-only; a team switch or revoked navigation cannot render its cache.
   if (!workspaceAccess(identity).users) return null;
   const membership = identity.teams?.map(({ id, read_only }) => [id, read_only === true] as const)
     .sort(([left], [right]) => left - right);
   const scope = JSON.stringify([identity.id, workspaceAccess(identity).roles, membership]);
-  return <UsersQueryScope key={scope}><Outlet context={context} /></UsersQueryScope>;
+  return <UsersQueryScope key={scope}><Outlet /></UsersQueryScope>;
 }
 
 function UserDetailRoute() {
-  const { identity, locale, expireSession, directoryPresenceTransport } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
   return <UserDetail presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
 }
 
 function UsersRoute() {
-  const { identity, locale, expireSession, directoryPresenceTransport } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
   return <UsersDirectory presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
 }
 
 function TeamsRoute() {
-  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, expireSession } = useWorkspaceOutlet();
   const teamId = identity.active_team_id;
   const readOnly = identity.active_team_read_only === true;
   return teamId
@@ -107,7 +107,7 @@ function TeamsRoute() {
 }
 
 function RolesRoute() {
-  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, expireSession } = useWorkspaceOutlet();
   const teamId = identity.active_team_id ?? undefined;
   return <><h1 className="ui-title">{accessTitles[locale].roles}</h1>
     {teamId === undefined ? <><AccessCatalog key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} initiallyOpen />
@@ -116,14 +116,14 @@ function RolesRoute() {
 }
 
 function AccessRequestsRoute() {
-  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, expireSession } = useWorkspaceOutlet();
   const teamId = identity.active_team_id ?? undefined;
   return <><h1 className="ui-title">{accessTitles[locale].accessRequests}</h1>
     <AccessRequestMonitor key={teamId ?? 'instance'} accountId={identity.id} teamId={teamId} locale={locale} expireSession={expireSession} /></>;
 }
 
 function ActivityRoute() {
-  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, expireSession } = useWorkspaceOutlet();
   if (identity.active_team_read_only === true) {
     return <p className="ui-muted">{locale === 'id' ? 'Aktivitas tidak tersedia dalam akses hanya baca.' : 'Activity is unavailable in read-only access.'}</p>;
   }
@@ -132,24 +132,24 @@ function ActivityRoute() {
 }
 
 function AuditTrailRoute() {
-  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const { identity, locale, expireSession } = useWorkspaceOutlet();
   return <AuditTrailPage key={identity.active_team_id ?? 'instance'} teamId={identity.active_team_id ?? undefined}
     locale={locale} expireSession={expireSession} />;
 }
 
 function HelpRoute() {
-  const { locale, languageQuery, adminLinks } = useOutletContext<WorkspaceOutletContext>();
+  const { locale, languageQuery, adminLinks } = useWorkspaceOutlet();
   const links = [workspacePaths.dashboard, workspacePaths.account + accountSectionHash('security'), adminLinks.users, adminLinks.settings];
   return <HelpPage locale={locale} links={links.map((link) => link ? portalHref(link, languageQuery) : undefined)} />;
 }
 
 function SettingsRoute() {
-  const { locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const { locale, expireSession } = useWorkspaceOutlet();
   return <InstanceSettingsPage locale={locale} expireSession={expireSession} />;
 }
 
 function DiagnosticsRoute() {
-  const { locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
+  const { locale, expireSession } = useWorkspaceOutlet();
   return <Diagnostics locale={locale} expireSession={expireSession} />;
 }
 
@@ -182,22 +182,25 @@ export const workspacePages = {
   },
   help: { title: (locale) => workspaceToolsCopy[locale].help, Component: HelpRoute, visit: { module: 'help', scope: 'instance' } },
 } satisfies {
-  [Module in WorkspaceRouteHandle['module']]: Omit<WorkspaceRouteHandle, 'module' | 'visit'> & Pick<RouteObject, 'Component'>
+  [Module in WorkspaceRouteHandle['module']]: Omit<WorkspaceRouteHandle, 'module' | 'visit'> & { Component: () => ReactNode }
     & (Module extends ActivityModule ? { visit: ActivityVisit & { module: Module } } : { visit?: never });
 };
 
-export function createWorkspaceRoutes(): RouteObject[] {
-  const routes = (Object.keys(workspacePages) as (keyof typeof workspacePages)[]).map((module) => {
-    const { Component, ...metadata } = workspacePages[module];
-    return { path: workspacePaths[module], Component, handle: { module, ...metadata } satisfies WorkspaceRouteHandle };
-  });
-  const users = routes.find((route) => route.path === workspacePaths.users)!;
+export function createWorkspaceRoutes(parent: AnyRoute) {
+  const usersScope = createRoute({ getParentRoute: () => parent, id: 'users-query', component: UsersQueryRoute });
+  const { Component: UsersPage, ...usersMetadata } = workspacePages.users;
+  const users = { module: 'users', ...usersMetadata } satisfies WorkspaceRouteHandle;
+
   return [
-    ...routes.filter((route) => route !== users),
-    { Component: UsersQueryRoute, children: [
-      users,
-      { path: workspacePaths.users + '/:userId', Component: UserDetailRoute,
-        handle: { ...users.handle, title: (locale: Locale) => locale === 'id' ? 'Detail pengguna' : 'User details' } },
-    ] },
+    ...(Object.keys(workspacePages) as (keyof typeof workspacePages)[]).filter((module) => module !== 'users').map((module) => {
+      const { Component, ...metadata } = workspacePages[module];
+      return createRoute({ getParentRoute: () => parent, path: workspacePaths[module], component: Component,
+        staticData: { portal: { module, ...metadata } satisfies WorkspaceRouteHandle } });
+    }),
+    usersScope.addChildren([
+      createRoute({ getParentRoute: () => usersScope, path: workspacePaths.users, component: UsersPage, staticData: { portal: users } }),
+      createRoute({ getParentRoute: () => usersScope, path: workspacePaths.users + '/$userId', component: UserDetailRoute,
+        staticData: { portal: { ...users, title: (locale: Locale) => locale === 'id' ? 'Detail pengguna' : 'User details' } } }),
+    ]),
   ];
 }

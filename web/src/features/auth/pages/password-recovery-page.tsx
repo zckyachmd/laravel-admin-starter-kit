@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { usePortalLocation, usePortalNavigate, usePortalSearchParams } from '@/lib/portal-routing';
 import { parseLocale, type Locale } from '@/locales';
 import { rememberAuthLocale, useAuthLocale } from '@/locales/auth-language';
 import { workspacePaths } from '../../../app/portal-paths';
@@ -8,9 +8,9 @@ import { RequestPasswordResetForm, ResetPasswordForm } from '../components/passw
 import { parseRecoveryFragment } from '../password-recovery';
 
 export function PasswordRecoveryPage({ mode }: { mode: 'request' | 'reset' }) {
-  const [search, setSearch] = useSearchParams();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const [search, setSearch] = usePortalSearchParams();
+  const navigate = usePortalNavigate();
+  const location = usePortalLocation();
   const language = parseLocale(search.get('lang'));
   const locale = useAuthLocale(language);
   const [link] = useState(() => mode === 'reset' ? parseRecoveryFragment(window.location.hash) : null);

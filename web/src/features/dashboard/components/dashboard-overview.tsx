@@ -1,5 +1,5 @@
 import { accountSectionHash } from '@/features/account/account-sections';
-import { Link } from 'react-router';
+import { PortalLink } from '@/lib/portal-routing';
 import { dashboardCopy as copy } from '@/locales/dashboard';
 import type { Locale } from '@/locales';
 
@@ -33,7 +33,7 @@ function OverviewCard({ title, description, rows }: { title: string; description
         {rows.map((row) => <li key={row.href}>
           {row.href.startsWith('#')
             ? <a className="dashboard-overview-link" href={row.href}><RowContent {...row} /></a>
-            : <Link className="dashboard-overview-link" to={row.href}><RowContent {...row} /></Link>}
+            : <PortalLink className="dashboard-overview-link" to={row.href}><RowContent {...row} /></PortalLink>}
         </li>)}
       </ul>
     </section>

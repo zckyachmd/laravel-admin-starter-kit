@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { PortalLink } from '@/lib/portal-routing';
 import type { Locale } from '@/locales';
 import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { Kbd } from '@/components/ui/kbd';
@@ -20,7 +20,7 @@ export function HelpPage({ locale, links }: { locale: Locale; links: readonly (s
       <input type="search" className="ui-input" value={query} placeholder={t.placeholder} maxLength={96} onChange={(event) => setQuery(event.currentTarget.value)}/>
     </label>
     {topics.length ? <div className="portal-help-topics">{topics.map(({ title, body, href }) => <article key={title} className="ui-panel">
-      <h2><Link to={href!}>{title}</Link></h2><p>{body}</p>
+      <h2><PortalLink to={href!}>{title}</PortalLink></h2><p>{body}</p>
     </article>)}</div> : <p className="ui-muted" role="status">{search ? t.noMatches(query.trim()) : t.noPages}</p>}
     <section className="ui-panel portal-help-shortcuts" aria-label={t.shortcutsHeading}>
       <h2>{t.shortcutsHeading}</h2>

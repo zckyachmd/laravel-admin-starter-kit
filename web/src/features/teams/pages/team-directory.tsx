@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState, type FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { roleAssignmentLabel, RoleAssignmentDialog } from '@/features/users/components/role-assignment';
-import { useLocation, useNavigate } from 'react-router';
+import { usePortalLocation, usePortalNavigate } from '@/lib/portal-routing';
 import { ApiHttpError } from '@/lib/api/errors';
 import { teamDirectoryCopy } from '@/locales/teams';
 import { maxSearchLength, usersQuery } from '@/features/users/api/users-api';
@@ -15,8 +15,8 @@ export function TeamDirectory({ accountId, teamId, teamName, locale, expireSessi
 }) {
   const text = teamDirectoryCopy[locale];
   const expire = useEffectEvent(expireSession);
-  const location = useLocation();
-  const navigate = useNavigate();
+  const location = usePortalLocation();
+  const navigate = usePortalNavigate();
   const { q, page } = usersQuery(new URLSearchParams(location.search));
   const [revision, setRevision] = useState(0);
   const queryKey = JSON.stringify([teamId, q, page, revision]);

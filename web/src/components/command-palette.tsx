@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger }
 import { createPortal } from 'react-dom';
 import { XIcon } from 'lucide-react';
 import { Command } from 'cmdk';
-import { useLocation, useNavigate } from 'react-router';
+import { usePortalLocation, usePortalNavigate } from '@/lib/portal-routing';
 import { portalHref } from '@/layouts/portal-navigation';
 import { usePortalMobile } from '@/layouts/use-portal-mobile';
 import type { Locale } from '@/locales';
@@ -80,8 +80,8 @@ export function CommandPalette({ locale, sections, languageQuery, mobile }: {
   mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void };
 }) {
   const t = workspaceToolsCopy[locale];
-  const navigate = useNavigate();
-  const { pathname, hash } = useLocation();
+  const navigate = usePortalNavigate();
+  const { pathname, hash } = usePortalLocation();
   const [open, setOpen] = useState(false);
   const phone = usePortalMobile();
   const [query, setQuery] = useState('');

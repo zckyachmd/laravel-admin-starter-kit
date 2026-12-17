@@ -1,14 +1,19 @@
 import { renderToReadableStream } from 'react-dom/server';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { parsePortalSearch, stringifyPortalSearch } from '@/lib/portal-routing';
 import { expect, test, vi } from 'vitest';
 import { TeamDirectory } from '@/features/teams/pages/team-directory';
 import { exportTeamUsersHref } from '@/features/teams/api/team-directory-api';
 
 test('team directory restores bookmarked search and keeps export scoped to the team', async () => {
-  const router = createMemoryRouter([{
-    path: '/users',
-    element: <TeamDirectory accountId={7} teamId={12} locale="id" readOnly expireSession={vi.fn()} />,
-  }], { initialEntries: ['/users?lang=id&q=Foo%20%26%20Bar&page=2#users-roles'] });
+  const root = createRootRoute();
+  const users = createRoute({ getParentRoute: () => root, path: '/users',
+    component: () => <TeamDirectory accountId={7} teamId={12} locale="id" readOnly expireSession={vi.fn()} />,
+  });
+  const history = createMemoryHistory({ initialEntries: ['/users?lang=id&q=Foo%20%26%20Bar&page=2#users-roles'] });
+  const router = createRouter({ routeTree: root.addChildren([users]), history,
+    parseSearch: parsePortalSearch, stringifySearch: stringifyPortalSearch });
+  await router.load();
   const stream = await renderToReadableStream(<RouterProvider router={router} />);
   await stream.allReady;
   const markup = await new Response(stream).text();

@@ -1,6 +1,6 @@
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { PortalLink } from '@/lib/portal-routing';
 import { workspacePaths } from '@/app/portal-paths';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -102,8 +102,8 @@ export function TeamInvitationPage({ locale, token, clearToken, onChangeLocale }
         {state === 'unavailable' && <Button variant="secondary" onClick={() => {
           setState('checking'); setAttempt(attempt + 1);
         }}>{t.retry}</Button>}
-        {!busy && state !== 'checking' && <Link className="ui-button-secondary inline-flex items-center" to={link}
-          onClick={clearToken}>{state === 'signedOut' ? t.login : t.back}</Link>}
+        {!busy && state !== 'checking' && <PortalLink className="ui-button-secondary inline-flex items-center" to={link}
+          onClick={clearToken}>{state === 'signedOut' ? t.login : t.back}</PortalLink>}
       </section>
     </main>
   </div>;

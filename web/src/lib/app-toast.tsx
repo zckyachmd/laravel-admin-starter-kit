@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { PortalLink } from '@/lib/portal-routing';
 import { toast, type ExternalToast } from 'sonner';
 
 type BodyAction = { to: string; run?: () => void; canActivate?: () => boolean } | { to?: never; run: () => void };
@@ -15,10 +15,10 @@ export function showAppToast(title: string, { persistent, className, bodyAction,
     toast.dismiss(id);
   };
   const content = !bodyAction ? title : bodyAction.to !== undefined
-    ? <Link className="app-toast-body-action" to={bodyAction.to} onClick={(event) => {
+    ? <PortalLink className="app-toast-body-action" to={bodyAction.to} onClick={(event) => {
       if (bodyAction.canActivate && !bodyAction.canActivate()) event.preventDefault();
       activate();
-    }}>{title}</Link>
+    }}>{title}</PortalLink>
     : <button type="button" className="app-toast-body-action" onClick={activate}>{title}</button>;
   return toast(content, {
     ...options,

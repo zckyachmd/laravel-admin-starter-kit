@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
+import { PortalRouterFixture } from '../support/portal-router-fixture';
 import { afterEach, expect, test, vi } from 'vitest';
 import { showAppToast } from '@/lib/app-toast';
 
@@ -28,7 +28,7 @@ test('persistent notices have a dismiss button and no automatic timeout', () => 
 test('a card without a button has an accessible link or action, without a chevron', () => {
   showAppToast('Export ready', { bodyAction: { to: '/reports' } });
   const [link, options] = toastMock.mock.calls[0]!;
-  const markup = renderToStaticMarkup(<MemoryRouter>{link}</MemoryRouter>);
+  const markup = renderToStaticMarkup(<PortalRouterFixture>{link}</PortalRouterFixture>);
   expect(markup).toContain('href="/reports"');
   expect(markup).toContain('>Export ready</a>');
   expect(markup).not.toContain('svg');

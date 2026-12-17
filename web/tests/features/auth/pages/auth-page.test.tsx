@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
-import { MemoryRouter } from 'react-router';
+import { PortalRouterFixture } from '../../../support/portal-router-fixture';
 import { AuthPage, AuthScreen, type AuthSession } from '@/features/auth/pages/auth-page';
 
 test.each([
@@ -28,7 +28,7 @@ test.each([
     retry: vi.fn(), clearAuthenticatorNotice: vi.fn(), leaveAuthenticator: vi.fn(),
   };
   const markup = renderToStaticMarkup(
-    <MemoryRouter><AuthScreen auth={auth} locale={locale} onChangeLocale={() => undefined} renderWorkspace={() => null} /></MemoryRouter>,
+    <PortalRouterFixture><AuthScreen auth={auth} locale={locale} onChangeLocale={() => undefined} renderWorkspace={() => null} /></PortalRouterFixture>,
   );
   expect(markup).toContain(`href="#auth-content">${skip}</a>`);
   expect(markup).toContain('id="auth-content" tabindex="-1"');

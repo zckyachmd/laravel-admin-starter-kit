@@ -1,7 +1,7 @@
 import { clearOfflineResumeGuard, registerAppWorker } from '@/lib/app-worker';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider } from 'react-router';
+import { RouterProvider } from '@tanstack/react-router';
 import { authCapabilities, loadAuthCapabilities } from '@/lib/api/auth-capabilities';
 import { readAuthLocale, rememberAuthLocale, subscribeAuthLocale } from '@/locales/auth-language';
 import { ConnectionStatusScreen } from '@/features/health/connection-status-screen';

@@ -2,7 +2,7 @@ import { factorRecoveryNotification } from './factor-recovery-notification';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BellIcon, BellOffIcon, DownloadIcon, KeyRoundIcon } from 'lucide-react';
-import { Link, useNavigate } from 'react-router';
+import { PortalLink, usePortalNavigate } from '@/lib/portal-routing';
 import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
@@ -57,7 +57,7 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, re
   onNavigate: () => void;
 }) {
   const copy = notificationsCopy[locale];
-  const go = useNavigate();
+  const go = usePortalNavigate();
   const { error, markFailed, refresh, markRead, feed, webPushConfiguration, setWebPushConfiguration } = inbox;
   const tabId = useId();
   const [tab, setView] = useState<'all' | 'unread'>('all');
@@ -146,7 +146,7 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, re
                   else if (exportHref) void go(exportHref);
                   choose();
                 }}>{content}</button> : (
-                  <Link to={recoveryNotice && recoveryHref ? recoveryHref : exportNotice && exportHref ? exportHref : reviewHref} onClick={choose} className="portal-notification-link">{content}</Link>
+                  <PortalLink to={recoveryNotice && recoveryHref ? recoveryHref : exportNotice && exportHref ? exportHref : reviewHref} onClick={choose} className="portal-notification-link">{content}</PortalLink>
                 )}
               </li>;
             })}

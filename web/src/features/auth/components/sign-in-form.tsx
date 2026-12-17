@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { PortalLink, usePortalSearchParams } from '@/lib/portal-routing';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -30,7 +30,7 @@ export function SignInForm({ locale, auth, notice }: {
   notice: SignedOut['notice'];
 }) {
   const copy = authCopy[locale];
-  const [search] = useSearchParams();
+  const [search] = usePortalSearchParams();
   const explicitLanguage = parseLocale(search.get('lang'));
   const languageQuery = explicitLanguage ? `?lang=${explicitLanguage}` : '';
   const passkeyAvailable = showPasskeySignIn() && notice !== 'passkeyUnavailable';
@@ -160,8 +160,8 @@ export function SignInForm({ locale, auth, notice }: {
                 </label>
               )}
               {recoveryAvailable && (
-                <Link viewTransition className="ms-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-                  to={workspacePaths.forgotPassword + languageQuery}>{copy.forgotPassword}</Link>
+                <PortalLink viewTransition className="ms-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+                  to={workspacePaths.forgotPassword + languageQuery}>{copy.forgotPassword}</PortalLink>
               )}
             </div>
           )}
@@ -178,8 +178,8 @@ export function SignInForm({ locale, auth, notice }: {
               </Button>
             </>
           )}
-          {authCapabilities().registration === true && <Link viewTransition className="text-center text-sm font-semibold underline underline-offset-4"
-            to={workspacePaths.register + languageQuery}>{locale === 'id' ? 'Buat akun' : 'Create an account'}</Link>}
+          {authCapabilities().registration === true && <PortalLink viewTransition className="text-center text-sm font-semibold underline underline-offset-4"
+            to={workspacePaths.register + languageQuery}>{locale === 'id' ? 'Buat akun' : 'Create an account'}</PortalLink>}
         </form>
       )}
     </>

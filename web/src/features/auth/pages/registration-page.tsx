@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CircleCheck } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { usePortalNavigate, usePortalSearchParams } from '@/lib/portal-routing';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { PasswordInput } from '@/components/password-input';
@@ -19,10 +19,10 @@ import { registerAccount } from '../api/registration-api';
 type RegistrationField = 'name' | 'email' | 'password' | 'password_confirmation';
 
 export function RegistrationPage() {
-  const [search, setSearch] = useSearchParams();
+  const [search, setSearch] = usePortalSearchParams();
   const language = parseLocale(search.get('lang'));
   const locale = useAuthLocale(language);
-  const navigate = useNavigate();
+  const navigate = usePortalNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const cooldown = useAuthCooldown(locale);

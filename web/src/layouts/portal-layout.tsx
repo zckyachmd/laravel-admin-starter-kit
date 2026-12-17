@@ -3,7 +3,7 @@ import { publicBrandLogo, publicBrandTagline } from '@/lib/public-brand';
 import { prefersReducedMotion } from '@/lib/motion-preference';
 import { AccountAvatar } from '@/components/account-avatar';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router';
+import { PortalLink, usePortalLocation } from '@/lib/portal-routing';
 import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { Button } from '@/components/ui/button';
@@ -83,7 +83,7 @@ export function PortalLayout({ avatar,
   theme?: 'system' | 'light' | 'dark'; preferencesDisabled?: boolean;
 }) {
   const id = useId();
-  const { pathname, hash } = useLocation();
+  const { pathname, hash } = usePortalLocation();
   const [collapsed, setCollapsed] = useState(readSidebarPreference);
   const [railMoving, setRailMoving] = useState(false);
   const [open, setOpen] = useState<string>();
@@ -155,19 +155,19 @@ export function PortalLayout({ avatar,
           const active = pathname === path || submenu.some((child) => child.path === pathname + hash);
           const iconView = <Icon>{icon}</Icon>;
           if (!submenu.length) {
-            const link = <NavLink key={path} end to={path + languageQuery} className="portal-nav-item"
+            const link = <PortalLink key={path} aria-current={pathname.toLowerCase() === path.toLowerCase() ? 'page' : undefined} to={path + languageQuery} className="portal-nav-item"
               onClick={mobile ? activateDrawerLink : undefined}>
               {iconView}<span className="portal-nav-name">{name}</span>
-            </NavLink>;
+            </PortalLink>;
             return !mobile && collapsed ? <Tooltip key={path}>
               <TooltipTrigger asChild>{link}</TooltipTrigger>
               <TooltipContent side="right">{name}</TooltipContent>
             </Tooltip> : link;
           }
           const links = (close?: () => void) => submenu.map((child) => (
-            <Link key={child.path} aria-current={pathname + hash === child.path ? 'page' : undefined}
+            <PortalLink key={child.path} aria-current={pathname + hash === child.path ? 'page' : undefined}
               to={portalHref(child.path, languageQuery)} className={close ? "portal-popover-option portal-rail-option" : "portal-nav-item"}
-              onClick={mobile ? activateDrawerLink : close}>{child.icon}<span>{child.name}</span></Link>
+              onClick={mobile ? activateDrawerLink : close}>{child.icon}<span>{child.name}</span></PortalLink>
           ));
           if (!mobile && collapsed) return (
             <PortalPopover key={path} label={name} icon={iconView} open={open === groupId} active={active}
@@ -252,7 +252,7 @@ export function PortalLayout({ avatar,
               <ol>
                 {breadcrumbParents.map(({ label, path }, index) => <li key={path ?? label}>
                   {index > 0 && <span aria-hidden="true">›</span>}
-                  {path ? <Link to={portalHref(path, languageQuery)}>{label}</Link> : <span>{label}</span>}
+                  {path ? <PortalLink to={portalHref(path, languageQuery)}>{label}</PortalLink> : <span>{label}</span>}
                 </li>)}
                 <li>
                   {breadcrumbParents.length > 0 && <span aria-hidden="true">›</span>}
@@ -306,10 +306,10 @@ export function PortalLayout({ avatar,
                     </div>
                     <div className="portal-account-actions">
                       {accountItems.map((item) => (
-                        <Link key={item.path} to={portalHref(item.path, languageQuery)} className="portal-popover-option"
+                        <PortalLink key={item.path} to={portalHref(item.path, languageQuery)} className="portal-popover-option"
                           aria-current={pathname + hash === item.path ? 'location' : undefined} onClick={close}>
                           {item.icon}<span>{item.name}</span>
-                        </Link>
+                        </PortalLink>
                       ))}
                     </div>
                     <div className="portal-account-signout">

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { usePortalSearchParams } from '@/lib/portal-routing';
 import { api } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
@@ -16,7 +16,7 @@ type Filters = { q?: string; page: number; targetId?: number };
 type Props = { locale: Locale; expireSession: () => void; accountId: number };
 
 export function InstanceRoleAssignments(props: Props) {
-  const [params] = useSearchParams();
+  const [params] = usePortalSearchParams();
   const hint = params.get('user') ?? '';
   const id = /^[1-9][0-9]*$/.test(hint) ? Number(hint) : undefined;
   const targetId = Number.isSafeInteger(id) ? id : undefined;

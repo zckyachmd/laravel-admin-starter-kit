@@ -2,7 +2,7 @@ import { FactorRecoveryPanel } from '../components/factor-recovery-panel';
 import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, type usePreferences } from '../index';
 import { ArrowRight, CircleCheckIcon, Laptop, ShieldCheckIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { PortalLink, usePortalLocation } from '@/lib/portal-routing';
 import { accountSectionFromHash, accountSectionHash, accountSectionId, accountSections } from '../account-sections';
 import { accountLayoutCopy } from '@/locales/account';
 import { accountEmailCopy } from '@/locales/account-email';
@@ -37,7 +37,7 @@ export function AccountPage({
   passwordChanged: () => void;
   authenticatorEnabled?: () => void;
 }) {
-  const location = useLocation();
+  const location = usePortalLocation();
   const securityHeading = useRef<HTMLHeadingElement>(null);
   const [verifiedEmail, setVerifiedEmail] = useState<string>();
   const [confirmedAccountId, setConfirmedAccountId] = useState<number>();
@@ -73,8 +73,7 @@ export function AccountPage({
         </Alert>
       )}
       <nav className="account-tabs" aria-label={labels.label}>
-        {accountSections.map((key) => <Link key={key} to={{ pathname: location.pathname, search: location.search, hash: accountSectionHash(key) }}
-          preventScrollReset aria-current={section === key ? 'page' : undefined}>{labels[key]}</Link>)}
+        {accountSections.map((key) => <PortalLink key={key} to={{ pathname: location.pathname, search: location.search, hash: accountSectionHash(key) }} aria-current={section === key ? 'page' : undefined}>{labels[key]}</PortalLink>)}
       </nav>
       <section className="portal-account-panels" aria-label={t.workspace}>
         {section === 'profile' && <div className="portal-account-anchor" id={accountSectionId('profile')} tabIndex={-1}>
@@ -104,12 +103,12 @@ export function AccountPage({
             )}
           </div>
           <FactorRecoveryPanel key={identity.id} accountId={identity.id} locale={locale} disabled={controlsDisabled} expireSession={expireSession} />
-          <Link className="account-session-link" preventScrollReset
+          <PortalLink className="account-session-link"
             to={{ pathname: location.pathname, search: location.search, hash: accountSectionHash('sessions') }}>
             <Laptop size={18} aria-hidden="true" />
             <span>{labels.reviewSessions}</span>
             <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          </PortalLink>
         </div>}
         {section === 'sessions' && <div className="portal-account-anchor" id={accountSectionId('sessions')} tabIndex={-1}><SessionsPanel locale={locale} expireSession={expireSession} controlsDisabled={controlsDisabled}
           revoking={action === 'revoke'} runRevoke={(revoke) => runAction('revoke', revoke)} /></div>}

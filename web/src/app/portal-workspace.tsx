@@ -4,7 +4,9 @@ import { useRealtimeTransport, type RealtimeTransport } from '@/lib/realtime/use
 import { usePresenceLease } from '@/features/auth/hooks/use-presence-lease';
 import { useSessionRealtime } from '@/features/auth/hooks/use-session-realtime';
 import { Component, Suspense, type ReactNode, useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
-import { Outlet, useBlocker, useLocation, useMatches, useNavigate } from 'react-router';
+import { Outlet, useBlocker, useMatches } from '@tanstack/react-router';
+import { usePortalLocation, usePortalNavigate } from '@/lib/portal-routing';
+import { WorkspaceOutlet } from './workspace-context';
 import type { Preferences } from '@/features/account/api/preferences-api';
 import { useAccountAvatar } from '@/features/account/hooks/use-account-avatar';
 import { usePreferences } from '@/features/account/hooks/use-preferences';
@@ -95,14 +97,14 @@ type WorkspaceProps = {
 };
 
 export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, recheckSession, passwordChanged, authenticatorEnabled, busy, sessionPaused = false, locale: fallbackLocale, notice }: WorkspaceProps) {
-  const route = useMatches().at(-1)?.handle as WorkspaceRouteHandle;
+  const route = useMatches({ select: (matches) => matches.at(-1)?.staticData.portal }) as WorkspaceRouteHandle;
   const page = route.module;
   const telemetryPage = page === 'auditTrail' ? 'audit'
     : page === 'accessRequests' || page === 'roles' || page === 'teams' ? 'users' : page;
   useLayoutEffect(() => listenForClientErrors(telemetryPage, identity.id), [identity.id, telemetryPage]);
   const teamReadOnly = identity.active_team_read_only === true;
-  const location = useLocation();
-  const navigate = useNavigate();
+  const location = usePortalLocation();
+  const navigate = usePortalNavigate();
   const currentLocation = useRef(location);
   useLayoutEffect(() => { currentLocation.current = location; }, [location]);
   const override = parseLocale(new URLSearchParams(location.search).get('lang'));
@@ -139,11 +141,10 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
   useConnectivityToast(resolvedLocale, serviceStatus, retryConnection);
   const connectionPaused = sessionPaused || connectivity.status === 'offline';
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => connectionPaused
-    && currentLocation.pathname !== nextLocation.pathname);
-  useEffect(() => {
-    if (blocker.state === 'blocked') blocker.reset();
-  }, [blocker]);
+  useBlocker({
+    shouldBlockFn: ({ current, next }) => connectionPaused && current.pathname !== next.pathname,
+    enableBeforeUnload: false,
+  });
   useLayoutEffect(() => {
     pauseWorkspaceWrites(connectionPaused);
     return () => pauseWorkspaceWrites(false);
@@ -254,8 +255,10 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
           : <Suspense fallback={<WorkspaceRoutePending label={startupCopy[locale].loadingPage}>{routeLoading}</WorkspaceRoutePending>}>
           <PortalSectionFocus id={anchor?.id} pathname={location.pathname} />
           {!teamReadOnly && route.visit && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} visit={route.visit} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
-          <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
-            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, adminLinks, avatar, avatarChanged, directoryPresenceTransport } satisfies WorkspaceOutletContext} />
+          <WorkspaceOutlet value={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
+            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, adminLinks, avatar, avatarChanged, directoryPresenceTransport }}>
+            <Outlet />
+          </WorkspaceOutlet>
         </Suspense>}
       </PortalPageBoundary>
     </PortalLayout></DisplayTimeZone>

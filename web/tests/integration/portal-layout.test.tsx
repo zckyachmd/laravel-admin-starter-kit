@@ -1,12 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
+import { PortalRouterFixture } from '../support/portal-router-fixture';
 import { expect, test, vi } from 'vitest';
 import { PortalLayout } from '@/layouts/portal-layout';
 import { workspaceCopy } from '@/locales/workspace';
 
 test('renders only supplied controls and marks the real link within a submenu', () => {
   const markup = renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/workspace/users/roles?lang=en']}>
+    <PortalRouterFixture initialEntries={['/workspace/users/roles?lang=en']}>
       <PortalLayout locale="en" loading={false} identity={{ name: 'Demo Account', email: 'demo@example.test' }}
         labels={workspaceCopy.en} sections={[
           { label: 'Administration', items: [{ name: 'Users', path: '/workspace/users', icon: <path />,
@@ -17,7 +17,7 @@ test('renders only supplied controls and marks the real link within a submenu', 
         footerActions={<a href="/workspace/help">Help</a>}>
         <h1>Roles</h1>
       </PortalLayout>
-    </MemoryRouter>,
+    </PortalRouterFixture>,
   );
   expect(markup).toMatch(/href="\/workspace\/dashboard\?lang=en"[^>]*>Dashboard<\/a>/);
   expect(markup).toContain('<span aria-current="page" title="Roles">Roles</span>');

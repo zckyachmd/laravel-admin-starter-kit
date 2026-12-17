@@ -1,6 +1,6 @@
 import { FunnelXIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { usePortalLocation } from '@/lib/portal-routing';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
@@ -15,7 +15,7 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close 
   const ui = directoryUi[locale];
   const copy = usersDirectoryCopy[locale];
   const labelId = useId();
-  const { key: locationKey } = useLocation();
+  const { key: locationKey } = usePortalLocation();
   const statusTrigger = useRef<HTMLButtonElement>(null);
   const commitTimer = useRef<number>(undefined);
   type Filter = Pick<UsersQuery, 'status' | 'team_id'>;

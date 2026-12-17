@@ -1,7 +1,7 @@
 import { factorRecoveryNotification } from './factor-recovery-notification';
 import { createElement, useEffect, useEffectEvent, useRef } from 'react';
 import { BellIcon, DownloadIcon } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { usePortalNavigate } from '@/lib/portal-routing';
 import { dismissAppToast, showAppToast } from '@/lib/app-toast';
 import type { Locale } from '@/locales';
 import { notificationsCopy } from '@/locales/notifications';
@@ -16,7 +16,7 @@ function foreground() {
 }
 
 export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number, exportHref?: string, recoveryHref?: string) {
-  const navigate = useNavigate();
+  const navigate = usePortalNavigate();
   const timeZone = useDisplayTimeZone();
   const currentCopy = useEffectEvent(() => notificationsCopy[locale]);
   const currentLocale = useEffectEvent(() => locale);

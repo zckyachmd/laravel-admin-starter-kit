@@ -1,10 +1,17 @@
-import { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Outlet, useLocation, useMatches, useNavigation, useNavigationType } from 'react-router';
+import { createContext, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { Outlet, useMatches, useRouter, useRouterState } from '@tanstack/react-router';
+import { usePortalLocation } from '@/lib/portal-routing';
 import { useAuthLocale } from '@/locales/auth-language';
 import type { Locale } from '@/locales';
 import { useDocumentPresentation } from '@/lib/document-presentation';
 import { Toaster } from '@/components/ui/sonner';
 import './route-chrome.css';
+
+declare module '@tanstack/react-router' {
+  interface StaticDataRouteOption {
+    portal?: { title?: (locale: Locale) => string; module?: string };
+  }
+}
 
 const toastPhoneViewport = '(max-width: 600px)';
 function watchToastViewport(onChange: () => void) {
@@ -31,7 +38,7 @@ export function WorkspaceRoutePending({ label, children }: { label: string; chil
 
 export function useWorkspacePresentation(title: string, locale?: Locale) {
   const setWorkspacePresentation = useContext(WorkspacePresentationContext);
-  const { key: locationKey } = useLocation();
+  const { key: locationKey } = usePortalLocation();
 
   useLayoutEffect(() => {
     if (!setWorkspacePresentation || !locale) return;
@@ -42,26 +49,29 @@ export function useWorkspacePresentation(title: string, locale?: Locale) {
 }
 
 export function RouteChrome() {
-  const { pathname, search, key } = useLocation();
+  const { pathname, search, key } = usePortalLocation();
   const [workspacePending, setWorkspacePending] = useState(false);
   const [workspacePresentation, setWorkspacePresentation] = useState<WorkspacePresentation | null>(null);
   const [routeProgress, setRouteProgress] = useState({ pathname, changed: false });
-  const navigationType = useNavigationType();
+  const router = useRouter();
+  const action = useRef('REPLACE');
+  useLayoutEffect(() => router.history.subscribe(({ action: change }) => { action.current = change.type; }), [router]);
   // An automatic entry redirect belongs to the existing boot bar, not a new completion.
-  if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: navigationType !== 'REPLACE' });
-  const navigation = useNavigation();
+  if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: action.current !== 'REPLACE' });
+  const pathPending = useRouterState({ select: (state) =>
+    state.isLoading && state.location.pathname !== state.resolvedLocation?.pathname,
+  });
   const fallbackLocale = useAuthLocale(new URLSearchParams(search).get('lang'));
   const activeWorkspace = workspacePresentation?.locationKey === key ? workspacePresentation : undefined;
   const locale = activeWorkspace?.locale ?? fallbackLocale;
   const phone = useSyncExternalStore(watchToastViewport, readToastViewport, () => false);
-  const route = useMatches().at(-1)?.handle as { title?: (locale: Locale) => string; module?: string } | undefined;
+  const route = useMatches({ select: (matches) => matches.at(-1)?.staticData.portal });
   // Protected pages only publish their title once the current Workspace knows its locale.
   const pageTitle = activeWorkspace?.title ?? (route?.module ? undefined : route?.title?.(locale));
   useDocumentPresentation(pageTitle, locale);
 
   // Suspense can start after the router has committed the new location.
-  const pending = (navigation.state !== 'idle' && navigation.location?.pathname !== pathname)
-    || (routeProgress.changed && workspacePending);
+  const pending = pathPending || (routeProgress.changed && workspacePending);
   // Search-only changes (e.g. changing language) keep both the page and bar mounted.
   return <>
     <div aria-hidden="true" key={pathname}

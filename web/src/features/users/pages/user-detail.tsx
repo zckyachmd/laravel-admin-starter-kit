@@ -1,6 +1,7 @@
 import { UserSessionsSection } from '../components/end-user-sessions';
 import { sessionControl, safePasskeyCount } from '../api/user-session-control-api';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { PortalLink, usePortalLocation, usePortalNavigate, usePortalSearchParams } from '@/lib/portal-routing';
+import { useParams } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, XIcon } from 'lucide-react';
 import { workspacePaths } from '@/app/portal-paths';
@@ -26,14 +27,14 @@ const copy = {
 };
 
 export function UserDetail({ accountId, locale, expireSession, canManageRoles, presenceTransport }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
-  const id = Number(useParams().userId);
+  const id = Number(useParams({ strict: false }).userId);
   return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles, presenceTransport }} />;
 }
 
 function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
   const t = copy[locale];
-  const [query] = useSearchParams();
-  const navigate = useNavigate();
+  const [query] = usePortalSearchParams();
+  const navigate = usePortalNavigate();
   const from = query.get('from') ?? '';
   const back = new URLSearchParams(from);
   for (const key of Array.from(back.keys())) {
@@ -43,7 +44,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   if (language === 'id' || language === 'en') back.set('lang', language);
   const requestedMemberships = query.get('tab') === 'access' || query.get('section') === 'teams';
   const tab = detailTabs.find((t) => t === query.get('tab')) ?? 'summary';
-  const { key: locationKey } = useLocation();
+  const { key: locationKey } = usePortalLocation();
   const [drawer, setDrawer] = useState({ locationKey, open: true });
   const [emailConfirming, setEmailConfirming] = useState(false);
   const [sessionConfirming, setSessionConfirming] = useState(false);
@@ -110,16 +111,16 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
       </div>
       {detail === undefined
         ? <div className="user-detail-tabs" aria-hidden="true">{detailTabs.map((section) => <span key={section} data-current={tab === section || undefined}>{t[section]}</span>)}</div>
-        : <nav className="user-detail-tabs" aria-label={t.title}>{detailTabs.map((section) => <Link key={section} to={href(section)} aria-current={tab === section ? 'page' : undefined}>{t[section]}</Link>)}</nav>}
+        : <nav className="user-detail-tabs" aria-label={t.title}>{detailTabs.map((section) => <PortalLink key={section} to={href(section)} aria-current={tab === section ? 'page' : undefined}>{t[section]}</PortalLink>)}</nav>}
       <div className="user-detail-body" key={tab}>
         {detail === undefined ? <DetailPlaceholder tab={tab} t={t} /> : <>
         {tab === 'summary' && <div className="user-detail-summary">
           <section aria-labelledby="user-detail-portal-role">
             <div className="user-detail-membership-header">
               <div><h3 id="user-detail-portal-role">{t.role}</h3><p className="ui-muted">{t.roleScope}</p></div>
-              {canManageRoles && <Link className="portal-ghost user-detail-role-link" to={userRolesHref(id, language)}>
+              {canManageRoles && <PortalLink className="portal-ghost user-detail-role-link" to={userRolesHref(id, language)}>
                 {t.manage}<ArrowRight size={14} aria-hidden="true" />
-              </Link>}
+              </PortalLink>}
             </div>
             <span className="users-role">{roleLabel(detail, locale)}</span>
             {(detail.is_disabled || detail.requires_setup) && <dl className="user-detail-account-status">

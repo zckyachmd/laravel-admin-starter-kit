@@ -1,5 +1,5 @@
 import { BadgeCheck, ChevronRight, ImagePlus, Mail, Pencil, Settings2, ShieldCheck, UserRound } from 'lucide-react';
-import { Link, useLocation } from 'react-router';
+import { PortalLink, usePortalLocation } from '@/lib/portal-routing';
 import { toast } from 'sonner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AccountAvatar } from '@/components/account-avatar';
@@ -23,7 +23,7 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
   controlsDisabled: boolean;
   runSave: (save: () => Promise<void>) => Promise<void>;
 }) {
-  const location = useLocation();
+  const location = usePortalLocation();
   const profile = profileCopy[locale];
   const t = accountLayoutCopy[locale];
   const [edit, setEdit] = useState(false);
@@ -104,12 +104,12 @@ export function ProfilePanel({ identity, locale, updateIdentity, expireSession, 
           { key: 'security', icon: ShieldCheck, description: t.relatedSecurity },
           { key: 'appearance', icon: Settings2, description: t.relatedPreferences },
         ] as const).map(({ key, icon: Icon, description }) => (
-          <Link key={key} className="account-row account-related-link" preventScrollReset
+          <PortalLink key={key} className="account-row account-related-link"
             to={{ pathname: location.pathname, search: location.search, hash: `#account-${key}` }}>
             <span className="account-row-icon"><Icon aria-hidden="true" /></span>
             <span className="account-row-copy"><strong>{t[key]}</strong><small>{description}</small></span>
             <ChevronRight size={16} className="account-related-chevron" aria-hidden="true" />
-          </Link>
+          </PortalLink>
         ))}
       </section>
     </div>

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
+import { PortalRouterFixture } from '../../support/portal-router-fixture';
 import { expect, test, vi } from 'vitest';
 import { NotificationMenu } from '@/features/notifications/notification-menu';
 import type { NotificationInbox } from '@/features/notifications/use-notification-inbox';
@@ -19,8 +19,8 @@ function panel(overrides: Partial<NotificationInbox> = {}, webPushEnabled = true
     scope: 'test-scope', feed, webPushConfiguration: undefined, setWebPushConfiguration: vi.fn(),
     error: undefined, markFailed: false, realtimeStatus: 'not-expected', refresh: vi.fn(), markRead: vi.fn(), readPage: vi.fn(), opened: vi.fn(), ...overrides,
   };
-  return renderToStaticMarkup(<MemoryRouter><NotificationMenu accountId={1} locale="id" inbox={inbox} webPushEnabled={webPushEnabled}
-    reviewHref="/users?lang=id#users-access-requests" onNavigate={vi.fn()} /></MemoryRouter>);
+  return renderToStaticMarkup(<PortalRouterFixture><NotificationMenu accountId={1} locale="id" inbox={inbox} webPushEnabled={webPushEnabled}
+    reviewHref="/users?lang=id#users-access-requests" onNavigate={vi.fn()} /></PortalRouterFixture>);
 }
 
 test('renders whole destination links with visible status only on unread rows', () => {

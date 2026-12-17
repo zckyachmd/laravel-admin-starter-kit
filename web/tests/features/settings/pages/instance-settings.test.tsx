@@ -66,7 +66,7 @@ test('mounts settings on its authenticated workspace entry and preserves the loc
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const stream = await renderToReadableStream(workspaceFixture('/settings?lang=id', { locale: 'id' }));
+  const stream = await renderToReadableStream(await workspaceFixture('/settings?lang=id', { locale: 'id' }));
   await stream.allReady;
   const html = await new Response(stream).text();
 

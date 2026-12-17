@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
+import { PortalRouterFixture } from '../../../support/portal-router-fixture';
 import { expect, test, vi } from 'vitest';
 import { ProfilePanel } from '@/features/account/components/profile-panel';
 
@@ -8,10 +8,10 @@ test.each([
   ['id', 'Edit profil', 'Alamat email', 'Tambah foto'],
 ] as const)('renders compact identity summary and separate actions in %s', (locale, edit, email, photo) => {
   const identity = { id: 1, name: 'Example Admin', email: 'admin@example.test' };
-  const markup = renderToStaticMarkup(<MemoryRouter>
+  const markup = renderToStaticMarkup(<PortalRouterFixture>
     <ProfilePanel identity={identity} locale={locale} controlsDisabled={false} saving={false}
       updateIdentity={vi.fn()} avatarChanged={vi.fn()} expireSession={vi.fn()} runSave={async () => {}} />
-  </MemoryRouter>);
+  </PortalRouterFixture>);
 
   expect(markup).toContain(edit);
   expect(markup).toContain(email);

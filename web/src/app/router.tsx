@@ -1,5 +1,6 @@
 import { ErrorLayout } from '@/layouts/error-layout';
-import { createBrowserRouter, Link, Navigate, Outlet, useLocation, useOutletContext, useSearchParams } from 'react-router';
+import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
+import { PortalLink, PortalRedirect, createPortalBrowserHistory, parsePortalSearch, stringifyPortalSearch, usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
 import { RegistrationPage } from '@/features/auth/pages/registration-page';
 import { consumeRegistrationFragment } from '@/features/auth/api/registration-api';
 import { AuthPage, AuthScreen, PasswordRecoveryPage, useAuthSession, type AuthSession } from '../features/auth';
@@ -13,25 +14,27 @@ import { teamInvitationCopy } from '@/locales/team-invitations';
 import { errorPagesCopy } from '@/locales/error-pages';
 import { Button } from '@/components/ui/button';
 import { ArrowLeftIcon, RefreshCwIcon } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import { configurePortalPaths, workspacePaths } from './portal-paths';
 import { Workspace } from './portal-workspace';
 import { RouteChrome } from './route-chrome';
 import { createWorkspaceRoutes } from './workspace-routes';
 
+const GuestSessionContext = createContext<AuthSession | null>(null);
+
 // Keep the guest session check alive across recovery routes. A path transition
 // still rechecks the server, but a verified guest does not flash the startup gate.
 function GuestSessionLayout() {
-  const { pathname, state } = useLocation();
+  const { pathname, state } = usePortalLocation();
   const notice = pathname === workspacePaths.login ? state?.notice : undefined;
   const signedOutNotice = notice === 'expired' || notice === 'passwordChanged' || notice === 'authenticatorEnabled' ? notice : undefined;
   const auth = useAuthSession(signedOutNotice, pathname);
-  return <Outlet context={auth} />;
+  return <GuestSessionContext value={auth}><Outlet /></GuestSessionContext>;
 }
 
 function useEntryLocale(syncSignIn = false) {
-  const [search, setSearch] = useSearchParams();
-  const { state } = useLocation();
+  const [search, setSearch] = usePortalSearchParams();
+  const { state } = usePortalLocation();
   const language = parseLocale(search.get('lang'));
   const preferred = useAuthLocale(undefined);
   const locale = language ?? preferred;
@@ -63,23 +66,24 @@ function useEntryLocale(syncSignIn = false) {
 
 function LoginEntry() {
   const { locale, query, changeLocale } = useEntryLocale(!hasAccountEmailLink());
-  const auth = useOutletContext<AuthSession>();
+  const auth = useContext(GuestSessionContext);
+  if (!auth) throw new Error('Sign-in requires its guest session route');
   const destination = hasAccountEmailLink() ? workspacePaths.account : workspacePaths.dashboard;
   return <AuthScreen auth={auth} locale={locale} onChangeLocale={changeLocale}
-    renderWorkspace={() => <Navigate to={destination + query} replace />} />;
+    renderWorkspace={() => <PortalRedirect to={destination + query} replace />} />;
 }
 
 function WorkspaceEntry() {
   const { locale, query, changeLocale } = useEntryLocale();
   return <AuthPage locale={locale} onChangeLocale={changeLocale}
-    signedOutView={(notice) => <Navigate to={workspacePaths.login + query} state={notice ? { notice } : null} replace />}
+    signedOutView={(notice) => <PortalRedirect to={workspacePaths.login + query} state={notice ? { notice } : null} replace />}
     renderWorkspace={(state) => <Workspace key={state.identity.id} {...state} locale={locale} />} />;
 }
 
 let initialTeamInvitationToken: string | undefined;
 
 function TeamInvitationEntry() {
-  const [query, setQuery] = useSearchParams();
+  const [query, setQuery] = usePortalSearchParams();
   const locale = useAuthLocale(query.get('lang'));
   return <TeamInvitationPage locale={locale} token={initialTeamInvitationToken} clearToken={() => { initialTeamInvitationToken = undefined; }}
     onChangeLocale={(lang) => {
@@ -95,9 +99,9 @@ function TeamInvitationEntry() {
 function UnavailablePage({ notFound = false }: { notFound?: boolean }) {
   const { locale, query, changeLocale } = useEntryLocale();
   return <ErrorLayout locale={locale} onChangeLocale={changeLocale} kind={notFound ? 'notFound' : 'disabled'}
-    action={<Link className="ui-button error-layout-action" replace to={workspacePaths.login + query}>
+    action={<PortalLink className="ui-button error-layout-action" replace to={workspacePaths.login + query}>
       <ArrowLeftIcon size={16} aria-hidden="true" />{errorPagesCopy[locale].back}
-    </Link>} />;
+    </PortalLink>} />;
 }
 
 function RuntimeErrorPage() {
@@ -109,9 +113,9 @@ function RuntimeErrorPage() {
 }
 
 function PortalEntry() {
-  const [query] = useSearchParams();
+  const [query] = usePortalSearchParams();
   const language = parseLocale(query.get('lang'));
-  return <Navigate to={workspacePaths.login + (language ? `?lang=${language}` : '')} replace />;
+  return <PortalRedirect to={workspacePaths.login + (language ? `?lang=${language}` : '')} replace />;
 }
 
 export function createPortalRouter() {
@@ -125,22 +129,40 @@ export function createPortalRouter() {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }
 
-  return createBrowserRouter([
-    { element: <RouteChrome />, errorElement: <RuntimeErrorPage />, children: [
-      { path: '/', element: <PortalEntry /> },
-      { path: workspacePaths.teamInvitation, element: <TeamInvitationEntry />,
-        handle: { title: (locale: Locale) => teamInvitationCopy[locale].title } },
-      { element: <GuestSessionLayout />, children: [
-        { path: workspacePaths.register, element: capabilities.registration === true ? <RegistrationPage /> : <UnavailablePage />,
-          handle: capabilities.registration === true ? { title: (locale: Locale) => locale === 'id' ? 'Daftar' : 'Create account' } : undefined },
-        { path: workspacePaths.login, element: <LoginEntry /> },
-        { path: workspacePaths.forgotPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="request" mode="request" /> : <UnavailablePage />,
-          handle: capabilities.password_recovery !== 'off' ? { title: (locale: Locale) => locale === 'id' ? 'Lupa Kata Sandi' : 'Forgot Password' } : undefined },
-        { path: workspacePaths.resetPassword, element: capabilities.password_recovery !== 'off' ? <PasswordRecoveryPage key="reset" mode="reset" /> : <UnavailablePage />,
-          handle: capabilities.password_recovery !== 'off' ? { title: (locale: Locale) => locale === 'id' ? 'Atur Ulang Kata Sandi' : 'Reset Password' } : undefined },
-      ] },
-      { element: <WorkspaceEntry />, children: createWorkspaceRoutes() },
-      { path: '*', element: <UnavailablePage notFound /> },
-    ] },
-  ]);
+  const root = createRootRoute({
+    component: RouteChrome,
+    errorComponent: RuntimeErrorPage,
+    notFoundComponent: () => <UnavailablePage notFound />,
+  });
+  const guest = createRoute({ getParentRoute: () => root, id: 'guest', component: GuestSessionLayout });
+  const workspace = createRoute({ getParentRoute: () => root, id: 'workspace', component: WorkspaceEntry });
+  const registration = capabilities.registration === true;
+  const recovery = capabilities.password_recovery !== 'off';
+
+  return createRouter({
+    routeTree: root.addChildren([
+      createRoute({ getParentRoute: () => root, path: '/', component: PortalEntry }),
+      createRoute({ getParentRoute: () => root, path: workspacePaths.teamInvitation, component: TeamInvitationEntry,
+        staticData: { portal: { title: (locale: Locale) => teamInvitationCopy[locale].title } } }),
+      guest.addChildren([
+        createRoute({ getParentRoute: () => guest, path: workspacePaths.register,
+          component: registration ? RegistrationPage : () => <UnavailablePage />,
+          staticData: registration ? { portal: { title: (locale: Locale) => locale === 'id' ? 'Daftar' : 'Create account' } } : undefined }),
+        createRoute({ getParentRoute: () => guest, path: workspacePaths.login, component: LoginEntry }),
+        createRoute({ getParentRoute: () => guest, path: workspacePaths.forgotPassword,
+          component: recovery ? () => <PasswordRecoveryPage key="request" mode="request" /> : () => <UnavailablePage />,
+          staticData: recovery ? { portal: { title: (locale: Locale) => locale === 'id' ? 'Lupa Kata Sandi' : 'Forgot Password' } } : undefined }),
+        createRoute({ getParentRoute: () => guest, path: workspacePaths.resetPassword,
+          component: recovery ? () => <PasswordRecoveryPage key="reset" mode="reset" /> : () => <UnavailablePage />,
+          staticData: recovery ? { portal: { title: (locale: Locale) => locale === 'id' ? 'Atur Ulang Kata Sandi' : 'Reset Password' } } : undefined }),
+      ]),
+      workspace.addChildren(createWorkspaceRoutes(workspace)),
+      createRoute({ getParentRoute: () => root, path: '$', component: () => <UnavailablePage notFound /> }),
+    ]),
+    history: createPortalBrowserHistory(),
+    parseSearch: parsePortalSearch,
+    stringifySearch: stringifyPortalSearch,
+    trailingSlash: 'preserve',
+    notFoundMode: 'root',
+  });
 }

@@ -1,6 +1,6 @@
 import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { tablePageSizes } from '@/components/data-table-pager';
@@ -19,8 +19,8 @@ import './users-directory.css';
 export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, backgroundSearch, renderDetail }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; renderDetail?: (presence: ReadonlyMap<number, DisplayPresence>) => ReactNode }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
-  const { state: locationState, key: locationKey } = useLocation();
-  const [locationSearch, setSearch] = useSearchParams();
+  const { state: locationState, key: locationKey } = usePortalLocation();
+  const [locationSearch, setSearch] = usePortalSearchParams();
   const search = backgroundSearch ?? locationSearch;
   const { q, status, page, sort, team_id } = usersQuery(search);
   const mode = search.get('view') === 'page' || (search.has('page') && !search.has('view')) ? 'page' : 'cursor';

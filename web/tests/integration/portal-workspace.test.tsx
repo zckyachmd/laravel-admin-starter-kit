@@ -20,7 +20,7 @@ test('mounts only the active account section and guards duplicate actions', asyn
       preferences: { locale: 'en', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false,
       selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
     });
-    const stream = await renderToReadableStream(workspaceFixture('/account' + hash, { identity, updateIdentity, passwordChanged }));
+    const stream = await renderToReadableStream(await workspaceFixture('/account' + hash, { identity, updateIdentity, passwordChanged }));
     await stream.allReady;
     return new Response(stream).text();
   }
@@ -63,20 +63,20 @@ test.each([
   ['/dashboard?lang=id', 'en', 'id', '?lang=id'],
   ['/dashboard?lang=unsupported', 'id', 'id', ''],
   ['/dashboard', 'id', 'id', ''],
-] as const)('uses only a valid URL override for links from %s', (url, locale, display, query) => {
+] as const)('uses only a valid URL override for links from %s', async (url, locale, display, query) => {
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale, theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const markup = renderToStaticMarkup(workspaceFixture(url));
+  const markup = renderToStaticMarkup(await workspaceFixture(url));
   expect(markup).toContain(`class="portal-workspace" lang="${display}"`);
   expect(markup).toContain(`href="/users${query}"`);
 });
 
-test('provides a closed mobile menu and a localized landmark and current location', () => {
+test('provides a closed mobile menu and a localized landmark and current location', async () => {
   vi.mocked(usePreferences).mockReturnValueOnce({
     preferences: { locale: 'id', theme: 'system' }, theme: 'system', themeAnimating: false, themeSaving: false, coolingDown: false, selectTheme: vi.fn(), loadError: undefined, retry: vi.fn(), save: vi.fn(),
   });
-  const markup = renderToStaticMarkup(workspaceFixture('/users?lang=id'));
+  const markup = renderToStaticMarkup(await workspaceFixture('/users?lang=id'));
 
   expect(markup).toContain('href="#portal-workspace-content">Lewati ke konten</a>');
   expect(markup).toContain('id="portal-workspace-content" tabindex="-1"');
