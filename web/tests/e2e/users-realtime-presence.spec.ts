@@ -7,7 +7,7 @@ const time = new Date('2026-12-17T06:00:00Z');
 type Beat = { tab_id: string; active: boolean };
 type Observation = { state: 'online' | 'idle' | 'offline'; expires_at: string };
 
-async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: boolean } = {}) {
+async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: boolean; pendingJoin?: boolean } = {}) {
   const beats: Beat[] = [];
   const sockets: WebSocketRoute[] = [];
   let directoryJoins = 0;
@@ -70,7 +70,10 @@ async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: 
       const message = JSON.parse(String(raw));
       if (message.event !== 'pusher:subscribe') return;
       const channel = message.data.channel;
-      if (channel === directoryChannel) directoryJoins++;
+      if (channel === directoryChannel) {
+        directoryJoins++;
+        if (options.pendingJoin) return;
+      }
       socket.send(JSON.stringify({ event: 'pusher_internal:subscription_succeeded', channel, data: '{}' }));
     });
     socket.send(JSON.stringify({ event: 'pusher:connection_established', data: JSON.stringify({ socket_id: `${sockets.length}.1`, activity_timeout: 120 }) }));
@@ -174,3 +177,25 @@ for (const options of [{ enabled: false }, { socket: false }]) {
     await expect(page.locator('.users-avatar [data-presence]')).toHaveCount(0);
   });
 }
+
+test('confirmed API recovery reconciles an unavailable Users subscription once, even if it then becomes ready', async ({ page }) => {
+  const fixture = await mockWorkspace(page, { pendingJoin: true });
+  await page.goto('/users?lang=en');
+  await expect.poll(() => fixture.directoryJoins).toBe(1);
+  await expect(page.getByText('Nara Lestari', { exact: true })).toBeVisible();
+  expect(fixture.reads).toBe(1);
+
+  await page.clock.fastForward(6_000);
+  expect(fixture.reads).toBe(1);
+  // The health hook has verified HTTP recovery; this is not the browser online event.
+  await page.evaluate(() => window.dispatchEvent(new Event('health:connection-restored')));
+  await expect.poll(() => fixture.reads).toBe(2);
+  fixture.sockets[0]!.send(JSON.stringify({
+    event: 'pusher_internal:subscription_succeeded', channel: directoryChannel, data: '{}',
+  }));
+  await page.clock.runFor(750);
+  expect(fixture.reads).toBe(2);
+
+  fixture.sockets[0]!.send(JSON.stringify({ event: 'directory.presence-changed', channel: directoryChannel, data: '{}' }));
+  await expect.poll(() => fixture.reads).toBe(3);
+});

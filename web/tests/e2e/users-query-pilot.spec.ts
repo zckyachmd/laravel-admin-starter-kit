@@ -122,3 +122,28 @@ test('a rate-limited directory read does not retry on focus or reconnect', async
   await expect(page.getByRole('button', { name: 'Wait to retry' })).toBeDisabled();
   expect(calls).toBe(1);
 });
+
+test('a stale Users cursor retains the first rows and can only restart from page one manually', async ({ page }) => {
+  await seedIdentity(page);
+  const cursors: Array<string | null> = [];
+  await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
+    const cursor = new URL(route.request().url()).searchParams.get('cursor');
+    cursors.push(cursor);
+    if (cursor) return route.fulfill({ status: 422 });
+    const first = directory(cursors.length === 1 ? 'Previous cursor rows' : 'Fresh first-page rows');
+    return route.fulfill({ json: { ...first, meta: { ...first.meta, next_cursor: cursors.length === 1 ? 'old-cursor' : null } } });
+  });
+  await page.goto('/users?lang=en&q=retain');
+  const old = page.getByText('Previous cursor rows', { exact: true });
+  const restart = page.getByRole('button', { name: 'Reload from first results', exact: true });
+  await expect(restart).toBeVisible();
+  await expect(old).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('health:connection-restored')));
+  expect(cursors).toEqual([null, 'old-cursor']);
+
+  await restart.click();
+  await expect(page.getByText('Fresh first-page rows', { exact: true })).toBeVisible();
+  await expect(old).toHaveCount(0);
+  expect(cursors).toEqual([null, 'old-cursor', null]);
+  expect(new URL(page.url()).searchParams.get('q')).toBe('retain');
+});

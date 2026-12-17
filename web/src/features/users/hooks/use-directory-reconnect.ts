@@ -1,21 +1,17 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import { useEffect, useEffectEvent } from 'react';
-import { connectionRestoredEvent } from '@/lib/connectivity-events';
+import { ApiHttpError } from '@/lib/api/errors';
 
-export function useDirectoryReconnect(client: QueryClient, key: QueryKey, presenceEnabled: boolean) {
-  const reconnect = useEffectEvent(() => {
-    if (presenceEnabled || navigator.onLine === false) return;
-
-    // Read the exact cache state, not a placeholder or another filter's prior rows.
-    const state = client.getQueryState(key);
-    if (state?.status !== 'success' || state.fetchStatus !== 'idle') return;
-
+export function reconcileDirectory(client: QueryClient, key: QueryKey) {
+  // Read the exact cache state, not a placeholder or another filter's prior rows.
+  const state = client.getQueryState(key);
+  if (!state) return false;
+  if (state.status === 'pending') return state.fetchStatus === 'fetching';
+  const { error } = state;
+  const recoverable = error instanceof TypeError
+    || (error instanceof ApiHttpError && [502, 503, 504].includes(error.status));
+  if (state.status !== 'success' && !recoverable) return false;
+  if (state.fetchStatus === 'idle') {
     void client.refetchQueries({ queryKey: key, exact: true, type: 'active' }, { cancelRefetch: false });
-  });
-
-  useEffect(() => {
-    // The app emits this once after its recovery check, not on every browser online event.
-    window.addEventListener(connectionRestoredEvent, reconnect);
-    return () => window.removeEventListener(connectionRestoredEvent, reconnect);
-  }, []);
+  }
+  return true;
 }

@@ -66,3 +66,18 @@ test('a confirmed recovery never replays a rate-limited directory request', asyn
   await expect(page.getByRole('button', { name: 'Wait to retry' })).toBeDisabled();
   expect(requests).toBe(1);
 });
+
+test('a confirmed recovery reconciles a temporary API failure rather than leaving the failed directory', async ({ page }) => {
+  await seedWorkspace(page);
+  let reads = 0;
+  await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
+    ++reads;
+    return reads === 1 ? route.fulfill({ status: 503 }) : route.fulfill({ json: directory('Recovered row') });
+  });
+  await page.goto('/users?lang=en');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  expect(reads).toBe(1);
+  await restore(page);
+  await expect(page.getByText('Recovered row')).toBeVisible();
+  expect(reads).toBe(2);
+});
