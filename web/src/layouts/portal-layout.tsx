@@ -67,14 +67,14 @@ function readSidebarPreference(): boolean {
 }
 
 export function PortalLayout({ avatar,
-  locale, loading, identity, labels: t, sections, languageQuery, breadcrumbParents, currentTitle,
+  locale, loading, identity, labels: t, sections, languageQuery, breadcrumbParents, currentTitle, contentScrollKey,
   controlsDisabled, signingOut, signOut, children, alerts, brand = { name: authCapabilities().app_name, logo: publicBrandLogo, tagline: publicBrandTagline || defaultTagline[locale] },
   command, notifications, unreadNotifications, notificationScope, onNotificationsOpen, teamSwitcher, footerActions, accountItems = [],
   changeTheme, theme = 'system', preferencesDisabled = false,
 }: {
   avatar?: string; locale: Locale; loading: boolean; identity: { name: string; email: string };
   labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
-  languageQuery: string; breadcrumbParents: { label: string; path?: string }[]; currentTitle: string;
+  languageQuery: string; breadcrumbParents: { label: string; path?: string }[]; currentTitle: string; contentScrollKey?: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode; alerts?: ReactNode;
   brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: (mobile?: MobileTeamPicker) => ReactNode;
   unreadNotifications?: number; notificationScope?: string; onNotificationsOpen?: () => void;
@@ -115,9 +115,10 @@ export function PortalLayout({ avatar,
     ], { duration: 340, easing: 'ease-out' });
     return () => animation?.cancel();
   }, [notificationScope, unreadNotifications]);
+  const scrollKey = contentScrollKey ?? pathname;
   useLayoutEffect(() => {
     if (window.matchMedia('(min-width: 1024px)').matches) content.current?.scrollTo(0, 0);
-  }, [pathname]);
+  }, [scrollKey]);
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');

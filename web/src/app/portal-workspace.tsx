@@ -206,6 +206,8 @@ function WorkspaceFrame({ route, identity, initialPreferences, signOut, updateId
   const anchor = routeUnavailable ? undefined : route.anchor?.(location.hash, locale);
   const { sections, accountItems, commandSections, sectionFor, adminLinks } = workspaceNavigation(locale, identity);
   const routePath = workspacePaths[page];
+  // The route-backed Users drawer does not replace the directory scroll surface.
+  const contentScrollKey = page === 'users' ? routePath : undefined;
   const group = sectionFor(routePath);
   const anchorTitle = anchor?.title;
   const breadcrumbParents = page === 'dashboard' ? [] : [
@@ -245,7 +247,7 @@ function WorkspaceFrame({ route, identity, initialPreferences, signOut, updateId
         {notice && <Alert variant="destructive"><AlertDescription>{authCopy[locale][notice]}</AlertDescription></Alert>}
       </>}
       footerActions={<FooterActions locale={locale} status={serviceStatus} realtime={realtime} version={authCapabilities().app_version} />}
-      currentTitle={anchorTitle ?? currentTitle} controlsDisabled={controlsDisabled} signingOut={busy}
+      currentTitle={anchorTitle ?? currentTitle} contentScrollKey={contentScrollKey} controlsDisabled={controlsDisabled} signingOut={busy}
       signOut={() => void runAction('logout', signOut)} theme={preferences.theme}
       changeTheme={preferences.preferences ? (origin) => {
         const theme = preferences.theme;
