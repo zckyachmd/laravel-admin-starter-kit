@@ -102,7 +102,7 @@ function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps
         </div>
         {visible.length === 0 && <p className="ui-muted" role="status">{continuation ? t.noneLoaded : t.empty}</p>}
         {visible.length > 0 && <ul className="divide-y divide-[var(--line)]">
-          {visible.map((row, index) => <li key={index} className="py-3">
+          {visible.map((row, index) => <li key={row.event + ":" + row.occurred_at + ":" + index} className="py-3">
             <details>
               <summary className="cursor-pointer rounded focus-visible:outline-2">
                 <span className="font-medium">{auditEventLabel(row.event, locale) ?? t.unknown}</span>
