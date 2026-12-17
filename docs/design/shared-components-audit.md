@@ -20,6 +20,10 @@
 - **Ownership:** primitive menangani semantik menu, navigasi keyboard, portal, collision dan fokus. Fitur tetap memiliki urutan aksi, label, izin, konfirmasi, toast, request/export dan navigasi drawer. API tetap otoritatif; menu bukan kontrol izin. Hasil izin yang datang setelah menu terbuka tidak boleh memindahkan fokus, atau menampilkan aksi bagi baris lama.
 - **Lulus/rollback:** jalankan regresi per jalur sebelum melanjutkan. Buktikan CSV/XLSX mengikuti filter, permintaan tidak ganda; menu baris hanya satu, terbuka di posisi kursor, stabil saat resize/scroll dan saat izin berubah, fokus balik benar dan separator destruktif hanya satu. Pertahankan renderer lama untuk konsumen yang belum dipindah; hapus setelah keduanya lulus. Jika satu migrasi gagal, revert PR jalur itu saja; kontrak API dan daftar aksi tidak berubah.
 
+### Implementasi P1.2 · Aksi baris Pengguna
+
+Tombol elipsis (termasuk sentuh dan keyboard) memakai DropdownMenu, klik kanan baris memakai ContextMenu. Keduanya nonmodal dan berbagi daftar aksi Pengguna; Radix mengatur posisi, collision, item fokus dan klik luar. Tidak ada long-press kustom untuk pengguna sentuh. Escape dan Tab mengembalikan fokus ke elipsis, atau toolbar jika baris sudah hilang. Aksi keamanan masih memakai konfirmasi dan bukti yang sama; pergantian baris membatalkan pemeriksaan kemampuan lama. Menu tidak mengunci scroll atau menahan overscroll; scroll di luar menu menutup menu supaya tidak terlepas dari baris.
+
 ## P2 · Ganti posisi Popover desktop, jangan ganti Sheet mobile
 
 **Bukti.** [PortalPopover](../../web/src/layouts/responsive-popover.tsx) diimpor [PortalLayout](../../web/src/layouts/portal-layout.tsx) (navigasi rail, notifikasi, menu akun) dan [TOTP Management](../../web/src/features/account/components/totp-management.tsx). Saat ini wrapper mengurus klik luar, fokus opsi, penghitungan posisi rail dan resize. Mode mobile tertentu sudah memakai Radix Dialog dengan penempatan sheet. Radix Popover sudah terpasang dan dipakai [SelectField](../../web/src/components/ui/select-field.tsx).

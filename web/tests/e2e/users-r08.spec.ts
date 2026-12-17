@@ -51,7 +51,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(page).toHaveURL(/\/users\/78/);
   await expect(page.getByRole('heading', { name: member.name })).toBeVisible();
   await page.getByRole('link', { name: 'Access', exact: true }).click();
-  await expect(page.getByText('Design', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Design', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close user details' }).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   const adminAction = page.getByRole('button', { name: 'Actions for Fixture Admin' });
@@ -247,3 +247,63 @@ test('duplicate queued responses stay quiet and export notifications use standar
   expect((await downloaded).suggestedFilename()).toBe('users.csv');
   expect(downloads).toBe(1);
 });
+
+test('a delayed first-row capability cannot move focus or add actions to a different open row', async ({ page }) => {
+  await mockDirectory(page);
+  const release = Promise.withResolvers<void>();
+  const responseAttempted = Promise.withResolvers<void>();
+  await page.route('**/api/v1/users/78', async (route) => {
+    await release.promise;
+    try {
+      await route.fulfill({ json: { data: { ...member, session_control: { can_end_all: true, requires_totp: false, active_sessions: 2 } } } });
+    } catch {
+      // The previous row's request is expected to be canceled when its menu closes.
+    } finally {
+      responseAttempted.resolve();
+    }
+  });
+  await signIn(page);
+  await page.goto('/users?lang=en');
+  const first = page.getByRole('button', { name: 'Actions for Nara Lestari' });
+  const second = page.getByRole('button', { name: 'Actions for Fixture Admin' });
+  const detailRequest = page.waitForRequest('**/api/v1/users/78');
+  await first.press('Enter');
+  await detailRequest;
+  await expect(page.getByRole('menuitem', { name: 'View details' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(first).toBeFocused();
+  await second.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Actions for Fixture Admin' });
+  await menu.getByRole('menuitem', { name: 'View details' }).press('ArrowDown');
+  release.resolve();
+  await responseAttempted.promise;
+  await expect(menu.getByRole('menuitem', { name: 'Status history' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: /End .*sessions/ })).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(menu).toHaveCount(0);
+  await expect(second).toBeFocused();
+});
+
+for (const width of [320, 390]) {
+  test.describe('touch row actions at ' + width + 'px', () => {
+    test.use({ viewport: { width, height: 660 }, hasTouch: true, isMobile: true });
+    test('kebab stays within viewport and opens an explicit confirmation', async ({ page }) => {
+      await mockDirectory(page);
+      await signIn(page);
+      await page.goto('/users?lang=en');
+      const trigger = page.getByRole('button', { name: 'Actions for Nara Lestari' });
+      await trigger.tap();
+      const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
+      await expect(menu).toBeVisible();
+      await expect(menu.getByRole('separator')).toHaveCount(1);
+      const { x, width: menuWidth } = (await menu.boundingBox())!;
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + menuWidth).toBeLessThanOrEqual(width);
+      await expect(menu).toHaveCSS('overscroll-behavior-y', 'auto');
+      await expect(menu.getByRole('menuitem', { name: 'Deactivate' })).toHaveCSS('min-block-size', '44px');
+      await menu.getByRole('menuitem', { name: 'Deactivate' }).tap();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(menu).toHaveCount(0);
+    });
+  });
+}

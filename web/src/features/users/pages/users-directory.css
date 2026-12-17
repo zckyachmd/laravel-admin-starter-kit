@@ -281,14 +281,6 @@
 }
 
 .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button) { border-radius: var(--users-radius-item); }
-.users-row-options.ui-action-menu {
-  --users-menu-inset: 4px;
-  padding: calc(var(--users-menu-inset) - 1px);
-  border-radius: var(--users-radius-surface);
-}
-.users-row-options.ui-action-menu [role=menuitem] {
-  border-radius: max(0px, calc(var(--users-radius-surface) - var(--users-menu-inset)));
-}
 .users-export-options { font-size: .8125rem; }
 .users-export-options [data-slot=dropdown-menu-item]:active {
   background: color-mix(in srgb, var(--text) 9%, var(--panel));
@@ -307,12 +299,33 @@
 }
 .users-toolbar:not(:has(.users-export-trigger)) { grid-template-columns: minmax(0, 1fr) auto; }
 .users-toolbar:not(:has(.users-export-trigger)) > form { grid-column: auto; }
-.users-row-options.ui-action-menu [role=menuitem] {
+/* Radix owns positioning, collision handling and keyboard navigation. */
+.users-row-options[role=menu] {
+  z-index: 85;
+  min-inline-size: 11.25rem;
+  max-inline-size: calc(100vw - 1rem);
+  max-block-size: var(--radix-context-menu-content-available-height, var(--radix-dropdown-menu-content-available-height, calc(100dvh - 1rem)));
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--users-radius-surface);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  padding: 3px;
+}
+.users-row-options[role=menu] [role=menuitem] {
+  display: flex;
+  align-items: center;
+  border-radius: max(0px, calc(var(--users-radius-surface) - 4px));
   min-block-size: 34px;
   gap: .45rem;
   padding: .3rem .5rem;
   font-size: .875rem;
 }
+.users-row-options[role=menu] [role=menuitem][data-highlighted] { background: var(--canvas); }
+.users-row-options[role=menu] [role=menuitem]:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.users-row-options[role=menu] [role=menuitem][data-destructive] { color: var(--alert-danger-text); }
+.users-row-options[role=menu] [role=separator] { margin: .2rem 0; border-top: 1px solid var(--line); }
 @media (max-width: 720px), (pointer: coarse) {
-  .users-row-options.ui-action-menu [role=menuitem] { min-block-size: 44px; }
+  .users-row-options[role=menu] [role=menuitem] { min-block-size: 44px; }
 }

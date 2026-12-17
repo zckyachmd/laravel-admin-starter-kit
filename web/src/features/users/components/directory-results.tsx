@@ -1,8 +1,8 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, LogOutIcon, MailIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { DataTable, type MenuPoint } from '@/components/data-table';
+import { DirectoryRowContext, DirectoryRowDropdown, DirectoryRowMenu, type MenuAction } from './directory-row-menu';
+import { DataTable } from '@/components/data-table';
 import { DataTablePager, type TablePageSize, type TablePagerCopy } from '@/components/data-table-pager';
 import { DataTableViewport } from '@/components/data-table-viewport';
 import type { ComponentProps } from 'react';
@@ -34,12 +34,11 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
-  const menuId = useId();
   const rowId = useId();
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const [expanded, setExpanded] = useState<number>();
-  const [menu, setMenu] = useState<{ page: number; user: DirectoryUser; anchor: HTMLButtonElement; point?: MenuPoint }>();
+  const [menu, setMenu] = useState<{ page: number; user: DirectoryUser; anchor: HTMLButtonElement; kind: 'dropdown' | 'context' }>();
   const [dialog, setDialog] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
   const [verification, setVerification] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
   const [capability, setCapability] = useState<{ choice: NonNullable<typeof menu>; data: Awaited<ReturnType<typeof readUserSecurityRecovery>> }>();
@@ -65,6 +64,25 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     }).catch(() => { /* Missing or denied capability must not surface an action. */ });
     return () => abort.abort();
   }, [accountId, menu, pendingPage, query.page]);
+
+  useEffect(() => {
+    if (!menu) return;
+    if (pendingPage || menu.page !== query.page || !result || typeof result === 'string'
+      || !result.data.some((user) => user.id === menu.user.id)) {
+      const frame = requestAnimationFrame(() => {
+        setMenu((current) => current === menu ? undefined : current);
+        if (!menu.anchor.isConnected && document.activeElement === document.body) restoreDirectoryFocus();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    function onScroll(event: Event) {
+      if (!(event.target instanceof Element && event.target.closest('.users-row-options'))) {
+        setMenu((current) => current === menu ? undefined : current);
+      }
+    }
+    window.addEventListener('scroll', onScroll, true);
+    return () => window.removeEventListener('scroll', onScroll, true);
+  }, [menu, pendingPage, query.page, restoreDirectoryFocus, result]);
 
   if (result === undefined) return <>
     <p className="sr-only" role="status">{copy.loading}</p>
@@ -139,7 +157,24 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     return values;
   }
 
-  const contents = <TooltipProvider><DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} onContext={(user, anchor, point) => setMenu({ page: query.page ?? 1, user, anchor, point })}
+  function closeMenu(choice: typeof menu) {
+    setMenu((current) => current === choice ? undefined : current);
+  }
+  function visibleChoice(user: DirectoryUser, kind: NonNullable<typeof menu>['kind']) {
+    return menu?.user.id === user.id && menu.page === query.page && menu.kind === kind && !pendingPage ? menu : undefined;
+  }
+  function renderMenu(choice: NonNullable<typeof menu>) {
+    return <DirectoryRowMenu kind={choice.kind} items={items(choice)} label={ui.rowLabel(choice.user.name)}
+      close={() => closeMenu(choice)} restore={() => restore(choice.anchor)} />;
+  }
+
+  const contents = <TooltipProvider><DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} wrapRow={(user, row) => {
+        const choice = visibleChoice(user, 'context');
+        return <DirectoryRowContext row={row} open={Boolean(choice)} close={() => closeMenu(choice)}
+          choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'context' })}>
+          {choice ? renderMenu(choice) : false}
+        </DirectoryRowContext>;
+      }}
       details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} /> } : undefined}
       columns={[
         { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
@@ -158,15 +193,16 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
           {user.teams.length > 1 && <span className="users-count" title={user.teams.slice(1).map((team) => team.name).join(', ')}>+{number.format(user.teams.length - 1)}</span>}
         </span> : <span aria-label={user.teams ? ui.noTeam : undefined}>—</span> },
         { id: 'security', label: ui.security, hideOnCompact: true, render: (user) => <UserSecurity user={user} locale={locale} /> },
-        { id: 'actions', label: <span className="sr-only">{ui.action}</span>, render: (user): ReactNode =>
-          <Button variant="ghost" className="users-row-menu" data-row-actions aria-label={ui.rowLabel(user.name)} aria-haspopup="menu"
-            aria-controls={menu?.user.id === user.id ? menuId : undefined} aria-expanded={menu?.user.id === user.id}
-            onClick={(event) => {
-              const anchor = event.currentTarget;
-              setMenu((current) => current?.user.id === user.id ? undefined : { page: query.page ?? 1, user, anchor });
-            }}>
-            <EllipsisIcon size={19} aria-hidden="true" />
-          </Button> },
+        { id: 'actions', label: <span className="sr-only">{ui.action}</span>, render: (user): ReactNode => {
+          const choice = visibleChoice(user, 'dropdown');
+          return <DirectoryRowDropdown open={Boolean(choice)} close={() => closeMenu(choice)}
+            choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'dropdown' })}
+            button={<Button variant="ghost" className="users-row-menu" data-row-actions aria-label={ui.rowLabel(user.name)}>
+              <EllipsisIcon size={19} aria-hidden="true" />
+            </Button>}>
+            {choice ? renderMenu(choice) : false}
+          </DirectoryRowDropdown>;
+        } },
       ]} /></TooltipProvider>;
 
   return <>
@@ -175,10 +211,6 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
         count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePage={(page) => setQuery({ page })} />
     </>}
-    {menu && menu.page === query.page && !pendingPage && <ActionMenu className="users-row-options" id={menuId} anchor={menu.anchor} point={menu.point} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
-      if (focus) restore(menu.anchor);
-      setMenu(undefined);
-    }} />}
     {verification && <UserVerificationConfirm id={verification.user.id} {...{ accountId, locale, expireSession }}
       close={() => setVerification(undefined)}
       dialog={{ email: verification.user.email, restoreFocus: () => restore(verification.anchor) }} />}

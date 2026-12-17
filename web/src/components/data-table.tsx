@@ -1,4 +1,4 @@
-import { Fragment, useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useMemo, type ReactElement, type ReactNode } from 'react';
 import { tableFeatures, useTable, type CellContext, type ColumnDef, type HeaderContext, type RowData } from '@tanstack/react-table';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
@@ -11,36 +11,13 @@ export type DataColumn<Row> = {
   hideOnCompact?: boolean;
 };
 
-export type MenuPoint = { x: number; y: number };
-type RowContext = (anchor: HTMLButtonElement, point?: MenuPoint) => void;
-
-function anchorFor(row: HTMLTableRowElement): HTMLButtonElement | null {
-  return row.querySelector('[data-row-actions]');
-}
-
-function contextMenu(event: MouseEvent<HTMLTableRowElement>, open: RowContext) {
-  if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select, [contenteditable], [role=button]')) return;
-  const selected = window.getSelection();
-  if (selected && !selected.isCollapsed) return;
-  const anchor = anchorFor(event.currentTarget);
-  if (!anchor) return;
-  event.preventDefault();
-  open(anchor, { x: event.clientX, y: event.clientY });
-}
-
-function contextKey(event: KeyboardEvent<HTMLTableRowElement>, open: RowContext) {
-  if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
-  if (event.target instanceof Element && event.target.closest('a[href], input, textarea, select, [contenteditable]')) return;
-  const anchor = anchorFor(event.currentTarget);
-  if (!anchor) return;
-  event.preventDefault();
-  open(anchor);
-}
-
 function presentationFeatures<Row extends RowData>() {
   // The API already sorts, filters, and pages the authorized result set.
   return tableFeatures({ columnMeta: {} as DataColumn<Row> });
 }
+
+export type MenuPoint = { x: number; y: number };
+
 
 type Presentation<Row extends RowData> = ReturnType<typeof presentationFeatures<Row>>;
 
@@ -52,13 +29,13 @@ function renderCell<Row extends RowData>({ column, row }: CellContext<Presentati
   return column.columnDef.meta?.render(row.original);
 }
 
-export function DataTable<Row extends RowData>({ label, rows, rowId, columns, details, onContext }: {
+export function DataTable<Row extends RowData>({ label, rows, rowId, columns, details, wrapRow }: {
   label: string;
   rows: readonly Row[];
   rowId: (row: Row) => string | number;
   columns: readonly DataColumn<Row>[];
   details?: (row: Row) => { id: string; content: ReactNode } | undefined;
-  onContext?: (row: Row, anchor: HTMLButtonElement, point?: MenuPoint) => void;
+  wrapRow?: (row: Row, element: ReactElement) => ReactNode;
 }) {
   const features = useMemo(() => presentationFeatures<Row>(), []);
   const data = useMemo(() => [...rows], [rows]);
@@ -82,10 +59,7 @@ export function DataTable<Row extends RowData>({ label, rows, rowId, columns, de
     <TableBody role="rowgroup">
       {table.getRowModel().rows.map((row) => {
         const detail = details?.(row.original);
-        return <Fragment key={row.id}>
-          <TableRow role="row" data-expanded={Boolean(detail) || undefined}
-            onContextMenu={onContext ? (event) => contextMenu(event, (anchor, point) => onContext(row.original, anchor, point)) : undefined}
-            onKeyDown={onContext ? (event) => contextKey(event, (anchor) => onContext(row.original, anchor)) : undefined}>
+        const element = <TableRow role="row" data-expanded={Boolean(detail) || undefined}>
             {row.getAllCells().map((cell) => {
               const presentation = cell.column.columnDef.meta;
               const props = { 'data-column': cell.column.id, 'data-compact-hidden': presentation?.hideOnCompact || undefined };
@@ -93,7 +67,9 @@ export function DataTable<Row extends RowData>({ label, rows, rowId, columns, de
                 ? <TableHead key={cell.id} role="rowheader" scope="row" {...props}><table.FlexRender cell={cell} /></TableHead>
                 : <TableCell key={cell.id} role="cell" {...props}><table.FlexRender cell={cell} /></TableCell>;
             })}
-          </TableRow>
+          </TableRow>;
+        return <Fragment key={row.id}>
+          {wrapRow ? wrapRow(row.original, element) : element}
           {detail && <TableRow role="row" className="data-table-expanded" id={detail.id}>
             <TableCell role="cell" colSpan={columns.length}>{detail.content}</TableCell>
           </TableRow>}
