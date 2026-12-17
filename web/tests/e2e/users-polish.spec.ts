@@ -43,7 +43,14 @@ for (const width of [1440, 390, 320]) {
     expect(filterRequests).toHaveLength(1);
     await expect(region.getByRole('rowheader')).toHaveCount(1);
     await expect(region.getByText('All results loaded')).toHaveCount(0);
-    await region.getByRole('button', { name: /actions.*Nara Lestari/i }).click();
+    const action = region.getByRole('button', { name: /actions.*Nara Lestari/i });
+    const border = () => action.evaluate((element) => getComputedStyle(element, '::before').borderTopWidth);
+    if (width < 620) expect(await border()).toBe('0px');
+    await action.click();
+    if (width < 620) {
+      await expect(action).toHaveAttribute('aria-expanded', 'true');
+      expect(await border()).toBe('0px');
+    }
     await page.getByRole('menuitem', { name: /detail/i }).click();
     const drawer = page.getByRole('dialog', { name: 'User details' });
     await expect(drawer.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
