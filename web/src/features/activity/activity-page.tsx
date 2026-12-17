@@ -1,16 +1,13 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api/client';
-import type { operations } from '@/lib/api/generated/v1';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { activityCopy as copy } from '@/locales/activity';
 
-type ListActivity = operations['listPortalActivity'];
-type Activity = ListActivity['responses'][200]['content']['application/json'];
-type ActivityRow = Activity['data'][number];
-type ActivityKind = NonNullable<NonNullable<ListActivity['parameters']['query']>['kind']>;
+import { useActivityQuery, type ActivityKind, type ActivityRow } from './use-activity-query';
+
 const kinds = ['all', 'actions', 'visits'] as const satisfies readonly ActivityKind[];
 
 const legacyModules = {
@@ -25,71 +22,29 @@ function activityModule(item: ActivityRow) {
   return item.event === 'module_visited' ? item.module : legacyModules[item.event];
 }
 
-type ActivityPageProps = { locale: Locale; expireSession: () => void; teamId?: number };
+type ActivityPageProps = { accountId: number; locale: Locale; expireSession: () => void; teamId?: number };
 
 export function ActivityPage(props: ActivityPageProps) {
-  return <ScopedActivity key={props.teamId ?? 'instance'} {...props} />;
+  return <ActivityQueryScope key={`${props.accountId}:${props.teamId ?? 'instance'}`} {...props} />;
 }
 
-function ScopedActivity({ locale, expireSession, teamId }: ActivityPageProps) {
+function ActivityQueryScope(props: ActivityPageProps) {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: {
+    gcTime: 0,
+    retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    networkMode: 'always',
+  } } }));
+  return <QueryClientProvider client={client}><ScopedActivity {...props} /></QueryClientProvider>;
+}
+
+function ScopedActivity({ accountId, locale, expireSession, teamId }: ActivityPageProps) {
   const t = copy[locale];
-  const [kind, setKind] = useState<ActivityKind>('all');
-  const [result, setResult] = useState<Activity | 'failed' | 'forbidden'>();
-  const [request, setRequest] = useState<{ attempt: number; cursor?: string }>({ attempt: 0 });
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [moreError, setMoreError] = useState<'retry' | 'restart'>();
-  const expire = useEffectEvent(expireSession);
+  const { kind, changeKind, result, moreError, loadingMore, coolingDown, reload, loadMore } = useActivityQuery(accountId, teamId, expireSession);
   const timeZone = useDisplayTimeZone();
   const timestamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const signal = controller.signal;
-    const { cursor } = request;
-    const query = { kind, cursor };
-    function failed(restart = false) {
-      if (cursor) setMoreError(restart ? 'restart' : 'retry');
-      else setResult('failed');
-    }
-    queueMicrotask(() => {
-      if (signal.aborted) return;
-      void (teamId === undefined
-        ? api.GET('/api/v1/activity', { signal, params: { query } })
-        : api.GET('/api/v1/teams/{team}/activity', { signal, params: { path: { team: teamId }, query } }))
-        .then(({ response, data }) => {
-          if (signal.aborted) return;
-          if (response.status === 401) { expire(); return; }
-          if (response.status === 403) { setResult('forbidden'); return; }
-          if (!data || (data.has_more && (!data.next_cursor || data.next_cursor === cursor))) {
-            failed(response.status === 422 || Boolean(data?.has_more));
-            return;
-          }
-          setResult((previous) => cursor && previous && typeof previous !== 'string'
-            ? { ...data, data: [...previous.data, ...data.data] }
-            : data);
-        }).catch(() => {
-          if (!signal.aborted) failed();
-        }).finally(() => {
-          if (!signal.aborted) setLoadingMore(false);
-        });
-    });
-    return () => controller.abort();
-  }, [request, kind, teamId]);
-
-  function reload() {
-    setResult(undefined);
-    setMoreError(undefined);
-    setLoadingMore(false);
-    setRequest((previous) => ({ attempt: previous.attempt + 1 }));
-  }
-
-  function loadMore(cursor: string) {
-    if (loadingMore) return;
-    setMoreError(undefined);
-    setLoadingMore(true);
-    setRequest((previous) => ({ attempt: previous.attempt + 1, cursor }));
-  }
-
   const continuation = typeof result !== 'string' && result?.has_more ? result.next_cursor : undefined;
 
   return <>
@@ -100,12 +55,7 @@ function ScopedActivity({ locale, expireSession, teamId }: ActivityPageProps) {
         className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-[var(--line)] bg-[var(--canvas)] p-1">
         {kinds.map((value) => <Button key={value} variant={value === kind ? 'secondary' : 'ghost'}
           className="min-h-8! min-w-0! rounded-md! px-3! py-1! text-sm"
-          aria-pressed={value === kind} onClick={() => {
-            if (value !== kind) {
-              reload();
-              setKind(value);
-            }
-          }}>{t.filters[value]}</Button>)}
+          aria-pressed={value === kind} onClick={() => changeKind(value)}>{t.filters[value]}</Button>)}
       </div>
       {!result && <div role="status" className="mt-3">
         <span className="sr-only">{t.loading}</span>
@@ -123,7 +73,7 @@ function ScopedActivity({ locale, expireSession, teamId }: ActivityPageProps) {
       ) : result === 'failed' ? (
         <Alert className="mt-3" variant="warning">
           <AlertDescription>{t.failed}</AlertDescription>
-          <AlertAction><Button variant="secondary" onClick={reload}>{t.retry}</Button></AlertAction>
+          <AlertAction><Button variant="secondary" disabled={coolingDown} onClick={reload}>{t.retry}</Button></AlertAction>
         </Alert>
       ) : result && <>
         {result.data.length === 0
@@ -156,9 +106,9 @@ function ScopedActivity({ locale, expireSession, teamId }: ActivityPageProps) {
           {moreError === 'restart' ? t.cursorExpired : t.loadMoreFailed}
         </AlertDescription></Alert>}
         {continuation && <div className="mt-3">
-          {moreError === 'restart' ? <Button variant="secondary" onClick={reload}>{t.restart}</Button>
-            : <Button variant="secondary" disabled={loadingMore} aria-busy={loadingMore}
-                onClick={() => loadMore(continuation)}>{loadingMore ? t.loading : t.loadMore}</Button>}
+          {moreError === 'restart' ? <Button variant="secondary" disabled={coolingDown} onClick={reload}>{t.restart}</Button>
+            : <Button variant="secondary" disabled={loadingMore || coolingDown} aria-busy={loadingMore}
+                onClick={loadMore}>{loadingMore ? t.loading : t.loadMore}</Button>}
         </div>}
       </>}
     </section>

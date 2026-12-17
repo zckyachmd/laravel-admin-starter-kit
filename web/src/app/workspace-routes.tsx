@@ -127,7 +127,7 @@ function ActivityRoute() {
   if (identity.active_team_read_only === true) {
     return <p className="ui-muted">{locale === 'id' ? 'Aktivitas tidak tersedia dalam akses hanya baca.' : 'Activity is unavailable in read-only access.'}</p>;
   }
-  return <ActivityPage key={identity.active_team_id ?? 'instance'} teamId={identity.active_team_id ?? undefined}
+  return <ActivityPage accountId={identity.id} teamId={identity.active_team_id ?? undefined}
     locale={locale} expireSession={expireSession} />;
 }
 
