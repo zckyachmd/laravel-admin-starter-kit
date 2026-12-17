@@ -39,8 +39,8 @@ return [
             'activity_timeout' => 30,
             'max_connections' => 100,
             'max_message_size' => 2_048,
-            // Inbox and session revocation share the same authenticated socket.
-            'max_channels_per_connection' => 2,
+            // Inbox, session revocation and optional directory presence share one socket.
+            'max_channels_per_connection' => env('DIRECTORY_PRESENCE_ENABLED', false) === true ? 3 : 2,
             // Only the trusted publisher may emit events; subscribing does not give clients publish access.
             'accept_client_events_from' => 'none',
             // Bound protocol attempts per connection in a timed window; close sockets that exceed it.
