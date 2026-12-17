@@ -45,7 +45,13 @@ for (const width of [1440, 390, 320]) {
     await page.keyboard.press('ArrowDown');
     await expect(xlsx).toBeFocused();
     expect((await xlsx.boundingBox())!.height).toBe(mobile ? 44 : 32);
-    await expect(menu.getByText('1 result · 1 active filter')).toBeVisible();
+    const summary = menu.getByText('1 result · 1 active filter');
+    await expect(summary).toBeVisible();
+    await expect(summary).toHaveCSS('text-align', 'center');
+    await expect(menu.locator('[role=menuitem] svg')).toHaveCount(0);
+    const bounds = (await menu.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(8);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 8);
     await xlsx.hover();
     await page.screenshot({ path: info.outputPath('export-hover-focus.png'), animations: 'disabled' });
     await page.mouse.down();
@@ -54,6 +60,11 @@ for (const width of [1440, 390, 320]) {
     await page.mouse.move(0, 0);
     await page.mouse.up();
     await page.keyboard.press('Escape');
+    await expect(exportButton).toBeFocused();
+    await exportButton.press('ArrowDown');
+    await expect(csv).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(menu).toBeHidden();
     await expect(exportButton).toBeFocused();
     const rowAction = page.getByRole('button', { name: /actions.*Nara Lestari/i });
     await rowAction.hover();

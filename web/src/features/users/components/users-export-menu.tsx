@@ -1,8 +1,8 @@
 import { ChevronDownIcon, DownloadIcon } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ActionMenu } from '@/components/action-menu';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { showAppToast } from '@/lib/app-toast';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
@@ -15,8 +15,6 @@ export function UsersExportMenu({ query, accountId, total, filterCount, locale, 
   query: UserExportFilters; accountId: number; total?: number; filterCount: number; locale: Locale; expireSession?: () => void;
 }) {
   const copy = userExportsCopy[locale];
-  const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
   const active = useRef<AbortController>(undefined);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -49,19 +47,23 @@ export function UsersExportMenu({ query, accountId, total, filterCount, locale, 
   }
 
   const number = new Intl.NumberFormat(locale);
-  return <>
-    <Button ref={trigger} type="button" variant="secondary" className="users-toolbar-action users-export-trigger" aria-haspopup="menu" aria-expanded={open}
-      aria-controls={open ? id : undefined} aria-busy={pending} aria-disabled={pending || undefined}
-      onClick={() => { if (!pending) setOpen((next) => !next); }}>
-      <DownloadIcon size={16} aria-hidden="true" />{copy.menu}<ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
-    </Button>
-    {open && trigger.current && <ActionMenu
-      className="users-export-options" id={id} anchor={trigger.current} label={copy.menu}
-      close={(restore) => { setOpen(false); if (restore) trigger.current?.focus({ preventScroll: true }); }}
-      items={(['csv', 'xlsx'] as const).map((format) => ({
-        id: format, label: copy[format], select: () => { trigger.current?.focus({ preventScroll: true }); void queue(format); },
-      }))}
-      footer={copy.summary(total === undefined ? undefined : number.format(total), number.format(filterCount))}
-    />}
-  </>;
+  return <DropdownMenu open={open} onOpenChange={(next) => { if (!next || !active.current) setOpen(next); }} modal={false}>
+    <DropdownMenuTrigger asChild>
+      <Button type="button" variant="secondary" className="users-toolbar-action users-export-trigger"
+        aria-busy={pending} aria-disabled={pending || undefined}>
+        <DownloadIcon size={16} aria-hidden="true" />{copy.menu}<ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" className="users-export-options" loop
+      onKeyDown={(event) => { if (event.key === 'Tab') { event.preventDefault(); setOpen(false); } }}>
+      <DropdownMenuGroup>
+        {(['csv', 'xlsx'] as const).map((format) => (
+          <DropdownMenuItem key={format} onSelect={() => { void queue(format); }}>{copy[format]}</DropdownMenuItem>
+        ))}
+      </DropdownMenuGroup>
+      <DropdownMenuLabel className="users-export-summary">
+        {copy.summary(total === undefined ? undefined : number.format(total), number.format(filterCount))}
+      </DropdownMenuLabel>
+    </DropdownMenuContent>
+  </DropdownMenu>;
 }
