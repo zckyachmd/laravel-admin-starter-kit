@@ -71,7 +71,7 @@ Keep fill, border and focus treatment inside the same rounding in idle, hover, p
 - **Table:** Reuse the TanStack/shadcn table and server sorting/filtering. Load on scroll by default; no permanent table footer in that mode. Reveal the end indicator only after scrolling. Supported numbered routes use the compact pager. One result still has a modest minimum-height body. On mobile, secondary fields go into a detail row instead of compressing columns. Long names fit a line; full details remain accessible in the drawer.
 - **Actions:** Kebab and context menu use the same permission-gated action list. Right-click positions at the cursor; keyboard and touch remain supported. Direct verification opens a confirm from the row menu. Deactivate/reactivate lives in the row menu, not Summary; sensitive changes need the authorized workflow and an audit reason.
 - **Export:** CSV/XLSX are menu choices, respecting active filters. Request feedback is one toast per export request. Ready, failed and expired exports use the standard notification row; an expired action doesn't silently start a new export.
-- **Drawer:** Current UI docks to the right, has directional motion, and is full screen at narrow widths. Keep breadcrumb/filter/history behavior, account identity clarity and click-away distinction. The flat surface, no outer vertical gap and quieter Akses link are approved for implementation. Until QA and merge, treat captures of that layout as prototypes, not live state. Don't infer authorization from a mockup.
+- **Drawer:** The detail drawer is one flat surface, docks against the right edge with no outer vertical gap, and moves in and out from the right. At desktop/tablet size round only the two exposed left corners; at narrow widths the drawer fills the viewport. Header identity is brief; show full name and email in Summary. Access shows memberships and team roles, not a duplicate application role. The quiet Manage roles link appears only when authorized and opens Roles for the selected user. Keep breadcrumb/filter/history behavior, focus return and click-away protection for confirmation. Don't infer authorization from a mockup.
 
 ## 5. Change status and acceptance
 
@@ -80,8 +80,9 @@ Keep fill, border and focus treatment inside the same rounding in idle, hover, p
 | Latest change | Status |
 | --- | --- |
 | Users toolbar radius, compact stat header, and desktop/mobile command search radius | Implemented; ownership and exact tokens remain in source |
-| Full-bleed Users drawer and flat Akses treatment, including a quiet Kelola peran link | Approved for implementation; verify the implemented build before calling it live |
-| New admin factor-recovery workflow and live directory presence | Separate work; don't expose undiscoverable or unauthorized controls from a prototype |
+| Full-bleed Users drawer and flat Access treatment | Implemented and checked in Chrome; Security-action redesign is separate |
+| Directory presence | Verified with real Reverb in an isolated fixture; optional feature, do not treat missing observations as Offline |
+| Admin factor recovery and force logout | Separate work; do not expose or label controls as available until owner/actor policy and release gates pass |
 
 ### Acceptance before merge
 
