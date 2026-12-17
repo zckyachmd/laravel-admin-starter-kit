@@ -97,9 +97,35 @@ test('Teams menu uses navigation policy and routes directly without changing sco
   await page.goto('/users?lang=en');
   await actions.click();
   await page.getByRole('menuitem',{name:'Teams',exact:true}).click();
-  await expect(page).toHaveURL(/\/teams\?lang=en$/);
+  await expect(page).toHaveURL((url) => url.pathname === '/teams'
+    && url.searchParams.get('lang') === 'en' && url.searchParams.get('q') === 'Browser Fixture Member');
   await expect(page.getByRole('heading',{name:'Teams',exact:true})).toBeVisible();
   await expect(page.getByText('Use the workspace switcher to choose a team.')).toBeVisible();
   await expect(page.getByRole('dialog',{name:'User details'})).toHaveCount(0);
   expect(scopeWrites).toBe(0);
+
+  await page.route('**/api/v1/auth/team', async (route) => {
+    expect(route.request().method()).toBe('PUT');
+    expect(route.request().postDataJSON()).toEqual({ team_id: 3 });
+    await route.fulfill({ json: { data: {
+      active_team_id: 3,
+      active_team_name: 'Operations',
+      active_team_read_only: false,
+      navigation: { users: true },
+    } } });
+  });
+  await page.route('**/api/v1/teams/3/users?*', async (route) => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get('q')).toBe('Browser Fixture Member');
+    await route.fulfill({ json: {
+      data: [{ id: 42, name: 'Browser Fixture Member', email: 'browser-member@example.test' }],
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, can_manage_access: false },
+    } });
+  });
+  await page.getByRole('button', { name: /Switch team/ }).click();
+  await page.getByRole('button', { name: 'Operations', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Team members.*Operations/ })).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Search members' })).toHaveValue('Browser Fixture Member');
+  await expect(page.getByText('browser-member@example.test', { exact: true })).toBeVisible();
+  expect(scopeWrites).toBe(1);
 });

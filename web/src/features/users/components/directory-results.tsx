@@ -128,7 +128,7 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
     }
     if (canOpenTeams) {
       values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
-        void navigate(userTeamsLink(search.get('lang')));
+        void navigate(userTeamsLink(user.name, search.get('lang')));
       } });
     }
     if (user.security !== undefined) {

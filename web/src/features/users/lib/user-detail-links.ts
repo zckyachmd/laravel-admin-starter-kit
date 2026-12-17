@@ -1,4 +1,5 @@
 import { linkOptions } from '@tanstack/react-router';
+import { maxSearchLength } from '../api/users-api';
 
 export const detailTabs = ['summary', 'security', 'history'] as const;
 export type UserDetailTab = typeof detailTabs[number];
@@ -37,8 +38,10 @@ export function userRolesLink(userId: number, locale?: string | null) {
   return linkOptions({ to: '/roles', search: rawSearch(query), ...keepScroll, state: { portal: null } });
 }
 
-export function userTeamsLink(locale?: string | null) {
+export function userTeamsLink(userName: string, locale?: string | null) {
   const query = new URLSearchParams();
+  const name = Array.from(userName.trim()).slice(0, maxSearchLength).join('');
+  if (name) query.set('q', name);
   if (locale === 'id' || locale === 'en') query.set('lang', locale);
   return linkOptions({ to: '/teams', search: rawSearch(query), state: { portal: null } });
 }

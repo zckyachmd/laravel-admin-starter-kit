@@ -138,7 +138,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           <section aria-labelledby="user-detail-team-memberships">
             <div className="user-detail-membership-header">
               <h3 id="user-detail-team-memberships" ref={membershipHeading} tabIndex={-1}>{t.teams}</h3>
-              {canOpenTeams && <PortalLink className="portal-ghost user-detail-role-link" to={router.buildLocation(userTeamsLink(language)).publicHref}>
+              {canOpenTeams && <PortalLink className="portal-ghost user-detail-role-link" to={router.buildLocation(userTeamsLink(detail.name, language)).publicHref}>
                 {t.openTeams}<ArrowRight size={14} aria-hidden="true" />
               </PortalLink>}
             </div>
