@@ -64,9 +64,11 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
     const table = element.querySelector('table')!;
     return element.clientHeight - table.offsetHeight;
   })).toBeLessThanOrEqual(2);
+  const readsBeforeClear = requests.length;
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page).not.toHaveURL(/q=/);
-  await expect(viewport.getByRole('rowheader')).toHaveCount(25);
+  await expect(viewport.getByRole('rowheader')).toHaveCount(26);
+  expect(requests).toHaveLength(readsBeforeClear);
 });
 
 test('mobile pagination sends exact size and page, fits the viewport, and jumps with the keyboard', async ({ page }) => {
