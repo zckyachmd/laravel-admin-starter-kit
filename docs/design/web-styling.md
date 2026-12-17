@@ -1,5 +1,15 @@
 # Web styling and copy ownership
 
+## Choose shadcn/ui first
+
+Check the [official shadcn/ui component and recipe catalog](https://ui.shadcn.com/docs/components)
+before building a new shared UI pattern. Reuse the local primitive or adapt the official
+recipe to our tokens, accessibility and design. Extend it only where the product needs
+different behavior; do not ship a parallel replacement or copy a large demo unchanged.
+The [Data Table recipe](https://ui.shadcn.com/docs/components/radix/data-table) supplies
+the Table atoms and TanStack row model. Directory filtering, sorting and pagination stay
+on the API and are not repeated in the browser.
+
 ## CSS
 
 - **`web/src/styles/app.css`** is the entry stylesheet. It imports Tailwind, the shared theme and the existing shared form primitives. Keep only document-wide defaults, focus, shared app marks and viewport/safe-area rules here. Do not add a feature layout or a component state.
