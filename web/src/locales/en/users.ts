@@ -67,6 +67,7 @@ export const statusHistoryLabel = 'Status history';
 export const usersTitle = 'Users';
 
 export const directoryUi = {
+  presence: { online: 'Online', idle: 'Idle', offline: 'Offline', unknown: 'Presence unavailable' },
   manageRoles: 'Manage roles', requestVerification: 'Send verification email',
   description: 'Manage user accounts, review access, and check security status.', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
   metricInfo: (label: string) => 'About ' + label,

@@ -129,6 +129,8 @@
 .users-avatar [data-presence] { position: absolute; inset: auto 0 0 auto; width: .65rem; height: .65rem; border: 2px solid var(--panel); border-radius: 50%; background: var(--muted); }
 .users-avatar [data-presence=online] { background: var(--alert-success-text); }
 .users-avatar [data-presence=idle] { background: var(--alert-warning-text); }
+.users-avatar [data-presence=offline] { background: var(--alert-danger-text); }
+.users-avatar [data-presence=unknown] { background: var(--panel); box-shadow: inset 0 0 0 1px var(--muted); }
 .users-role, .users-status { display: inline; border-radius: 6px; padding: .16rem .32rem; background: color-mix(in srgb, var(--line) 65%, var(--panel)); font-size: .72rem; font-weight: 720; width: fit-content; }
 .users-status[data-status=disabled] { background: var(--alert-danger-surface); color: var(--alert-danger-text); }
 .users-status[data-status=active] { background: var(--alert-success-surface); color: var(--alert-success-text); }

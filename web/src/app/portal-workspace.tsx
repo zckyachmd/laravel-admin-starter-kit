@@ -1,6 +1,7 @@
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
-import { useRealtimeTransport } from '@/lib/realtime/use-realtime';
+import { useRealtimeTransport, type RealtimeTransport } from '@/lib/realtime/use-realtime';
+import { usePresenceLease } from '@/features/auth/hooks/use-presence-lease';
 import { useSessionRealtime } from '@/features/auth/hooks/use-session-realtime';
 import { Component, Suspense, type ReactNode, useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useBlocker, useLocation, useMatches, useNavigate } from 'react-router';
@@ -85,6 +86,7 @@ export type WorkspaceOutletContext = Pick<WorkspaceProps, 'identity' | 'locale' 
   adminLinks: { users?: string; settings?: string };
   avatar?: string;
   avatarChanged: (hasAvatar: boolean) => void;
+  directoryPresenceTransport?: RealtimeTransport;
 };
 
 type WorkspaceProps = {
@@ -169,6 +171,9 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const [preferenceError, setPreferenceError] = useState(false);
   const pending = useRef(false);
   const controlsDisabled = busy || action !== undefined || connectionPaused;
+  const directoryPresenceTransport = authCapabilities().directory_presence === true ? transport : undefined;
+  usePresenceLease(identity.id, !!directoryPresenceTransport && !loading && !busy && action !== 'logout'
+    && !connectionPaused && connectivity.status === 'connected', expireSession);
   const kiosk = usePortalKiosk(locale, loading || controlsDisabled);
 
   async function runAction(action: Action, run: () => Promise<void>) {
@@ -249,7 +254,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
           <PortalSectionFocus id={anchor?.id} pathname={location.pathname} />
           {!teamReadOnly && route.visit && <ModuleVisit actor={identity.id} teamId={identity.active_team_id ?? undefined} visit={route.visit} ready={!busy && !connectionPaused && connectivity.status === 'connected'} />}
           <Outlet context={{ identity, locale, preferences, override, clearOverride, action, controlsDisabled, runAction,
-            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, adminLinks, avatar, avatarChanged } satisfies WorkspaceOutletContext} />
+            updateIdentity, expireSession, passwordChanged, authenticatorEnabled, languageQuery, adminLinks, avatar, avatarChanged, directoryPresenceTransport } satisfies WorkspaceOutletContext} />
         </Suspense>}
       </PortalPageBoundary>
     </PortalLayout></DisplayTimeZone>

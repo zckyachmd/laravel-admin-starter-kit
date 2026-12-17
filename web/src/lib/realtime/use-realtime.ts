@@ -8,6 +8,7 @@ export type RealtimeStatus = 'not-expected' | 'connecting' | 'connected' | 'unav
 type Subscription = {
   name: string;
   endpoint: string;
+  expectedAccount?: number;
   signal: AbortSignal;
   bind: (pusher: Pusher) => void;
   isLive: () => boolean;
@@ -44,7 +45,10 @@ function createTransport(key: string, path: string) {
                 const signal = AbortSignal.any([entry.signal, AbortSignal.timeout(8000)]);
                 const response = await fetchWithApiTelemetry(entry.endpoint, {
                   method: 'POST', credentials: 'same-origin', cache: 'no-store', signal,
-                  headers: { ...await csrfHeaders(signal), Accept: 'application/json', 'Content-Type': 'application/json' },
+                  headers: {
+                    ...await csrfHeaders(signal), Accept: 'application/json', 'Content-Type': 'application/json',
+                    ...(entry.expectedAccount === undefined ? {} : { 'X-Expected-Account': String(entry.expectedAccount) }),
+                  },
                   body: JSON.stringify({ socket_id: socketId, channel_name: channelName }),
                 });
                 signal.throwIfAborted();
@@ -120,17 +124,18 @@ type Channel = {
   name: string;
   endpoint: string;
   event: string;
+  expectedAccount?: number;
   onEvent: () => void;
   onReady?: () => void;
   onRejected?: (status: number) => void;
 };
 
 export function useRealtimeChannel(transport: RealtimeTransport, channel?: Channel) {
-  const { name, endpoint, event } = channel ?? {};
+  const { name, endpoint, event, expectedAccount } = channel ?? {};
   const callbacks = useRef({ channel, transport });
   useLayoutEffect(() => { callbacks.current = { channel, transport }; }, [channel, transport]);
-  const target = useMemo(() => transport && name && endpoint && event ? { transport, name, endpoint, event } : undefined,
-    [transport, name, endpoint, event]);
+  const target = useMemo(() => transport && name && endpoint && event ? { transport, name, endpoint, event, expectedAccount } : undefined,
+    [transport, name, endpoint, event, expectedAccount]);
   const [state, setState] = useState<{ target: NonNullable<typeof target>; status: RealtimeStatus }>();
   const live = useRef(false);
 
@@ -141,6 +146,7 @@ export function useRealtimeChannel(transport: RealtimeTransport, channel?: Chann
       const current = callbacks.current;
       return current.transport === target?.transport && current.channel?.name === target?.name
         && current.channel?.endpoint === target?.endpoint && current.channel?.event === target?.event
+        && current.channel?.expectedAccount === target?.expectedAccount
         ? current.channel : undefined;
     }
     const update = (status: RealtimeStatus) => {
@@ -153,7 +159,7 @@ export function useRealtimeChannel(transport: RealtimeTransport, channel?: Chann
     const timer = window.setTimeout(unavailable, 5000);
     let unbind: (() => void) | undefined;
     const unsubscribe = target.transport.subscribe({
-      name: target.name, endpoint: target.endpoint, signal: lifetime.signal, isLive: () => live.current, unavailable,
+      name: target.name, endpoint: target.endpoint, expectedAccount: target.expectedAccount, signal: lifetime.signal, isLive: () => live.current, unavailable,
       rejected: (status) => currentCallbacks()?.onRejected?.(status),
       bind: (client) => {
         const subscription = client.subscribe(target.name);

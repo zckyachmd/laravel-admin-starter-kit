@@ -6,6 +6,7 @@ import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from '@
 import { UsersDirectory } from './users-directory';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import type { Locale } from '@/locales';
 import { AccountStatus, roleLabel } from '../components/user-summary';
 import { StatusHistory } from '../components/status-history';
@@ -20,12 +21,12 @@ const copy = {
   en: { title: 'User details', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', name: 'Full name', email: 'Email', role: 'Application role', teams: 'Teams', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
 };
 
-export function UserDetail({ accountId, locale, expireSession, canManageRoles }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean }) {
+export function UserDetail({ accountId, locale, expireSession, canManageRoles, presenceTransport }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
   const id = Number(useParams().userId);
-  return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles }} />;
+  return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles, presenceTransport }} />;
 }
 
-function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean }) {
+function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
   const t = copy[locale];
   const [query] = useSearchParams();
   const navigate = useNavigate();
@@ -48,7 +49,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const href = (tab: UserDetailTab) => userDetailHref(id, tab, back.toString());
   const usersHref = workspacePaths.users + (back.size ? '?' + back : '');
   return <>
-    <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles }} backgroundSearch={back} />
+    <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles, presenceTransport }} backgroundSearch={back} />
     <Drawer direction="right" open={drawer.open} autoFocus handleOnly repositionInputs={false}
       onOpenChange={(open) => {
         if (!open && closeRequested.current !== locationKey) {

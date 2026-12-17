@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useCallback, useEffect, useEffectEvent, useMemo } from 'react';
 import { ApiHttpError } from '@/lib/api/errors';
+import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
+import { useDirectoryPresenceChannel, useDirectoryPresenceRows } from './use-directory-presence';
 import { listUsers, readUser, type UsersPage, type UsersQuery } from '../api/users-api';
 
 const directoryKey = (accountId: number) => ['users', accountId, 'directory'] as const;
@@ -21,7 +23,7 @@ export function useUserStatusChanged(accountId: number) {
   };
 }
 
-export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', filters: UsersQuery, expireSession: () => void) {
+export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', filters: UsersQuery, expireSession: () => void, presenceTransport?: RealtimeTransport) {
   const client = useQueryClient();
   const statusChanged = useUserStatusChanged(accountId);
   const { page: pageNumber, ...criteria } = filters;
@@ -66,6 +68,9 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
     : undefined);
 
   const { fetchNextPage, hasNextPage, isFetching } = query;
+  const presenceEnabled = useDirectoryPresenceChannel(presenceTransport, priorMeta?.realtime_presence_channel, isFetching,
+    () => void client.invalidateQueries({ queryKey: directoryKey(accountId) }, { cancelRefetch: false }), expireSession);
+  const presence = useDirectoryPresenceRows(typeof result === 'object' ? result.data : undefined, presenceEnabled);
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetching) void fetchNextPage({ cancelRefetch: false });
   }, [fetchNextPage, hasNextPage, isFetching]);
@@ -74,6 +79,7 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
     pendingPage: query.isPlaceholderData,
     result,
     priorMeta,
+    presence,
     tail: query.isFetchingNextPage ? 'loading' as const : query.isFetchNextPageError ? 'failed' as const
       : query.hasNextPage ? 'ready' as const : 'end' as const,
     loadMore,

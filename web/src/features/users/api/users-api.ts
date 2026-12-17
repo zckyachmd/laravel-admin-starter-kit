@@ -8,6 +8,7 @@ type ListUsers = operations['listPortalUsers'];
 export type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
 export type UsersPage = ListUsers['responses'][200]['content']['application/json'];
 export type DirectoryUser = UsersPage['data'][number];
+export type PresenceObservation = NonNullable<DirectoryUser['presence']>;
 export type DirectoryTeam = NonNullable<DirectoryUser['teams']>[number];
 
 type ListStatusHistory = operations['listPortalUserStatusHistory'];

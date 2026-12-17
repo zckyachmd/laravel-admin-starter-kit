@@ -10,12 +10,12 @@ import { UsersExportMenu } from '../components/users-export-menu';
 import { DirectoryStats } from '../components/directory-stats';
 import { DirectoryFilters } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
-import type { DirectoryPresence } from '../components/user-summary';
+import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
 import { useUserDirectory } from '../hooks/use-users-query';
 import './users-directory.css';
 
-export function UsersDirectory({ accountId, locale, expireSession, getPresence, canManageRoles = false, backgroundSearch }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; getPresence?: DirectoryPresence; backgroundSearch?: URLSearchParams }) {
+export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, backgroundSearch }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const { state: locationState, key: locationKey } = useLocation();
@@ -34,7 +34,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
   }, [backgroundSearch, locationKey, locationState]);
   const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id,
     ...(mode === 'page' ? { page, per_page: pageSize } : { pagination: 'cursor', per_page: 25 }),
-  }, expireSession);
+  }, expireSession, presenceTransport);
   const { key, result, priorMeta } = directory;
   const meta = typeof result === 'object' ? result.meta : undefined;
   const stats = meta?.stats ?? priorMeta?.stats;
@@ -116,7 +116,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
             label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
-        setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={getPresence} restoreDirectoryFocus={() => filterTrigger.current?.focus({ preventScroll: true })} />
+        setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => filterTrigger.current?.focus({ preventScroll: true })} />
     </section>
   </div>;
 }

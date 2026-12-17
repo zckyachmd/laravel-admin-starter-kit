@@ -4,22 +4,19 @@ import type { Locale } from '@/locales';
 import { directoryUi, roleAssignmentCopy, usersDirectoryCopy } from '@/locales/users';
 import type { DirectoryUser } from '../api/users-api';
 
-export type UserPresence = 'online' | 'idle' | 'offline';
-export type DirectoryPresence = (id: number) => UserPresence | undefined;
+import type { DisplayPresence } from '../hooks/use-directory-presence';
 
-const presenceLabels = {
-  en: { online: 'Online', idle: 'Idle', offline: 'Offline' },
-  id: { online: 'Daring', idle: 'Tidak aktif sementara', offline: 'Luring' },
-} as const;
+export type DirectoryPresence = (id: number) => DisplayPresence | undefined;
 
 export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUser; locale: Locale; getPresence?: DirectoryPresence }) {
   const initials = user.name.trim().split(/\s+/u).slice(0, 2).map((word) => Array.from(word)[0]?.toLocaleUpperCase(locale)).join('');
   const presence = getPresence?.(user.id);
+  const label = presence && directoryUi[locale].presence[presence];
   return <span className="users-identity">
     <span className="users-avatar"><span aria-hidden="true">{initials || '?'}</span>
       {presence && <Tooltip>
-        <TooltipTrigger asChild><span role="img" tabIndex={0} aria-label={presenceLabels[locale][presence]} data-presence={presence} /></TooltipTrigger>
-        <TooltipContent>{presenceLabels[locale][presence]}</TooltipContent>
+        <TooltipTrigger asChild><span role="img" tabIndex={0} aria-label={label} data-presence={presence} /></TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
       </Tooltip>}
     </span>
     <span className="users-identity-label">

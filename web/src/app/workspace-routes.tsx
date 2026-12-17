@@ -85,13 +85,13 @@ function UsersQueryRoute() {
 }
 
 function UserDetailRoute() {
-  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
-  return <UserDetail accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
+  const { identity, locale, expireSession, directoryPresenceTransport } = useOutletContext<WorkspaceOutletContext>();
+  return <UserDetail presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
 }
 
 function UsersRoute() {
-  const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
-  return <UsersDirectory accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
+  const { identity, locale, expireSession, directoryPresenceTransport } = useOutletContext<WorkspaceOutletContext>();
+  return <UsersDirectory presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
 }
 
 function TeamsRoute() {

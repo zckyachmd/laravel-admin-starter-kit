@@ -67,6 +67,7 @@ export const statusHistoryLabel = 'Riwayat status';
 export const usersTitle = usersDirectoryCopy.title;
 
 export const directoryUi = {
+  presence: { online: 'Daring', idle: 'Tidak aktif sementara', offline: 'Luring', unknown: 'Status koneksi belum tersedia' },
   manageRoles: 'Kelola peran', requestVerification: 'Kirim email verifikasi',
   description: 'Kelola akun pengguna, tinjau akses, dan cek status keamanan.', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
   metricInfo: (label: string) => 'Arti status ' + label,
