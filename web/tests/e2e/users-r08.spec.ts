@@ -142,6 +142,7 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
 
 test('loads only the opened account history and shows recorded reasons and honest legacy entries', async ({ page }) => {
   await mockDirectory(page, false);
+  await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
   await signIn(page);
   let reads = 0;
   await page.route('**/api/v1/users/status-history?*', (route) => {
@@ -162,10 +163,10 @@ test('loads only the opened account history and shows recorded reasons and hones
   expect(reads).toBe(0);
   await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Status history' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('Synthetic audit observation.')).toBeVisible();
-  await expect(dialog.getByText('Fixture Reviewer', { exact: false })).toBeVisible();
-  await expect(dialog.getByText('Not recorded', { exact: true })).toHaveCount(2);
+  await expect(page).toHaveURL(/\/users\/78.*tab=history/);
+  await expect(page.getByText('Synthetic audit observation.')).toBeVisible();
+  await expect(page.getByText('Fixture Reviewer', { exact: false })).toBeVisible();
+  await expect(page.getByText('Not recorded', { exact: true })).toHaveCount(2);
   expect(reads).toBe(1);
   const capture = process.env.USERS_R08_CAPTURE_DIR;
   if (capture) await page.screenshot({ path: capture + '/users-history.png', animations: 'disabled' });
