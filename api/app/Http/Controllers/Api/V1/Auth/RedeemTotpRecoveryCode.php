@@ -33,6 +33,7 @@ final class RedeemTotpRecoveryCode
         // Mirror Fortify's session finish only after the code's committed consumption.
         $guard->login($user, false);
         $request->session()->regenerate();
+        $request->session()->put(TotpContext::REPLACEMENT_SESSION_REVISION, $user->mfa_revision);
         RememberedSession::commit($request, $remember);
 
         return app(TwoFactorLoginResponse::class);

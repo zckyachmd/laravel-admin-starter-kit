@@ -43,6 +43,11 @@ final readonly class InboxScope
      */
     public static function allows(User $user, ?int $teamId, NotificationType $type): bool
     {
+        if ($type->isPrivateFactorRecovery()) {
+            return config('auth.access.user_factor_recovery_enabled') === true
+                && Gate::forUser($user)->allows($type->permission());
+        }
+
         if ($teamId !== null && $type !== NotificationType::AccessRequestSubmitted) {
             return false;
         }

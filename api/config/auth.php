@@ -42,6 +42,8 @@ return [
 
     // Deployment ceilings; Instance Settings can pause a feature, not override a denied ceiling.
     'access' => [
+        // USER_FACTOR_RECOVERY_ENABLED: enable only after holder approval and notice UX are deployed.
+        'user_factor_recovery_enabled' => env('USER_FACTOR_RECOVERY_ENABLED', false),
         // TEAM_WORKSPACE_ENABLED: expose scoped team routes only in an installation configured for Spatie Teams.
         'team_workspace_enabled' => env('TEAM_WORKSPACE_ENABLED', false),
         // TEAM_MEMBER_ADMISSION_ENABLED: expose team invitations and additions; instance settings and policies still apply.

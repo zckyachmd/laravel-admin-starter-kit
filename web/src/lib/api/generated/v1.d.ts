@@ -748,6 +748,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/factor-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List outstanding factor recovery requests for the signed-in owner */
+        get: operations["listOwnUserFactorRecoveryApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/factor-recovery/{approval}/approve-totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve removal of your passkeys with your current password and authenticator */
+        post: operations["approveUserFactorRecoveryWithTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/factor-recovery/{approval}/passkey-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a user-verified passkey challenge for this exact request */
+        post: operations["startUserFactorRecoveryPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/factor-recovery/{approval}/approve-passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve removal of your authenticator with a retained passkey */
+        post: operations["approveUserFactorRecoveryWithPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/passkeys/verification-options": {
         parameters: {
             query?: never;
@@ -1332,7 +1400,7 @@ export interface paths {
         };
         /**
          * Read available administrative account-assistance actions
-         * @description Requires the application-scoped users.resend-verification permission; does not expose a mailbox or factor details.
+         * @description Requires either users.resend-verification or users.recover-sign-in in application scope. Only authorized action availability is exposed.
          */
         get: operations["readUserSecurityRecovery"];
         put?: never;
@@ -1359,6 +1427,66 @@ export interface paths {
          * @description Requires the application-scoped users.resend-verification permission and a same-origin secure session. Accepts no address. Queues the owner's ordinary verification flow and does not verify or change the address.
          */
         post: operations["resendUserEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user}/security-recovery/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request independent account-holder approval for assisted sign-in recovery
+         * @description Requests are bound to the exact operator, target, selected factor, and retained credentials. An existing matching live request is returned as-is. No credential is changed or disclosed.
+         */
+        post: operations["startUserSignInFactorRecovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user}/security-recovery/disable-passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke all registered passkeys for an eligible account
+         * @description Requires application permission users.recover-sign-in, secure same-origin session, enrolled operator authenticator, an approved single-use holder request, fresh password and authenticator code, and documented reason. Removes all of the target’s passkeys and preserves its password and authenticator. Ends target sessions and remembered sign-ins. Does not grant access or change the account email.
+         */
+        post: operations["disableUserPasskeys"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user}/security-recovery/disable-totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable the authenticator and backup codes for an eligible account
+         * @description Requires application permission users.recover-sign-in, secure same-origin session, enrolled operator authenticator, an approved single-use holder request, fresh password and authenticator code, and documented reason. Removes the target’s authenticator enrollment and backup codes and preserves its password and passkeys. Ends target sessions and remembered sign-ins. Does not grant access or change the account email.
+         */
+        post: operations["disableUserTotp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1873,7 +2001,7 @@ export interface components {
             actor_id: number;
             subject_user_id: number;
         };
-        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAccountTwoFactorDisabled"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserEmailVerificationRequested"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
+        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAccountTwoFactorDisabled"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserEmailVerificationRequested"] | components["schemas"]["PortalAuditUserSignInFactorDisabled"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
         PortalAuditWebPushChanged: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1927,6 +2055,42 @@ export interface components {
             occurred_at: string;
             actor_id: number;
             subject_user_id: number;
+        };
+        UserFactorRecoveryApproval: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            factor: "passkeys" | "totp";
+            approved: boolean;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        DisableUserSignInFactorRequest: {
+            /** Format: uuid */
+            approval_id: string;
+            /** Format: password */
+            password: string;
+            totp_code: string;
+            /** @enum {string} */
+            reason: "account_recovery" | "security" | "other";
+            reason_detail: string;
+        };
+        PortalAuditUserSignInFactorDisabled: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "user_sign_in_factor_disabled";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+            /** @enum {string} */
+            factor: "passkeys" | "totp";
+            sessions_revoked: number;
+            /** @enum {string} */
+            reason?: "account_recovery" | "security" | "other";
+            reason_detail?: string;
         };
         PortalAuditUserEmailVerificationRequested: {
             /**
@@ -2107,7 +2271,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "portal_access_request_submitted" | "user_directory_export_ready" | "user_directory_export_failed";
+            type: "portal_access_request_submitted" | "user_directory_export_ready" | "user_directory_export_failed" | "user_sign_in_factor_recovery_requested" | "user_sign_in_factor_recovery_completed";
             /**
              * Format: date-time
              * @description Download deadline for export-ready notifications.
@@ -5428,6 +5592,318 @@ export interface operations {
             };
         };
     };
+    listOwnUserFactorRecoveryApprovals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Only requests for the authenticated owner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserFactorRecoveryApproval"][];
+                    };
+                };
+            };
+            /** @description No authenticated owner */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Own-account access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Assisted recovery is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approveUserFactorRecoveryWithTotp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                approval: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    password: string;
+                    totp_code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Owner independently approved this exact request; no factor removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authenticated owner */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Own-account access denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No unapproved live request for this owner and method */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account context */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid current holder proof or unexpected fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Assisted recovery is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startUserFactorRecoveryPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                approval: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Fresh options bound to the selected account and approval request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        options: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description No authenticated owner */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Own-account access denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No unapproved live request for this owner and method */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account context */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid current holder proof or unexpected fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Assisted recovery is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approveUserFactorRecoveryWithPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                approval: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    credential: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Owner independently approved this exact request; no factor removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authenticated owner */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Own-account access denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No unapproved live request for this owner and method */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account context */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid current holder proof or unexpected fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Assisted recovery is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     startAccountPasskeyVerification: {
         parameters: {
             query?: never;
@@ -7699,7 +8175,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Available actions; factor reset is not offered by this API */
+            /** @description Available actions for the current actor, target, and safe deployment configuration; true factor flags permit requesting holder approval, not immediate mutation */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7708,10 +8184,8 @@ export interface operations {
                     "application/json": {
                         data: {
                             can_resend_verification: boolean;
-                            /** @constant */
-                            can_disable_passkeys: false;
-                            /** @constant */
-                            can_disable_totp: false;
+                            can_disable_passkeys: boolean;
+                            can_disable_totp: boolean;
                         };
                     };
                 };
@@ -7817,6 +8291,270 @@ export interface operations {
                 content?: never;
             };
             /** @description Safe email delivery unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startUserSignInFactorRecovery: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    factor: "passkeys" | "totp";
+                };
+            };
+        };
+        responses: {
+            /** @description Private approval request status */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserFactorRecoveryApproval"];
+                    };
+                };
+            };
+            /** @description No signed-in session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Target not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account context or target eligibility changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid factor or unexpected payload */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Assisted recovery or safe runtime is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disableUserPasskeys: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisableUserSignInFactorRequest"];
+            };
+        };
+        responses: {
+            /** @description Selected factor and target sessions revoked; audit recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrative permission denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selected account not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account context changed or target no longer eligible */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or repeated step-up proof */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many recovery requests */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Safe session invalidation or operator step-up unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disableUserTotp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisableUserSignInFactorRequest"];
+            };
+        };
+        responses: {
+            /** @description Selected factor and target sessions revoked; audit recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrative permission denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selected account not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account context changed or target no longer eligible */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or repeated step-up proof */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many recovery requests */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Safe session invalidation or operator step-up unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

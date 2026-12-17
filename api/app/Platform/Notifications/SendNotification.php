@@ -17,6 +17,9 @@ final class SendNotification
     /** Instance sends are server-only; team sends also require an authorized initiator. */
     public function send(NotificationType $type, NotificationAudience $audience, bool $webPush = true, ?User $initiator = null): string
     {
+        if ($type->isPrivateFactorRecovery()) {
+            throw new DomainException('Security recovery notices are created only within the holder workflow.');
+        }
         WriteNotificationInbox::requireTransactionalQueue();
         $audience->validateTeamScope(config('permission.teams') === true);
         if ($audience->teamId !== null && ($initiator === null

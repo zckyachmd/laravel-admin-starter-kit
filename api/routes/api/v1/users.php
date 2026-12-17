@@ -45,13 +45,22 @@ Route::patch('/{user}/status', UpdateUserStatus::class)
 
 Route::get('/{user}/security-recovery', [UserSecurityRecoveryController::class, 'show'])
     ->where('user', '[1-9][0-9]{0,17}')
-    ->can(PermissionCatalog::RESEND_USER_VERIFICATION)
     ->name('security-recovery.show');
 Route::post('/{user}/security-recovery/resend-verification', [UserSecurityRecoveryController::class, 'resend'])
     ->where('user', '[1-9][0-9]{0,17}')
     ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,user-email-verification:'])
     ->can(PermissionCatalog::RESEND_USER_VERIFICATION)
     ->name('security-recovery.resend');
+
+Route::prefix('/{user}/security-recovery')->name('security-recovery.')
+    ->where(['user' => '[1-9][0-9]{0,17}'])
+    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class])
+    ->can(PermissionCatalog::RECOVER_USER_SIGN_IN)
+    ->controller(UserSecurityRecoveryController::class)->group(function (): void {
+        Route::post('/requests', 'start')->middleware('throttle:5,1,user-factor-requests:')->name('request');
+        Route::post('/disable-passkeys', 'disablePasskeys')->middleware('throttle:5,1,user-factor-recovery:')->name('disable-passkeys');
+        Route::post('/disable-totp', 'disableTotp')->middleware('throttle:5,1,user-factor-recovery:')->name('disable-totp');
+    });
 
 if (config('auth.access.role_assignments_allowed') === true) {
     Route::get('/{user}/custom-roles', [RoleAssignmentsController::class, 'index'])

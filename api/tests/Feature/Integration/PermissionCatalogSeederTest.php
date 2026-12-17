@@ -62,10 +62,10 @@ class PermissionCatalogSeederTest extends TestCase
         $this->seed(PermissionCatalogSeeder::class);
 
         $this->assertDatabaseCount('roles', 3);
-        $this->assertDatabaseCount('permissions', 12);
+        $this->assertDatabaseCount('permissions', 13);
         $this->assertDatabaseCount('model_has_roles', 2);
         $this->assertDatabaseCount('model_has_permissions', 0);
-        $this->assertDatabaseCount('role_has_permissions', 27);
+        $this->assertDatabaseCount('role_has_permissions', 29);
         $this->assertDatabaseCount('platform_role_assignments', 1);
         $roleId = DB::table('roles')->where('name', 'admin')->where('guard_name', 'web')->value('id');
         $this->assertDatabaseHas('model_has_roles', ['model_id' => $admin->id, 'role_id' => $roleId]);

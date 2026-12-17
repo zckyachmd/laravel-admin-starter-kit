@@ -13,7 +13,9 @@ final class CompleteTotp
     public function __invoke(CompleteTotpRequest $request, TwoFactorAuthenticatedSessionController $fortify): TwoFactorLoginResponse
     {
         $remember = $request->session()->get('auth.totp.remember_session') === true;
+        $revision = $request->challengedUser()->mfa_revision;
         $response = $fortify->store($request);
+        $request->session()->put(TotpContext::REPLACEMENT_SESSION_REVISION, $revision);
         RememberedSession::commit($request, $remember);
         TotpContext::clear($request);
 

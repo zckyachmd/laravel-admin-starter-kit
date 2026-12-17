@@ -18,6 +18,7 @@ use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Laravel\Passkeys\Support\WebAuthn;
 use Throwable;
+use Webauthn\AuthenticatorSelectionCriteria;
 use Webauthn\Exception\WebauthnException;
 use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
@@ -25,7 +26,7 @@ use Webauthn\PublicKeyCredentialRequestOptions;
 
 final class ManagePasskeys
 {
-    public function options(Session $session, User $admin, string $kind, #[\SensitiveParameter] ?string $password = null): array
+    public function options(Session $session, User $admin, string $kind, #[\SensitiveParameter] ?string $password = null, ?string $purpose = null): array
     {
         $user = $this->currentAdmin($admin);
         if ($kind === 'enroll') {
@@ -37,7 +38,7 @@ final class ManagePasskeys
             $options = app(GenerateVerificationOptions::class)($user);
         }
 
-        $session->put($this->sessionKey($kind), [
+        $session->put($this->sessionKey($kind, $purpose), [
             'fingerprint' => $this->fingerprint($user),
             'until' => now()->timestamp + PasskeyContext::SECONDS,
             'options' => WebAuthn::toJson($options),
@@ -46,10 +47,10 @@ final class ManagePasskeys
         return WebAuthn::toBrowserArray($options);
     }
 
-    public function complete(Session $session, User $admin, string $kind, #[\SensitiveParameter] array $response, ?string $name = null): void
+    public function complete(Session $session, User $admin, string $kind, #[\SensitiveParameter] array $response, ?string $name = null, ?string $purpose = null): void
     {
-        $pending = $session->pull($this->sessionKey($kind));
-        DB::transaction(function () use ($admin, $kind, $response, $name, $pending): void {
+        $pending = $session->pull($this->sessionKey($kind, $purpose));
+        DB::transaction(function () use ($admin, $kind, $response, $name, $pending, $purpose): void {
             $user = $this->currentAdmin($admin, lock: true);
             if (! is_array($pending) || ! is_int($pending['until'] ?? null)
                 || $pending['until'] <= now()->timestamp || ! is_string($pending['fingerprint'] ?? null)
@@ -73,6 +74,9 @@ final class ManagePasskeys
                     app(StorePasskey::class)($user, $name ?? '', $credential, $options);
                 } else {
                     $options = WebAuthn::fromJson($pending['options'], PublicKeyCredentialRequestOptions::class);
+                    if ($purpose !== null && $options->userVerification !== AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED) {
+                        throw $this->invalidCredential();
+                    }
                     app(VerifyPasskey::class)($credential, $options, $user);
                 }
             } catch (InvalidPasskeyException|WebauthnException) {
@@ -115,9 +119,9 @@ final class ManagePasskeys
         ], JSON_THROW_ON_ERROR), (string) config('app.key'));
     }
 
-    private function sessionKey(string $kind): string
+    private function sessionKey(string $kind, ?string $purpose): string
     {
-        return 'passkey.account.'.$kind;
+        return $purpose === null ? 'passkey.account.'.$kind : 'passkey.account.recovery.'.$purpose;
     }
 
     private function invalidCredential(): ValidationException

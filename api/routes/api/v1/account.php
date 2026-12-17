@@ -8,9 +8,11 @@ use App\Http\Controllers\Api\V1\Account\PasskeysController;
 use App\Http\Controllers\Api\V1\Account\ReadAccountPreferences;
 use App\Http\Controllers\Api\V1\Account\RevokeAccountSession;
 use App\Http\Controllers\Api\V1\Account\RotateTotpRecoveryCodes;
+use App\Http\Controllers\Api\V1\Account\SignInFactorRecoveryController;
 use App\Http\Controllers\Api\V1\Account\TotpEnrollmentController;
 use App\Http\Controllers\Api\V1\Account\UpdateAccountPreferences;
 use App\Http\Controllers\Api\V1\Account\UpdateAccountProfile;
+use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireXsrfToken;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\TotpContext;
@@ -49,6 +51,17 @@ if (PasskeyContext::enabled()) {
             Route::delete('/{key}', [PasskeysController::class, 'destroy'])->where('key', '[1-9][0-9]*')->block(10, 5)->name('remove');
         });
 }
+
+Route::get('/factor-recovery', [SignInFactorRecoveryController::class, 'index'])
+    ->middleware('throttle:20,1,owner-factor-recovery-read:')->name('factor-recovery.index');
+Route::prefix('/factor-recovery/{approval}')->where(['approval' => '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}'])
+    ->name('factor-recovery.')->controller(SignInFactorRecoveryController::class)
+    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:5,1,owner-factor-recovery:'])
+    ->group(function (): void {
+        Route::post('/approve-totp', 'approveTotp')->block(10, 5)->name('approve-totp');
+        Route::post('/passkey-options', 'passkeyOptions')->block(10, 5)->name('passkey-options');
+        Route::post('/approve-passkey', 'approvePasskey')->block(10, 5)->name('approve-passkey');
+    });
 
 Route::patch('/profile', UpdateAccountProfile::class)
     ->middleware('throttle:5,1,account-profile:')

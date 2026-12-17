@@ -3,6 +3,8 @@
 namespace App\Http\Resources\V1\Audit;
 
 use App\Actions\Users\AssistUserEmailVerification;
+use App\Actions\Users\DisableUserSignInFactor;
+use App\Enums\UserSecurityFactor;
 use App\Enums\UserStatusReason;
 use App\Models\AuditLog;
 use App\Platform\Activity\SettingsAudit;
@@ -30,6 +32,7 @@ final class AuditTrailEntry
         'portal_role_definition_updated',
         'user_status_changed',
         AssistUserEmailVerification::AUDIT_EVENT,
+        DisableUserSignInFactor::AUDIT_EVENT,
         'member_invitation.issued',
         'member_invitation.failed',
         'member_invitation.accepted',
@@ -38,7 +41,7 @@ final class AuditTrailEntry
     ];
 
     /** @return array<string, mixed>|null */
-    public function project(AuditLog $entry, string $userClass, bool $mayReadUserStatusReason = false): ?array
+    public function project(AuditLog $entry, string $userClass, bool $mayReadUserStatusReason = false, bool $mayReadUserRecoveryReason = false): ?array
     {
         $event = $entry->event;
         if (in_array($event, self::TEAM_EVENTS, true) && filter_var($entry->getAttribute('team_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
@@ -72,6 +75,8 @@ final class AuditTrailEntry
             SettingsAudit::PORTAL_SETTING_CHANGED => $this->booleanDiff($entry, self::INSTANCE_SETTING_FIELDS),
             'admin_role_granted' => $this->booleanDiff($entry, ['is_admin']),
             AssistUserEmailVerification::AUDIT_EVENT => $actor !== $subject && $entry->getAttribute('team_id') === null ? [] : null,
+            DisableUserSignInFactor::AUDIT_EVENT => $actor !== $subject && $entry->getAttribute('team_id') === null
+                ? $this->userFactorRecovery($entry, $mayReadUserRecoveryReason) : null,
             'user_status_changed' => $this->userStatusDiff($entry, $mayReadUserStatusReason),
             'console_user_created' => $this->consoleCreation($entry, $actor),
             'console_user_two_factor_reset' => [],
@@ -143,6 +148,19 @@ final class AuditTrailEntry
         }
 
         return $diff + (UserStatusReason::published($entry->getProperty('reason'), $entry->getProperty('reason_detail')) ?? []);
+    }
+
+    /** @return array{factor: string, sessions_revoked: int, reason?: string, reason_detail?: string}|null */
+    private function userFactorRecovery(AuditLog $entry, bool $mayReadReason): ?array
+    {
+        $factor = $entry->getProperty('factor');
+        $count = $entry->getProperty('sessions_revoked');
+        if (! is_string($factor) || UserSecurityFactor::tryFrom($factor) === null || ! is_int($count) || $count < 0) {
+            return null;
+        }
+
+        return ['factor' => $factor, 'sessions_revoked' => $count]
+            + ($mayReadReason ? UserStatusReason::published($entry->getProperty('reason'), $entry->getProperty('reason_detail')) ?? [] : []);
     }
 
     /** @return array{first_admin: bool}|null */

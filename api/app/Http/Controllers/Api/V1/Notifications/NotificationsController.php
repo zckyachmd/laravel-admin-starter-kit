@@ -104,7 +104,9 @@ final class NotificationsController
         if ($scope->teamId === null) {
             $notifications->whereNull('team_id');
         } else {
-            $notifications->where('team_id', $scope->teamId);
+            $notifications->where(fn (Builder $rows) => $rows->where('team_id', $scope->teamId)
+                ->orWhere(fn (Builder $personal) => $personal->whereNull('team_id')
+                    ->whereIn('type', NotificationType::privateFactorRecoveryTypes())));
         }
 
         return $notifications;

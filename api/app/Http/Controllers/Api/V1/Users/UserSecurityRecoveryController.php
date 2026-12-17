@@ -4,25 +4,35 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Account\AccountEmailAvailability;
 use App\Actions\Users\AssistUserEmailVerification;
+use App\Actions\Users\DisableUserSignInFactor;
+use App\Actions\Users\UserFactorRecoveryApprovals;
+use App\Enums\UserSecurityFactor;
+use App\Http\Requests\V1\Users\DisableUserSignInFactorRequest;
+use App\Http\Requests\V1\Users\RequestUserFactorRecovery;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 final class UserSecurityRecoveryController
 {
-    public function show(Request $request, int $user, AssistUserEmailVerification $verification): JsonResponse
+    public function show(Request $request, int $user, AssistUserEmailVerification $verification, DisableUserSignInFactor $recovery): JsonResponse
     {
         $actor = $request->user('web');
         abort_unless($actor instanceof User && ! $request->session()->has('login.id'), 403);
 
+        $mayResend = $actor->can(PermissionCatalog::RESEND_USER_VERIFICATION);
+        $mayRecover = $actor->can(PermissionCatalog::RECOVER_USER_SIGN_IN);
+        abort_unless($mayResend || $mayRecover, 403);
         $target = User::query()->findOrFail($user);
+        $mayDisable = $mayRecover && $recovery->availableFor($actor);
 
         return response()->json(['data' => [
-            'can_resend_verification' => $this->available($request) && $verification->eligible($actor, $target),
-            'can_disable_passkeys' => false,
-            'can_disable_totp' => false,
+            'can_resend_verification' => $mayResend && $this->available($request) && $verification->eligible($actor, $target),
+            'can_disable_passkeys' => $mayDisable && $recovery->eligible($actor, $target, UserSecurityFactor::Passkeys),
+            'can_disable_totp' => $mayDisable && $recovery->eligible($actor, $target, UserSecurityFactor::Totp),
         ]]);
     }
 
@@ -35,6 +45,41 @@ final class UserSecurityRecoveryController
         abort_unless($request->json()->all() === [], 422);
 
         $verification->handle($actor->id, $user, TraceApiRequest::requestId($request));
+
+        return response()->noContent();
+    }
+
+    public function start(RequestUserFactorRecovery $request, int $user, UserFactorRecoveryApprovals $approvals, DisableUserSignInFactor $recovery): JsonResponse
+    {
+        $actor = $request->user('web');
+        abort_unless($actor instanceof User, 403);
+        $approval = $approvals->start($actor->id, $user, UserSecurityFactor::from($request->validated('factor')), $recovery);
+
+        return response()->json(['data' => [
+            'id' => $approval->id,
+            'factor' => $approval->factor->value,
+            'expires_at' => $approval->expires_at->toISOString(),
+            'approved' => $approval->approved_at !== null,
+        ]], 202);
+    }
+
+    public function disablePasskeys(DisableUserSignInFactorRequest $request, int $user, DisableUserSignInFactor $recovery): Response
+    {
+        return $this->disable($request, $user, UserSecurityFactor::Passkeys, $recovery);
+    }
+
+    public function disableTotp(DisableUserSignInFactorRequest $request, int $user, DisableUserSignInFactor $recovery): Response
+    {
+        return $this->disable($request, $user, UserSecurityFactor::Totp, $recovery);
+    }
+
+    private function disable(DisableUserSignInFactorRequest $request, int $user, UserSecurityFactor $factor, DisableUserSignInFactor $recovery): Response
+    {
+        $actor = $request->user('web');
+        abort_unless($actor instanceof User, 403);
+        $data = $request->validated();
+        $recovery->handle($actor->id, $user, $factor, $data['approval_id'], $data['password'], $data['totp_code'],
+            TraceApiRequest::requestId($request), $data['reason'], trim($data['reason_detail']));
 
         return response()->noContent();
     }

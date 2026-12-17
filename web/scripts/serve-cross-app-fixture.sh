@@ -57,6 +57,11 @@ if [ "${CROSS_APP_PASSKEY_TOTP:-false}" = true ]; then
     AUTH_PASSKEY_USER_HANDLE_SECRET=$(php -r 'echo bin2hex(random_bytes(32));')
 fi
 export TEAM_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
+export USER_FACTOR_RECOVERY_ENABLED=false
+if [ "${CROSS_APP_USER_FACTOR_RECOVERY:-false}" = true ]; then
+    [ "${CROSS_APP_PASSKEY_TOTP:-false}" = true ] || exit 1
+    export USER_FACTOR_RECOVERY_ENABLED=true TEAM_WORKSPACE_ENABLED=true
+fi
 
 (
     cd api
@@ -118,6 +123,15 @@ export TEAM_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=fa
         if (!$member->save()) exit(1);
         App\Platform\Installation\InstallationState::create(true);
         app(Database\Seeders\PermissionCatalogSeeder::class)->run();
+        if (getenv("CROSS_APP_USER_FACTOR_RECOVERY") === "true") {
+            $team = Illuminate\Support\Facades\DB::table("teams")->where("slug", "default")->value("id");
+            $role = Spatie\Permission\Models\Role::query()->create(["team_id" => $team, "guard_name" => "web", "name" => "fixture-holder"]);
+            $role->givePermissionTo(["portal.access", "account.manage-own"]);
+            Illuminate\Support\Facades\DB::table("team_memberships")->insertOrIgnore(["team_id" => $team, "user_id" => $member->id]);
+            Illuminate\Support\Facades\DB::table("model_has_roles")->insert([
+                "team_id" => $team, "role_id" => $role->id, "model_type" => $member->getMorphClass(), "model_id" => $member->id,
+            ]);
+        }
     '
 )
 php -d display_errors=0 -S "127.0.0.1:$CROSS_APP_PORT" -t "$scratch/public" "$root/scripts/local-http-router.php" &

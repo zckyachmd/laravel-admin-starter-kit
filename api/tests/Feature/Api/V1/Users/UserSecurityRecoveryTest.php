@@ -117,7 +117,10 @@ final class UserSecurityRecoveryTest extends TestCase
         config(['mail.default' => 'array']);
         $this->getJson($path)->assertOk()->assertJsonPath('data.can_resend_verification', false);
         $this->postJson($path.'/resend-verification', [], $this->headers($operator))->assertServiceUnavailable();
-        Role::query()->where('name', 'super-admin')->sole()->revokePermissionTo(PermissionCatalog::RESEND_USER_VERIFICATION);
+        $role = Role::query()->where('name', 'super-admin')->sole();
+        $role->revokePermissionTo(PermissionCatalog::RESEND_USER_VERIFICATION);
+        $this->getJson($path)->assertOk()->assertJsonPath('data.can_resend_verification', false);
+        $role->revokePermissionTo(PermissionCatalog::RECOVER_USER_SIGN_IN);
         $this->getJson($path)->assertForbidden();
         $this->postJson($path.'/resend-verification', [], $this->headers($operator))->assertForbidden();
         $this->assertDatabaseEmpty('jobs');

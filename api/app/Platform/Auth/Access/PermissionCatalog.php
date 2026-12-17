@@ -20,6 +20,8 @@ class PermissionCatalog
 
     public const string RESEND_USER_VERIFICATION = 'users.resend-verification';
 
+    public const string RECOVER_USER_SIGN_IN = 'users.recover-sign-in';
+
     public const string INVITE_MEMBER = 'users.invite-member';
 
     public const string READ_ACCESS_CATALOG = 'access.read';
@@ -40,6 +42,7 @@ class PermissionCatalog
             self::EXPORT_USERS,
             self::CHANGE_MEMBER_STATUS,
             self::RESEND_USER_VERIFICATION,
+            self::RECOVER_USER_SIGN_IN,
             self::INVITE_MEMBER,
             self::READ_ACCESS_CATALOG,
             self::READ_ACTIVITY,
