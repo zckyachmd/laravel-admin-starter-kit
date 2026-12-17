@@ -1,3 +1,4 @@
+import { FactorRecoveryPanel } from '../components/factor-recovery-panel';
 import { AccountEmailPanel, PasswordPanel, PreferencesPanel, ProfilePanel, SessionsPanel, TotpEnrollmentPanel, type usePreferences } from '../index';
 import { ArrowRight, CircleCheckIcon, Laptop, ShieldCheckIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -102,6 +103,7 @@ export function AccountPage({
                 run={(run) => runAction('passkeys', run)} expireSession={expireSession} />
             )}
           </div>
+          <FactorRecoveryPanel key={identity.id} accountId={identity.id} locale={locale} disabled={controlsDisabled} expireSession={expireSession} />
           <Link className="account-session-link" preventScrollReset
             to={{ pathname: location.pathname, search: location.search, hash: accountSectionHash('sessions') }}>
             <Laptop size={18} aria-hidden="true" />

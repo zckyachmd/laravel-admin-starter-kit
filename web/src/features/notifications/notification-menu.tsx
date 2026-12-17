@@ -1,3 +1,4 @@
+import { factorRecoveryNotification } from './factor-recovery-notification';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BellIcon, BellOffIcon, DownloadIcon, KeyRoundIcon } from 'lucide-react';
@@ -45,13 +46,14 @@ function NotificationList({ children, count, endLabel, more }: {
   </div>;
 }
 
-export function NotificationMenu({ accountId, locale, reviewHref, exportHref, onNavigate, inbox, webPushEnabled }: {
+export function NotificationMenu({ accountId, locale, reviewHref, exportHref, recoveryHref, onNavigate, inbox, webPushEnabled }: {
   accountId: number;
   inbox: NotificationInbox;
   webPushEnabled: boolean;
   locale: Locale;
   reviewHref: string;
   exportHref?: string;
+  recoveryHref?: string;
   onNavigate: () => void;
 }) {
   const copy = notificationsCopy[locale];
@@ -126,11 +128,12 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, on
           ) : undefined}>
             {visible.map((item) => {
               const exportNotice = exportNotification(item, locale, timeZone);
+              const recoveryNotice = factorRecoveryNotification(item, locale);
               const choose = () => { if (!item.read_at) void markRead(item.id); onNavigate(); };
               const content = <>
                 <span className="portal-notification-icon">{exportNotice ? <DownloadIcon aria-hidden="true" size={16} /> : <KeyRoundIcon aria-hidden="true" size={16} />}</span>
                 <span className="portal-notification-summary">
-                  <span>{exportNotice?.title ?? copy.accessRequest}</span>
+                  <span>{exportNotice?.title ?? recoveryNotice ?? copy.accessRequest}</span>
                   <span className="portal-notification-meta">
                     {exportNotice?.detail ? exportNotice.detail : <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>}
                     {!item.read_at && <span className="portal-notification-read-state"><span aria-hidden="true"> · </span>{' '}{copy.unreadTab}</span>}
@@ -143,7 +146,7 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, on
                   else if (exportHref) void go(exportHref);
                   choose();
                 }}>{content}</button> : (
-                  <Link to={exportNotice && exportHref ? exportHref : reviewHref} onClick={choose} className="portal-notification-link">{content}</Link>
+                  <Link to={recoveryNotice && recoveryHref ? recoveryHref : exportNotice && exportHref ? exportHref : reviewHref} onClick={choose} className="portal-notification-link">{content}</Link>
                 )}
               </li>;
             })}

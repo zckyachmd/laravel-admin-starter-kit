@@ -1,3 +1,4 @@
+import { factorRecoveryNotification } from './factor-recovery-notification';
 import { createElement, useEffect, useEffectEvent, useRef } from 'react';
 import { BellIcon, DownloadIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -14,7 +15,7 @@ function foreground() {
   return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number, exportHref?: string) {
+export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number, exportHref?: string, recoveryHref?: string) {
   const navigate = useNavigate();
   const timeZone = useDisplayTimeZone();
   const currentCopy = useEffectEvent(() => notificationsCopy[locale]);
@@ -82,11 +83,16 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
       const item = feed.data.find(({ id }) => id === first);
       const localeAtDelivery = currentLocale();
       const exported = exportNotification(item, localeAtDelivery, currentTimeZone());
+      const recovery = factorRecoveryNotification(item, localeAtDelivery);
       if (accepted.length > 1) {
         const includesExport = feed.data.some((notice) => accepted.includes(notice.id) && notice.type !== 'portal_access_request_submitted');
         showAppToast(copy.newArrivals(accepted.length), includesExport ? visual : {
           ...visual, bodyAction: { to: reviewHref, canActivate: () => !signal.aborted },
         });
+      } else if (recovery) {
+        showAppToast(recovery, recoveryHref ? { ...visual, bodyAction: {
+          to: recoveryHref, canActivate: () => !signal.aborted, run: () => { if (!signal.aborted) void markRead(first); },
+        } } : visual);
       } else if (exported) {
         const exportVisual = {
           ...visual, icon: createElement(DownloadIcon, { size: 16, 'aria-hidden': true }),
@@ -140,5 +146,5 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
     }).catch(() => {
       // An unreachable foreground claim must not prevent the background push fallback.
     });
-  }, [scope, feed, markRead, navigate, reviewHref, teamId, exportHref]);
+  }, [scope, feed, markRead, navigate, reviewHref, teamId, exportHref, recoveryHref]);
 }

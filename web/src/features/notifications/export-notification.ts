@@ -8,7 +8,7 @@ import type { NotificationPage } from './notifications-api';
 type Notification = NotificationPage['data'][number];
 
 export function exportNotification(item: Notification | undefined, locale: Locale, timeZone?: string) {
-  if (!item || item.type === 'portal_access_request_submitted') return;
+  if (!item || (item.type !== 'user_directory_export_ready' && item.type !== 'user_directory_export_failed')) return;
   const copy = userExportsCopy[locale];
   if (item.type === 'user_directory_export_failed') {
     return {

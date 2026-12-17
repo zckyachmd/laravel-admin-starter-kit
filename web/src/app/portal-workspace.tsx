@@ -163,9 +163,10 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
     : realtimeStatuses.includes('connecting') ? 'connecting'
       : realtimeStatuses.includes('connected') ? 'connected' : 'not-expected';
   const languageQuery = override ? `?lang=${override}` : '';
+  const recoveryHref = workspacePaths.account + languageQuery + '#account-security';
   const notificationReviewHref = workspacePaths.accessRequests + languageQuery;
   const usersExportHref = workspaceAccess(identity).users ? workspacePaths.users + languageQuery : undefined;
-  useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined, usersExportHref);
+  useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined, usersExportHref, recoveryHref);
 
   const [action, setAction] = useState<Action>();
   const [preferenceError, setPreferenceError] = useState(false);
@@ -228,7 +229,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
       teamSwitcher={team}
       command={(mobile) => <CommandPalette locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} notificationScope={inbox.scope} onNotificationsOpen={inbox.opened}
-      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} accountId={identity.id} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} exportHref={usersExportHref} onNavigate={close} />}
+      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} accountId={identity.id} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} exportHref={usersExportHref} recoveryHref={recoveryHref} onNavigate={close} />}
       alerts={<>
         {preferences.loadError && page !== 'account' && <Alert variant="warning">
           <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>

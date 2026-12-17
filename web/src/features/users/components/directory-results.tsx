@@ -16,7 +16,8 @@ import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/u
 import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate, useSearchParams } from 'react-router';
 import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
-import { readUserSecurityRecovery } from '../api/user-security-recovery-api';
+import { AssistedFactorDialog } from './assisted-factor-dialog';
+import { readUserSecurityRecovery, type RecoveryFactor } from '../api/user-security-recovery-api';
 import { UserVerificationConfirm } from './recovery-controls';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
@@ -39,13 +40,14 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
   const [menu, setMenu] = useState<{ page: number; user: DirectoryUser; anchor: HTMLButtonElement; point?: MenuPoint }>();
   const [dialog, setDialog] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
   const [verification, setVerification] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
-  const [verificationMenu, setVerificationMenu] = useState<typeof menu>();
+  const [capability, setCapability] = useState<{ choice: NonNullable<typeof menu>; data: Awaited<ReturnType<typeof readUserSecurityRecovery>> }>();
+  const [recovery, setRecovery] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; factor: RecoveryFactor }>();
   useEffect(() => {
     if (pendingPage || !menu || menu.page !== query.page || menu.user.id === accountId || menu.user.is_admin || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup
-      || menu.user.security?.email_verified !== false) return;
+      || !menu.user.security || (menu.user.security.email_verified !== false && !menu.user.security.passkey_configured && !menu.user.security.totp_configured)) return;
     const abort = new AbortController();
     void readUserSecurityRecovery(menu.user.id, abort.signal).then((data) => {
-      if (!abort.signal.aborted && data.can_resend_verification) setVerificationMenu(menu);
+      if (!abort.signal.aborted) setCapability({ choice: menu, data });
     }).catch(() => { /* Missing or denied capability must not surface an action. */ });
     return () => abort.abort();
   }, [accountId, menu, pendingPage, query.page]);
@@ -97,10 +99,19 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     if (user.security !== undefined) {
       values.push({ id: 'security', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
     }
-    if (verificationMenu === choice) {
+    if (capability?.choice === choice && capability.data.can_resend_verification) {
       values.push({ id: 'verify-email', label: ui.requestVerification, icon: <MailIcon size={16} aria-hidden="true" />, select: () => {
         setVerification({ user, anchor });
       } });
+    }
+    if (capability?.choice === choice) {
+      for (const factor of ['passkeys', 'totp'] as const) {
+        if (factor === 'passkeys' ? capability.data.can_disable_passkeys : capability.data.can_disable_totp) {
+          const label = locale === 'id' ? (factor === 'passkeys' ? 'Pulihkan akses passkey' : 'Pulihkan akses 2FA')
+            : (factor === 'passkeys' ? 'Recover passkey sign-in' : 'Recover authenticator sign-in');
+          values.push({ id: factor, label, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: () => setRecovery({ user, anchor, factor }) });
+        }
+      }
     }
     if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
@@ -153,6 +164,9 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     {verification && <UserVerificationConfirm id={verification.user.id} {...{ accountId, locale, expireSession }}
       close={() => setVerification(undefined)}
       dialog={{ email: verification.user.email, restoreFocus: () => restore(verification.anchor) }} />}
+    {recovery && <AssistedFactorDialog user={recovery.user.id} name={recovery.user.name} factor={recovery.factor}
+      accountId={accountId} locale={locale} expireSession={expireSession} restoreFocus={() => restore(recovery.anchor)}
+      close={() => setRecovery(undefined)} refresh={() => statusChanged(recovery.user.id)} />}
     {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
         setDialog(undefined);
