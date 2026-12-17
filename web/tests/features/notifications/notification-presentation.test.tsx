@@ -41,11 +41,12 @@ test('distinguishes a loaded empty inbox from a first read failure', () => {
   expect(failed).not.toContain('portal-notification-skeleton');
 });
 
-test('disabling account push hides device enrollment without removing inbox items', () => {
+test('a fresh device check is required before enrollment, without hiding inbox items', () => {
   const config = { enabled: true, public_key: 'synthetic-public-only', registered: false };
   const enabled = panel({ webPushConfiguration: config });
   const paused = panel({ webPushConfiguration: config }, false);
-  expect(enabled).toContain('web-push-controls');
+  expect(enabled).not.toContain('web-push-controls');
+  expect(enabled.match(/class="portal-notification-link"/g)).toHaveLength(2);
   expect(paused).not.toContain('web-push-controls');
   expect(paused.match(/class="portal-notification-link"/g)).toHaveLength(2);
 });
