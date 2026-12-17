@@ -213,8 +213,10 @@ final class PortalAccessRequestsTest extends TestCase
 
         Role::query()->where('name', 'super-admin')->sole()->revokePermissionTo(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $this->browser('GET', '/api/v1/auth/session', $reviewerCookies)->assertOk();
-        $this->browser('GET', $inbox, $reviewerCookies)->assertForbidden();
-        $this->browser('PATCH', $read, $reviewerCookies)->assertForbidden();
+        // The export grant still opens the instance inbox; it cannot disclose access-request rows.
+        $this->browser('GET', $inbox, $reviewerCookies)->assertOk()->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.unread_count', 0);
+        $this->browser('PATCH', $read, $reviewerCookies)->assertNotFound();
         $reviewer->delete();
         $this->assertDatabaseMissing('notifications', ['id' => $id]);
     }
