@@ -96,7 +96,20 @@
 .portal-drawer :is(.team-switch-trigger, .portal-active-team) { padding-inline: 8px; }
 .team-switch-pane { position: relative; display: flex; flex-direction: column; flex: 1; min-block-size: 0; min-inline-size: 0; }
 .team-switch-pane .team-switch-header { min-block-size: 49px; padding-inline: 5px 11px; gap: 5px; }
-.team-switch-pane .team-switch-back { inline-size: 44px; block-size: 44px; }
+.team-switch-pane .team-switch-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text);
+}
+.team-switch-pane .team-switch-back:not(:disabled):hover { background: transparent; }
+.team-switch-pane .team-switch-back:not(:disabled):active { color: var(--primary); }
+.team-switch-pane .team-switch-back:focus-visible { outline-offset: -3px; }
 .team-switch-pane .team-switch-header h2 { font-size: .875rem; }
 .team-switch-pane .team-switch-body { padding: 7px 10px; }
 .team-switch-pane .team-switch-option { min-block-size: 44px; }

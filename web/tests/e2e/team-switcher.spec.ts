@@ -120,7 +120,11 @@ test('mobile drill down uses one Sheet, returns focus with Escape and honors mot
   await expect(page.getByRole('dialog')).toHaveCount(1);
   const heading = sheet.getByRole('heading', { name: 'Choose team' });
   await expect(heading).toBeFocused();
-  await heading.press('Escape');
+  const back = panel.getByRole('button', { name: 'Back to menu' });
+  await heading.press('Shift+Tab');
+  await expect(back).toBeFocused();
+  await expect(back).toHaveCSS('outline-style', 'solid');
+  await back.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -165,6 +169,11 @@ for (const width of [1440, 390, 320]) {
     const picker = page.getByRole('dialog', { name: 'Choose team' });
     await expect(picker).toBeVisible();
     if (mobile) await expect(page.getByRole('dialog')).toHaveCount(1);
+    if (mobile) {
+      const back = picker.getByRole('button', { name: 'Back to menu' });
+      await expect(back).toHaveCSS('border-top-width', '0px');
+      await expect(back).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
     await page.screenshot({ path: testInfo.outputPath('team-open.png'), animations: 'disabled' });
     await picker.getByRole('heading').press('Escape');
     await expect(trigger).toBeFocused();
@@ -214,6 +223,9 @@ test.describe('compact touch navigation', () => {
     await expect(page.getByRole('dialog')).toHaveCount(1);
     const back = picker.getByRole('button', { name: 'Back to menu' });
     expect((await back.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(back).not.toBeFocused();
+    await expect(back).toHaveCSS('outline-style', 'none');
     await back.tap();
     await expect(team).toBeFocused();
     await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();

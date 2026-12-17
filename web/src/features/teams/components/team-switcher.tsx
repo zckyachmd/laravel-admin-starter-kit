@@ -150,8 +150,8 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
 
   if (mobile) return pickerActive ? <div className="team-switch-pane">
     <header className="team-switch-header">
-      <Button variant="ghost" className="team-switch-back portal-shell-icon" aria-label={t.back}
-        disabled={pending !== undefined} onClick={mobile.back}><ArrowLeftIcon aria-hidden="true" /></Button>
+      <Button variant="ghost" className="team-switch-back" aria-label={t.back}
+        disabled={pending !== undefined} onClick={mobile.back}><ArrowLeftIcon size={18} aria-hidden="true" /></Button>
       <SheetTitle ref={heading} tabIndex={-1}>{t.choose}</SheetTitle>
     </header>
     {options}
