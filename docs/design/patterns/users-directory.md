@@ -1,0 +1,27 @@
+# Users directory
+
+[Return to DESIGN.md](../../../DESIGN.md).
+
+## Purpose and boundaries
+
+This is an application-wide account and access register for operators authorized to use it, not a monitoring dashboard. Team-only operators and nonmember observers use the verified team-scoped workspace; do not imply that application-wide status actions or hidden memberships are available there. Confirm capabilities against the [OpenAPI contract](../../../contracts/openapi/v1.yaml), [operator guide](../../guides/portal.md) and [scope rules](../../operations/platform-team-access.md). Backend policy is authoritative; UI visibility is not authorization.
+
+A user may be active, disabled, or require setup. Account status is not real-time presence, verification, factor availability, or team access. A report of no visible memberships is not proof that the user belongs to no teams. Unknown sessions are not zero sessions.
+
+## Shipped baseline
+
+- **Stats:** One panel with Total as the strongest metric, then Active and Disabled as peer labels. On narrow screens Total stays above the two peer metrics. Use a small centered Total icon; Active and Disabled need no colored leading dot. Their info icons align with the labels. Account status isn't presence; counts do not change with directory filters.
+- **Toolbars:** Search plus Filter and Export. No toolbar sort or visible debug mode switch. Sort belongs to column headers. Filters apply after a short debounce; offer reset only when meaningful. Show removable badges and the visible result count only when filters are active. Keep an accessible live count for search. If Export isn't allowed, avoid an empty grid cell.
+- **Nested scroll:** In ordinary menus, popovers, inline filters and table viewports, let the containing page continue scrolling when the inner content reaches either vertical edge. Choose a nonmodal primitive for inline choices; a select primitive that locks the page is not suitable here. Keep horizontal containment separate where wide tables need it. Lock the background only for genuine modal surfaces (for example, confirmation, detail dialogs and modal command search). Do not add a global body lock or global overscroll override.
+  - **QA gate:** With content that can scroll both inside and outside, use real wheel input at both edges of the inner surface and verify the actual outer scroll container moves. Check desktop and narrow mobile layouts, including sticky headers/footers; verify a real touch gesture on a device before claiming mobile touch parity. Also verify that modal scrolling does not move the background and nested dialogs restore focus and position.
+  - **History loading:** Append after the user scrolls, keep loaded rows on failure, and retry only when the user asks. Do not let a scroll or a click intended for **Load more** become an implicit retry after an error.
+- **Table:** Reuse the TanStack/shadcn table and server sorting/filtering. Load on scroll by default; no permanent table footer in that mode. Reveal the end indicator only after scrolling. Supported numbered routes use the compact pager. One result still has a modest minimum-height body. On mobile, secondary fields go into a detail row instead of compressing columns. Long names fit a line; full details remain accessible in the drawer.
+- **Actions:** Kebab and context menu use the same permission-gated action list. Right-click positions at the cursor; keyboard and touch remain supported. Direct verification opens a confirm from the row menu. Deactivate/reactivate lives in the row menu, not Summary; sensitive changes need the authorized workflow and an audit reason.
+- **Export:** CSV/XLSX are menu choices, respecting active filters. Request feedback is one toast per export request. Ready, failed and expired exports use the standard notification row; an expired action doesn't silently start a new export.
+- **Drawer:** The detail drawer is one flat surface, docks against the right edge with no outer vertical gap, and moves in and out from the right. At desktop/tablet size round only the two exposed left corners; at narrow widths the drawer fills the viewport. Header identity is brief; show full name and email in Summary. Access shows memberships and team roles, not a duplicate application role. The quiet Manage roles link appears only when authorized and opens Roles for the selected user. Keep breadcrumb/filter/history behavior, focus return and click-away protection for confirmation. Don't infer authorization from a mockup.
+
+## Workflow to prove before changing the layout
+
+**Proposed slice, not visual implementation approval:** An authorized operator receives a ticket about a disabled account. Search by name or email; disambiguate similar identities; see application scope and authoritative status; open Activate only if the current account and revision can be changed. Confirm the effect (can sign in again; previous sessions are not restored) and enter a reason. Show the server-confirmed status and history, then return to the same search, filters and useful focus.
+
+The proof must include a read-only actor, no match, a concurrent change, and a temporary failure with honest next steps. Do not replay a conflict automatically. Defer export, changes to roles, and assistance with lost factors until the first workflow is usable. Control Room is the direction, not approval of the rejected V2 comps. Review an actual running fixture and current-versus-proposed screens before promoting a new layout here.
