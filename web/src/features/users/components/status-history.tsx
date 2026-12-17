@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ChevronDownIcon, ChevronRightIcon, CircleAlertIcon, KeyRoundIcon, UserRoundIcon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, ChevronDownIcon, ChevronRightIcon, CircleAlertIcon, KeyRoundIcon, UserRoundIcon, UsersRoundIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -117,9 +117,13 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
       const status = entry.changes?.find((change) => change.field === 'is_disabled')?.after;
       return status === true ? t.disabled : status === false ? t.enabled : t.statusChanged;
     }
+    if (entry.event === 'team_member_added') return t.teamMemberAdded;
     return entry.event === 'sessions_ended' ? t.sessionsEnded : t.verificationRequested;
   }
 
+  const contextLabel = (entry: Entry) => entry.context === 'teams' && entry.team_name
+    ? t.teams + ' · ' + entry.team_name
+    : t[entry.context];
   const reason = statusReasons.find((reason) => reason === selected?.reason);
   const completed = Boolean(state.meta && !next && state.entries.length);
   const initial = !state.meta && state.pending;
@@ -128,7 +132,7 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
     {initial && <div className="users-history-skeleton" aria-hidden="true"><Skeleton /><Skeleton /></div>}
     {state.entries.length > 0 && <ol className="status-history-list">
       {state.entries.map((entry) => {
-        const Icon = entry.context === 'security' ? KeyRoundIcon : UserRoundIcon;
+        const Icon = entry.context === 'teams' ? UsersRoundIcon : entry.context === 'security' ? KeyRoundIcon : UserRoundIcon;
         return <li key={entry.id}>
           <button type="button" className="status-history-item" onClick={(event) => {
             opener.current = event.currentTarget;
@@ -136,7 +140,7 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
             onDetailOpenChange?.(true);
           }} aria-haspopup="dialog">
             <Icon className="status-history-icon" size={17} aria-hidden="true" />
-            <span><small>{t[entry.context]}</small><strong>{eventTitle(entry)}</strong></span>
+            <span><small>{contextLabel(entry)}</small><strong>{eventTitle(entry)}</strong></span>
             <time className="status-history-short-date" dateTime={entry.occurred_at}>{shortDate.format(new Date(entry.occurred_at))}</time>
             <ChevronRightIcon size={15} aria-hidden="true" className="status-history-chevron" />
           </button>
@@ -166,7 +170,7 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
         if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
       }}>
         <header className="ui-dialog-header status-history-dialog-heading">
-          <div><DialogDescription>{t[selected.context]}</DialogDescription>
+          <div><DialogDescription>{contextLabel(selected)}</DialogDescription>
             <DialogTitle className="ui-dialog-title">{eventTitle(selected)}</DialogTitle></div>
           <DialogClose className="ui-dialog-icon" type="button" aria-label={t.closeDetails}><XIcon aria-hidden="true" /></DialogClose>
         </header>

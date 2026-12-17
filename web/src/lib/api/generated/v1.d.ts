@@ -1358,7 +1358,7 @@ export interface paths {
         };
         /**
          * List recorded directory and security events for one account
-         * @description Requires instance user directory access. Only supported instance audit events are returned. Sessions and verification also require the applicable action permission. Reason visibility is restricted separately; no raw audit fields or team events are returned. Up to 25 events, newest first.
+         * @description Requires instance user directory access. Only allowlisted directory, security and membership events are returned. Sessions and verification also require the applicable action permission. Membership additions require instance audit permission plus current team membership with directory and audit permissions. Reason visibility is restricted separately; raw audit fields are not returned. Up to 25 events, newest first.
          */
         get: operations["listPortalUserHistory"];
         put?: never;
@@ -8130,9 +8130,11 @@ export interface operations {
                             /** Format: date-time */
                             occurred_at: string;
                             /** @enum {string} */
-                            event: "status_changed" | "sessions_ended" | "verification_requested";
+                            event: "status_changed" | "sessions_ended" | "verification_requested" | "team_member_added";
                             /** @enum {string} */
-                            context: "directory" | "security";
+                            context: "directory" | "security" | "teams";
+                            /** @description Current name of an authorized team for a membership event */
+                            team_name?: string;
                             /** @enum {string} */
                             reason?: "policy" | "security" | "account_recovery" | "account_verification" | "administrative" | "other";
                             reason_detail?: string;

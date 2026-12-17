@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Users\AssistUserEmailVerification;
 use App\Actions\Users\EndUserSessions;
+use App\Actions\Users\UserDirectory;
 use App\Enums\UserStatusReason;
 use App\Http\Requests\V1\Users\ListUserHistoryRequest;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Development\LocalUsersDemo;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
@@ -20,7 +22,9 @@ class ListUserHistory
 {
     private const int PAGE_SIZE = 25;
 
-    public function __invoke(ListUserHistoryRequest $request, User $user): JsonResponse
+    private const string TEAM_MEMBER_ADDED = 'team_member_added';
+
+    public function __invoke(ListUserHistoryRequest $request, User $user, UserDirectory $directory, TeamPermissions $permissions): JsonResponse
     {
         $actor = $request->user();
         $reviewSessionReason = $actor->can(PermissionCatalog::READ_AUDIT_TRAIL);
@@ -33,23 +37,40 @@ class ListUserHistory
             $events[] = AssistUserEmailVerification::AUDIT_EVENT;
         }
 
+        $teamNames = [];
+        $directoryTeams = $reviewSessionReason ? array_column($directory->teams($actor), 'name', 'id') : [];
+        if ($directoryTeams !== []) {
+            $auditTeams = array_column($permissions->eligibleTeams($actor, PermissionCatalog::READ_AUDIT_TRAIL), 'id', 'id');
+            $teamNames = array_intersect_key($directoryTeams, $auditTeams);
+            ksort($teamNames, SORT_NUMERIC);
+        }
+        $teamIds = array_keys($teamNames);
         $type = $user->getMorphClass();
         $history = $user->getConnection()->table('audit_log as audit')
             ->leftJoin('users as actor', fn ($join) => $join->on('actor.id', '=', 'audit.causer_id')
                 ->where('audit.causer_type', $type))
-            ->whereNull('audit.team_id')->whereNotNull('audit.created_at')
+            ->whereNotNull('audit.created_at')
             ->where('audit.subject_type', $type)->where('audit.subject_id', $user->getKey())
-            ->where(function ($query) use ($events): void {
-                $query->where(fn ($real) => $real->where('audit.log_name', AuditLogWriter::LOG_NAME)
-                    ->whereIn('audit.event', $events));
-                if (LocalUsersDemo::historyVisible()) {
-                    $query->orWhere(fn ($demo) => $demo->where('audit.log_name', LocalUsersDemo::HISTORY_LOG)
-                        ->where('audit.event', LocalUsersDemo::HISTORY_EVENT));
+            ->where(function ($query) use ($events, $teamIds, $type): void {
+                $query->where(function ($instance) use ($events): void {
+                    $instance->whereNull('audit.team_id')->where(function ($records) use ($events): void {
+                        $records->where(fn ($real) => $real->where('audit.log_name', AuditLogWriter::LOG_NAME)
+                            ->whereIn('audit.event', $events));
+                        if (LocalUsersDemo::historyVisible()) {
+                            $records->orWhere(fn ($demo) => $demo->where('audit.log_name', LocalUsersDemo::HISTORY_LOG)
+                                ->where('audit.event', LocalUsersDemo::HISTORY_EVENT));
+                        }
+                    });
+                });
+                if ($teamIds !== []) {
+                    $query->orWhere(fn ($team) => $team->whereIntegerInRaw('audit.team_id', $teamIds)
+                        ->where('audit.log_name', AuditLogWriter::LOG_NAME)->where('audit.event', self::TEAM_MEMBER_ADDED)
+                        ->where('audit.causer_type', $type)->where('audit.causer_id', '>', 0));
                 }
             });
 
         $scope = ['actor' => (int) $actor->getKey(), 'target' => (int) $user->getKey(), 'events' => $events,
-            'status_reason' => $reviewStatusReason, 'session_reason' => $reviewSessionReason];
+            'teams' => hash('sha256', implode(',', $teamIds))];
         if (($token = $request->validated('cursor')) !== null) {
             [$at, $id] = $this->cursor($token, $scope);
             $history->where(fn ($position) => $position->where('audit.created_at', '<', $at)
@@ -57,13 +78,13 @@ class ListUserHistory
         }
 
         $batch = $history->orderByDesc('audit.created_at')->orderByDesc('audit.id')->limit(self::PAGE_SIZE + 1)
-            ->get(['audit.id', 'audit.log_name', 'audit.event', 'audit.attribute_changes', 'audit.properties', 'audit.created_at', 'actor.name as actor_name']);
+            ->get(['audit.id', 'audit.log_name', 'audit.team_id', 'audit.event', 'audit.attribute_changes', 'audit.properties', 'audit.created_at', 'actor.name as actor_name']);
         $hasMore = $batch->count() > self::PAGE_SIZE;
         $records = $batch->take(self::PAGE_SIZE);
         $last = $records->last();
 
         return response()->json([
-            'data' => $records->map(fn ($record) => $this->project($record, $reviewStatusReason, $reviewSessionReason))->values(),
+            'data' => $records->map(fn ($record) => $this->project($record, $reviewStatusReason, $reviewSessionReason, $teamNames))->values(),
             'meta' => ['next_cursor' => $hasMore && $last !== null
                 ? Crypt::encryptString(json_encode(['v' => 1, 'scope' => $scope, 'at' => $last->created_at, 'id' => (int) $last->id], JSON_THROW_ON_ERROR))
                 : null],
@@ -86,7 +107,7 @@ class ListUserHistory
         throw ValidationException::withMessages(['cursor' => ['Invalid history cursor.']]);
     }
 
-    private function project(object $record, bool $reviewStatusReason, bool $reviewSessionReason): array
+    private function project(object $record, bool $reviewStatusReason, bool $reviewSessionReason, array $teamNames): array
     {
         $properties = json_decode((string) $record->properties, true);
         $demo = $record->log_name === LocalUsersDemo::HISTORY_LOG;
@@ -96,6 +117,11 @@ class ListUserHistory
             'occurred_at' => Carbon::parse($record->created_at, 'UTC')->format('Y-m-d\TH:i:s\Z'),
         ];
 
+        if ($record->event === self::TEAM_MEMBER_ADDED && ! $demo) {
+            return [...$entry, 'event' => self::TEAM_MEMBER_ADDED, 'context' => 'teams',
+                'team_name' => $teamNames[(int) $record->team_id],
+            ];
+        }
         if ($record->event === EndUserSessions::AUDIT_EVENT && ! $demo) {
             $reason = $reviewSessionReason ? EndUserSessions::publishableReason($properties['reason'] ?? null) : null;
             $count = $properties['sessions_ended'] ?? null;

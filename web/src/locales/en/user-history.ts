@@ -1,4 +1,5 @@
 export const userHistoryCopy = {
+  teams: 'Teams', teamMemberAdded: 'Member added',
   directory: 'User Directory', security: 'Security',
   disabled: 'Account disabled', enabled: 'Account reactivated', statusChanged: 'Account status changed',
   sessionsEnded: 'All sessions ended', verificationRequested: 'Email verification requested',

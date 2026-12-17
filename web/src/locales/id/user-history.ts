@@ -1,4 +1,5 @@
 export const userHistoryCopy = {
+  teams: 'Tim', teamMemberAdded: 'Anggota ditambahkan',
   directory: 'Daftar Pengguna', security: 'Keamanan',
   disabled: 'Akun dinonaktifkan', enabled: 'Akun diaktifkan kembali', statusChanged: 'Status akun berubah',
   sessionsEnded: 'Semua sesi diakhiri', verificationRequested: 'Verifikasi email diminta',
