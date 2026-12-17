@@ -7440,7 +7440,13 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["UserDirectoryAccount"] & unknown;
+                        data: components["schemas"]["UserDirectoryAccount"] & {
+                            /** @description Detail-only role names, for visible teams whose role catalog the viewer may read. */
+                            team_roles?: {
+                                team_id: number;
+                                roles: string[];
+                            }[];
+                        };
                     };
                 };
             };

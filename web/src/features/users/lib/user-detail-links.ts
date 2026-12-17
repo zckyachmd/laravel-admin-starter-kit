@@ -13,3 +13,9 @@ export function userDetailHref(userId: number, tab: UserDetailTab = 'summary', r
   if (action) query.set('action', action);
   return workspacePaths.users + '/' + userId + (query.size ? '?' + query : '');
 }
+
+export function userRolesHref(userId: number, locale?: string | null) {
+  const query = new URLSearchParams({ user: String(userId) });
+  if (locale === 'id' || locale === 'en') query.set('lang', locale);
+  return workspacePaths.roles + '?' + query;
+}

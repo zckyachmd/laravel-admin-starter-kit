@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
+use App\Actions\Teams\ManageTeamAccess;
 use App\Actions\Users\UserDirectory;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\User;
@@ -9,10 +10,11 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class ReadUser
 {
-    public function __invoke(Request $request, UserDirectory $directory, string $user): JsonResponse
+    public function __invoke(Request $request, UserDirectory $directory, string $user, ManageTeamAccess $teamAccess): JsonResponse
     {
         $actor = $request->user();
         $showTeams = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
@@ -22,9 +24,43 @@ final class ReadUser
         $entry = $query->addSelect('username')->findOrFail((int) $user);
         $role = PlatformRoles::namesForAccounts([$entry->id])[$entry->id] ?? null;
 
+        $teamIds = $showTeams ? $entry->teams->modelKeys() : [];
+        $visibleRoles = array_values(array_filter($teamIds, fn (int $teamId): bool => $teamAccess->canReadRoles($teamId, $actor)));
+
         return response()->json(['data' => [
             ...UserDirectoryEntry::listing($entry, $role, $showTeams, $canChangeStatus),
             'username' => $entry->username,
+            ...($visibleRoles === [] ? [] : ['team_roles' => $this->teamRoles($entry, $visibleRoles)]),
         ]]);
+    }
+
+    /** @param list<int> $teamIds
+     * @return list<array{team_id: int, roles: list<string>}>
+     */
+    private function teamRoles(User $entry, array $teamIds): array
+    {
+        $tables = config('permission.table_names');
+        $columns = config('permission.column_names');
+        $teamKey = $columns['team_foreign_key'];
+        $roleKey = $columns['role_pivot_key'] ?? 'role_id';
+
+        $roles = DB::table($tables['model_has_roles'].' as assignments')
+            ->join($tables['roles'].' as roles', 'roles.id', '=', 'assignments.'.$roleKey)
+            ->join('team_memberships as memberships', function ($join) use ($columns, $teamKey): void {
+                $join->on('memberships.team_id', '=', 'assignments.'.$teamKey)
+                    ->on('memberships.user_id', '=', 'assignments.'.$columns['model_morph_key']);
+            })
+            ->whereColumn('roles.'.$teamKey, 'assignments.'.$teamKey)
+            ->where('roles.guard_name', 'web')
+            ->where('assignments.model_type', $entry->getMorphClass())
+            ->where('assignments.'.$columns['model_morph_key'], $entry->id)
+            ->whereIn('assignments.'.$teamKey, $teamIds)
+            ->orderBy('roles.name')->get(['assignments.'.$teamKey.' as team_id', 'roles.name'])
+            ->groupBy('team_id');
+
+        return array_map(static fn (int $teamId): array => [
+            'team_id' => $teamId,
+            'roles' => $roles->get($teamId, collect())->pluck('name')->unique()->values()->all(),
+        ], $teamIds);
     }
 }

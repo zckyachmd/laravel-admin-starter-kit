@@ -1,6 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, MailIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { workspacePaths } from '@/app/portal-paths';
 import { toast } from 'sonner';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { DataTable, type MenuPoint } from '@/components/data-table';
@@ -16,7 +15,7 @@ import { authCopy } from '@/locales/auth';
 import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
 import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate, useSearchParams } from 'react-router';
-import { userDetailHref, type UserDetailTab } from '../lib/user-detail-links';
+import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
 import { readUserSecurityRecovery } from '../api/user-security-recovery-api';
 import { ChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
@@ -87,7 +86,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     if (canManageRoles) {
       const language = search.get('lang');
       values.push({ id: 'roles', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
-        void navigate(workspacePaths.roles + (language === 'en' || language === 'id' ? '?lang=' + language : ''));
+        void navigate(userRolesHref(user.id, language));
       } });
     } else if (user.teams !== undefined) {
       values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: open('access') });

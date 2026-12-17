@@ -9,7 +9,7 @@ import type { Locale } from '@/locales';
 import { AccountStatus, roleLabel } from '../components/user-summary';
 import { StatusHistory } from '../components/status-history';
 import { useUserDetail } from '../hooks/use-users-query';
-import { detailTabs, type UserDetailTab, userDetailHref } from '../lib/user-detail-links';
+import { detailTabs, type UserDetailTab, userDetailHref, userRolesHref } from '../lib/user-detail-links';
 import './users-directory.css';
 import './user-detail.css';
 import { RecoveryControls } from '../components/recovery-controls';
@@ -67,8 +67,10 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           <div><dt>{t.role}</dt><dd><span className="users-role">{detail.platform_role || detail.is_admin ? roleLabel(detail, locale) : locale === 'id' ? 'Pengguna' : 'User'}</span></dd></div>
         </dl></>}
         {tab === 'access' && <><h3>{t.teams}</h3>
-          {detail.teams?.length ? <ul className="user-detail-teams">{detail.teams.map((team) => <li key={team.id}><strong>{team.name}</strong></li>)}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
-          {canManageRoles && <Link className="user-detail-link user-detail-role-link" to={workspacePaths.roles + (language ? '?lang=' + encodeURIComponent(language) : '')}>{t.manage}<ArrowRight size={14} aria-hidden="true" /></Link>}
+          {detail.teams?.length ? <ul className="user-detail-teams">{detail.teams.map((team) => <li key={team.id}><strong>{team.name}</strong>
+            {detail.team_roles?.find(({ team_id }) => team_id === team.id)?.roles.map((role) => <span key={role} className="users-role">{role}</span>)}
+          </li>)}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
+          {canManageRoles && <Link className="user-detail-link user-detail-role-link" to={userRolesHref(id, language)}>{t.manage}<ArrowRight size={14} aria-hidden="true" /></Link>}
         </>}
         {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} security={detail.security} {...{ id, accountId, locale, expireSession }} /></>}
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}
