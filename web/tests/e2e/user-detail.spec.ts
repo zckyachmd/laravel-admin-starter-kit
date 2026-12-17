@@ -20,6 +20,10 @@ for (const width of [320, 390, 768, 1440]) {
         team_roles: [{ team_id: 3, roles: ['Koordinator', 'Reviewer'] }, { team_id: 4, roles: ['Anggota'] }], security: { email_verified: true, passkey_configured: false, totp_configured: true } },
     } }));
     await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
+    if (width === 1440) await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: [{ id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false, requires_setup: false }],
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, has_more: false },
+    } }));
     await page.goto('/users/42?lang=id&from=q%3DNara' + (width === 320 ? '&tab=access' : ''));
     const detail = page.getByRole('dialog', { name: 'Detail pengguna' });
     await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
@@ -69,6 +73,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page).toHaveURL(/\/users\?q=Nara&lang=id$/);
     await expect(detail).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Filter', exact: true })).not.toBeFocused();
+    if (width === 1440) await expect(page.getByRole('button', { name: 'Aksi untuk Nara Lestari' })).toBeFocused();
   });
 }
 
