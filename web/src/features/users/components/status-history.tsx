@@ -142,8 +142,8 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
         <AlertDescription>{state.failed === 'forbidden' ? authCopy[locale].forbidden : copy[state.failed]}</AlertDescription>
       </Alert>}
       {state.failed === 'failed'
-        ? <Button variant="secondary" onClick={() => load(next ?? 1)}>{copy.retry}</Button>
-        : next && <Button variant="ghost" aria-disabled={state.pending || undefined} onClick={() => load(next)}>{t.load}</Button>}
+        ? <Button key="retry" variant="secondary" onClick={() => load(next ?? 1)}>{copy.retry}</Button>
+        : next && <Button key="more" variant="ghost" disabled={state.pending} onClick={() => load(next)}>{t.load}</Button>}
     </div>
     <Dialog open={Boolean(selected)} onOpenChange={(open) => {
       if (!open) {

@@ -12,7 +12,6 @@
 .status-history-item small { display: block; margin-top: .18rem; font-size: .75rem; }
 .status-history-footer { display: grid; justify-items: start; gap: .45rem; }
 .status-history-footer > p { margin: 0; font-size: .8rem; }
-.status-history-footer > button[aria-disabled=true] { opacity: .6; }
 .status-history-dialog.ui-dialog-content {
   display: flex; flex-direction: column; overflow: hidden;
 }

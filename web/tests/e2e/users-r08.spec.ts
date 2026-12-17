@@ -214,8 +214,8 @@ test('appends history only after drawer scrolling; transient retries retain entr
     if (number === '3' && pages.filter((number) => number === '3').length === 1) return route.fulfill({ status: 503 });
     return route.fulfill({ json: {
       data: number === '1' ? Array.from({ length: 18 }, (_, index) => fixtureEntry(index + 1))
-        : number === '2' ? [fixtureEntry(18), fixtureEntry(19), fixtureEntry(20)] : [fixtureEntry(21)],
-      meta: { current_page: Number(number), last_page: 3, total: 21, per_page: 18 },
+        : number === '2' ? Array.from({ length: 12 }, (_, index) => fixtureEntry(index + 18)) : [fixtureEntry(30)],
+      meta: { current_page: Number(number), last_page: 3, total: 30, per_page: 18 },
     } });
   });
   await page.goto('/users/78?tab=history&lang=en');
@@ -227,7 +227,7 @@ test('appends history only after drawer scrolling; transient retries retain entr
   expect(await scroller.evaluate((body) => body.scrollTop)).toBe(0);
   await scroller.hover({ position: { x: 100, y: 130 } });
   await page.mouse.wheel(0, 3000);
-  await expect(rows).toHaveCount(20);
+  await expect(rows).toHaveCount(29);
   expect(pages).toEqual(['1', '2']);
   const detail = page.getByRole('dialog', { name: 'Status change details' });
   const row = rows.nth(17);
@@ -241,11 +241,18 @@ test('appends history only after drawer scrolling; transient retries retain entr
   await expect(detail).toHaveCount(0);
   await expect(row).toBeFocused();
   expect(await scroller.evaluate((body) => body.scrollTop)).toBe(beforeDetail);
-  if (!pages.includes('3')) await drawer.getByRole('button', { name: 'Load more' }).click();
-  await expect(drawer.getByText('We couldn’t load status history.')).toBeVisible();
-  await expect(rows).toHaveCount(20);
+  expect(pages).toEqual(['1', '2']);
+  await scroller.hover({ position: { x: 100, y: 130 } });
+  await page.mouse.wheel(0, 3000);
+  const failed = drawer.getByText('We couldn’t load status history.');
+  await expect(failed).toBeVisible();
+  await expect(rows).toHaveCount(29);
+  expect(pages).toEqual(['1', '2', '3']);
+  await page.mouse.wheel(0, 3000);
+  await expect(failed).toBeVisible();
+  expect(pages).toEqual(['1', '2', '3']);
   await drawer.getByRole('button', { name: 'Try again' }).click();
-  await expect(rows).toHaveCount(21);
+  await expect(rows).toHaveCount(30);
   await expect(drawer.getByText('End of history')).toBeVisible();
   expect(pages).toEqual(['1', '2', '3', '3']);
 });
