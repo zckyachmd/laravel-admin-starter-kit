@@ -35,13 +35,14 @@
   background: var(--panel);
 }
 
+/* One navigation group, separate from the result range and size control. */
 .data-table-pager {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: .5rem .875rem;
-  min-block-size: 3.5rem;
-  padding: .5rem .875rem;
+  gap: .5rem 1rem;
+  padding: .6rem .875rem;
+  border-block-start: 1px solid var(--line);
   color: var(--muted);
   font-size: .8125rem;
   font-variant-numeric: tabular-nums;
@@ -49,45 +50,57 @@
 .data-table-pager-summary,
 .data-table-pager-controls,
 .data-table-page-jump { display: flex; align-items: center; min-inline-size: 0; }
-.data-table-pager-summary { flex-wrap: wrap; gap: .5rem .75rem; }
-.data-table-pager .data-table-page-size { min-block-size: 2.25rem; inline-size: auto; }
-.data-table-pager-controls { gap: .125rem; }
-.data-table-pager-controls > button {
-  flex: none;
-  inline-size: 2.25rem;
-  min-block-size: 2.25rem;
-  padding: 0;
-}
-.data-table-page-jump {
-  gap: .125rem;
-  min-block-size: 2.25rem;
-  margin-inline: .25rem;
-  padding-inline-end: .5rem;
+.data-table-pager-summary { flex-wrap: wrap; gap: .375rem .875rem; }
+.data-table-pager-summary > span { font-weight: 550; }
+.data-table-pager .data-table-page-size { min-block-size: 36px; inline-size: auto; }
+.data-table-pager-controls {
   border: 1px solid var(--control);
   border-radius: .625rem;
+}
+.data-table-pager-controls > button {
+  flex: none;
+  inline-size: 34px;
+  min-block-size: 34px;
+  padding: 0;
+  border-radius: .5rem;
+}
+.data-table-pager-controls > button:focus-visible { z-index: 1; }
+.data-table-page-jump {
+  min-block-size: 34px;
+  padding-inline-end: .4rem;
+  border-inline: 1px solid var(--line);
   white-space: nowrap;
 }
+.data-table-page-jump > span { font-size: .75rem; }
 .data-table-pager .data-table-page-jump .ui-input {
-  inline-size: 3.125rem;
-  min-block-size: calc(2.25rem - 2px);
+  inline-size: 3rem;
+  min-block-size: inherit;
   padding: .125rem .2rem;
   border: 0;
+  border-radius: 0;
   background: transparent;
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 650;
   text-align: center;
   appearance: textfield;
 }
-.data-table-page-jump:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.data-table-page-jump:focus-within { outline: 2px solid var(--ring); outline-offset: -2px; }
 .data-table-pager .data-table-page-jump .ui-input:focus-visible { outline: none; }
 .data-table-page-jump input::-webkit-inner-spin-button { appearance: none; }
 @container (max-width: 560px) {
-  .data-table-pager { grid-template-columns: minmax(0, 1fr); gap: .125rem; padding: .375rem .625rem; }
+  .data-table-pager {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+    padding: .5rem .625rem .625rem;
+  }
   .data-table-pager-summary { justify-content: space-between; }
   .data-table-pager-controls { justify-self: center; max-inline-size: 100%; }
-  .data-table-page-jump { margin-inline: .125rem; white-space: normal; }
-  .data-table-pager .data-table-page-jump .ui-input { flex: none; inline-size: 2.75rem; }
+  .data-table-pager .data-table-page-jump .ui-input { inline-size: 2.5rem; }
+  .data-table-page-jump > span { white-space: normal; }
 }
 @media (pointer: coarse) {
-  .data-table-pager .data-table-page-size, .data-table-pager-controls > button { min-block-size: 44px; }
-  .data-table-pager .data-table-page-jump .ui-input { min-block-size: 44px; }
+  .data-table-pager .data-table-page-size,
+  .data-table-pager-controls > button, .data-table-page-jump { min-block-size: 44px; }
   .data-table-pager-controls > button { inline-size: 44px; }
 }
