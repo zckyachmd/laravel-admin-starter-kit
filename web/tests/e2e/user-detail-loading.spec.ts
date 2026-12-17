@@ -52,6 +52,9 @@ for (const { width, tab, locale, title, loading } of [
       await expect(busy.locator('[data-slot=skeleton]').first()).toHaveCSS('animation-name', 'none');
       const loadingBounds = (await busy.locator('.user-detail-body').boundingBox())!;
       const loadingTabs = (await busy.locator('.user-detail-tabs').boundingBox())!;
+      const roleTitle = locale === 'id' ? 'Peran aplikasi' : 'Application role';
+      const summaryRole = (container: typeof busy) => container.locator('.user-detail-summary h3').filter({ hasText: roleTitle });
+      const loadingRoleTop = tab === 'summary' ? (await summaryRole(busy).boundingBox())?.y : undefined;
       await expect(busy.getByRole('link')).toHaveCount(0);
       await expect(busy.getByRole('button')).toHaveCount(0);
       await page.screenshot({ path: info.outputPath('loading.png'), animations: 'disabled' });
@@ -61,6 +64,10 @@ for (const { width, tab, locale, title, loading } of [
       const loadedTabs = (await drawer.locator('.user-detail-tabs').boundingBox())!;
       expect(loadedBounds.y).toBe(loadingBounds.y);
       expect(loadedTabs).toEqual(loadingTabs);
+      if (loadingRoleTop !== undefined) {
+        const readyRoleTop = (await summaryRole(drawer).boundingBox())!.y;
+        expect(Math.abs(readyRoleTop - loadingRoleTop)).toBeLessThanOrEqual(4);
+      }
     } finally { finish(); }
     await expect(drawer.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
     await page.screenshot({ path: info.outputPath('loaded.png'), animations: 'disabled' });

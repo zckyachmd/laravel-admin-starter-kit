@@ -23,8 +23,8 @@ import { RoleAssignmentDialog } from '../components/role-assignment';
 import { RecoveryControls } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Buka Tim', roleScope: 'Berlaku di seluruh aplikasi.', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', teamScope: 'Peran hanya berlaku di tim terkait.', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Aktivitas akun' },
-  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account activity' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Buka Tim', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Aktivitas akun' },
+  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', accountStatus: 'Account status', teams: 'Team memberships', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account activity' },
 };
 
 export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
@@ -118,7 +118,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
         ? <div className="user-detail-tabs" aria-hidden="true">{detailTabs.map((section) => <span key={section} data-current={tab === section || undefined}>{t[section]}</span>)}</div>
         : <nav className="user-detail-tabs" aria-label={t.title}>{detailTabs.map((section) => <PortalLink key={section} to={href(section)} aria-current={tab === section ? 'page' : undefined}>{t[section]}</PortalLink>)}</nav>}
       <div className="user-detail-body" key={tab}>
-        {detail === undefined ? <DetailPlaceholder tab={tab} t={t} /> : <>
+        {detail === undefined ? <DetailPlaceholder {...{ tab, t, canManageRoles, canOpenTeams }} /> : <>
         {tab === 'summary' && <div className="user-detail-summary">
           <section aria-labelledby="user-detail-sign-in">
             <div className="user-detail-membership-header">
@@ -190,16 +190,26 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
 }
 
 
-function DetailPlaceholder({ tab, t }: { tab: UserDetailTab; t: typeof copy.en }) {
+function DetailPlaceholder({ tab, t, canManageRoles, canOpenTeams }: { tab: UserDetailTab; t: typeof copy.en; canManageRoles: boolean; canOpenTeams: boolean }) {
   switch (tab) {
     case 'summary':
       return <div className="user-detail-summary" aria-hidden="true">
         <section>
-          <div className="user-detail-membership-header"><div><h3>{t.role}</h3><p className="ui-muted">{t.roleScope}</p></div></div>
-          <Skeleton className="h-4 w-20" />
+          <div className="user-detail-membership-header">
+            <div className="grid gap-1"><h3>{t.signIn}</h3><Skeleton className="h-4 w-36 max-w-full" /></div>
+            <Skeleton className="h-5 w-14 shrink-0 rounded-full" />
+          </div>
         </section>
         <section>
-          <div className="user-detail-membership-header"><div><h3>{t.teams}</h3><p className="ui-muted">{t.teamScope}</p></div></div>
+          <div className="user-detail-membership-header"><h3>{t.role}</h3>
+            {canManageRoles && <span className="user-detail-role-link"><Skeleton className="h-3 w-20" /></span>}
+          </div>
+          <Skeleton className="h-5 w-20" />
+        </section>
+        <section>
+          <div className="user-detail-membership-header"><h3>{t.teams}</h3>
+            {canOpenTeams && <span className="user-detail-role-link"><Skeleton className="h-3 w-16" /></span>}
+          </div>
           <ul className="user-detail-teams">{[1, 2].map((n) => <li key={n}>
             <Skeleton className="h-4 w-32 max-w-full" />
             <div className="user-detail-team-roles"><Skeleton className="h-4 w-16" /></div>
