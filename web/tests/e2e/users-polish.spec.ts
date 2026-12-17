@@ -98,7 +98,8 @@ for (const width of [1440, 390, 320]) {
     await expect(clearFilters).toHaveCount(0);
     await expect(status).toBeFocused();
     await expect(selectedFilters).toHaveCount(0);
-    await expect(page.locator('.users-toolbar-summary > span')).toContainText('22');
+    await expect(page.locator('.users-toolbar-summary')).toHaveCount(0);
+    await expect(page.locator('[data-slot="directory-result-count"]')).toContainText('22');
     await expect(team).toHaveText('All teams');
 
     await status.click();

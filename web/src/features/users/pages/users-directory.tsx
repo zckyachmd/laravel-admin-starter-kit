@@ -94,8 +94,8 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
       </div>
       <DirectoryFilters open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
         apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
-      <div className="users-toolbar-summary">
-        <span aria-live="polite">{meta ? ui.results(number.format(meta.total), meta.total) : ''}</span>
+      <div className={filterCount ? 'users-toolbar-summary' : 'sr-only'}>
+        <span aria-live="polite" data-slot="directory-result-count">{meta ? ui.results(number.format(meta.total), meta.total) : ''}</span>
         {(statusLabel || teamLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
           {statusLabel && <Badge asChild variant="outline">
             <button type="button" aria-label={ui.removeFilter(statusLabel)} onClick={() => removeFilter('status')}>
