@@ -175,3 +175,33 @@
   .users-panel .data-table thead [aria-sort] button { min-block-size: 2.75rem; padding-inline: .5rem; }
   .users-panel .data-table thead th { padding-block: 0; }
 }
+@container (max-width: 620px) {
+  .users-panel .data-table .users-row-menu {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+  .users-row-menu::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 5px;
+    border: 1px solid var(--line);
+    border-radius: .5rem;
+    background: var(--panel);
+  }
+  .users-panel .data-table .users-row-menu:is(:active,[aria-expanded=true]) { background: transparent; }
+  .users-row-menu:is(:active,[aria-expanded=true])::before {
+    border-color: var(--control);
+    background: color-mix(in srgb, var(--text) 7%, var(--panel));
+  }
+  @media (hover: hover) {
+    .users-panel .data-table .users-row-menu:hover:not(:active):not([aria-expanded=true]) { background: transparent; }
+    .users-row-menu:hover:not(:active):not([aria-expanded=true])::before {
+      background: color-mix(in srgb, var(--text) 4%, var(--panel));
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion]) .users-row-menu::before { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+  }
+}
