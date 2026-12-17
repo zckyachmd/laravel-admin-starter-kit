@@ -30,7 +30,7 @@ for (const width of [1440, 390, 320]) {
     const option = search.getByRole('option', { name: 'Operations' });
     await option.hover();
     expect((await option.boundingBox())!.height).toBe(mobile ? 44 : 32);
-    expect((await search.boundingBox())!.width).toBeLessThanOrEqual(272);
+    expect(Math.abs((await search.boundingBox())!.width - (await team.boundingBox())!.width)).toBeLessThanOrEqual(1);
     expect(await option.evaluate((element) => getComputedStyle(element).borderRadius)).toBe('8px');
     await page.screenshot({ path: info.outputPath('search-select.png'), animations: 'disabled' });
     await input.press('Enter');
