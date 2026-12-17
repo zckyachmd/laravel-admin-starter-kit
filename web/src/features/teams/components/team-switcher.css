@@ -2,15 +2,12 @@
 .portal-sidebar .team-switch { position: relative; }
 .team-switch-trigger {
   justify-content: flex-start;
-  min-block-size: 34px;
-  border-radius: 7px;
   text-align: start;
 }
 .team-switch-trigger:not(:disabled):is(:hover, [data-state=open]) { background: var(--portal-nav-hover); }
 .team-switch-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-switch-chevron { flex: none; inline-size: 14px; margin-inline-start: auto; color: var(--muted); }
-.portal-workspace[data-collapsed] .portal-sidebar .team-switch-name,
-.portal-workspace[data-collapsed] .portal-sidebar .team-switch-chevron { inline-size: 0; opacity: 0; overflow: hidden; }
+.portal-workspace[data-collapsed] .portal-sidebar :is(.team-switch-name, .team-switch-chevron) { display: none; }
 .portal-workspace[data-collapsed] .portal-sidebar .team-switch-trigger { gap: 0; }
 .portal-team-mark[data-instance] { color: var(--primary); }
 .portal-team-mark[data-instance] svg { inline-size: 15px; block-size: 15px; }
@@ -34,7 +31,7 @@
   box-shadow: var(--shadow-popover);
 }
 .portal-workspace[data-collapsed] .portal-sidebar .team-switch-panel {
-  inset-inline-start: calc(40px + 6px);
+  inset-inline-start: calc(100% + 6px);
   inset-block-end: 0;
 }
 .team-switch-header {
@@ -47,7 +44,7 @@
   border-block-end: 1px solid var(--line);
 }
 .team-switch-header h2 { margin: 0; font-size: .8125rem; font-weight: 700; outline: none; }
-.team-switch-header .team-switch-back { display: none; }
+
 .team-switch-body { min-block-size: 0; padding: 5px; overflow: auto; overscroll-behavior: contain; }
 .team-switch-group {
   margin: 3px 0 2px;
@@ -88,37 +85,28 @@
 .team-switch-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .6875rem; color: var(--muted); }
 .team-switch-status { display: grid; place-items: center; flex: none; inline-size: 16px; margin-inline-start: auto; color: var(--primary); }
 .team-switch-status svg { inline-size: 15px; block-size: 15px; }
-.portal-drawer .team-switch-trigger { min-block-size: 44px; }
-.portal-drawer .team-switch-panel {
-  inset: 0;
-  inline-size: auto;
-  max-inline-size: none;
-  max-block-size: none;
-  min-inline-size: 0;
-  padding-block: var(--portal-safe-top) var(--portal-safe-bottom);
-  border: 0;
-  border-radius: 0;
-  background: var(--portal-sidebar-panel);
-  box-shadow: none;
+.portal-shell-team .portal-team-mark {
+  inline-size: 27px;
+  block-size: 27px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--primary) 12%, var(--canvas));
+  color: var(--primary);
+  font-weight: 740;
 }
-.portal-drawer-panel:has(.team-switch-panel[data-state=open]) > :not(.portal-shell-team),
-.portal-drawer .team-switch:has(.team-switch-panel[data-state=open]) > .team-switch-trigger { visibility: hidden; }
-.portal-drawer .team-switch-header { min-block-size: 49px; padding-inline: 5px 11px; gap: 5px; }
-.portal-drawer .team-switch-header .team-switch-back {
-  display: inline-flex;
-  justify-content: center;
-  inline-size: 44px;
-  block-size: 44px;
-}
-.portal-drawer .team-switch-header h2 { font-size: .875rem; }
-.portal-drawer .team-switch-body { padding: 7px 10px; }
-.portal-drawer .team-switch-option { min-block-size: 44px; }
-.portal-drawer .team-switch-panel [data-sonner-toaster] { position: absolute; inset-inline: 10px; width: auto; }
+.portal-drawer :is(.team-switch-trigger, .portal-active-team) { padding-inline: 8px; }
+.team-switch-pane { position: relative; display: flex; flex-direction: column; flex: 1; min-block-size: 0; min-inline-size: 0; }
+.team-switch-pane .team-switch-header { min-block-size: 49px; padding-inline: 5px 11px; gap: 5px; }
+.team-switch-pane .team-switch-back { inline-size: 44px; block-size: 44px; }
+.team-switch-pane .team-switch-header h2 { font-size: .875rem; }
+.team-switch-pane .team-switch-body { padding: 7px 10px; }
+.team-switch-pane .team-switch-option { min-block-size: 44px; }
+.team-switch-pane [data-sonner-toaster] { position: absolute; inset-inline: 10px; width: auto; }
 
 @media (prefers-reduced-motion: no-preference) {
   .team-switch-panel { --team-shift-x: 0px; --team-shift-y: 4px; }
   .portal-workspace[data-collapsed] .portal-sidebar .team-switch-panel { --team-shift-x: -5px; --team-shift-y: 0px; }
-  .portal-drawer .team-switch-panel { --team-shift-x: 9px; --team-shift-y: 0px; }
+  :root:not([data-reduce-motion]) .team-switch-pane { animation: team-pane-enter 140ms cubic-bezier(.2,.75,.3,1) both; }
+  @keyframes team-pane-enter { from { opacity: 0; translate: 6px 0; } }
   .team-switch-panel[data-state=open] { animation: team-switch-enter 140ms cubic-bezier(.2,.75,.3,1) both; }
   .team-switch-panel[data-state=closed] { animation: team-switch-exit 120ms ease-in both; }
   @keyframes team-switch-enter { from { opacity: 0; translate: var(--team-shift-x) var(--team-shift-y); } }

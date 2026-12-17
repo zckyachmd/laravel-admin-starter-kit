@@ -8,7 +8,7 @@ export const teamAdmissionCopy = {
 } as const;
 
 export const teamSwitcherCopy = {
-  title: 'Switch team', back: 'Back to menu', workspace: 'Workspace', teams: 'Teams', instanceHelp: 'Application-wide access', switching: 'Switching…', help: 'Only workspaces you can access are shown.',
+  title: 'Switch team', back: 'Back to menu', choose: 'Choose team', teams: 'Teams', instanceHelp: 'Application-wide access', switching: 'Switching…', help: 'Only workspaces you can access are shown.',
   instance: 'Application', readOnly: 'Read only', none: 'No active team', active: 'Active team', unavailable: 'This team is no longer available. Refresh the page to check your access.',
   failed: 'Couldn’t switch workspace', unchanged: 'Your current workspace is still active.', changed: 'Workspace switched', retry: 'Try again',
 } as const;

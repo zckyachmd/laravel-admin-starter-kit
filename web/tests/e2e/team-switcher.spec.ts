@@ -1,16 +1,16 @@
 import { expect, test, type Page } from '../cross-app-test';
 
-async function openDashboard(page: Page, teamCount = 2) {
+async function openDashboard(page: Page, teamCount = 2, name = 'Design studio', teamContext: 'member' | 'global' | 'disabled' = 'member') {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
-  const teams = [{ id: 11, name: 'Design studio' }, { id: 12, name: 'Research' }].slice(0, teamCount);
+  const teams = [{ id: 11, name }, { id: 12, name: 'Research' }].slice(0, teamCount);
   await page.route('**/api/v1/auth/session', async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     await route.fulfill({ response, json: { ...payload, data: {
-      ...payload.data, can_use_instance: false, active_team_id: teams[0]?.id ?? null,
-      active_team_name: teams[0]?.name ?? null, teams,
+      ...payload.data, can_use_instance: teamContext === 'disabled' ? undefined : teamContext === 'global', active_team_id: teams[0]?.id ?? null,
+      active_team_name: teams[0]?.name ?? null, teams: teamContext === 'disabled' ? undefined : teams,
     } } });
   });
   await page.goto('/login?lang=en');
@@ -25,7 +25,7 @@ test('team panel stays anchored to the expanded and collapsed rail and restores 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDashboard(page);
   const trigger = page.getByRole('button', { name: 'Switch team: Design studio' });
-  const panel = page.getByRole('dialog', { name: 'Workspace' });
+  const panel = page.getByRole('dialog', { name: 'Choose team' });
   await trigger.focus();
   await trigger.press('Enter');
   await expect(panel).toBeVisible();
@@ -34,7 +34,7 @@ test('team panel stays anchored to the expanded and collapsed rail and restores 
   expect(expanded && expandedPanel && expanded.y - expandedPanel.y - expandedPanel.height).toBeCloseTo(6, 0);
   expect(expanded && expandedPanel && expanded.x - expandedPanel.x).toBeCloseTo(0, 0);
   await expect(panel.getByRole('button', { name: /Design studio/ })).toHaveAttribute('aria-current', 'true');
-  await panel.getByRole('heading', { name: 'Workspace' }).press('Escape');
+  await panel.getByRole('heading', { name: 'Choose team' }).press('Escape');
   await expect(trigger).toBeFocused();
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await trigger.click();
@@ -42,7 +42,7 @@ test('team panel stays anchored to the expanded and collapsed rail and restores 
   const collapsedPanel = await panel.boundingBox();
   expect(collapsed && collapsedPanel && collapsedPanel.x - collapsed.x - collapsed.width).toBeCloseTo(6, 0);
   expect(collapsed && collapsedPanel && collapsed.y + collapsed.height - collapsedPanel.y - collapsedPanel.height).toBeCloseTo(0, 0);
-  await panel.getByRole('heading', { name: 'Workspace' }).press('Escape');
+  await panel.getByRole('heading', { name: 'Choose team' }).press('Escape');
   await expect(trigger).toBeFocused();
 });
 
@@ -63,10 +63,10 @@ test('mobile switches within one drawer and keeps the previous team when a reque
   await openDashboard(page);
   const displayMenu = page.getByRole('button', { name: 'Menu', exact: true });
   await displayMenu.click();
-  const drawer = page.locator('dialog.portal-drawer');
+  const drawer = page.locator('[data-slot=sheet-content].portal-drawer');
   const trigger = drawer.getByRole('button', { name: 'Switch team: Design studio' });
   await trigger.click();
-  const panel = drawer.getByRole('dialog', { name: 'Workspace' });
+  const panel = page.getByRole('dialog', { name: 'Choose team' });
   await expect(panel).toBeVisible();
   await expect(drawer.getByRole('navigation')).not.toBeVisible();
   const bounds = await drawer.boundingBox();
@@ -105,37 +105,90 @@ for (const count of [0, 1]) {
   });
 }
 
-test('drawer motion is short and reversible, and reduced motion skips both animations', async ({ page }) => {
+test('mobile drill down uses one Sheet, returns focus with Escape and honors motion preference', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 720 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openDashboard(page);
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  const drawer = page.locator('dialog.portal-drawer');
-  const trigger = drawer.getByRole('button', { name: 'Switch team: Design studio' });
-  const panel = drawer.locator('.team-switch-panel');
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
+  const sheet = page.locator('[data-slot=sheet-content].portal-drawer');
+  const trigger = sheet.getByRole('button', { name: 'Switch team: Design studio' });
   await trigger.click();
-  await expect(panel).toHaveCSS('animation-name', 'team-switch-enter');
+  const panel = sheet.locator('.team-switch-pane');
+  await expect(panel).toHaveCSS('animation-name', 'team-pane-enter');
   await expect(panel).toHaveCSS('animation-duration', '0.14s');
-  const back = panel.getByRole('button', { name: 'Back to menu' });
-  const exit = await back.evaluate(async (button) => {
-    if (!(button instanceof HTMLButtonElement)) throw new Error('Expected a Back button');
-    button.click();
-    await new Promise(requestAnimationFrame);
-    const panel = button.closest<HTMLElement>('.team-switch-panel');
-    return panel ? {
-      animation: getComputedStyle(panel).animationName,
-      duration: getComputedStyle(panel).animationDuration,
-      inert: panel.inert,
-      focusRestored: document.activeElement?.getAttribute('aria-label')?.startsWith('Switch team:'),
-    } : null;
-  });
-  expect(exit).toEqual({ animation: 'team-switch-exit', duration: '0.12s', inert: true, focusRestored: true });
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  const heading = sheet.getByRole('heading', { name: 'Choose team' });
+  await expect(heading).toBeFocused();
+  await heading.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await trigger.click();
   await expect(panel).toHaveCSS('animation-name', 'none');
-  await back.click();
-  await expect(panel).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Back to menu' }).click();
   await expect(trigger).toBeFocused();
+  await trigger.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(menu).toBeFocused();
 });
+
+for (const width of [1440, 390, 320]) {
+  test(`workspace card fits and centers its identity at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 760 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const name = 'Design studio and complex visual research workspace';
+    await openDashboard(page, 2, name);
+    const footer = page.locator('.portal-footer');
+    const sidebar = page.locator('.portal-sidebar');
+    const sheet = page.locator('[data-slot=sheet-content].portal-drawer');
+    const mobile = width < 768;
+    const container = mobile ? sheet : sidebar;
+    if (mobile) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    const trigger = container.getByRole('button', { name: 'Switch team: ' + name });
+    const card = container.locator('.portal-shell-team');
+    await expect(trigger).toBeVisible();
+    await expect(card).not.toContainText('Workspace');
+    const label = trigger.locator('.team-switch-name');
+    expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (mobile) expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await footer.locator('.portal-shell-team').count()).toBe(0);
+    await page.screenshot({ path: testInfo.outputPath('team-rest.png'), animations: 'disabled' });
+    await trigger.press('Enter');
+    const picker = page.getByRole('dialog', { name: 'Choose team' });
+    await expect(picker).toBeVisible();
+    if (mobile) await expect(page.getByRole('dialog')).toHaveCount(1);
+    await page.screenshot({ path: testInfo.outputPath('team-open.png'), animations: 'disabled' });
+    await picker.getByRole('heading').press('Escape');
+    await expect(trigger).toBeFocused();
+    if (!mobile) {
+      await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+      const centers = await sidebar.evaluate((el) => {
+        const center = (node: Element | null) => {
+          const bounds = node!.getBoundingClientRect();
+          return bounds.left + bounds.width / 2;
+        };
+        return [center(el.querySelector('.team-switch-trigger .portal-team-mark')),
+          center(el.querySelector('.portal-nav-item svg')), center(el.querySelector('.portal-shell-brand .portal-mark'))] as const;
+      });
+      expect(Math.abs(centers[0] - centers[1])).toBeLessThanOrEqual(1);
+      expect(Math.abs(centers[0] - centers[2])).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: testInfo.outputPath('team-rail-rest.png'), animations: 'disabled' });
+      await trigger.press('Enter');
+      await expect(picker).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath('team-rail-open.png'), animations: 'disabled' });
+    }
+  });
+}
+
+for (const context of ['global', 'disabled'] as const) {
+  test(`workspace area respects ${context} mode`, async ({ page }) => {
+    await openDashboard(page, 0, '', context);
+    const sidebar = page.locator('.portal-sidebar');
+    await expect(sidebar.getByRole('button', { name: /Switch team/ })).toHaveCount(0);
+    if (context === 'global') await expect(sidebar.getByRole('group', { name: 'Active team: Application' })).toBeVisible();
+    else await expect(sidebar.locator('.portal-shell-team')).toHaveCount(0);
+    await page.unrouteAll({ behavior: 'wait' });
+  });
+}

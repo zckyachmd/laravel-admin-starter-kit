@@ -7,6 +7,7 @@ import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { themeOrigin, type ThemeOrigin } from '@/lib/theme-transition';
 import type { Locale } from '@/locales';
@@ -18,6 +19,13 @@ import { PortalPopover } from './responsive-popover';
 import './portal-shell.css';
 import './account-menu.css';
 import './portal-breadcrumb.css';
+
+export type MobileTeamPicker = {
+  active: boolean;
+  show: () => void;
+  back: () => void;
+  finish: () => void;
+};
 
 export type PortalNavigationSection = {
   label: string;
@@ -67,7 +75,7 @@ export function PortalLayout({ avatar,
   labels: (typeof workspaceCopy)[Locale]; sections: PortalNavigationSection[];
   languageQuery: string; breadcrumbParents: { label: string; path?: string }[]; currentTitle: string;
   controlsDisabled: boolean; signingOut: boolean; signOut: () => void; children: ReactNode; alerts?: ReactNode;
-  brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: ReactNode;
+  brand?: Brand; command?: (mobile: { container: HTMLDivElement | null; closeDrawer: () => void; restoreFocus: () => void }) => ReactNode; notifications?: (onNavigate: () => void) => ReactNode; teamSwitcher?: (mobile?: MobileTeamPicker) => ReactNode;
   unreadNotifications?: number; notificationScope?: string; onNotificationsOpen?: () => void;
   footerActions?: ReactNode; accountItems?: { name: string; path: string; icon?: ReactNode }[];
   changeTheme?: (origin: ThemeOrigin) => void;
@@ -83,7 +91,9 @@ export function PortalLayout({ avatar,
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const accountSlot = useRef<HTMLDivElement>(null);
   const cancelSignOut = useRef<HTMLButtonElement>(null);
-  const drawer = useRef<HTMLDialogElement>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [teamPickerOpen, setTeamPickerOpen] = useState(false);
+  const drawerCloseReason = useRef<'navigate' | 'command'>(undefined);
   const drawerToggle = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLElement>(null);
@@ -111,14 +121,26 @@ export function PortalLayout({ avatar,
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');
     function closeOnDesktop(event: MediaQueryListEvent) {
-      if (event.matches) drawer.current?.close();
+      if (event.matches) {
+        setDrawerOpen(false);
+        setTeamPickerOpen(false);
+      }
     }
     desktop.addEventListener('change', closeOnDesktop);
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, []);
 
+  function changeDrawer(open: boolean, reason?: 'navigate' | 'command') {
+    drawerCloseReason.current = reason;
+    setDrawerOpen(open);
+    if (open) {
+      setTeamPickerOpen(false);
+      setOpen(undefined);
+    }
+  }
+
   function activateDrawerLink() {
-    drawer.current?.close('navigate');
+    changeDrawer(false, 'navigate');
   }
 
   function renderLinks(mobile = false) {
@@ -189,8 +211,16 @@ export function PortalLayout({ avatar,
 
   if (loading) return <AppLoadingScreen locale={locale} />;
 
+  const desktopTeams = teamSwitcher?.();
+  const mobileTeams = teamSwitcher?.({
+    active: teamPickerOpen,
+    show: () => setTeamPickerOpen(true),
+    back: () => setTeamPickerOpen(false),
+    finish: () => changeDrawer(false),
+  });
+
   return (
-    <>
+    <Sheet open={drawerOpen} onOpenChange={changeDrawer}>
       <div className="portal-workspace" data-collapsed={collapsed || undefined} data-rail-moving={railMoving || undefined}
         lang={locale} onTransitionEnd={(event) => {
           if (event.target === event.currentTarget && event.propertyName === 'grid-template-columns') setRailMoving(false);
@@ -204,7 +234,7 @@ export function PortalLayout({ avatar,
               {renderLinks()}
             </nav>
           </TooltipProvider>
-          {teamSwitcher && <div className="portal-shell-team">{teamSwitcher}</div>}
+          {desktopTeams && <div className="portal-shell-team">{desktopTeams}</div>}
         </aside>
         <div className="portal-workspace-body">
           <header className="portal-topbar">
@@ -213,14 +243,10 @@ export function PortalLayout({ avatar,
               title={collapsed ? t.expandSidebar : t.collapseSidebar} onClick={toggleSidebar}>
               <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></Icon>
             </Button>
-            <Button variant="ghost" className="portal-shell-icon portal-shell-mobile-toggle" ref={drawerToggle}
-              aria-haspopup="dialog" aria-controls={id + '-drawer'} aria-label={t.menu} onClick={() => {
-                setOpen(undefined);
-                drawer.current?.showModal();
-                closeButton.current?.focus();
-              }}>
-              <Icon><path d="M4 6h16M4 12h16M4 18h16" /></Icon>
-            </Button>
+            <SheetTrigger asChild>
+              <Button variant="ghost" className="portal-shell-icon portal-shell-mobile-toggle" ref={drawerToggle}
+                aria-label={t.menu}><Icon><path d="M4 6h16M4 12h16M4 18h16" /></Icon></Button>
+            </SheetTrigger>
             <nav className="portal-breadcrumb" aria-label={t.location}>
               <ol>
                 {breadcrumbParents.map(({ label, path }, index) => <li key={path ?? label}>
@@ -236,7 +262,7 @@ export function PortalLayout({ avatar,
             <div className="portal-shell-actions">
               {command?.({
                 container: mobileCommandContainer,
-                closeDrawer: () => drawer.current?.close('command'),
+                closeDrawer: () => changeDrawer(false, 'command'),
                 restoreFocus: () => drawerToggle.current?.focus({ preventScroll: true }),
               })}
               <div className="portal-shell-utilities">
@@ -311,25 +337,32 @@ export function PortalLayout({ avatar,
               </div>
             </DialogContent>
           </Dialog>
-          <dialog className="portal-drawer" id={id + '-drawer'} aria-label={t.menu} ref={drawer}
-            onClose={(event) => {
-              if (event.currentTarget.returnValue === 'navigate') content.current?.focus();
-              else if (event.currentTarget.returnValue !== 'command') drawerToggle.current?.focus();
-              event.currentTarget.returnValue = '';
+          <SheetContent side="left" className="portal-drawer" lang={locale} aria-describedby={undefined}
+            onOpenAutoFocus={(event) => { event.preventDefault(); closeButton.current?.focus({ preventScroll: true }); }}
+            onCloseAutoFocus={(event) => {
+              const reason = drawerCloseReason.current;
+              drawerCloseReason.current = undefined;
+              if (reason) event.preventDefault();
+              if (reason === 'navigate') content.current?.focus({ preventScroll: true });
             }}
-            onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-            <div className="portal-drawer-panel">
-              <div className="portal-drawer-header">
-                <BrandLockup brand={brand} short />
-                <Button variant="ghost" className="portal-shell-icon" aria-label={t.closeMenu} ref={closeButton} onClick={() => drawer.current?.close()}>
-                  <Icon><path d="m6 6 12 12M18 6 6 18" /></Icon>
-                </Button>
-              </div>
-              {command && <div className="portal-drawer-command" ref={setMobileCommandContainer} />}
-              <nav className="portal-nav-groups portal-nav-scroll" aria-label={t.navigation}>{renderLinks(true)}</nav>
-              {teamSwitcher && <div className="portal-shell-team">{teamSwitcher}</div>}
+            onEscapeKeyDown={(event) => {
+              if (teamPickerOpen) { event.preventDefault(); setTeamPickerOpen(false); }
+            }}>
+            <div className="portal-drawer-panel" data-team-picker={teamPickerOpen || undefined}>
+              {!teamPickerOpen && <>
+                <SheetTitle className="sr-only">{t.menu}</SheetTitle>
+                <div className="portal-drawer-header">
+                  <BrandLockup brand={brand} short />
+                  <Button variant="ghost" className="portal-shell-icon" aria-label={t.closeMenu} ref={closeButton} onClick={() => changeDrawer(false)}>
+                    <Icon><path d="m6 6 12 12M18 6 6 18" /></Icon>
+                  </Button>
+                </div>
+                {command && <div className="portal-drawer-command" ref={setMobileCommandContainer} />}
+                <nav className="portal-nav-groups portal-nav-scroll" aria-label={t.navigation}>{renderLinks(true)}</nav>
+              </>}
+              {mobileTeams && <div className="portal-shell-team">{mobileTeams}</div>}
             </div>
-          </dialog>
+          </SheetContent>
           <main className="portal-content" id="portal-workspace-content" ref={content} tabIndex={-1}>
             <div className="portal-alert-slot" data-slot="portal-page-alerts">{alerts}</div>
             {children}
@@ -340,6 +373,6 @@ export function PortalLayout({ avatar,
           </footer>
         </div>
       </div>
-    </>
+    </Sheet>
   );
 }

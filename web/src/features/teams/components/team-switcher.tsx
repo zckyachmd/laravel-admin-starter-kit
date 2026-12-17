@@ -10,7 +10,8 @@ import type { Identity, IdentityPatch } from '@/features/auth';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { teamSwitcherCopy } from '@/locales/teams';
-import { usePortalMobile } from '@/layouts/use-portal-mobile';
+import { SheetTitle } from '@/components/ui/sheet';
+import type { MobileTeamPicker } from '@/layouts/portal-layout';
 import { selectActiveTeam } from '../api/team-session-api';
 import './team-switcher.css';
 
@@ -18,43 +19,37 @@ function initials(name: string, locale: Locale) {
   return name.trim().split(/\s+/, 2).map((word) => Array.from(word)[0]).join('').toLocaleUpperCase(locale);
 }
 
-export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expireSession }: {
+export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expireSession, mobile }: {
   identity: Identity;
   locale: Locale;
   disabled: boolean;
   updateIdentity: (patch: IdentityPatch) => void;
   expireSession: () => void;
+  mobile?: MobileTeamPicker;
 }) {
   const t = teamSwitcherCopy[locale];
-  const mobile = usePortalMobile();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<number | null>();
   const toasterId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const restoreDrawerFocus = useRef(false);
+  const pickerActive = mobile?.active === true;
+  const pickerWasActive = useRef(false);
   const failureToast = useRef<string | number>(undefined);
-  const drawer = () => trigger.current?.closest('dialog');
   const mutation = useRef<AbortController>(null);
-  useEffect(() => {
-    const parent = trigger.current?.closest('dialog');
-    function closeDrawerView() {
-      restoreDrawerFocus.current = false;
-      setOpen(false);
-      if (failureToast.current !== undefined) toast.dismiss(failureToast.current);
-    }
-    parent?.addEventListener('close', closeDrawerView);
-    return () => {
-      parent?.removeEventListener('close', closeDrawerView);
-      mutation.current?.abort();
-    };
+  useEffect(() => () => {
+    mutation.current?.abort();
+    if (failureToast.current !== undefined) toast.dismiss(failureToast.current);
   }, []);
 
   useLayoutEffect(() => {
-    if (open || !restoreDrawerFocus.current) return;
-    restoreDrawerFocus.current = false;
-    if (trigger.current?.closest('dialog')?.open) trigger.current.focus({ preventScroll: true });
-  }, [open]);
+    if (pickerActive) heading.current?.focus({ preventScroll: true });
+    else if (pickerWasActive.current) {
+      if (failureToast.current !== undefined) toast.dismiss(failureToast.current);
+      trigger.current?.focus({ preventScroll: true });
+    }
+    pickerWasActive.current = pickerActive;
+  }, [pickerActive]);
 
   async function choose(teamId: number | null) {
     if (disabled || mutation.current || teamId === (identity.active_team_id ?? null)) return;
@@ -67,8 +62,8 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
       if (controller.signal.aborted) return;
       updateIdentity({ active_team_id: selected.active_team_id, active_team_name: selected.active_team_name,
         active_team_read_only: selected.active_team_read_only, navigation: selected.navigation });
-      drawer()?.close();
-      setOpen(false);
+      if (mobile) mobile.finish();
+      else setOpen(false);
       toast.success(t.changed, { description: selected.active_team_name ?? t.instance });
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -78,7 +73,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
         const retryable = status !== 403 && status !== 404;
         failureToast.current = toast.error(t.failed, {
           description: retryable ? t.unchanged : t.unavailable,
-          toasterId: drawer() ? toasterId : undefined,
+          toasterId: mobile ? toasterId : undefined,
           action: retryable ? { label: t.retry, onClick: () => void choose(teamId) } : undefined,
         });
       }
@@ -110,7 +105,6 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
 
   function changeOpen(next: boolean) {
     if (mutation.current) return;
-    if (!next && drawer()?.open) restoreDrawerFocus.current = true;
     setOpen(next);
     if (!next && failureToast.current !== undefined) toast.dismiss(failureToast.current);
   }
@@ -135,51 +129,51 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
   }
 
   const switchButton = <Button ref={trigger} variant="ghost" className="portal-active-team team-switch-trigger"
-    aria-label={`${t.title}: ${teamName}`} disabled={disabled}>
+    aria-label={`${t.title}: ${teamName}`} disabled={disabled || pending !== undefined} onClick={mobile?.show}>
     {mark(teamName, instanceActive)}
     <span className="team-switch-name">{teamName}</span>
     <ChevronsUpDownIcon className="team-switch-chevron" aria-hidden="true" />
   </Button>;
 
+  const options = <>
+    <div className="team-switch-body" aria-busy={pending !== undefined}>
+      {identity.can_use_instance && <ul className="team-switch-list">{renderChoice(null, t.instance, t.instanceHelp)}</ul>}
+      {teams.length > 0 && <>
+        {identity.can_use_instance && <p className="team-switch-group" id={toasterId + '-teams'}>{t.teams}</p>}
+        <ul className="team-switch-list" aria-labelledby={identity.can_use_instance ? toasterId + '-teams' : undefined}>
+          {teams.map((team) => renderChoice(team.id, team.name, team.read_only ? t.readOnly : undefined))}
+        </ul>
+      </>}
+    </div>
+    <p className="sr-only" role="status">{pending !== undefined ? t.switching : ''}</p>
+  </>;
+
+  if (mobile) return pickerActive ? <div className="team-switch-pane">
+    <header className="team-switch-header">
+      <Button variant="ghost" className="team-switch-back portal-shell-icon" aria-label={t.back}
+        disabled={pending !== undefined} onClick={mobile.back}><ArrowLeftIcon aria-hidden="true" /></Button>
+      <SheetTitle ref={heading} tabIndex={-1}>{t.choose}</SheetTitle>
+    </header>
+    {options}
+    <Toaster id={toasterId} position="bottom-left" closeButton />
+  </div> : switchButton;
+
   return <div className="team-switch">
     <Dialog modal={false} open={open} onOpenChange={changeOpen}>
-      {mobile ? <DialogTrigger asChild>{switchButton}</DialogTrigger> :
-        <TooltipProvider><Tooltip>
-          <TooltipTrigger asChild><DialogTrigger asChild>{switchButton}</DialogTrigger></TooltipTrigger>
-          {!open && <TooltipContent side="right">{teamName}</TooltipContent>}
-        </Tooltip></TooltipProvider>}
-      <DialogContent className="team-switch-panel" inert={!open} aria-hidden={!open || undefined} onOpenAutoFocus={(event) => {
-        event.preventDefault();
-        heading.current?.focus({ preventScroll: true });
-      }} onCloseAutoFocus={(event) => {
-        if (drawer()) event.preventDefault();
-      }} onInteractOutside={(event) => {
-        if (event.target instanceof Element && event.target.closest('[data-sonner-toast]')) event.preventDefault();
-      }} onEscapeKeyDown={(event) => {
-        if (drawer()) {
-          event.preventDefault();
-          changeOpen(false);
-        }
-      }}>
+      <TooltipProvider><Tooltip>
+        <TooltipTrigger asChild><DialogTrigger asChild>{switchButton}</DialogTrigger></TooltipTrigger>
+        {!open && <TooltipContent side="right">{teamName}</TooltipContent>}
+      </Tooltip></TooltipProvider>
+      <DialogContent className="team-switch-panel" inert={!open} aria-hidden={!open || undefined}
+        onOpenAutoFocus={(event) => { event.preventDefault(); heading.current?.focus({ preventScroll: true }); }}
+        onInteractOutside={(event) => {
+          if (event.target instanceof Element && event.target.closest('[data-sonner-toast]')) event.preventDefault();
+        }}>
         <header className="team-switch-header">
-          <Button variant="ghost" className="team-switch-back portal-shell-icon" aria-label={t.back}
-            disabled={pending !== undefined} onClick={() => changeOpen(false)}>
-            <ArrowLeftIcon aria-hidden="true" />
-          </Button>
-          <DialogTitle ref={heading} tabIndex={-1}>{t.workspace}</DialogTitle>
+          <DialogTitle ref={heading} tabIndex={-1}>{t.choose}</DialogTitle>
         </header>
         <DialogDescription className="sr-only">{t.help}</DialogDescription>
-        <div className="team-switch-body" aria-busy={pending !== undefined}>
-          {identity.can_use_instance && <ul className="team-switch-list">{renderChoice(null, t.instance, t.instanceHelp)}</ul>}
-          {teams.length > 0 && <>
-            <p className="team-switch-group" id={toasterId + '-teams'}>{t.teams}</p>
-            <ul className="team-switch-list" aria-labelledby={toasterId + '-teams'}>
-              {teams.map((team) => renderChoice(team.id, team.name, team.read_only ? t.readOnly : undefined))}
-            </ul>
-          </>}
-        </div>
-        <p className="sr-only" role="status">{pending !== undefined ? t.switching : ''}</p>
-        {open && mobile && <Toaster id={toasterId} position="bottom-left" closeButton />}
+        {options}
       </DialogContent>
     </Dialog>
   </div>;

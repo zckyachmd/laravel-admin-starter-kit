@@ -176,7 +176,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'system');
 });
 
-test('pins the team footer while navigation scrolls in the desktop rail and mobile drawer', async ({ page }, testInfo) => {
+test('pins the separate team section while navigation scrolls in the desktop rail and mobile Sheet', async ({ page }, testInfo) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm --prefix web run test:e2e.');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -211,7 +211,11 @@ test('pins the team footer while navigation scrolls in the desktop rail and mobi
   }
 
   await expectPinned(desktopNav, desktopTeam);
-  expect((await desktopTeam.boundingBox())!.y).toBeCloseTo((await appFooter.boundingBox())!.y, 0);
+  const teamBounds = (await desktopTeam.boundingBox())!;
+  const footerBounds = (await appFooter.boundingBox())!;
+  expect(teamBounds.y).toBeLessThan(footerBounds.y - 8);
+  expect(teamBounds.x + teamBounds.width).toBeLessThan(footerBounds.x);
+  await expect(appFooter.locator('.portal-shell-team')).toHaveCount(0);
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(sidebar).toHaveCSS('width', '56px');
   await expectPinned(desktopNav, desktopTeam);

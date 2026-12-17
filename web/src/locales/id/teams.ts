@@ -8,7 +8,7 @@ export const teamAdmissionCopy = {
 } as const;
 
 export const teamSwitcherCopy = {
-  title: 'Ganti tim', back: 'Kembali ke menu', workspace: 'Ruang kerja', teams: 'Tim', instanceHelp: 'Akses tingkat aplikasi', switching: 'Mengganti…', help: 'Hanya tim yang dapat kamu akses.',
+  title: 'Ganti tim', back: 'Kembali ke menu', choose: 'Pilih tim', teams: 'Tim', instanceHelp: 'Akses tingkat aplikasi', switching: 'Mengganti…', help: 'Hanya tim yang dapat kamu akses.',
   instance: 'Aplikasi', readOnly: 'Hanya baca', none: 'Belum ada tim aktif', active: 'Tim aktif', unavailable: 'Tim ini sudah tidak tersedia. Muat ulang halaman untuk memeriksa akses.',
   failed: 'Belum bisa berganti', unchanged: 'Ruang kerja sebelumnya masih aktif.', changed: 'Ruang kerja diganti', retry: 'Coba lagi',
 } as const;

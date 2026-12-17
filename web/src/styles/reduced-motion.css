@@ -6,8 +6,7 @@
   .auth-theme[data-auth-theme] svg
 ) { animation: none !important; }
 
-:root[data-reduce-motion] .portal-service-dot::after,
-:root[data-reduce-motion] .portal-drawer::backdrop { animation: none !important; }
+:root[data-reduce-motion] .portal-service-dot::after { animation: none !important; }
 
 :root[data-reduce-motion]::view-transition-group(root),
 :root[data-reduce-motion]::view-transition-old(root),
@@ -22,5 +21,4 @@
   .dashboard-overview-chevron
 ) { transition: none !important; }
 
-:root[data-reduce-motion] .portal-drawer::backdrop { transition: none !important; }
 :root[data-reduce-motion] .app-toaster [data-sonner-toast] { transition-duration: 1ms !important; }
