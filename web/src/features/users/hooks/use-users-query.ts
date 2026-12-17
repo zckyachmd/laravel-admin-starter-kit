@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useCallback, useEffect, useEffectEvent, useMemo } from 'react';
 import { ApiHttpError } from '@/lib/api/errors';
 import { listUsers, readUser, type UsersPage, type UsersQuery } from '../api/users-api';
@@ -18,10 +18,10 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
   const view = [...directoryKey(accountId), mode, criteria] as const;
   const key = [...view, pageNumber] as const;
   const viewId = JSON.stringify(view);
-  const query = useInfiniteQuery({
+  const query = useInfiniteQuery<UsersPage, Error, InfiniteData<UsersPage, string | null>, typeof key, string | null>({
     queryKey: key,
     placeholderData: (previous, source) => mode === 'page' && source && JSON.stringify(source.queryKey.slice(0, -1)) === viewId ? previous : undefined,
-    initialPageParam: null as string | null,
+    initialPageParam: null,
     queryFn: ({ pageParam, signal }) => listUsers({ ...filters, ...(pageParam ? { cursor: pageParam } : {}) }, signal),
     getNextPageParam: (last, _pages, _param, params) => {
       const next = last.meta.next_cursor;
