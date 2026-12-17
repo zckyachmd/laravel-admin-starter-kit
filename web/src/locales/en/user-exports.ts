@@ -1,7 +1,7 @@
 export const userExportsCopy = {
     menu: 'Export', csv: 'Export CSV', xlsx: 'Export XLSX',
     summary: (results: string | undefined, filters: string) => [
-      results && results + ' results', filters + (filters === '1' ? ' active filter' : ' active filters'),
+      results && results + (results === '1' ? ' result' : ' results'), filters + (filters === '1' ? ' active filter' : ' active filters'),
     ].filter(Boolean).join(' · '),
     queued: 'Export queued', queuedHint: 'Check your notifications when the file is ready.',
     requestFailed: 'Could not request the export', tooMany: 'Too many export requests. Try again shortly.',

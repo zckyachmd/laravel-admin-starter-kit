@@ -10,6 +10,7 @@ type SelectFieldProps = {
   value: string;
   onValueChange: (value: string) => void;
   options: readonly Option[];
+  density?: 'compact';
   triggerRef?: Ref<HTMLButtonElement>;
   search?: { label: string; empty: string };
 };
@@ -17,20 +18,20 @@ type SelectFieldProps = {
 export function SelectField({ search, ...props }: SelectFieldProps) {
   if (search) return <SearchableSelect search={search} {...props} />;
   return <Select value={props.value} onValueChange={props.onValueChange}>
-    <SelectTrigger id={props.id} ref={props.triggerRef} className="ui-select-field-trigger"><SelectValue /></SelectTrigger>
-    <SelectContent>{props.options.map(({ value, label }) => <SelectItem value={value} key={value}>{label}</SelectItem>)}</SelectContent>
+    <SelectTrigger data-density={props.density} id={props.id} ref={props.triggerRef} className="ui-select-field-trigger"><SelectValue /></SelectTrigger>
+    <SelectContent data-density={props.density}>{props.options.map(({ value, label }) => <SelectItem value={value} key={value}>{label}</SelectItem>)}</SelectContent>
   </Select>;
 }
 
-function SearchableSelect({ id, value, onValueChange, options, triggerRef, search }: SelectFieldProps & { search: NonNullable<SelectFieldProps['search']> }) {
+function SearchableSelect({ id, value, onValueChange, options, triggerRef, search, density }: SelectFieldProps & { search: NonNullable<SelectFieldProps['search']> }) {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   return <Popover.Root open={open} onOpenChange={setOpen}>
-    <Popover.Trigger id={id} ref={triggerRef} className="ui-input ui-select-trigger ui-select-field-trigger">
+    <Popover.Trigger data-density={density} id={id} ref={triggerRef} className="ui-input ui-select-trigger ui-select-field-trigger">
       <span>{options.find((option) => option.value === value)?.label}</span><ChevronDownIcon size={16} aria-hidden="true" />
     </Popover.Trigger>
     <Popover.Portal>
-      <Popover.Content align="start" sideOffset={5} collisionPadding={8}
+      <Popover.Content data-density={density} align="start" sideOffset={5} collisionPadding={8}
         className="ui-select-content ui-select-search-content" aria-label={search.label}
         onOpenAutoFocus={(event) => { event.preventDefault(); input.current?.focus({ preventScroll: true }); }}
         onKeyDown={(event) => {

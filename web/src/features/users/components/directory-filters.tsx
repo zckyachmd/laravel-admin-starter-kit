@@ -47,13 +47,13 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close 
       <div className="users-filter-form">
         <Field>
           <FieldLabel htmlFor={id + '-status'}>{copy.status}</FieldLabel>
-          <SelectField id={id + '-status'} triggerRef={statusTrigger} value={draft.status ?? 'all'}
+          <SelectField density="compact" id={id + '-status'} triggerRef={statusTrigger} value={draft.status ?? 'all'}
             options={[{ value: 'all', label: copy.all }, { value: 'active', label: copy.active }, { value: 'disabled', label: copy.disabled }]}
             onValueChange={(status) => select({ team_id: draft.team_id, status: status === 'active' || status === 'disabled' ? status : undefined })} />
         </Field>
         {teams !== undefined && <Field>
           <FieldLabel htmlFor={id + '-team'}>{ui.teams}</FieldLabel>
-          <SelectField id={id + '-team'} value={String(draft.team_id ?? 'all')}
+          <SelectField density="compact" id={id + '-team'} value={String(draft.team_id ?? 'all')}
             options={[{ value: 'all', label: ui.allTeams }, ...teams.map((team) => ({ value: String(team.id), label: team.name }))]}
             search={{ label: locale === 'id' ? 'Cari tim' : 'Search teams', empty: locale === 'id' ? 'Tidak ada tim.' : 'No teams found.' }}
             onValueChange={(team) => select({ status: draft.status, team_id: team === 'all' ? undefined : Number(team) })} />

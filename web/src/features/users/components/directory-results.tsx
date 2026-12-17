@@ -144,7 +144,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
         count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePage={(page) => setQuery({ page })} />
     </>}
-    {menu && menu.page === query.page && !pendingPage && <ActionMenu id={menuId} anchor={menu.anchor} point={menu.point} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
+    {menu && menu.page === query.page && !pendingPage && <ActionMenu className="users-row-options" id={menuId} anchor={menu.anchor} point={menu.point} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
       if (focus) restore(menu.anchor);
       setMenu(undefined);
     }} />}

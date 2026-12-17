@@ -5,9 +5,9 @@ import './action-menu.css';
 
 export type MenuAction = { id: string; label: string; icon?: ReactNode; destructive?: boolean; separator?: boolean; select: () => void };
 
-export function ActionMenu({ id, anchor, point, label, items, close, footer }: {
+export function ActionMenu({ id, anchor, point, label, items, close, footer, className }: {
   id: string; anchor: HTMLElement; point?: MenuPoint; label: string; items: readonly MenuAction[];
-  footer?: ReactNode; close: (restoreFocus: boolean) => void;
+  className?: string; footer?: ReactNode; close: (restoreFocus: boolean) => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
   const closeRef = useRef(close);
@@ -71,7 +71,7 @@ export function ActionMenu({ id, anchor, point, label, items, close, footer }: {
   // A destructive section starts once, whether requested explicitly or inferred from its first action.
   const separator = items.findIndex((item, index) => index > 0 && (item.destructive || item.separator));
 
-  return createPortal(<div ref={menu} className="ui-action-menu" role="menu" aria-label={label} id={id} onKeyDown={onKey}>
+  return createPortal(<div ref={menu} className={className ? 'ui-action-menu ' + className : 'ui-action-menu'} role="menu" aria-label={label} id={id} onKeyDown={onKey}>
     {items.map((item, index) => <div role="none" key={item.id}>
       {index === separator && <div role="separator" />}
       <button role="menuitem" type="button" tabIndex={-1} data-destructive={item.destructive || undefined}

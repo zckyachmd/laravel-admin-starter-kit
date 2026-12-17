@@ -72,3 +72,46 @@
 .ui-select-search-content [cmdk-item] > span { min-inline-size: 0; overflow-wrap: anywhere; }
 .ui-select-search-content [cmdk-item] > svg { flex: none; }
 .ui-select-search-content [cmdk-empty] { padding: .65rem .5rem; color: var(--muted); }
+
+.ui-select-field-trigger[data-density=compact] {
+  min-block-size: 36px;
+  padding: .3rem .62rem;
+  border-radius: .5rem;
+  font-size: .8125rem;
+}
+.ui-select-field-trigger[data-density=compact]:is(:active,[data-state=open]) { background: var(--canvas); }
+.ui-select-content[data-density=compact] { font-size: .8125rem; border-radius: .625rem; }
+.ui-select-search-content[data-density=compact] { inline-size: min(var(--radix-popover-trigger-width), 17rem); }
+.ui-select-content[data-density=compact] .ui-select-item {
+  min-block-size: 32px;
+  padding: .25rem .5rem;
+  border-radius: 7px;
+}
+.ui-select-content[data-density=compact] .ui-select-item:active {
+  background: color-mix(in srgb, var(--text) 9%, var(--panel));
+}
+.ui-select-content[data-density=compact] .ui-select-search-input {
+  margin: .25rem .25rem 0;
+  padding-inline: .45rem;
+  gap: .35rem;
+  background: var(--canvas);
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+.ui-select-content[data-density=compact] .ui-select-search-input:focus-within {
+  border-color: var(--ring);
+  box-shadow: none;
+}
+.ui-select-content[data-density=compact] .ui-select-search-input > input { min-block-size: 1.875rem; font-size: .8125rem; }
+@media (hover: hover) {
+  .ui-select-field-trigger[data-density=compact]:hover:not(:active,[data-state=open]) {
+    background: color-mix(in srgb, var(--text) 4%, var(--panel));
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .ui-select-field-trigger[data-density=compact],
+  .ui-select-content[data-density=compact] .ui-select-item,
+  .ui-select-content[data-density=compact] .ui-select-search-input > input { min-block-size: 44px; }
+  /* A 16px search input prevents iOS Safari from zooming the entire panel on focus. */
+  .ui-select-content[data-density=compact] .ui-select-search-input > input { font-size: 16px; }
+}
