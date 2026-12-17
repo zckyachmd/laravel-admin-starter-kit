@@ -59,7 +59,7 @@ export const usersTitle = usersDirectoryCopy.title;
 
 export const directoryUi = {
   presence: { online: 'Daring', idle: 'Tidak aktif sementara', offline: 'Luring', unknown: 'Status koneksi belum tersedia' },
-  manageRoles: 'Kelola peran', requestVerification: 'Kirim email verifikasi',
+  manageRoles: 'Kelola peran', requestVerification: 'Kirim verifikasi',
   description: 'Cari akun, kelola akses, atau bantu pengguna masuk.', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
   submitSearch: 'Cari',
   metricInfo: (label: string) => 'Arti status ' + label,

@@ -4,12 +4,13 @@ import { toast } from 'sonner';
 import { ApiHttpError } from '@/lib/api/errors';
 import { readUserSecurityRecovery, requestUserVerificationEmail, type RecoveryFactor } from '../api/user-security-recovery-api';
 import type { Locale } from '@/locales';
+import { directoryUi } from '@/locales/users';
 import { SecurityActionDialog, SecurityActionForm, SecurityRowAction } from './security-action-dialog';
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 
 const copy = {
-  id: { heading: 'Metode masuk', approval: 'Persetujuan pemilik akun diperlukan sebelum metode masuk dapat dihapus.', email: 'Verifikasi email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', noPasskeys: 'Belum diatur', inactive: 'Belum aktif', unavailable: 'Tidak diketahui', action: 'Kirim email verifikasi', shortAction: 'Kirim email', recoverTotp: 'Pulihkan 2FA', recoverPasskey: 'Pulihkan passkey', title: 'Kirim email verifikasi?', prompt: 'Tautan verifikasi dikirim ke alamat email saat ini. Akun tidak langsung terverifikasi.', send: 'Kirim email', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
-  en: { heading: 'Sign-in methods', approval: 'Account owner approval is required before a sign-in factor can be removed.', email: 'Email verification', passkey: 'Passkeys', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Enabled', noPasskeys: 'None registered', inactive: 'Not enabled', unavailable: 'Unknown', action: 'Send verification email', shortAction: 'Send verification', recoverTotp: 'Recover 2FA', recoverPasskey: 'Recover passkey', title: 'Send verification email?', prompt: 'A verification link goes to the current email address. This does not verify the account automatically.', send: 'Send email', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
+  id: { heading: 'Metode masuk', approval: 'Persetujuan pemilik akun diperlukan sebelum metode masuk dapat dihapus.', email: 'Verifikasi email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', noPasskeys: 'Belum diatur', inactive: 'Belum aktif', unavailable: 'Tidak diketahui', recoverTotp: 'Pulihkan 2FA', recoverPasskey: 'Pulihkan passkey', title: 'Kirim email verifikasi?', prompt: 'Tautan verifikasi dikirim ke alamat email saat ini. Akun tidak langsung terverifikasi.', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
+  en: { heading: 'Sign-in methods', approval: 'Account owner approval is required before a sign-in factor can be removed.', email: 'Email verification', passkey: 'Passkeys', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Enabled', noPasskeys: 'None registered', inactive: 'Not enabled', unavailable: 'Unknown', recoverTotp: 'Recover 2FA', recoverPasskey: 'Recover passkey', title: 'Send verification email?', prompt: 'A verification link goes to the current email address. This does not verify the account automatically.', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
 };
 
 export const signInMethodsLabel = { id: copy.id.heading, en: copy.en.heading } as const;
@@ -65,8 +66,8 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
           onClick={(event) => { factorTrigger.current = event.currentTarget; setFactor(method); }}>
           {method === 'passkeys' ? t.recoverPasskey : t.recoverTotp}
         </SecurityRowAction>}
-        {index === 0 && hasAction && <SecurityRowAction ref={actionButton} aria-label={t.action}
-          onClick={() => setOpen(true)}>{t.shortAction}</SecurityRowAction>}
+        {index === 0 && hasAction && <SecurityRowAction ref={actionButton}
+          onClick={() => setOpen(true)}>{directoryUi[locale].requestVerification}</SecurityRowAction>}
       </li>;
     })}
     </ul>
@@ -111,7 +112,7 @@ export function UserVerificationConfirm({ id, accountId, locale, expireSession, 
 
   return <SecurityActionDialog {...{ locale, pending, close }} title={t.title}
     target={dialog.target} restoreFocus={dialog.restoreFocus}>
-    <SecurityActionForm {...{ locale, pending, error, close }} impact={t.prompt} label={pending ? t.pending : t.send}
+    <SecurityActionForm {...{ locale, pending, error, close }} impact={t.prompt} label={pending ? t.pending : directoryUi[locale].requestVerification}
       submit={(reason) => void send(reason)} />
   </SecurityActionDialog>;
 }

@@ -165,7 +165,7 @@ test('320px Security uses the localized authenticator confirmation without remov
   await page.goto('/users/42?lang=id&tab=security');
   const action = page.getByRole('button', { name: 'Pulihkan 2FA' });
   await expect(action).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Kirim verifikasi' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Sesi', exact: true })).toHaveCount(0);
   await action.click();
   const confirm = page.getByRole('dialog', { name: 'Minta pemulihan autentikator?' });
@@ -222,12 +222,12 @@ for (const width of [320, 390, 1440]) {
       await expect(hint).toHaveCount(state.id === 45 ? 1 : 0);
       await expect(drawer.getByText(state.id === 43 ? 'No active sessions' : state.id === 44
         ? 'Active session count unavailable' : '2 active sessions', { exact: true })).toBeVisible();
-      const actions: [string, string][] = state.id === 43 ? [['Send verification email', 'Send verification email?']] : state.id === 45 ? [
+      const actions: [string, string][] = state.id === 43 ? [['Send verification', 'Send verification email?']] : state.id === 45 ? [
         ['Recover passkey sign-in', 'Request passkey recovery?'],
         ['Recover 2FA', 'Request authenticator recovery?'],
         ['End all sessions', 'End all sessions?'],
       ] : [];
-      for (const title of ['Send verification email', 'Recover passkey sign-in', 'Recover 2FA', 'End all sessions']) {
+      for (const title of ['Send verification', 'Recover passkey sign-in', 'Recover 2FA', 'End all sessions']) {
         await expect(drawer.getByRole('button', { name: title, exact: true })).toHaveCount(actions.some(([action]) => action === title) ? 1 : 0);
       }
       await page.screenshot({ path: info.outputPath(state.label + '.png'), animations: 'disabled' });
@@ -240,11 +240,15 @@ for (const width of [320, 390, 1440]) {
         expect(capsule.height).toBeLessThanOrEqual(32);
         expect(capsule.height).toBeLessThan(hitArea.height);
         expect(capsule.width).toBeLessThanOrEqual(166);
+        if (name === 'Send verification') await expect(button).toHaveText(name);
         await button.click();
         const dialog = page.getByRole('dialog', { name: title, exact: true });
         await expect(dialog.getByText('What happens')).toBeVisible();
         await expect(dialog.getByText(state.name + ' · ' + state.email)).toBeVisible();
         await expect(dialog.getByLabel('Reason (optional)')).toBeVisible();
+        if (name === 'Send verification') {
+          await expect(dialog.getByRole('button', { name, exact: true })).toBeVisible();
+        }
         const confirm = dialog.getByRole('button', { name: 'Cancel' });
         await expect(confirm).toBeFocused();
         if (name === 'End all sessions') {

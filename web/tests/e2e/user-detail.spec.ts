@@ -75,7 +75,7 @@ for (const width of [320, 390, 768, 1440]) {
     expect(box?.y).toBe(0);
     expect(box!.x + box!.width).toBe(width);
     if (capture) await page.screenshot({ path: capture + '/users-security-' + width + '.png', animations: 'disabled' });
-    await expect(detail.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
+    await expect(detail.getByRole('button', { name: 'Kirim verifikasi' })).toHaveCount(0);
     if (width < 768) await detail.getByRole('button', { name: 'Tutup detail pengguna' }).click();
     else await page.keyboard.press('Escape');
     await expect(page).toHaveURL((url) => url.pathname === prefix + '/users' && url.search === '?q=Nara&lang=id');
@@ -134,12 +134,12 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   await action.click();
   await denial;
   await expect(menu.getByRole('menuitem', { name: 'Manage roles' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Send verification email' })).toHaveCount(0);
+  await expect(menu.getByRole('menuitem', { name: 'Send verification' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   allow = true;
   await action.click();
-  const shortcut = menu.getByRole('menuitem', { name: 'Send verification email' });
+  const shortcut = menu.getByRole('menuitem', { name: 'Send verification' });
   await expect(shortcut).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'View details' })).toBeFocused();
   await expect(menu.getByRole('menuitem', { name: /Disable passkey|Disable authenticator/ })).toHaveCount(0);
@@ -147,7 +147,7 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   await expect(page.getByRole('dialog', { name: 'User details' })).toHaveCount(0);
   const dialog = page.getByRole('dialog', { name: 'Send verification email?' });
-  const send = dialog.getByRole('button', { name: 'Send email', exact: true });
+  const send = dialog.getByRole('button', { name: 'Send verification', exact: true });
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
   await expect(dialog.getByText(/This does not verify the account automatically/)).toBeVisible();
   await expect(dialog.getByText(member.email, { exact: false })).toBeVisible();
@@ -176,7 +176,7 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   await action.click();
   await menu.getByRole('menuitem', { name: 'Security', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'User details' });
-  const emailAction = drawer.getByRole('button', { name: 'Send verification email' });
+  const emailAction = drawer.getByRole('button', { name: 'Send verification' });
   await emailAction.click();
   await expect(cancel).toBeFocused();
   await cancel.click();
