@@ -53,16 +53,7 @@ export const roleManagementCopy = {
   immutable: 'Akun Anda berubah atau peran ini tidak bisa diedit. Tutup editor dan tinjau daftar peran terbaru.',
 };
 
-export const statusHistoryCopy = {
-  loading: 'Memuat riwayat status…', empty: 'Belum ada perubahan status yang tercatat.',
-  failed: 'Riwayat status tidak dapat dimuat.', missing: 'Pengguna ini sudah tidak ada.',
-  retry: 'Coba lagi', close: 'Tutup riwayat', when: 'Tanggal dan waktu', actor: 'Diubah oleh',
-  unknownActor: 'Tidak tersedia', before: 'Sebelum', after: 'Sesudah', active: 'Aktif', inactive: 'Nonaktif',
-  pages: 'Halaman riwayat status', previous: 'Sebelumnya', next: 'Berikutnya',
-  page: (current: string, last: string) => `Halaman ${current} dari ${last}`,
-};
-
-export const statusHistoryLabel = 'Riwayat status';
+export const statusHistoryLabel = 'Riwayat';
 
 export const usersTitle = usersDirectoryCopy.title;
 

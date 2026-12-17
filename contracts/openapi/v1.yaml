@@ -3015,6 +3015,67 @@ paths:
         '409': { description: Export is not ready }
         '410': { description: Export expired or file unavailable }
         '503': { description: Private storage is not configured }
+  /api/v1/users/{user}/history:
+    get:
+      operationId: listPortalUserHistory
+      tags: [Users]
+      summary: List recorded directory and security events for one account
+      description: Requires instance user directory access. Only supported instance audit events are returned. Sessions and verification also require the applicable action permission. Reason visibility is restricted separately; no raw audit fields or team events are returned. Up to 25 events, newest first.
+      parameters:
+        - name: user
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: cursor
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        '200':
+          description: Scoped user history with Cache-Control private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 25
+                    items:
+                      type: object
+                      required: [id, actor_name, occurred_at, event, context]
+                      additionalProperties: false
+                      properties:
+                        id: { type: integer, minimum: 1 }
+                        actor_name: { type: [string, 'null'] }
+                        occurred_at: { type: string, format: date-time }
+                        event: { type: string, enum: [status_changed, sessions_ended, verification_requested] }
+                        context: { type: string, enum: [directory, security] }
+                        reason: { type: string, enum: [policy, security, account_recovery, account_verification, administrative, other] }
+                        reason_detail: { type: string, maxLength: 500 }
+                        sessions_ended: { type: integer, minimum: 0 }
+                        changes:
+                          type: array
+                          maxItems: 1
+                          items:
+                            type: object
+                            required: [field, before, after]
+                            additionalProperties: false
+                            properties:
+                              field: { const: is_disabled }
+                              before: { type: boolean }
+                              after: { type: boolean }
+                  meta:
+                    type: object
+                    required: [next_cursor]
+                    additionalProperties: false
+                    properties:
+                      next_cursor: { type: [string, 'null'] }
+        '401': { description: No valid authenticated session }
+        '403': { description: Instance user directory access required }
+        '404': { description: User not found }
+        '422': { description: Invalid or out-of-scope history cursor }
   /api/v1/users/status-history:
     get:
       operationId: listPortalUserStatusHistory

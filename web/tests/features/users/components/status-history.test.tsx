@@ -3,8 +3,8 @@ import { expect, test, vi } from 'vitest';
 import { StatusHistory } from '@/features/users/components/status-history';
 
 test.each([
-  ['en', 'Loading status history…'],
-  ['id', 'Memuat riwayat status…'],
+  ['en', 'Loading history…'],
+  ['id', 'Memuat riwayat…'],
 ] as const)('announces on-demand history loading inside its parent dialog in %s', (locale, loading) => {
   const markup = renderToStaticMarkup(
     <StatusHistory id="history" user={{ id: 2, name: 'Example Member' }} locale={locale} expireSession={vi.fn()} />,

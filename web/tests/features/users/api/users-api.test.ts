@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '@/lib/api/client';
-import { listStatusHistory, listUsers, updateUserStatus, usersQuery } from '@/features/users/api/users-api';
+import { listUserHistory, listUsers, updateUserStatus, usersQuery } from '@/features/users/api/users-api';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -44,24 +44,24 @@ test('reads only the selected user’s history page with a cancellable request',
   const signal = new AbortController().signal;
   const result = {
     data: [{
-      id: 12, actor_name: null, old_is_disabled: false, new_is_disabled: true, reason: null, reason_detail: null,
+      id: 12, actor_name: null, event: 'status_changed' as const, context: 'directory' as const,
       occurred_at: '2026-12-14T13:00:00Z',
     }],
-    meta: { current_page: 2, last_page: 2, per_page: 25, total: 26 },
+    meta: { next_cursor: null },
   };
-  const empty = { data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 } };
+  const empty = { data: [], meta: { next_cursor: null } };
   const request = vi.spyOn(api, 'GET').mockResolvedValueOnce({ response: new Response(), data: result })
     .mockResolvedValueOnce({ response: new Response(), data: empty });
 
-  await expect(listStatusHistory(member.id, 2, signal)).resolves.toEqual(result);
-  await expect(listStatusHistory(3, 1, signal)).resolves.toEqual(empty);
-  expect(request).toHaveBeenNthCalledWith(1, '/api/v1/users/status-history', { params: { query: { user_id: 2, page: 2 } }, signal });
-  expect(request).toHaveBeenNthCalledWith(2, '/api/v1/users/status-history', { params: { query: { user_id: 3, page: 1 } }, signal });
+  await expect(listUserHistory(member.id, 'opaque-cursor', signal)).resolves.toEqual(result);
+  await expect(listUserHistory(3, undefined, signal)).resolves.toEqual(empty);
+  expect(request).toHaveBeenNthCalledWith(1, '/api/v1/users/{user}/history', { params: { path: { user: 2 }, query: { cursor: 'opaque-cursor' } }, signal });
+  expect(request).toHaveBeenNthCalledWith(2, '/api/v1/users/{user}/history', { params: { path: { user: 3 }, query: undefined }, signal });
 });
 
 test.each([401, 403, 404, 422, 500])('exposes HTTP %i for history error handling', async (status) => {
   const request = vi.spyOn(api, 'GET').mockResolvedValue({ response: new Response(null, { status }) });
-  await expect(listStatusHistory(member.id, 1, new AbortController().signal)).rejects.toMatchObject({ status });
+  await expect(listUserHistory(member.id, undefined, new AbortController().signal)).rejects.toMatchObject({ status });
   expect(request).toHaveBeenCalledTimes(1);
 });
 

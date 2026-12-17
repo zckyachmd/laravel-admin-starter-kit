@@ -53,16 +53,7 @@ export const roleManagementCopy = {
   immutable: 'Your account changed or this role cannot be edited. Close the editor and review the current role list.',
 };
 
-export const statusHistoryCopy = {
-  loading: 'Loading status history…', empty: 'No status changes recorded.',
-  failed: 'We couldn’t load status history.', missing: 'This user no longer exists.',
-  retry: 'Try again', close: 'Close history', when: 'Date and time', actor: 'Changed by',
-  unknownActor: 'Unavailable', before: 'Before', after: 'After', active: 'Active', inactive: 'Inactive',
-  pages: 'Status history pages', previous: 'Previous', next: 'Next',
-  page: (current: string, last: string) => `Page ${current} of ${last}`,
-};
-
-export const statusHistoryLabel = 'Status history';
+export const statusHistoryLabel = 'History';
 
 export const usersTitle = 'Users';
 

@@ -40,7 +40,7 @@ for (const { width, tab, locale, title, loading } of [
       } } });
     });
     await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
-    await page.route(/\/api\/v1\/users\/status-history/, (route) => route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1 } } }));
+    await page.route(/\/api\/v1\/users\/\d+\/history/, (route) => route.fulfill({ json: { data: [], meta: { next_cursor: null } } }));
     await page.goto(prefix + '/users/42?lang=' + locale + '&tab=' + tab);
     const drawer = page.getByRole('dialog', { name: title });
     const busy = drawer.locator('[aria-busy=true]');

@@ -12,9 +12,6 @@ export type DirectoryUser = UsersPage['data'][number];
 export type PresenceObservation = NonNullable<DirectoryUser['presence']>;
 export type DirectoryTeam = NonNullable<DirectoryUser['teams']>[number];
 
-type ListStatusHistory = operations['listPortalUserStatusHistory'];
-export type StatusHistoryPage = ListStatusHistory['responses'][200]['content']['application/json'];
-
 export type StatusReason = operations['updatePortalUserStatus']['requestBody']['content']['application/json']['reason'];
 const reasonCatalog = { policy: true, security: true, account_recovery: true, account_verification: true, administrative: true, other: true } satisfies Record<StatusReason, true>;
 export const statusReasons = Object.keys(reasonCatalog) as StatusReason[];
@@ -69,13 +66,17 @@ export async function readUser(id: number, signal: AbortSignal) {
   return data.data;
 }
 
-export async function listStatusHistory(userId: number, page: number, signal: AbortSignal): Promise<StatusHistoryPage> {
-  const { response, data } = await api.GET('/api/v1/users/status-history', {
-    params: { query: { user_id: userId, page } },
+export type UserHistoryPage = operations['listPortalUserHistory']['responses'][200]['content']['application/json'];
+
+export async function listUserHistory(userId: number, cursor: string | undefined, signal: AbortSignal): Promise<UserHistoryPage> {
+  const { response, data } = await api.GET('/api/v1/users/{user}/history', {
+    params: { path: { user: userId }, query: cursor ? { cursor } : undefined },
     signal,
   });
   if (response.status !== 200) throw new ApiHttpError(response.status);
-  if (!data) throw new InvalidApiResponse();
+  if (!data || !Array.isArray(data.data) || (data.meta?.next_cursor !== null && typeof data.meta?.next_cursor !== 'string')) {
+    throw new InvalidApiResponse();
+  }
   return data;
 }
 

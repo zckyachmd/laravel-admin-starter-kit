@@ -7,7 +7,7 @@ This feature manages accounts in the application directory without changing the 
 | List route and typed user-detail parameter | [List route](../../routes/_workspace._users.users.tsx), [detail route](../../routes/_workspace._users.users_.$userId.tsx) |
 | Search, filter, page/cursor mode and focus return | [Users directory](pages/users-directory.tsx), [query hooks](hooks/use-users-query.ts), [query parameters](api/users-api.ts) |
 | Table and contextual actions | [Directory results](components/directory-results.tsx), [row menu](components/directory-row-menu.tsx) |
-| User drawer and history | [User detail](pages/user-detail.tsx), [status history](components/status-history.tsx) |
+| User drawer and history | [User detail](pages/user-detail.tsx), [user history](components/status-history.tsx) |
 | Account status mutations | [Status dialog](components/change-user-status.tsx) |
 | CSV/XLSX | [Export menu](components/users-export-menu.tsx), [export lifecycle and operations](../../../../docs/development/user-exports.md) |
 
@@ -17,6 +17,6 @@ After confirmed API recovery, reconcile only the active directory when its realt
 
 Team filters and labels include only teams where the actor is an active member with directory read permission. Observer access stays on the separate team directory route. Totals are computed before list filters; setup is separate from active and disabled counts. Directory security indicators are booleans, not credentials.
 
-Status changes require a category and an explanation. Deactivation ends active sessions; activation does not restore prior sessions. Retain the server-confirmed status and history behavior on any redesign. Export is queued and downloaded through the application inbox after completion; do not describe it as an immediate download or add a public storage URL. CSV and XLSX preserve filter and sort, cap at 1,000 rows, and omit emails, team membership and authentication details.
+Status changes require a category and an explanation. Deactivation ends active sessions; activation does not restore prior sessions. The History tab projects supported persisted events, not synthetic changes. The API scopes the feed to the selected account and applicable event/reason permissions. Session outcomes do not imply a field change. Export is queued and downloaded through the application inbox after completion; do not describe it as an immediate download or add a public storage URL. CSV and XLSX preserve filter and sort, cap at 1,000 rows, and omit emails, team membership and authentication details.
 
 Use the [Users directory design pattern](../../../../docs/design/patterns/users-directory.md) and [test guide](../../../../docs/development/testing.md) for new work or handover.

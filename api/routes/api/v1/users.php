@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Access\RoleAssignmentsController;
 use App\Http\Controllers\Api\V1\Users\AuthorizePresenceBroadcast;
 use App\Http\Controllers\Api\V1\Users\EndUserSessionsController;
+use App\Http\Controllers\Api\V1\Users\ListUserHistory;
 use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
 use App\Http\Controllers\Api\V1\Users\ReadUser;
@@ -37,6 +38,11 @@ Route::get('/{user}', ReadUser::class)
     ->where('user', '[1-9][0-9]{0,17}')
     ->can(PermissionCatalog::READ_USERS)
     ->name('show');
+
+Route::get('/{user}/history', ListUserHistory::class)
+    ->where('user', '[1-9][0-9]{0,17}')
+    ->can(PermissionCatalog::READ_USERS)
+    ->name('history.index');
 
 Route::patch('/{user}/status', UpdateUserStatus::class)
     ->where('user', '[1-9][0-9]*')

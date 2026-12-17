@@ -1349,6 +1349,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recorded directory and security events for one account
+         * @description Requires instance user directory access. Only supported instance audit events are returned. Sessions and verification also require the applicable action permission. Reason visibility is restricted separately; no raw audit fields or team events are returned. Up to 25 events, newest first.
+         */
+        get: operations["listPortalUserHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/status-history": {
         parameters: {
             query?: never;
@@ -8077,6 +8097,82 @@ export interface operations {
             };
             /** @description Private storage is not configured */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPortalUserHistory: {
+        parameters: {
+            query?: {
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped user history with Cache-Control private, no-store */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            actor_name: string | null;
+                            /** Format: date-time */
+                            occurred_at: string;
+                            /** @enum {string} */
+                            event: "status_changed" | "sessions_ended" | "verification_requested";
+                            /** @enum {string} */
+                            context: "directory" | "security";
+                            /** @enum {string} */
+                            reason?: "policy" | "security" | "account_recovery" | "account_verification" | "administrative" | "other";
+                            reason_detail?: string;
+                            sessions_ended?: number;
+                            changes?: {
+                                /** @constant */
+                                field: "is_disabled";
+                                before: boolean;
+                                after: boolean;
+                            }[];
+                        }[];
+                        meta: {
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Instance user directory access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or out-of-scope history cursor */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

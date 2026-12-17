@@ -36,7 +36,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await action.click();
   await expect(menu.getByRole('menuitem', { name: 'View details' })).toBeFocused();
   await menu.getByRole('menuitem', { name: 'View details' }).press('ArrowDown');
-  await expect(menu.getByRole('menuitem', { name: 'Status history' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'History' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(action).toBeFocused();
   const rowHeader = page.getByRole('rowheader', { name: /Nara Lestari/ });
@@ -157,48 +157,66 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   expect(writes).toBe(2);
 });
 
-test('loads only the opened account history and shows recorded reasons and honest legacy entries', async ({ page }) => {
-  await mockDirectory(page, false);
-  await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
-  await signIn(page);
-  let reads = 0;
-  await page.route('**/api/v1/users/status-history?*', (route) => {
-    reads++;
-    expect(new URL(route.request().url()).searchParams.get('user_id')).toBe(String(member.id));
-    return route.fulfill({ json: {
-      data: [
-        { id: 1, actor_name: 'Fixture Reviewer', old_is_disabled: false, new_is_disabled: true,
-          occurred_at: '2026-12-16T10:00:00Z', reason: 'security', reason_detail: 'Synthetic audit observation.' },
-        { id: 2, actor_name: null, old_is_disabled: true, new_is_disabled: false,
-          occurred_at: '2026-12-15T10:00:00Z', reason: null, reason_detail: null },
-      ],
-      meta: { current_page: 1, last_page: 1, total: 2, per_page: 25 },
-    } });
+for (const width of [320, 390]) {
+  test(`shows scoped event details with changes collapsed on every open at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 480 });
+    await mockDirectory(page, false);
+    await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
+    await signIn(page);
+    let reads = 0;
+    await page.route('**/api/v1/users/78/history', (route) => {
+      reads++;
+      return route.fulfill({ json: {
+        data: [
+          { id: 1, actor_name: 'Fixture Reviewer', occurred_at: '2026-12-16T10:00:00Z', event: 'status_changed', context: 'directory',
+            reason: 'security', reason_detail: 'Synthetic audit observation. '.repeat(12),
+            changes: [{ field: 'is_disabled', before: false, after: true }] },
+          { id: 2, actor_name: null, occurred_at: '2026-12-15T10:00:00Z', event: 'sessions_ended', context: 'security', sessions_ended: 2 },
+          { id: 3, actor_name: null, occurred_at: '2026-12-14T10:00:00Z', event: 'verification_requested', context: 'security' },
+        ],
+        meta: { next_cursor: null },
+      } });
+    });
+    await page.goto('/users?lang=en');
+    await page.getByRole('button', { name: 'Actions for Nara Lestari' }).click();
+    expect(reads).toBe(0);
+    await page.getByRole('menuitem', { name: 'History' }).click();
+    await expect(page).toHaveURL(/\/users\/78.*tab=history/);
+    const recorded = page.getByRole('button', { name: /User Directory.*Account disabled/ });
+    await expect(recorded).toBeVisible();
+    await expect(page.getByText(/Synthetic audit observation/)).toHaveCount(0);
+    await recorded.click();
+    const detail = page.getByRole('dialog', { name: 'Account disabled' });
+    const changes = detail.locator('details');
+    await expect(detail.getByText(/Synthetic audit observation/)).toBeVisible();
+    await expect(changes).not.toHaveAttribute('open', '');
+    await expect(detail.getByText('Before', { exact: true })).toBeHidden();
+    expect(await detail.locator('dt').allTextContents()).toEqual(['When', 'By', 'Affected account', 'Email', 'Before', 'After']);
+    await expect(detail.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+    expect(await detail.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(width);
+    await changes.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(changes).toHaveAttribute('open', '');
+    await expect(detail.getByText('Before', { exact: true })).toBeVisible();
+    await expect(detail.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+    await detail.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(detail).toHaveCount(0);
+    await expect(recorded).toBeFocused();
+    await recorded.click();
+    await expect(changes).not.toHaveAttribute('open', '');
+    await page.keyboard.press('Escape');
+    await expect(detail).toHaveCount(0);
+    await page.getByRole('button', { name: /Security.*All sessions ended/ }).click();
+    const sessionDetail = page.getByRole('dialog', { name: 'All sessions ended' });
+    await expect(sessionDetail.getByText('2 active sessions were signed out.')).toBeVisible();
+    await expect(sessionDetail.locator('details')).toHaveCount(0);
+    await sessionDetail.getByRole('button', { name: 'Close event details' }).click();
+    await expect(page.getByRole('dialog', { name: 'User details' })).toBeVisible();
+    expect(reads).toBe(1);
+    const capture = process.env.USERS_R08_CAPTURE_DIR;
+    if (capture) await page.screenshot({ path: capture + '/users-history-' + width + '.png', animations: 'disabled' });
   });
-  await page.goto('/users?lang=en');
-  await page.getByRole('button', { name: 'Actions for Nara Lestari' }).click();
-  expect(reads).toBe(0);
-  await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toHaveCount(0);
-  await page.getByRole('menuitem', { name: 'Status history' }).click();
-  await expect(page).toHaveURL(/\/users\/78.*tab=history/);
-  const recorded = page.getByRole('button', { name: /Fixture Reviewer/ });
-  await expect(recorded).toBeVisible();
-  await expect(page.getByText('Synthetic audit observation.')).toHaveCount(0);
-  await recorded.click();
-  const detail = page.getByRole('dialog', { name: 'Status change details' });
-  await expect(detail.getByText('Synthetic audit observation.')).toBeVisible();
-  expect(await detail.locator('dt').allTextContents()).toEqual(['Reason category', 'Reason', 'From', 'To']);
-  await page.keyboard.press('Escape');
-  await expect(detail).toHaveCount(0);
-  await expect(recorded).toBeFocused();
-  await page.getByRole('button', { name: /Inactive.*Active.*Unavailable/ }).click();
-  await expect(detail.getByText('Not recorded', { exact: true })).toHaveCount(2);
-  await detail.getByRole('button', { name: 'Close status change details' }).click();
-  await expect(page.getByRole('dialog', { name: 'User details' })).toBeVisible();
-  expect(reads).toBe(1);
-  const capture = process.env.USERS_R08_CAPTURE_DIR;
-  if (capture) await page.screenshot({ path: capture + '/users-history.png', animations: 'disabled' });
-});
+}
 
 test('appends history only after drawer scrolling; transient retries retain entries', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 630 });
@@ -206,16 +224,16 @@ test('appends history only after drawer scrolling; transient retries retain entr
   await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
   await signIn(page);
   const pages: string[] = [];
-  const fixtureEntry = (id: number) => ({ id, actor_name: 'Fixture reviewer ' + id, old_is_disabled: false, new_is_disabled: true,
+  const fixtureEntry = (id: number) => ({ id, actor_name: 'Fixture reviewer ' + id, event: 'status_changed', context: 'directory', changes: [{ field: 'is_disabled', before: false, after: true }],
     occurred_at: '2026-12-16T10:00:00Z', reason: 'security', reason_detail: 'Fixture reason ' + id });
-  await page.route('**/api/v1/users/status-history?*', (route) => {
-    const number = new URL(route.request().url()).searchParams.get('page')!;
+  await page.route(/\/api\/v1\/users\/78\/history(?:\?.*)?$/, (route) => {
+    const number = new URL(route.request().url()).searchParams.get('cursor') ?? '1';
     pages.push(number);
     if (number === '3' && pages.filter((number) => number === '3').length === 1) return route.fulfill({ status: 503 });
     return route.fulfill({ json: {
       data: number === '1' ? Array.from({ length: 18 }, (_, index) => fixtureEntry(index + 1))
         : number === '2' ? Array.from({ length: 12 }, (_, index) => fixtureEntry(index + 18)) : [fixtureEntry(30)],
-      meta: { current_page: Number(number), last_page: 3, total: 30, per_page: 18 },
+      meta: { next_cursor: number === '1' ? '2' : number === '2' ? '3' : null },
     } });
   });
   await page.goto('/users/78?tab=history&lang=en');
@@ -229,7 +247,7 @@ test('appends history only after drawer scrolling; transient retries retain entr
   await page.mouse.wheel(0, 3000);
   await expect(rows).toHaveCount(29);
   expect(pages).toEqual(['1', '2']);
-  const detail = page.getByRole('dialog', { name: 'Status change details' });
+  const detail = page.getByRole('dialog', { name: 'Account disabled' });
   const row = rows.nth(17);
   await row.scrollIntoViewIfNeeded();
   const beforeDetail = await scroller.evaluate((body) => body.scrollTop);
@@ -244,7 +262,7 @@ test('appends history only after drawer scrolling; transient retries retain entr
   expect(pages).toEqual(['1', '2']);
   await scroller.hover({ position: { x: 100, y: 130 } });
   await page.mouse.wheel(0, 3000);
-  const failed = drawer.getByText('We couldn’t load status history.');
+  const failed = drawer.getByText('We couldn’t load history.');
   await expect(failed).toBeVisible();
   await expect(rows).toHaveCount(29);
   expect(pages).toEqual(['1', '2', '3']);
@@ -353,7 +371,7 @@ test('a delayed first-row capability cannot move focus or add actions to a diffe
   await menu.getByRole('menuitem', { name: 'View details' }).press('ArrowDown');
   release();
   await responseAttempted;
-  await expect(menu.getByRole('menuitem', { name: 'Status history' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'History' })).toBeFocused();
   await expect(menu.getByRole('menuitem', { name: /End .*sessions/ })).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(menu).toHaveCount(0);
