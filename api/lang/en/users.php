@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'demo_history_actor' => 'System · QA demo fixture',
     'export_limit' => 'The export exceeds :limit users. Narrow your filters and try again.',
     'preview_csv_file' => 'CSV file',
     'preview_unreadable' => 'The CSV file could not be read. Select it again.',

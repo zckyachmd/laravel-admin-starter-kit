@@ -2,11 +2,15 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Http\Middleware\RequireExpectedAccount;
+use App\Http\Middleware\RequireXsrfToken;
 use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
+use App\Platform\Development\LocalUsersDemo;
+use Database\Seeders\UsersDemoHistorySeeder;
 use Database\Seeders\UsersDemoSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -89,6 +93,7 @@ final class UsersDemoSeederTest extends TestCase
             ->assertOk();
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $this->fixture('nadia')->id);
         $this->getJson('/api/v1/users')->assertForbidden();
+        $this->getJson('/api/v1/users/status-history?user_id='.$this->fixture('nadia')->id)->assertForbidden();
     }
 
     public function test_partial_namespace_collision_never_adopts_existing_accounts(): void
@@ -150,6 +155,51 @@ final class UsersDemoSeederTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('nonlocal database');
         app(UsersDemoSeeder::class)->run();
+    }
+
+    public function test_synthetic_history_is_labeled_scoped_idempotent_and_never_replaces_real_history(): void
+    {
+        config(['session.driver' => 'database', 'session.connection' => null, 'session.table' => 'sessions']);
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $this->seed(UsersDemoSeeder::class);
+        $nadia = $this->fixture('nadia');
+        $rafi = $this->fixture('rafi');
+        $disabled = $this->fixture('disabled');
+        $unrelated = User::factory()->create(['email' => 'different@users-demo.example.test']);
+        $this->withoutMiddleware([RequireXsrfToken::class, RequireExpectedAccount::class])->actingAs($admin);
+        $this->patchJson('/api/v1/users/'.$nadia->id.'/status', ['is_disabled' => true, 'status_revision' => 0,
+            'reason' => 'policy', 'reason_detail' => 'Actual admin change for regression coverage.'])->assertOk();
+        $previous = DB::table('users')->orderBy('id')->get();
+        $sessions = DB::table('sessions')->orderBy('id')->get();
+        $this->seed(UsersDemoHistorySeeder::class);
+        $this->seed(UsersDemoHistorySeeder::class);
+        $this->assertEquals($previous, DB::table('users')->orderBy('id')->get());
+        $this->assertEquals($sessions, DB::table('sessions')->orderBy('id')->get());
+
+        $this->assertDatabaseMissing('audit_log', ['subject_id' => $unrelated->id, 'log_name' => LocalUsersDemo::HISTORY_LOG]);
+        $this->assertDatabaseMissing('audit_log', ['subject_id' => $nadia->id, 'log_name' => LocalUsersDemo::HISTORY_LOG]);
+        $this->assertFalse(DB::table('audit_log')->where('log_name', LocalUsersDemo::HISTORY_LOG)->whereNotNull('causer_id')->exists());
+        $history = fn (User $user): string => '/api/v1/users/status-history?user_id='.$user->id;
+        $this->getJson($history($nadia))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor_name', $admin->name);
+        $this->getJson($history($rafi))->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.actor_name', 'System · QA demo fixture')
+            ->assertJsonPath('data.0.reason_detail', '[QA demo fixture] Example account reactivation.')
+            ->assertJsonPath('data.0.new_is_disabled', false)
+            ->assertJsonPath('data.1.new_is_disabled', true);
+        $this->getJson($history($disabled))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.new_is_disabled', true);
+        config(['app.url' => 'https://preview.example.test']);
+        $this->getJson($history($rafi))->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_history_requires_the_exact_demo_users_cohort(): void
+    {
+        $this->migratePermissionSchema();
+        $this->createPortalAdmin();
+        User::factory()->create(['email' => 'different@users-demo.example.test']);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('before adding demo history');
+        $this->seed(UsersDemoHistorySeeder::class);
     }
 
     private function fixture(string $key): User

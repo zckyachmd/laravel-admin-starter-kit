@@ -6,6 +6,7 @@ use App\Enums\UserStatusReason;
 use App\Http\Requests\V1\Users\ListUserStatusHistoryRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Development\LocalUsersDemo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
@@ -19,12 +20,18 @@ class ListUserStatusHistory
         $canReviewReasons = $request->user()->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $history = $target->getConnection()->table('audit_log as audit')
             ->leftJoin('users as actor', 'actor.id', '=', 'audit.causer_id')
-            ->whereNull('audit.team_id')->where('audit.log_name', 'portal_audit')->where('audit.event', 'user_status_changed')
+            ->whereNull('audit.team_id')->where(function ($events): void {
+                $events->where(fn ($real) => $real->where('audit.log_name', 'portal_audit')->where('audit.event', 'user_status_changed'));
+                if (LocalUsersDemo::historyVisible()) {
+                    $events->orWhere(fn ($demo) => $demo->where('audit.log_name', LocalUsersDemo::HISTORY_LOG)
+                        ->where('audit.event', LocalUsersDemo::HISTORY_EVENT));
+                }
+            })
             ->where('audit.subject_type', $target->getMorphClass())->where('audit.subject_id', $targetId)
             ->orderByDesc('audit.created_at')->orderByDesc('audit.id')
             ->paginate(
                 perPage: 25,
-                columns: ['audit.id', 'actor.name as actor_name', 'audit.attribute_changes', 'audit.created_at',
+                columns: ['audit.id', 'audit.log_name', 'actor.name as actor_name', 'audit.attribute_changes', 'audit.created_at',
                     ...($canReviewReasons ? ['audit.properties'] : [])],
                 page: (int) $request->validated('page', 1),
             );
@@ -38,7 +45,7 @@ class ListUserStatusHistory
                 : null;
             $records[] = [
                 'id' => (int) $record->id,
-                'actor_name' => $record->actor_name,
+                'actor_name' => $record->log_name === LocalUsersDemo::HISTORY_LOG ? __('users.demo_history_actor') : $record->actor_name,
                 'old_is_disabled' => (bool) $changes['old']['is_disabled'],
                 'new_is_disabled' => (bool) $changes['attributes']['is_disabled'],
                 ...($canReviewReasons ? ($reason ?? ['reason' => null, 'reason_detail' => null]) : []),

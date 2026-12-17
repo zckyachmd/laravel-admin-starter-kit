@@ -51,3 +51,12 @@ A second run is a no-op; it will not reset account passwords, reassign roles,
 or replace existing records. A partially occupied namespace is refused.
 If a fixture has changed, use a fresh local demo database rather than
 expecting the seeder to overwrite it.
+
+### Optional synthetic status history
+
+Run `php artisan db:seed --class=UsersDemoHistorySeeder` separately after
+the Users demo seeder. It adds labeled system QA examples to eligible
+fixture accounts' History tabs, never impersonates an operator, and
+does not change real account status, credentials, or sessions. Accounts
+with any prior status history are skipped. Running the command again adds
+nothing. These demo events are not part of the production audit log view.

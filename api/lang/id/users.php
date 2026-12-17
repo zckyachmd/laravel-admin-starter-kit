@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'demo_history_actor' => 'Sistem · Data demo QA',
     'export_limit' => 'Hasil ekspor melebihi :limit pengguna. Persempit filter dan coba lagi.',
     'preview_csv_file' => 'berkas CSV',
     'preview_unreadable' => 'Berkas CSV tidak dapat dibaca. Pilih ulang berkas.',

@@ -37,6 +37,17 @@ final class UsersDemoSeeder extends Seeder
         'disabled' => ['name' => 'Maya Larasati', 'verified' => true, 'disabled' => true, 'teams' => []],
     ];
 
+    /** @return array<string, string> Exact reserved fixture email-to-name pairs. */
+    public static function identities(): array
+    {
+        $identities = [];
+        foreach (self::USERS as $key => $fixture) {
+            $identities[$key.LocalUsersDemo::EMAIL_DOMAIN] = $fixture['name'];
+        }
+
+        return $identities;
+    }
+
     public function run(): void
     {
         LocalUsersDemo::assertCanSeed();

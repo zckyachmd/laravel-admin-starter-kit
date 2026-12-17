@@ -7,6 +7,15 @@ use RuntimeException;
 
 final class LocalUsersDemo
 {
+    public const HISTORY_LOG = 'users_demo_qa';
+
+    public const HISTORY_EVENT = 'synthetic_user_status_change';
+
+    public static function historyVisible(): bool
+    {
+        return app()->environment('local', 'testing') && self::localOrigin(config('app.url'));
+    }
+
     public const EMAIL_DOMAIN = '@users-demo.example.test';
 
     public static function localOrigin(mixed $origin): bool
@@ -18,7 +27,7 @@ final class LocalUsersDemo
 
     public static function assertCanSeed(): void
     {
-        if (! app()->runningInConsole() || ! app()->environment('local', 'testing') || ! self::localOrigin(config('app.url'))) {
+        if (! app()->runningInConsole() || ! self::historyVisible()) {
             throw new RuntimeException('Users demo fixtures require a local/testing console and a loopback APP_URL.');
         }
 
