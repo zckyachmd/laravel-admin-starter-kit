@@ -5,8 +5,7 @@ namespace App\Console\Commands;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationDefaults;
 use App\Platform\Installation\InstallationState;
-use Database\Seeders\DemoSeeder;
-use Database\Seeders\PermissionCatalogSeeder;
+use Database\Seeders\DisabledSampleSeeder;
 use DomainException;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
@@ -81,11 +80,6 @@ class InstallApplication extends Command implements Isolatable
         }
 
         $this->info('2/4  Application defaults and instance settings');
-        $status = $this->call('db:seed', $options);
-        if ($status !== self::SUCCESS) {
-            return $this->stopAt('application defaults', $status);
-        }
-
         $status = $this->call('sync:settings', $options);
         if ($status !== self::SUCCESS) {
             return $this->stopAt('instance settings', $status);
@@ -111,14 +105,14 @@ class InstallApplication extends Command implements Isolatable
 
         if ($demo) {
             $this->info('     Optional demo: disabled sample account');
-            $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);
+            $status = $this->call('db:seed', ['--class' => DisabledSampleSeeder::class]);
             if ($status !== self::SUCCESS) {
                 return $this->stopAt('demo data', $status);
             }
         }
 
         $this->info('4/4  Access catalog');
-        $status = $this->call('db:seed', [...$options, '--class' => PermissionCatalogSeeder::class]);
+        $status = $this->call('db:seed', $options);
         if ($status !== self::SUCCESS) {
             return $this->stopAt('access catalog', $status);
         }

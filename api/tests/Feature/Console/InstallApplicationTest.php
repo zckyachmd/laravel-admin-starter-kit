@@ -7,7 +7,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
 use App\Platform\Installation\InstallerTerminal;
 use App\Platform\Settings\InstanceSettings;
-use Database\Seeders\DemoSeeder;
+use Database\Seeders\DisabledSampleSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -266,7 +266,7 @@ class InstallApplicationTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Demo data is only available in local and testing environments.');
-        $this->seed(DemoSeeder::class);
+        $this->seed(DisabledSampleSeeder::class);
     }
 
     public function test_direct_demo_seed_preserves_pending_first_admin_setup(): void
@@ -275,7 +275,7 @@ class InstallApplicationTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Provision the first admin before seeding demo data.');
-        $this->seed(DemoSeeder::class);
+        $this->seed(DisabledSampleSeeder::class);
     }
 
     public function test_stdin_provisions_with_defaults_once_and_preserves_team_name_on_rerun(): void

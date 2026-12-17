@@ -10,8 +10,8 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Development\LocalUsersDemo;
-use Database\Seeders\UsersDemoHistorySeeder;
-use Database\Seeders\UsersDemoSeeder;
+use App\Platform\Installation\InstallationState;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
@@ -39,12 +39,27 @@ final class UsersDemoSeederTest extends TestCase
         return $app;
     }
 
+    public function test_default_seeder_reconciles_catalog_without_any_demo_fixtures(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = User::factory()->create(['is_admin' => true]);
+        InstallationState::create(true);
+
+        $this->seed();
+
+        $this->assertNotNull(InstallationState::read()?->permission_catalog_ready_at);
+        $this->assertTrue(app(PortalPermissions::class)->isSuperAdmin($admin));
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('teams', 1);
+        $this->assertDatabaseMissing('audit_log', ['log_name' => LocalUsersDemo::HISTORY_LOG]);
+    }
+
     public function test_local_fixtures_are_scoped_and_reseeding_does_not_change_existing_users(): void
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
         $adminRoles = DB::table('model_has_roles')->where('model_id', $admin->id)->count();
-        $this->seed(UsersDemoSeeder::class);
+        $this->seed(DemoSeeder::class);
 
         $nadia = $this->fixture('nadia');
         $rafi = $this->fixture('rafi');
@@ -75,17 +90,18 @@ final class UsersDemoSeederTest extends TestCase
         $this->assertSame(0, $nadia->status_revision);
 
         $nadia->forceFill(['password' => 'changed-by-tester'])->saveOrFail();
-        $this->seed(UsersDemoSeeder::class);
+        $this->seed(DemoSeeder::class);
         $this->assertTrue(Hash::check('changed-by-tester', $nadia->refresh()->getAuthPassword()));
         $this->assertDatabaseCount('users', 6);
         $this->assertDatabaseCount('teams', 3);
+        $this->assertSame(9, DB::table('audit_log')->where('log_name', LocalUsersDemo::HISTORY_LOG)->count());
     }
 
     public function test_fixtures_can_use_normal_password_sign_in_but_not_instance_admin_endpoints(): void
     {
         $this->migratePermissionSchema();
         $this->createPortalAdmin();
-        $this->seed(UsersDemoSeeder::class);
+        $this->seed(DemoSeeder::class);
 
         $this->postJson('/api/v1/auth/login', ['email' => $this->fixture('disabled')->email, 'password' => 'password'])
             ->assertUnprocessable();
@@ -102,7 +118,7 @@ final class UsersDemoSeederTest extends TestCase
         $this->createPortalAdmin();
         $collision = User::factory()->create(['email' => 'nadia@users-demo.example.test', 'password' => 'not-a-demo-password']);
         try {
-            $this->seed(UsersDemoSeeder::class);
+            $this->seed(DemoSeeder::class);
             $this->fail('Expected the seeder to refuse the collision.');
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('partially occupied', $exception->getMessage());
@@ -121,7 +137,7 @@ final class UsersDemoSeederTest extends TestCase
         $existing->givePermissionTo(PermissionCatalog::READ_USERS);
 
         try {
-            $this->seed(UsersDemoSeeder::class);
+            $this->seed(DemoSeeder::class);
             $this->fail('Expected the seeder to refuse the existing role.');
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('reserved Users demo role already exists', $exception->getMessage());
@@ -136,7 +152,7 @@ final class UsersDemoSeederTest extends TestCase
         config(['app.url' => 'https://preview.example.test']);
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('loopback APP_URL');
-        $this->seed(UsersDemoSeeder::class);
+        $this->seed(DemoSeeder::class);
     }
 
     public function test_production_is_refused_even_with_loopback_configuration(): void
@@ -144,7 +160,7 @@ final class UsersDemoSeederTest extends TestCase
         app()->instance('env', 'production');
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('local/testing console');
-        app(UsersDemoSeeder::class)->run();
+        app(DemoSeeder::class)->run();
     }
 
     public function test_database_url_cannot_override_local_host_guard(): void
@@ -154,7 +170,7 @@ final class UsersDemoSeederTest extends TestCase
         ]);
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('nonlocal database');
-        app(UsersDemoSeeder::class)->run();
+        app(DemoSeeder::class)->run();
     }
 
     public function test_synthetic_history_is_labeled_scoped_idempotent_and_never_replaces_real_history(): void
@@ -162,7 +178,9 @@ final class UsersDemoSeederTest extends TestCase
         config(['session.driver' => 'database', 'session.connection' => null, 'session.table' => 'sessions']);
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
-        $this->seed(UsersDemoSeeder::class);
+        $this->seed(DemoSeeder::class);
+        // Simulate an existing installation seeded before demo history was bundled.
+        DB::table('audit_log')->where('log_name', LocalUsersDemo::HISTORY_LOG)->delete();
         $nadia = $this->fixture('nadia');
         $rafi = $this->fixture('rafi');
         $disabled = $this->fixture('disabled');
@@ -172,8 +190,8 @@ final class UsersDemoSeederTest extends TestCase
             'reason' => 'policy', 'reason_detail' => 'Actual admin change for regression coverage.'])->assertOk();
         $previous = DB::table('users')->orderBy('id')->get();
         $sessions = DB::table('sessions')->orderBy('id')->get();
-        $this->seed(UsersDemoHistorySeeder::class);
-        $this->seed(UsersDemoHistorySeeder::class);
+        $this->seed(DemoSeeder::class);
+        $this->seed(DemoSeeder::class);
         $this->assertEquals($previous, DB::table('users')->orderBy('id')->get());
         $this->assertEquals($sessions, DB::table('sessions')->orderBy('id')->get());
 
@@ -196,10 +214,18 @@ final class UsersDemoSeederTest extends TestCase
     {
         $this->migratePermissionSchema();
         $this->createPortalAdmin();
-        User::factory()->create(['email' => 'different@users-demo.example.test']);
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('before adding demo history');
-        $this->seed(UsersDemoHistorySeeder::class);
+        $this->seed(DemoSeeder::class);
+        DB::table('audit_log')->where('log_name', LocalUsersDemo::HISTORY_LOG)->delete();
+        $this->fixture('without-team')->delete();
+
+        try {
+            $this->seed(DemoSeeder::class);
+            $this->fail('Expected a partially occupied cohort to abort seeding.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('partially occupied', $exception->getMessage());
+        }
+        $this->assertDatabaseCount('users', 5);
+        $this->assertDatabaseMissing('audit_log', ['log_name' => LocalUsersDemo::HISTORY_LOG]);
     }
 
     private function fixture(string $key): User

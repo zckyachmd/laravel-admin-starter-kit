@@ -2,19 +2,20 @@
 
 Install the starter first with Teams enabled. Seed only into a disposable, local
 database. The seeder is manual and never runs during installation or normal
-database seeding. It does not modify the separate legacy disabled sample
+database seeding. Plain `php artisan db:seed` runs only the permission catalog.
+This seeder does not modify the separate legacy disabled sample
 account produced by `app:install --demo`.
 
 ```sh
 cd api
-php artisan db:seed --class=UsersDemoSeeder
+php artisan db:seed --class=DemoSeeder
 ```
 
 For the standard Docker development stack:
 
 ```sh
 docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml \
-  exec api php artisan db:seed --class=UsersDemoSeeder
+  exec api php artisan db:seed --class=DemoSeeder
 ```
 
 The command requires a local/testing console, a loopback `APP_URL`, and SQLite
@@ -47,15 +48,14 @@ passkey, 2FA setup, or simulated audit history. To test activity history,
 perform the normal account status actions on a disposable fixture as an
 authorized administrator and enter a QA reason.
 
-A second run is a no-op; it will not reset account passwords, reassign roles,
-or replace existing records. A partially occupied namespace is refused.
+Rerunning does not reset passwords, reassign roles, or replace existing
+records. It adds history only for eligible demo accounts without any prior history. A partially occupied namespace is refused.
 If a fixture has changed, use a fresh local demo database rather than
 expecting the seeder to overwrite it.
 
-### Optional synthetic status history
+### Synthetic status history
 
-Run `php artisan db:seed --class=UsersDemoHistorySeeder` separately after
-the Users demo seeder. It adds labeled system QA examples to eligible
+The same `DemoSeeder` command adds labeled system QA examples to eligible
 fixture accounts' History tabs, never impersonates an operator, and
 does not change real account status, credentials, or sessions. Accounts
 with any prior status history are skipped. Running the command again adds
