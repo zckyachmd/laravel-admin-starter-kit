@@ -66,7 +66,8 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
   await expect(viewport.getByRole('rowheader')).toHaveCount(1);
   await expect(viewport.getByText('All results loaded')).toHaveCount(0);
   const shortHeight = (await viewport.boundingBox())!.height;
-  expect(shortHeight).toBeGreaterThanOrEqual(150);
+  expect(shortHeight).toBeGreaterThanOrEqual(105);
+  expect(shortHeight).toBeLessThanOrEqual(120);
   expect(shortHeight).toBeLessThan(viewportHeight);
   expect(await viewport.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   const readsBeforeClear = requests.length;
