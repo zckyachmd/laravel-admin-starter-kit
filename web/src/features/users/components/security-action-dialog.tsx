@@ -13,7 +13,7 @@ export function SecurityActionDialog({ locale, title, target, pending, close, re
   locale: Locale; title: string; target: string; pending: boolean; close: () => void; restoreFocus: () => void; children: ReactNode;
 }) {
   return <Dialog open onOpenChange={(open) => { if (!open && !pending) close(); }}>
-    <DialogContent className="users-dialog security-action-dialog"
+    <DialogContent layer="above-drawer" className="users-dialog security-action-dialog"
       onPointerDownOutside={(event) => event.preventDefault()}
       onOpenAutoFocus={(event) => {
         const safeButton = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLButtonElement>('[data-security-cancel]');

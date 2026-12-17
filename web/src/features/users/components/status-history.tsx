@@ -166,7 +166,7 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
         onDetailOpenChange?.(false);
       }
     }}>
-      {selected && <DialogContent className="status-history-dialog" onCloseAutoFocus={(event) => {
+      {selected && <DialogContent layer="above-drawer" className="status-history-dialog" onCloseAutoFocus={(event) => {
         event.preventDefault();
         if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
       }}>

@@ -15,6 +15,8 @@
   color: var(--text);
   box-shadow: var(--shadow-dialog);
 }
+.ui-dialog-overlay[data-dialog-layer="above-drawer"] { z-index: 72; }
+.ui-dialog-content[data-dialog-layer="above-drawer"] { z-index: 73; }
 .ui-dialog-content[data-placement="responsive"] {
   inset-block-start: clamp(12px, 12svh, 100px);
   transform: translateX(-50%);

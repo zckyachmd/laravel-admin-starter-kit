@@ -69,7 +69,7 @@ export function ChangeUserStatus({ user, accountId, locale, expireSession, close
   }
 
   return <Dialog open onOpenChange={(next) => { if (!next && !working.current) close(); }}>
-    <DialogContent className="users-dialog users-status-confirmation" placement="responsive"
+    <DialogContent layer="above-drawer" className="users-dialog users-status-confirmation" placement="responsive"
       onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader title={action + '?'} closeLabel={ui.close} />

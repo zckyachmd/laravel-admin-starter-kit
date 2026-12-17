@@ -43,6 +43,11 @@ for (const width of [320, 390]) {
     const changes = dialog.getByText('Changes', { exact: true });
     const before = dialog.getByText('Before', { exact: true });
     const reason = dialog.getByText('Temporary access ended.', { exact: true });
+    const overlay = page.locator('.ui-dialog-overlay[data-dialog-layer="above-drawer"]');
+    await expect(overlay).toBeVisible();
+    const drawerLayer = Number(await drawer.evaluate((element) => getComputedStyle(element).zIndex));
+    const overlayLayer = Number(await overlay.evaluate((element) => getComputedStyle(element).zIndex));
+    expect(overlayLayer).toBeGreaterThan(drawerLayer);
     await expect(reason).toBeVisible();
     await expect(changes).toBeVisible();
     await expect(before).toBeHidden();
