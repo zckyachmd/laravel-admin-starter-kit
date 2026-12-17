@@ -116,6 +116,10 @@ for (const width of [1440, 390]) {
     expect(fixture.reads).toBe(3);
     expect(fixture.sockets).toHaveLength(1);
     if (width === 1440) {
+      // Revalidation is owned by the presence subscription, not health recovery.
+      await page.evaluate(() => window.dispatchEvent(new Event('health:connection-restored')));
+      await page.clock.fastForward(500);
+      expect(fixture.reads).toBe(3);
       await fixture.sockets[0]!.close({ code: 4201 });
       await expect.poll(() => fixture.directoryJoins).toBe(2);
       await expect.poll(() => fixture.reads).toBe(4);

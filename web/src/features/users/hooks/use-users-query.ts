@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@
 import { useCallback, useEffect, useEffectEvent, useMemo } from 'react';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
+import { useDirectoryReconnect } from './use-directory-reconnect';
 import { useDirectoryPresenceChannel, useDirectoryPresenceRows } from './use-directory-presence';
 import { listUsers, readUser, type UsersPage, type UsersQuery } from '../api/users-api';
 
@@ -70,6 +71,7 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
   const { fetchNextPage, hasNextPage, isFetching } = query;
   const presenceEnabled = useDirectoryPresenceChannel(presenceTransport, priorMeta?.realtime_presence_channel, isFetching,
     () => void client.invalidateQueries({ queryKey: directoryKey(accountId) }, { cancelRefetch: false }), expireSession);
+  useDirectoryReconnect(client, key, presenceEnabled);
   const presence = useDirectoryPresenceRows(typeof result === 'object' ? result.data : undefined, presenceEnabled);
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetching) void fetchNextPage({ cancelRefetch: false });
