@@ -36,12 +36,13 @@ roles or administrative permissions.
 | `long-name@users-demo.example.test` | Can sign in; long display name, Demo Dukungan & Layanan Internal. |
 | `without-team@users-demo.example.test` | Valid credentials, but the normal Portal access gate denies access. |
 | `disabled@users-demo.example.test` | Visible as disabled in Users; cannot sign in. |
+| `alya-access@users-demo.example.test` | Can sign in; the role named `demo-contributor` gives Portal and own-account access in Demo Editorial, but only Portal access in Demo Proyek. |
+| `bima-access@users-demo.example.test` | Belongs to Demo Proyek without a role; normal Portal access is denied. |
 
 Only the synthetic accounts get memberships. One fixture-only role in
 the default team lets its authorized administrator see Rafi's team role in
-Users. Other fixture teams remain subject to normal team visibility. The
-only grants are Portal access and management of the account holder's own
-account. The extra demo reviewer role has no permissions.
+Users. Other fixture teams remain subject to normal team visibility. The only grants are existing catalog capabilities for Portal access and
+management of the holder’s own account; there are no demo-only permissions. The extra demo reviewer role has no permissions.
 
 “Verified” fixtures prepopulate mock email state; there is no mail send,
 passkey, 2FA setup, or simulated audit history. To test activity history,
@@ -49,7 +50,7 @@ perform the normal account status actions on a disposable fixture as an
 authorized administrator and enter a QA reason.
 
 Rerunning does not reset passwords, reassign roles, or replace existing
-records. It adds history only for eligible demo accounts without any prior history. A partially occupied namespace is refused.
+records. The newer Editorial/Proyek cohort is additive to existing fixtures. It adds history only for eligible demo accounts without any prior history. A partially occupied namespace is refused.
 If a fixture has changed, use a fresh local demo database rather than
 expecting the seeder to overwrite it.
 

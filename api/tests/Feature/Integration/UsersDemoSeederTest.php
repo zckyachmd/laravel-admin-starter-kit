@@ -92,9 +92,76 @@ final class UsersDemoSeederTest extends TestCase
         $nadia->forceFill(['password' => 'changed-by-tester'])->saveOrFail();
         $this->seed(DemoSeeder::class);
         $this->assertTrue(Hash::check('changed-by-tester', $nadia->refresh()->getAuthPassword()));
-        $this->assertDatabaseCount('users', 6);
-        $this->assertDatabaseCount('teams', 3);
-        $this->assertSame(9, DB::table('audit_log')->where('log_name', LocalUsersDemo::HISTORY_LOG)->count());
+        $this->assertDatabaseCount('users', 8);
+        $this->assertDatabaseCount('teams', 5);
+        $this->assertSame(13, DB::table('audit_log')->where('log_name', LocalUsersDemo::HISTORY_LOG)->count());
+    }
+
+    public function test_access_cohort_adds_scoped_roles_to_an_existing_demo_install_without_touching_it(): void
+    {
+        $this->migratePermissionSchema();
+        $this->createPortalAdmin();
+        $this->seed(DemoSeeder::class);
+
+        // Reproduce the previous version, which had only the five original fixtures.
+        $accessUsers = User::query()->whereIn('email', ['alya-access@users-demo.example.test', 'bima-access@users-demo.example.test'])->pluck('id');
+        $accessTeams = Team::query()->whereIn('slug', ['users-demo-editorial', 'users-demo-projects'])->pluck('id');
+        $accessRoles = Role::query()->whereIn('team_id', $accessTeams)->pluck('id');
+        DB::table('audit_log')->whereIn('subject_id', $accessUsers)->delete();
+        DB::table('model_has_roles')->whereIn('role_id', $accessRoles)->delete();
+        DB::table('role_has_permissions')->whereIn('role_id', $accessRoles)->delete();
+        DB::table('team_memberships')->whereIn('team_id', $accessTeams)->delete();
+        Role::query()->whereIn('id', $accessRoles)->delete();
+        Team::query()->whereIn('id', $accessTeams)->delete();
+        User::query()->whereIn('id', $accessUsers)->delete();
+
+        $nadia = $this->fixture('nadia');
+        $nadia->forceFill(['password' => 'changed-before-new-fixtures'])->saveOrFail();
+        $oldAccounts = DB::table('users')->orderBy('id')->get()->keyBy('id');
+        $oldTeams = DB::table('teams')->orderBy('id')->get()->keyBy('id');
+        $oldHistory = DB::table('audit_log')->orderBy('id')->get()->keyBy('id');
+        $this->seed(DemoSeeder::class);
+        $this->seed(DemoSeeder::class);
+
+        foreach (['users' => $oldAccounts, 'teams' => $oldTeams, 'audit_log' => $oldHistory] as $table => $oldRows) {
+            $this->assertEquals($oldRows, DB::table($table)->whereIn('id', $oldRows->keys())->orderBy('id')->get()->keyBy('id'));
+        }
+
+        $alya = $this->fixture('alya-access');
+        $bima = $this->fixture('bima-access');
+        $editorial = Team::query()->where('slug', 'users-demo-editorial')->sole();
+        $projects = Team::query()->where('slug', 'users-demo-projects')->sole();
+        $permissions = app(TeamPermissions::class);
+        $this->assertSame(2, Role::query()->where('name', 'demo-contributor')->whereIn('team_id', [$editorial->id, $projects->id])->count());
+        $this->assertTrue($permissions->allows($alya, $editorial->id, PermissionCatalog::MANAGE_OWN_ACCOUNT));
+        $this->assertTrue($permissions->allows($alya, $projects->id));
+        $this->assertFalse($permissions->allows($alya, $projects->id, PermissionCatalog::MANAGE_OWN_ACCOUNT));
+        $this->assertFalse($permissions->allows($alya, $editorial->id, PermissionCatalog::READ_USERS));
+        $this->assertFalse($permissions->allows($alya, $editorial->id, PermissionCatalog::CHANGE_MEMBER_STATUS));
+        $this->assertFalse(app(PortalPermissions::class)->hasPlatformRole($alya));
+        $this->assertTrue($bima->teams()->whereKey($projects->id)->exists());
+        $this->assertFalse($permissions->allowsInAnyTeam($bima, PermissionCatalog::ACCESS));
+        $this->assertDatabaseCount('users', 8);
+        $this->assertDatabaseCount('teams', 5);
+    }
+
+    public function test_conflicting_new_access_cohort_rolls_back_initial_base_provisioning(): void
+    {
+        $this->migratePermissionSchema();
+        $this->createPortalAdmin();
+        $collision = User::factory()->create(['email' => 'alya-access@users-demo.example.test']);
+
+        try {
+            $this->seed(DemoSeeder::class);
+            $this->fail('Expected the partial access fixture collision to abort seeding.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('partially occupied', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('teams', 1);
+        $this->assertFalse($collision->teams()->exists());
+        $this->assertDatabaseMissing('audit_log', ['log_name' => LocalUsersDemo::HISTORY_LOG]);
     }
 
     public function test_fixtures_can_use_normal_password_sign_in_but_not_instance_admin_endpoints(): void
@@ -224,7 +291,7 @@ final class UsersDemoSeederTest extends TestCase
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('partially occupied', $exception->getMessage());
         }
-        $this->assertDatabaseCount('users', 5);
+        $this->assertDatabaseCount('users', 7);
         $this->assertDatabaseMissing('audit_log', ['log_name' => LocalUsersDemo::HISTORY_LOG]);
     }
 

@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Actions\Teams\AddTeamMember;
 use App\Models\Team;
 use App\Models\User;
-use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Development\LocalUsersDemo;
 use App\Platform\Installation\InstallationState;
@@ -13,16 +12,10 @@ use Database\Factories\AuditLogFactory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 final class UsersDemoSeeder extends Seeder
 {
-    private const TEAMS = [
-        'users-demo-operations' => 'Demo Operasional',
-        'users-demo-support' => 'Demo Dukungan & Layanan Internal',
-    ];
-
     private const USERS = [
         'nadia' => ['name' => 'Nadia Putri', 'verified' => true, 'disabled' => false, 'teams' => [
             'users-demo-operations' => ['demo-member', 'demo-reviewer'],
@@ -39,31 +32,44 @@ final class UsersDemoSeeder extends Seeder
         'disabled' => ['name' => 'Maya Larasati', 'verified' => true, 'disabled' => true, 'teams' => []],
     ];
 
-    /** @return array<string, string> Exact reserved fixture email-to-name pairs. */
-    private static function identities(): array
+    private const ACCESS_USERS = [
+        'alya-access' => ['name' => 'Alya Maheswari', 'verified' => false, 'disabled' => false, 'teams' => [
+            'users-demo-editorial' => ['demo-contributor'],
+            'users-demo-projects' => ['demo-contributor'],
+        ]],
+        'bima-access' => ['name' => 'Bima Satriya', 'verified' => true, 'disabled' => false, 'teams' => [
+            'users-demo-projects' => [],
+        ]],
+    ];
+
+    /** @param array<string, array{name:string, verified:bool, disabled:bool, teams:array<string,list<string>>}> $users
+     * @return array<string, string> Exact reserved fixture email-to-name pairs.
+     */
+    private static function identities(array $users): array
     {
         $identities = [];
-        foreach (self::USERS as $key => $fixture) {
+        foreach ($users as $key => $fixture) {
             $identities[$key.LocalUsersDemo::EMAIL_DOMAIN] = $fixture['name'];
         }
 
         return $identities;
     }
 
-    public function run(): void
+    public function run(UsersDemoAccess $access): void
     {
         LocalUsersDemo::assertCanSeed();
 
-        [$created, $events] = DB::transaction(function (): array {
+        [$created, $events] = DB::transaction(function () use ($access): array {
             $claim = InstallationState::read(lock: true);
             if (config('permission.teams') !== true || config('auth.access.team_workspace_enabled') !== true
                 || $claim?->permission_teams !== true || $claim->permission_catalog_ready_at === null) {
                 throw new RuntimeException('Install the application with Teams enabled before seeding Users demo fixtures.');
             }
 
-            $created = $this->seedAccounts();
+            $base = $this->seedAccounts($access, 'base', self::USERS);
+            $extra = $this->seedAccounts($access, 'access', self::ACCESS_USERS);
 
-            return [$created, $this->seedHistory()];
+            return [$base || $extra, $this->seedHistory()];
         });
 
         if ($created) {
@@ -73,46 +79,22 @@ final class UsersDemoSeeder extends Seeder
         $this->command?->info("Created {$events} labeled demo status events.");
     }
 
-    private function seedAccounts(): bool
+    /** @param array<string, array{name:string, verified:bool, disabled:bool, teams:array<string,list<string>>}> $users */
+    private function seedAccounts(UsersDemoAccess $access, string $cohort, array $users): bool
     {
-        $existingUsers = User::query()->whereIn(DB::raw('LOWER(email)'), array_keys(self::identities()))->count();
-        $existingTeams = Team::query()->whereIn('slug', array_keys(self::TEAMS))->count();
-        if ($existingUsers === count(self::USERS) && $existingTeams === count(self::TEAMS)) {
+        $slugs = $access->slugs($cohort);
+        $existingUsers = User::query()->whereIn(DB::raw('LOWER(email)'), array_keys(self::identities($users)))->count();
+        $existingTeams = Team::query()->whereIn('slug', $slugs)->count();
+        if ($existingUsers === count($users) && $existingTeams === count($slugs)) {
             return false; // Never recreate memberships or reset passwords on a rerun.
         }
         if ($existingUsers > 0 || $existingTeams > 0) {
             throw new RuntimeException('Users demo namespace is partially occupied. Nothing was changed; use a fresh local fixture database.');
         }
 
+        ['teams' => $teams, 'roles' => $roles] = $access->create($cohort);
         $teamKey = config('permission.column_names.team_foreign_key');
-        $default = Team::query()->active()->where('slug', 'default')->lockForUpdate()->first();
-        if ($default === null || Role::query()->where([
-            $teamKey => $default->getKey(), 'name' => 'users-demo-member', 'guard_name' => 'web',
-        ])->exists()) {
-            throw new RuntimeException('The default team is missing or its reserved Users demo role already exists. Nothing was changed.');
-        }
-
-        $grants = [PermissionCatalog::ACCESS, PermissionCatalog::MANAGE_OWN_ACCOUNT];
-        $defaultRole = Role::query()->create([
-            $teamKey => $default->getKey(), 'name' => 'users-demo-member', 'guard_name' => 'web',
-        ]);
-        $defaultRole->givePermissionTo($grants);
-        $teams = ['default' => (int) $default->getKey()];
-        $roles = ['default' => ['users-demo-member' => (int) $defaultRole->getKey()]];
-        foreach (self::TEAMS as $slug => $name) {
-            $team = new Team;
-            if (! $team->forceFill(compact('slug', 'name'))->save()) {
-                throw new RuntimeException('Users demo team creation was cancelled.');
-            }
-            $teams[$slug] = (int) $team->getKey();
-            foreach (['demo-member' => $grants, 'demo-reviewer' => []] as $roleName => $permissions) {
-                $role = Role::query()->create([$teamKey => $team->getKey(), 'name' => $roleName, 'guard_name' => 'web']);
-                $role->givePermissionTo($permissions);
-                $roles[$slug][$roleName] = (int) $role->getKey();
-            }
-        }
-
-        foreach (self::USERS as $key => $fixture) {
+        foreach ($users as $key => $fixture) {
             $user = User::factory()->make([
                 'name' => $fixture['name'], 'email' => $key.LocalUsersDemo::EMAIL_DOMAIN, 'password' => 'password',
                 'is_admin' => false, 'is_disabled' => $fixture['disabled'], 'requires_setup' => false,
@@ -140,7 +122,7 @@ final class UsersDemoSeeder extends Seeder
 
     private function seedHistory(): int
     {
-        $identities = self::identities();
+        $identities = self::identities(self::USERS + self::ACCESS_USERS);
         $fixtures = User::query()->whereIn('email', array_keys($identities))->orderBy('id')->lockForUpdate()->get();
         if ($fixtures->count() !== count($identities)) {
             throw new RuntimeException('Reserved Users demo identities do not match. Nothing changed.');
