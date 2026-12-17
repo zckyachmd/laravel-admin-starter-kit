@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import './data-table-viewport.css';
@@ -11,17 +11,25 @@ export function DataTableViewport({ label, state, copy, loadMore, children }: {
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
+  const needsManualLoad = typeof IntersectionObserver === 'undefined';
 
   const [atEnd, setAtEnd] = useState(false);
   const scrolled = useRef(false);
+  useLayoutEffect(() => {
+    // Once the end is reached, reveal the inline note beneath the last row.
+    // The already-scrollable viewport keeps the same height.
+    if (state === 'end' && atEnd && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight;
+  }, [state, atEnd]);
   useEffect(() => {
     const box = viewport.current;
-    if (!box || !marker.current || state !== 'end' || typeof IntersectionObserver === 'undefined') return;
+    if (!box || !marker.current || state !== 'end' || atEnd || typeof IntersectionObserver === 'undefined') return;
     // Appending a final batch can move the marker beyond the current scroll position.
-    const observer = new IntersectionObserver(([entry]) => setAtEnd(scrolled.current && !!entry?.isIntersecting), { root: box });
+    const observer = new IntersectionObserver(([entry]) => {
+      if (scrolled.current && entry?.isIntersecting) setAtEnd(true);
+    }, { root: box, threshold: 1 });
     observer.observe(marker.current);
     return () => observer.disconnect();
-  }, [state]);
+  }, [state, atEnd]);
   useEffect(() => {
     if (state !== 'ready' || !viewport.current || !marker.current || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => {
@@ -35,16 +43,17 @@ export function DataTableViewport({ label, state, copy, loadMore, children }: {
     <div ref={viewport} tabIndex={0} role="region" aria-label={label} className="data-table-viewport" onScroll={(event) => {
       const box = event.currentTarget;
       if (box.scrollTop > 0) scrolled.current = true;
-      if (state === 'end') setAtEnd(scrolled.current && box.scrollHeight - box.clientHeight - box.scrollTop <= 2);
+      if (state === 'end' && !atEnd && scrolled.current && box.scrollHeight - box.clientHeight - box.scrollTop <= 1) setAtEnd(true);
     }} aria-busy={state === 'loading'}>
       {children}
-      {state !== 'end' && <div ref={marker} className="data-table-sentinel" aria-hidden="true" />}
-      <div className="data-table-tail" aria-live="polite">
-        {state === 'loading' ? <><Skeleton aria-hidden="true" />{copy.loading}</>
-        : state === 'end' ? (atEnd ? copy.end : null)
-        : <Button type="button" variant="ghost" onClick={loadMore}>{state === 'failed' ? copy.retry : copy.more}</Button>}
+      <div ref={marker} className="data-table-sentinel" aria-hidden="true" />
+      {state === 'loading' && <div className="data-table-scroll-status" role="status"><Skeleton aria-hidden="true" />{copy.loading}</div>}
+      {(state === 'failed' || (state === 'ready' && needsManualLoad)) && <div className="data-table-scroll-status">
+        <Button type="button" variant="ghost" onClick={loadMore}>{state === 'failed' ? copy.retry : copy.more}</Button>
+      </div>}
+      <div role="status" className={state === 'end' && atEnd ? 'data-table-scroll-end' : 'sr-only'}>
+        {state === 'end' && atEnd ? <span>{copy.end}</span> : null}
       </div>
-      {state === 'end' && <div ref={marker} className="data-table-sentinel" aria-hidden="true" />}
     </div>
   </div>;
 }

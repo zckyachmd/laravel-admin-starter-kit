@@ -121,3 +121,8 @@ the filter panel. Team filters support typing and keyboard selection; search
 and filters still apply to server results. Scroll mode displays the end marker
 only after reaching the end of the scroll area. User details retain their URL
 and tab structure in a shared drawer, full-screen on narrow viewports.
+
+Keep pagination controls in one line where the table has room; narrow tables
+use one line for the result range and page size, and a second centered line for
+navigation. Scroll mode has no persistent footer or reserved empty strip:
+loading, retry and the end marker are inline in the scrolling area only when needed.

@@ -97,7 +97,6 @@
 @container (max-width: 620px) {
   .users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .users-table-mode { min-height: 2.5rem; }
-  .data-table-pager-controls { justify-content: flex-start; flex-wrap: wrap; }
   .users-toolbar > form { grid-column: 1 / -1; }
   .data-table thead { display: none; }
   .data-table [data-compact-hidden] { display: none; }

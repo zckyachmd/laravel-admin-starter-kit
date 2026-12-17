@@ -38,11 +38,17 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
   await openDirectory(page);
   const viewport = page.getByRole('region', { name: 'User Directory' });
   await expect(viewport.getByRole('rowheader')).toHaveCount(25);
+  await expect(page.locator('.data-table-pager')).toHaveCount(0);
+  await expect(viewport.getByText('All results loaded')).toHaveCount(0);
   const viewportHeight = (await viewport.boundingBox())!.height;
   await viewport.evaluate((element) => { element.scrollTop = element.scrollHeight; });
   await expect(viewport.getByRole('rowheader')).toHaveCount(26);
   await viewport.evaluate((element) => { element.scrollTop = element.scrollHeight; });
-  await expect(viewport.getByText('All results loaded')).toBeVisible();
+  const endNote = viewport.getByText('All results loaded');
+  await expect(endNote).toBeInViewport();
+  const lastRow = viewport.getByRole('row').last();
+  const rowRect = (await lastRow.boundingBox())!;
+  expect((await endNote.boundingBox())!.y).toBeGreaterThanOrEqual(rowRect.y + rowRect.height);
   expect((await viewport.boundingBox())!.height).toBe(viewportHeight);
   expect(requests.filter((request) => request.get('cursor') === 'second')).toHaveLength(1);
   const search = page.getByRole('textbox', { name: 'Search by name or email' });
@@ -50,6 +56,11 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
   await search.press('Enter');
   await expect(page).toHaveURL(/q=Fixture/);
   await expect(viewport.getByRole('rowheader')).toHaveCount(1);
+  await expect(viewport.getByText('All results loaded')).toHaveCount(0);
+  expect(await viewport.evaluate((element) => {
+    const table = element.querySelector('table')!;
+    return element.clientHeight - table.offsetHeight;
+  })).toBeLessThanOrEqual(2);
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page).not.toHaveURL(/q=/);
   await expect(viewport.getByRole('rowheader')).toHaveCount(25);
@@ -82,4 +93,23 @@ test('mobile pagination sends exact size and page, fits the viewport, and jumps 
   await expect(page).toHaveURL(/page=3/);
   await expect(page.getByRole('rowheader', { name: /Fixture Person 21/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test.describe('touch pagination', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 780 } });
+
+  test('Indonesian pagination with a long page count fits without shrinking touch targets', async ({ page }) => {
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: [user(23)], meta: { ...fixtureMeta(10, 3), last_page: 10_000, total: 100_000 },
+    } }));
+    await openDirectory(page);
+    await page.goto('/users?lang=id&view=page&page=3&per_page=10');
+    const pager = page.locator('.data-table-pager');
+    await expect(pager.getByText('dari 10.000', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const next = pager.getByRole('button', { name: 'Berikutnya' });
+    const box = await next.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  });
 });
