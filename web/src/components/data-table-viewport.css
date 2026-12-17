@@ -172,3 +172,9 @@
   .data-table-pager-controls > button { inline-size: 44px; }
   :is(.data-table-page-size, .data-table-page-picker-trigger)::before { inset-block: 6px; }
 }
+@container (max-width: 320px) {
+  .data-table-page-picker { min-inline-size: 0; }
+  .data-table-page-picker-trigger { max-inline-size: 100%; white-space: normal; line-height: 1.2; }
+  .data-table-page-picker-trigger > span { min-inline-size: 0; overflow-wrap: anywhere; }
+  .data-table-page-picker-trigger > svg { flex: none; }
+}
