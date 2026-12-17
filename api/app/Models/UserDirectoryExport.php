@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserDirectoryExportColumn;
 use App\Support\SpreadsheetXlsx;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property string $id
  * @property int|null $user_id
- * @property array{q?: string, status?: string, sort?: string, team_id?: int} $filters
+ * @property array{q?: string, status?: string, sort?: string, team_id?: int, columns?: list<value-of<UserDirectoryExportColumn>>} $filters
  * @property CarbonImmutable $expires_at
  * @property int|null $row_count
  */
@@ -24,6 +25,14 @@ final class UserDirectoryExport extends Model
     protected function casts(): array
     {
         return ['filters' => 'encrypted:array', 'expires_at' => 'immutable_datetime', 'row_count' => 'integer'];
+    }
+
+    /** @return list<UserDirectoryExportColumn> */
+    public function columns(): array
+    {
+        $columns = $this->filters['columns'] ?? null;
+
+        return $columns === null ? UserDirectoryExportColumn::LEGACY : array_map(UserDirectoryExportColumn::from(...), $columns);
     }
 
     public function objectKey(): string

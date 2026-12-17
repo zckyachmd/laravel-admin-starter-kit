@@ -4,6 +4,7 @@ namespace App\Jobs\Users;
 
 use App\Actions\Users\UserDirectory;
 use App\Actions\Users\UserExportFiles;
+use App\Enums\UserDirectoryExportColumn;
 use App\Events\NotificationCreated;
 use App\Models\User;
 use App\Models\UserDirectoryExport;
@@ -69,11 +70,16 @@ final class WriteUserDirectoryExport implements ShouldQueue
             return;
         }
 
+        $columns = $export->columns();
         try {
-            $users = $directory->filtered($export->filters, $directory->teams($actor))
-                ->select(['name', 'is_disabled', 'is_admin', 'requires_setup'])
-                ->addSelect(['platform_role' => PlatformRoles::nameForAccountColumn('users.id')])
-                ->limit(self::MAX_ROWS + 1)->get();
+            $query = $directory->filtered($export->filters, $directory->teams($actor))->select('name');
+            if (in_array(UserDirectoryExportColumn::ApplicationRole, $columns, true)) {
+                $query->addSelect('is_admin')->addSelect(['platform_role' => PlatformRoles::nameForAccountColumn('users.id')]);
+            }
+            if (in_array(UserDirectoryExportColumn::AccountStatus, $columns, true)) {
+                $query->addSelect(['is_disabled', 'requires_setup']);
+            }
+            $users = $query->limit(self::MAX_ROWS + 1)->get();
         } catch (NotFoundHttpException) {
             $this->finishFailure('unavailable');
 
@@ -85,18 +91,20 @@ final class WriteUserDirectoryExport implements ShouldQueue
 
             return;
         }
-        $rows = static function () use ($users, $export): \Generator {
+        $rows = static function () use ($users, $export, $columns): \Generator {
             $id = $export->locale === 'id';
-            yield $id ? ['Nama', 'Peran aplikasi', 'Status akun'] : ['Name', 'Application role', 'Account status'];
+            yield array_map(static fn (UserDirectoryExportColumn $column): string => $column->heading($id), $columns);
             foreach ($users as $user) {
-                $role = match ($user->getAttribute('platform_role')) {
-                    PlatformRoles::SUPER_ADMIN => 'Super Admin',
-                    PlatformRoles::APP_ADMIN => $id ? 'Admin Aplikasi' : 'App Admin',
-                    default => $user->is_admin ? 'Admin' : ($id ? 'Pengguna' : 'User'),
-                };
-                $status = $user->requires_setup ? ($id ? 'Perlu penyiapan' : 'Setup required')
-                    : ($user->is_disabled ? ($id ? 'Nonaktif' : 'Disabled') : ($id ? 'Aktif' : 'Active'));
-                yield [$user->name, $role, $status];
+                yield array_map(static fn (UserDirectoryExportColumn $column): string => match ($column) {
+                    UserDirectoryExportColumn::Name => $user->name,
+                    UserDirectoryExportColumn::ApplicationRole => match ($user->getAttribute('platform_role')) {
+                        PlatformRoles::SUPER_ADMIN => 'Super Admin',
+                        PlatformRoles::APP_ADMIN => $id ? 'Admin Aplikasi' : 'App Admin',
+                        default => $user->is_admin ? 'Admin' : ($id ? 'Pengguna' : 'User'),
+                    },
+                    UserDirectoryExportColumn::AccountStatus => $user->requires_setup ? ($id ? 'Perlu penyiapan' : 'Setup required')
+                        : ($user->is_disabled ? ($id ? 'Nonaktif' : 'Disabled') : ($id ? 'Aktif' : 'Active')),
+                }, $columns);
             }
         };
 

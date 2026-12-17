@@ -2949,6 +2949,17 @@ paths:
                 sort: { type: string, enum: [name_asc, name_desc] }
                 format: { type: string, enum: [csv, xlsx], default: csv }
                 locale: { type: string, enum: [en, id], default: en }
+                columns:
+                  type: array
+                  description: Ordered, unique exportable columns. Must include name. Omit to keep the legacy name, application role, and account status order.
+                  minItems: 1
+                  maxItems: 3
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum: [name, application_role, account_status]
+                  contains:
+                    const: name
       responses:
         '202':
           description: Export request accepted
@@ -2961,7 +2972,7 @@ paths:
         '404': { description: Selected team is unavailable }
         '409': { description: The authenticated account changed }
         '419': { description: CSRF token missing or expired }
-        '422': { description: Invalid export filters }
+        '422': { description: Invalid export filters or columns }
         '429': { description: Export request limit reached }
         '503': { description: Private storage or database queue is not configured }
   /api/v1/users/exports/{export}:

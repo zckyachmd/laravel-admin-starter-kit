@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -58,9 +59,8 @@ final class AsyncUserExportTest extends TestCase
         $queue = Queue::connection('database');
         $this->assertSame(2, $queue->size('default'));
         $this->assertStringNotContainsString('Synthetic', DB::table('jobs')->orderBy('id')->value('payload'));
-        $this->assertGreaterThanOrEqual(now()->addDay()->subSecond()->timestamp, DB::table('jobs')->max('available_at'));
-
         $export = UserDirectoryExport::query()->findOrFail($id);
+        $this->assertSame($export->expires_at->timestamp, (int) DB::table('jobs')->max('available_at'));
         $this->assertStringNotContainsString('Synthetic', $export->getRawOriginal('filters'));
         $this->getJson(self::PATH.'/'.$id.'/download')->assertConflict();
 
@@ -89,6 +89,93 @@ final class AsyncUserExportTest extends TestCase
         (new PurgeUserDirectoryExport($id))->handle();
         Storage::disk('s3')->assertMissing($export->objectKey());
         $this->assertDatabaseMissing('user_directory_exports', ['id' => $id]);
+    }
+
+    public function test_custom_csv_exports_only_the_selected_columns_in_submission_order(): void
+    {
+        $owner = $this->createPortalAdmin();
+        User::factory()->create(['name' => 'Sample A', 'email' => 'private@example.test']);
+        User::factory()->create(['name' => 'Sample Z', 'is_disabled' => true]);
+        User::factory()->create(['name' => 'Outside match']);
+        $columns = ['account_status', 'name'];
+        $id = $this->queue($owner, ['q' => 'Sample', 'sort' => 'name_desc', 'columns' => $columns]);
+
+        $export = UserDirectoryExport::query()->findOrFail($id);
+        $this->assertSame($columns, $export->filters['columns']);
+        $this->assertStringNotContainsString('account_status', $export->getRawOriginal('filters'));
+        $this->assertStringNotContainsString('account_status', DB::table('jobs')->orderBy('id')->value('payload'));
+
+        $job = Queue::connection('database')->pop('default');
+        $this->assertNotNull($job);
+        $job->fire();
+        $this->getJson(self::PATH.'/'.$id)->assertOk()->assertJsonPath('data.row_count', 2);
+        $this->get(self::PATH.'/'.$id.'/download')->assertOk()
+            ->assertStreamedContent("\xef\xbb\xbf\"Account status\",Name\r\nDisabled,\"Sample Z\"\r\nActive,\"Sample A\"\r\n");
+    }
+
+    public function test_custom_xlsx_uses_requested_order_and_no_hidden_status_or_email(): void
+    {
+        $owner = $this->createPortalAdmin();
+        User::factory()->create(['name' => '=Synthetic', 'email' => 'private@example.test', 'is_disabled' => true]);
+        $id = $this->queue($owner, ['format' => 'xlsx', 'locale' => 'id', 'q' => 'Synthetic', 'columns' => ['application_role', 'name']]);
+        app()->call([(new WriteUserDirectoryExport($id)), 'handle']);
+
+        $record = UserDirectoryExport::query()->findOrFail($id);
+        $this->get(self::PATH.'/'.$id.'/download')->assertOk()->assertDownload($record->filename());
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(Storage::disk('s3')->path($record->objectKey())));
+        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertIsString($sheet);
+        $this->assertSame(['Peran aplikasi', 'Nama', 'Pengguna', '=Synthetic'],
+            array_values(array_map('strval', simplexml_load_string($sheet)->xpath('//*[local-name()="t"]'))));
+        $this->assertStringNotContainsString('r="C1"', $sheet);
+        $this->assertStringNotContainsString('private@example.test', $sheet);
+        $this->assertStringNotContainsString('<f>', $sheet);
+        $zip->close();
+    }
+
+    public function test_export_idempotency_respects_the_selected_columns_and_order(): void
+    {
+        $owner = $this->createPortalAdmin();
+        $legacy = $this->queue($owner, []);
+        $this->assertSame($legacy, $this->queue($owner, ['columns' => ['name', 'application_role', 'account_status']]));
+        $first = $this->queue($owner, ['columns' => ['name', 'account_status']]);
+        $second = $this->queue($owner, ['columns' => ['account_status', 'name']]);
+        $this->assertCount(3, array_unique([$legacy, $first, $second]));
+        $this->assertSame($second, $this->queue($owner, ['columns' => ['account_status', 'name']]));
+
+        $this->postJson(self::PATH, ['columns' => ['name']], $this->headers($owner))->assertTooManyRequests();
+        $this->assertDatabaseCount('user_directory_exports', 3);
+    }
+
+    /** @return array<string, array{mixed}> */
+    public static function invalidColumns(): array
+    {
+        return [
+            'empty' => [[]],
+            'name missing' => [['account_status', 'application_role']],
+            'duplicate' => [['name', 'account_status', 'name']],
+            'too many' => [['name', 'application_role', 'account_status', 'name']],
+            'email unsupported' => [['name', 'email']],
+            'teams unsupported' => [['name', 'teams']],
+            'security unsupported' => [['name', 'security']],
+            'null' => [null],
+            'scalar' => ['name'],
+            'object' => [(object) ['0' => 'name']],
+            'nested' => [['name', ['account_status']]],
+            'nested object' => [['name', (object) ['value' => 'account_status']]],
+            'padded value' => [['name', ' account_status ']],
+        ];
+    }
+
+    #[DataProvider('invalidColumns')]
+    public function test_invalid_column_lists_are_rejected_without_queueing(mixed $columns): void
+    {
+        $owner = $this->createPortalAdmin();
+        $this->actingAs($owner, 'web')->withSession(['_token' => 'export-fixture-csrf'])
+            ->postJson(self::PATH, ['columns' => $columns], $this->headers($owner))->assertUnprocessable();
+        $this->assertDatabaseCount('user_directory_exports', 0);
+        $this->assertDatabaseCount('jobs', 0);
     }
 
     public function test_queue_and_download_require_identity_and_current_access(): void

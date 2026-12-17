@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Users\UserDirectory;
 use App\Actions\Users\UserExportFiles;
+use App\Enums\UserDirectoryExportColumn;
 use App\Http\Requests\V1\Users\CreateUserDirectoryExportRequest;
 use App\Jobs\Users\PurgeUserDirectoryExport;
 use App\Jobs\Users\WriteUserDirectoryExport;
@@ -32,11 +33,19 @@ final class UserDirectoryExportsController
             'sort' => $input['sort'] ?? 'name_asc',
         ], static fn (mixed $value): bool => $value !== null);
         $locale = $input['locale'] ?? 'en';
-        $queryKey = hash_hmac('sha256', json_encode([$format, $filters, $locale], JSON_THROW_ON_ERROR), (string) config('app.key'));
+        $query = [$format, $filters, $locale];
+        $columns = $input['columns'] ?? null;
+        $legacy = array_column(UserDirectoryExportColumn::LEGACY, 'value');
+        if ($columns !== null && $columns !== $legacy) {
+            $query[] = $columns;
+        }
+        // Missing and explicit legacy selections stay idempotent with older queued jobs.
+        $queryKey = hash_hmac('sha256', json_encode($query, JSON_THROW_ON_ERROR), (string) config('app.key'));
+        $snapshot = $columns === null ? $filters : $filters + ['columns' => $columns];
         $actor = $request->user('web');
         abort_unless($actor instanceof User, 401);
 
-        $export = DB::transaction(function () use ($actor, $directory, $filters, $format, $locale, $queryKey, $request): UserDirectoryExport {
+        $export = DB::transaction(function () use ($actor, $directory, $filters, $snapshot, $format, $locale, $queryKey, $request): UserDirectoryExport {
             $current = User::query()->lockForUpdate()->findOrFail($actor->getKey());
             abort_unless(WriteUserDirectoryExport::allowed($current), 403);
             $directory->filtered($filters, $directory->teams($current));
@@ -54,7 +63,7 @@ final class UserDirectoryExportsController
                 'user_id' => $current->getKey(),
                 'format' => $format,
                 'status' => 'queued',
-                'filters' => $filters,
+                'filters' => $snapshot,
                 'locale' => $locale,
                 'query_key' => $queryKey,
                 'request_id' => TraceApiRequest::requestId($request),

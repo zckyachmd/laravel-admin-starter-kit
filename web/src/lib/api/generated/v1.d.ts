@@ -7941,6 +7941,8 @@ export interface operations {
                      * @enum {string}
                      */
                     locale?: "en" | "id";
+                    /** @description Ordered, unique exportable columns. Must include name. Omit to keep the legacy name, application role, and account status order. */
+                    columns?: ("name" | "application_role" | "account_status")[];
                 };
             };
         };
@@ -7989,7 +7991,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid export filters */
+            /** @description Invalid export filters or columns */
             422: {
                 headers: {
                     [name: string]: unknown;
