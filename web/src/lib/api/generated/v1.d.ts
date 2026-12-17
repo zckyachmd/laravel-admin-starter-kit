@@ -1186,26 +1186,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Download the filtered directory as CSV or XLSX for an enabled administrator
-         * @description Same authorized filters and ordering as the directory, independent of pagination. Files contain only Name, Role and Status. The role column uses the platform role code or blank. CSV is the default. A JSON error precedes downloads above 1000 rows.
-         */
-        get: operations["exportPortalUsers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/users/exports": {
         parameters: {
             query?: never;
@@ -7147,73 +7127,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    exportPortalUsers: {
-        parameters: {
-            query?: {
-                q?: string;
-                status?: "active" | "disabled";
-                /** @description Filter accounts by an active team the caller is authorized to see; does not switch data scope. */
-                team_id?: number;
-                sort?: "name_asc" | "name_desc";
-                format?: "csv" | "xlsx";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Spreadsheet-safe directory CSV or XLSX */
-            200: {
-                headers: {
-                    /** @example no-store, private */
-                    "Cache-Control"?: string;
-                    /** @example attachment; filename=users-20261215T000000Z.csv */
-                    "Content-Disposition"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/csv": string;
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
-                };
-            };
-            /** @description No valid authenticated session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Admin access denied or request from another origin */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Selected team is not available to the caller */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid filters or more than 1000 matching accounts (errors.export) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                        errors: {
-                            [key: string]: string[];
-                        };
-                    };
-                };
             };
         };
     };

@@ -6,6 +6,9 @@ use App\Jobs\Users\PurgeUserDirectoryExport;
 use App\Jobs\Users\WriteUserDirectoryExport;
 use App\Models\User;
 use App\Models\UserDirectoryExport;
+use App\Platform\Auth\Access\PlatformRoles;
+use App\Platform\Auth\Access\PortalPermissions;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -130,5 +133,52 @@ final class AsyncUserExportTest extends TestCase
         DB::table('user_directory_exports')->where('id', $id)->update(['expires_at' => now()->subSecond()]);
         $this->artisan('users:purge-exports')->assertSuccessful();
         Storage::disk('s3')->assertMissing($record->objectKey());
+    }
+
+    public function test_export_uses_one_snapshot_for_role_and_status_and_filters_unloaded_data(): void
+    {
+        $operator = $this->createPortalAdmin();
+        $account = User::factory()->create(['name' => 'Snapshot only']);
+        $changed = false;
+        DB::listen(static function (QueryExecuted $query) use ($account, &$changed): void {
+            $sql = strtolower(str_replace(['"', '\`'], '', $query->sql));
+            if ($changed || ! str_contains($sql, 'from users') || ! str_contains($sql, 'limit 1001')) {
+                return;
+            }
+            $changed = true;
+            DB::transaction(static function () use ($account): void {
+                app(PortalPermissions::class)->grant($account, PlatformRoles::APP_ADMIN);
+                DB::table('users')->where('id', $account->id)->update(['is_disabled' => true]);
+            });
+        });
+
+        $first = $this->queue($operator, ['q' => 'Snapshot only']);
+        app()->call([(new WriteUserDirectoryExport($first)), 'handle']);
+        $this->assertTrue($changed);
+        $this->get(self::PATH.'/'.$first.'/download')->assertOk()
+            ->assertStreamedContent("\xef\xbb\xbfName,\"Application role\",\"Account status\"\r\n\"Snapshot only\",User,Active\r\n");
+
+        $second = $this->queue($operator, ['q' => 'Snapshot only']);
+        app()->call([(new WriteUserDirectoryExport($second)), 'handle']);
+        $this->get(self::PATH.'/'.$second.'/download')->assertOk()
+            ->assertStreamedContent("\xef\xbb\xbfName,\"Application role\",\"Account status\"\r\n\"Snapshot only\",\"App Admin\",Disabled\r\n");
+    }
+
+    public function test_limit_rejects_more_than_one_thousand_matches_without_creating_a_file(): void
+    {
+        $operator = $this->createPortalAdmin(['name' => 'Fixture Admin']);
+        foreach (array_chunk(range(1, 999), 100) as $batch) {
+            DB::table('users')->insert(array_map(static fn (int $i): array => [
+                'name' => 'Fixture', 'email' => "synthetic{$i}@example.test", 'password' => 'unused',
+            ], $batch));
+        }
+        $first = $this->queue($operator, ['q' => 'Fixture']);
+        app()->call([(new WriteUserDirectoryExport($first)), 'handle']);
+        $this->getJson(self::PATH.'/'.$first)->assertOk()->assertJsonPath('data.row_count', 1000);
+        User::factory()->create(['name' => 'Fixture extra']);
+        $second = $this->queue($operator, ['q' => 'Fixture']);
+        app()->call([(new WriteUserDirectoryExport($second)), 'handle']);
+        $this->getJson(self::PATH.'/'.$second)->assertOk()->assertJsonPath('data.failure', 'limit');
+        Storage::disk('s3')->assertMissing('exports/users/'.$second.'.csv');
     }
 }

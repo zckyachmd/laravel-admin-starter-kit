@@ -9,5 +9,6 @@ export const userExportsCopy = {
     ready: 'User export ready', expired: 'User export expired', failed: 'Could not prepare the user export',
     empty: 'No users match these filters.', limit: 'Narrow your filters to 1,000 results or fewer.',
     unavailable: 'The selected export scope is no longer available.',
+    expires: (at: string) => 'Available until ' + at,
     download: 'Download', downloadFailed: 'Could not download the export',
   } as const;

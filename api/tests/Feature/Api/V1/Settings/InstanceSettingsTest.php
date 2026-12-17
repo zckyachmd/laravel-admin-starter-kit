@@ -15,11 +15,13 @@ use LogicException;
 use Spatie\Activitylog\Actions\LogActivityAction;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FreshPermissionSchema;
+use Tests\Support\RequestsDirectoryExports;
 use Tests\TestCase;
 
 final class InstanceSettingsTest extends TestCase
 {
     use FreshPermissionSchema;
+    use RequestsDirectoryExports;
 
     private const PATH = '/api/v1/settings';
 
@@ -105,7 +107,7 @@ final class InstanceSettingsTest extends TestCase
         $this->postJson('/api/v1/activity/visits', ['module' => 'dashboard'])->assertNoContent();
         $this->postJson('/api/v1/activity/visits', ['module' => 'dashboard'])->assertNoContent();
         $this->travel(1)->seconds();
-        $this->get('/api/v1/users/export')->assertOk();
+        $this->runDirectoryExport($this->requestDirectoryExport($admin)->assertAccepted()->json('data.id'));
         $this->travel(1)->seconds();
         $this->patchJson(self::PATH, [
             'settings' => ['role_definitions' => false], 'password' => self::PASSWORD,

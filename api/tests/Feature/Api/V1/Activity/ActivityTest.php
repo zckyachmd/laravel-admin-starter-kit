@@ -10,11 +10,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\RequestsDirectoryExports;
 use Tests\TestCase;
 
 final class ActivityTest extends TestCase
 {
     use RefreshDatabase;
+    use RequestsDirectoryExports;
 
     private const ACTIVITY = '/api/v1/activity';
 
@@ -187,7 +189,7 @@ final class ActivityTest extends TestCase
         $admin = $this->createPortalAdmin();
         $start = now('UTC')->setDate(2026, 12, 15)->setTime(0, 0, 0);
         $this->travelTo($start);
-        $this->actingAs($admin)->get('/api/v1/users/export')->assertOk();
+        $this->runDirectoryExport($this->requestDirectoryExport($admin)->assertAccepted()->json('data.id'));
         $visits = [];
         foreach (range(1, 51) as $offset) {
             $visits[] = [

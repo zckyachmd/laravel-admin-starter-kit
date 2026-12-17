@@ -20,7 +20,7 @@ export function exportNotification(item: Notification | undefined, locale: Local
   const expires = item.expires_at ? Date.parse(item.expires_at) : NaN;
   const downloadable = Number.isFinite(expires) && expires > Date.now();
   const remaining = downloadable ? new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone }).format(expires) : undefined;
-  return { title: downloadable ? copy.ready : copy.expired, detail: remaining, downloadable };
+  return { title: downloadable ? copy.ready : copy.expired, detail: remaining ? copy.expires(remaining) : undefined, downloadable };
 }
 
 export async function downloadFromNotification(id: string, locale: Locale, signal?: AbortSignal) {

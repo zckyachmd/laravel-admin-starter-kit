@@ -9,5 +9,6 @@ export const userExportsCopy = {
     ready: 'Ekspor pengguna siap', expired: 'Ekspor pengguna kedaluwarsa', failed: 'Ekspor pengguna gagal disiapkan',
     empty: 'Tidak ada pengguna yang cocok dengan filter ini.', limit: 'Persempit filter hingga paling banyak 1.000 hasil.',
     unavailable: 'Cakupan ekspor yang dipilih sudah tidak tersedia.',
+    expires: (at: string) => 'Tersedia sampai ' + at,
     download: 'Unduh', downloadFailed: 'Ekspor tidak bisa diunduh',
   } as const;

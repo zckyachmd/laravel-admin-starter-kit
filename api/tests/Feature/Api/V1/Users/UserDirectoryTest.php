@@ -7,11 +7,13 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\RequestsDirectoryExports;
 use Tests\TestCase;
 
 class UserDirectoryTest extends TestCase
 {
     use RefreshDatabase;
+    use RequestsDirectoryExports;
 
     private const PATH = '/api/v1/users';
 
@@ -22,7 +24,8 @@ class UserDirectoryTest extends TestCase
         $this->postJson('/api/v1/users/import/preview')->assertNotFound();
         $this->postJson('/api/v1/users/import/apply')->assertNotFound();
         $this->getJson('/api/v1/users/import/history')->assertNotFound();
-        $this->get('/api/v1/users/export')->assertOk();
+        $this->get('/api/v1/users/export')->assertNotFound();
+        $this->requestDirectoryExport($admin)->assertAccepted();
     }
 
     public function test_access_requires_an_enabled_admin_and_first_party_request(): void

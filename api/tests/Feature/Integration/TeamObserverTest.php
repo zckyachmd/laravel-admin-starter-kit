@@ -16,11 +16,13 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
+use Tests\Support\RequestsDirectoryExports;
 use Tests\TestCase;
 
 final class TeamObserverTest extends TestCase
 {
     use FreshPermissionSchema;
+    use RequestsDirectoryExports;
 
     public function createApplication()
     {
@@ -54,9 +56,11 @@ final class TeamObserverTest extends TestCase
             ->assertJsonPath('data.0.teams.0.id', $default)->assertJsonCount(1, 'meta.teams')
             ->assertJsonPath('meta.stats.total', 2);
         $this->getJson('/api/v1/users?team_id='.$observer)->assertNotFound();
-        $this->getJson('/api/v1/users/export?team_id='.$observer.'&format=xlsx')->assertNotFound();
-        $this->get('/api/v1/users/export?team_id='.$default.'&q=Synthetic')->assertOk()
-            ->assertStreamedContent("Name,Role,Status\r\n\"Synthetic member\",,Active\r\n");
+        $this->requestDirectoryExport($actor, ['team_id' => $observer, 'format' => 'xlsx'])->assertNotFound();
+        $export = $this->requestDirectoryExport($actor, ['team_id' => $default, 'q' => 'Synthetic'])->assertAccepted()->json('data.id');
+        $this->runDirectoryExport($export);
+        $this->get('/api/v1/users/exports/'.$export.'/download')->assertOk()
+            ->assertStreamedContent("\xef\xbb\xbfName,\"Application role\",\"Account status\"\r\n\"Synthetic member\",User,Active\r\n");
     }
 
     #[DataProvider('platformRoles')]

@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Access\RoleAssignmentsController;
-use App\Http\Controllers\Api\V1\Users\ExportUsers;
 use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
 use App\Http\Controllers\Api\V1\Users\ReadUser;
@@ -16,10 +15,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', ListUsers::class)
     ->can(PermissionCatalog::READ_USERS)
     ->name('index');
-
-Route::get('/export', ExportUsers::class)
-    ->can(PermissionCatalog::EXPORT_USERS)
-    ->name('export');
 
 Route::prefix('exports')->name('exports.')->can(PermissionCatalog::EXPORT_USERS)->controller(UserDirectoryExportsController::class)->group(function (): void {
     Route::post('/', 'store')->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,users-export:'])->name('store');

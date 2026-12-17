@@ -123,7 +123,7 @@ final class WriteUserDirectoryExport implements ShouldQueue
 
             // For an accepted export the initial cleanup deadline may have been extended.
             $export->forceFill(['status' => 'ready', 'row_count' => $count, 'expires_at' => now()->addDay()])->saveOrFail();
-            $history->directoryExported($current, $export->request_id, $export->filters['team_id'] ?? null);
+            $history->directoryExported($current, $export->request_id);
             $this->notify($export, NotificationType::UserExportReady);
         }, 3);
     }

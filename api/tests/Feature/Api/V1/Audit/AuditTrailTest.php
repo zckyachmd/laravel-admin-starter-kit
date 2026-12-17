@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1\Audit;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -11,20 +12,24 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 use Spatie\Activitylog\Actions\LogActivityAction;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\RequestsDirectoryExports;
 use Tests\TestCase;
 
 final class AuditTrailTest extends TestCase
 {
     use RefreshDatabase;
+    use RequestsDirectoryExports;
 
     public function test_export_and_changed_preferences_are_separate_and_redacted(): void
     {
         $admin = $this->createPortalAdmin();
         $this->travelTo(now('UTC')->setDate(2026, 12, 16)->setTime(0, 0));
 
-        $exportResponse = $this->actingAs($admin)->get('/api/v1/users/export?q=synthetic-secret', [
+        User::factory()->create(['name' => 'Synthetic-secret']);
+        $exportResponse = $this->requestDirectoryExport($admin, ['q' => 'synthetic-secret'], [
             'X-Request-ID' => 'synthetic-untrusted-id',
-        ])->assertOk();
+        ])->assertAccepted();
+        $this->runDirectoryExport($exportResponse->json('data.id'));
         $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => true, 'locale' => 'en', 'theme' => 'system'], ['X-Expected-Account' => (string) $admin->id])->assertOk();
         $this->assertDatabaseCount('activity_log', 1);
 

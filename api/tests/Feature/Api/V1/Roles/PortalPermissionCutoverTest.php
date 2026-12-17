@@ -7,10 +7,13 @@ use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\RequestsDirectoryExports;
 use Tests\TestCase;
 
 final class PortalPermissionCutoverTest extends TestCase
 {
+    use RequestsDirectoryExports;
+
     #[DataProvider('modes')]
     public function test_portal_requires_reconciled_roles_without_expanding_legacy_eligibility(bool $teams): void
     {
@@ -71,7 +74,7 @@ final class PortalPermissionCutoverTest extends TestCase
         $this->seed(PermissionCatalogSeeder::class);
 
         $this->actingAs($admin)->getJson('/api/v1/users')->assertOk();
-        $this->get('/api/v1/users/export')->assertOk();
+        $this->requestDirectoryExport($admin)->assertAccepted();
         $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $admin->id])->assertOk();
 
         $remove = static function (string $name): void {
@@ -80,7 +83,7 @@ final class PortalPermissionCutoverTest extends TestCase
         };
 
         $remove('users.export');
-        $this->get('/api/v1/users/export')->assertForbidden();
+        $this->requestDirectoryExport($admin)->assertForbidden();
         $this->getJson('/api/v1/users')->assertOk();
         $this->getJson('/api/v1/auth/session')->assertOk();
 
@@ -89,7 +92,7 @@ final class PortalPermissionCutoverTest extends TestCase
         $this->getJson('/api/v1/access-catalog')->assertOk();
 
         $this->seed(PermissionCatalogSeeder::class);
-        $this->get('/api/v1/users/export')->assertForbidden();
+        $this->requestDirectoryExport($admin)->assertForbidden();
         $this->getJson('/api/v1/account/preferences')->assertForbidden();
     }
 

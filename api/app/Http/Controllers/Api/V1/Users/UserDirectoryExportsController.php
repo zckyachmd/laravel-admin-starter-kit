@@ -32,7 +32,7 @@ final class UserDirectoryExportsController
             'sort' => $input['sort'] ?? 'name_asc',
         ], static fn (mixed $value): bool => $value !== null);
         $locale = $input['locale'] ?? 'en';
-        $queryKey = hash('sha256', json_encode([$format, $filters, $locale], JSON_THROW_ON_ERROR));
+        $queryKey = hash_hmac('sha256', json_encode([$format, $filters, $locale], JSON_THROW_ON_ERROR), (string) config('app.key'));
         $actor = $request->user('web');
         abort_unless($actor instanceof User, 401);
 

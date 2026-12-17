@@ -7,6 +7,7 @@ use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Throwable;
 
 final class UserExportFiles
 {
@@ -24,21 +25,26 @@ final class UserExportFiles
     /** @param resource $stream */
     public static function put(UserDirectoryExport $export, $stream): void
     {
-        $disk = self::disk();
-        if ($disk instanceof AwsS3V3Adapter) {
-            // No canned ACL: compatible with bucket-owner-enforced S3 and a private bucket policy.
-            $client = $disk->getClient();
-            $client->execute($client->getCommand('PutObject', [
-                'Bucket' => config('filesystems.disks.s3.bucket'),
-                'Key' => $disk->path($export->objectKey()),
-                'Body' => $stream,
-                'ContentType' => $export->contentType(),
-            ]));
+        try {
+            $disk = self::disk();
+            if ($disk instanceof AwsS3V3Adapter) {
+                // No canned ACL: compatible with bucket-owner-enforced S3 and a private bucket policy.
+                $client = $disk->getClient();
+                $client->execute($client->getCommand('PutObject', [
+                    'Bucket' => config('filesystems.disks.s3.bucket'),
+                    'Key' => $disk->path($export->objectKey()),
+                    'Body' => $stream,
+                    'ContentType' => $export->contentType(),
+                ]));
 
-            return;
-        }
+                return;
+            }
 
-        if (! $disk->writeStream($export->objectKey(), $stream, ['mimetype' => $export->contentType()])) {
+            if (! $disk->writeStream($export->objectKey(), $stream, ['mimetype' => $export->contentType()])) {
+                throw new RuntimeException('Unable to store a directory export.');
+            }
+        } catch (Throwable) {
+            // Provider exceptions can include signed URLs and internal storage information.
             throw new RuntimeException('Unable to store a directory export.');
         }
     }
