@@ -50,7 +50,12 @@ export function DirectoryRowDropdown({ open, close, choose, button, children }: 
     else close();
   }
   return <DropdownMenu open={open} modal={false} onOpenChange={changeOpen}>
-    <DropdownMenuTrigger asChild ref={anchor}>{button}</DropdownMenuTrigger>
+    <DropdownMenuTrigger asChild ref={anchor} onKeyDown={(event) => {
+      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+        event.preventDefault();
+        changeOpen(true);
+      }
+    }}>{button}</DropdownMenuTrigger>
     {open && children}
   </DropdownMenu>;
 }

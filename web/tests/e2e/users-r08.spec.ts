@@ -46,6 +46,8 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   expect(Math.abs((await menu.boundingBox())!.x - (rowBounds.x + 15))).toBeLessThan(2);
   await expect(menu.getByRole('separator')).toHaveCount(1);
   await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(action).toBeFocused();
   await action.press('Shift+F10');
   await menu.getByRole('menuitem', { name: 'View details' }).click();
   await expect(page).toHaveURL(/\/users\/78/);
