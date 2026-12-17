@@ -21,7 +21,8 @@ test('renders the localized directory from URL filters inside the workspace', as
   expect(markup).not.toContain('>Akses peran</button>');
   expect(markup).toContain('href="/activity?lang=id"');
   expect(markup).not.toContain('id="users-activity"');
-  expect(markup).toContain('>Ekspor</button>');
+  // Export is not offered until server storage and permission have been confirmed.
+  expect(markup).not.toContain('>Ekspor</button>');
   expect(markup).not.toContain('>Riwayat impor</summary>');
   expect(markup).not.toContain('>Pratinjau CSV pengguna</button>');
   expect(markup).not.toContain('>Validasi berkas</button>');
