@@ -31,7 +31,10 @@ async function registeredWorker() {
 }
 
 async function readConfiguration(signal: AbortSignal, supported: boolean) {
-  const registration = supported ? await registeredWorker() : undefined;
+  let registration = supported ? await registeredWorker() : undefined;
+  if (registration && !registration.active && (registration.installing || registration.waiting)) {
+    registration = await waitForActiveWorker(registration, signal);
+  }
   const subscription = await registration?.pushManager.getSubscription();
   const endpoint_hash = subscription ? await endpointHash(subscription.endpoint) : undefined;
   signal.throwIfAborted();
@@ -41,18 +44,25 @@ async function readConfiguration(signal: AbortSignal, supported: boolean) {
   return data.data;
 }
 
-async function waitForActiveWorker(registration: ServiceWorkerRegistration) {
+async function waitForActiveWorker(registration: ServiceWorkerRegistration, signal?: AbortSignal) {
   if (registration.active) return registration;
+  signal?.throwIfAborted();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
   try {
     const active = await Promise.race([
       navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => {
+        onAbort = () => reject(signal?.reason);
+        signal?.addEventListener('abort', onAbort, { once: true });
+      }),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Push worker unavailable')), 7000); }),
     ]);
     if (active.scope !== registration.scope) throw new Error('Unexpected worker scope');
     return active;
   } finally {
     clearTimeout(timer);
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
   }
 }
 
@@ -73,6 +83,7 @@ export function WebPushControls({ accountId, locale, configuration, setConfigura
   const update = useRef<AbortController>(null);
   const read = useRef<AbortController>(null);
   const [retry, setRetry] = useState(0);
+  const [checkedRetry, setCheckedRetry] = useState<number>();
   const ios = typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
@@ -85,11 +96,13 @@ export function WebPushControls({ accountId, locale, configuration, setConfigura
         if (!controller.signal.aborted) {
           setConfiguration(config);
           setFailure(undefined);
+          setCheckedRetry(retry);
         }
       }).catch((reason: unknown) => {
         if (controller.signal.aborted) return;
         if (reason instanceof ApiHttpError && [401, 403].includes(reason.status)) setConfiguration(undefined);
         setFailure('read');
+        setCheckedRetry(retry);
       });
     });
     return () => controller.abort();
@@ -108,7 +121,7 @@ export function WebPushControls({ accountId, locale, configuration, setConfigura
     try {
       if (!configuration.enabled || !configuration.public_key) return;
       // Call directly in the click handler before any network await; Safari requires a user gesture.
-      const permission = await Notification.requestPermission();
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
       if (controller.signal.aborted || permission !== 'granted') {
         if (!controller.signal.aborted) setDenied(permission === 'denied');
         return;
@@ -116,7 +129,7 @@ export function WebPushControls({ accountId, locale, configuration, setConfigura
       const scope = currentScope();
       const worker = await waitForActiveWorker(await navigator.serviceWorker.register(
         `${scope}sw.js`, { scope, updateViaCache: 'none' },
-      ));
+      ), controller.signal);
       controller.signal.throwIfAborted();
       const applicationServerKey = keyBytes(configuration.public_key);
       let subscription = await worker.pushManager.getSubscription();
@@ -147,8 +160,11 @@ export function WebPushControls({ accountId, locale, configuration, setConfigura
       createdSubscription = undefined;
       if (!controller.signal.aborted) setConfiguration({ ...configuration, registered: true });
     } catch (reason: unknown) {
-      // Do not unsubscribe an existing browser endpoint: it may belong to a different signed-in account.
-      if (createdSubscription) await createdSubscription.unsubscribe().catch(() => false);
+      // The server may have saved the endpoint before an abort or lost response.
+      // Only retire a newly created subscription when the server definitely refused it.
+      if (createdSubscription && reason instanceof ApiHttpError && reason.status >= 400 && reason.status < 500) {
+        await createdSubscription.unsubscribe().catch(() => false);
+      }
       if (!controller.signal.aborted) {
         if (reason instanceof ApiHttpError && [401, 403].includes(reason.status)) setConfiguration(undefined);
         setFailure('enable');
@@ -159,7 +175,7 @@ export function WebPushControls({ accountId, locale, configuration, setConfigura
     }
   }
 
-  if (configuration?.enabled === false || configuration?.registered || (!configuration && !failure)) return null;
+  if (checkedRetry !== retry || configuration?.enabled === false || configuration?.registered || (!configuration && !failure)) return null;
 
   const canEnable = supported && !denied && failure !== 'read' && configuration?.enabled && Boolean(configuration.public_key);
   const status = failure === 'read' ? copy.pushReadFailed
