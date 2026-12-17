@@ -57,7 +57,7 @@ test('row action is projected per open, then opens confirmation directly and doe
   await fixtures(page);
   let eligible = false;
   await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
-    session_control: { can_end_all: eligible, requires_totp: false } } } }));
+    session_control: { can_end_all: eligible, requires_totp: false, active_sessions: eligible ? 1 : null } } } }));
   let writes = 0;
   await page.route('**/api/v1/users/42/sessions/end-all', (route) => {
     writes++;

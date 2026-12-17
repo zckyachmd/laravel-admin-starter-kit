@@ -10,7 +10,7 @@ import { endUserSessions, type SessionControl } from '../api/user-session-contro
 
 const copy = {
   en: {
-    action: 'End all sessions', label: 'Sessions', unavailableCount: 'Active session count unavailable', count: (n: string) => n + ' active sessions',
+    action: 'End all sessions', label: 'Sessions', unavailableCount: 'Active session count unavailable', count: (n: string, single: boolean) => n + (single ? ' active session' : ' active sessions'),
     prompt: 'This signs the user out on all devices, including remembered sign-ins. Their account, password, passkeys and authenticator settings stay unchanged.',
     cancel: 'Cancel', close: 'Close', password: 'Your current password', code: 'Your authenticator code',
     reason: 'Reason (optional)', pending: 'Ending sessions…', success: (count: string) => count === '0' ? 'No sessions needed to be ended.' : 'Sessions ended: ' + count,
@@ -118,12 +118,12 @@ export function UserSessionsSection({ id, name, accountId, locale, control, expi
     onConfirmingChange(true);
     return () => onConfirmingChange(false);
   }, [open, onConfirmingChange]);
-  return <section aria-label={t.label}>
+  return <section aria-label={t.label} className="mt-2 grid gap-2">
     <div className="user-detail-section-heading"><h3>{t.label}</h3></div>
     <ul className="user-detail-methods"><li className="user-detail-method">
       <span className="user-detail-method-icon"><LogOutIcon size={17} aria-hidden="true" /></span>
       <span className="user-detail-method-label"><strong aria-live="polite">{control.active_sessions === null
-        ? t.unavailableCount : t.count(new Intl.NumberFormat(locale).format(control.active_sessions))}</strong></span>
+        ? t.unavailableCount : t.count(new Intl.NumberFormat(locale).format(control.active_sessions), control.active_sessions === 1)}</strong></span>
       {control.can_end_all && <Button ref={button} variant="secondary" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>}
     </li></ul>
     {open && control.can_end_all && <EndUserSessions {...{ id, name, accountId, locale, control, expireSession, onEnded }} close={() => setOpen(false)}
