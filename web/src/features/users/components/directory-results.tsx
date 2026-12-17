@@ -22,12 +22,12 @@ import { ChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
 type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children'>
-  | { mode: 'page'; pageSize: TablePageSize; changeSize: (size: TablePageSize) => void; copy: TablePagerCopy };
+  | { mode: 'page'; pageSize: TablePageSize; changeSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ accountId, canManageRoles, locale, query, result, expireSession, setQuery, table, reload, getPresence, restoreDirectoryFocus }: {
+export function DirectoryResults({ accountId, canManageRoles, locale, query, result, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
   accountId: number; canManageRoles: boolean; locale: Locale; query: UsersQuery; result: Result; expireSession: () => void; setQuery: (query: UsersQuery) => void;
-  table: TableControls; reload: () => void; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
+  table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -36,18 +36,18 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const [expanded, setExpanded] = useState<number>();
-  const [menu, setMenu] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; point?: MenuPoint }>();
+  const [menu, setMenu] = useState<{ page: number; user: DirectoryUser; anchor: HTMLButtonElement; point?: MenuPoint }>();
   const [dialog, setDialog] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
   const [verificationMenu, setVerificationMenu] = useState<typeof menu>();
   useEffect(() => {
-    if (!menu || menu.user.id === accountId || menu.user.is_admin || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup
+    if (pendingPage || !menu || menu.page !== query.page || menu.user.id === accountId || menu.user.is_admin || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup
       || menu.user.security?.email_verified !== false) return;
     const abort = new AbortController();
     void readUserSecurityRecovery(menu.user.id, abort.signal).then((data) => {
       if (!abort.signal.aborted && data.can_resend_verification) setVerificationMenu(menu);
     }).catch(() => { /* Missing or denied capability must not surface an action. */ });
     return () => abort.abort();
-  }, [accountId, menu]);
+  }, [accountId, menu, pendingPage, query.page]);
 
   if (result === undefined) return <>
     <p className="sr-only" role="status">{copy.loading}</p>
@@ -109,7 +109,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     return values;
   }
 
-  const contents = <TooltipProvider><DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} onContext={(user, anchor, point) => setMenu({ user, anchor, point })}
+  const contents = <TooltipProvider><DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} onContext={(user, anchor, point) => setMenu({ page: query.page ?? 1, user, anchor, point })}
       details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} /> } : undefined}
       columns={[
         { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
@@ -132,7 +132,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
             aria-controls={menu?.user.id === user.id ? menuId : undefined} aria-expanded={menu?.user.id === user.id}
             onClick={(event) => {
               const anchor = event.currentTarget;
-              setMenu((current) => current?.user.id === user.id ? undefined : { user, anchor });
+              setMenu((current) => current?.user.id === user.id ? undefined : { page: query.page ?? 1, user, anchor });
             }}>
             <EllipsisIcon size={19} aria-hidden="true" />
           </Button> },
@@ -140,11 +140,11 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
 
   return <>
     {table.mode === 'cursor' ? <DataTableViewport label={copy.title} {...table}>{contents}</DataTableViewport> : <>
-      {contents}
+      <div inert={pendingPage || undefined} aria-busy={pendingPage || undefined}>{contents}</div>
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
-        count={result.data.length} pageSize={table.pageSize} changeSize={table.changeSize} changePage={(page) => setQuery({ page })} />
+        count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changeSize={table.changeSize} changePage={(page) => setQuery({ page })} />
     </>}
-    {menu && <ActionMenu id={menuId} anchor={menu.anchor} point={menu.point} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
+    {menu && menu.page === query.page && !pendingPage && <ActionMenu id={menuId} anchor={menu.anchor} point={menu.point} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
       if (focus) restore(menu.anchor);
       setMenu(undefined);
     }} />}
@@ -152,7 +152,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
         setDialog(undefined);
         toast.success(copy.saved);
-        reload();
+        statusChanged(dialog.user.id);
       }} />}
   </>;
 }

@@ -13,3 +13,27 @@ Before activating account recovery, review [the recovery design and gates](admin
 The Portal footer begins in Checking while it makes one initial probe. Its read-only dot has a slow, repeating heartbeat while the status is connected and stays still with reduced motion or when disconnected. Diagnostics remains in navigation. A positive response is a point-in-time service observation, not ongoing monitoring or proof that the database is healthy. Browser disconnect events show Offline. On reconnect, the client checks the public `/api/v1/health` endpoint without credentials or cached responses, with a three-second timeout per attempt and at most two automatic retries (after 1 and 2.5 seconds). There is no background polling once connected or after retries are exhausted. Once the workspace is open, it uses one Sonner notice instead of a banner. Offline has no retry button and checks automatically on reconnect. When the browser is online but the server remains unreachable, the same notice offers a manual check. Startup still uses the full-screen connection state.
 
 When the probe succeeds, the client dispatches `health:connection-restored` on `window` (exported as `connectionRestoredEvent` from `@/lib/connectivity-events`). Consumers can refresh safe reads with normal API authorization and abort cleanup. It is not session or readiness proof and must not replay writes. The Portal does not promise offline administration or cache protected data.
+
+### Pengguna server-state pilot
+
+The instance Users directory and its detail drawer share a lazy, in-memory
+TanStack Query client. The existing Router URL is the source of truth for
+search, filters, sort, and pagination. Cache keys include the reviewing
+account and those inputs. The provider is discarded on leaving Users, losing
+directory access, or changing reviewer identity or the visible team membership
+scope. Selecting a team opens another workspace and never consults this client.
+The API still authorizes every read; cache state is not permission state.
+
+Lists and detail reads use the generated OpenAPI client and its abort signal.
+Only numbered navigation with the same filters, sort, and page size retains
+the prior rows during loading. They are inert, and the pager keeps the last
+confirmed range until the new response. A successful status change restarts
+directory reads and invalidates the affected detail. Email resend only queues
+a message and does not change the directory projection.
+
+Read results are fresh for 15 seconds; unused keys are collected after one
+minute. A stale read may revalidate on entering its view, but focus and
+reconnect do not trigger automatic refetches. Failed reads are not retried
+automatically, and no cache is persisted. Existing session recovery remains
+independent. Status history, role screens, exports, and other modules are not
+part of the pilot.

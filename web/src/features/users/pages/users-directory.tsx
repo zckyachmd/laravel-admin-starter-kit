@@ -1,22 +1,20 @@
 import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
-import { useCallback, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { tablePageSizes, type TablePageSize } from '@/components/data-table-pager';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
 import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { UsersExportMenu } from '../components/users-export-menu';
 import { DirectoryFilters } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
 import type { DirectoryPresence } from '../components/user-summary';
-import { listUsers, maxSearchLength, usersQuery, type UsersPage, type UsersQuery } from '../api/users-api';
+import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
+import { useUserDirectory } from '../hooks/use-users-query';
 import './users-directory.css';
 
-type Result = UsersPage | 'failed' | 'forbidden' | 'missing';
-type Snapshot = { key: string; result: Result };
 export function UsersDirectory({ accountId, locale, expireSession, getPresence, canManageRoles = false, backgroundSearch }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; getPresence?: DirectoryPresence; backgroundSearch?: URLSearchParams }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -35,64 +33,14 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
   useLayoutEffect(() => {
     if (!backgroundSearch && locationState?.focusDirectory === true) title.current?.focus();
   }, [backgroundSearch, locationKey, locationState]);
-  const [revision, setRevision] = useState(0);
-  const [snapshot, setSnapshot] = useState<Snapshot>();
-  const expire = useEffectEvent(expireSession);
-  const load = useRef<AbortController>(null);
-  const [tail, setTail] = useState<{ key: string; state: 'loading' | 'failed' }>();
-  const lastCursor = useRef<string>(undefined);
-
-  const key = JSON.stringify([q, status, page, sort, team_id, revision, mode, pageSize]);
-  const result = snapshot?.key === key ? snapshot.result : undefined;
+  const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id,
+    ...(mode === 'page' ? { page, per_page: pageSize } : { pagination: 'cursor', per_page: 25 }),
+  }, expireSession);
+  const { key, result, priorMeta } = directory;
   const meta = typeof result === 'object' ? result.meta : undefined;
-  const priorMeta = typeof snapshot?.result === 'object' ? snapshot.result.meta : undefined;
   const stats = meta?.stats ?? priorMeta?.stats;
   const number = new Intl.NumberFormat(locale);
   const team = team_id === undefined ? undefined : priorMeta?.teams?.find(({ id }) => id === team_id);
-
-  useLayoutEffect(() => {
-    const controller = new AbortController();
-    listUsers({ q, status, sort, team_id, per_page: mode === 'page' ? pageSize : 25,
-      ...(mode === 'page' ? { page } : { pagination: 'cursor' as const }) }, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setSnapshot({ key, result: data });
-    }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
-      const code = error instanceof ApiHttpError ? error.status : undefined;
-      if (code === 401) expire();
-      else setSnapshot({ key, result: code === 403 ? 'forbidden' : code === 404 ? 'missing' : 'failed' });
-    });
-    return () => {
-      controller.abort();
-      load.current?.abort();
-      load.current = null;
-      lastCursor.current = undefined;
-    };
-  }, [q, status, page, sort, team_id, key, mode, pageSize]);
-
-  const cursor = mode === 'cursor' ? meta?.next_cursor : undefined;
-  const loadMore = useCallback(() => {
-    if (!cursor || load.current || cursor === lastCursor.current) return;
-    const controller = new AbortController();
-    load.current = controller;
-    setTail({ key, state: 'loading' });
-    void listUsers({ q, status, sort, team_id, pagination: 'cursor', per_page: 25, cursor }, controller.signal).then((data) => {
-      if (controller.signal.aborted) return;
-      lastCursor.current = cursor;
-      setSnapshot((current) => {
-        if (current?.key !== key || typeof current.result !== 'object') return current;
-        const existing = new Set(current.result.data.map(({ id }) => id));
-        return { key, result: { data: [...current.result.data, ...data.data.filter(({ id }) => !existing.has(id))],
-          meta: { ...current.result.meta, next_cursor: data.meta.next_cursor === cursor ? null : data.meta.next_cursor } } };
-      });
-      setTail(undefined);
-    }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
-      if (error instanceof ApiHttpError && error.status === 401) expireSession();
-      else if (error instanceof ApiHttpError && (error.status === 403 || error.status === 404)) {
-        setSnapshot({ key, result: error.status === 403 ? 'forbidden' : 'missing' });
-      } else setTail({ key, state: 'failed' });
-    }).finally(() => { if (load.current === controller) load.current = null; });
-  }, [cursor, key, q, status, sort, team_id, expireSession]);
 
   function navigate(next: UsersQuery) {
     const params = new URLSearchParams(search);
@@ -121,7 +69,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
   }
   function reload() {
     title.current?.focus();
-    setRevision((value) => value + 1);
+    directory.reload();
   }
 
   return <div className="users-directory">
@@ -170,12 +118,13 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
         </div>
       </div>
       <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
-        table={mode === 'cursor' ? { mode, state: tail?.key === key ? tail.state : cursor ? 'ready' : 'end', loadMore, copy: labels }
-          : { mode, pageSize, changeSize: (size) => changeTable('page', size), copy: {
+        pendingPage={directory.pendingPage}
+        table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, copy: labels }
+          : { mode, pageSize, loading: labels.loading, changeSize: (size) => changeTable('page', size), copy: {
             label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             size: labels.size, sizeLabel: (value) => value + labels.suffix, jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
-        setQuery={navigate} reload={reload} getPresence={getPresence} restoreDirectoryFocus={() => title.current?.focus()} />
+        setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={getPresence} restoreDirectoryFocus={() => title.current?.focus()} />
     </section>
   </div>;
 }

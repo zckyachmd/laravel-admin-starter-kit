@@ -49,6 +49,13 @@ export async function listUsers(query: UsersQuery, signal: AbortSignal): Promise
   return data;
 }
 
+export async function readUser(id: number, signal: AbortSignal) {
+  const { response, data } = await api.GET('/api/v1/users/{user}', { params: { path: { user: id } }, signal });
+  if (response.status !== 200) throw new ApiHttpError(response.status);
+  if (data?.data?.id !== id || typeof data.data.name !== 'string') throw new InvalidApiResponse();
+  return data.data;
+}
+
 export async function listStatusHistory(userId: number, page: number, signal: AbortSignal): Promise<StatusHistoryPage> {
   const { response, data } = await api.GET('/api/v1/users/status-history', {
     params: { query: { user_id: userId, page } },

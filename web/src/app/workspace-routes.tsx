@@ -4,7 +4,7 @@ import { AccountPageSkeleton } from '@/features/account/components/account-page-
 import { accountLayoutCopy } from '@/locales/account';
 import type { ReactNode } from 'react';
 import { lazy } from 'react';
-import { useOutletContext, type RouteObject } from 'react-router';
+import { Outlet, useOutletContext, type RouteObject } from 'react-router';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
 import { HelpPage } from '@/features/help/help-page';
@@ -29,6 +29,7 @@ const InstanceRoleAssignments = lazy(() => import('@/features/users/components/i
 const RoleManagement = lazy(() => import('@/features/users/components/role-management').then((module) => ({ default: module.RoleManagement })));
 const AccessRequestMonitor = lazy(() => import('@/features/access-requests/components/access-request-monitor').then((module) => ({ default: module.AccessRequestMonitor })));
 const TeamDirectory = lazy(() => import('@/features/teams/pages/team-directory').then((module) => ({ default: module.TeamDirectory })));
+const UsersQueryScope = lazy(() => import('@/features/users/users-query-scope').then((module) => ({ default: module.UsersQueryScope })));
 const UsersDirectory = lazy(() => import('@/features/users/pages/users-directory').then((module) => ({ default: module.UsersDirectory })));
 const InstanceSettingsPage = lazy(() => import('@/features/settings/pages/instance-settings').then((module) => ({ default: module.InstanceSettingsPage })));
 
@@ -70,6 +71,17 @@ const accessTitles = {
 } satisfies Record<Locale, Record<string, string>>;
 
 const UserDetail = lazy(() => import('@/features/users/pages/user-detail').then((m) => ({ default: m.UserDetail })));
+function UsersQueryRoute() {
+  const context = useOutletContext<WorkspaceOutletContext>();
+  const identity = context.identity;
+  // This feature is instance-only; a team switch or revoked navigation cannot render its cache.
+  if (!workspaceAccess(identity).users) return null;
+  const membership = identity.teams?.map(({ id, read_only }) => [id, read_only === true] as const)
+    .sort(([left], [right]) => left - right);
+  const scope = JSON.stringify([identity.id, workspaceAccess(identity).roles, membership]);
+  return <UsersQueryScope key={scope}><Outlet context={context} /></UsersQueryScope>;
+}
+
 function UserDetailRoute() {
   const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
   return <UserDetail accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
@@ -173,12 +185,17 @@ export const workspacePages = {
 };
 
 export function createWorkspaceRoutes(): RouteObject[] {
-  const routes: RouteObject[] = (Object.keys(workspacePages) as (keyof typeof workspacePages)[]).map((module) => {
+  const routes = (Object.keys(workspacePages) as (keyof typeof workspacePages)[]).map((module) => {
     const { Component, ...metadata } = workspacePages[module];
     return { path: workspacePaths[module], Component, handle: { module, ...metadata } satisfies WorkspaceRouteHandle };
   });
-  routes.push({ path: workspacePaths.users + '/:userId', Component: UserDetailRoute,
-    handle: { ...routes.find((route) => route.path === workspacePaths.users)!.handle,
-      title: (locale: Locale) => locale === 'id' ? 'Detail pengguna' : 'User details' } });
-  return routes;
+  const users = routes.find((route) => route.path === workspacePaths.users)!;
+  return [
+    ...routes.filter((route) => route !== users),
+    { Component: UsersQueryRoute, children: [
+      users,
+      { path: workspacePaths.users + '/:userId', Component: UserDetailRoute,
+        handle: { ...users.handle, title: (locale: Locale) => locale === 'id' ? 'Detail pengguna' : 'User details' } },
+    ] },
+  ];
 }
