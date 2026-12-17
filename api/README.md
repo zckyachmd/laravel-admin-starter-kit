@@ -13,9 +13,10 @@ email, an optional username, and a unique password of 8 characters or more
 admin and never promotes an existing user.
 
 For an isolated demo database, run `php artisan app:install --demo`. That flag
-is allowed only in local or testing and adds a disabled sample account, never a
-second administrator or a usable demo credential. Production requires deliberate
-`--force`; never use `--demo` there. Back up an existing database before applying
+runs [DemoSeeder](../docs/development/users-demo.md) after the access catalog is
+ready. It requires a local/testing environment, loopback URL, local database,
+and Teams enabled. It adds no administrators. Production requires deliberate
+`--force`; demo fixtures are never allowed there. Back up an existing database before applying
 new migrations and review commands before running them against production.
 
 ## Browser authentication

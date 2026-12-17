@@ -1,10 +1,10 @@
 # Users demo fixtures (local QA only)
 
 Install the starter first with Teams enabled. Seed only into a disposable, local
-database. The seeder is manual and never runs during installation or normal
-database seeding. Plain `php artisan db:seed` runs only the permission catalog.
-This seeder does not modify the separate legacy disabled sample
-account produced by `app:install --demo`.
+database. Use `app:install --demo` to seed fixtures after initial installation,
+or run `DemoSeeder` directly for an installed app. A normal install never
+creates fixtures, and plain `php artisan db:seed` runs only the permission catalog.
+The demo seeder leaves any previously installed sample account untouched.
 
 ```sh
 cd api

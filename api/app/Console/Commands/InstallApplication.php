@@ -3,22 +3,24 @@
 namespace App\Console\Commands;
 
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Development\LocalUsersDemo;
 use App\Platform\Installation\InstallationDefaults;
 use App\Platform\Installation\InstallationState;
-use Database\Seeders\DisabledSampleSeeder;
+use Database\Seeders\DemoSeeder;
 use DomainException;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 
 class InstallApplication extends Command implements Isolatable
 {
     protected $signature = 'app:install
         {--force : Run the installation in production}
         {--password-stdin : Read one initial Admin password from redirected standard input}
-        {--demo : Seed a disabled sample account in local or testing}';
+        {--demo : Seed local demo fixtures after installation}';
 
     protected $description = 'Migrate the database, seed defaults, and initialize the first administrator and access catalog';
 
@@ -37,10 +39,19 @@ class InstallApplication extends Command implements Isolatable
         $demo = $this->option('demo');
         $force = $this->option('force');
 
-        if ($demo && ! app()->environment('local', 'testing')) {
-            $this->error('Demo data is only available in local and testing environments.');
+        if ($demo) {
+            try {
+                LocalUsersDemo::assertCanSeed();
+            } catch (RuntimeException $error) {
+                $this->error($error->getMessage());
 
-            return self::FAILURE;
+                return self::FAILURE;
+            }
+            if (config('permission.teams') !== true || config('auth.access.team_workspace_enabled') !== true) {
+                $this->error('Demo fixtures require Teams to be enabled.');
+
+                return self::FAILURE;
+            }
         }
 
         if (app()->isProduction() && ! $force) {
@@ -103,18 +114,18 @@ class InstallApplication extends Command implements Isolatable
             return $this->stopAt('first administrator setup', $status);
         }
 
-        if ($demo) {
-            $this->info('     Optional demo: disabled sample account');
-            $status = $this->call('db:seed', ['--class' => DisabledSampleSeeder::class]);
-            if ($status !== self::SUCCESS) {
-                return $this->stopAt('demo data', $status);
-            }
-        }
-
         $this->info('4/4  Access catalog');
         $status = $this->call('db:seed', $options);
         if ($status !== self::SUCCESS) {
             return $this->stopAt('access catalog', $status);
+        }
+
+        if ($demo) {
+            $this->info('     Optional demo: Users and Access fixtures');
+            $status = $this->call('db:seed', ['--class' => DemoSeeder::class]);
+            if ($status !== self::SUCCESS) {
+                return $this->stopAt('demo data', $status);
+            }
         }
 
         $this->newLine();

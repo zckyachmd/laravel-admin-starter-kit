@@ -55,7 +55,7 @@ final class UsersDemoSeeder extends Seeder
         return $identities;
     }
 
-    public function run(UsersDemoAccess $access): void
+    public function run(AccessDemoSeeder $access): void
     {
         LocalUsersDemo::assertCanSeed();
 
@@ -80,7 +80,7 @@ final class UsersDemoSeeder extends Seeder
     }
 
     /** @param array<string, array{name:string, verified:bool, disabled:bool, teams:array<string,list<string>>}> $users */
-    private function seedAccounts(UsersDemoAccess $access, string $cohort, array $users): bool
+    private function seedAccounts(AccessDemoSeeder $access, string $cohort, array $users): bool
     {
         $slugs = $access->slugs($cohort);
         $existingUsers = User::query()->whereIn(DB::raw('LOWER(email)'), array_keys(self::identities($users)))->count();

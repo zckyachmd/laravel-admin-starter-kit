@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
 
-final class UsersDemoAccess
+/** Called by UsersDemoSeeder inside the shared fixture transaction, never by db:seed directly. */
+final class AccessDemoSeeder
 {
     private const OWN = [PermissionCatalog::ACCESS, PermissionCatalog::MANAGE_OWN_ACCOUNT];
 

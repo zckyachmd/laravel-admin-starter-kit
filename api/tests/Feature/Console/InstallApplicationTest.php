@@ -7,7 +7,6 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
 use App\Platform\Installation\InstallerTerminal;
 use App\Platform\Settings\InstanceSettings;
-use Database\Seeders\DisabledSampleSeeder;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +44,8 @@ class InstallApplicationTest extends TestCase
 
     public function test_fresh_install_continues_after_a_noninteractive_attempt_and_defaults_to_no_demo(): void
     {
+        config(['app.url' => 'http://localhost', 'permission.teams' => true, 'auth.access.team_workspace_enabled' => true]);
+
         $this->assertFalse(Schema::hasTable('users'));
         $commands = Artisan::all();
         $this->assertArrayNotHasKey('identity:provision-first-admin', $commands);
@@ -215,24 +216,47 @@ class InstallApplicationTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
-    public function test_demo_is_disabled_non_admin_and_repeatable_without_overwriting(): void
+    public function test_demo_is_opt_in_non_admin_and_repeatable_without_overwriting(): void
     {
+        config(['app.url' => 'http://localhost', 'permission.teams' => true, 'auth.access.team_workspace_enabled' => true]);
+
         $this->install(['--demo' => true])->assertSuccessful();
 
-        $demo = User::query()->where('email', 'sample@example.test')->sole();
-        $this->assertFalse($demo->is_admin);
-        $this->assertTrue($demo->is_disabled);
-        $this->assertSame('bcrypt', password_get_info($demo->password)['algoName']);
-        $demo->update(['name' => 'Edited sample']);
-        $original = $demo->getAttributes();
+        $this->assertDatabaseCount('users', 8);
+        $this->assertDatabaseHas('teams', ['slug' => 'users-demo-editorial']);
+        $this->assertDatabaseHas('audit_log', ['log_name' => 'users_demo_qa']);
+        $disabled = User::query()->where('email', 'disabled@users-demo.example.test')->sole();
+        $this->assertFalse($disabled->is_admin);
+        $this->assertTrue($disabled->is_disabled);
+        $enabled = User::query()->where('email', 'nadia@users-demo.example.test')->sole();
+        $this->assertFalse($enabled->is_admin);
+        $this->assertFalse($enabled->is_disabled);
+        $this->assertTrue(Hash::check('password', $enabled->password));
+        $enabled->update(['password' => 'edited-local-test-password']);
+        $original = $enabled->getAttributes();
 
         $this->artisan('app:install', ['--demo' => true, '--no-interaction' => true])->assertSuccessful();
-        $this->assertSame($original, $demo->refresh()->getAttributes());
-        $this->assertDatabaseCount('users', 2);
+        $this->assertSame($original, $enabled->refresh()->getAttributes());
+        $this->assertDatabaseCount('users', 8);
+    }
+
+    public function test_demo_preflight_rejects_unsupported_app_url_or_teams_before_migrations(): void
+    {
+        config(['app.url' => 'https://preview.example.test']);
+        $this->artisan('app:install', ['--demo' => true])
+            ->expectsOutputToContain('loopback APP_URL')->assertFailed();
+        $this->assertFalse(Schema::hasTable('migrations'));
+
+        config(['app.url' => 'http://localhost', 'auth.access.team_workspace_enabled' => false]);
+        $this->artisan('app:install', ['--demo' => true])
+            ->expectsOutputToContain('require Teams')->assertFailed();
+        $this->assertFalse(Schema::hasTable('migrations'));
     }
 
     public function test_demo_failure_leaves_the_admin_claim_available_for_continuation(): void
     {
+        config(['app.url' => 'http://localhost', 'permission.teams' => true, 'auth.access.team_workspace_enabled' => true]);
+
         User::creating(static fn (User $user): bool => $user->is_admin);
 
         try {
@@ -244,7 +268,7 @@ class InstallApplicationTest extends TestCase
         $this->assertDatabaseCount('users', 1);
         $this->assertSame(1, InstallationState::query()->count());
         $this->artisan('app:install', ['--demo' => true, '--no-interaction' => true])->assertSuccessful();
-        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('users', 8);
     }
 
     public function test_production_requires_force_and_rejects_demo_before_writes(): void
@@ -258,24 +282,6 @@ class InstallApplicationTest extends TestCase
 
         $this->install(['--force' => true])->assertSuccessful();
         $this->assertDatabaseCount('users', 1);
-    }
-
-    public function test_direct_demo_seed_rejects_nonlocal_environments(): void
-    {
-        $this->app->instance('env', 'staging');
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Demo data is only available in local and testing environments.');
-        $this->seed(DisabledSampleSeeder::class);
-    }
-
-    public function test_direct_demo_seed_preserves_pending_first_admin_setup(): void
-    {
-        $this->artisan('migrate')->assertSuccessful();
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Provision the first admin before seeding demo data.');
-        $this->seed(DisabledSampleSeeder::class);
     }
 
     public function test_stdin_provisions_with_defaults_once_and_preserves_team_name_on_rerun(): void
@@ -351,7 +357,7 @@ class InstallApplicationTest extends TestCase
             $this->install(['--demo' => true])->run();
             $this->fail('Expected demo seeding to fail.');
         } catch (RuntimeException $exception) {
-            $this->assertSame('Demo account creation was cancelled.', $exception->getMessage());
+            $this->assertSame('Users demo account creation was cancelled.', $exception->getMessage());
         }
     }
 }
