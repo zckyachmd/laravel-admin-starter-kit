@@ -256,8 +256,17 @@
   line-height: 1.35;
 }
 @media (max-width: 720px), (pointer: coarse) {
-  :is(.users-export-options, .users-row-options).ui-action-menu [role=menuitem] { min-block-size: 44px; }
+  .users-export-options.ui-action-menu [role=menuitem] { min-block-size: 44px; }
 }
 .users-toolbar:not(:has(.users-export-trigger)) { grid-template-columns: minmax(0, 1fr) auto; }
 .users-toolbar:not(:has(.users-export-trigger)) > form { grid-column: auto; }
 .users-export-options.ui-action-menu [role=menuitem]:focus-visible { outline-offset: -1px; }
+.users-row-options.ui-action-menu [role=menuitem] {
+  min-block-size: 34px;
+  gap: .45rem;
+  padding: .3rem .5rem;
+  font-size: .875rem;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .users-row-options.ui-action-menu [role=menuitem] { min-block-size: 44px; }
+}

@@ -1,7 +1,7 @@
 import { expect, test } from '../cross-app-test';
 
-for (const width of [390, 1440]) {
-  test('row action surfaces share authorized shortcuts and the drawer reuses status confirmation at ' + width, async ({ page }, info) => {
+for (const width of [320, 390, 1440]) {
+  test('row action surfaces share authorized shortcuts and status remains in the row menu at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
     const reviewer = { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } };
     const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
@@ -28,6 +28,7 @@ for (const width of [390, 1440]) {
     const trigger = row.locator('[data-row-actions]');
     const menu = page.getByRole('menu', { name: /Nara Lestari/ });
     await trigger.click();
+    expect((await menu.getByRole('menuitem').first().boundingBox())!.height).toBe(width < 720 ? 44 : 34);
     const actions = await menu.getByRole('menuitem').allTextContents();
     expect(actions).toEqual(expect.arrayContaining(['Manage roles', 'Teams', 'Deactivate']));
     await page.screenshot({ path: info.outputPath('authorized-row-actions.png'), animations: 'disabled' });
@@ -43,18 +44,20 @@ for (const width of [390, 1440]) {
     await menu.getByRole('menuitem', { name: 'Teams', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'User details' });
     await expect(drawer.getByText('Operasional')).toBeVisible();
+    expect(await drawer.locator('.user-detail-teams li').last().evaluate((node) => getComputedStyle(node).borderBlockEndWidth)).toBe('0px');
     await drawer.getByRole('link', { name: 'Overview' }).click();
-    const deactivate = drawer.getByRole('button', { name: 'Deactivate' });
-    await deactivate.click();
+    await expect(drawer.getByRole('button', { name: 'Deactivate' })).toHaveCount(0);
+    await drawer.getByRole('button', { name: 'Close user details' }).click();
+    await trigger.click();
+    await menu.getByRole('menuitem', { name: 'Deactivate' }).click();
     const confirmation = page.getByRole('dialog', { name: 'Deactivate?' });
     await expect(confirmation.getByText(member.email)).toBeVisible();
     const cancel = confirmation.getByRole('button', { name: 'Cancel' });
     await expect(cancel).toBeFocused();
     await cancel.click();
-    await expect(drawer).toBeVisible();
-    await expect(deactivate).toBeFocused();
+    await expect(drawer).toHaveCount(0);
+    await expect(trigger).toBeFocused();
     expect(writes).toBe(0);
-    await drawer.getByRole('button', { name: 'Close user details' }).click();
     for (const target of [self, protectedUser, readOnlyMember]) {
       await page.getByRole('row').filter({ hasText: target.name }).locator('[data-row-actions]').click();
       await expect(page.getByRole('menu').getByRole('menuitem', { name: /activate/i })).toHaveCount(0);

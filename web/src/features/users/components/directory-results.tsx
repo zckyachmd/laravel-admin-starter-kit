@@ -17,6 +17,7 @@ import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '..
 import { useNavigate, useSearchParams } from 'react-router';
 import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
 import { readUserSecurityRecovery } from '../api/user-security-recovery-api';
+import { UserVerificationConfirm } from './recovery-controls';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
@@ -37,6 +38,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
   const [expanded, setExpanded] = useState<number>();
   const [menu, setMenu] = useState<{ page: number; user: DirectoryUser; anchor: HTMLButtonElement; point?: MenuPoint }>();
   const [dialog, setDialog] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
+  const [verification, setVerification] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
   const [verificationMenu, setVerificationMenu] = useState<typeof menu>();
   useEffect(() => {
     if (pendingPage || !menu || menu.page !== query.page || menu.user.id === accountId || menu.user.is_admin || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup
@@ -97,7 +99,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     }
     if (verificationMenu === choice) {
       values.push({ id: 'verify-email', label: ui.requestVerification, icon: <MailIcon size={16} aria-hidden="true" />, select: () => {
-        void navigate(userDetailHref(user.id, 'security', search.toString(), 'verification'));
+        setVerification({ user, anchor });
       } });
     }
     if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
@@ -148,6 +150,9 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       if (focus) restore(menu.anchor);
       setMenu(undefined);
     }} />}
+    {verification && <UserVerificationConfirm id={verification.user.id} {...{ accountId, locale, expireSession }}
+      close={() => setVerification(undefined)}
+      dialog={{ email: verification.user.email, restoreFocus: () => restore(verification.anchor) }} />}
     {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
         setDialog(undefined);

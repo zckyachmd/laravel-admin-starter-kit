@@ -16,8 +16,8 @@ export function canChangeUserStatus(user: DirectoryUser, accountId: number): boo
     && revision !== undefined && Number.isSafeInteger(revision) && revision >= 0;
 }
 
-export function ChangeUserStatus({ user, accountId, locale, expireSession, close, saved, restoreFocus, refresh, overDrawer }: {
-  user: DirectoryUser; overDrawer?: boolean; accountId: number; refresh: () => void; locale: Locale; expireSession: () => void; close: () => void; saved: () => void; restoreFocus: () => void;
+export function ChangeUserStatus({ user, accountId, locale, expireSession, close, saved, restoreFocus, refresh }: {
+  user: DirectoryUser; accountId: number; refresh: () => void; locale: Locale; expireSession: () => void; close: () => void; saved: () => void; restoreFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -69,7 +69,7 @@ export function ChangeUserStatus({ user, accountId, locale, expireSession, close
   }
 
   return <Dialog open onOpenChange={(next) => { if (!next && !working.current) close(); }}>
-    <DialogContent className="users-dialog" placement="responsive" layer={overDrawer ? 'drawer' : undefined}
+    <DialogContent className="users-dialog" placement="responsive"
       onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader title={action + '?'} closeLabel={ui.close} />

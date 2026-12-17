@@ -49,7 +49,9 @@ for (const width of [370, 1440]) {
   });
 }
 
-test('authorized directory shortcut opens the verified-email confirmation and sends a bound empty JSON request', async ({ page }) => {
+for (const width of [320, 390, 1440]) {
+test('authorized directory shortcut opens direct verification confirmation at ' + width, async ({ page }, info) => {
+  await page.setViewportSize({ width, height: 840 });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
     data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
     meta: { account_preferences: { locale: 'en', theme: 'system' } },
@@ -60,11 +62,10 @@ test('authorized directory shortcut opens the verified-email confirmation and se
     data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1,
       stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 }, can_change_status: false },
   } }));
-  let finishDetail: () => void = () => {};
-  const detailResponse = new Promise<void>((resolve) => { finishDetail = resolve; });
-  await page.route('**/api/v1/users/42', async (route) => {
-    await detailResponse;
-    await route.fulfill({ json: { data: member } });
+  let detailReads = 0;
+  await page.route('**/api/v1/users/42', (route) => {
+    detailReads++;
+    return route.fulfill({ json: { data: member } });
   });
   let capabilityReads = 0;
   let allow = false;
@@ -107,34 +108,43 @@ test('authorized directory shortcut opens the verified-email confirmation and se
   await expect(menu.getByRole('menuitem', { name: 'View details' })).toBeFocused();
   await expect(menu.getByRole('menuitem', { name: /Disable passkey|Disable authenticator/ })).toHaveCount(0);
   await shortcut.click();
-  try {
-    await expect(page).toHaveURL(/tab=security&action=verification/);
-    const drawer = page.getByRole('dialog', { name: 'User details' });
-    await expect(drawer.getByRole('button', { name: 'Close user details' })).toBeVisible();
-    await expect(drawer.locator('[aria-busy=true] [data-slot=skeleton]').first()).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0);
-    if (process.env.USER_DRAWER_CAPTURE_DIR) await page.screenshot({
-      path: process.env.USER_DRAWER_CAPTURE_DIR + '/users-security-loading.png', animations: 'disabled',
-    });
-  } finally {
-    finishDetail();
+  await expect(page).toHaveURL(/\/users\?lang=en$/);
+  await expect(page.getByRole('dialog', { name: 'User details' })).toHaveCount(0);
+  const dialog = page.getByRole('dialog', { name: 'Send verification email' });
+  const confirmation = dialog.getByRole('group', { name: /Send a verification link/ });
+  const send = confirmation.getByRole('button', { name: 'Send', exact: true });
+  const cancel = confirmation.getByRole('button', { name: 'Cancel' });
+  await expect(dialog.getByText(member.email)).toBeVisible();
+  await expect(cancel).toBeFocused();
+  await page.screenshot({ path: info.outputPath('verification-confirmation.png'), animations: 'disabled' });
+  if (width === 1440) {
+    await page.mouse.click(20, 20);
+    await expect(dialog).toBeVisible();
   }
-  const confirmation = page.getByRole('group', { name: /Send a verification link/ });
-  await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await page.mouse.click(20, 20);
-  await expect(confirmation).toBeVisible();
-  const emailAction = page.getByRole('button', { name: 'Send verification email' });
-  await expect(emailAction).toHaveCount(0);
-  const capture = process.env.USER_DRAWER_CAPTURE_DIR;
-  if (capture) await page.screenshot({ path: capture + '/users-security-confirm.png', animations: 'disabled' });
-  await confirmation.getByRole('button', { name: 'Cancel' }).click();
-  await expect(emailAction).toBeFocused();
-  await emailAction.click();
-  await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await cancel.click();
+  await expect(action).toBeFocused();
   expect(posts).toBe(0);
-  await confirmation.getByRole('button', { name: 'Send', exact: true }).click();
+  expect(detailReads).toBe(0);
+
+  await action.click();
+  await shortcut.click();
+  await send.click();
   await expect(page.getByText('Verification email request accepted.')).toBeVisible();
-  await expect(confirmation).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
   expect(posts).toBe(1);
+  expect(detailReads).toBe(0);
+  await expect(action).toBeFocused();
+
+  // The Security tab still uses the same prompt and request, independently of the row shortcut.
+  await action.click();
+  await menu.getByRole('menuitem', { name: 'Security', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'User details' });
+  const emailAction = drawer.getByRole('button', { name: 'Send verification email' });
+  await emailAction.click();
+  const inlineConfirmation = drawer.getByRole('group', { name: /Send a verification link/ });
+  await expect(inlineConfirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await inlineConfirmation.getByRole('button', { name: 'Cancel' }).click();
   await expect(emailAction).toBeFocused();
+  expect(posts).toBe(1);
 });
+}

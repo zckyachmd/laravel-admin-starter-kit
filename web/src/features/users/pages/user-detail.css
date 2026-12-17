@@ -20,6 +20,7 @@
 .user-detail-body h3 { font-weight: 650; }
 .user-detail-teams { display: grid; }
 .user-detail-teams li { padding-block: .6rem; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
+.user-detail-teams li:last-child { border-block-end: 0; }
 .user-detail-role-link { justify-self: end; }
 @media (max-width: 440px) {
   .user-detail-tabs, .user-detail-body, .user-detail-identity { padding-inline: .75rem; }

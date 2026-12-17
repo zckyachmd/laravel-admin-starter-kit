@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
 import { KeyRoundIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
 import type { DirectoryUser } from '../api/users-api';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { InlineConfirmation } from '@/components/inline-confirmation';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -16,15 +16,9 @@ const copy = {
 
 export function RecoveryControls({ id, accountId, locale, expireSession, security }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security'] }) {
   const t = copy[locale];
-  const [query, setQuery] = useSearchParams();
   const [allowed, setAllowed] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const write = useRef<AbortController>(null);
-  const requested = query.get('action') === 'verification';
+  const [open, setOpen] = useState(false);
   const actionButton = useRef<HTMLButtonElement>(null);
-  const cancelButton = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -32,23 +26,44 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
       .then((data) => {
         if (!abort.signal.aborted) setAllowed(data.can_resend_verification);
       }).catch(() => {});
-    return () => { abort.abort(); write.current?.abort(); };
+    return () => abort.abort();
   }, [id]);
 
   const canSend = allowed && security?.email_verified === false;
-  const open = canSend && (requested || confirm);
-  useLayoutEffect(() => {
-    if (open) cancelButton.current?.focus();
-    else if (wasOpen.current) actionButton.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
-  function close() {
-    setConfirm(false);
-    if (requested) setQuery((params) => { const next = new URLSearchParams(params); next.delete('action'); return next; }, { replace: true });
-  }
+  const methods = [
+    { name: t.email, Icon: MailIcon, enabled: security?.email_verified, positive: t.verified, negative: t.unverified },
+    { name: t.passkey, Icon: KeyRoundIcon, enabled: security?.passkey_configured, positive: t.registered, negative: t.inactive },
+    { name: t.totp, Icon: ShieldCheckIcon, enabled: security?.totp_configured, positive: t.active, negative: t.inactive },
+  ];
+  return <ul className="user-detail-methods">
+    {methods.map(({ name, Icon, enabled, positive, negative }, index) => <li key={name} className="user-detail-method">
+      <span className="user-detail-method-icon"><Icon size={17} aria-hidden="true" /></span>
+      <div className="user-detail-method-label"><strong>{name}</strong>
+        <span className="users-status" data-status={enabled === true ? 'active' : undefined}>{enabled == null ? t.unavailable : enabled ? positive : negative}</span>
+      </div>
+      {index === 0 && canSend && !open && <Button ref={actionButton} className="user-detail-method-action" variant="secondary" onClick={() => setOpen(true)}>{t.action}</Button>}
+      {index === 0 && canSend && open && <div className="user-detail-method-confirm">
+        <UserVerificationConfirm {...{ id, accountId, locale, expireSession }} close={() => {
+          setOpen(false);
+          requestAnimationFrame(() => actionButton.current?.focus({ preventScroll: true }));
+        }} />
+      </div>}
+    </li>)}
+  </ul>;
+}
+
+export function UserVerificationConfirm({ id, accountId, locale, expireSession, close, dialog }: {
+  id: number; accountId: number; locale: Locale; expireSession: () => void; close: () => void;
+  dialog?: { email: string; restoreFocus: () => void };
+}) {
+  const t = copy[locale];
+  const [pending, setPending] = useState(false);
+  const write = useRef<AbortController>(null);
+  useEffect(() => () => write.current?.abort(), []);
+  const cancelButton = useRef<HTMLButtonElement>(null);
 
   async function send() {
-    if (!open || write.current) return;
+    if (write.current) return;
     const abort = new AbortController();
     write.current = abort;
     setPending(true);
@@ -67,26 +82,24 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     }
   }
 
-  const methods = [
-    { name: t.email, Icon: MailIcon, enabled: security?.email_verified, positive: t.verified, negative: t.unverified },
-    { name: t.passkey, Icon: KeyRoundIcon, enabled: security?.passkey_configured, positive: t.registered, negative: t.inactive },
-    { name: t.totp, Icon: ShieldCheckIcon, enabled: security?.totp_configured, positive: t.active, negative: t.inactive },
-  ];
-  return <ul className="user-detail-methods">
-    {methods.map(({ name, Icon, enabled, positive, negative }, index) => <li key={name} className="user-detail-method">
-      <span className="user-detail-method-icon"><Icon size={17} aria-hidden="true" /></span>
-      <div className="user-detail-method-label"><strong>{name}</strong>
-        <span className="users-status" data-status={enabled === true ? 'active' : undefined}>{enabled == null ? t.unavailable : enabled ? positive : negative}</span>
+  const confirmation = <InlineConfirmation prompt={t.prompt}>
+    <div className="user-detail-confirm-actions">
+      <Button ref={cancelButton} autoFocus={!dialog} variant="secondary" disabled={pending} onClick={close}>{t.cancel}</Button>
+      <Button disabled={pending} onClick={() => void send()}>{pending ? t.pending : t.send}</Button>
+    </div>
+  </InlineConfirmation>;
+
+  if (!dialog) return confirmation;
+  return <Dialog open onOpenChange={(open) => { if (!open && !write.current) close(); }}>
+    <DialogContent className="users-dialog" placement="responsive"
+      onPointerDownOutside={(event) => event.preventDefault()}
+      onOpenAutoFocus={(event) => { event.preventDefault(); cancelButton.current?.focus(); }}
+      onCloseAutoFocus={(event) => { event.preventDefault(); dialog.restoreFocus(); }}>
+      <DialogHeader title={t.action} closeLabel={locale === 'id' ? 'Tutup' : 'Close'} />
+      <div className="users-dialog-body">
+        <DialogDescription className="break-all font-medium">{dialog.email}</DialogDescription>
+        {confirmation}
       </div>
-      {index === 0 && canSend && !open && <Button ref={actionButton} className="user-detail-method-action" variant="secondary" onClick={() => setConfirm(true)}>{t.action}</Button>}
-      {index === 0 && open && <div className="user-detail-method-confirm">
-        <InlineConfirmation prompt={t.prompt}>
-          <div className="user-detail-confirm-actions">
-            <Button ref={cancelButton} variant="secondary" disabled={pending} onClick={close}>{t.cancel}</Button>
-            <Button disabled={pending} onClick={() => void send()}>{pending ? t.pending : t.send}</Button>
-          </div>
-        </InlineConfirmation>
-      </div>}
-    </li>)}
-  </ul>;
+    </DialogContent>
+  </Dialog>;
 }
