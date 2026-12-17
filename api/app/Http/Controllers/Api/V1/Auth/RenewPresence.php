@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Jobs\Users\BroadcastDirectoryPresenceChanged;
 use App\Platform\Auth\Access\TeamWorkspaceAccess;
 use App\Platform\Realtime\DirectoryPresence;
-use App\Platform\Realtime\ReverbTransport;
-use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 final class RenewPresence
 {
-    public function __invoke(Request $request, DirectoryPresence $presence, BroadcastManager $broadcast, TeamWorkspaceAccess $workspaces): Response
+    public function __invoke(Request $request, DirectoryPresence $presence, TeamWorkspaceAccess $workspaces): Response
     {
         abort_unless(DirectoryPresence::available($request), 404);
         $actor = $request->user();
@@ -22,11 +22,14 @@ final class RenewPresence
         $data = $request->validate(['tab_id' => ['required', 'uuid'], 'active' => ['required', 'boolean:strict']]);
         $presence->renew($actor->id, $request->session()->getId(), strtolower($data['tab_id']), $data['active']);
 
-        // One opaque invalidation at a time per instance. No account IDs or status in the signal.
-        if (Cache::add('directory-presence:signal', true, 10)) {
+        // Read at the end of the window so a later heartbeat cannot be lost behind an earlier one.
+        $dueAt = (intdiv(now()->timestamp, 10) + 1) * 10;
+        $signal = 'directory-presence:signal:'.$dueAt;
+        if (Cache::add($signal, true, 20)) {
             try {
-                ReverbTransport::publishPrivate($broadcast, DirectoryPresence::CHANNEL, DirectoryPresence::EVENT);
+                BroadcastDirectoryPresenceChanged::dispatch($dueAt)->delay(Carbon::createFromTimestampUTC($dueAt));
             } catch (\Exception $exception) {
+                Cache::forget($signal);
                 report($exception);
             }
         }

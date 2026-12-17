@@ -2,10 +2,11 @@
 
 namespace Tests\Feature\Api\V1\Users;
 
+use App\Jobs\Users\BroadcastDirectoryPresenceChanged;
 use App\Models\User;
 use App\Platform\Realtime\DirectoryPresence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -48,8 +49,12 @@ final class DirectoryPresenceTest extends TestCase
         $this->actingAs($admin)->postJson($origin.self::AUTH, $signal, $header)->assertOk()->assertJsonStructure(['auth']);
         $this->postJson($origin.self::AUTH, [...$signal, 'channel_name' => 'private-directory.other'], $header)->assertForbidden();
         $this->postJson($origin.self::RENEW, $pulse, ['X-Expected-Account' => (string) $other->id])->assertConflict();
-        Cache::put('directory-presence:signal', true, 30);
+        $this->freezeTime();
+        Queue::fake();
         $this->postJson($origin.self::RENEW, $pulse, $header)->assertNoContent();
+        $this->postJson($origin.self::RENEW, $pulse, $header)->assertNoContent();
+        Queue::assertPushed(BroadcastDirectoryPresenceChanged::class, 1);
+        Queue::assertPushed(BroadcastDirectoryPresenceChanged::class, fn ($job) => $job->dueAt > now()->timestamp && $job->dueAt <= now()->timestamp + 10);
 
         $presence = app(DirectoryPresence::class);
         $presence->renew($other->id, 'session', 'tab-1', false);
