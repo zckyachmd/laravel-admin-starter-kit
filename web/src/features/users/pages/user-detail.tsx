@@ -73,15 +73,17 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   // Derive typed destinations, but keep the drawer's explicit aria-current behavior via PortalLink.
   const href = (tab: UserDetailTab) => router.buildLocation(userDetailLink(id, tab, back.toString())).publicHref;
   const sessions = detail && sessionControl(detail);
+  const hasNestedDialog = Boolean(reactivating || emailConfirming || sessionConfirming || (tab === 'history' && historyOpen) || assigningTeam);
   return <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles, canOpenTeams, presenceTransport }} backgroundSearch={back}
     renderDetail={(presence) => <Drawer direction="right" open={drawer.open} autoFocus handleOnly repositionInputs={false}
       onOpenChange={(open) => {
-        if (!open && closeRequested.current !== locationKey) {
+        if (!open && !hasNestedDialog && closeRequested.current !== locationKey) {
           closeRequested.current = locationKey;
           setDrawer({ locationKey, open: false });
         }
       }}>
-    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (reactivating || emailConfirming || sessionConfirming || (tab === 'history' && historyOpen) || assigningTeam) event.preventDefault(); }}
+    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (hasNestedDialog) event.preventDefault(); }}
+      onEscapeKeyDown={(event) => { if (hasNestedDialog) event.preventDefault(); }}
       onCloseAutoFocus={(event) => {
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
