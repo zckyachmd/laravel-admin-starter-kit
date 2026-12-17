@@ -2,6 +2,17 @@
 
 This is the product UI baseline for the Starter Kit. Use it before building or changing a screen. Implementation files own exact tokens and behavior; this document explains which pattern to use. Design proposals in chat or PDFs are not implementation requirements until approved.
 
+## Start here for new work
+
+1. **Name the task and entry point.** Identify the route, who can access it, what they need to do, and the data or permission the API supplies. Keep read-only, unavailable, and not-yet-implemented distinct. A design preview must not imply an unsupported action is available.
+2. **Find the nearest shipped pattern.** Check `components/ui/`, the matching feature, and the [shared component audit](docs/design/shared-components-audit.md). Reuse the existing primitive and tokens before adding a dependency, variant, or custom behavior. Write down why an extension is needed.
+3. **Specify the states before styling.** Plan default, loading, empty, error, long text, narrow width, and read-only where relevant. For interactive controls, sketch desktop/mobile placement, hover/focus/pressed/disabled, keyboard and touch, and focus after close or navigation.
+4. **Decide whether design approval is needed.** A new surface, layout change, or changed primary action needs a current-versus-proposed preview before implementation. A small sizing/copy fix can follow the existing pattern; don't use it to silently redesign neighboring screens.
+5. **Implement at the right layer.** Put primitive fixes with the component, feature styling in the feature, translations in EN/ID files, and permission checks in the API. Preserve the existing interaction contract unless a change was approved. Do not introduce a second implementation of the same behavior.
+6. **Show evidence.** Attach actual before/after at the relevant widths and report which states, browser, keyboard/touch and tests were verified. Say what was not tested (for example physical iPhone). Update this baseline only for decisions that should govern future work.
+
+Review handoff template: `Route / user goal → existing component + variant → relevant states → behavior and focus → captures/tests → release status.`
+
 ## 1. Foundations
 
 - **Reuse before inventing.** Start with the local component, then check the official [shadcn/ui Radix catalog](https://ui.shadcn.com/docs/components). Prefer a small variant or composition over a second implementation. Preserve product behavior, focus, and accessibility when adapting a recipe. Don't overwrite local components in bulk.
@@ -60,9 +71,19 @@ Keep fill, border and focus treatment inside the same rounding in idle, hover, p
 - **Table:** Reuse the TanStack/shadcn table and server sorting/filtering. Load on scroll by default; no permanent table footer in that mode. Reveal the end indicator only after scrolling. Supported numbered routes use the compact pager. One result still has a modest minimum-height body. On mobile, secondary fields go into a detail row instead of compressing columns. Long names fit a line; full details remain accessible in the drawer.
 - **Actions:** Kebab and context menu use the same permission-gated action list. Right-click positions at the cursor; keyboard and touch remain supported. Direct verification opens a confirm from the row menu. Deactivate/reactivate lives in the row menu, not Summary; sensitive changes need the authorized workflow and an audit reason.
 - **Export:** CSV/XLSX are menu choices, respecting active filters. Request feedback is one toast per export request. Ready, failed and expired exports use the standard notification row; an expired action doesn't silently start a new export.
-- **Drawer:** Current UI docks to the right, has directional motion, and is full screen at narrow widths. Keep breadcrumb/filter/history behavior, account identity clarity and click-away distinction. The newer flat surface, no outer vertical gap and polished Akses presentation are design proposals until separately approved. Don't infer authorization from a mockup.
+- **Drawer:** Current UI docks to the right, has directional motion, and is full screen at narrow widths. Keep breadcrumb/filter/history behavior, account identity clarity and click-away distinction. The flat surface, no outer vertical gap and quieter Akses link are approved for implementation. Until QA and merge, treat captures of that layout as prototypes, not live state. Don't infer authorization from a mockup.
 
-## 5. Acceptance before merge
+## 5. Change status and acceptance
+
+**Live baseline** is what has passed QA and is in the tested application. **Approved, in QA** means the change may be implemented but must not be described as live yet. **Proposal** means design review only. Keep speculative behavior and pending API work out of current screen instructions.
+
+| Latest change | Status |
+| --- | --- |
+| Users toolbar radius, compact stat header, and desktop/mobile command search radius | Implemented; ownership and exact tokens remain in source |
+| Full-bleed Users drawer and flat Akses treatment, including a quiet Kelola peran link | Approved for implementation; verify the implemented build before calling it live |
+| New admin factor-recovery workflow and live directory presence | Separate work; don't expose undiscoverable or unauthorized controls from a prototype |
+
+### Acceptance before merge
 
 1. Compare **current and proposed** in a real running fixture; do not approve from source or snapshots alone. Capture desktop 1440, tablet 768 when layout changes, and mobile 390 and 320.
 2. Cover light/dark, EN/ID, long names, no/one/many data, error/loading/empty states, and permission variants. Read captions and labels, and inspect at least one actual hover/press/focus state.
