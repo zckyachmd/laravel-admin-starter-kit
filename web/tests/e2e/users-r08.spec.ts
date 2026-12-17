@@ -118,7 +118,7 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   await page.getByRole('button', { name: 'Show details · Nara Lestari' }).click();
   await expect(page.getByRole('button', { name: 'Hide details · Nara Lestari' })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByText('Design, Support')).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Email verified', exact: true })).toHaveCount(1);
+  await expect(page.getByText('Email verified', { exact: true })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const capture = process.env.USERS_R08_CAPTURE_DIR;
   if (capture) await page.screenshot({ path: capture + '/users-mobile.png', animations: 'disabled' });
