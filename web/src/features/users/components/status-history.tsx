@@ -10,7 +10,8 @@ import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { listUserHistory, statusReasons, type UserHistoryPage } from '../api/users-api';
-import { userHistory } from '@/locales/user-history';
+import { userHistoryCopy as enHistory } from '@/locales/en/user-history';
+import { userHistoryCopy as idHistory } from '@/locales/id/user-history';
 import './status-history.css';
 
 
@@ -30,7 +31,7 @@ export function StatusHistory(props: Props) {
 function History({ id, user, locale, expireSession, onDetailOpenChange }: Props) {
   const directory = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
-  const t = userHistory[locale];
+  const t = locale === 'id' ? idHistory : enHistory;
   const [state, setState] = useState<State>({ entries: [], pending: true });
   const [selected, setSelected] = useState<Entry>();
   const request = useRef<AbortController | null>(null);
