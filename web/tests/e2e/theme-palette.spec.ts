@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('one palette drives Auth, workspace, dashboard and shared Dialog in both schemes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

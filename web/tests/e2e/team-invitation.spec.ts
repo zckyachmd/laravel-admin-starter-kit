@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 const token = 'a'.repeat(64);
 const invitationPath = '/accept-team-invitation';

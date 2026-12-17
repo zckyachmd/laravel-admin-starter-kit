@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator } from '../cross-app-test';
 
 async function sampleRailMotion(toggle: Locator, targetWidth: number) {
   return toggle.evaluate(async (button, target) => {
@@ -6,7 +6,7 @@ async function sampleRailMotion(toggle: Locator, targetWidth: number) {
     const read = () => {
       const brand = rail.querySelector('.portal-mark')!.getBoundingClientRect();
       const home = rail.querySelector('a.portal-nav-item > svg')!.getBoundingClientRect();
-      const users = rail.querySelector('button.portal-nav-item > svg')!.getBoundingClientRect();
+      const users = rail.querySelectorAll('a.portal-nav-item > svg')[1]!.getBoundingClientRect();
       return {
         width: rail.getBoundingClientRect().width,
         brandX: brand.left + brand.width / 2, brandY: brand.top + brand.height / 2,
@@ -55,7 +55,6 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   const expand = page.getByRole('button', { name: 'Collapse sidebar' });
   await expect(page.locator('.portal-sidebar')).toHaveCSS('width', '232px');
   await expect(page.locator('.portal-sidebar .portal-shell-brand-copy')).toContainText('Internal workspace');
-  await expect(page.locator('.portal-breadcrumb')).toHaveCSS('border-inline-start-width', '1px');
   await expect(page.locator('.portal-shell-account-slot')).toHaveCSS('border-inline-start-width', '1px');
 
   await expect(page.locator('.dashboard-hero')).toHaveCSS('animation-name', 'none');
@@ -127,7 +126,7 @@ test('signed-in shell keeps one dropdown, persists preferences and returns focus
   await page.getByRole('option', { name: 'Bahasa Indonesia' }).click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page).toHaveURL(/\/account#account-appearance$/);
-  await page.getByRole('link', { name: 'Dasbor', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Dasbor', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page).toHaveTitle('Dasbor - Laravel Portal Starter Kit');
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('shows truthful inbox and device states with whole-row interactions across the shell breakpoints', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

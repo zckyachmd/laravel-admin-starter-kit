@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('Dashboard does not fetch heavy page chunks; slow page navigation keeps the Portal shell', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

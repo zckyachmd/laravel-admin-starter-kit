@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 async function openDashboard(page: Page, teamCount = 2) {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
@@ -101,6 +101,7 @@ for (const count of [0, 1]) {
     await expect(page.getByRole('button', { name: /Switch team/ })).toHaveCount(0);
     if (count) await expect(page.getByRole('group', { name: 'Active team: Design studio' })).toBeVisible();
     else await expect(page.locator('.portal-shell-team')).toHaveCount(0);
+    await page.unrouteAll({ behavior: 'wait' });
   });
 }
 

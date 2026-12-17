@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('the compact language disclosure works by keyboard without remounting sign-in', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });

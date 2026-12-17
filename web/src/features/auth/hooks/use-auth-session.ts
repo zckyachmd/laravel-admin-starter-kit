@@ -59,7 +59,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       setSession((current) => current.status === 'checking' || current.status === 'unavailable' ? { status: 'offline' } : current);
     }
 
-    function checkSession(resumed = false, attempt = 0, logoutVerification = false) {
+    function checkSession(resumed = false, attempt = 0) {
       if (disposed || controller || pending.current || Date.now() < notBefore || (resumed && document.visibilityState === 'hidden')) return;
       if (navigator.onLine === false) { markOffline(); return; }
       clearTimeout(timer);
@@ -101,7 +101,7 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
           return { status: 'unavailable', notice };
         });
         if (sessionStatus.current === 'signed-in') setSessionPaused(true);
-        if (logoutVerification && limited && notBefore > Date.now()) retryDelay = 0;
+        if (limited && notBefore > Date.now() && attempt < connectionRetryDelays.length) retryDelay = 0;
         else if (!limited && canRetryConnection(error)) retryDelay = connectionRetryDelays[attempt];
       }).finally(() => {
         if (controller !== request || disposed) return;
@@ -132,9 +132,9 @@ export function useAuthSession(signedOutNotice?: SignedOutNotice, recheckPath?: 
       // The shared signal is a hint, not session state. Discard a possibly stale read and verify the current cookie.
       abortSessionRead.current();
       if (Date.now() < notBefore) {
-        timer = setTimeout(() => checkSession(false, 0, true), connectionRetryDelay(0, notBefore));
+        timer = setTimeout(() => checkSession(false, 0), connectionRetryDelay(0, notBefore));
       } else {
-        checkSession(false, 0, true);
+        checkSession(false, 0);
       }
     }
     queueMicrotask(() => checkSession());

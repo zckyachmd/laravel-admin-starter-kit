@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('normal sign-in tabs follow the language picker with and without a language query', async ({ context, page }) => {
   const sibling = await context.newPage();

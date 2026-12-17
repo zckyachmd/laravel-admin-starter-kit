@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 const member = {
   id: 78, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, platform_role: null, is_disabled: false, status_revision: 3,

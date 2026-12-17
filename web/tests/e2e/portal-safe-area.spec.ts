@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('Portal keeps header controls, drawer and command above the iPhone display insets', async ({ browser, baseURL }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

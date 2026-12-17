@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 
 const port = process.env.CROSS_APP_PORT ?? '18936';
@@ -19,12 +18,4 @@ export default defineConfig({
     ...(process.env.CROSS_APP_WEBKIT === 'true'
       ? [{ name: 'webkit', testMatch: 'webkit/**/*.spec.ts', use: { browserName: 'webkit' as const } }] : []),
   ],
-  webServer: {
-    command: 'sh scripts/serve-cross-app-fixture.sh',
-    cwd: fileURLToPath(new URL('../', import.meta.url)),
-    env: { CROSS_APP_PORT: port },
-    url: baseURL + '/up',
-    reuseExistingServer: false,
-    gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
-  },
 });

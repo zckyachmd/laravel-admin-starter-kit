@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 for (const width of [1440, 390]) {
   test(`reuses the page alert slot on Dashboard and Users at ${width}px`, async ({ page, context }) => {

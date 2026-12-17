@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('pages older unread notifications without treating loaded pages as arrivals', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

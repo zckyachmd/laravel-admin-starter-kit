@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 test.skip(process.env.CROSS_APP_PASSKEY_TOTP !== 'true', 'Use the isolated localhost passkey fixture.');
 

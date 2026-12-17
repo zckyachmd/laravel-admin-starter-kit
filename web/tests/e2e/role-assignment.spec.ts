@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('assigning a custom role persists without opening the portal for a member', async ({ page, browser, baseURL }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
@@ -95,7 +95,7 @@ test('directory hides manage access for a roleless user without assignment permi
   await expect(page).toHaveURL(/\/dashboard/);
   await page.goto('/users?lang=en');
   const member = page.getByRole('row', { name: /Browser Fixture Member/ });
-  await expect(member).toContainText('No app role');
+  await expect(member).toContainText('User');
   await expect(member.getByRole('button', { name: /Manage access/ })).toHaveCount(0);
 });
 

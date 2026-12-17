@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 async function capabilities(page: Page, registration: boolean) {
   await page.route('**/api/v1/auth/capabilities', async (route) => {

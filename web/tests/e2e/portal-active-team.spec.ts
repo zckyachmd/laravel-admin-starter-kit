@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('the real active team stays in the desktop, collapsed and mobile sidebar footer', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('user details keep account status in the header and preserve a filtered return link', async ({ page }) => {
   await page.setViewportSize({ width: 370, height: 800 });

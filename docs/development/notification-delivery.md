@@ -108,18 +108,6 @@ and queue insert) and 15 in the worker including dequeue. Before the change,
 the 50-recipient write path used 303 SQL statements in the request. These
 counts exclude provider work and are not production latency measurements.
 
-With the development stack already running, verify from the existing API
-container:
-
-```sh
-docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml exec api composer test:notifications
-```
-
-Use the same Compose project name and env file as its startup command. The
-runner uses an in-memory SQLite database, disposable application caches, and
-fake transports. It neither connects to MySQL nor starts another container or
-sends any actual notifications.
-
 ### Topbar notification states
 
 The current dropdown lists the same latest 25 access-request notifications

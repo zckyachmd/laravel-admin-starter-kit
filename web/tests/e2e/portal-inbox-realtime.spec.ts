@@ -1,4 +1,4 @@
-import { expect, test, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type WebSocketRoute } from '../cross-app-test';
 
 for (const enabled of [false, true]) {
   test(`notification panel preserves REST and ${enabled ? 'counts three separate arrivals while closed and reconnects safely' : 'does not connect when realtime is disabled'}`, async ({ page }) => {

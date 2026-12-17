@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('collapsed rail stays inside its column and keeps the separate Roles link clickable', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

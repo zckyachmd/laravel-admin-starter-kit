@@ -29,7 +29,6 @@
         "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpro/grumphp-shim": "^2.27",
         "phpunit/phpunit": "^12.5.12"
     },
     "autoload": {
@@ -59,7 +58,6 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
-        "test:notifications": "sh scripts/test-notifications.sh",
         "qa:static": [
             "pint --test app routes config database tests",
             "phpstan analyse --debug --no-progress --memory-limit=512M"
@@ -76,8 +74,7 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true,
-            "phpro/grumphp-shim": false
+            "php-http/discovery": true
         },
         "platform": {
             "php": "8.4.0"

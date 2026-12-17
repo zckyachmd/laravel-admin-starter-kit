@@ -16,20 +16,6 @@
 
 ## Disposable local rehearsal
 
-From an isolated checkout with no live environment files and locked API dependencies, run the PostgreSQL rehearsal using a local Docker engine:
-
-```sh
-./scripts/check-postgres-restore.sh
-```
-
-The script provisions a disposable PostgreSQL server on loopback and restores into a separate synthetic database. It checks the migration ledger, account access, preferences and audit history, clears restored sessions, remember tokens and password-reset records, then verifies that the synthetic source stayed unchanged. It removes its container and dump. It is not a rehearsal for restoring a database into a different engine.
-
-For a deployment using MySQL 8.4, its independent optional rehearsal is:
-
-```sh
-MYSQL_BIN_DIR=/path/to/mysql-8.4/bin ./scripts/check-mysql-restore.sh
-```
-
-Neither check covers production cutover, media, or an external backup retention policy. A move from MySQL to PostgreSQL needs a separately approved export/import and parity plan; changing `DB_CONNECTION` does not migrate data.
+Rehearse on the selected database engine in an isolated environment with synthetic data. Apply the recovery steps above and verify the migration ledger, administrator access, preferences, audit history, and invalidated access records. Confirm that the source stayed unchanged before recording the result.
 
 See [Architecture](../architecture.md), [Verification and release](release.md) and [Baseline evidence](baseline-evidence.md). Use baseline evidence to confirm which checks ran and which release risks remain.

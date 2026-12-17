@@ -1,4 +1,4 @@
-import { expect, test, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type WebSocketRoute } from '../cross-app-test';
 
 for (const rapid of [false, true]) {
   test(`team switching keeps one socket and independent session revocation (rapid: ${rapid})`, async ({ page }) => {

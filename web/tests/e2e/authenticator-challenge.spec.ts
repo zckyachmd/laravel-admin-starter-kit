@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('challenge keeps six equal OTP slots and switches to a full-width recovery field', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

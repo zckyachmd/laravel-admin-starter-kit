@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 const pending = { id: 7, reason: 'I need to review invitations.', status: 'pending', requested_at: '2026-12-15T03:00:00Z', resolved_at: null };
 const resolved = { ...pending, status: 'resolved', resolved_at: '2026-12-15T03:15:00Z' };

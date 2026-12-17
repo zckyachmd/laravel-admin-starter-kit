@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 const segment = process.env.CROSS_APP_PORTAL_PREFIX ?? '';
 const scope = segment ? `/${segment}/` : '/';
@@ -19,6 +19,11 @@ test('error pages show real public identity, then the one public offline documen
     }
   }
 
+  await page.goto(scope + 'login?lang=id');
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL), { timeout: 15_000 })
+    .toBe(baseURL + scope + 'sw.js');
+  await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
+
   expect((await page.goto(scope + 'unknown-branding-test?lang=id'))?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible();
   await expect(page.getByRole('banner').getByText(appName, { exact: true })).toBeVisible();
@@ -27,7 +32,7 @@ test('error pages show real public identity, then the one public offline documen
   await checkLogo('.auth-header .portal-brand');
 
   await page.goto(scope + 'login?lang=id');
-  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(baseURL + scope + 'sw.js');
+  await expect(page.getByRole('heading', { name: 'Masuk ke akun' })).toBeVisible();
   const traffic: string[] = [];
   page.on('request', (request) => traffic.push(request.url()));
   await context.setOffline(true);

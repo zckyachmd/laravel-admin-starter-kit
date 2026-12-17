@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('auth links stay in one document and localize the page title', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });

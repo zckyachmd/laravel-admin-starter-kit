@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 for (const outcome of ['visible', 'blurred', 'closed'] as const) {
   test(`foreground reservation only acknowledges a displayed toast (${outcome})`, async ({ page }) => {

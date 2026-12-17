@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('Scalar renders the canonical contract without exposing a request client or making network calls', async ({ page, request, baseURL }) => {
   const traffic: string[] = [];

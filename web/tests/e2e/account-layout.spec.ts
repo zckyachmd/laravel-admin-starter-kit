@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGOQdEsDIgYIBQAUZgMV6AzKPAAAAABJRU5ErkJggg==', 'base64');
 
@@ -52,7 +52,7 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   await picker.getByRole('radio', { name: /Jakarta/ }).check();
   await picker.getByRole('button', { name: 'Use this time zone' }).click();
   await save.click();
-  await expect(page.getByRole('status').filter({ hasText: 'Preference saved.' })).toBeVisible();
+  await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(zone).toHaveText('Asia/Jakarta');
 
@@ -62,7 +62,7 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   await picker.getByRole('radio', { name: /Follow device/ }).check();
   await picker.getByRole('button', { name: 'Use this time zone' }).click();
   await save.click();
-  await expect(page.getByRole('status').filter({ hasText: 'Preference saved.' })).toBeVisible();
+  await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
   await tabs.getByRole('link', { name: 'Security' }).click();
   const passwordTrigger = page.getByRole('button', { name: 'Change password' });
   await passwordTrigger.click();

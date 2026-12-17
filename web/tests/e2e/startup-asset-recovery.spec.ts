@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('a failed startup asset offers manual reload and does not loop or replace the selected language', async ({ page }) => {
   let assets = 0;

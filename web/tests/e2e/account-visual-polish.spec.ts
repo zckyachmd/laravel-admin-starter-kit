@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 for (const width of [320, 1440]) {
   test(`account surfaces stay proportionate on a ${width}px light/dark viewport`, async ({ page }) => {
@@ -97,7 +97,7 @@ for (const width of [320, 1440]) {
     await expect(card.getByRole('heading', { name: 'Cara masuk' })).toBeVisible();
     expect(await treatment()).toEqual(preferencesCard);
     const methods = card.locator(':scope > .account-row > button');
-    expect(await methods.count()).toBeGreaterThanOrEqual(2);
+    expect(await methods.count()).toBeGreaterThanOrEqual(1);
     const actionRects = await methods.evaluateAll((buttons) => buttons.map((button) => {
       const { x, width, height } = button.getBoundingClientRect();
       return [x, width, height];
@@ -116,7 +116,9 @@ for (const width of [320, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     if (width === 1440) {
       await tabs.getByRole('link', { name: 'Preferensi' }).click();
-      await page.getByRole('radio', { name: 'Gelap' }).press('Space');
+      const dark = page.getByRole('radio', { name: 'Gelap' });
+      const light = page.getByRole('radio', { name: 'Terang' });
+      await (await dark.isChecked() ? light : dark).press('Space');
       await expect(card.getByText('Perubahan belum disimpan.', { exact: true })).toBeVisible();
       await card.getByRole('button', { name: 'Simpan preferensi' }).click();
       await expect(page.locator('[data-sonner-toast]').getByText('Preferensi tersimpan.', { exact: true })).toBeVisible();

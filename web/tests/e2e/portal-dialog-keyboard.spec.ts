@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '../cross-app-test';
 
 async function showKeyboard(page: Page, top: number, height: number) {
   // Emulate Safari's visual viewport moving independently of the CSS layout viewport.

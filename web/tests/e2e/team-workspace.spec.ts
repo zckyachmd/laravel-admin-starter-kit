@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 const instanceNavigation = { users: true, roles: true, activity: true, audit_trail: false, settings: true, diagnostics: true };
 const memberNavigation = { ...instanceNavigation, settings: false, diagnostics: false };

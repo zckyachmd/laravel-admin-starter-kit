@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 async function login(page: Page, identifier: string, password: string) {
   await page.goto('/login?lang=en');
@@ -106,7 +106,7 @@ test('Inbox reopens with its previous contents while a fresh request is pending'
   let reads = 0;
   let unblock = () => {};
   const pending = new Promise<void>((resolve) => { unblock = resolve; });
-  const one = { id: 'one', created_at: '2026-12-15T15:00:00Z', read_at: null };
+  const one = { id: 'one', type: 'portal_access_request_submitted', created_at: '2026-12-15T15:00:00Z', read_at: null };
   await page.route('**/api/v1/notifications', async (route) => {
     const readNumber = ++reads;
     if (readNumber === 2) await pending;

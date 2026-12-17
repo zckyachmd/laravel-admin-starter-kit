@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('admin reviews settings, respects the deployment ceiling, and verifies saved state after reload', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

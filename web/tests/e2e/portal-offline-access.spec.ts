@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('offline session gate waits for connectivity before its first request', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

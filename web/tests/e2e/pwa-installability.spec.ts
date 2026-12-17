@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, expect, test } from '@playwright/test';
+import { chromium, expect, test } from '../cross-app-test';
 
 const segment = process.env.CROSS_APP_PORTAL_PREFIX ?? '';
 const prefix = segment ? `/${segment}` : '';

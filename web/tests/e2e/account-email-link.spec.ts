@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 for (const state of ['guest', 'signed-in', 'signed-in-id', 'wrong-account', 'malformed'] as const) {
   test(`opening an email verification link verifies once after sign-in (${state})`, async ({ page }) => {

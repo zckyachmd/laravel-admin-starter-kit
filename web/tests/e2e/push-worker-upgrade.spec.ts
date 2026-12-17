@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 import { registerAppWorker } from '../../src/lib/app-worker';
 
 const source = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');

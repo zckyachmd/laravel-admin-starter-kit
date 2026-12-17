@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 async function signIn(page: Page, password: string) {
   await page.goto('/login?lang=en');

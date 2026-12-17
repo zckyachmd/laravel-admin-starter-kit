@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 import type { operations } from '../../src/lib/api/generated/v1';
 
 type Health = operations['readHealth']['responses'][200]['content']['application/json'];

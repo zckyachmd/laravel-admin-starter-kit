@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('password remains the default and unconfigured controls leave no empty row', async ({ page }) => {
   await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({

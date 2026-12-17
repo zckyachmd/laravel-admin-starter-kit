@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('a topbar theme change preserves unsaved preferences and is not undone when they are saved', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

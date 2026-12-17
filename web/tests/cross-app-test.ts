@@ -1,0 +1,51 @@
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import { test as base } from '@playwright/test';
+
+export * from '@playwright/test';
+
+async function portIsAvailable(port: number) {
+  return new Promise<boolean>((resolve) => {
+    const probe = createServer();
+    probe.once('error', () => resolve(false));
+    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
+  });
+}
+
+export const test = base.extend<{ isolatedServer: void }>({
+  isolatedServer: [async ({ baseURL }, runFixture) => {
+    if (!baseURL) throw new Error('The cross-app fixture requires a base URL.');
+    const port = Number(new URL(baseURL).port);
+    if (!await portIsAvailable(port)) throw new Error(`The cross-app fixture port ${port} is already in use.`);
+    const server = spawn('sh', ['scripts/serve-cross-app-fixture.sh'], {
+      cwd: process.cwd(),
+      env: { ...process.env, CROSS_APP_PORT: String(port) },
+      detached: true,
+      stdio: 'ignore',
+    });
+    try {
+      const deadline = Date.now() + 30_000;
+      while (true) {
+        if (server.exitCode !== null || server.signalCode !== null) throw new Error('The cross-app fixture exited during startup.');
+        try {
+          const response = await fetch(new URL('/up', baseURL), { signal: AbortSignal.timeout(1000) });
+          if (response.ok) break;
+        } catch { /* Wait for the disposable server. */ }
+        if (Date.now() >= deadline) throw new Error('The cross-app fixture did not become ready.');
+        await delay(100);
+      }
+      await runFixture();
+    } finally {
+      if (server.pid && server.exitCode === null && server.signalCode === null) {
+        server.kill('SIGTERM');
+        await new Promise<void>((resolve) => server.once('exit', () => resolve()));
+      }
+      const deadline = Date.now() + 5_000;
+      while (!await portIsAvailable(port)) {
+        if (Date.now() >= deadline) throw new Error(`The cross-app fixture did not release port ${port}.`);
+        await delay(50);
+      }
+    }
+  }, { auto: true, timeout: 45_000 }],
+});

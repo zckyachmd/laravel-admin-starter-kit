@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 async function enableRecovery(page: Page) {
   // Exercise browser rendering and form behavior without sending email or altering fixture users.

@@ -355,8 +355,6 @@ network, and use TLS for traffic crossing hosts.
 Provisioning, bucket permissions, object backup and restore are operator steps;
 starting the container does not perform them. Check an authenticated avatar and
 directory export against the private bucket before accepting traffic.
-Validate the configuration without starting services with
-`sh docker/tests/rustfs-compose.test.sh`.
 
 ### Optional external RustFS storage
 

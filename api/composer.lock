@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "691d240745d42ae05149942fd01c489e",
+    "content-hash": "c5bad18fd7e2614e97988a7cdfe528f2",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -11088,66 +11088,6 @@
             },
             "time": "2022-02-21T01:04:05+00:00",
             "published-time": "2022-02-21T01:04:30+00:00"
-        },
-        {
-            "name": "phpro/grumphp-shim",
-            "version": "v2.27.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/phpro/grumphp-shim.git",
-                "reference": "78ba206e81df1605afbe757f084c0d20b29e206b"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/phpro/grumphp-shim/zipball/78ba206e81df1605afbe757f084c0d20b29e206b",
-                "reference": "78ba206e81df1605afbe757f084c0d20b29e206b",
-                "shasum": ""
-            },
-            "require": {
-                "composer-plugin-api": "~2.0",
-                "ext-json": "*",
-                "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0"
-            },
-            "replace": {
-                "phpro/grumphp": "self.version"
-            },
-            "require-dev": {
-                "humbug/box": "^4.7"
-            },
-            "bin": [
-                "grumphp",
-                "grumphp.phar"
-            ],
-            "type": "composer-plugin",
-            "extra": {
-                "class": "GrumPHP\\Composer\\GrumPHPPlugin"
-            },
-            "autoload": {
-                "psr-4": {
-                    "GrumPHP\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Toon Verwerft",
-                    "email": "toon.verwerft@phpro.be"
-                },
-                {
-                    "name": "Community",
-                    "homepage": "https://github.com/phpro/grumphp/graphs/contributors"
-                }
-            ],
-            "description": "GrumPHP Phar distribution",
-            "support": {
-                "issues": "https://github.com/phpro/grumphp-shim/issues",
-                "source": "https://github.com/phpro/grumphp-shim/tree/v2.27.2"
-            },
-            "time": "2026-11-20T12:06:04+00:00",
-            "published-time": "2026-11-20T12:06:24+00:00"
         },
         {
             "name": "phpstan/phpstan",

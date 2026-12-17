@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test.describe('browser language preferences', () => {
   test.use({ locale: 'id-ID' });

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 for (const width of [320, 1440]) test(`account passkey management separates list and add at ${width}px`, async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

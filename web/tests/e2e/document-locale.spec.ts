@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('confirmed language reaches the document, dialogs and toast announcements without a URL override', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

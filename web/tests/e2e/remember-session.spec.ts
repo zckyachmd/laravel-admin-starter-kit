@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 test('Ingat saya persists only an explicitly remembered database session', async ({ page, context, baseURL }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;

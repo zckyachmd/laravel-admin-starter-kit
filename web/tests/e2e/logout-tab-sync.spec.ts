@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 for (const cooldown of ['none', 'existing', 'first-check'] as const) {
   test(`confirmed logout updates a hidden tab without WebSocket or refresh (${cooldown})`, async ({ context, page }) => {

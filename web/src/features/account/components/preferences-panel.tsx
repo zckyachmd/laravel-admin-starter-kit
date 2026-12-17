@@ -92,7 +92,7 @@ function PreferencesForm({ preferences, state, locale, clearOverride, controlsDi
           setPush(undefined);
           setZone(undefined);
           if (languageDraft !== undefined) clearOverride();
-          toast.success(copy[saved.locale].saved, { id: 'account-preferences-saved' });
+          toast.success(copy[languageDraft === undefined ? locale : saved.locale].saved, { id: 'account-preferences-saved' });
         }
       } catch (error) {
         setFeedback(authError(error, 'saveFailed'));

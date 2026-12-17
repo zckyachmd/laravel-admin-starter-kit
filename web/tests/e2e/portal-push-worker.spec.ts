@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 const segment = process.env.CROSS_APP_PORTAL_PREFIX ?? '';
 const prefix = segment ? `/${segment}` : '';
@@ -61,7 +61,7 @@ test('installs the scoped worker with push off and cold-reloads only the public 
     await expect(page.getByText('Browser Fixture Admin')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Coba lagi' })).toHaveAttribute('href', scope + 'login?lang=id');
     await expect(page.locator('script[src]')).toHaveCount(0);
-    await expect(page.locator('script:not([src])')).toHaveCount(1);
+    await expect(page.locator('script:not([src])')).toHaveCount(2);
     await expect(page.getByRole('banner')).toHaveCount(1);
     await expect(page.getByText(appName + ' · Status koneksi', { exact: true })).toBeVisible();
     await expect(page.getByRole('status')).toHaveText('Offline');

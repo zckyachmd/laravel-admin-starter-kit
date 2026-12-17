@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 const loadingBar = (page: Page) => page.evaluate(() => {
   const root = document.getElementById('root')!;

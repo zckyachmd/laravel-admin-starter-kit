@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
 const json = { Accept: 'application/json' };
 
@@ -26,10 +26,10 @@ test('the static portal supports direct navigation and refresh without granting 
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/users');
-  await expect(page.getByRole('button', { name: 'Role access', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(/\/users$/);
-  await expect(page.getByRole('button', { name: 'Role access', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeVisible();
 
   const missingApi = await page.request.get('/api/v1/nonexistent-route', { headers: json });
   expect(missingApi.status()).toBe(404);
