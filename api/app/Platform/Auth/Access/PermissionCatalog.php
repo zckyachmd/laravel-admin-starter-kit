@@ -18,6 +18,8 @@ class PermissionCatalog
 
     public const string CHANGE_MEMBER_STATUS = 'users.change-member-status';
 
+    public const string END_USER_SESSIONS = 'users.end-sessions';
+
     public const string RESEND_USER_VERIFICATION = 'users.resend-verification';
 
     public const string RECOVER_USER_SIGN_IN = 'users.recover-sign-in';
@@ -41,6 +43,7 @@ class PermissionCatalog
             self::READ_USERS,
             self::EXPORT_USERS,
             self::CHANGE_MEMBER_STATUS,
+            self::END_USER_SESSIONS,
             self::RESEND_USER_VERIFICATION,
             self::RECOVER_USER_SIGN_IN,
             self::INVITE_MEMBER,

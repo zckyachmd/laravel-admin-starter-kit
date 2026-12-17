@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Teams\ManageTeamAccess;
+use App\Actions\Users\EndUserSessions;
 use App\Actions\Users\UserDirectory;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\User;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 final class ReadUser
 {
-    public function __invoke(Request $request, UserDirectory $directory, string $user, ManageTeamAccess $teamAccess): JsonResponse
+    public function __invoke(Request $request, UserDirectory $directory, string $user, ManageTeamAccess $teamAccess, EndUserSessions $sessions): JsonResponse
     {
         $actor = $request->user();
         $showTeams = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
@@ -27,8 +28,15 @@ final class ReadUser
         $teamIds = $showTeams ? $entry->teams->modelKeys() : [];
         $visibleRoles = array_values(array_filter($teamIds, fn (int $teamId): bool => $teamAccess->canReadRoles($teamId, $actor)));
 
+        $data = UserDirectoryEntry::listing($entry, $role, $showTeams, $canChangeStatus);
+        if ($canChangeStatus) {
+            $data['security']['passkey_count'] = $entry->passkeys()->count();
+        }
+        $sessionControl = $sessions->capability($actor, $entry);
+
         return response()->json(['data' => [
-            ...UserDirectoryEntry::listing($entry, $role, $showTeams, $canChangeStatus),
+            ...$data,
+            ...($sessionControl === null ? [] : ['session_control' => $sessionControl]),
             'username' => $entry->username,
             ...($visibleRoles === [] ? [] : ['team_roles' => $this->teamRoles($entry, $visibleRoles)]),
         ]]);

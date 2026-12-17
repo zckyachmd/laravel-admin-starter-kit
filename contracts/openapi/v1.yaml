@@ -3134,6 +3134,62 @@ paths:
         '401': { description: No authenticated session }
         '403': { description: User directory access denied }
         '404': { description: Account not found }
+  /api/v1/users/{user}/sessions/end-all:
+    post:
+      operationId: endUserSessions
+      tags: [Users]
+      summary: End all stored sessions for an eligible account without disabling it
+      description: Requires the instance permission users.end-sessions, operator password and any required authenticator step-up. Self and protected platform accounts are ineligible. Password, passkeys, authenticator, and account status are unchanged; future sign-in stays available.
+      parameters:
+        - name: user
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string, format: password, minLength: 1, maxLength: 72, writeOnly: true }
+                totp_code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+                reason:
+                  type: [string, 'null']
+                  maxLength: 500
+                  description: Optional audit note; omit or leave blank to record no reason. Do not include credentials.
+      responses:
+        '200':
+          description: Target sessions ended and audited, including when there were zero stored sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [sessions_ended]
+                    properties:
+                      sessions_ended: { type: integer, minimum: 0, description: Number of stored target sessions cleared. }
+        '401': { description: No authenticated session }
+        '403': { description: Instance permission denied or invalid origin }
+        '404': { description: Selected account not found }
+        '409': { description: Account context changed or target is not eligible }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Invalid proof or audit note }
+        '429':
+          description: Too many session control requests
+          headers:
+            Retry-After:
+              schema: { type: integer, minimum: 1 }
+        '503': { description: Safe database session revocation or step-up is unavailable }
   /api/v1/users/{user}/security-recovery:
     parameters:
       - name: user
@@ -4186,6 +4242,7 @@ components:
           properties:
             email_verified: { type: boolean }
             passkey_configured: { type: boolean }
+            passkey_count: { type: integer, minimum: 0, description: Detail-only number of registered passkeys for authorized security viewers. }
             totp_configured: { type: boolean }
         is_admin:
           type: boolean
@@ -4199,6 +4256,14 @@ components:
         requires_setup:
           type: boolean
           description: Present and true for a pending imported account, even if invitation issuance is disabled.
+        session_control:
+          type: object
+          description: Detail-only hints for the current operator with users.end-sessions; the write rechecks authorization.
+          additionalProperties: false
+          required: [can_end_all, requires_totp]
+          properties:
+            can_end_all: { type: boolean }
+            requires_totp: { type: boolean, description: Current operator authenticator required when the action is available. }
         username:
           type: [string, 'null']
           description: Present only on the individual account detail response.
@@ -4341,6 +4406,7 @@ components:
         - $ref: '#/components/schemas/PortalAuditRoleDefinitionUpdated'
         - $ref: '#/components/schemas/PortalAuditUserEmailVerificationRequested'
         - $ref: '#/components/schemas/PortalAuditUserSignInFactorDisabled'
+        - $ref: '#/components/schemas/PortalAuditUserSessionsEnded'
         - $ref: '#/components/schemas/PortalAuditUserStatusChanged'
         - $ref: '#/components/schemas/PortalAuditInvitationIssuedOrFailed'
         - $ref: '#/components/schemas/PortalAuditInvitationAccepted'
@@ -4360,6 +4426,7 @@ components:
           portal_role_definition_updated: '#/components/schemas/PortalAuditRoleDefinitionUpdated'
           user_email_verification_requested: '#/components/schemas/PortalAuditUserEmailVerificationRequested'
           user_sign_in_factor_disabled: '#/components/schemas/PortalAuditUserSignInFactorDisabled'
+          user_sessions_ended: '#/components/schemas/PortalAuditUserSessionsEnded'
           user_status_changed: '#/components/schemas/PortalAuditUserStatusChanged'
           member_invitation.issued: '#/components/schemas/PortalAuditInvitationIssuedOrFailed'
           member_invitation.failed: '#/components/schemas/PortalAuditInvitationIssuedOrFailed'
@@ -4442,6 +4509,17 @@ components:
         sessions_revoked: { type: integer, minimum: 0 }
         reason: { type: string, enum: [account_recovery, security, other] }
         reason_detail: { type: string, minLength: 1, maxLength: 500 }
+    PortalAuditUserSessionsEnded:
+      type: object
+      additionalProperties: false
+      required: [event, occurred_at, actor_id, subject_user_id, sessions_ended]
+      properties:
+        event: { type: string, const: user_sessions_ended }
+        occurred_at: { type: string, format: date-time }
+        actor_id: { type: integer, minimum: 1 }
+        subject_user_id: { type: integer, minimum: 1 }
+        sessions_ended: { type: integer, minimum: 0 }
+        reason: { type: string, maxLength: 500, description: Optional audit note included only for authorized session controllers. }
     PortalAuditUserEmailVerificationRequested:
       type: object
       additionalProperties: false

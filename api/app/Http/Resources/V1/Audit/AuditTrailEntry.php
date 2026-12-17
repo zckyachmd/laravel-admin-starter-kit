@@ -5,6 +5,7 @@ namespace App\Http\Resources\V1\Audit;
 use App\Actions\Users\AssistUserEmailVerification;
 use App\Actions\Users\DisableUserSignInFactor;
 use App\Enums\UserSecurityFactor;
+use App\Actions\Users\EndUserSessions;
 use App\Enums\UserStatusReason;
 use App\Models\AuditLog;
 use App\Platform\Activity\SettingsAudit;
@@ -33,6 +34,7 @@ final class AuditTrailEntry
         'user_status_changed',
         AssistUserEmailVerification::AUDIT_EVENT,
         DisableUserSignInFactor::AUDIT_EVENT,
+        EndUserSessions::AUDIT_EVENT,
         'member_invitation.issued',
         'member_invitation.failed',
         'member_invitation.accepted',
@@ -41,7 +43,7 @@ final class AuditTrailEntry
     ];
 
     /** @return array<string, mixed>|null */
-    public function project(AuditLog $entry, string $userClass, bool $mayReadUserStatusReason = false, bool $mayReadUserRecoveryReason = false): ?array
+    public function project(AuditLog $entry, string $userClass, bool $mayReadUserStatusReason = false, bool $mayReadUserRecoveryReason = false, bool $mayReadSessionEndReason = false): ?array
     {
         $event = $entry->event;
         if (in_array($event, self::TEAM_EVENTS, true) && filter_var($entry->getAttribute('team_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
@@ -77,6 +79,8 @@ final class AuditTrailEntry
             AssistUserEmailVerification::AUDIT_EVENT => $actor !== $subject && $entry->getAttribute('team_id') === null ? [] : null,
             DisableUserSignInFactor::AUDIT_EVENT => $actor !== $subject && $entry->getAttribute('team_id') === null
                 ? $this->userFactorRecovery($entry, $mayReadUserRecoveryReason) : null,
+            EndUserSessions::AUDIT_EVENT => $actor !== $subject && $entry->getAttribute('team_id') === null
+                ? $this->userSessionsEnded($entry, $mayReadSessionEndReason) : null,
             'user_status_changed' => $this->userStatusDiff($entry, $mayReadUserStatusReason),
             'console_user_created' => $this->consoleCreation($entry, $actor),
             'console_user_two_factor_reset' => [],
@@ -161,6 +165,19 @@ final class AuditTrailEntry
 
         return ['factor' => $factor, 'sessions_revoked' => $count]
             + ($mayReadReason ? UserStatusReason::published($entry->getProperty('reason'), $entry->getProperty('reason_detail')) ?? [] : []);
+    }
+
+    /** @return array{sessions_ended: int, reason?: string}|null */
+    private function userSessionsEnded(AuditLog $entry, bool $mayReadReason): ?array
+    {
+        $count = $entry->getProperty('sessions_ended');
+        if (! is_int($count) || $count < 0) {
+            return null;
+        }
+
+        $note = $mayReadReason ? EndUserSessions::publishableReason($entry->getProperty('reason')) : null;
+
+        return ['sessions_ended' => $count] + ($note === null ? [] : ['reason' => $note]);
     }
 
     /** @return array{first_admin: bool}|null */

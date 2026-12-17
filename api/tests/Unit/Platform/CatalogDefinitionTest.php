@@ -12,7 +12,7 @@ final class CatalogDefinitionTest extends TestCase
     {
         $keys = [
             'portal.access', 'account.manage-own', 'users.read', 'users.export',
-            'users.change-member-status', 'users.resend-verification', 'users.recover-sign-in', 'users.invite-member', 'access.read', 'activity.read', 'diagnostics.read', 'audit.read',
+            'users.change-member-status', 'users.end-sessions', 'users.resend-verification', 'users.recover-sign-in', 'users.invite-member', 'access.read', 'activity.read', 'diagnostics.read', 'audit.read',
         ];
 
         $this->assertSame($keys, PermissionCatalog::builtInPermissions());

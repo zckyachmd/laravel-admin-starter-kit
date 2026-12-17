@@ -33,6 +33,8 @@ final class ListAuditTrail
             && $actor->can(PermissionCatalog::READ_AUDIT_TRAIL) && $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $mayReadUserRecoveryReason = $teamId === null && $actor instanceof User
             && $actor->can(PermissionCatalog::READ_AUDIT_TRAIL) && $actor->can(PermissionCatalog::RECOVER_USER_SIGN_IN);
+        $mayReadSessionEndReason = $teamId === null && $actor instanceof User
+            && $actor->can(PermissionCatalog::READ_AUDIT_TRAIL) && $actor->can(PermissionCatalog::END_USER_SESSIONS);
         $query = AuditLog::query()->where('team_id', $teamId)
             ->where('log_name', AuditLogWriter::LOG_NAME)
             ->whereIn('event', AuditTrailEntry::EVENTS)
@@ -58,7 +60,7 @@ final class ListAuditTrail
             }
             $processed++;
             $last = $entry;
-            $row = $projection->project($entry, $userClass, $mayReadUserStatusReason, $mayReadUserRecoveryReason);
+            $row = $projection->project($entry, $userClass, $mayReadUserStatusReason, $mayReadUserRecoveryReason, $mayReadSessionEndReason);
             if ($row === null) {
                 continue;
             }

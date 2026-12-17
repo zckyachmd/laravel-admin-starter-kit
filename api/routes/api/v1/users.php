@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Access\RoleAssignmentsController;
 use App\Http\Controllers\Api\V1\Users\AuthorizePresenceBroadcast;
+use App\Http\Controllers\Api\V1\Users\EndUserSessionsController;
 use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
 use App\Http\Controllers\Api\V1\Users\ReadUser;
@@ -42,6 +43,12 @@ Route::patch('/{user}/status', UpdateUserStatus::class)
     ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:5,1,portal-user-status:'])
     ->can(PermissionCatalog::CHANGE_MEMBER_STATUS)
     ->name('status.update');
+
+Route::post('/{user}/sessions/end-all', EndUserSessionsController::class)
+    ->where('user', '[1-9][0-9]{0,17}')
+    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:5,1,portal-user-end-sessions:'])
+    ->can(PermissionCatalog::END_USER_SESSIONS)
+    ->name('sessions.end-all');
 
 Route::get('/{user}/security-recovery', [UserSecurityRecoveryController::class, 'show'])
     ->where('user', '[1-9][0-9]{0,17}')

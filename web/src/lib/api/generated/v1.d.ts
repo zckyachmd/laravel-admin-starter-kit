@@ -1389,6 +1389,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user}/sessions/end-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End all stored sessions for an eligible account without disabling it
+         * @description Requires the instance permission users.end-sessions, operator password and any required authenticator step-up. Self and protected platform accounts are ineligible. Password, passkeys, authenticator, and account status are unchanged; future sign-in stays available.
+         */
+        post: operations["endUserSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user}/security-recovery": {
         parameters: {
             query?: never;
@@ -1891,6 +1911,8 @@ export interface components {
             security?: {
                 email_verified: boolean;
                 passkey_configured: boolean;
+                /** @description Detail-only number of registered passkeys for authorized security viewers. */
+                passkey_count?: number;
                 totp_configured: boolean;
             };
             is_admin: boolean;
@@ -1899,6 +1921,12 @@ export interface components {
             status_revision?: number;
             /** @description Present and true for a pending imported account, even if invitation issuance is disabled. */
             requires_setup?: boolean;
+            /** @description Detail-only hints for the current operator with users.end-sessions; the write rechecks authorization. */
+            session_control?: {
+                can_end_all: boolean;
+                /** @description Current operator authenticator required when the action is available. */
+                requires_totp: boolean;
+            };
             /** @description Present only on the individual account detail response. */
             username?: string | null;
         };
@@ -2001,7 +2029,7 @@ export interface components {
             actor_id: number;
             subject_user_id: number;
         };
-        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAccountTwoFactorDisabled"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserEmailVerificationRequested"] | components["schemas"]["PortalAuditUserSignInFactorDisabled"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
+        PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAccountTwoFactorDisabled"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserEmailVerificationRequested"] | components["schemas"]["PortalAuditUserSignInFactorDisabled"] | components["schemas"]["PortalAuditUserSessionsEnded"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
         PortalAuditWebPushChanged: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -2091,6 +2119,20 @@ export interface components {
             /** @enum {string} */
             reason?: "account_recovery" | "security" | "other";
             reason_detail?: string;
+        };
+        PortalAuditUserSessionsEnded: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            event: "user_sessions_ended";
+            /** Format: date-time */
+            occurred_at: string;
+            actor_id: number;
+            subject_user_id: number;
+            sessions_ended: number;
+            /** @description Optional audit note included only for authorized session controllers. */
+            reason?: string;
         };
         PortalAuditUserEmailVerificationRequested: {
             /**
@@ -8157,6 +8199,105 @@ export interface operations {
             };
             /** @description Account not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    endUserSessions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    password: string;
+                    totp_code?: string;
+                    /** @description Optional audit note; omit or leave blank to record no reason. Do not include credentials. */
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Target sessions ended and audited, including when there were zero stored sessions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Number of stored target sessions cleared. */
+                            sessions_ended: number;
+                        };
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Instance permission denied or invalid origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selected account not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account context changed or target is not eligible */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid proof or audit note */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many session control requests */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Safe database session revocation or step-up is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
