@@ -46,7 +46,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   expect(Math.abs((await menu.boundingBox())!.x - (rowBounds.x + 15))).toBeLessThan(2);
   await expect(menu.getByRole('separator')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await rowHeader.getByRole('button').press('Shift+F10');
+  await action.press('Shift+F10');
   await menu.getByRole('menuitem', { name: 'View details' }).click();
   await expect(page).toHaveURL(/\/users\/78/);
   await expect(page.getByRole('heading', { name: member.name })).toBeVisible();
@@ -105,6 +105,10 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   await filterTrigger.click();
   await expect(filterRegion).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Show details · Nara Lestari' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show details · Nara Lestari' }).press('Shift+F10');
+  await expect(page.getByRole('menuitem', { name: 'View details' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Actions for Nara Lestari' })).toBeFocused();
   const actionBounds = await page.getByRole('button', { name: 'Actions for Nara Lestari' }).boundingBox();
   expect(actionBounds!.x + actionBounds!.width).toBeLessThanOrEqual(320);
   const nameBounds = await page.getByText('Nara Lestari', { exact: true }).boundingBox();
