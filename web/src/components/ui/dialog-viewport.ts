@@ -28,11 +28,15 @@ export function observeDialogViewport() {
     const focused = document.activeElement;
     if (!(focused instanceof HTMLElement)) return;
     const dialog = focused.closest<HTMLElement>('.ui-dialog-content, dialog[open]:not(.portal-drawer)');
-    if (!dialog || dialog.scrollHeight <= dialog.clientHeight) return;
+    if (!dialog) return;
+    // A dialog can pin its header and actions and scroll only the form body.
+    const body = focused.closest<HTMLElement>('[data-dialog-scroll-body]');
+    const scroller = body && dialog.contains(body) && body.scrollHeight > body.clientHeight ? body : dialog;
+    if (scroller.scrollHeight <= scroller.clientHeight) return;
     const field = focused.getBoundingClientRect();
-    const bounds = dialog.getBoundingClientRect();
-    if (field.bottom > bounds.bottom - 8) dialog.scrollTop += field.bottom - bounds.bottom + 8;
-    else if (field.top < bounds.top + 8) dialog.scrollTop += field.top - bounds.top - 8;
+    const bounds = scroller.getBoundingClientRect();
+    if (field.bottom > bounds.bottom - 8) scroller.scrollTop += field.bottom - bounds.bottom + 8;
+    else if (field.top < bounds.top + 8) scroller.scrollTop += field.top - bounds.top - 8;
   }
 
   function schedule() {

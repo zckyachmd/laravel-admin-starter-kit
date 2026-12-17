@@ -190,7 +190,7 @@
   html[data-dialog-viewport] .ui-dialog-content.totp-dialog {
     inset-block-start: calc(max(var(--portal-safe-top), var(--dialog-viewport-top, 0px)) + 8px);
     inset-block-end: auto;
-    max-block-size: max(0px, calc(var(--dialog-viewport-height, 100dvh) - 16px));
+    max-block-size: max(0px, calc(var(--dialog-viewport-top, 0px) + var(--dialog-viewport-height, 100dvh) - max(var(--portal-safe-top), var(--dialog-viewport-top, 0px)) - 16px));
   }
   .totp-backup-codes { grid-template-columns: minmax(0, 1fr); }
   .totp-dialog-body { gap: 11px; }

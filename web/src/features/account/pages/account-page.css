@@ -151,6 +151,7 @@
     inset-block-start: auto;
     inset-block-end: max(8px, calc(var(--portal-safe-bottom) + 6px));
   }
+  .ui-dialog-content[role="alertdialog"] .account-dialog-footer { margin-block-start: 20px; }
   .ui-dialog-content.account-email-dialog { width: auto; }
   .account-email-dialog :is(.account-dialog-footer > button, input[type="email"]) { min-height: 44px; }
 }

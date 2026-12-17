@@ -231,7 +231,7 @@ export function TotpEnrollmentPanel({ status, locale, controlsDisabled, running,
     {status === 'available' && <TotpDialog primary open={open} setOpen={close} trigger={copy.setup} actionLabel={copy.setupAction} disabled={disabled}
       title={title} description={description} locale={locale} busy={running}>
       <form method="post" ref={formRef} tabIndex={-1} onSubmit={submit} aria-busy={running}>
-        <div className="totp-dialog-body">
+        <div className="totp-dialog-body" data-dialog-scroll-body="">
           {!zoom && <ol className={step === 'backup' ? 'sr-only' : 'totp-steps'}>{copy.steps.map((label, n) => <li key={label} aria-current={n === index ? 'step' : undefined}>{n + 1}. {label}</li>)}</ol>}
           {setup.step === 'password' && <PrepareAuthenticator locale={locale} disabled={disabled} invalid={error === copy.invalidPassword} />}
           {setup.step === 'verify' && <>
