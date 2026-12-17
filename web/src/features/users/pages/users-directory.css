@@ -103,13 +103,25 @@
 .users-toolbar > form:has(.users-search-clear) input { padding-inline-end: 2.5rem; }
 .users-toolbar .users-search-clear { position: absolute; inset-block: 0; inset-inline-end: .15rem; width: 2.4rem; padding: 0; border-radius: .5rem; }
 .users-inline-filters { padding: .65rem .76rem .8rem; margin: 0 .76rem .65rem; border: 1px solid var(--line); border-radius: .7rem; }
-.users-filter-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-block-end: .5rem; min-block-size: 36px; }
-.users-inline-filters h2 { margin: 0; color: var(--muted); font-size: .8125rem; font-weight: 650; }
+.users-filter-controls { display: flex; align-items: end; gap: .35rem; }
+.users-filter-controls > .users-filter-form { flex: 1; min-inline-size: 0; }
+.users-filter-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 42px;
+  border-radius: .6rem;
+  padding: 0;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .users-filter-clear { inline-size: 44px; block-size: 44px; }
+}
 .users-filter-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .65rem; }
 .users-filter-form [data-slot=select-trigger] { width: 100%; min-width: 0; }
 .users-filter-form [data-slot=select-value] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .users-filter-toggle[aria-expanded='true'] .users-filter-chevron { transform: rotate(180deg); }
-.users-table-mode { order: 2; width: auto; min-height: 2rem; font-size: .75rem; }
+
 @container (max-width: 420px) {
   .users-filter-form { grid-template-columns: minmax(0, 1fr); }
 }
@@ -119,9 +131,17 @@
 .users-search svg { position: absolute; inset: 50% auto auto .73rem; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .users-search input { width: 100%; padding-inline-start: 2.24rem; }
 .users-toolbar-summary { border-block: 1px solid var(--line); min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: .55rem; padding: .35rem .85rem; font-size: .78rem; font-weight: 720; }
-.users-summary-controls, .users-filter-chips { display: flex; min-width: 0; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
-.users-filter-chips button, .users-count { display: inline-flex; align-items: center; gap: .25rem; padding: .08rem .38rem; border-radius: 7px; background: color-mix(in srgb, var(--line) 65%, var(--panel)); font-size: .72rem; line-height: 1.55; font-weight: 730; overflow-wrap: anywhere; }
-.users-filter-chips button { min-height: 1.55rem; }
+.users-filter-chips { display: flex; min-width: 0; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
+.users-count { display: inline-flex; align-items: center; padding: .08rem .38rem; border-radius: 7px; background: color-mix(in srgb, var(--line) 65%, var(--panel)); font-size: .72rem; line-height: 1.55; font-weight: 730; }
+.users-filter-chips button { max-inline-size: 100%; min-block-size: 1.75rem; white-space: normal; text-align: start; background: var(--panel); }
+.users-filter-chips button span { min-inline-size: 0; overflow-wrap: anywhere; }
+.users-filter-chips button svg { flex: none; }
+@media (hover: hover) {
+  .users-filter-chips button:hover { background: var(--canvas); }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .users-filter-chips button { min-block-size: 44px; }
+}
 .users-table-feedback { display: grid; padding: 1rem; justify-items: start; gap: .6rem; }
 .users-table-feedback p { margin: 0; }
 .users-table-skeleton > div { border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: .65rem; padding: .7rem .86rem; }
@@ -181,7 +201,7 @@
 .users-detail-dialog .users-details dd { text-align: start; }
 @container (max-width: 620px) {
   .users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .users-table-mode { min-height: 2.5rem; }
+
   .users-toolbar > form { grid-column: 1 / -1; }
   .data-table thead { display: none; }
   .data-table [data-compact-hidden] { display: none; }
@@ -243,7 +263,6 @@
 }
 @media (max-width: 480px) {
   .users-filter-form { grid-template-columns: minmax(0, 1fr); }
-  .users-filter-heading button { min-block-size: 44px; }
 }
 @container (max-width: 620px) {
   .users-panel .data-table thead { display: block; }

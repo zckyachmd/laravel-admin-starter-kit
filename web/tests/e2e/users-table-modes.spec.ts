@@ -91,8 +91,8 @@ test('compact mobile pagination keeps the default size and supports page-boundar
       meta: { ...fixtureMeta(size, current), ...(params.get('pagination') === 'cursor' ? { next_cursor: null, prev_cursor: null } : {}) } } });
   });
   await openDirectory(page);
-  await page.getByRole('combobox', { name: 'Table mode' }).click();
-  await page.getByRole('option', { name: 'Pagination' }).click();
+  await expect(page.getByRole('combobox', { name: 'Table mode' })).toHaveCount(0);
+  await page.goto('/users?lang=en&view=page');
   await expect(page.getByRole('combobox', { name: 'Rows per page' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Last page' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Go to page' }).click();

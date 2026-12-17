@@ -31,6 +31,13 @@ for (const width of [1440, 390, 320]) {
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
     const filter = page.getByRole('region', { name: 'Directory filters' });
     await expect(filter.getByText('Sort', { exact: true })).toHaveCount(0);
+    await expect(filter.getByRole('heading', { name: 'Directory filters' })).toHaveClass('sr-only');
+    const clearFilters = filter.getByRole('button', { name: 'Clear filters', exact: true });
+    const selectedFilters = page.getByRole('group', { name: 'Active filters' });
+    const filterHeight = (await filter.boundingBox())!.height;
+    await expect(clearFilters).toHaveCount(0);
+    await expect(selectedFilters).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Table mode' })).toHaveCount(0);
     const team = filter.getByRole('button', { name: 'Teams', exact: true });
     await team.click();
     const search = page.getByRole('combobox', { name: 'Search teams' });
@@ -56,6 +63,15 @@ for (const width of [1440, 390, 320]) {
     await expect(filter.getByRole('button', { name: 'Apply filters' })).toHaveCount(0);
     await expect(page).toHaveURL(/team_id=3/);
     await expect(region.getByRole('rowheader')).toHaveCount(1);
+    await expect(selectedFilters.getByRole('button', { name: 'Remove filter: Operasional' })).toHaveAttribute('data-slot', 'badge');
+    await expect(clearFilters).toHaveText('');
+    const clearBox = await clearFilters.boundingBox();
+    if (width < 720) {
+      expect(clearBox!.width).toBeGreaterThanOrEqual(44);
+      expect(clearBox!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect((await filter.boundingBox())!.height).toBeCloseTo(filterHeight, 0);
+    await page.locator('.users-panel').screenshot({ path: info.outputPath('filter-selected.png'), animations: 'disabled' });
     expect(filterRequests).toHaveLength(1);
     await expect(region.getByText('All results loaded')).toHaveCount(0);
     const action = region.getByRole('button', { name: /actions.*Nara Lestari/i });
@@ -75,9 +91,26 @@ for (const width of [1440, 390, 320]) {
     await expect(drawer).toHaveCount(0);
     await expect(page).toHaveURL(/\/users\?.*team_id=3/);
     await page.getByRole('button', { name: /Filter/ }).click();
-    await filter.getByRole('button', { name: 'Clear filters', exact: true }).click();
+    const status = filter.getByRole('combobox', { name: 'Status' });
+    await clearFilters.focus();
+    await clearFilters.press('Enter');
     await expect(page).not.toHaveURL(/team_id=/);
-    await expect(filter.getByRole('button', { name: 'Clear filters', exact: true })).toHaveCount(0);
+    await expect(clearFilters).toHaveCount(0);
+    await expect(status).toBeFocused();
+    await expect(selectedFilters).toHaveCount(0);
+    await expect(page.locator('.users-toolbar-summary > span')).toContainText('22');
     await expect(team).toHaveText('All teams');
+
+    await status.click();
+    // Freeze the debounce so Clear always beats the pending navigation.
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 50));
+    await page.getByRole('option', { name: 'Active', exact: true }).press('Enter');
+    await clearFilters.press('Enter');
+    await page.clock.fastForward(300);
+    await page.clock.resume();
+    await expect(page).not.toHaveURL(/status=/);
+    expect(filterRequests).toHaveLength(1);
+    await expect(selectedFilters).toHaveCount(0);
   });
 }

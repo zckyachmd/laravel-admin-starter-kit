@@ -2,9 +2,9 @@ import { ChevronDownIcon, ListFilterIcon, SearchIcon, UserCheckIcon, UsersRoundI
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { tablePageSizes } from '@/components/data-table-pager';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Locale } from '@/locales';
 import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { UsersExportMenu } from '../components/users-export-menu';
@@ -40,7 +40,8 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
   const meta = typeof result === 'object' ? result.meta : undefined;
   const stats = meta?.stats ?? priorMeta?.stats;
   const number = new Intl.NumberFormat(locale);
-  const team = team_id === undefined ? undefined : priorMeta?.teams?.find(({ id }) => id === team_id);
+  const teamLabel = team_id === undefined ? undefined : priorMeta?.teams?.find(({ id }) => id === team_id)?.name ?? ui.teams;
+  const statusLabel = status === 'active' ? t.active : status === 'disabled' ? t.disabled : undefined;
 
   function navigate(next: UsersQuery) {
     const params = new URLSearchParams(search);
@@ -52,14 +53,11 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
     if (mode === 'page' && !params.has('page') && !params.has('view')) params.set('view', 'page');
     if (params.toString() !== search.toString()) setSearch(params);
   }
-  function changeTable(nextMode: 'page' | 'cursor') {
-    setSearch((current) => {
-      const next = new URLSearchParams(current);
-      next.set('view', nextMode);
-      next.delete('page');
-      return next;
-    });
+  function removeFilter(filter: 'status' | 'team_id') {
+    navigate({ [filter]: undefined, page: 1 });
+    filterTrigger.current?.focus({ preventScroll: true });
   }
+
   function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = new FormData(event.currentTarget).get('q');
@@ -109,18 +107,18 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
         apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
       <div className="users-toolbar-summary">
         <span aria-live="polite">{meta ? ui.results(number.format(meta.total)) : ''}</span>
-        <div className="users-summary-controls">
-        <Select value={mode} onValueChange={(value) => { if (value === 'page' || value === 'cursor') changeTable(value); }}>
-          <SelectTrigger aria-label={labels.mode} className="users-table-mode"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="cursor">{labels.scroll}</SelectItem><SelectItem value="page">{labels.pages}</SelectItem></SelectContent>
-        </Select>
-          <div className="users-filter-chips">
-          {status && <Button variant="ghost" onClick={() => navigate({ status: undefined, page: 1 })}>
-            {status === 'active' ? t.active : t.disabled}<XIcon size={12} aria-hidden="true" />
-          </Button>}
-          {team && <Button variant="ghost" onClick={() => navigate({ team_id: undefined, page: 1 })}>{team.name}<XIcon size={12} aria-hidden="true" /></Button>}
-          </div>
-        </div>
+        {(statusLabel || teamLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
+          {statusLabel && <Badge asChild variant="outline">
+            <button type="button" aria-label={ui.removeFilter(statusLabel)} onClick={() => removeFilter('status')}>
+              <span>{statusLabel}</span><XIcon aria-hidden="true" />
+            </button>
+          </Badge>}
+          {teamLabel && <Badge asChild variant="outline">
+            <button type="button" aria-label={ui.removeFilter(teamLabel)} onClick={() => removeFilter('team_id')}>
+              <span>{teamLabel}</span><XIcon aria-hidden="true" />
+            </button>
+          </Badge>}
+        </div>}
       </div>
       <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
         pendingPage={directory.pendingPage}
