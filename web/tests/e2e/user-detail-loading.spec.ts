@@ -13,7 +13,7 @@ async function signIn(page: Page) {
 
 for (const { width, tab, locale, title, loading } of [
   { width: 1440, tab: 'summary', locale: 'id', title: 'Detail pengguna', loading: 'Memuat detail pengguna' },
-  { width: 390, tab: 'access', locale: 'en', title: 'User details', loading: 'Loading user details' },
+  { width: 390, tab: 'summary', locale: 'en', title: 'User details', loading: 'Loading user details' },
   { width: 320, tab: 'security', locale: 'id', title: 'Detail pengguna', loading: 'Memuat detail pengguna' },
   { width: 390, tab: 'history', locale: 'id', title: 'Detail pengguna', loading: 'Memuat detail pengguna' },
 ]) {

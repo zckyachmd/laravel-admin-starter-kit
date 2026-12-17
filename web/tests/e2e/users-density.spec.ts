@@ -52,6 +52,9 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(indicator).toHaveCSS('white-space', 'nowrap');
     expect(await indicator.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
     await expect(first.getByText(longEmail, { exact: true })).toHaveCSS('text-overflow', 'ellipsis');
+    const disabledIdentity = region.getByRole('rowheader', { name: /Pengguna Demo 7/ });
+    await expect(disabledIdentity).toBeVisible();
+    await expect(disabledIdentity.locator('[data-status="disabled"]')).toHaveCount(0);
     if (width === 1440) {
       await expect(first.getByText(longTeam, { exact: true })).toHaveCSS('text-overflow', 'ellipsis');
       await expect(first.getByText('+1', { exact: true })).toBeVisible();
@@ -89,11 +92,10 @@ for (const width of [1440, 768, 390, 320]) {
     const tabs = detail.locator('.user-detail-tabs');
     expect(await tabs.evaluate((element) => element.scrollWidth)).toBe(await tabs.evaluate((element) => element.clientWidth));
     const heading = detail.getByRole('heading', { name: longName });
-    await expect(heading).toHaveCSS('white-space', 'nowrap');
-    await expect(heading).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(heading).toHaveCSS('overflow-wrap', 'anywhere');
     const identity = detail.locator('.user-detail-identity');
-    await expect(identity.getByText(longEmail, { exact: true })).toHaveCount(0);
-    await expect(identity.locator('[data-status="active"]')).toBeVisible();
+    await expect(identity.getByText(longEmail, { exact: true })).toBeVisible();
+    await expect(identity.locator('[data-presence="unknown"]')).toBeVisible();
     const box = (await detail.boundingBox())!;
     expect(box.y).toBe(0);
     expect(width - box.x - box.width).toBe(0);
@@ -102,9 +104,9 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(detail).toHaveCSS('border-radius', width >= 768 ? '12px 0px 0px 12px' : '0px');
     await capture('drawer-security');
     await detail.getByRole('link', { name: locale === 'id' ? 'Ringkasan' : 'Overview' }).click();
-    const overview = detail.locator('.users-details');
-    await expect(overview.getByText(longName, { exact: true })).toHaveCSS('white-space', 'normal');
-    await expect(overview.getByText(longEmail, { exact: true })).toHaveCSS('white-space', 'normal');
+    const overview = detail.locator('.user-detail-summary');
+    await expect(overview.getByText(longName, { exact: true })).toHaveCount(0);
+    await expect(overview.getByText(longEmail, { exact: true })).toHaveCount(0);
     await capture('drawer-full-identity');
 
     // Safari-style keyboard occlusion: the panel stays inside the visual viewport and scrolls internally.

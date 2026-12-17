@@ -15,7 +15,7 @@ import { authCopy } from '@/locales/auth';
 import { directoryPagingCopy, directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
 import { maxPage, readUser, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate, useSearchParams } from 'react-router';
-import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
+import { userDetailHref, userRolesHref, type UserDetailTarget } from '../lib/user-detail-links';
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 import { readUserSecurityRecovery, type RecoveryFactor } from '../api/user-security-recovery-api';
 import { EndUserSessions, endSessionsLabel } from './end-user-sessions';
@@ -112,7 +112,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
   }
   function items(choice: NonNullable<typeof menu>): MenuAction[] {
     const { user, anchor } = choice;
-    const open = (tab: UserDetailTab) => () => {
+    const open = (tab: UserDetailTarget) => () => {
       void navigate(userDetailHref(user.id, tab, search.toString()));
     };
     const values: MenuAction[] = [
@@ -126,7 +126,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       } });
     }
     if (user.teams !== undefined) {
-      values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: open('access') });
+      values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: open('teams') });
     }
     if (user.security !== undefined) {
       values.push({ id: 'security', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });

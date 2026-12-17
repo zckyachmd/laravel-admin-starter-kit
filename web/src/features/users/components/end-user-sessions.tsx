@@ -112,21 +112,23 @@ export function UserSessionsSection({ id, name, accountId, locale, control, expi
 }) {
   const t = copy[locale];
   const [open, setOpen] = useState(false);
+  const eligible = control.can_end_all && control.active_sessions !== null && control.active_sessions > 0;
+  const confirming = open && eligible;
+  if (open && !eligible) setOpen(false);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!confirming) return;
     onConfirmingChange(true);
     return () => onConfirmingChange(false);
-  }, [open, onConfirmingChange]);
-  return <section aria-label={t.label} className="mt-2 grid gap-2">
-    <div className="user-detail-section-heading"><h3>{t.label}</h3></div>
+  }, [confirming, onConfirmingChange]);
+  return <section aria-label={t.label} className="user-detail-sessions">
     <ul className="user-detail-methods"><li className="user-detail-method">
       <span className="user-detail-method-icon"><LogOutIcon size={17} aria-hidden="true" /></span>
-      <span className="user-detail-method-label"><strong aria-live="polite">{control.active_sessions === null
-        ? t.unavailableCount : t.count(new Intl.NumberFormat(locale).format(control.active_sessions), control.active_sessions === 1)}</strong></span>
-      {control.can_end_all && <Button ref={button} variant="secondary" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>}
+      <span className="user-detail-method-label"><strong>{t.label}</strong><span className="users-status" aria-live="polite">{control.active_sessions === null
+        ? t.unavailableCount : t.count(new Intl.NumberFormat(locale).format(control.active_sessions), control.active_sessions === 1)}</span></span>
+      {eligible && <Button ref={button} variant="ghost" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>}
     </li></ul>
-    {open && control.can_end_all && <EndUserSessions {...{ id, name, accountId, locale, control, expireSession, onEnded }} close={() => setOpen(false)}
+    {confirming && <EndUserSessions {...{ id, name, accountId, locale, control, expireSession, onEnded }} close={() => setOpen(false)}
       restoreFocus={() => button.current?.focus({ preventScroll: true })} />}
   </section>;
 }

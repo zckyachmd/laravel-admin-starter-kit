@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,10 +12,11 @@ import { DirectoryFilters } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
+import type { DisplayPresence } from '../hooks/use-directory-presence';
 import { useUserDirectory } from '../hooks/use-users-query';
 import './users-directory.css';
 
-export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, backgroundSearch }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams }) {
+export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, backgroundSearch, renderDetail }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; renderDetail?: (presence: ReadonlyMap<number, DisplayPresence>) => ReactNode }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const { state: locationState, key: locationKey } = useLocation();
@@ -67,7 +68,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     directory.reload();
   }
 
-  return <div className="users-directory">
+  return <><div className="users-directory">
     <header className="users-directory-heading">
       <h1 className="ui-title">{t.title}</h1>
       <p>{ui.description}</p>
@@ -119,5 +120,5 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
           } }}
         setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => filterTrigger.current?.focus({ preventScroll: true })} />
     </section>
-  </div>;
+  </div>{renderDetail?.(directory.presence)}</>;
 }

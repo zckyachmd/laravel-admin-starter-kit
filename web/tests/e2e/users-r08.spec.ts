@@ -52,7 +52,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await menu.getByRole('menuitem', { name: 'View details' }).click();
   await expect(page).toHaveURL(/\/users\/78/);
   await expect(page.getByRole('heading', { name: member.name })).toBeVisible();
-  await page.getByRole('link', { name: 'Access', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('dialog').getByText('Design', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close user details' }).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);

@@ -118,7 +118,7 @@ test('authorized session section distinguishes unavailable count from zero witho
   await page.setViewportSize({ width: 320, height: 700 });
   await fixtures(page);
   await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
-    session_control: { can_end_all: false, requires_totp: false, active_sessions: null } } } }));
+    session_control: { can_end_all: true, requires_totp: false, active_sessions: null } } } }));
   await page.goto('/users/42?lang=en&tab=security');
   const sessions = page.getByRole('region', { name: 'Sessions', exact: true });
   await expect(sessions.getByText('Active session count unavailable')).toBeVisible();

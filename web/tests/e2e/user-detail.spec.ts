@@ -20,15 +20,19 @@ for (const width of [320, 390, 768, 1440]) {
         team_roles: [{ team_id: 3, roles: ['Koordinator', 'Reviewer'] }, { team_id: 4, roles: ['Anggota'] }], security: { email_verified: true, passkey_configured: false, totp_configured: true } },
     } }));
     await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
-    await page.goto('/users/42?lang=id&from=q%3DNara');
+    await page.goto('/users/42?lang=id&from=q%3DNara' + (width === 320 ? '&tab=access' : ''));
     const detail = page.getByRole('dialog', { name: 'Detail pengguna' });
     await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
     await expect(detail).toHaveAttribute('data-vaul-drawer-direction', 'right');
-    await expect(detail.locator('.user-detail-name').getByText('Aktif', { exact: true })).toBeVisible();
-    await expect(detail.getByText('Peran aplikasi', { exact: true })).toBeVisible();
-    await detail.getByRole('link', { name: 'Akses', exact: true }).click();
+    await expect(detail.locator('.user-detail-identity').getByText('nara@example.test', { exact: true })).toBeVisible();
+    await expect(detail.locator('.users-avatar [data-presence=unknown]')).toBeVisible();
+    await expect(detail.getByRole('heading', { name: 'Akses seluruh portal' })).toBeVisible();
+    await expect(detail.getByRole('link', { name: 'Ringkasan', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(detail.getByRole('link', { name: 'Akses', exact: true })).toHaveCount(0);
     const capture = process.env.USER_DRAWER_CAPTURE_DIR;
-    await expect(detail.getByRole('heading', { name: 'Keanggotaan tim' })).toBeVisible();
+    const membership = detail.getByRole('heading', { name: 'Keanggotaan per tim' });
+    await expect(membership).toBeVisible();
+    if (width === 320) await expect(membership).toBeFocused();
     const teams = detail.locator('.user-detail-teams');
     if (width === 768) {
       await expect(detail.getByText('Belum tergabung dalam tim.')).toBeVisible();
@@ -40,14 +44,14 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(teams.getByRole('listitem').last().getByText('Anggota')).toBeVisible();
       await expect(teams.getByRole('listitem').last()).toHaveCSS('border-bottom-width', '0px');
     }
-    const manage = detail.getByRole('link', { name: 'Kelola peran' });
+    const manage = detail.getByRole('link', { name: 'Kelola peran aplikasi' });
     if (width === 390) await expect(manage).toHaveCount(0);
     else {
       await expect(manage).toHaveAttribute('href', '/roles?user=42&lang=id');
       if (width === 320) expect((await manage.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
     if (capture) await page.screenshot({ path: capture + '/users-access-' + width + '.png', animations: 'disabled' });
-    await expect(detail.getByText('Peran aplikasi', { exact: true })).toHaveCount(0);
+    await expect(detail.getByRole('link', { name: 'Kelola tim' })).toHaveCount(0);
     await detail.getByRole('link', { name: 'Keamanan', exact: true }).click();
     await expect(detail.getByRole('heading', { name: 'Pemulihan akses' })).toBeVisible();
     await expect(detail.getByText('Terverifikasi', { exact: true })).toBeVisible();

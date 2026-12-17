@@ -8,22 +8,24 @@ import type { DisplayPresence } from '../hooks/use-directory-presence';
 
 export type DirectoryPresence = (id: number) => DisplayPresence | undefined;
 
-export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUser; locale: Locale; getPresence?: DirectoryPresence }) {
-  const initials = user.name.trim().split(/\s+/u).slice(0, 2).map((word) => Array.from(word)[0]?.toLocaleUpperCase(locale)).join('');
-  const presence = getPresence?.(user.id);
+export function UserAvatar({ name, locale, presence }: { name: string; locale: Locale; presence?: DisplayPresence }) {
+  const initials = name.trim().split(/\s+/u).slice(0, 2).map((word) => Array.from(word)[0]?.toLocaleUpperCase(locale)).join('');
   const label = presence && directoryUi[locale].presence[presence];
+  return <span className="users-avatar"><span aria-hidden="true">{initials || '?'}</span>
+    {presence && <Tooltip>
+      <TooltipTrigger asChild><span role="img" tabIndex={0} aria-label={label} data-presence={presence} /></TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>}
+  </span>;
+}
+
+export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUser; locale: Locale; getPresence?: DirectoryPresence }) {
   return <span className="users-identity">
-    <span className="users-avatar"><span aria-hidden="true">{initials || '?'}</span>
-      {presence && <Tooltip>
-        <TooltipTrigger asChild><span role="img" tabIndex={0} aria-label={label} data-presence={presence} /></TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>}
-    </span>
+    <UserAvatar name={user.name} locale={locale} presence={getPresence?.(user.id)} />
     <span className="users-identity-label">
       <strong className="users-table-text" title={user.name}>{user.name}</strong>
       <span className="users-identity-meta">
         <span className="users-table-text" title={user.email}>{user.email}</span>
-        {user.is_disabled && <AccountStatus user={user} locale={locale} />}
       </span>
     </span>
   </span>;

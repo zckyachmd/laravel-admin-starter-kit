@@ -53,12 +53,12 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
         <span className="users-status" data-status={enabled === true ? 'active' : undefined}>{enabled == null ? t.unavailable : enabled ? positive : negative}</span>
         {index === 1 && passkeyCount !== undefined && <span className="ui-muted">{new Intl.NumberFormat(locale).format(passkeyCount)} {locale === 'id' || passkeyCount === 1 ? 'passkey' : 'passkeys'}</span>}
       </div>
-      {index !== 0 && canRecover(index === 1 ? 'passkeys' : 'totp') && <Button type="button"
-        variant="secondary" className="user-detail-method-action"
+      {index !== 0 && enabled === true && canRecover(index === 1 ? 'passkeys' : 'totp') && <Button type="button"
+        variant="ghost" className="user-detail-method-action"
         onClick={(event) => { factorTrigger.current = event.currentTarget; setFactor(index === 1 ? 'passkeys' : 'totp'); }}>
         {assistedFactorLabel(index === 1 ? 'passkeys' : 'totp', locale)}
       </Button>}
-      {index === 0 && canSend && !open && <Button ref={actionButton} className="user-detail-method-action" variant="secondary" onClick={() => setOpen(true)}>{t.action}</Button>}
+      {index === 0 && canSend && !open && <Button ref={actionButton} className="user-detail-method-action" variant="ghost" onClick={() => setOpen(true)}>{t.action}</Button>}
       {index === 0 && canSend && open && <div className="user-detail-method-confirm">
         <UserVerificationConfirm {...{ id, accountId, locale, expireSession }} close={() => {
           setOpen(false);

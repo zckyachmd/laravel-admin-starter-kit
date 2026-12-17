@@ -43,6 +43,8 @@ for (const width of [320, 390, 1440]) {
     await expect(menu.getByRole('menuitem')).toHaveText(actions);
     await menu.getByRole('menuitem', { name: 'Teams', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'User details' });
+    await expect(page).toHaveURL(/section=teams/);
+    await expect(drawer.getByRole('heading', { name: 'Team memberships' })).toBeFocused();
     await expect(drawer.getByText('Operasional')).toBeVisible();
     expect(await drawer.locator('.user-detail-teams li').last().evaluate((node) => getComputedStyle(node).borderBlockEndWidth)).toBe('0px');
     await drawer.getByRole('link', { name: 'Overview' }).click();
