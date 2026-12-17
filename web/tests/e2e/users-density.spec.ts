@@ -162,6 +162,10 @@ for (const width of [1440, 768, 390, 320]) {
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     await page.route('**/api/v1/users/1', (route) => route.fulfill({ json: { data: buildUser(1) } }));
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: [buildUser(1)], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1,
+        next_cursor: null, prev_cursor: null, stats: metrics },
+    } }));
     await page.goto('/users/1?lang=en&from=q%3DNara');
     const drawer = page.getByRole('dialog', { name: 'User details' });
     const html = page.locator('html');
