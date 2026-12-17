@@ -55,13 +55,19 @@ final class AsyncUserExportTest extends TestCase
         $id = $this->queue($owner, ['q' => 'Synthetic', 'format' => 'csv', 'locale' => 'id']);
         $this->assertSame($id, $this->queue($owner, ['q' => ' Synthetic ', 'format' => 'csv', 'locale' => 'id']));
         $this->assertDatabaseCount('user_directory_exports', 1);
-        $this->assertSame(2, Queue::connection('database')->size('default'));
+        $queue = Queue::connection('database');
+        $this->assertSame(2, $queue->size('default'));
+        $this->assertStringNotContainsString('Synthetic', DB::table('jobs')->orderBy('id')->value('payload'));
+        $this->assertGreaterThanOrEqual(now()->addDay()->subSecond()->timestamp, DB::table('jobs')->max('available_at'));
 
         $export = UserDirectoryExport::query()->findOrFail($id);
         $this->assertStringNotContainsString('Synthetic', $export->getRawOriginal('filters'));
         $this->getJson(self::PATH.'/'.$id.'/download')->assertConflict();
 
-        app()->call([(new WriteUserDirectoryExport($id)), 'handle']);
+        $job = $queue->pop('default');
+        $this->assertNotNull($job);
+        $job->fire();
+        $this->assertSame(1, $queue->size('default'));
         app()->call([(new WriteUserDirectoryExport($id)), 'handle']);
         $this->assertDatabaseCount('notifications', 1);
         Storage::disk('s3')->assertExists($export->objectKey());
@@ -77,7 +83,9 @@ final class AsyncUserExportTest extends TestCase
         $this->travelTo($export->expires_at->addSecond());
         $this->actingAs($owner, 'web')->get(self::PATH.'/'.$id.'/download')->assertGone();
         Storage::disk('s3')->assertExists($export->objectKey());
-        (new PurgeUserDirectoryExport($id))->handle();
+        $cleanup = $queue->pop('default');
+        $this->assertNotNull($cleanup);
+        $cleanup->fire();
         (new PurgeUserDirectoryExport($id))->handle();
         Storage::disk('s3')->assertMissing($export->objectKey());
         $this->assertDatabaseMissing('user_directory_exports', ['id' => $id]);

@@ -51,8 +51,14 @@ final class UserExportFiles
 
     public static function remove(UserDirectoryExport $export): void
     {
-        if (! self::disk()->delete($export->objectKey())) {
-            throw new RuntimeException('Unable to remove a directory export.');
+        try {
+            if (self::disk()->delete($export->objectKey())) {
+                return;
+            }
+        } catch (Throwable) {
+            // Keep provider-specific URLs and credential details out of failed job logs.
         }
+
+        throw new RuntimeException('Unable to remove a directory export.');
     }
 }
