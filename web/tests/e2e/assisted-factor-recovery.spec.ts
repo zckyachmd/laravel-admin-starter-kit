@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 const approvalId = '12345678-1234-4234-8234-123456789abc';
 const approval = { id: approvalId, factor: 'passkeys', approved: false, expires_at: '2099-01-01T12:00:00Z' };
