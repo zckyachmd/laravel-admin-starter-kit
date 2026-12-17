@@ -1,5 +1,5 @@
 export const usersDirectoryCopy = {
-  title: 'Pengguna', search: 'Cari berdasarkan nama atau email', status: 'Status', all: 'Semua status',
+  title: 'Pengguna', search: 'Cari berdasarkan nama atau email', searchPlaceholder: 'Nama atau email', status: 'Status', all: 'Semua status',
   apply: 'Terapkan filter', name: 'Nama', email: 'Email', role: 'Peran', admin: 'Admin', member: 'Anggota',
   active: 'Aktif', setupRequired: 'Perlu penyiapan akun', disabled: 'Nonaktif', loading: 'Memuat pengguna…', empty: 'Tidak ada pengguna yang ditemukan.',
   failed: 'Daftar pengguna tidak dapat dimuat.', retry: 'Coba lagi', pages: 'Halaman daftar pengguna',

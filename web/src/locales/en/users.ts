@@ -1,5 +1,5 @@
 export const usersDirectoryCopy = {
-  title: 'User Directory', search: 'Search by name or email', status: 'Status', all: 'All statuses',
+  title: 'User Directory', search: 'Search by name or email', searchPlaceholder: 'Name or email', status: 'Status', all: 'All statuses',
   apply: 'Apply filters', name: 'Name', email: 'Email', role: 'Role', admin: 'Admin', member: 'Member',
   active: 'Active', setupRequired: 'Setup required', disabled: 'Disabled', loading: 'Loading users…', empty: 'No users found.',
   failed: 'We couldn’t load the user directory.', retry: 'Try again', pages: 'User directory pages',
@@ -84,7 +84,7 @@ export const directoryUi = {
   emailVerified: 'Email verified', emailNotVerified: 'Email not verified', passkeySet: 'Passkey set up', passkeyUnset: 'No passkey set up',
   totpSet: 'Two-factor authentication enabled', totpUnset: 'Two-factor authentication not enabled', securityUnknown: 'Security details not available',
   noRole: 'No app role', noTeam: 'No team', rowLabel: (name: string) => 'Actions for ' + name,
-  results: (value: string) => value + ' results', range: (first: string, last: string, total: string) => `${first}–${last} of ${total}`,
+  results: (value: string, count: number) => `${value} ${count === 1 ? 'result' : 'results'}`, range: (first: string, last: string, total: string) => `${first}–${last} of ${total}`,
   reasons: { policy: 'Policy or access change', security: 'Account security', account_recovery: 'Account recovery', account_verification: 'Account verification', administrative: 'Administrative', other: 'Other' },
 } as const;
 

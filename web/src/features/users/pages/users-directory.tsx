@@ -89,7 +89,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
         <form key={q ?? ''} role="search" aria-label={t.title} onSubmit={applySearch}>
           <label className="users-search">
             <span className="sr-only">{t.search}</span><SearchIcon size={17} aria-hidden="true" />
-            <input className="ui-input" name="q" type="text" inputMode="search" placeholder={t.search} defaultValue={q ?? ''} maxLength={maxSearchLength} />
+            <input className="ui-input" name="q" type="text" inputMode="search" placeholder={t.searchPlaceholder} defaultValue={q ?? ''} maxLength={maxSearchLength} />
           </label>
           {q && <Button type="button" variant="ghost" className="users-search-clear" aria-label={labels.clearQuery}
             onClick={() => navigate({ q: undefined, page: 1 })}><XIcon size={16} aria-hidden="true" /></Button>}
@@ -106,7 +106,7 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
       <DirectoryFilters open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
         apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
       <div className="users-toolbar-summary">
-        <span aria-live="polite">{meta ? ui.results(number.format(meta.total)) : ''}</span>
+        <span aria-live="polite">{meta ? ui.results(number.format(meta.total), meta.total) : ''}</span>
         {(statusLabel || teamLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
           {statusLabel && <Badge asChild variant="outline">
             <button type="button" aria-label={ui.removeFilter(statusLabel)} onClick={() => removeFilter('status')}>
