@@ -212,8 +212,13 @@ test('holder approves authenticator recovery with a request-bound native passkey
       }, options as Parameters<typeof PublicKeyCredential.parseRequestOptionsFromJSON>[0]);
     }
     expect((await post(holder, ownerUrl + '/approve-passkey', { credential: await assertWithKey(generic.data.options) })).status).toBe(422);
-    const fresh = await post(holder, ownerUrl + '/passkey-options', {});
-    expect((await post(holder, ownerUrl + '/approve-passkey', { credential: await assertWithKey(fresh.data.options) })).status).toBe(204);
+    await holder.goto('/account?lang=en#account-security');
+    const panel = holder.getByRole('region', { name: 'Sign-in recovery requests' });
+    await panel.getByRole('button', { name: 'Review approval' }).click();
+    const approvedByBrowser = holder.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/' + ownerUrl + '/approve-passkey');
+    await panel.getByRole('button', { name: 'Approve with a passkey' }).click();
+    expect((await approvedByBrowser).status()).toBe(204);
+    await expect(panel.getByText('Approved; waiting for your administrator')).toBeVisible();
 
     const approved = await post(page, operatorUrl + '/requests', { factor: 'totp' });
     expect(approved.data.data).toMatchObject({ id: approvalId, approved: true });
