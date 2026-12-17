@@ -31,12 +31,27 @@ for (const width of [1440, 390, 320]) {
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
     const filter = page.getByRole('region', { name: 'Directory filters' });
     await expect(filter.getByText('Sort', { exact: true })).toHaveCount(0);
-    await filter.getByRole('button', { name: /teams/i }).click();
-    const search = filter.getByPlaceholder('Search teams');
+    const team = filter.getByRole('button', { name: 'Teams', exact: true });
+    await team.click();
+    const search = page.getByRole('combobox', { name: 'Search teams' });
+    await expect(search).toBeFocused();
+    await search.fill('not a team');
+    await expect(page.getByText('No teams found.')).toBeVisible();
+    await search.press('Escape');
+    await expect(search).toHaveCount(0);
+    await expect(filter).toBeVisible();
+    await expect(team).toBeFocused();
+    await team.press('Enter');
+    const popup = page.getByRole('dialog', { name: 'Search teams' });
+    await expect(popup).toBeVisible();
+    const bounds = await popup.boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
     await search.fill('Oper');
     expect(filterRequests).toHaveLength(0);
     await page.screenshot({ path: info.outputPath('team-search.png'), animations: 'disabled' });
-    await expect(filter.getByRole('option', { name: 'Editorial' })).toHaveCount(0);
+    await expect(popup.getByRole('option', { name: 'Editorial' })).toHaveCount(0);
+    await search.press('ArrowDown');
     await search.press('Enter');
     await expect(filter.getByRole('button', { name: 'Apply filters' })).toHaveCount(0);
     await expect(page).toHaveURL(/team_id=3/);
@@ -63,5 +78,6 @@ for (const width of [1440, 390, 320]) {
     await filter.getByRole('button', { name: 'Clear filters', exact: true }).click();
     await expect(page).not.toHaveURL(/team_id=/);
     await expect(filter.getByRole('button', { name: 'Clear filters', exact: true })).toHaveCount(0);
+    await expect(team).toHaveText('All teams');
   });
 }

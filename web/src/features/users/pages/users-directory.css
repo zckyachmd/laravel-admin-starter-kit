@@ -133,18 +133,6 @@
   }
 }
 
-.users-team-field { position: relative; }
-.users-team-picker-trigger { inline-size: 100%; min-inline-size: 0; justify-content: space-between; }
-.users-team-picker-trigger > span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.users-team-picker { position: absolute; z-index: 3; inset-block-start: calc(100% + .35rem); inset-inline: 0; min-inline-size: 0; box-shadow: 0 .5rem 1.5rem color-mix(in srgb, var(--text) 14%, transparent); border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); }
-.users-team-picker label { display: flex; align-items: center; gap: .5rem; padding-inline: .625rem; border-block-end: 1px solid var(--line); color: var(--muted); }
-.users-team-picker input { min-inline-size: 0; inline-size: 100%; min-block-size: 2.75rem; background: transparent; color: var(--text); }
-.users-team-picker label:focus-within { box-shadow: inset 0 -2px var(--ring); }
-.users-team-picker input:focus-visible { outline: none; }
-.users-team-picker [cmdk-list] { max-block-size: 11rem; overflow: auto; overscroll-behavior: contain; padding: .25rem; }
-.users-team-picker [cmdk-item], .users-team-picker [cmdk-empty] { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-block-size: 2.5rem; padding: .375rem .5rem; border-radius: .5rem; overflow-wrap: anywhere; }
-.users-team-picker [cmdk-item] { cursor: pointer; }
-.users-team-picker [cmdk-item][data-selected=true] { background: var(--canvas); }
 .users-panel .data-table thead { background: color-mix(in srgb, var(--canvas) 80%, var(--panel)); }
 .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button):active,
 .users-panel .data-table .users-row-menu[aria-expanded=true] {
@@ -167,7 +155,7 @@
 }
 @media (max-width: 480px) {
   .users-filter-form { grid-template-columns: minmax(0, 1fr); }
-  .users-team-picker [cmdk-item], .users-filter-heading button { min-block-size: 44px; }
+  .users-filter-heading button { min-block-size: 44px; }
 }
 @container (max-width: 620px) {
   .users-panel .data-table thead { display: block; }
