@@ -75,6 +75,7 @@ export const directoryUi = {
   changeConflict: 'Akun ini berubah. Periksa status terbaru sebelum mencoba lagi.',
   changeForbidden: 'Anda tidak lagi memiliki izin mengubah akun ini.', changeExpired: 'Formulir kedaluwarsa. Tutup lalu buka kembali.',
   changeUncertain: 'Perubahan belum dapat dipastikan. Periksa status terkini sebelum mencoba lagi.',
+  statusChangeScope: 'Perubahan di seluruh aplikasi',
   activateDetails: 'Pengguna bisa masuk kembali. Sesi sebelumnya tidak dipulihkan.',
   deactivateDetails: 'Sesi aktif berakhir. Pengguna tidak bisa masuk sampai akunnya diaktifkan kembali.',
   emailVerified: 'Email terverifikasi', emailNotVerified: 'Email belum terverifikasi', passkeySet: 'Passkey sudah disiapkan', passkeyUnset: 'Belum ada passkey',

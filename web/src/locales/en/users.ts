@@ -75,6 +75,7 @@ export const directoryUi = {
   changeConflict: 'The account changed. Check the latest status before trying again.',
   changeForbidden: 'You no longer have permission to change this account.', changeExpired: 'The form expired. Close it and open it again.',
   changeUncertain: 'The change could not be confirmed. Check the current status before trying again.',
+  statusChangeScope: 'Application-wide change',
   activateDetails: 'The user can sign in again. Previous sessions are not restored.',
   deactivateDetails: 'Active sessions end. The user cannot sign in until the account is reactivated.',
   emailVerified: 'Email verified', emailNotVerified: 'Email not verified', passkeySet: 'Passkey set up', passkeyUnset: 'No passkey set up',

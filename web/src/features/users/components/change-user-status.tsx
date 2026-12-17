@@ -75,7 +75,9 @@ export function ChangeUserStatus({ user, accountId, locale, expireSession, close
       <DialogHeader title={action + '?'} closeLabel={ui.close} />
       <div className="users-dialog-body">
         <DialogDescription className="users-dialog-person"><strong>{user.name}</strong><span>{user.email}</span></DialogDescription>
-        <Alert variant={user.is_disabled ? "default" : "warning"} dismissible={false}><TriangleAlertIcon aria-hidden="true" /><AlertDescription>{user.is_disabled ? ui.activateDetails : ui.deactivateDetails}</AlertDescription></Alert>
+        <Alert variant={user.is_disabled ? 'default' : 'destructive'} dismissible={false}><TriangleAlertIcon aria-hidden="true" />
+          <AlertDescription><strong className="block">{ui.statusChangeScope}</strong>{user.is_disabled ? ui.activateDetails : ui.deactivateDetails}</AlertDescription>
+        </Alert>
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         <form className="users-status-form" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate aria-busy={pending}>
           <Field>
