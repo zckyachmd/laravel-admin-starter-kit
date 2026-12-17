@@ -203,14 +203,33 @@
 }
 
 .users-panel .data-table thead { background: color-mix(in srgb, var(--canvas) 80%, var(--panel)); }
+/* Paint feedback separately: collapsed table borders and row hit boxes stay unchanged. */
+.users-panel .data-table tbody > tr:not(.data-table-expanded) {
+  position: relative;
+  isolation: isolate;
+}
+.users-panel .data-table tbody > tr:not(.data-table-expanded)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px 4px;
+  border-radius: var(--users-radius-item);
+  pointer-events: none;
+}
+.users-panel .data-table tbody > tr:not(.data-table-expanded):active::before {
+  background: color-mix(in srgb, var(--text) 6%, var(--panel));
+}
+.users-panel .data-table tbody > tr:not(.data-table-expanded):has(:focus-visible)::before {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ring) 40%, transparent);
+}
 .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button):active,
 .users-panel .data-table .users-row-menu[aria-expanded=true] {
   color: var(--text);
   background: color-mix(in srgb, var(--text) 7%, var(--panel));
 }
 @media (hover: hover) {
-  .users-panel .data-table tbody > tr:not(.data-table-expanded):hover {
-    background: color-mix(in srgb, var(--text) 2.5%, var(--panel));
+  .users-panel .data-table tbody > tr:not(.data-table-expanded):hover:not(:active)::before {
+    background: color-mix(in srgb, var(--text) 4%, var(--panel));
   }
   .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button):hover:not(:active):not([aria-expanded=true]) {
     color: var(--text);
@@ -218,7 +237,8 @@
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion]) .users-panel .data-table :is(tbody > tr, .users-row-menu, .users-row-expand, th[aria-sort] button) {
+  :root:not([data-reduce-motion]) .users-panel .data-table tbody > tr:not(.data-table-expanded)::before { transition: background-color 120ms ease-out; }
+  :root:not([data-reduce-motion]) .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button) {
     transition: background-color 120ms ease-out, color 120ms ease-out;
   }
 }
