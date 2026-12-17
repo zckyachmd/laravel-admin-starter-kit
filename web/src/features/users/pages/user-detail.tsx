@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, XIcon } from 'lucide-react';
 import { workspacePaths } from '@/app/portal-paths';
@@ -37,22 +37,30 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const language = query.get('lang');
   if (language === 'id' || language === 'en') back.set('lang', language);
   const tab = detailTabs.find((t) => t === query.get('tab')) ?? 'summary';
-  const [drawerOpen, setDrawerOpen] = useState(true);
-  const closeRequested = useRef(false);
-  useLayoutEffect(() => () => { closeRequested.current = false; }, []);
+  const { key: locationKey } = useLocation();
+  const [drawer, setDrawer] = useState({ locationKey, open: true });
+  const [emailConfirming, setEmailConfirming] = useState(false);
+  const closeRequested = useRef<string>(null);
+  if (drawer.locationKey !== locationKey) setDrawer({ locationKey, open: true });
+  useLayoutEffect(() => () => { closeRequested.current = null; }, [locationKey]);
   const { detail, retry } = useUserDetail(accountId, id, expireSession);
 
   const href = (tab: UserDetailTab) => userDetailHref(id, tab, back.toString());
   const usersHref = workspacePaths.users + (back.size ? '?' + back : '');
   return <>
     <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles }} backgroundSearch={back} />
-    <Drawer direction="right" open={drawerOpen} autoFocus handleOnly repositionInputs={false}
-      onOpenChange={(open) => { if (!open) { closeRequested.current = true; setDrawerOpen(false); } }}>
-    <DrawerContent appearance="inset" aria-describedby={undefined} onPointerDownOutside={(event) => event.preventDefault()}
+    <Drawer direction="right" open={drawer.open} autoFocus handleOnly repositionInputs={false}
+      onOpenChange={(open) => {
+        if (!open && closeRequested.current !== locationKey) {
+          closeRequested.current = locationKey;
+          setDrawer({ locationKey, open: false });
+        }
+      }}>
+    <DrawerContent appearance="inset" aria-describedby={undefined} onPointerDownOutside={(event) => { if (emailConfirming) event.preventDefault(); }}
       onCloseAutoFocus={(event) => {
-        if (!closeRequested.current) return;
+        if (closeRequested.current !== locationKey) return;
         event.preventDefault();
-        closeRequested.current = false;
+        closeRequested.current = null;
         void navigate(usersHref, { replace: true, state: { focusDirectory: true } });
       }}>
     <DrawerHeader>
@@ -96,7 +104,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           </li>)}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
           {canManageRoles && <Link className="user-detail-link user-detail-role-link" to={userRolesHref(id, language)}>{t.manage}<ArrowRight size={14} aria-hidden="true" /></Link>}
         </>}
-        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} security={detail.security} {...{ id, accountId, locale, expireSession }} /></>}
+        {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} security={detail.security} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} /></>}
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}
       </div>
     </section>}

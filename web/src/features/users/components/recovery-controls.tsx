@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { KeyRoundIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
 import type { DirectoryUser } from '../api/users-api';
 import { toast } from 'sonner';
@@ -14,7 +14,7 @@ const copy = {
   en: { email: 'Email', passkey: 'Passkey', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Active', inactive: 'Not set up', unavailable: 'Unknown', action: 'Send verification email', prompt: 'Send a verification link to this account’s current email address?', cancel: 'Cancel', send: 'Send', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
 };
 
-export function RecoveryControls({ id, accountId, locale, expireSession, security }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security'] }) {
+export function RecoveryControls({ id, accountId, locale, expireSession, security, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; onConfirmingChange: (confirming: boolean) => void }) {
   const t = copy[locale];
   const [allowed, setAllowed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -30,6 +30,11 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
   }, [id]);
 
   const canSend = allowed && security?.email_verified === false;
+  const confirming = canSend && open;
+  useLayoutEffect(() => {
+    onConfirmingChange(confirming);
+    return () => { if (confirming) onConfirmingChange(false); };
+  }, [confirming, onConfirmingChange]);
   const methods = [
     { name: t.email, Icon: MailIcon, enabled: security?.email_verified, positive: t.verified, negative: t.unverified },
     { name: t.passkey, Icon: KeyRoundIcon, enabled: security?.passkey_configured, positive: t.registered, negative: t.inactive },
