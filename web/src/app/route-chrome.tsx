@@ -9,7 +9,7 @@ import './route-chrome.css';
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    portal?: { title?: (locale: Locale) => string | undefined; module?: string };
+    portal?: { title?: (locale: Locale) => string | undefined };
   }
 }
 
@@ -66,9 +66,9 @@ export function RouteChrome() {
   const activeWorkspace = workspacePresentation?.locationKey === key ? workspacePresentation : undefined;
   const locale = activeWorkspace?.locale ?? fallbackLocale;
   const phone = useSyncExternalStore(watchToastViewport, readToastViewport, () => false);
-  const route = useMatches({ select: (matches) => matches.at(-1)?.staticData.portal });
-  // Protected pages only publish their title once the current Workspace knows its locale.
-  const pageTitle = activeWorkspace?.title ?? (route?.module ? undefined : route?.title?.(locale));
+  const title = useMatches({ select: (matches) => matches.at(-1)?.staticData.portal?.title });
+  // Protected titles are supplied only by the Workspace once its locale is resolved.
+  const pageTitle = activeWorkspace?.title ?? title?.(locale);
   useDocumentPresentation(pageTitle, locale);
 
   // Suspense can start after the router has committed the new location.

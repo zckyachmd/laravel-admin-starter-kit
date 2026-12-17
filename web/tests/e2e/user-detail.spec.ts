@@ -1,15 +1,17 @@
 import { expect, test } from '../cross-app-test';
 
+const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
+
 for (const width of [320, 390, 768, 1440]) {
   test('user details preserve filters and show three security methods at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
     if (!password) throw Error('Use the disposable cross-app fixture.');
-    await page.goto('/login?lang=en');
+    await page.goto(prefix + '/login?lang=en');
     await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page).toHaveURL((url) => url.pathname === prefix + '/dashboard');
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
       data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: width !== 390 } },
       meta: { account_preferences: { locale: 'id', theme: 'system' } },
@@ -24,7 +26,7 @@ for (const width of [320, 390, 768, 1440]) {
       data: [{ id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false, requires_setup: false }],
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, has_more: false },
     } }));
-    await page.goto('/users/42?lang=id&from=q%3DNara' + (width === 320 ? '&tab=access' : ''));
+    await page.goto(prefix + '/users/42?lang=id&from=q%3DNara' + (width === 320 ? '&tab=access' : ''));
     const detail = page.getByRole('dialog', { name: 'Detail pengguna' });
     await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
     await expect(detail).toHaveAttribute('data-vaul-drawer-direction', 'right');
@@ -51,12 +53,18 @@ for (const width of [320, 390, 768, 1440]) {
     const manage = detail.getByRole('link', { name: 'Kelola peran aplikasi' });
     if (width === 390) await expect(manage).toHaveCount(0);
     else {
-      await expect(manage).toHaveAttribute('href', '/roles?user=42&lang=id');
+      await expect(manage).toHaveAttribute('href', prefix + '/roles?user=42&lang=id');
       if (width === 320) expect((await manage.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
     if (capture) await page.screenshot({ path: capture + '/users-access-' + width + '.png', animations: 'disabled' });
     await expect(detail.getByRole('link', { name: 'Kelola tim' })).toHaveCount(0);
     await detail.getByRole('link', { name: 'Keamanan', exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === prefix + '/users/42' && url.searchParams.get('tab') === 'security');
+    if (width === 1440) {
+      await page.goBack();
+      await expect(detail.getByRole('heading', { name: 'Akses seluruh portal' })).toBeVisible();
+      await page.goForward();
+    }
     await expect(detail.getByRole('heading', { name: 'Pemulihan akses' })).toBeVisible();
     await expect(detail.getByText('Terverifikasi', { exact: true })).toBeVisible();
     await expect(detail.getByText('Belum diatur', { exact: true })).toBeVisible();
@@ -70,7 +78,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(detail.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
     if (width < 768) await detail.getByRole('button', { name: 'Tutup detail pengguna' }).click();
     else await page.keyboard.press('Escape');
-    await expect(page).toHaveURL(/\/users\?q=Nara&lang=id$/);
+    await expect(page).toHaveURL((url) => url.pathname === prefix + '/users' && url.search === '?q=Nara&lang=id');
     await expect(detail).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Filter', exact: true })).not.toBeFocused();
     if (width === 1440) await expect(page.getByRole('button', { name: 'Aksi untuk Nara Lestari' })).toBeFocused();
@@ -116,7 +124,7 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
     return route.fulfill({ status: 204 });
   });
 
-  await page.goto('/users?lang=en');
+  await page.goto(prefix + '/users?lang=en');
   const action = page.getByRole('button', { name: 'Actions for Nara Lestari' });
   const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
   await expect(action).toBeVisible();

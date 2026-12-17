@@ -71,3 +71,24 @@ test('with denied module flags, direct routes and Help do not expose restricted 
   await expect(page.getByRole('main').locator('a[href^="/dashboard"]')).toBeVisible();
   await expect(page.getByRole('main').locator('a[href^="/users"], a[href^="/settings"]')).toHaveCount(0);
 });
+
+test('read-only navigation and direct routes make the same Activity and Audit decisions', async ({ page }) => {
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { id: 9876, name: 'Nadia', email: 'nav@example.test', active_team_id: 3, active_team_read_only: true,
+      navigation: { users: true, roles: true, activity: true, audit_trail: true, settings: false, diagnostics: false } },
+    meta: { account_preferences: { locale: 'en', theme: 'system' } },
+  } }));
+  const dataRequests: string[] = [];
+  await page.route(/\/api\/v1\/teams\/3\/(?:activity|audit-trail)(?:\?|$)/, (route) => {
+    dataRequests.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 403, json: {} });
+  });
+  for (const path of ['/activity', '/audit-trail']) {
+    await page.goto(prefix + path + '?lang=en');
+    await expect(page.getByText('Access was denied. Contact your administrator if this continues.')).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+    await expect(nav.getByRole('link', { name: 'Teams', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^(Activity|Audit trail)$/i })).toHaveCount(0);
+  }
+  expect(dataRequests).toEqual([]);
+});

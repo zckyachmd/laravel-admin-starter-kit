@@ -17,6 +17,17 @@ Internal workspace first. React 19 + TypeScript + Vite + Tailwind on the fronten
 | `contracts/openapi`, `web/src/lib/api` | OpenAPI is the contract source. The common API client consumes TypeScript generated into `web/src/lib/api/generated`; no PHP imports or business behavior. CSRF bootstrap and its request header belong to the API transport; sign-in and session reads remain in Auth. |
 | docs | Developer/operator guides, ADRs, release evidence and feature scope. |
 
+Workspace routes declare typed page metadata consumed by the shell. The same
+visibility function controls the authenticated outlet, sidebar, and command
+search; Laravel continues to enforce permissions. The Users detail pilot uses
+typed destinations and route IDs without changing the public query-string
+format (including existing filters, language and Back/Forward behavior).
+
+For a clean checkout, run `npm --prefix web run build` and then
+`git diff --exit-code HEAD -- web/src/route-tree.gen.ts`. When intentionally
+adding a route, commit the generated tree with the source changes. Keep this a
+local QA check; no GitHub Actions workflow needs to be added.
+
 The document renders a public, system-themed startup surface before the app
 bundle executes. React keeps the same progress indicator through route/session
 checks, with no cached account information. The optional external typeface

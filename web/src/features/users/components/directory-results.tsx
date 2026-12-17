@@ -14,8 +14,9 @@ import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { directoryPagingCopy, directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
 import { maxPage, readUser, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
-import { usePortalNavigate, usePortalSearchParams } from '@/lib/portal-routing';
-import { userDetailHref, userRolesHref, type UserDetailTarget } from '../lib/user-detail-links';
+import { useNavigate } from '@tanstack/react-router';
+import { usePortalSearchParams } from '@/lib/portal-routing';
+import { userDetailLink, userRolesLink, type UserDetailTarget } from '../lib/user-detail-links';
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 import { readUserSecurityRecovery, type RecoveryFactor } from '../api/user-security-recovery-api';
 import { EndUserSessions, endSessionsLabel } from './end-user-sessions';
@@ -35,7 +36,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const rowId = useId();
-  const navigate = usePortalNavigate();
+  const navigate = useNavigate();
   const [search] = usePortalSearchParams();
   const [expanded, setExpanded] = useState<number>();
   const [menu, setMenu] = useState<{ page: number; user: DirectoryUser; anchor: HTMLButtonElement; kind: 'dropdown' | 'context' }>();
@@ -113,7 +114,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
   function items(choice: NonNullable<typeof menu>): MenuAction[] {
     const { user, anchor } = choice;
     const open = (tab: UserDetailTarget) => () => {
-      void navigate(userDetailHref(user.id, tab, search.toString()));
+      void navigate(userDetailLink(user.id, tab, search.toString()));
     };
     const values: MenuAction[] = [
       { id: 'detail', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: open('summary') },
@@ -122,7 +123,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     if (canManageRoles) {
       const language = search.get('lang');
       values.push({ id: 'roles', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
-        void navigate(userRolesHref(user.id, language));
+        void navigate(userRolesLink(user.id, language));
       } });
     }
     if (user.teams !== undefined) {

@@ -1,4 +1,3 @@
-import type { Identity } from '@/features/auth';
 import { accountSectionFromHash, accountSectionHash, accountSectionId } from '@/features/account/account-sections';
 import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
 import { accountLayoutCopy } from '@/locales/account';
@@ -20,6 +19,7 @@ import type { Locale } from '@/locales';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import { portalHref } from '@/layouts/portal-navigation';
 import { workspacePaths } from './portal-paths';
+import { workspaceVisibility, type WorkspaceModule } from './workspace-access';
 
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
 const AuditTrailPage = lazy(() => import('@/features/audit-trail/audit-trail-page').then((module) => ({ default: module.AuditTrailPage })));
@@ -56,18 +56,6 @@ function AccountRoute() {
     passwordChanged={passwordChanged} authenticatorEnabled={authenticatorEnabled} />;
 }
 
-type NavigationIdentity = Pick<Identity, 'navigation' | 'active_team_id' | 'active_team_read_only' | 'teams'>;
-export function workspaceAccess(identity: NavigationIdentity) {
-  const view = identity.navigation;
-  const teamActive = identity.active_team_id != null;
-  const observer = identity.active_team_read_only === true;
-  return {
-    users: !teamActive && !observer && view?.users === true,
-    roles: !observer && view?.roles === true,
-    teams: (teamActive && view?.users === true) || (!teamActive && !!identity.teams?.length),
-    accessRequests: !observer && view?.access_requests === true,
-  };
-}
 const accessTitles = {
   en: { roles: 'Roles', teams: 'Teams', accessRequests: 'Access requests', selectTeam: 'Use the workspace switcher to choose a team.' },
   id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', selectTeam: 'Gunakan pengalih ruang kerja untuk memilih tim.' },
@@ -77,21 +65,21 @@ export function UsersQueryRoute() {
   const context = useWorkspaceOutlet();
   const identity = context.identity;
   // This feature is instance-only; a team switch or revoked navigation cannot render its cache.
-  if (!workspaceAccess(identity).users) return null;
+  if (!workspaceVisibility(identity).users) return null;
   const membership = identity.teams?.map(({ id, read_only }) => [id, read_only === true] as const)
     .sort(([left], [right]) => left - right);
-  const scope = JSON.stringify([identity.id, workspaceAccess(identity).roles, membership]);
+  const scope = JSON.stringify([identity.id, workspaceVisibility(identity).roles, membership]);
   return <UsersQueryScope key={scope}><Outlet /></UsersQueryScope>;
 }
 
 export function UserDetailRoute({ id }: { id: number }) {
   const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
-  return <UserDetail id={id} presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
+  return <UserDetail id={id} presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceVisibility(identity).roles} />;
 }
 
 function UsersRoute() {
   const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
-  return <UsersDirectory presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
+  return <UsersDirectory presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceVisibility(identity).roles} />;
 }
 
 function TeamsRoute() {
@@ -124,9 +112,6 @@ function AccessRequestsRoute() {
 
 function ActivityRoute() {
   const { identity, locale, expireSession } = useWorkspaceOutlet();
-  if (identity.active_team_read_only === true) {
-    return <p className="ui-muted">{locale === 'id' ? 'Aktivitas tidak tersedia dalam akses hanya baca.' : 'Activity is unavailable in read-only access.'}</p>;
-  }
   return <ActivityPage accountId={identity.id} teamId={identity.active_team_id ?? undefined}
     locale={locale} expireSession={expireSession} />;
 }
@@ -154,25 +139,29 @@ function DiagnosticsRoute() {
 }
 
 export type WorkspaceRouteHandle = {
-  module: ActivityModule | 'activity' | 'auditTrail' | 'roles' | 'teams' | 'accessRequests';
+  module: WorkspaceModule;
   title: (locale: Locale) => string;
-  gate?: keyof NonNullable<Identity['navigation']>;
-  available?: (identity: NavigationIdentity) => boolean;
   anchor?: (hash: string, locale: Locale) => { id: string; title?: string } | undefined;
   pending?: (hash: string) => ReactNode;
   visit?: ActivityVisit;
 };
 
+declare module '@tanstack/react-router' {
+  interface StaticDataRouteOption {
+    workspace?: WorkspaceRouteHandle;
+  }
+}
+
 export const workspacePages = {
   dashboard: { title: (locale) => workspaceCopy[locale].dashboard, Component: DashboardRoute, visit: { module: 'dashboard', scope: 'active-team' } },
-  users: { available: (identity) => workspaceAccess(identity).users, title: (locale) => usersTitle[locale], Component: UsersRoute, visit: { module: 'users', scope: 'active-team' } },
-  roles: { available: (identity) => workspaceAccess(identity).roles, title: (locale) => accessTitles[locale].roles, Component: RolesRoute },
-  teams: { available: (identity) => workspaceAccess(identity).teams, title: (locale) => accessTitles[locale].teams, Component: TeamsRoute },
-  accessRequests: { available: (identity) => workspaceAccess(identity).accessRequests, title: (locale) => accessTitles[locale].accessRequests, Component: AccessRequestsRoute },
-  activity: { gate: 'activity', title: (locale) => activityCopy[locale].title, Component: ActivityRoute },
-  auditTrail: { gate: 'audit_trail', title: (locale) => auditTrailCopy[locale].title, Component: AuditTrailRoute },
-  diagnostics: { gate: 'diagnostics', title: (locale) => diagnosticsTitle[locale], Component: DiagnosticsRoute, visit: { module: 'diagnostics', scope: 'instance' } },
-  settings: { gate: 'settings', title: (locale) => settingsTitle[locale], Component: SettingsRoute, visit: { module: 'settings', scope: 'instance' } },
+  users: { title: (locale) => usersTitle[locale], Component: UsersRoute, visit: { module: 'users', scope: 'active-team' } },
+  roles: { title: (locale) => accessTitles[locale].roles, Component: RolesRoute },
+  teams: { title: (locale) => accessTitles[locale].teams, Component: TeamsRoute },
+  accessRequests: { title: (locale) => accessTitles[locale].accessRequests, Component: AccessRequestsRoute },
+  activity: { title: (locale) => activityCopy[locale].title, Component: ActivityRoute },
+  auditTrail: { title: (locale) => auditTrailCopy[locale].title, Component: AuditTrailRoute },
+  diagnostics: { title: (locale) => diagnosticsTitle[locale], Component: DiagnosticsRoute, visit: { module: 'diagnostics', scope: 'instance' } },
+  settings: { title: (locale) => settingsTitle[locale], Component: SettingsRoute, visit: { module: 'settings', scope: 'instance' } },
   account: { title: (locale) => workspaceToolsCopy[locale].account, Component: AccountRoute, visit: { module: 'account', scope: 'instance' },
     anchor: (hash, locale) => {
       const section = accountSectionFromHash(hash);
@@ -188,5 +177,5 @@ export const workspacePages = {
 
 export function workspaceRouteOptions<M extends keyof typeof workspacePages>(module: M) {
   const { Component, ...metadata } = workspacePages[module];
-  return { component: Component, staticData: { portal: { module, ...metadata } } };
+  return { component: Component, staticData: { workspace: { module, ...metadata } } };
 }

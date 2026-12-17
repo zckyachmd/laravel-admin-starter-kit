@@ -8,6 +8,11 @@ export type PortalState = {
 export function parsePortalSearch(search: string) {
   return search ? { portalQuery: search.startsWith('?') ? search : '?' + search } : {};
 }
+// Leaf routes can type their navigation options without changing the public URL codec.
+export function validatePortalQuery(search: Record<string, unknown>): { portalQuery?: string } {
+  return typeof search.portalQuery === 'string' ? { portalQuery: search.portalQuery } : {};
+}
+
 export function stringifyPortalSearch(search: Record<string, unknown>) {
   return typeof search.portalQuery === 'string' ? search.portalQuery : '';
 }

@@ -38,7 +38,8 @@ import { TeamSwitcher } from '@/features/teams/components/team-switcher';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
 import { workspaceNavigation } from './workspace-navigation';
-import { workspaceAccess, type WorkspaceRouteHandle } from './workspace-routes';
+import { workspaceVisibility } from './workspace-access';
+import type { WorkspaceRouteHandle } from './workspace-routes';
 
 class PortalPageBoundary extends Component<{ locale: Locale; offline: boolean; module: Parameters<typeof reportRuntimeError>[0]; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -96,8 +97,13 @@ type WorkspaceProps = {
   expireSession: () => void; recheckSession?: () => void; passwordChanged: () => void; authenticatorEnabled?: () => void; busy: boolean; sessionPaused?: boolean; locale: Locale; notice?: keyof (typeof authCopy)['en'];
 };
 
-export function Workspace({ identity, initialPreferences, signOut, updateIdentity, expireSession, recheckSession, passwordChanged, authenticatorEnabled, busy, sessionPaused = false, locale: fallbackLocale, notice }: WorkspaceProps) {
-  const route = useMatches({ select: (matches) => matches.at(-1)?.staticData.portal }) as WorkspaceRouteHandle;
+export function Workspace(props: WorkspaceProps) {
+  const route = useMatches({ select: (matches) => matches.at(-1)?.staticData.workspace });
+  if (!route) throw new Error('Workspace page is missing route metadata.');
+  return <WorkspaceFrame {...props} route={route} />;
+}
+
+function WorkspaceFrame({ route, identity, initialPreferences, signOut, updateIdentity, expireSession, recheckSession, passwordChanged, authenticatorEnabled, busy, sessionPaused = false, locale: fallbackLocale, notice }: WorkspaceProps & { route: WorkspaceRouteHandle }) {
   const page = route.module;
   const telemetryPage = page === 'auditTrail' ? 'audit'
     : page === 'accessRequests' || page === 'roles' || page === 'teams' ? 'users' : page;
@@ -166,7 +172,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   const languageQuery = override ? `?lang=${override}` : '';
   const recoveryHref = workspacePaths.account + languageQuery + '#account-security';
   const notificationReviewHref = workspacePaths.accessRequests + languageQuery;
-  const usersExportHref = workspaceAccess(identity).users ? workspacePaths.users + languageQuery : undefined;
+  const usersExportHref = workspaceVisibility(identity).users ? workspacePaths.users + languageQuery : undefined;
   useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined, usersExportHref, recoveryHref);
 
   const [action, setAction] = useState<Action>();
@@ -196,8 +202,7 @@ export function Workspace({ identity, initialPreferences, signOut, updateIdentit
   }
 
   const currentTitle = route.title(locale);
-  const routeUnavailable = route.available?.(identity) === false
-    || (route.gate !== undefined && identity.navigation?.[route.gate] !== true);
+  const routeUnavailable = !workspaceVisibility(identity)[page];
   const anchor = routeUnavailable ? undefined : route.anchor?.(location.hash, locale);
   const { sections, accountItems, commandSections, sectionFor, adminLinks } = workspaceNavigation(locale, identity);
   const routePath = workspacePaths[page];

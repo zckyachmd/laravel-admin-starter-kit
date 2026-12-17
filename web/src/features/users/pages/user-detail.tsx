@@ -1,9 +1,9 @@
 import { UserSessionsSection } from '../components/end-user-sessions';
 import { sessionControl, safePasskeyCount } from '../api/user-session-control-api';
-import { PortalLink, usePortalLocation, usePortalNavigate, usePortalSearchParams } from '@/lib/portal-routing';
+import { useNavigate, useRouter } from '@tanstack/react-router';
+import { PortalLink, usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, XIcon } from 'lucide-react';
-import { workspacePaths } from '@/app/portal-paths';
 import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { UsersDirectory } from './users-directory';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import type { Locale } from '@/locales';
 import { AccountStatus, UserAvatar, roleLabel } from '../components/user-summary';
 import { StatusHistory } from '../components/status-history';
 import { useUserDetail } from '../hooks/use-users-query';
-import { detailTabs, type UserDetailTab, userDetailHref, userRolesHref } from '../lib/user-detail-links';
+import { backToDirectoryLink, detailTabs, directoryReturnSearch, type UserDetailTab, userDetailLink, userRolesLink } from '../lib/user-detail-links';
 import './users-directory.css';
 import './user-detail.css';
 import { RoleAssignmentDialog } from '../components/role-assignment';
@@ -32,14 +32,10 @@ export function UserDetail({ id, accountId, locale, expireSession, canManageRole
 function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
   const t = copy[locale];
   const [query] = usePortalSearchParams();
-  const navigate = usePortalNavigate();
-  const from = query.get('from') ?? '';
-  const back = new URLSearchParams(from);
-  for (const key of Array.from(back.keys())) {
-    if (!['q', 'status', 'team_id', 'sort', 'page', 'per_page', 'view', 'lang'].includes(key)) back.delete(key);
-  }
+  const navigate = useNavigate();
+  const router = useRouter();
   const language = query.get('lang');
-  if (language === 'id' || language === 'en') back.set('lang', language);
+  const back = directoryReturnSearch(query.get('from') ?? '', language);
   const requestedMemberships = query.get('tab') === 'access' || query.get('section') === 'teams';
   const tab = detailTabs.find((t) => t === query.get('tab')) ?? 'summary';
   const { key: locationKey } = usePortalLocation();
@@ -66,9 +62,9 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     return () => window.cancelAnimationFrame(frame);
   }, [focusMembership, locationKey]);
 
-  const href = (tab: UserDetailTab) => userDetailHref(id, tab, back.toString());
+  // Derive typed destinations, but keep the drawer's explicit aria-current behavior via PortalLink.
+  const href = (tab: UserDetailTab) => router.buildLocation(userDetailLink(id, tab, back.toString())).publicHref;
   const sessions = detail && sessionControl(detail);
-  const usersHref = workspacePaths.users + (back.size ? '?' + back : '');
   return <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles, presenceTransport }} backgroundSearch={back}
     renderDetail={(presence) => <Drawer direction="right" open={drawer.open} autoFocus handleOnly repositionInputs={false}
       onOpenChange={(open) => {
@@ -82,7 +78,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
         closeRequested.current = null;
-        void navigate(usersHref, { replace: true, state: { focusDirectoryUser: id } });
+        void navigate(backToDirectoryLink(back, id));
       }}>
     <DrawerHeader>
       <DrawerTitle>{t.title}</DrawerTitle>
@@ -116,7 +112,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           <section aria-labelledby="user-detail-portal-role">
             <div className="user-detail-membership-header">
               <div><h3 id="user-detail-portal-role">{t.role}</h3><p className="ui-muted">{t.roleScope}</p></div>
-              {canManageRoles && <PortalLink className="portal-ghost user-detail-role-link" to={userRolesHref(id, language)}>
+              {canManageRoles && <PortalLink className="portal-ghost user-detail-role-link" to={router.buildLocation(userRolesLink(id, language)).publicHref}>
                 {t.manage}<ArrowRight size={14} aria-hidden="true" />
               </PortalLink>}
             </div>
