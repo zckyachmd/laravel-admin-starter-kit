@@ -10,7 +10,7 @@ test.each([
     <StatusHistory id="history" user={{ id: 2, name: 'Example Member' }} locale={locale} expireSession={vi.fn()} />,
   );
   expect(markup).toContain('id="history"');
-  expect(markup).toContain(`role="status">${loading}</p>`);
+  expect(markup).toMatch(new RegExp(`<p[^>]+role="status"[^>]*>${loading}</p>`));
   expect(markup).toContain('aria-busy="true"');
   expect(markup).not.toContain('<button');
 });
