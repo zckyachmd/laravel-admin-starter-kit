@@ -126,6 +126,10 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
     ? t.teams + ' · ' + entry.team_name
     : t[entry.context];
   const reason = statusReasons.find((reason) => reason === selected?.reason);
+  const closeEvent = () => {
+    setSelected(undefined);
+    onDetailOpenChange?.(false);
+  };
   const completed = Boolean(state.meta && !next && state.entries.length);
   const initial = !state.meta && state.pending;
 
@@ -160,13 +164,12 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
         : state.failed === 'failed' ? <Button variant="secondary" onClick={() => load(next)}>{t.retry}</Button>
         : next && <Button variant="ghost" disabled={state.pending} onClick={() => load(next)}>{t.load}</Button>}
     </div>
-    <Dialog open={Boolean(selected)} onOpenChange={(open) => {
-      if (!open) {
-        setSelected(undefined);
-        onDetailOpenChange?.(false);
-      }
-    }}>
-      {selected && <DialogContent layer="above-drawer" className="status-history-dialog" onCloseAutoFocus={(event) => {
+    <Dialog open={Boolean(selected)} onOpenChange={(open) => { if (!open) closeEvent(); }}>
+      {selected && <DialogContent layer="above-drawer" className="status-history-dialog" onEscapeKeyDown={(event) => {
+        // Vaul and Radix can both receive Escape. Only this top dialog should close.
+        event.preventDefault();
+        closeEvent();
+      }} onCloseAutoFocus={(event) => {
         event.preventDefault();
         if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
       }}>
