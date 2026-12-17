@@ -26,10 +26,10 @@ final readonly class AssistUserEmailVerification
             && $this->email->canRequestInitialVerification($target);
     }
 
-    public function handle(int $actorId, int $targetId, string $requestId): void
+    public function handle(int $actorId, int $targetId, string $requestId, ?string $reason = null): void
     {
         $connection = (new User)->getConnection();
-        $connection->transaction(function () use ($connection, $actorId, $targetId, $requestId): void {
+        $connection->transaction(function () use ($connection, $actorId, $targetId, $requestId, $reason): void {
             $accounts = User::query()->whereKey([$actorId, $targetId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $actor = $accounts->get($actorId);
             $target = $accounts->get($targetId);
@@ -46,8 +46,9 @@ final readonly class AssistUserEmailVerification
             // Unlike the account's generic "resend", this checks the current mailbox under lock
             // and never sends to a pending replacement. The owner still has to verify the proof.
             $this->email->requestRegistrationVerification($target, $requestId);
+            $reason = UserSecurityActionReason::sanitize($reason);
             $this->audit->record($connection, $actorId, $targetId, self::AUDIT_EVENT, 'User email verification requested',
-                properties: ['request_id' => $requestId]);
+                properties: ['request_id' => $requestId] + ($reason === null ? [] : ['reason' => $reason]));
             RateLimiter::hit($key, 60);
         }, attempts: 3);
     }

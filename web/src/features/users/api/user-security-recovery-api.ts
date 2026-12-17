@@ -11,13 +11,13 @@ export async function readUserSecurityRecovery(user: number, signal: AbortSignal
   return data.data;
 }
 
-export async function requestUserVerificationEmail(user: number, accountId: number, signal: AbortSignal) {
+export async function requestUserVerificationEmail(user: number, accountId: number, signal: AbortSignal, reason?: string) {
   requireWorkspaceConnection();
   const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(accountId) };
   signal.throwIfAborted();
   requireWorkspaceConnection();
   const { response } = await api.POST('/api/v1/users/{user}/security-recovery/resend-verification', {
-    params: { path: { user }, header }, body: {}, signal,
+    params: { path: { user }, header }, body: reason ? { reason } : {}, signal,
   });
   if (response.status !== 204) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
 }
@@ -32,9 +32,9 @@ async function proofHeaders(accountId: number, signal: AbortSignal) {
   return header;
 }
 
-export async function requestFactorApproval(user: number, factor: RecoveryFactor, accountId: number, signal: AbortSignal) {
+export async function requestFactorApproval(user: number, factor: RecoveryFactor, accountId: number, signal: AbortSignal, reason?: string) {
   const { response, data } = await api.POST('/api/v1/users/{user}/security-recovery/requests', {
-    params: { path: { user }, header: await proofHeaders(accountId, signal) }, body: { factor }, signal,
+    params: { path: { user }, header: await proofHeaders(accountId, signal) }, body: { factor, ...(reason ? { reason } : {}) }, signal,
   });
   if (response.status !== 202) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
   if (!data?.data || data.data.factor !== factor) throw new InvalidApiResponse();

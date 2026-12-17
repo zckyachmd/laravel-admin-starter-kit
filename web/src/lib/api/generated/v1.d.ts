@@ -8472,7 +8472,10 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": Record<string, never>;
+                "application/json": {
+                    /** @description Optional private audit context */
+                    reason?: string;
+                };
             };
         };
         responses: {
@@ -8518,7 +8521,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Request body contained fields */
+            /** @description Invalid reason or unexpected request fields */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -8561,6 +8564,8 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     factor: "passkeys" | "totp";
+                    /** @description Optional private audit context for newly created requests */
+                    reason?: string;
                 };
             };
         };
@@ -8611,7 +8616,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid factor or unexpected payload */
+            /** @description Invalid factor */
             422: {
                 headers: {
                     [name: string]: unknown;

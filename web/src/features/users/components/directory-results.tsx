@@ -218,11 +218,11 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
     </>}
     {verification && <UserVerificationConfirm id={verification.user.id} {...{ accountId, locale, expireSession }}
       close={() => setVerification(undefined)}
-      dialog={{ email: verification.user.email, restoreFocus: () => restore(verification.anchor) }} />}
-    {recovery && <AssistedFactorDialog user={recovery.user.id} name={recovery.user.name} factor={recovery.factor}
+      dialog={{ target: verification.user.name + ' · ' + verification.user.email, restoreFocus: () => restore(verification.anchor) }} />}
+    {recovery && <AssistedFactorDialog user={recovery.user.id} name={recovery.user.name} email={recovery.user.email} factor={recovery.factor}
       accountId={accountId} locale={locale} expireSession={expireSession} restoreFocus={() => restore(recovery.anchor)}
       close={() => setRecovery(undefined)} refresh={() => statusChanged(recovery.user.id)} />}
-    {endingSessions && <EndUserSessions id={endingSessions.user.id} name={endingSessions.user.name} control={endingSessions.control}
+    {endingSessions && <EndUserSessions id={endingSessions.user.id} name={endingSessions.user.name} email={endingSessions.user.email} control={endingSessions.control}
       {...{ accountId, locale, expireSession }} close={() => setEndingSessions(undefined)} onEnded={() => statusChanged(endingSessions.user.id)}
       restoreFocus={() => restore(endingSessions.anchor)} />}
     {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}

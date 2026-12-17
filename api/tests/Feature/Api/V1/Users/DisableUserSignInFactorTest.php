@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1\Users;
 
 use App\Actions\Users\DisableUserSignInFactor;
+use App\Actions\Users\UserFactorRecoveryApprovals;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Models\User;
@@ -71,7 +72,7 @@ final class DisableUserSignInFactorTest extends TestCase
         $this->assertDatabaseHas('passkeys', ['user_id' => $target->id]);
         $this->assertDatabaseMissing('sessions', ['user_id' => $target->id]);
         $this->assertDatabaseHas('sessions', ['id' => 'fixture-'.$operator->id, 'user_id' => $operator->id]);
-        $audit = DB::table('audit_log')->sole();
+        $audit = DB::table('audit_log')->where('event', DisableUserSignInFactor::AUDIT_EVENT)->sole();
         $this->assertSame(DisableUserSignInFactor::AUDIT_EVENT, $audit->event);
         $properties = json_decode($audit->properties, true, flags: JSON_THROW_ON_ERROR);
         $this->assertEqualsCanonicalizing(['factor', 'request_id', 'reason', 'reason_detail', 'sessions_revoked'], array_keys($properties));
@@ -145,7 +146,7 @@ final class DisableUserSignInFactorTest extends TestCase
         $otherApproval = $this->seededApprovedHolderProof($operator, $other, 'passkeys');
         $this->postJson($this->path($other, 'disable-passkeys'), $this->payload($code, $otherApproval), $this->headers($operator))
             ->assertUnprocessable()->assertJsonValidationErrors('totp_code');
-        $this->assertDatabaseCount('audit_log', 1);
+        $this->assertSame(1, DB::table('audit_log')->where('event', DisableUserSignInFactor::AUDIT_EVENT)->count());
         $this->assertNotNull(UserFactorRecoveryRequest::query()->findOrFail($approval)->consumed_at);
         $this->assertNull(UserFactorRecoveryRequest::query()->findOrFail($otherApproval)->consumed_at);
     }
@@ -163,7 +164,7 @@ final class DisableUserSignInFactorTest extends TestCase
         $id = $this->seededApprovedHolderProof($operator, $target, 'totp');
         $this->travel(11)->minutes();
         $this->postJson($this->path($target, 'disable-totp'), $this->payload($code, $id), $this->headers($operator))->assertConflict();
-        $this->assertDatabaseEmpty('audit_log');
+        $this->assertDatabaseMissing('audit_log', ['event' => DisableUserSignInFactor::AUDIT_EVENT]);
         $this->assertNotNull($target->fresh()->two_factor_secret);
     }
 
@@ -190,7 +191,7 @@ final class DisableUserSignInFactorTest extends TestCase
         Role::query()->where('name', 'super-admin')->sole()->revokePermissionTo(PermissionCatalog::RECOVER_USER_SIGN_IN);
         $this->getJson($this->path($target))->assertOk()->assertJsonPath('data.can_disable_totp', false);
         $this->postJson($path, $this->payload($code), $this->headers($operator))->assertForbidden();
-        $this->assertDatabaseEmpty('audit_log');
+        $this->assertDatabaseMissing('audit_log', ['event' => DisableUserSignInFactor::AUDIT_EVENT]);
         $this->assertNotNull($target->fresh()->two_factor_secret);
     }
 
@@ -209,7 +210,7 @@ final class DisableUserSignInFactorTest extends TestCase
         }
         $this->postJson($this->path($broken, 'disable-passkeys'), $this->payload($code), $this->headers($operator))->assertConflict();
         $this->postJson($this->path($protected, 'disable-totp'), $this->payload($code), $this->headers($operator))->assertConflict();
-        $this->assertDatabaseEmpty('audit_log');
+        $this->assertDatabaseMissing('audit_log', ['event' => DisableUserSignInFactor::AUDIT_EVENT]);
     }
 
     public function test_opt_in_is_required_even_with_a_live_approved_request(): void
@@ -227,7 +228,7 @@ final class DisableUserSignInFactorTest extends TestCase
         $this->as($target)->getJson(self::ORIGIN.'/api/v1/account/factor-recovery')->assertServiceUnavailable();
         $this->assertNull(UserFactorRecoveryRequest::query()->findOrFail($approval)->consumed_at);
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
-        $this->assertDatabaseEmpty('audit_log');
+        $this->assertDatabaseMissing('audit_log', ['event' => DisableUserSignInFactor::AUDIT_EVENT]);
     }
 
     public function test_action_is_unavailable_without_atomic_sessions_and_auditing_must_succeed(): void
@@ -252,7 +253,7 @@ final class DisableUserSignInFactorTest extends TestCase
         $this->assertNotNull($target->fresh()->two_factor_secret);
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
         $this->assertDatabaseHas('passkeys', ['user_id' => $target->id]);
-        $this->assertDatabaseEmpty('audit_log');
+        $this->assertDatabaseMissing('audit_log', ['event' => DisableUserSignInFactor::AUDIT_EVENT]);
     }
 
     private function as(User $user): self
@@ -261,6 +262,33 @@ final class DisableUserSignInFactorTest extends TestCase
         $this->actingAs($user, 'web');
 
         return $this;
+    }
+
+    public function test_initial_reason_stays_private_and_cannot_rewrite_matching_approval(): void
+    {
+        [$operator] = $this->operator();
+        $target = $this->holder();
+        $this->enroll($target);
+        $this->storePasskeyAndSession($target);
+        $path = $this->path($target, 'requests');
+        $reason = 'Synthetic recorded reason.';
+        $this->as($operator);
+        foreach ([['unexpected' => 'value'], ['reason' => str_repeat('x', 501)], ['reason' => 'text'.chr(1)]] as $invalid) {
+            $this->postJson($path, ['factor' => 'passkeys'] + $invalid, $this->headers($operator))->assertUnprocessable();
+        }
+        $this->assertDatabaseEmpty('user_factor_recovery_requests');
+        $first = $this->postJson($path, ['factor' => 'passkeys', 'reason' => $reason], $this->headers($operator))
+            ->assertAccepted()->assertJsonPath('data.approved', false)->assertDontSeeText($reason)->json('data.id');
+        $this->postJson($path, ['factor' => 'passkeys', 'reason' => 'It must stay immutable.'], $this->headers($operator))
+            ->assertAccepted()->assertJsonPath('data.id', $first);
+        $row = DB::table('audit_log')->where('event', UserFactorRecoveryApprovals::AUDIT_EVENT)->sole();
+        $properties = json_decode($row->properties, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($reason, $properties['reason']);
+        $this->assertEqualsCanonicalizing(['factor', 'request_id', 'reason'], array_keys($properties));
+        $this->assertDatabaseCount('notifications', 1);
+        $this->assertSame([], json_decode(DB::table('notifications')->sole()->data, true, flags: JSON_THROW_ON_ERROR));
+        $this->assertDatabaseHas('passkeys', ['user_id' => $target->id]);
+        $this->getJson(self::ORIGIN.'/api/v1/audit-trail')->assertOk()->assertDontSeeText($reason);
     }
 
     private function start(User $actor, User $target, string $factor): string

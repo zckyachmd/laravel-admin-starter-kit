@@ -17,10 +17,6 @@ final readonly class EndUserSessions
 {
     public const string AUDIT_EVENT = 'user_sessions_ended';
 
-    public const int REASON_LIMIT = 500;
-
-    public const string REASON_PATTERN = '/\A(?:[^\p{Cc}\p{Cf}]|[\t\r\n])*\z/u';
-
     public function __construct(
         private PortalPermissions $permissions,
         private SensitiveActionProof $proof,
@@ -84,13 +80,7 @@ final readonly class EndUserSessions
 
     public static function publishableReason(mixed $reason): ?string
     {
-        if (! is_string($reason) || preg_match(self::REASON_PATTERN, $reason) !== 1) {
-            return null;
-        }
-
-        $reason = trim($reason);
-
-        return mb_strlen($reason) <= self::REASON_LIMIT && preg_match('/\S/u', $reason) === 1 ? $reason : null;
+        return UserSecurityActionReason::sanitize($reason);
     }
 
     private function eligible(User $actor, User $target): bool

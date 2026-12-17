@@ -3312,7 +3312,8 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              maxProperties: 0
+              properties:
+                reason: { type: string, maxLength: 500, description: Optional private audit context }
       responses:
         '204':
           description: Request durably queued, not necessarily delivered
@@ -3327,7 +3328,7 @@ paths:
         '419':
           description: Missing, invalid or expired CSRF token
         '422':
-          description: Request body contained fields
+          description: Invalid reason or unexpected request fields
         '429':
           description: Too many verification requests
           headers:
@@ -3358,6 +3359,7 @@ paths:
               required: [factor]
               properties:
                 factor: { type: string, enum: [passkeys, totp] }
+                reason: { type: string, maxLength: 500, description: Optional private audit context for newly created requests }
       responses:
         '202':
           description: Private approval request status
@@ -3374,7 +3376,7 @@ paths:
         '404': { description: Target not found }
         '409': { description: Account context or target eligibility changed }
         '419': { description: Invalid CSRF token }
-        '422': { description: Invalid factor or unexpected payload }
+        '422': { description: Invalid factor, reason or unexpected payload }
         '429': { description: Too many requests }
         '503': { description: Assisted recovery or safe runtime is unavailable }
   /api/v1/users/{user}/security-recovery/disable-passkeys:

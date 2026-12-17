@@ -1,0 +1,21 @@
+.security-action-dialog { width: min(100% - 1.5rem, 27rem); }
+.security-action-dialog .ui-dialog-header { padding-block-end: .45rem; }
+.security-action-target { overflow-wrap: anywhere; color: var(--text); }
+.security-action-impact { border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); padding: .58rem .7rem; font-size: .82rem; }
+.security-action-impact p { margin: .14rem 0 0; color: var(--muted); }
+.security-action-reason { display: grid; gap: .26rem; }
+.security-action-reason label { font-size: .81rem; font-weight: 700; }
+.security-action-error { color: var(--alert-danger-text); margin: 0; }
+.security-action-impact[data-destructive] { border-color: var(--alert-danger-border); background: var(--alert-danger-surface); color: var(--alert-danger-text); }
+.security-action-impact[data-destructive] p { color: inherit; }
+.security-action-proof-hint { margin: .2rem 0 0; font-size: .8rem; color: var(--muted); }
+.user-detail-method.security-method,
+.user-detail-method.security-sessions { grid-template-columns: minmax(0, 1fr) auto; column-gap: .55rem; min-block-size: 3.2rem; font-size: .875rem; }
+.security-method-state { color: var(--muted); font-size: .8rem; justify-self: end; }
+.security-method-state[data-verified] { border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-weight: 650; padding: .025rem .42rem; }
+.security-method[data-has-action] { row-gap: .2rem; }
+.security-method[data-has-action] > strong { grid-column: 1; grid-row: 1; align-self: end; }
+.security-method[data-has-action] > .security-method-state { grid-column: 1; grid-row: 2; justify-self: start; align-self: start; }
+.security-method[data-has-action] > button { grid-column: 2; grid-row: 1 / span 2; }
+.security-method .user-detail-method-action,
+.security-sessions .user-detail-method-action { min-block-size: 44px; max-inline-size: min(52vw, 12rem); text-align: center; }

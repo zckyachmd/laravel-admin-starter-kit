@@ -41,8 +41,9 @@ test('operator cannot complete until holder approval is confirmed by the server'
   await expect(page.getByRole('menuitem', { name: 'Recover authenticator sign-in' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Recover passkey sign-in' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign-in recovery' });
+  const request = page.getByRole('dialog', { name: 'Request passkey recovery?' });
   expect(checks).toBe(0);
-  await dialog.getByRole('button', { name: 'Request approval' }).click();
+  await request.getByRole('button', { name: 'Request approval' }).click();
   await expect(dialog.getByText('Waiting for the account owner to approve.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Remove sign-in factor' })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Check approval' }).click();

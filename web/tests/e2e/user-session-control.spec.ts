@@ -35,11 +35,11 @@ test('detail Security shows passkey count and requires explicit actor proof befo
   });
 
   await page.goto('/users/42?lang=en&tab=security');
-  await expect(page.getByText('2 passkeys', { exact: true })).toBeVisible();
+  await expect(page.getByText('2 registered', { exact: true })).toBeVisible();
   const sessions = page.getByRole('region', { name: 'Sessions', exact: true });
   await expect(sessions.getByText('2 active sessions', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'End all sessions' }).click();
-  const confirm = page.getByRole('dialog', { name: 'End all sessions' });
+  const confirm = page.getByRole('dialog', { name: 'End all sessions?' });
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await expect(confirm.getByText(/password, passkeys and authenticator settings stay unchanged/i)).toBeVisible();
   expect(writes).toBe(0);
@@ -75,7 +75,7 @@ test('row action is projected per open, then opens confirmation directly and doe
   await action.click();
   await page.getByRole('menuitem', { name: 'End all sessions' }).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
-  const confirm = page.getByRole('dialog', { name: 'End all sessions' });
+  const confirm = page.getByRole('dialog', { name: 'End all sessions?' });
   await expect(confirm.getByLabel('Your authenticator code')).toHaveCount(0);
   await confirm.getByLabel('Your current password').fill('disposable fixture proof');
   await confirm.getByRole('button', { name: 'End all sessions' }).click();
@@ -97,6 +97,7 @@ test('Security drawer exposes only available recovery actions and never starts r
   let starts = 0;
   await page.route('**/api/v1/users/42/security-recovery/requests', (route) => {
     starts++;
+    expect(route.request().postDataJSON()).toEqual({ factor: 'passkeys', reason: 'Support case.' });
     return route.fulfill({ status: 202, json: { data: {
       id: '12345678-1234-4234-8234-123456789abc', factor: 'passkeys', approved: false, expires_at: '2099-01-01T12:00:00Z',
     } } });
@@ -105,11 +106,14 @@ test('Security drawer exposes only available recovery actions and never starts r
   await page.getByRole('button', { name: 'Recover passkey sign-in' }).click();
   await expect(page.getByRole('button', { name: 'Recover authenticator sign-in' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
-  const dialog = page.getByRole('dialog', { name: 'Sign-in recovery' });
+  const dialog = page.getByRole('dialog', { name: 'Request passkey recovery?' });
   await expect(dialog).toBeVisible();
   expect(starts).toBe(0);
+  await expect(dialog.getByText(/Nothing is removed now/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await dialog.getByLabel('Reason (optional)').fill('Support case.');
   await dialog.getByRole('button', { name: 'Request approval' }).click();
-  await expect(dialog.getByText('Waiting for the account owner to approve.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Sign-in recovery' }).getByText('Waiting for the account owner to approve.')).toBeVisible();
   expect(starts).toBe(1);
 });
 
@@ -125,4 +129,48 @@ test('authorized session section distinguishes unavailable count from zero witho
   await expect(sessions.getByText('0 active sessions')).toHaveCount(0);
   await expect(sessions.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('320px Security uses the localized authenticator confirmation without removing it', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await fixtures(page);
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+    session_control: { can_end_all: false, requires_totp: false, active_sessions: null } } } }));
+  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: {
+    can_resend_verification: true, can_disable_passkeys: false, can_disable_totp: true,
+  } } }));
+  let starts = 0;
+  let removals = 0;
+  await page.route('**/api/v1/users/42/security-recovery/requests', (route) => {
+    starts++;
+    expect(route.request().postDataJSON()).toEqual({ factor: 'totp' });
+    return route.fulfill({ status: 202, json: { data: {
+      id: '12345678-1234-4234-8234-123456789abc', factor: 'totp', approved: false, expires_at: '2099-01-01T12:00:00Z',
+    } } });
+  });
+  await page.route('**/api/v1/users/42/security-recovery/disable-totp', async (route) => {
+    removals++;
+    await route.abort();
+  });
+
+  await page.goto('/users/42?lang=id&tab=security');
+  const action = page.getByRole('button', { name: 'Pulihkan akses 2FA' });
+  await expect(action).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Sesi', exact: true })).toHaveCount(0);
+  await action.click();
+  const confirm = page.getByRole('dialog', { name: 'Minta pemulihan autentikator?' });
+  await expect(confirm.getByRole('button', { name: 'Batal' })).toBeFocused();
+  await expect(confirm.getByText(/Belum ada metode yang dihapus/)).toBeVisible();
+  await expect(confirm.getByLabel('Alasan (opsional)')).toBeVisible();
+  const bounds = await confirm.boundingBox();
+  expect(bounds?.x).toBeGreaterThanOrEqual(8);
+  expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(312);
+  await page.screenshot({ path: info.outputPath('confirm-totp-320.png'), animations: 'disabled' });
+  expect(starts).toBe(0);
+  await confirm.getByRole('button', { name: 'Minta persetujuan' }).click();
+  await expect(page.getByText('Menunggu persetujuan pemilik akun.')).toBeVisible();
+  expect(starts).toBe(1);
+  expect(removals).toBe(0);
 });

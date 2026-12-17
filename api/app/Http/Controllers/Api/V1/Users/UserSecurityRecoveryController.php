@@ -6,6 +6,7 @@ use App\Actions\Account\AccountEmailAvailability;
 use App\Actions\Users\AssistUserEmailVerification;
 use App\Actions\Users\DisableUserSignInFactor;
 use App\Actions\Users\UserFactorRecoveryApprovals;
+use App\Actions\Users\UserSecurityActionReason;
 use App\Enums\UserSecurityFactor;
 use App\Http\Requests\V1\Users\DisableUserSignInFactorRequest;
 use App\Http\Requests\V1\Users\RequestUserFactorRecovery;
@@ -15,6 +16,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Validator;
 
 final class UserSecurityRecoveryController
 {
@@ -42,9 +44,13 @@ final class UserSecurityRecoveryController
         abort_unless($actor instanceof User && ! $request->session()->has('login.id')
             && $request->isJson() && $request->header('Origin') === config('app.url'), 403);
         abort_unless($this->available($request), 503);
-        abort_unless($request->json()->all() === [], 422);
+        $payload = $request->json()->all();
+        $data = Validator::make(['payload' => $payload] + $payload, [
+            'payload' => ['array:reason'],
+            'reason' => UserSecurityActionReason::rules(),
+        ])->validate();
 
-        $verification->handle($actor->id, $user, TraceApiRequest::requestId($request));
+        $verification->handle($actor->id, $user, TraceApiRequest::requestId($request), $data['reason'] ?? null);
 
         return response()->noContent();
     }
@@ -53,7 +59,8 @@ final class UserSecurityRecoveryController
     {
         $actor = $request->user('web');
         abort_unless($actor instanceof User, 403);
-        $approval = $approvals->start($actor->id, $user, UserSecurityFactor::from($request->validated('factor')), $recovery);
+        $approval = $approvals->start($actor->id, $user, UserSecurityFactor::from($request->validated('factor')), $recovery,
+            TraceApiRequest::requestId($request), $request->validated('reason'));
 
         return response()->json(['data' => [
             'id' => $approval->id,

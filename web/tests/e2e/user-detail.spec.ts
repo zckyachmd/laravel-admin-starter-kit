@@ -115,7 +115,7 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   await page.route('**/api/v1/users/42/security-recovery/resend-verification', async (route) => {
     posts++;
     expect(route.request().method()).toBe('POST');
-    expect(route.request().postDataJSON()).toEqual({});
+    expect(route.request().postDataJSON()).toEqual({ reason: 'Member requested help.' });
     const headers = await route.request().allHeaders();
     expect(headers['content-type']).toContain('application/json');
     expect(headers['x-expected-account']).toBe('7');
@@ -146,11 +146,11 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   await shortcut.click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   await expect(page.getByRole('dialog', { name: 'User details' })).toHaveCount(0);
-  const dialog = page.getByRole('dialog', { name: 'Send verification email' });
-  const confirmation = dialog.getByRole('group', { name: /Send a verification link/ });
-  const send = confirmation.getByRole('button', { name: 'Send', exact: true });
-  const cancel = confirmation.getByRole('button', { name: 'Cancel' });
-  await expect(dialog.getByText(member.email)).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Send verification email?' });
+  const send = dialog.getByRole('button', { name: 'Send email', exact: true });
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  await expect(dialog.getByText(/This does not verify the account automatically/)).toBeVisible();
+  await expect(dialog.getByText(member.email, { exact: false })).toBeVisible();
   await expect(cancel).toBeFocused();
   await page.screenshot({ path: info.outputPath('verification-confirmation.png'), animations: 'disabled' });
   if (width === 1440) {
@@ -164,6 +164,7 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
 
   await action.click();
   await shortcut.click();
+  await dialog.getByLabel('Reason (optional)').fill('Member requested help.');
   await send.click();
   await expect(page.getByText('Verification email request accepted.')).toBeVisible();
   await expect(dialog).toHaveCount(0);
@@ -177,9 +178,8 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   const drawer = page.getByRole('dialog', { name: 'User details' });
   const emailAction = drawer.getByRole('button', { name: 'Send verification email' });
   await emailAction.click();
-  const inlineConfirmation = drawer.getByRole('group', { name: /Send a verification link/ });
-  await expect(inlineConfirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await inlineConfirmation.getByRole('button', { name: 'Cancel' }).click();
+  await expect(cancel).toBeFocused();
+  await cancel.click();
   await expect(emailAction).toBeFocused();
   expect(posts).toBe(1);
 });

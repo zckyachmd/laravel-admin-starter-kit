@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\V1\Users;
 
-use App\Actions\Users\EndUserSessions;
+use App\Actions\Users\UserSecurityActionReason;
 use App\Rules\BcryptPasswordInput;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -35,7 +35,7 @@ final class EndUserSessionsRequest extends FormRequest
             'payload' => ['required', 'array:password,totp_code,reason'],
             'password' => BcryptPasswordInput::rules(),
             'totp_code' => ['sometimes', 'string', 'regex:/\A[0-9]{6}\z/D'],
-            'reason' => ['sometimes', 'nullable', 'string', 'max:'.EndUserSessions::REASON_LIMIT, 'regex:'.EndUserSessions::REASON_PATTERN],
+            'reason' => UserSecurityActionReason::rules(),
         ];
     }
 }

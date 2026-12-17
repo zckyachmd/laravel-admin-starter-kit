@@ -6,6 +6,7 @@ use App\Actions\Account\ManagePasskeys;
 use App\Enums\UserSecurityFactor;
 use App\Models\User;
 use App\Models\UserFactorRecoveryRequest;
+use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
@@ -17,18 +18,21 @@ use SensitiveParameter;
 
 final readonly class UserFactorRecoveryApprovals
 {
+    public const string AUDIT_EVENT = 'user_factor_recovery_requested';
+
     public function __construct(
         private PortalPermissions $permissions,
         private SensitiveActionProof $proof,
         private ManagePasskeys $passkeys,
         private UserFactorRecoveryNotice $notices,
+        private AuditLogWriter $audit,
     ) {}
 
-    public function start(int $actorId, int $targetId, UserSecurityFactor $factor, DisableUserSignInFactor $recovery): UserFactorRecoveryRequest
+    public function start(int $actorId, int $targetId, UserSecurityFactor $factor, DisableUserSignInFactor $recovery, string $requestId, ?string $reason = null): UserFactorRecoveryRequest
     {
         $connection = (new User)->getConnection();
 
-        return $connection->transaction(function () use ($actorId, $targetId, $factor, $recovery): UserFactorRecoveryRequest {
+        return $connection->transaction(function () use ($actorId, $targetId, $factor, $recovery, $connection, $requestId, $reason): UserFactorRecoveryRequest {
             $accounts = User::query()->whereKey([$actorId, $targetId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $actor = $accounts->get($actorId);
             abort_unless($actor !== null && $this->permissions->allows($actor, PermissionCatalog::RECOVER_USER_SIGN_IN), 403);
@@ -62,6 +66,9 @@ final readonly class UserFactorRecoveryApprovals
                 'identity_digest' => $digest,
                 'expires_at' => now()->addMinutes(10),
             ]);
+            $reason = UserSecurityActionReason::sanitize($reason);
+            $this->audit->record($connection, $actorId, $targetId, self::AUDIT_EVENT, 'User factor recovery approval requested',
+                properties: ['request_id' => $requestId, 'factor' => $factor->value] + ($reason === null ? [] : ['reason' => $reason]));
             $this->notices->record($target, NotificationType::UserFactorRecoveryRequested);
 
             return $request;

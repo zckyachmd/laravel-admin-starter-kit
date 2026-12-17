@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { LogOutIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { PasswordInput } from '@/components/password-input';
-import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
+import { SecurityActionDialog, SecurityActionImpact } from './security-action-dialog';
 import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
@@ -10,7 +9,7 @@ import { endUserSessions, type SessionControl } from '../api/user-session-contro
 
 const copy = {
   en: {
-    action: 'End all sessions', label: 'Sessions', unavailableCount: 'Active session count unavailable', count: (n: string, single: boolean) => n + (single ? ' active session' : ' active sessions'),
+    action: 'End all sessions', label: 'Sessions', devices: 'Sessions on devices', identity: 'Confirm your identity before ending the sessions.', unavailableCount: 'Active session count unavailable', count: (n: string, single: boolean) => n + (single ? ' active session' : ' active sessions'),
     prompt: 'This signs the user out on all devices, including remembered sign-ins. Their account, password, passkeys and authenticator settings stay unchanged.',
     cancel: 'Cancel', close: 'Close', password: 'Your current password', code: 'Your authenticator code',
     reason: 'Reason (optional)', pending: 'Ending sessions…', success: (count: string) => count === '0' ? 'No sessions needed to be ended.' : 'Sessions ended: ' + count,
@@ -19,7 +18,7 @@ const copy = {
     failed: 'Could not confirm whether the sessions ended. Check before trying again.',
   },
   id: {
-    action: 'Akhiri semua sesi', label: 'Sesi', unavailableCount: 'Jumlah sesi aktif tidak tersedia', count: (n: string) => n + ' sesi aktif',
+    action: 'Akhiri semua sesi', label: 'Sesi', devices: 'Sesi di perangkat', identity: 'Konfirmasi identitasmu sebelum mengakhiri sesi.', unavailableCount: 'Jumlah sesi aktif tidak tersedia', count: (n: string) => n + ' sesi aktif',
     prompt: 'Pengguna akan keluar dari semua perangkat, termasuk sesi yang diingat. Akun, kata sandi, passkey, dan autentikatornya tidak berubah.',
     cancel: 'Batal', close: 'Tutup', password: 'Kata sandimu saat ini', code: 'Kode autentikatormu',
     reason: 'Alasan (opsional)', pending: 'Mengakhiri sesi…', success: (count: string) => count === '0' ? 'Tidak ada sesi yang perlu diakhiri.' : 'Sesi diakhiri: ' + count,
@@ -31,14 +30,13 @@ const copy = {
 
 export const endSessionsLabel = { en: copy.en.action, id: copy.id.action } as const;
 
-export function EndUserSessions({ id, name, accountId, locale, control, expireSession, close, restoreFocus, onEnded }: {
-  id: number; name: string; accountId: number; locale: Locale; control: SessionControl;
+export function EndUserSessions({ id, name, email, accountId, locale, control, expireSession, close, restoreFocus, onEnded }: {
+  id: number; name: string; email?: string; accountId: number; locale: Locale; control: SessionControl;
   expireSession: () => void; close: () => void; restoreFocus: () => void; onEnded: () => void;
 }) {
   const t = copy[locale];
   const field = useId();
   const write = useRef<AbortController>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [stale, setStale] = useState(false);
@@ -77,15 +75,13 @@ export function EndUserSessions({ id, name, accountId, locale, control, expireSe
     });
   }
 
-  return <Dialog open onOpenChange={(open) => { if (!open && !write.current) close(); }}>
-    <DialogContent className="users-dialog" placement="responsive"
-      onPointerDownOutside={(event) => event.preventDefault()}
-      onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
-      onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
-      <DialogHeader title={t.action} closeLabel={t.close} />
-      <div className="users-dialog-body">
-        <DialogDescription><strong>{name}</strong><br />{t.prompt}</DialogDescription>
+  const target = email ? name + ' · ' + email : name;
+  return <SecurityActionDialog {...{ locale, pending, close, restoreFocus, target }} title={t.action + '?'}>
+        <SecurityActionImpact locale={locale} destructive>{t.prompt}</SecurityActionImpact>
         <form className="users-status-form" onSubmit={submit}>
+          <label htmlFor={field + '-reason'}>{t.reason}</label>
+          <textarea id={field + '-reason'} className="ui-input" name="reason" maxLength={500} rows={2} placeholder={locale === 'id' ? 'Tambahkan konteks tindakan' : 'Add context for this action'} disabled={pending || stale} />
+          <p className="security-action-proof-hint">{t.identity}</p>
           <label htmlFor={field + '-password'}>{t.password}</label>
           <PasswordInput locale={locale} id={field + '-password'} name="password" autoComplete="current-password" maxLength={72} disabled={pending || stale} required />
           {control.requires_totp && <>
@@ -93,21 +89,17 @@ export function EndUserSessions({ id, name, accountId, locale, control, expireSe
             <input className="ui-input" id={field + '-code'} name="totp_code" autoComplete="one-time-code" inputMode="numeric" maxLength={6}
               pattern="[0-9]{6}" disabled={pending || stale} required />
           </>}
-          <label htmlFor={field + '-reason'}>{t.reason}</label>
-          <textarea id={field + '-reason'} className="ui-input" name="reason" maxLength={500} rows={2} disabled={pending || stale} />
           {error && <p role="alert">{error}</p>}
           <div className="users-dialog-actions">
-            <Button type="button" ref={cancel} variant="secondary" disabled={pending} onClick={close}>{t.cancel}</Button>
+            <Button type="button" data-security-cancel variant="secondary" disabled={pending} onClick={close}>{t.cancel}</Button>
             <Button type="submit" className="users-destructive" disabled={pending || stale}>{pending ? t.pending : t.action}</Button>
           </div>
         </form>
-      </div>
-    </DialogContent>
-  </Dialog>;
+  </SecurityActionDialog>;
 }
 
-export function UserSessionsSection({ id, name, accountId, locale, control, expireSession, onConfirmingChange, onEnded }: {
-  id: number; name: string; accountId: number; locale: Locale; control: SessionControl;
+export function UserSessionsSection({ id, name, email, accountId, locale, control, expireSession, onConfirmingChange, onEnded }: {
+  id: number; name: string; email?: string; accountId: number; locale: Locale; control: SessionControl;
   expireSession: () => void; onConfirmingChange: (confirming: boolean) => void; onEnded: () => void;
 }) {
   const t = copy[locale];
@@ -121,14 +113,14 @@ export function UserSessionsSection({ id, name, accountId, locale, control, expi
     onConfirmingChange(true);
     return () => onConfirmingChange(false);
   }, [confirming, onConfirmingChange]);
+  if (!control.can_end_all) return null;
   return <section aria-label={t.label} className="user-detail-sessions">
-    <ul className="user-detail-methods"><li className="user-detail-method">
-      <span className="user-detail-method-icon"><LogOutIcon size={17} aria-hidden="true" /></span>
-      <span className="user-detail-method-label"><strong>{t.label}</strong><span className="users-status" aria-live="polite">{control.active_sessions === null
+    <ul className="user-detail-methods"><li className="user-detail-method security-sessions">
+      <span className="user-detail-method-label"><strong>{t.devices}</strong><span className="security-method-state" aria-live="polite">{control.active_sessions === null
         ? t.unavailableCount : t.count(new Intl.NumberFormat(locale).format(control.active_sessions), control.active_sessions === 1)}</span></span>
-      {eligible && <Button ref={button} variant="ghost" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>}
+      {eligible && <Button ref={button} variant="secondary" className="user-detail-method-action" onClick={() => setOpen(true)}>{t.action}</Button>}
     </li></ul>
-    {confirming && <EndUserSessions {...{ id, name, accountId, locale, control, expireSession, onEnded }} close={() => setOpen(false)}
+    {confirming && <EndUserSessions {...{ id, name, email, accountId, locale, control, expireSession, onEnded }} close={() => setOpen(false)}
       restoreFocus={() => button.current?.focus({ preventScroll: true })} />}
   </section>;
 }

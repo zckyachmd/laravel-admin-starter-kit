@@ -43,7 +43,12 @@ final class UserSecurityRecoveryTest extends TestCase
                 'can_resend_verification' => true, 'can_disable_passkeys' => false, 'can_disable_totp' => false,
             ]]);
 
-        $this->postJson($path.'/resend-verification', [], $this->headers($operator))->assertNoContent();
+        $reason = 'Synthetic service request.';
+        foreach ([str_repeat('x', 501), 'text'.chr(1), ['wrong shape']] as $invalid) {
+            $this->postJson($path.'/resend-verification', ['reason' => $invalid], $this->headers($operator))
+                ->assertUnprocessable()->assertJsonValidationErrors('reason');
+        }
+        $this->postJson($path.'/resend-verification', ['reason' => $reason], $this->headers($operator))->assertNoContent();
         $this->assertNull($target->refresh()->email_verified_at);
         $this->assertDatabaseHas('audit_log', [
             'event' => AssistUserEmailVerification::AUDIT_EVENT, 'causer_id' => $operator->id, 'subject_id' => $target->id,
@@ -52,7 +57,9 @@ final class UserSecurityRecoveryTest extends TestCase
             ->assertJsonPath('data.0.event', AssistUserEmailVerification::AUDIT_EVENT)
             ->assertJsonPath('data.0.actor_id', $operator->id)
             ->assertJsonPath('data.0.subject_user_id', $target->id)
-            ->assertDontSeeText($target->email);
+            ->assertDontSeeText($target->email)->assertDontSeeText($reason);
+        $properties = json_decode(DB::table('audit_log')->sole()->properties, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($reason, $properties['reason']);
 
         $job = Queue::connection('database')->pop(DeliverAccountEmailVerification::QUEUE);
         $this->assertNotNull($job);
@@ -63,6 +70,7 @@ final class UserSecurityRecoveryTest extends TestCase
         $message = $mail->messages()->sole()->getOriginalMessage();
         $this->assertInstanceOf(Email::class, $message);
         $this->assertSame($target->email, $message->getTo()[0]->getAddress());
+        $this->assertStringNotContainsString($reason, (string) $message->getTextBody());
         $this->assertSame(1, preg_match('~https://portal\.example\.test/login#verify-registration=([0-9a-f]{64})~',
             (string) $message->getTextBody(), $proof));
         $this->assertStringNotContainsString($proof[1], DB::table('audit_log')->sole()->properties);
