@@ -69,6 +69,9 @@ export const usersTitle = usersDirectoryCopy.title;
 export const directoryUi = {
   manageRoles: 'Kelola peran', requestVerification: 'Kirim email verifikasi',
   description: 'Kelola akun pengguna, tinjau akses, dan cek status keamanan.', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
+  metricInfo: (label: string) => 'Arti status ' + label,
+  activeMetricHint: 'Akun tidak dinonaktifkan dan penyiapannya selesai. Ini bukan status online.',
+  disabledMetricHint: 'Akun dinonaktifkan dan tidak bisa masuk. Akun yang perlu penyiapan tidak dihitung.',
   filters: 'Filter', filterTitle: 'Filter pengguna',
   clear: 'Reset',
   activeFilters: 'Filter aktif', removeFilter: (label: string) => 'Hapus filter: ' + label,

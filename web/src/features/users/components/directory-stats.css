@@ -1,0 +1,103 @@
+.users-metrics {
+  display: grid;
+  grid-template-columns: 1.44fr 1fr 1fr;
+  align-items: center;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+}
+.users-metric {
+  display: grid;
+  min-inline-size: 0;
+  gap: .3rem;
+  padding: .25rem 1.1rem;
+}
+.users-metric + .users-metric { border-inline-start: 1px solid var(--line); }
+.users-metric dt {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  min-block-size: 1.2rem;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.users-metric[data-kind=total] {
+  position: relative;
+  padding-inline-start: 3.2rem;
+}
+.users-metric-icon {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  inline-size: 2.45rem;
+  block-size: 2.45rem;
+  border-radius: .55rem;
+  background: var(--canvas);
+}
+.users-metric-dot {
+  flex: none;
+  inline-size: .5rem;
+  block-size: .5rem;
+  border-radius: 50%;
+  background: var(--alert-success-text);
+}
+.users-metric[data-kind=disabled] .users-metric-dot { background: var(--alert-danger-text); }
+.users-metric-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 16px;
+}
+.users-metric-info {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  cursor: help;
+}
+.users-metric-info::before { content: ''; position: absolute; inset: -6px -5px -2px -3px; }
+.users-metric-info:is(:hover, :focus-visible) { color: var(--text); }
+.users-metric-info:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.users-metric-tooltip { max-inline-size: min(14rem, var(--radix-tooltip-content-available-width)); }
+.users-metric dd {
+  min-block-size: 1.25em;
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.3rem, 3vw, 1.65rem);
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.users-metric[data-kind=total] dd { font-size: 1.85rem; }
+.users-metric dd [data-slot=skeleton] {
+  margin-block: .3em;
+  block-size: .65em;
+  inline-size: min(3rem, 80%);
+}
+@media (max-width: 640px) {
+  .users-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 .8rem; }
+  .users-metric[data-kind=total] {
+    grid-column: 1 / -1;
+    padding: .58rem 0 .53rem 2.75rem;
+    border-block-end: 1px solid var(--line);
+  }
+  .users-metric-icon { inline-size: 2rem; block-size: 2rem; }
+  .users-metric[data-kind=total] dd { font-size: 1.55rem; }
+  .users-metric + .users-metric { margin-block: .42rem; padding: .12rem .75rem; gap: .2rem; }
+  .users-metric[data-kind=active] { padding-inline-start: 0; border-inline-start: 0; }
+  .users-metric dd { font-size: 1.22rem; }
+}

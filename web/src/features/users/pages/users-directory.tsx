@@ -1,13 +1,13 @@
-import { ChevronDownIcon, ListFilterIcon, SearchIcon, UserCheckIcon, UsersRoundIcon, UserXIcon, XIcon } from 'lucide-react';
+import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { tablePageSizes } from '@/components/data-table-pager';
-import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { UsersExportMenu } from '../components/users-export-menu';
+import { DirectoryStats } from '../components/directory-stats';
 import { DirectoryFilters } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
 import type { DirectoryPresence } from '../components/user-summary';
@@ -68,22 +68,12 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
     directory.reload();
   }
 
-  const metrics = [
-    { kind: 'total', label: ui.total, value: stats?.total, Icon: UsersRoundIcon },
-    { kind: 'active', label: t.active, value: stats?.active, Icon: UserCheckIcon },
-    { kind: 'disabled', label: t.disabled, value: stats?.disabled, Icon: UserXIcon },
-  ] as const;
   return <div className="users-directory">
     <header className="users-directory-heading">
       <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
       <p>{ui.description}</p>
     </header>
-    <dl className="users-metrics">
-      {metrics.map(({ kind, label, value, Icon }) => <div key={kind} className="users-metric" data-kind={kind}>
-        <dt><span className="users-metric-icon" aria-hidden="true"><Icon size={16} /></span><span>{label}</span></dt>
-        <dd>{typeof value === 'number' ? number.format(value) : result === undefined ? <Skeleton aria-hidden="true" /> : '—'}</dd>
-      </div>)}
-    </dl>
+    <DirectoryStats locale={locale} stats={stats} pending={result === undefined} />
     <section className="users-panel">
       <div className="users-toolbar">
         <form key={q ?? ''} role="search" aria-label={t.title} onSubmit={applySearch}>

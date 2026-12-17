@@ -69,6 +69,9 @@ export const usersTitle = 'Users';
 export const directoryUi = {
   manageRoles: 'Manage roles', requestVerification: 'Send verification email',
   description: 'Manage user accounts, review access, and check security status.', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
+  metricInfo: (label: string) => 'About ' + label,
+  activeMetricHint: 'Accounts that have completed setup and are not disabled. This does not indicate who is online.',
+  disabledMetricHint: 'Disabled accounts cannot sign in. Accounts that still need setup are not counted here.',
   filters: 'Filter', filterTitle: 'Directory filters',
   clear: 'Reset',
   activeFilters: 'Active filters', removeFilter: (label: string) => 'Remove filter: ' + label,
