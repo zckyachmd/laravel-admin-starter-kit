@@ -50,6 +50,7 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
   await viewport.evaluate((element) => { element.scrollTop = element.scrollHeight; });
   const endNote = viewport.getByText('All results loaded');
   await expect(endNote).toBeVisible();
+  await expect(viewport.locator('.data-table-scroll-end')).toHaveCSS('border-block-start-width', '1px');
   await expect.poll(() => viewport.evaluate(element => {
     const row = element.querySelector('tbody tr:last-child')!;
     const note = element.querySelector('.data-table-scroll-end span')!;

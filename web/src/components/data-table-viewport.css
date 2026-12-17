@@ -26,6 +26,7 @@
   place-items: center;
   min-block-size: 32px;
   padding: .35rem .65rem;
+  border-block-start: 1px solid var(--line);
   overflow-anchor: none;
   color: var(--muted);
   font-size: .75rem;
