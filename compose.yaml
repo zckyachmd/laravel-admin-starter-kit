@@ -2,6 +2,7 @@ name: starter-prod
 
 # The realtime profile also gates injection of Reverb credentials.
 x-realtime-app: &realtime-app
+  DIRECTORY_PRESENCE_ENABLED: ${DIRECTORY_PRESENCE_ENABLED:-false}
   PORTAL_REALTIME_ENABLED: ${COMPOSE_PROFILES:+true}
   REVERB_APP_ID: ${COMPOSE_PROFILES:+${REVERB_APP_ID}}
   REVERB_APP_KEY: ${COMPOSE_PROFILES:+${REVERB_APP_KEY}}

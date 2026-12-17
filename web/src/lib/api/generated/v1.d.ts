@@ -587,6 +587,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renew this authenticated tab’s short-lived workspace presence lease */
+        post: operations["renewWorkspacePresence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/session/broadcast-auth": {
         parameters: {
             query?: never;
@@ -1186,6 +1203,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/presence/broadcast-auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign the private directory invalidation channel */
+        post: operations["authorizeDirectoryPresenceBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/exports": {
         parameters: {
             query?: never;
@@ -1720,6 +1754,12 @@ export interface components {
              */
             platform_role: "super-admin" | "app-admin" | null;
             teams?: components["schemas"]["UserDirectoryTeam"][];
+            presence?: {
+                /** @enum {string} */
+                state: "online" | "idle" | "offline";
+                /** Format: date-time */
+                expires_at: string;
+            };
             security?: {
                 email_verified: boolean;
                 passkey_configured: boolean;
@@ -2795,6 +2835,8 @@ export interface operations {
                             app_name: string;
                             /** @description Optional public release number, omitted if unset or invalid. Independent of API version and image digests. */
                             app_version?: string;
+                            /** @constant */
+                            directory_presence?: true;
                             realtime?: {
                                 key: string;
                                 /** @enum {string} */
@@ -4496,6 +4538,93 @@ export interface operations {
                         message?: string;
                     };
                 };
+            };
+        };
+    };
+    renewWorkspacePresence: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    tab_id: string;
+                    active: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Lease renewed or active tab limit reached */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace access unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Presence is not enabled for this origin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The authenticated account changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid tab identifier or activity state */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Presence is temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7088,6 +7217,8 @@ export interface operations {
                                 requires_setup: number;
                             };
                             can_change_status: boolean;
+                            /** @constant */
+                            realtime_presence_channel?: "private-directory.presence";
                             /**
                              * @description Private asynchronous export is available to this account
                              * @constant
@@ -7123,6 +7254,90 @@ export interface operations {
             };
             /** @description Invalid filter or page parameters */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authorizeDirectoryPresenceBroadcast: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    socket_id: string;
+                    /** @constant */
+                    channel_name: "private-directory.presence";
+                };
+            };
+        };
+        responses: {
+            /** @description Signature bound to the authenticated directory viewer and socket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        auth: string;
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Directory access denied or channel not authorized */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Presence is not enabled for this origin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The authenticated account changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid socket or channel identifier */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

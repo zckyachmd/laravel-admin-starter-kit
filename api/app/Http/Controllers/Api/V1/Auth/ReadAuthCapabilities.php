@@ -6,6 +6,7 @@ use App\Http\Middleware\RequireRecoveryContext;
 use App\Platform\Auth\PasskeyContext;
 use App\Platform\Auth\RememberedSession;
 use App\Platform\PortalPaths;
+use App\Platform\Realtime\DirectoryPresence;
 use App\Platform\Realtime\ReverbTransport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ final class ReadAuthCapabilities
             'passkey_sign_in' => PasskeyContext::available($request),
             'remember_session' => RememberedSession::available(),
             ...($validVersion ? ['app_version' => $version] : []),
+            ...(DirectoryPresence::available($request) ? ['directory_presence' => true] : []),
             ...($realtime !== null ? ['realtime' => $realtime] : []),
         ]]);
     }

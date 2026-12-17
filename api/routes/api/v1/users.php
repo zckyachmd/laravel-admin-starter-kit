@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Access\RoleAssignmentsController;
+use App\Http\Controllers\Api\V1\Users\AuthorizePresenceBroadcast;
 use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
 use App\Http\Controllers\Api\V1\Users\ReadUser;
@@ -21,6 +22,11 @@ Route::prefix('exports')->name('exports.')->can(PermissionCatalog::EXPORT_USERS)
     Route::get('/{export}', 'show')->whereUuid('export')->name('show');
     Route::get('/{export}/download', 'download')->whereUuid('export')->name('download');
 });
+
+Route::post('/presence/broadcast-auth', AuthorizePresenceBroadcast::class)
+    ->can(PermissionCatalog::READ_USERS)
+    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:30,1,directory-presence-broadcast-auth:'])
+    ->name('presence.broadcast-auth');
 
 Route::get('/status-history', ListUserStatusHistory::class)
     ->can(PermissionCatalog::READ_USERS)

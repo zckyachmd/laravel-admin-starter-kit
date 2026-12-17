@@ -12,11 +12,12 @@ use App\Jobs\Users\WriteUserDirectoryExport;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
+use App\Platform\Realtime\DirectoryPresence;
 use Illuminate\Http\JsonResponse;
 
 class ListUsers
 {
-    public function __invoke(ListUsersRequest $request, ManageRoleAssignments $roleAssignments, UserDirectory $directory): JsonResponse
+    public function __invoke(ListUsersRequest $request, ManageRoleAssignments $roleAssignments, UserDirectory $directory, DirectoryPresence $presence): JsonResponse
     {
         $filters = $request->validated();
         $actor = $request->user();
@@ -56,10 +57,17 @@ class ListUsers
 
         $platformRoles = PlatformRoles::namesForAccounts($users->getCollection()->modelKeys());
 
+        $showPresence = DirectoryPresence::available($request);
+        $statuses = $showPresence ? $presence->snapshot($users->getCollection()->modelKeys()) : [];
+
         return response()->json([
-            'data' => $users->getCollection()->map(static fn (User $user): array => UserDirectoryEntry::listing($user, $platformRoles[$user->id] ?? null, $showTeams, $canChangeStatus)),
+            'data' => $users->getCollection()->map(static fn (User $user): array => [
+                ...UserDirectoryEntry::listing($user, $platformRoles[$user->id] ?? null, $showTeams, $canChangeStatus),
+                ...(! $user->is_disabled && isset($statuses[$user->id]) ? ['presence' => $statuses[$user->id]] : []),
+            ]),
             'meta' => [
                 ...$pagination,
+                ...($showPresence ? ['realtime_presence_channel' => 'private-'.DirectoryPresence::CHANNEL] : []),
                 'stats' => $stats,
                 'can_change_status' => $canChangeStatus,
                 ...($actor->can(PermissionCatalog::EXPORT_USERS) && UserExportFiles::configured() && WriteUserDirectoryExport::queueReady()

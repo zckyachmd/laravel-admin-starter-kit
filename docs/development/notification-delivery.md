@@ -186,3 +186,11 @@ moving timer line.
 ### Inbox pagination
 
 Instance and team inbox reads return at most 25 rows ordered by descending creation time and ID. `filter=unread` applies before paging; the default is `all`. Return the opaque `meta.next_cursor` as `cursor` with the same filter and inbox path; `null` means the last page. The server verifies the current permission and binds each cursor to the authenticated recipient and instance/team scope. Each response and successful mark-read returns the total unread count for that scope, not the size of the loaded page.
+
+### Directory presence
+
+Set `DIRECTORY_PRESENCE_ENABLED=true` to enable short-lived presence in the application-wide Users directory. It requires the existing Reverb profile, a valid first-party origin, a working queue configuration, and shared database or Redis cache. It is disabled by default; it does not add a worker or public WebSocket channel. Team directories do not receive directory presence.
+
+Only authenticated workspace tabs submit their own lease. A fresh active tab makes a user Online; a fresh but inactive tab makes them Idle. Offline means a previously observed user has no fresh leases; accounts without a recent observation remain unknown. A closed or revoked tab stops refreshing and may remain visible for up to 90 seconds. Up to 12 tabs per account are tracked. Observations expire after 10 minutes and are not exported or written to audit history.
+
+Only accounts with existing Users directory access may subscribe to the private invalidation channel. It carries no user IDs, timestamps or status data; throttled invalidations prompt viewers to reconcile their authorized directory. The API returns status only for rows in that response. Disabled, unavailable and unobservable states do not create an Offline badge.

@@ -272,6 +272,7 @@ paths:
                         type: string
                         maxLength: 48
                         pattern: '^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$'
+                      directory_presence: { type: boolean, const: true }
                       realtime:
                         type: [object, 'null']
                         required: [key, path]
@@ -1272,6 +1273,34 @@ paths:
                 properties:
                   account_id: { type: integer, minimum: 1 }
                   message: { type: string }
+  /api/v1/auth/presence:
+    post:
+      operationId: renewWorkspacePresence
+      tags: [Authentication]
+      summary: Renew this authenticated tab’s short-lived workspace presence lease
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tab_id, active]
+              properties:
+                tab_id: { type: string, format: uuid }
+                active: { type: boolean }
+      responses:
+        '204': { description: Lease renewed or active tab limit reached }
+        '401': { description: No authenticated session }
+        '403': { description: Workspace access unavailable }
+        '404': { description: Presence is not enabled for this origin }
+        '409': { description: The authenticated account changed }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Invalid tab identifier or activity state }
+        '429': { description: Too many attempts }
+        '503': { description: Presence is temporarily unavailable }
   /api/v1/auth/session/broadcast-auth:
     post:
       operationId: authorizeSessionBroadcast
@@ -2721,6 +2750,7 @@ paths:
                           disabled: { type: integer }
                           requires_setup: { type: integer }
                       can_change_status: { type: boolean }
+                      realtime_presence_channel: { type: string, const: private-directory.presence }
                       can_export: { type: boolean, const: true, description: Private asynchronous export is available to this account }
                       teams:
                         type: array
@@ -2737,6 +2767,41 @@ paths:
           description: Selected team is not available to the caller
         '422':
           description: Invalid filter or page parameters
+  /api/v1/users/presence/broadcast-auth:
+    post:
+      operationId: authorizeDirectoryPresenceBroadcast
+      tags: [Users]
+      summary: Sign the private directory invalidation channel
+      parameters:
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id, channel_name]
+              properties:
+                socket_id: { type: string, pattern: '^[0-9]{1,20}[.][0-9]{1,20}$' }
+                channel_name: { type: string, const: private-directory.presence }
+      responses:
+        '200':
+          description: Signature bound to the authenticated directory viewer and socket
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth]
+                properties:
+                  auth: { type: string }
+        '401': { description: No authenticated session }
+        '403': { description: Directory access denied or channel not authorized }
+        '404': { description: Presence is not enabled for this origin }
+        '409': { description: The authenticated account changed }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Invalid socket or channel identifier }
+        '429': { description: Too many attempts }
   /api/v1/users/exports:
     post:
       operationId: createUserDirectoryExport
@@ -3874,6 +3939,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UserDirectoryTeam'
+        presence:
+          type: object
+          required: [state, expires_at]
+          additionalProperties: false
+          properties:
+            state: { type: string, enum: [online, idle, offline] }
+            expires_at: { type: string, format: date-time }
         security:
           type: object
           additionalProperties: false

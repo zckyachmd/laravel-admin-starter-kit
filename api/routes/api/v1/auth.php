@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Auth\ReadSession;
 use App\Http\Controllers\Api\V1\Auth\RedeemTotpRecoveryCode;
 use App\Http\Controllers\Api\V1\Auth\RegisterAccount;
 use App\Http\Controllers\Api\V1\Auth\RegistrationEmailController;
+use App\Http\Controllers\Api\V1\Auth\RenewPresence;
 use App\Http\Controllers\Api\V1\Auth\RequestPasswordReset;
 use App\Http\Controllers\Api\V1\Auth\ResetPassword;
 use App\Http\Controllers\Api\V1\Auth\SelectActiveTeam;
@@ -65,6 +66,9 @@ Route::get('/session', ReadSession::class)
 Route::post('/session/broadcast-auth', AuthorizeSessionBroadcast::class)
     ->middleware(['auth:web', RequireXsrfToken::class, 'throttle:30,1,session-broadcast-auth:'])
     ->name('session.broadcast-auth');
+Route::post('/presence', RenewPresence::class)
+    ->middleware(['auth:web', RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:18,1,directory-presence:'])
+    ->name('presence.renew');
 if ($teamWorkspace) {
     Route::put('/team', SelectActiveTeam::class)
         ->middleware(['auth:web', RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:30,1,team-selection:'])
