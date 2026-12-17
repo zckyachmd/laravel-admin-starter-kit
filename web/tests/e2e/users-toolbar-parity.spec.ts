@@ -18,7 +18,8 @@ for (const width of [1440, 390, 320]) {
     await page.goto('/users?lang=en&team_id=3');
     const filter = page.getByRole('button', { name: /^Filter/ });
     const exportButton = page.getByRole('button', { name: 'Export', exact: true });
-    const search = page.locator('.users-search input');
+    const searchSurface = page.locator('.users-search.ui-input-group');
+    const search = searchSurface.locator('input');
     const menu = page.getByRole('menu', { name: 'Export' });
     const capture = (state: string) => page.screenshot({ path: info.outputPath(state + '.png'), animations: 'disabled' });
     const surface = (button: typeof filter) => button.evaluate((element) => {
@@ -35,7 +36,7 @@ for (const width of [1440, 390, 320]) {
     const idle = await surface(filter);
     expect(idle.height).toBeGreaterThanOrEqual(44);
     expect(idle.radius).toBe('14px');
-    expect(await search.evaluate((node) => getComputedStyle(node).borderRadius)).toBe(idle.radius);
+    expect(await searchSurface.evaluate((node) => getComputedStyle(node).borderRadius)).toBe(idle.radius);
     expect(await surface(exportButton)).toEqual(idle);
     await capture('idle');
 
@@ -76,6 +77,8 @@ for (const width of [1440, 390, 320]) {
 
     await page.mouse.move(0, 0);
     await search.focus();
+    await page.keyboard.press('Tab');
+    await expect(searchSurface.getByRole('button', { name: 'Search', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(filter).toBeFocused();
     const focused = await surface(filter);
@@ -150,7 +153,14 @@ for (const width of [1440, 390, 320]) {
     await page.reload();
     await expect(page.getByText(member.name)).toBeVisible();
     await expect(exportButton).toHaveCount(0);
-    expect((await filter.boundingBox())!.y).toBe((await search.boundingBox())!.y);
+    const searchBounds = (await searchSurface.boundingBox())!;
+    const filterBounds = (await filter.boundingBox())!;
+    if (width <= 460) {
+      expect(filterBounds.y).toBeGreaterThanOrEqual(searchBounds.y + searchBounds.height);
+      expect(filterBounds.x).toBeCloseTo(searchBounds.x, 0);
+    } else {
+      expect(filterBounds.y).toBeCloseTo(searchBounds.y, 0);
+    }
     await capture('without-export');
   });
 }

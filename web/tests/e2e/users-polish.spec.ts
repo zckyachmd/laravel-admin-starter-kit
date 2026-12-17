@@ -90,7 +90,7 @@ for (const width of [1440, 390, 320]) {
     await page.keyboard.press('Escape');
     await expect(drawer).toHaveCount(0);
     await expect(page).toHaveURL(/\/users\?.*team_id=3/);
-    await page.getByRole('button', { name: /Filter/ }).click();
+    await expect(page.getByRole('button', { name: /^Filter/ })).toHaveAttribute('aria-expanded', 'true');
     const status = filter.getByRole('button', { name: 'Status', exact: true });
     await clearFilters.focus();
     await clearFilters.press('Enter');

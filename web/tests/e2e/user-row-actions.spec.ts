@@ -3,7 +3,7 @@ import { expect, test } from '../cross-app-test';
 for (const width of [320, 390, 1440]) {
   test('row action surfaces share authorized shortcuts and status remains in the row menu at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
-    const reviewer = { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } };
+    const reviewer = { id: 7, name: 'Reviewer', email: 'reviewer@example.test', teams: [], navigation: { users: true, roles: true } };
     const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
       requires_setup: false, status_revision: 0, teams: [{ id: 3, name: 'Operasional' }] };
     const self = { ...member, id: 7, name: 'Reviewer' };
@@ -30,7 +30,8 @@ for (const width of [320, 390, 1440]) {
     await trigger.click();
     expect((await menu.getByRole('menuitem').first().boundingBox())!.height).toBe(width < 720 ? 44 : 34);
     const actions = await menu.getByRole('menuitem').allTextContents();
-    expect(actions).toEqual(expect.arrayContaining(['Manage roles', 'Teams', 'Deactivate']));
+    expect(actions).toEqual(expect.arrayContaining(['View details', 'Manage roles', 'Deactivate']));
+    await expect(menu.getByRole('menuitem', { name: 'Teams', exact: true })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('authorized-row-actions.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
@@ -41,10 +42,10 @@ for (const width of [320, 390, 1440]) {
     }
     await trigger.press('Shift+F10');
     await expect(menu.getByRole('menuitem')).toHaveText(actions);
-    await menu.getByRole('menuitem', { name: 'Teams', exact: true }).click();
+    await menu.getByRole('menuitem', { name: 'View details', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'User details' });
-    await expect(page).toHaveURL(/section=teams/);
-    await expect(drawer.getByRole('heading', { name: 'Team memberships' })).toBeFocused();
+    await expect(page).toHaveURL(/\/users\/42(?:\?|$)/);
+    await expect(drawer.getByRole('heading', { name: 'Team memberships' })).toBeVisible();
     await expect(drawer.getByText('Operasional')).toBeVisible();
     expect(await drawer.locator('.user-detail-teams li').last().evaluate((node) => getComputedStyle(node).borderBlockEndWidth)).toBe('0px');
     await drawer.getByRole('link', { name: 'Overview' }).click();
