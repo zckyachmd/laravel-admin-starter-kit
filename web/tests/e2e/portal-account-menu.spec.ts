@@ -47,6 +47,17 @@ for (const width of [1440, 390]) {
     await expect(menu.getByRole('link', { name: 'Appearance', exact: true })).toHaveCount(0);
     await menu.getByRole('link', { name: 'Help', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
+    const guideSearch = page.getByRole('searchbox', { name: 'User guides' });
+    await guideSearch.fill('account and security');
+    await expect(page.getByRole('link', { name: 'Account and security', exact: true })).toBeVisible();
+    await expect(page.locator('.portal-help').getByRole('link', { name: 'Users', exact: true })).toHaveCount(0);
+    await guideSearch.fill('no such guide');
+    await expect(page.locator('.portal-help').getByRole('status')).toContainText('No results for “no such guide”');
+    await guideSearch.clear();
+    await page.locator('.portal-help').getByRole('link', { name: 'Users', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
     await account.click();
     await menu.getByRole('button', { name: 'Sign out' }).click();
     const confirmation = page.getByRole('alertdialog', { name: 'Sign out of Portal?' });
