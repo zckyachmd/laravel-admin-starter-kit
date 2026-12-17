@@ -1,14 +1,31 @@
-import type { ReactNode } from 'react';
-import { Dialog, DialogContent, DialogHeader } from './dialog';
+import type { ComponentProps } from 'react';
+import { Drawer as DrawerPrimitive } from 'vaul';
+import { cn } from '@/lib/utils';
 import './drawer.css';
 
-export function Drawer({ title, closeLabel, onClose, children }: {
-  title: string; closeLabel: string; onClose: () => void; children: ReactNode;
-}) {
-  return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent className="ui-side-drawer" aria-describedby={undefined}>
-      <DialogHeader title={title} closeLabel={closeLabel} />
-      <div className="ui-side-drawer-body">{children}</div>
-    </DialogContent>
-  </Dialog>;
+// shadcn/ui Radix Drawer composition, styled with the project's local tokens.
+export function Drawer(props: ComponentProps<typeof DrawerPrimitive.Root>) {
+  return <DrawerPrimitive.Root data-slot="drawer" {...props} />;
+}
+
+export function DrawerClose(props: ComponentProps<typeof DrawerPrimitive.Close>) {
+  return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />;
+}
+
+export function DrawerContent({ className, children, ...props }: ComponentProps<typeof DrawerPrimitive.Content>) {
+  return <DrawerPrimitive.Portal data-slot="drawer-portal">
+    <DrawerPrimitive.Overlay data-slot="drawer-overlay" className="ui-drawer-overlay" />
+    <DrawerPrimitive.Content data-slot="drawer-content" data-overlay-open=""
+      className={cn('ui-drawer-content', className)} {...props}>
+      {children}
+    </DrawerPrimitive.Content>
+  </DrawerPrimitive.Portal>;
+}
+
+export function DrawerHeader({ className, ...props }: ComponentProps<'header'>) {
+  return <header data-slot="drawer-header" className={cn('ui-drawer-header', className)} {...props} />;
+}
+
+export function DrawerTitle({ className, ...props }: ComponentProps<typeof DrawerPrimitive.Title>) {
+  return <DrawerPrimitive.Title data-slot="drawer-title" className={cn('ui-drawer-title', className)} {...props} />;
 }

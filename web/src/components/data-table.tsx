@@ -1,4 +1,6 @@
-import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { tableFeatures, useTable, type CellContext, type ColumnDef, type HeaderContext, type RowData } from '@tanstack/react-table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export type DataColumn<Row> = {
   id: string;
@@ -35,7 +37,22 @@ function contextKey(event: KeyboardEvent<HTMLTableRowElement>, open: RowContext)
   open(anchor);
 }
 
-export function DataTable<Row>({ label, rows, rowId, columns, details, onContext }: {
+function presentationFeatures<Row extends RowData>() {
+  // The API already sorts, filters, and pages the authorized result set.
+  return tableFeatures({ columnMeta: {} as DataColumn<Row> });
+}
+
+type Presentation<Row extends RowData> = ReturnType<typeof presentationFeatures<Row>>;
+
+function renderHeader<Row extends RowData>({ column }: HeaderContext<Presentation<Row>, Row>) {
+  return column.columnDef.meta?.label;
+}
+
+function renderCell<Row extends RowData>({ column, row }: CellContext<Presentation<Row>, Row>) {
+  return column.columnDef.meta?.render(row.original);
+}
+
+export function DataTable<Row extends RowData>({ label, rows, rowId, columns, details, onContext }: {
   label: string;
   rows: readonly Row[];
   rowId: (row: Row) => string | number;
@@ -43,27 +60,45 @@ export function DataTable<Row>({ label, rows, rowId, columns, details, onContext
   details?: (row: Row) => { id: string; content: ReactNode } | undefined;
   onContext?: (row: Row, anchor: HTMLButtonElement, point?: MenuPoint) => void;
 }) {
-  return <table className="data-table" role="table" aria-label={label}>
-    <thead role="rowgroup"><tr role="row">
-      {columns.map((column) => <th key={column.id} scope="col" role="columnheader" data-column={column.id}
-        data-compact-hidden={column.hideOnCompact || undefined} aria-sort={column.sort}>{column.label}</th>)}
-    </tr></thead>
-    <tbody role="rowgroup">
-      {rows.map((row) => {
-        const detail = details?.(row);
-        return <Fragment key={rowId(row)}>
-          <tr role="row" data-expanded={Boolean(detail) || undefined}
-            onContextMenu={onContext ? (event) => contextMenu(event, (anchor, point) => onContext(row, anchor, point)) : undefined}
-            onKeyDown={onContext ? (event) => contextKey(event, (anchor) => onContext(row, anchor)) : undefined}>
-            {columns.map((column) => {
-              const Cell = column.scope === 'row' ? 'th' : 'td';
-              return <Cell key={column.id} role={column.scope === 'row' ? 'rowheader' : 'cell'} data-column={column.id} scope={column.scope}
-                data-compact-hidden={column.hideOnCompact || undefined}>{column.render(row)}</Cell>;
+  const features = useMemo(() => presentationFeatures<Row>(), []);
+  const data = useMemo(() => [...rows], [rows]);
+  const definitions = useMemo<ColumnDef<Presentation<Row>, Row>[]>(() => columns.map((column) => ({
+    id: column.id, header: renderHeader<Row>, cell: renderCell<Row>, meta: column,
+  })), [columns]);
+  const table = useTable({ features, columns: definitions, data, getRowId: (row) => String(rowId(row)) });
+
+  return <Table className="data-table" role="table" aria-label={label}>
+    <TableHeader role="rowgroup">
+      {table.getHeaderGroups().map((group) => <TableRow key={group.id} role="row">
+        {group.headers.map((header) => {
+          const presentation = header.column.columnDef.meta;
+          return <TableHead key={header.id} scope="col" role="columnheader" data-column={header.column.id}
+            data-compact-hidden={presentation?.hideOnCompact || undefined} aria-sort={presentation?.sort}>
+            {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+          </TableHead>;
+        })}
+      </TableRow>)}
+    </TableHeader>
+    <TableBody role="rowgroup">
+      {table.getRowModel().rows.map((row) => {
+        const detail = details?.(row.original);
+        return <Fragment key={row.id}>
+          <TableRow role="row" data-expanded={Boolean(detail) || undefined}
+            onContextMenu={onContext ? (event) => contextMenu(event, (anchor, point) => onContext(row.original, anchor, point)) : undefined}
+            onKeyDown={onContext ? (event) => contextKey(event, (anchor) => onContext(row.original, anchor)) : undefined}>
+            {row.getAllCells().map((cell) => {
+              const presentation = cell.column.columnDef.meta;
+              const props = { 'data-column': cell.column.id, 'data-compact-hidden': presentation?.hideOnCompact || undefined };
+              return presentation?.scope === 'row'
+                ? <TableHead key={cell.id} role="rowheader" scope="row" {...props}><table.FlexRender cell={cell} /></TableHead>
+                : <TableCell key={cell.id} role="cell" {...props}><table.FlexRender cell={cell} /></TableCell>;
             })}
-          </tr>
-          {detail && <tr role="row" className="data-table-expanded" id={detail.id}><td role="cell" colSpan={columns.length}>{detail.content}</td></tr>}
+          </TableRow>
+          {detail && <TableRow role="row" className="data-table-expanded" id={detail.id}>
+            <TableCell role="cell" colSpan={columns.length}>{detail.content}</TableCell>
+          </TableRow>}
         </Fragment>;
       })}
-    </tbody>
-  </table>;
+    </TableBody>
+  </Table>;
 }

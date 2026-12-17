@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../cross-app-test';
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 390, 320]) {
   test('user directory scroll, search filter and drawer at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
     const account = (id: number) => ({
@@ -12,8 +12,10 @@ for (const width of [1440, 390]) {
       data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
+    const filterRequests: string[] = [];
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
       const query = new URL(route.request().url()).searchParams;
+      if (query.has('team_id') || query.has('status')) filterRequests.push(query.toString());
       const data = Array.from({ length: query.has('team_id') ? 1 : 22 }, (_, i) => account(i + 1));
       return route.fulfill({ json: { data, meta: { current_page: 1, last_page: 1, per_page: 25, total: data.length,
         next_cursor: null, prev_cursor: null, teams: [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Editorial' }] } } });
@@ -29,16 +31,41 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
     const filter = page.getByRole('region', { name: 'Directory filters' });
     await expect(filter.getByText('Sort', { exact: true })).toHaveCount(0);
-    await filter.getByRole('button', { name: /teams/i }).click();
-    const search = filter.getByPlaceholder('Search teams');
+    const team = filter.getByRole('button', { name: 'Teams', exact: true });
+    await team.click();
+    const search = page.getByRole('combobox', { name: 'Search teams' });
+    await expect(search).toBeFocused();
+    await search.fill('not a team');
+    await expect(page.getByText('No teams found.')).toBeVisible();
+    await search.press('Escape');
+    await expect(search).toHaveCount(0);
+    await expect(filter).toBeVisible();
+    await expect(team).toBeFocused();
+    await team.press('Enter');
+    const popup = page.getByRole('dialog', { name: 'Search teams' });
+    await expect(popup).toBeVisible();
+    const bounds = await popup.boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
     await search.fill('Oper');
-    await expect(filter.getByRole('option', { name: 'Editorial' })).toHaveCount(0);
+    expect(filterRequests).toHaveLength(0);
+    await page.screenshot({ path: info.outputPath('team-search.png'), animations: 'disabled' });
+    await expect(popup.getByRole('option', { name: 'Editorial' })).toHaveCount(0);
+    await search.press('ArrowDown');
     await search.press('Enter');
-    await filter.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(filter.getByRole('button', { name: 'Apply filters' })).toHaveCount(0);
     await expect(page).toHaveURL(/team_id=3/);
     await expect(region.getByRole('rowheader')).toHaveCount(1);
+    expect(filterRequests).toHaveLength(1);
     await expect(region.getByText('All results loaded')).toHaveCount(0);
-    await region.getByRole('button', { name: /actions.*Nara Lestari/i }).click();
+    const action = region.getByRole('button', { name: /actions.*Nara Lestari/i });
+    const border = () => action.evaluate((element) => getComputedStyle(element, '::before').borderTopWidth);
+    if (width < 620) expect(await border()).toBe('0px');
+    await action.click();
+    if (width < 620) {
+      await expect(action).toHaveAttribute('aria-expanded', 'true');
+      expect(await border()).toBe('0px');
+    }
     await page.getByRole('menuitem', { name: /detail/i }).click();
     const drawer = page.getByRole('dialog', { name: 'User details' });
     await expect(drawer.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
@@ -47,5 +74,10 @@ for (const width of [1440, 390]) {
     await page.keyboard.press('Escape');
     await expect(drawer).toHaveCount(0);
     await expect(page).toHaveURL(/\/users\?.*team_id=3/);
+    await page.getByRole('button', { name: /Filter/ }).click();
+    await filter.getByRole('button', { name: 'Clear filters', exact: true }).click();
+    await expect(page).not.toHaveURL(/team_id=/);
+    await expect(filter.getByRole('button', { name: 'Clear filters', exact: true })).toHaveCount(0);
+    await expect(team).toHaveText('All teams');
   });
 }

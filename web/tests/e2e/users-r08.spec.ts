@@ -52,22 +52,24 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(page.getByRole('heading', { name: member.name })).toBeVisible();
   await page.getByRole('link', { name: 'Access', exact: true }).click();
   await expect(page.getByText('Design', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: /Back to/ }).click();
+  await page.getByRole('button', { name: 'Close user details' }).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   const adminAction = page.getByRole('button', { name: 'Actions for Fixture Admin' });
   await adminAction.click();
   await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Name', exact: true }).click();
+  const sort = page.getByRole('button', { name: 'Name', exact: true });
+  await sort.hover();
+  expect(await sort.evaluate((button) => parseFloat(getComputedStyle(button).borderTopLeftRadius))).toBeGreaterThan(0);
+  await sort.click();
   await expect(page).toHaveURL(/sort=name_desc/);
   await expect(page.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
   await page.getByRole('button', { name: /^Filter/ }).click();
   const filter = page.getByRole('region', { name: 'Directory filters' });
   await filter.getByLabel('Teams', { exact: true }).click();
   await page.getByRole('option', { name: 'Design' }).click();
-  await filter.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/team_id=14/);
-  await expect(page.getByRole('button', { name: /^Filter/ })).toBeFocused();
+  await expect(filter.getByRole('button', { name: 'Teams' })).toBeFocused();
   await expect(page.getByRole('button', { name: /^Filter/ })).toHaveAccessibleName('Filter 1');
   for (const format of ['csv', 'xlsx'] as const) {
     await page.route('**/api/v1/users/exports', (route) => {
@@ -77,7 +79,9 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
       return route.fulfill({ status: 202, json: { data: { id: 'fixture-export', status: 'queued' } } });
     }, { times: 1 });
     await page.getByRole('button', { name: 'Export', exact: true }).click();
-    await expect(page.getByRole('menu', { name: 'Export' })).toContainText('2 results · 1 active filter');
+    const exportMenu = page.getByRole('menu', { name: 'Export' });
+    await expect(exportMenu).toContainText('2 results · 1 active filter');
+    await expect(exportMenu.getByText('2 results · 1 active filter')).toHaveCSS('text-align', 'center');
     const queued = page.waitForResponse('**/api/v1/users/exports');
     await page.getByRole('menuitem', { name: 'Export ' + format.toUpperCase() }).click();
     expect((await queued).status()).toBe(202);

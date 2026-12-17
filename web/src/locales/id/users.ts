@@ -68,9 +68,10 @@ export const usersTitle = usersDirectoryCopy.title;
 
 export const directoryUi = {
   manageRoles: 'Kelola peran', requestVerification: 'Kirim email verifikasi',
-  audiences: 'Semua akun', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
+  description: 'Kelola akun pengguna, tinjau akses, dan cek status keamanan.', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
   filters: 'Filter', filterTitle: 'Filter pengguna',
   clear: 'Reset',
+  clearFilters: 'Hapus filter',
   details: 'Lihat detail', show: 'Buka detail', hide: 'Ciutkan detail', close: 'Tutup', reasonCategory: 'Kategori alasan', chooseReason: 'Pilih kategori',
   reasonDetail: 'Alasan', reasonHint: 'Tersimpan di Audit. Jangan masukkan kata sandi atau kode.', reasonMissing: 'Isi alasan sebelum melanjutkan.',
   categoryMissing: 'Pilih kategori alasan yang valid.', refreshAfterConflict: 'Muat ulang direktori',
@@ -86,4 +87,4 @@ export const directoryUi = {
   reasons: { policy: 'Kebijakan atau perubahan akses', security: 'Keamanan akun', account_recovery: 'Pemulihan akun', account_verification: 'Verifikasi akun', administrative: 'Administratif', other: 'Lainnya' },
 } as const;
 
-export const directoryPagingCopy = { mode: 'Mode tabel', scroll: 'Muat saat gulir', pages: 'Paginasi', more: 'Muat lagi', loading: 'Memuat pengguna berikutnya…', retry: 'Coba lagi', end: 'Semua hasil telah dimuat', first: 'Halaman pertama', last: 'Halaman terakhir', size: 'Baris per halaman', suffix: '/hal', jump: 'Lompat ke halaman', of: 'dari', clearQuery: 'Hapus pencarian' };
+export const directoryPagingCopy = { mode: 'Mode tabel', scroll: 'Muat saat gulir', pages: 'Paginasi', more: 'Muat lagi', loading: 'Memuat pengguna berikutnya…', retry: 'Coba lagi', end: 'Semua hasil telah dimuat', first: 'Halaman pertama', last: 'Halaman terakhir', jump: 'Lompat ke halaman', of: 'dari', clearQuery: 'Hapus pencarian' };

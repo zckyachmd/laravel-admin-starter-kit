@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 function row(name: string, id = 42) {
   return { id, name, email: 'row@example.test', is_admin: false, is_disabled: false, teams: [] };
@@ -60,24 +60,28 @@ test('numbered page changes retain the confirmed footer and keep prior rows iner
   });
   await page.goto('/users?lang=en&view=page');
   const next = page.getByRole('button', { name: 'Next', exact: true });
-  await expect(page.getByRole('spinbutton', { name: 'Go to page' })).toHaveValue('1');
+  const picker = page.getByRole('button', { name: 'Go to page', exact: true });
+  await expect(picker).toContainText('Page 1');
   await next.click();
   try {
     await expect(page).toHaveURL(/page=2/);
     await expect(next).toBeFocused();
     await expect(next).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByRole('spinbutton', { name: 'Go to page' })).toHaveValue('1');
+    await expect(picker).toContainText('Page 1');
     const pending = page.locator('.users-panel [inert][aria-busy=true]');
     await expect(pending.getByText('First page row')).toBeVisible();
     await expect(page.getByRole('button', { name: /Actions for First page row/ })).toHaveCount(0);
   } finally { release(); }
-  await expect(page.getByRole('spinbutton', { name: 'Go to page' })).toHaveValue('2');
+  await expect(picker).toContainText('Page 2');
   await expect(page.getByRole('rowheader', { name: /Second page row/ })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 780 });
+  await picker.click();
   const jump = page.getByRole('spinbutton', { name: 'Go to page' });
+  await expect(jump).toBeFocused();
   await jump.fill('3');
   await jump.press('Enter');
-  await expect(jump).toHaveValue('3');
-  await expect(jump).toBeFocused();
+  await expect(picker).toContainText('Page 3');
+  await expect(picker).toBeFocused();
 });
 
 test('the Users cache is discarded after an account switch and never shows old rows while fetching', async ({ page }) => {

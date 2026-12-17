@@ -1,8 +1,8 @@
-import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
+import { ChevronDownIcon, ListFilterIcon, SearchIcon, UserCheckIcon, UsersRoundIcon, UserXIcon, XIcon } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { tablePageSizes, type TablePageSize } from '@/components/data-table-pager';
+import { tablePageSizes } from '@/components/data-table-pager';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Locale } from '@/locales';
@@ -52,13 +52,11 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
     if (mode === 'page' && !params.has('page') && !params.has('view')) params.set('view', 'page');
     if (params.toString() !== search.toString()) setSearch(params);
   }
-  function changeTable(nextMode: 'page' | 'cursor', size: TablePageSize = pageSize) {
+  function changeTable(nextMode: 'page' | 'cursor') {
     setSearch((current) => {
       const next = new URLSearchParams(current);
       next.set('view', nextMode);
       next.delete('page');
-      if (size === 25) next.delete('per_page');
-      else next.set('per_page', String(size));
       return next;
     });
   }
@@ -72,15 +70,22 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
     directory.reload();
   }
 
+  const metrics = [
+    { kind: 'total', label: ui.total, value: stats?.total, Icon: UsersRoundIcon },
+    { kind: 'active', label: t.active, value: stats?.active, Icon: UserCheckIcon },
+    { kind: 'disabled', label: t.disabled, value: stats?.disabled, Icon: UserXIcon },
+  ] as const;
   return <div className="users-directory">
-    <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
-    <div className="users-metrics-block">
-      <p>{ui.audiences}</p>
-      <dl className="users-metrics">
-        {[[ui.total, stats?.total], [t.active, stats?.active], [t.disabled, stats?.disabled]].map(([label, value]) =>
-          <div key={label}><dt>{label}</dt><dd>{typeof value === 'number' ? number.format(value) : result === undefined ? <Skeleton aria-hidden="true" /> : '—'}</dd></div>)}
-      </dl>
-    </div>
+    <header className="users-directory-heading">
+      <h1 className="ui-title" ref={title} tabIndex={-1}>{t.title}</h1>
+      <p>{ui.description}</p>
+    </header>
+    <dl className="users-metrics">
+      {metrics.map(({ kind, label, value, Icon }) => <div key={kind} className="users-metric" data-kind={kind}>
+        <dt><span className="users-metric-icon" aria-hidden="true"><Icon size={16} /></span><span>{label}</span></dt>
+        <dd>{typeof value === 'number' ? number.format(value) : result === undefined ? <Skeleton aria-hidden="true" /> : '—'}</dd>
+      </div>)}
+    </dl>
     <section className="users-panel">
       <div className="users-toolbar">
         <form key={q ?? ''} role="search" aria-label={t.title} onSubmit={applySearch}>
@@ -100,8 +105,8 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
         {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
           total={meta.total} filterCount={filterCount} expireSession={expireSession} />}
       </div>
-      {filtersOpen && <DirectoryFilters id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
-        apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />}
+      <DirectoryFilters open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
+        apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
       <div className="users-toolbar-summary">
         <span aria-live="polite">{meta ? ui.results(number.format(meta.total)) : ''}</span>
         <div className="users-summary-controls">
@@ -120,9 +125,9 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
       <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
         pendingPage={directory.pendingPage}
         table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, copy: labels }
-          : { mode, pageSize, loading: labels.loading, changeSize: (size) => changeTable('page', size), copy: {
+          : { mode, pageSize, loading: labels.loading, copy: {
             label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
-            size: labels.size, sizeLabel: (value) => value + labels.suffix, jump: labels.jump, count: (value) => labels.of + ' ' + value,
+            jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
         setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={getPresence} restoreDirectoryFocus={() => title.current?.focus()} />
     </section>

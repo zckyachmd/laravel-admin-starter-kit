@@ -63,6 +63,33 @@ final class TeamObserverTest extends TestCase
             ->assertStreamedContent("\xef\xbb\xbfName,\"Application role\",\"Account status\"\r\n\"Synthetic member\",User,Active\r\n");
     }
 
+    public function test_directory_detail_only_projects_role_names_from_authorized_visible_team_catalogs(): void
+    {
+        $this->migratePermissionSchema();
+        $actor = $this->createPortalAdmin();
+        $member = User::factory()->create(['name' => 'Synthetic role detail']);
+        $default = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $hidden = DB::table('teams')->insertGetId(['slug' => 'hidden-catalog', 'name' => 'Hidden Catalog']);
+        foreach ([$default => 'catalog-visible', $hidden => 'catalog-private'] as $teamId => $name) {
+            DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $member->id]);
+            $role = Role::query()->create(['team_id' => $teamId, 'guard_name' => 'web', 'name' => $name]);
+            DB::table('model_has_roles')->insert([
+                'team_id' => $teamId, 'role_id' => $role->id,
+                'model_id' => $member->id, 'model_type' => $member->getMorphClass(),
+            ]);
+        }
+
+        config(['auth.access.role_definitions_allowed' => true]);
+        $this->actingAs($member)->getJson('/api/v1/users/'.$member->id)->assertForbidden();
+        $this->actingAs($actor)->getJson('/api/v1/users?q=Synthetic+role+detail')->assertOk()
+            ->assertJsonMissingPath('data.0.team_roles');
+        $this->getJson('/api/v1/users/'.$member->id)->assertOk()
+            ->assertJsonPath('data.team_roles', [['team_id' => $default, 'roles' => ['catalog-visible']]])
+            ->assertDontSee('catalog-private');
+        config(['auth.access.role_definitions_allowed' => false]);
+        $this->getJson('/api/v1/users/'.$member->id)->assertOk()->assertJsonMissingPath('data.team_roles');
+    }
+
     #[DataProvider('platformRoles')]
     public function test_instance_admin_can_observe_the_directory_but_not_join_or_use_member_actions(string $role): void
     {

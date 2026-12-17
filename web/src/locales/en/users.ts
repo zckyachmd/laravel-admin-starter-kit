@@ -68,9 +68,10 @@ export const usersTitle = 'Users';
 
 export const directoryUi = {
   manageRoles: 'Manage roles', requestVerification: 'Send verification email',
-  audiences: 'All accounts', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
+  description: 'Manage user accounts, review access, and check security status.', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
   filters: 'Filter', filterTitle: 'Directory filters',
   clear: 'Reset',
+  clearFilters: 'Clear filters',
   details: 'View details', show: 'Show details', hide: 'Hide details', close: 'Close', reasonCategory: 'Reason category', chooseReason: 'Select a category',
   reasonDetail: 'Reason', reasonHint: 'Saved in Audit Trail. Do not include passwords or codes.', reasonMissing: 'Enter a reason to continue.',
   categoryMissing: 'Select a valid reason category.', refreshAfterConflict: 'Refresh directory',
@@ -86,4 +87,4 @@ export const directoryUi = {
   reasons: { policy: 'Policy or access change', security: 'Account security', account_recovery: 'Account recovery', account_verification: 'Account verification', administrative: 'Administrative', other: 'Other' },
 } as const;
 
-export const directoryPagingCopy = { mode: 'Table mode', scroll: 'Load on scroll', pages: 'Pagination', more: 'Load more', loading: 'Loading more users…', retry: 'Try again', end: 'All results loaded', first: 'First page', last: 'Last page', size: 'Rows per page', suffix: '/page', jump: 'Go to page', of: 'of', clearQuery: 'Clear search' };
+export const directoryPagingCopy = { mode: 'Table mode', scroll: 'Load on scroll', pages: 'Pagination', more: 'Load more', loading: 'Loading more users…', retry: 'Try again', end: 'All results loaded', first: 'First page', last: 'Last page', jump: 'Go to page', of: 'of', clearQuery: 'Clear search' };

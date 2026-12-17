@@ -1,4 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
+import { api } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -9,12 +11,22 @@ import { RoleAssignmentDialog, roleAssignmentLabel } from './role-assignment';
 
 const headings = { en: 'Application role assignments', id: 'Penugasan peran aplikasi' };
 type UserRow = UsersPage['data'][number];
-type Filters = { q?: string; page: number };
+type Filters = { q?: string; page: number; targetId?: number };
 
-export function InstanceRoleAssignments({ locale, expireSession, accountId }: { locale: Locale; accountId: number; expireSession: () => void }) {
+type Props = { locale: Locale; expireSession: () => void; accountId: number };
+
+export function InstanceRoleAssignments(props: Props) {
+  const [params] = useSearchParams();
+  const hint = params.get('user') ?? '';
+  const id = /^[1-9][0-9]*$/.test(hint) ? Number(hint) : undefined;
+  const targetId = Number.isSafeInteger(id) ? id : undefined;
+  return <InstanceRolePicker key={targetId ?? 'directory'} {...props} targetId={targetId} />;
+}
+
+function InstanceRolePicker({ locale, expireSession, accountId, targetId }: Props & { targetId?: number }) {
   const t = usersDirectoryCopy[locale];
   const expire = useEffectEvent(expireSession);
-  const [filters, filter] = useState<Filters>({ page: 1 });
+  const [filters, filter] = useState<Filters>({ page: 1, targetId });
   const [load, reload] = useState(0);
   const [result, show] = useState<{ filters: Filters; data: UsersPage | 'failed' | 'denied' }>();
   const [selected, select] = useState<UserRow>();
@@ -23,13 +35,22 @@ export function InstanceRoleAssignments({ locale, expireSession, accountId }: { 
 
   useEffect(() => {
     const controller = new AbortController();
-    void listUsers({ q: filters.q, page: filters.page }, controller.signal).then((data) => {
+    async function loadRows() {
+      if (!filters.targetId) return listUsers({ q: filters.q, page: filters.page }, controller.signal);
+      const user = await api.GET('/api/v1/users/{user}', { params: { path: { user: filters.targetId } }, signal: controller.signal });
+      if (user.response.status !== 200) throw new ApiHttpError(user.response.status);
+      const detail = user.data?.data;
+      if (!detail || detail.id !== filters.targetId) throw new ApiHttpError(404);
+      const data = await listUsers({ q: Array.from(detail.email).slice(0, maxSearchLength).join(''), page: 1, per_page: 50 }, controller.signal);
+      return { ...data, data: data.data.filter(({ id }) => id === filters.targetId) };
+    }
+    void loadRows().then((data) => {
       if (!controller.signal.aborted) show({ filters, data });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       const status = error instanceof ApiHttpError ? error.status : undefined;
       if (status === 401) expire();
-      show({ filters, data: status === 403 ? 'denied' : 'failed' });
+      show({ filters, data: status === 403 && !filters.targetId ? 'denied' : 'failed' });
     });
     return () => controller.abort();
   }, [filters, load]);
@@ -63,7 +84,7 @@ export function InstanceRoleAssignments({ locale, expireSession, accountId }: { 
           onClick={(event) => { target.current = event.currentTarget; select(row); }}>{roleAssignmentLabel[locale]}</Button>
       </li>)}
     </ul> : <p>{t.empty}</p>)}
-    {data && data.meta.last_page > 1 && <nav aria-label={t.pages} className="flex gap-2">
+    {data && !filters.targetId && data.meta.last_page > 1 && <nav aria-label={t.pages} className="flex gap-2">
       <Button variant="secondary" disabled={filters.page <= 1} onClick={() => filter({ ...filters, page: filters.page - 1 })}>{t.previous}</Button>
       <Button variant="secondary" disabled={filters.page >= data.meta.last_page} onClick={() => filter({ ...filters, page: filters.page + 1 })}>{t.next}</Button>
     </nav>}

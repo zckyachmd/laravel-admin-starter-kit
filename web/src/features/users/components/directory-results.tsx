@@ -1,6 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, MailIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { workspacePaths } from '@/app/portal-paths';
 import { toast } from 'sonner';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { DataTable, type MenuPoint } from '@/components/data-table';
@@ -16,13 +15,13 @@ import { authCopy } from '@/locales/auth';
 import { directoryUi, statusHistoryLabel, usersDirectoryCopy } from '@/locales/users';
 import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate, useSearchParams } from 'react-router';
-import { userDetailHref, type UserDetailTab } from '../lib/user-detail-links';
+import { userDetailHref, userRolesHref, type UserDetailTab } from '../lib/user-detail-links';
 import { readUserSecurityRecovery } from '../api/user-security-recovery-api';
 import { ChangeUserStatus } from './change-user-status';
 import { UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
 type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children'>
-  | { mode: 'page'; pageSize: TablePageSize; changeSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
+  | { mode: 'page'; pageSize: TablePageSize; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
 export function DirectoryResults({ accountId, canManageRoles, locale, query, result, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
@@ -61,7 +60,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       {result === 'missing' ? ui.clear : copy.retry}
     </Button>}
   </div>;
-  if (!result.data.length) return <div className="users-table-feedback">
+  if (!result.data.length) return <div className="users-table-feedback users-table-empty">
     <p role="status">{copy.empty}</p>
     {(query.q || query.status || query.team_id) && <Button variant="secondary" onClick={() => setQuery({ q: undefined, team_id: undefined, status: undefined, page: 1 })}>{ui.clear}</Button>}
   </div>;
@@ -87,7 +86,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
     if (canManageRoles) {
       const language = search.get('lang');
       values.push({ id: 'roles', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
-        void navigate(workspacePaths.roles + (language === 'en' || language === 'id' ? '?lang=' + language : ''));
+        void navigate(userRolesHref(user.id, language));
       } });
     } else if (user.teams !== undefined) {
       values.push({ id: 'access', label: ui.teams, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: open('access') });
@@ -140,9 +139,9 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
 
   return <>
     {table.mode === 'cursor' ? <DataTableViewport label={copy.title} {...table}>{contents}</DataTableViewport> : <>
-      <div inert={pendingPage || undefined} aria-hidden={pendingPage || undefined} aria-busy={pendingPage || undefined}>{contents}</div>
+      <div className="users-page-rows" inert={pendingPage || undefined} aria-hidden={pendingPage || undefined} aria-busy={pendingPage || undefined}>{contents}</div>
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
-        count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changeSize={table.changeSize} changePage={(page) => setQuery({ page })} />
+        count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePage={(page) => setQuery({ page })} />
     </>}
     {menu && menu.page === query.page && !pendingPage && <ActionMenu id={menuId} anchor={menu.anchor} point={menu.point} items={items(menu)} label={ui.rowLabel(menu.user.name)} close={(focus) => {
       if (focus) restore(menu.anchor);

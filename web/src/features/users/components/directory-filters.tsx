@@ -1,67 +1,66 @@
-import { Command } from 'cmdk';
-import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SelectField } from '@/components/ui/select-field';
 import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import type { DirectoryTeam, UsersQuery } from '../api/users-api';
 
-export function DirectoryFilters({ id, locale, query, teams, apply, close }: {
-  id: string; locale: Locale; query: UsersQuery; teams?: DirectoryTeam[]; apply: (filter: UsersQuery) => void; close: () => void;
+export function DirectoryFilters({ id, open, locale, query, teams, apply, close }: {
+  id: string; open: boolean; locale: Locale; query: UsersQuery; teams?: DirectoryTeam[]; apply: (filter: UsersQuery) => void; close: () => void;
 }) {
   const ui = directoryUi[locale];
   const copy = usersDirectoryCopy[locale];
   const labelId = useId();
-  const [teamOpen, setTeamOpen] = useState(false);
-  const teamTrigger = useRef<HTMLButtonElement>(null);
-  const [draft, setDraft] = useState<UsersQuery>(query);
+  const { key: locationKey } = useLocation();
+  const statusTrigger = useRef<HTMLButtonElement>(null);
+  type Filter = Pick<UsersQuery, 'status' | 'team_id'>;
+  const [pending, setPending] = useState<{ key: string; filter: Filter }>();
+  const draft = pending?.key === locationKey ? pending.filter : query;
+  const commit = useEffectEvent(apply);
 
-  return <section id={id} className="users-inline-filters" aria-labelledby={labelId}>
-    <h2 id={labelId}>{ui.filterTitle}</h2>
-    <form className="users-filter-form" onSubmit={(event) => {
-      event.preventDefault();
-      apply({ status: draft.status, team_id: draft.team_id, page: 1 });
-      close();
+  useEffect(() => {
+    if (!pending || pending.key !== locationKey ||
+        (pending.filter.status === query.status && pending.filter.team_id === query.team_id)) return;
+    const timer = window.setTimeout(() => commit({ ...pending.filter, page: 1 }), 250);
+    return () => window.clearTimeout(timer);
+  }, [pending, locationKey, query.status, query.team_id]);
+
+  function select(filter: Filter) {
+    setPending({ key: locationKey, filter });
+  }
+
+  return <section id={id} hidden={!open} className="users-inline-filters" aria-labelledby={labelId}
+    onKeyDown={(event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.stopPropagation();
+        close();
+      }
     }}>
+    <div className="users-filter-heading">
+      <h2 id={labelId}>{ui.filterTitle}</h2>
+      {(draft.status !== undefined || draft.team_id !== undefined) &&
+        <Button type="button" variant="ghost" onClick={() => {
+          setPending(undefined);
+          apply({ status: undefined, team_id: undefined, page: 1 });
+          statusTrigger.current?.focus({ preventScroll: true });
+        }}>{ui.clearFilters}</Button>}
+    </div>
+    {open && <div className="users-filter-form">
       <Field>
         <FieldLabel htmlFor={id + '-status'}>{copy.status}</FieldLabel>
-        <Select value={draft.status ?? 'all'} onValueChange={(status) => setDraft((item) => ({ ...item, status: status === 'active' || status === 'disabled' ? status : undefined }))}>
-          <SelectTrigger id={id + '-status'}><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">{copy.all}</SelectItem><SelectItem value="active">{copy.active}</SelectItem><SelectItem value="disabled">{copy.disabled}</SelectItem></SelectContent>
-        </Select>
+        <SelectField id={id + '-status'} triggerRef={statusTrigger} value={draft.status ?? 'all'}
+          options={[{ value: 'all', label: copy.all }, { value: 'active', label: copy.active }, { value: 'disabled', label: copy.disabled }]}
+          onValueChange={(status) => select({ team_id: draft.team_id, status: status === 'active' || status === 'disabled' ? status : undefined })} />
       </Field>
       {teams !== undefined && <Field>
         <FieldLabel htmlFor={id + '-team'}>{ui.teams}</FieldLabel>
-        <Button id={id + '-team'} ref={teamTrigger} type="button" variant="secondary"
-          className="users-team-picker-trigger" aria-expanded={teamOpen} aria-controls={teamOpen ? id + '-team-picker' : undefined}
-          onClick={() => setTeamOpen((value) => !value)}>
-          <span>{teams.find((team) => team.id === draft.team_id)?.name ?? ui.allTeams}</span><ChevronDownIcon size={16} aria-hidden="true" />
-        </Button>
-        {teamOpen && <Command className="users-team-picker" id={id + '-team-picker'} label={ui.teams}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') { event.stopPropagation(); setTeamOpen(false); teamTrigger.current?.focus(); }
-          }}>
-          <label><SearchIcon size={16} aria-hidden="true" /><Command.Input autoFocus placeholder={locale === 'id' ? 'Cari tim' : 'Search teams'}
-            aria-label={locale === 'id' ? 'Cari tim' : 'Search teams'} autoComplete="off" /></label>
-          <Command.List>
-            <Command.Empty>{locale === 'id' ? 'Tidak ada tim.' : 'No teams found.'}</Command.Empty>
-            {[{ id: undefined, name: ui.allTeams }, ...teams].map((team) =>
-              <Command.Item key={team.id ?? 'all'} value={String(team.id ?? 'all')} keywords={[team.name]} onSelect={() => {
-                setDraft((current) => ({ ...current, team_id: team.id }));
-                setTeamOpen(false);
-                teamTrigger.current?.focus();
-              }}>
-                <span>{team.name}</span>{team.id === draft.team_id && <CheckIcon size={15} aria-hidden="true" />}
-              </Command.Item>)}
-          </Command.List>
-        </Command>}
+        <SelectField id={id + '-team'} value={String(draft.team_id ?? 'all')}
+          options={[{ value: 'all', label: ui.allTeams }, ...teams.map((team) => ({ value: String(team.id), label: team.name }))]}
+          search={{ label: locale === 'id' ? 'Cari tim' : 'Search teams', empty: locale === 'id' ? 'Tidak ada tim.' : 'No teams found.' }}
+          onValueChange={(team) => select({ status: draft.status, team_id: team === 'all' ? undefined : Number(team) })} />
       </Field>}
-      <div className="users-filter-actions">
-        <Button type="button" variant="secondary" onClick={() => setDraft((current) => ({ ...current, status: undefined, team_id: undefined }))}>{ui.clear}</Button>
-        <Button type="submit">{copy.apply}</Button>
-      </div>
-    </form>
+    </div>}
   </section>;
 }

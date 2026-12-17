@@ -3,6 +3,8 @@
 .user-detail-link:hover { color: var(--text); text-decoration: underline; }
 .user-detail-panel { padding: 0; min-inline-size: 0; overflow: hidden; }
 .user-detail-panel[aria-busy], .user-detail-panel:has(> [role=alert]) { padding: 1rem; }
+.user-detail-placeholder { display: flex; align-items: center; gap: .75rem; }
+.user-detail-placeholder > :first-child { flex: none; }
 .user-detail-identity { padding: 1rem 1.25rem; display: flex; align-items: center; gap: .75rem; overflow-wrap: anywhere; }
 .user-detail-identity .users-avatar { width: 2.75rem; height: 2.75rem; flex: none; }
 .user-detail-name { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .55rem; }
@@ -18,4 +20,41 @@
 @media (max-width: 440px) {
   .user-detail-tabs, .user-detail-body, .user-detail-identity { padding-inline: .75rem; }
   .user-detail-tabs { gap: .65rem; }
+}
+
+.user-detail-section-heading p { color: var(--muted); font-size: .875rem; }
+.user-detail-methods { display: grid; margin: 0; padding: 0; list-style: none; }
+.user-detail-method {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem .625rem;
+  padding-block: .625rem;
+}
+.user-detail-method + .user-detail-method { border-block-start: 1px solid var(--line); }
+.user-detail-method-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--canvas);
+}
+.user-detail-method-label { display: grid; justify-items: start; gap: .25rem; font-size: .875rem; }
+.user-detail-method-action { max-inline-size: 10rem; min-block-size: 2.5rem; white-space: normal; text-align: center; }
+.user-detail-method-confirm {
+  grid-column: 2 / -1;
+  margin-block: .25rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+  font-size: .875rem;
+}
+.user-detail-method-confirm > [role=group] { margin: 0; }
+.user-detail-confirm-actions { display: flex; justify-content: end; gap: .5rem; margin-block-start: .625rem; }
+@media (max-width: 440px) {
+  .user-detail-method-action { max-inline-size: 8.25rem; min-block-size: 44px; padding-inline: .5rem; }
+  .user-detail-method-confirm { grid-column: 1 / -1; }
 }

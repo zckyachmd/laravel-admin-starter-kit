@@ -2928,6 +2928,19 @@ paths:
                     allOf:
                       - $ref: '#/components/schemas/UserDirectoryAccount'
                       - required: [username]
+                        properties:
+                          team_roles:
+                            type: array
+                            description: Detail-only role names, for visible teams whose role catalog the viewer may read.
+                            items:
+                              type: object
+                              required: [team_id, roles]
+                              additionalProperties: false
+                              properties:
+                                team_id: { type: integer }
+                                roles:
+                                  type: array
+                                  items: { type: string }
         '401': { description: No authenticated session }
         '403': { description: User directory access denied }
         '404': { description: Account not found }
