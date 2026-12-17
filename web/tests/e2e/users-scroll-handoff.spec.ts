@@ -30,10 +30,16 @@ for (const width of [1440, 390, 320]) {
     async function expectOuterScroll(selector: string, direction: 1 | -1, name: string) {
       const box = (await page.locator(selector).boundingBox())!;
       const x = box.x + box.width / 2;
-      const y = Math.max(1, Math.min(box.y + 9, 510));
-      expect(await page.evaluate(({ x, y, selector }) =>
-        Boolean(document.elementFromPoint(x, y)?.closest(selector)), { x, y, selector }), name).toBe(true);
-      await page.mouse.move(x, y);
+      const y = await page.evaluate(({ x, top, bottom, selector }) => {
+        const first = Math.max(1, Math.ceil(top) + 1);
+        const last = Math.min(innerHeight - 1, Math.floor(bottom) - 1);
+        for (let y = first; y <= last; y += 4) {
+          if (document.elementFromPoint(x, y)?.closest(selector)) return y;
+        }
+        return null;
+      }, { x, top: box.y, bottom: box.y + box.height, selector });
+      expect(y, name).not.toBeNull();
+      await page.mouse.move(x, y!);
       const before = await scrolls();
       expect(before.lock, name).toBeNull();
       await page.mouse.wheel(0, 220 * direction);
