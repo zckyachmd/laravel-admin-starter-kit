@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\PendingCommand;
 use Illuminate\Testing\TestResponse;
+use LogicException;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -29,7 +30,12 @@ class AuthTest extends TestCase
 
     public function test_seed_and_invalid_input_create_no_account_then_setup_is_idempotent(): void
     {
-        $this->seed();
+        try {
+            $this->seed();
+            $this->fail('Catalog seeding without an established installation must be rejected.');
+        } catch (LogicException $exception) {
+            $this->assertSame('The permission catalog requires the original installed teams mode.', $exception->getMessage());
+        }
         $this->assertDatabaseCount('users', 0);
 
         $this->artisan('app:install', ['--no-interaction' => true])
@@ -46,6 +52,8 @@ class AuthTest extends TestCase
         $this->assertTrue($user->is_admin);
         $this->assertTrue(Hash::check(self::PASSWORD, $user->password));
 
+        $this->seed();
+        $this->assertDatabaseCount('users', 1);
         $this->artisan('app:install')->assertSuccessful();
         $this->assertSame($user->password, $user->refresh()->password);
         $user->delete();
