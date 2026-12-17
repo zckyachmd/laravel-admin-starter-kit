@@ -77,6 +77,8 @@ for (const width of [1440, 390, 320]) {
       await expect(page.locator(locator)).toBeHidden();
     }
     await resetScroll();
+    // On a clipped mobile viewport, put part of the table above the fixed footer.
+    if (width < 1024) await page.evaluate(() => window.scrollTo(0, 180));
     const viewport = page.locator('.data-table-viewport');
     await viewport.evaluate((node) => { node.scrollTop = node.scrollHeight; });
     await expect(viewport.getByText('All results loaded')).toBeVisible();
@@ -88,7 +90,7 @@ for (const width of [1440, 390, 320]) {
     await page.evaluate(() => {
       const main = document.querySelector('.portal-content')!;
       if (main.scrollHeight > main.clientHeight) main.scrollTop = 90;
-      else window.scrollTo(0, 90);
+      else window.scrollTo(0, 180);
     });
     await expectOuterScroll('.data-table-viewport', -1, 'start of the user table');
   });
