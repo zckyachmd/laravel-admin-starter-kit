@@ -34,6 +34,8 @@ for (const width of [1440, 390, 320]) {
     await expect(exportButton).toBeVisible();
     const idle = await surface(filter);
     expect(idle.height).toBeGreaterThanOrEqual(44);
+    expect(idle.radius).toBe('14px');
+    expect(await search.evaluate((node) => getComputedStyle(node).borderRadius)).toBe(idle.radius);
     expect(await surface(exportButton)).toEqual(idle);
     await capture('idle');
 
@@ -57,6 +59,16 @@ for (const width of [1440, 390, 320]) {
     expect(await surface(exportButton)).toEqual(pressed);
     await page.mouse.up();
     await expect(menu).toBeVisible();
+    const corners = await menu.evaluate((node) => {
+      const surface = getComputedStyle(node);
+      return {
+        radius: parseFloat(surface.borderRadius),
+        inset: parseFloat(surface.paddingInlineStart) + parseFloat(surface.borderInlineStartWidth),
+        inner: parseFloat(getComputedStyle(node.querySelector('[role=menuitem]')!).borderRadius),
+      };
+    });
+    expect(corners.radius).toBe(12);
+    expect(corners.inner).toBe(Math.max(0, corners.radius - corners.inset));
     expect((await surface(exportButton)).background).toBe(filterOpen.background);
     expect(filterOpen.background).not.toBe(idle.background);
     await capture('export-open');
@@ -106,6 +118,7 @@ for (const width of [1440, 390, 320]) {
     const statusItem = statusList.getByRole('option', { name: 'All statuses' });
     const compactRow = await style(statusItem);
     expect(compactRow[0]).toBe(width < 720 ? 44 : 32);
+    expect(compactRow[3]).toBe('8px');
     const statusWidth = (await statusList.boundingBox())!.width;
     await capture('status-select');
     await page.keyboard.press('Escape');
