@@ -72,16 +72,17 @@ export function useActivityQuery(accountId: number, teamId: number | undefined, 
   });
 
   const status = query.error instanceof ApiHttpError ? query.error.status : undefined;
+  const scopeDenied = status === 401 || status === 403 || (teamId !== undefined && status === 404);
   useEffect(() => {
-    if (status !== 401 && status !== 403) return;
+    if (!scopeDenied) return;
     setDenied(true);
     if (status === 401) expire();
-  }, [status]);
+  }, [scopeDenied, status]);
   useEffect(() => {
     if (denied) client.removeQueries({ queryKey: ['activity', accountId, teamId ?? 'instance'] });
   }, [accountId, client, denied, teamId]);
 
-  const hidden = denied || status === 401 || status === 403;
+  const hidden = denied || scopeDenied;
   const pages = query.data?.pages;
   const tail = pages?.at(-1);
   const result = hidden ? 'forbidden' as const

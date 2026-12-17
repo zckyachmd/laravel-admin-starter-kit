@@ -10,15 +10,16 @@ type Pages = {
   failed?: boolean;
 };
 
-export function useNotificationPages({ scope, feed, readPage }: NotificationInbox, filter: NotificationFilter) {
+export function useNotificationPages({ scope, feedVersion, feed, error, readPage }: NotificationInbox, filter: NotificationFilter) {
   const initialized = feed !== undefined;
+  const blocked = error === 'forbidden';
   const anchor = feed?.data.at(-1)?.id;
-  const key = JSON.stringify([scope, filter, anchor, filter === 'unread' ? feed?.meta.unread_count : undefined]);
+  const key = JSON.stringify([scope, feedVersion, filter, anchor, filter === 'unread' ? feed?.meta.unread_count : undefined]);
   const [pages, setPages] = useState<Pages>();
   const current = pages?.key === key ? pages : undefined;
   const request = useRef<AbortController>(null);
   const load = useCallback((cursor?: string) => {
-    if (request.current) return;
+    if (blocked || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setPages((previous) => ({ ...(previous?.key === key ? previous : { key }), pending: true, failed: false }));
@@ -33,7 +34,7 @@ export function useNotificationPages({ scope, feed, readPage }: NotificationInbo
       if (controller.signal.aborted) return;
       setPages((previous) => ({ ...(previous?.key === key ? previous : { key }), pending: false, failed: true }));
     }).finally(() => { if (request.current === controller) request.current = null; });
-  }, [filter, key, readPage]);
+  }, [blocked, filter, key, readPage]);
 
   useEffect(() => {
     let disposed = false;

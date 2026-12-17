@@ -16,7 +16,7 @@ const feed = {
 
 function panel(overrides: Partial<NotificationInbox> = {}, webPushEnabled = true) {
   const inbox: NotificationInbox = {
-    scope: 'test-scope', feed, webPushConfiguration: undefined, setWebPushConfiguration: vi.fn(),
+    scope: 'test-scope', feedVersion: 0, feed, webPushConfiguration: undefined, setWebPushConfiguration: vi.fn(),
     error: undefined, markFailed: false, realtimeStatus: 'not-expected', refresh: vi.fn(), markRead: vi.fn(), readPage: vi.fn(), opened: vi.fn(), ...overrides,
   };
   return renderToStaticMarkup(<PortalRouterFixture><NotificationMenu accountId={1} locale="id" inbox={inbox} webPushEnabled={webPushEnabled}

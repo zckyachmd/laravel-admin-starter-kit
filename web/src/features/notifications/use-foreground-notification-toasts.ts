@@ -15,7 +15,7 @@ function foreground() {
   return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export function useForegroundNotificationToasts({ scope, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number, exportHref?: string, recoveryHref?: string) {
+export function useForegroundNotificationToasts({ scope, feedVersion, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number, exportHref?: string, recoveryHref?: string) {
   const navigate = usePortalNavigate();
   const timeZone = useDisplayTimeZone();
   const currentCopy = useEffectEvent(() => notificationsCopy[locale]);
@@ -31,7 +31,7 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
       controller.abort();
       toasts.forEach((id) => dismissAppToast(id));
     };
-  }, [scope]);
+  }, [scope, feedVersion]);
 
   useEffect(() => {
     if (!feed) {
@@ -146,5 +146,5 @@ export function useForegroundNotificationToasts({ scope, feed, markRead }: Notif
     }).catch(() => {
       // An unreachable foreground claim must not prevent the background push fallback.
     });
-  }, [scope, feed, markRead, navigate, reviewHref, teamId, exportHref, recoveryHref]);
+  }, [scope, feedVersion, feed, markRead, navigate, reviewHref, teamId, exportHref, recoveryHref]);
 }

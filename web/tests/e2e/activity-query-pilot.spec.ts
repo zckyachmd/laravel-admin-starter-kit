@@ -161,3 +161,27 @@ test('an unauthorized Activity continuation expires the session instead of retai
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
   await expect(oldRow).toHaveCount(0);
 });
+
+test('a team Activity continuation returning 404 clears the previous rows without signing out', async ({ page }) => {
+  await page.route('**/api/v1/auth/session', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const payload = await response.json();
+    return route.fulfill({ response, json: { ...payload, data: { ...payload.data,
+      active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }], navigation: { activity: true },
+    } } });
+  });
+  await page.route(/\/api\/v1\/teams\/11\/activity\?/, (route) => {
+    if (new URL(route.request().url()).searchParams.has('cursor')) return route.fulfill({ status: 404 });
+    return route.fulfill({ json: { data: [row('Previous team activity')], has_more: true, next_cursor: 'old-team' } });
+  });
+
+  await openActivity(page);
+  const oldRow = page.getByText('Previous team activity', { exact: true });
+  await expect(oldRow).toBeVisible();
+  await page.getByRole('button', { name: 'Load more', exact: true }).click();
+  await expect(page.getByText('You do not have permission to view Portal activity.')).toBeVisible();
+  await expect(oldRow).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Load more', exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/activity(?:\?|$)/);
+});

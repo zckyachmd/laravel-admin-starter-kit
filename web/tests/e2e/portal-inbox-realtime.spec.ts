@@ -303,3 +303,90 @@ for (const status of [401, 403]) {
     await expect(badge).toHaveText('1');
   });
 }
+
+for (const scopeLost of [false, true]) {
+  test(`a team mark-read 404 checks the collection and ${scopeLost ? 'clears data only on confirmed scope loss' : 'keeps the authorized inbox'}`, async ({ page }) => {
+    const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+    if (!password) throw new Error('Use the disposable cross-app fixture.');
+    let marked = false;
+    const collection = /\/api\/v1\/teams\/11\/notifications$/;
+    await page.route('**/api/v1/auth/session', async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const payload = await response.json();
+      return route.fulfill({ response, json: { ...payload, data: { ...payload.data,
+        active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }],
+      } } });
+    });
+    await page.route(collection, (route) => {
+      if (marked && scopeLost) return route.fulfill({ status: 404 });
+      const notice = (id: string) => ({ id, type: 'portal_access_request_submitted',
+        created_at: '2026-12-15T15:00:00Z', read_at: null });
+      return route.fulfill({ json: { data: marked ? [notice('retained-fixture')] : [notice('stale-fixture'), notice('retained-fixture')],
+        meta: { unread_count: marked ? 1 : 2 } } });
+    });
+    await page.route('**/api/v1/teams/11/notifications/stale-fixture/read', (route) => {
+      expect(route.request().method()).toBe('PATCH');
+      marked = true;
+      return route.fulfill({ status: 404 });
+    });
+
+    await page.goto('/login?lang=en');
+    await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+    await page.locator('[name=password]').fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+    const badge = bell.locator('.portal-notification-badge');
+    await expect(badge).toHaveText('2');
+    await bell.click();
+    const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
+    const notification = inbox.getByRole('link', { name: /New Portal access request/ });
+    const checked = page.waitForResponse((response) => marked && collection.test(response.url()));
+    await notification.first().click();
+    expect((await checked).status()).toBe(scopeLost ? 404 : 200);
+    if (scopeLost) await expect(badge).toHaveCount(0);
+    else await expect(badge).toHaveText('1');
+    await expect(bell).toBeVisible();
+    await bell.click();
+    await expect(notification).toHaveCount(scopeLost ? 0 : 1);
+    await expect(inbox.getByText('Notifications are not available for this account.')).toHaveCount(scopeLost ? 1 : 0);
+  });
+}
+
+test('a team inbox continuation returning 404 removes the loaded feed and badge', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  await page.route('**/api/v1/auth/session', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const payload = await response.json();
+    return route.fulfill({ response, json: { ...payload, data: { ...payload.data,
+      active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }],
+    } } });
+  });
+  let scopeLost = false;
+  await page.route(/\/api\/v1\/teams\/11\/notifications(?:\?.*)?$/, (route) => {
+    if (new URL(route.request().url()).searchParams.has('cursor')) scopeLost = true;
+    if (scopeLost) return route.fulfill({ status: 404 });
+    return route.fulfill({ json: { data: [{
+      id: 'old-team-notice', type: 'portal_access_request_submitted',
+      created_at: '2026-12-15T15:00:00Z', read_at: null,
+    }], meta: { unread_count: 1, next_cursor: 'old-team-tail' } } });
+  });
+  await page.goto('/login?lang=en');
+  await page.locator('[name=identifier]').fill('browser-fixture@example.test');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const bell = page.getByRole('button', { name: 'Notifications', exact: true });
+  const badge = bell.locator('.portal-notification-badge');
+  await expect(badge).toHaveText('1');
+  await bell.click();
+  const inbox = page.getByRole('group', { name: 'Notifications', exact: true });
+  const item = inbox.getByRole('link', { name: /New Portal access request/ });
+  await expect(item).toBeVisible();
+  await inbox.getByRole('button', { name: /Load more/ }).click();
+  await expect(inbox.getByText('Notifications are not available for this account.')).toBeVisible();
+  await expect(item).toHaveCount(0);
+  await expect(badge).toHaveCount(0);
+  await expect(bell).toBeVisible();
+});

@@ -10,6 +10,11 @@ function accessDenied(error: unknown) {
   return error instanceof ApiHttpError && (error.status === 401 || error.status === 403);
 }
 
+// Only a collection read can distinguish missing team access from a missing item.
+function inboxReadDenied(error: unknown, teamId: number | undefined) {
+  return accessDenied(error) || (teamId !== undefined && error instanceof ApiHttpError && error.status === 404);
+}
+
 export function useNotificationInbox({ identityId, teamId, teamName, readOnly, enabled, transport }: {
   identityId: number;
   teamId?: number;
@@ -25,6 +30,8 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
   const error = failure?.scope === scope ? failure.error : undefined;
   const [markFailed, setMarkFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Invalidate cursor pages and toast work even if the same team becomes available again.
+  const [feedVersion, setFeedVersion] = useState(0);
   const write = useRef<AbortController>(null);
   const read = useRef<AbortController>(null);
 
@@ -51,6 +58,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
   }, [scope]);
 
   const forgetOnAccessDenied = useCallback(() => {
+    if (denied.current !== scope) setFeedVersion((version) => version + 1);
     denied.current = scope;
     dirty.current = false;
     read.current?.abort();
@@ -82,7 +90,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
         setFailure(undefined);
       }).catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        if (accessDenied(reason)) forgetOnAccessDenied();
+        if (inboxReadDenied(reason, teamId)) forgetOnAccessDenied();
         else if (denied.current !== scope) setFailure({ scope, error: 'failed' });
       }).finally(() => {
         if (read.current !== controller) return;
@@ -137,7 +145,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
     try {
       return await readNotifications(signal, teamId, filter, cursor);
     } catch (reason) {
-      if (!signal.aborted && accessDenied(reason)) forgetOnAccessDenied();
+      if (!signal.aborted && inboxReadDenied(reason, teamId)) forgetOnAccessDenied();
       throw reason;
     }
   }, [forgetOnAccessDenied, teamId]);
@@ -173,6 +181,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
             forgetOnAccessDenied();
             return;
           }
+          if (teamId !== undefined && reason instanceof ApiHttpError && reason.status === 404) dirty.current = true;
           setMarkFailed(true);
         } finally {
           queue.delete(next);
@@ -197,6 +206,7 @@ export function useNotificationInbox({ identityId, teamId, teamName, readOnly, e
 
   return {
     scope,
+    feedVersion,
     feed: feed?.scope === scope ? feed.page : undefined,
     webPushConfiguration: device?.scope === scope ? device.configuration : undefined,
     setWebPushConfiguration,
