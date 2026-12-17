@@ -212,7 +212,7 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 2px 4px;
+  inset: 0;
   border-radius: var(--users-radius-item);
   pointer-events: none;
 }

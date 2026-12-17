@@ -31,13 +31,14 @@ for (const width of [1440, 390, 320]) {
     const heading = page.getByRole('columnheader', { name: 'Name' });
     expect((await identity.boundingBox())!.x).toBe((await heading.boundingBox())!.x);
     const idle = await paint();
-    expect(idle).toMatchObject({ radius: '8px', position: 'absolute', inset: '2px 4px', hitTest: 'none', outline: 'none' });
+    expect(idle).toMatchObject({ radius: '8px', position: 'absolute', inset: '0px', hitTest: 'none', outline: 'none' });
     const original = [await row.boundingBox(), await identity.boundingBox(), await action.boundingBox(), await last.boundingBox()];
     await identity.hover();
     const hover = await paint();
     expect(hover.color).not.toBe(idle.color);
     expect(hover.base).toBe(idle.base);
     await page.screenshot({ path: info.outputPath('row-hover.png'), animations: 'disabled' });
+    await row.screenshot({ path: info.outputPath('row-hover-edge-proof.png'), animations: 'disabled' });
     await page.mouse.down();
     expect((await paint()).color).not.toBe(hover.color);
     await page.screenshot({ path: info.outputPath('row-pressed.png'), animations: 'disabled' });
