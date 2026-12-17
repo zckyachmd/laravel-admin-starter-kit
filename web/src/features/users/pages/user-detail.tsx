@@ -53,7 +53,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles }} backgroundSearch={back} />
     <Drawer direction="right" open autoFocus handleOnly repositionInputs={false}
       onOpenChange={(open) => { if (!open) void navigate(usersHref, { replace: true, state: { focusDirectory: true } }); }}>
-    <DrawerContent aria-describedby={undefined} onPointerDownOutside={(event) => event.preventDefault()}>
+    <DrawerContent appearance="floating" aria-describedby={undefined} onPointerDownOutside={(event) => event.preventDefault()}>
     <DrawerHeader>
       <DrawerTitle>{t.title}</DrawerTitle>
       <DrawerClose asChild><Button variant="ghost" className="ui-drawer-close" aria-label={locale === 'id' ? 'Tutup detail pengguna' : 'Close user details'}>
@@ -106,7 +106,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     </section>}
     </div>
     </div>
-    {statusTarget && <ChangeUserStatus user={statusTarget} {...{ accountId, locale, expireSession }} refresh={retry}
+    {statusTarget && <ChangeUserStatus overDrawer user={statusTarget} {...{ accountId, locale, expireSession }} refresh={retry}
       close={() => setStatusTarget(undefined)} restoreFocus={() => statusButton.current?.focus({ preventScroll: true })}
       saved={() => {
         setStatusTarget(undefined);

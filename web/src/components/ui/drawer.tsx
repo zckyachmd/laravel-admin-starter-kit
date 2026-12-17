@@ -12,10 +12,14 @@ export function DrawerClose(props: ComponentProps<typeof DrawerPrimitive.Close>)
   return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />;
 }
 
-export function DrawerContent({ className, children, ...props }: ComponentProps<typeof DrawerPrimitive.Content>) {
+type DrawerContentProps = ComponentProps<typeof DrawerPrimitive.Content> & {
+  appearance?: 'edge' | 'floating';
+};
+
+export function DrawerContent({ appearance = 'edge', className, children, ...props }: DrawerContentProps) {
   return <DrawerPrimitive.Portal data-slot="drawer-portal">
     <DrawerPrimitive.Overlay data-slot="drawer-overlay" className="ui-drawer-overlay" />
-    <DrawerPrimitive.Content data-slot="drawer-content" data-overlay-open=""
+    <DrawerPrimitive.Content data-slot="drawer-content" data-overlay-open="" data-drawer-appearance={appearance}
       className={cn('ui-drawer-content', className)} {...props}>
       {children}
     </DrawerPrimitive.Content>

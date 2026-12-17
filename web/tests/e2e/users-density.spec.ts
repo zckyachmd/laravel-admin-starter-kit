@@ -10,7 +10,7 @@ const buildUser = (id: number) => ({
   name: id === 1 ? longName : 'Pengguna Demo ' + id,
   email: id === 1 ? longEmail : 'user' + id + '@example.test',
   is_admin: false,
-  is_disabled: id % 7 === 0,
+  is_disabled: id % 7 === 0, status_revision: 1,
   platform_role: id === 1 ? 'app-admin' : null,
   teams: [{ id: 3, name: id === 1 ? longTeam : 'Operasional' }, { id: 4, name: 'Pengembangan Produk dan Layanan' }],
   security: { email_verified: id % 3 !== 0, passkey_configured: true, totp_configured: id % 2 === 0 },
@@ -32,6 +32,7 @@ for (const width of [1440, 768, 390, 320]) {
         next_cursor: null, prev_cursor: null, teams: [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Pengembangan Produk dan Layanan' }] } } });
     });
     await page.route('**/api/v1/users/1', (route) => route.fulfill({ json: { data: buildUser(1) } }));
+    await page.route('**/api/v1/users/2', (route) => route.fulfill({ json: { data: buildUser(2) } }));
     await page.route('**/api/v1/users/1/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
 
     async function capture(state: string) {
@@ -93,11 +94,50 @@ for (const width of [1440, 768, 390, 320]) {
     const identity = detail.locator('.user-detail-identity');
     await expect(identity.getByText(longEmail, { exact: true })).toHaveCSS('text-overflow', 'ellipsis');
     await expect(identity.locator('[data-status="active"]')).toBeVisible();
+    const box = (await detail.boundingBox())!;
+    const inset = width === 1440 ? 18 : width === 768 ? 12 : 0;
+    expect(box.y).toBe(inset);
+    expect(width - box.x - box.width).toBe(inset);
+    expect(840 - box.y - box.height).toBe(inset);
+    await expect(detail).toHaveCSS('border-radius', inset ? '18px' : '0px');
+    if (inset) {
+      await page.mouse.click(width - 4, 12);
+      await expect(detail).toBeVisible();
+    }
     await capture('drawer-security');
     await detail.getByRole('link', { name: locale === 'id' ? 'Ringkasan' : 'Overview' }).click();
     const overview = detail.locator('.users-details');
     await expect(overview.getByText(longName, { exact: true })).toHaveCSS('white-space', 'normal');
     await expect(overview.getByText(longEmail, { exact: true })).toHaveCSS('white-space', 'normal');
     await capture('drawer-full-identity');
+
+    // Safari-style keyboard occlusion: the panel stays inside the visual viewport and scrolls internally.
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperties(viewport, { offsetTop: { configurable: true, value: 56 }, height: { configurable: true, value: 260 } });
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    const body = detail.locator('.ui-drawer-body');
+    await expect.poll(async () => (await detail.boundingBox())?.y).toBe(56 + inset);
+    await expect.poll(() => body.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return element.scrollTop;
+    })).toBeGreaterThan(0);
+    await expect(detail.getByRole('button', { name: /tutup detail|close user details/i })).toBeVisible();
+
+    await page.goto('/users/2?lang=' + locale);
+    const status = detail.getByRole('button', { name: locale === 'id' ? 'Nonaktifkan' : 'Deactivate', exact: true });
+    await status.click();
+    const confirm = page.getByRole('dialog', { name: locale === 'id' ? 'Nonaktifkan?' : 'Deactivate?' });
+    const cancel = confirm.getByRole('button', { name: locale === 'id' ? 'Batal' : 'Cancel', exact: true });
+    await expect(cancel).toBeFocused();
+    await expect(confirm).toHaveCSS('z-index', '73');
+    await expect(page.locator('.ui-dialog-overlay[data-dialog-layer=drawer]')).toHaveCSS('z-index', '72');
+    await capture('drawer-status-confirm');
+    await cancel.click();
+    await expect(confirm).toBeHidden();
+    await expect(status).toBeFocused();
+    await detail.getByRole('button', { name: /tutup detail|close user details/i }).click();
+    await expect(detail).toBeHidden();
   });
 }
