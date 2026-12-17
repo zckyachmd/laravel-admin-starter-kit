@@ -83,8 +83,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || request.mode !== 'navigate' || request.destination !== 'document') return;
   const url = new URL(request.url);
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
-  const page = url.pathname.slice(scope.pathname.length).replace(/\/$/, '');
-  if (!(scope.pathname === '/' && url.pathname === '/') && !knownPages.has(page)) return;
+  const relative = url.pathname.slice(scope.pathname.length);
+  const page = relative.replace(/\/$/, '');
+  const detail = /^users\/([1-9][0-9]*)$/.exec(page);
+  const isUserDetail = detail !== null && Number.isSafeInteger(Number(detail[1]));
+  if (relative !== '' && !knownPages.has(page) && !isUserDetail) return;
 
   event.respondWith((async () => {
     try {

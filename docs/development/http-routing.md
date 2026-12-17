@@ -89,8 +89,11 @@ The document contains no identities, secrets or application data; API
 authorization, origin checks, CSRF, and feature guards are unchanged.
 
 For a custom prefix, set the same value in Laravel's `PORTAL_PREFIX` and
-the web server's scoped route and redirect (for example, prepend
-`/console` to the login redirect, install manifest URL, and document-route regex). See
+the web server's scoped route and redirect. For `/console`, redirect both
+`/console` and `/console/` to `/console/login`, and scope the document routes,
+install manifest, worker, and offline page to `/console`. The document range
+accepts positive JavaScript-safe user IDs, matching the SPA and the offline
+worker. Leave the push-click allowlist separate from the document routes. See
 [Install Portal](installable-portal.md) for the standalone launch path. For local launch, export
 `PORTAL_PREFIX=console` when invoking `scripts/serve-local.sh`; it configures
 both the gateway and Laravel for that process. Leave it empty for the root

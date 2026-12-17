@@ -23,12 +23,36 @@ test('cold user detail honors the portal prefix and document status', async ({ p
     maxRedirects: 0,
   });
 
-  expect((await requestDocument(prefix + '/users/7')).status()).toBe(200);
-  expect((await requestDocument(prefix + '/users/0')).status()).toBe(404);
+  for (const id of ['7', String(Number.MAX_SAFE_INTEGER)]) {
+    expect((await requestDocument(prefix + '/users/' + id)).status()).toBe(200);
+  }
+  for (const id of ['0', '07', '9007199254740992', '99999999999999999']) {
+    expect((await requestDocument(prefix + '/users/' + id)).status()).toBe(404);
+  }
+  for (const path of prefix ? ['/', prefix, prefix + '/'] : ['/']) {
+    const entry = await requestDocument(path + '?lang=id');
+    expect(entry.status()).toBe(302);
+    expect(entry.headers().location).toBe(prefix + '/login?lang=id');
+  }
   if (prefix) {
     const outside = await page.goto('/users/7?lang=id');
     expect(outside?.status()).toBe(404);
     await expect(page.locator('.error-layout').getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page).toHaveURL(/\/users\/7\?lang=id$/);
   }
+});
+
+
+test('controlled Chrome reloads a user-detail deep link offline without changing the URL', async ({ page, context }) => {
+  await page.goto(prefix + '/login?lang=id');
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe('activated');
+  await context.setOffline(true);
+
+  const path = prefix + '/users/7?lang=id';
+  const response = await page.goto(path);
+  expect(response?.status()).toBe(503);
+  await expect(page.locator('html')).toHaveAttribute('data-offline-fallback', 'controlled');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(page).toHaveTitle(/^Koneksi terputus(?: · .+)?$/);
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(path);
 });

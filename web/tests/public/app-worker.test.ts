@@ -82,6 +82,44 @@ test('only network failure on a known document uses the snapshot, never actual H
   expect(html).toContain('href="/workspace/login?lang=id"');
 });
 
+test('offline documents include the scoped entry and valid user details, but not invalid IDs', async () => {
+  const { scope, cache, get, navigate } = setup();
+  await cache.put(scope + 'offline.html', new Response(offline));
+  const online = new Response('upstream status', { status: 404 });
+  get.mockResolvedValueOnce(online);
+  expect(await navigate('users/7')).toBe(online);
+  for (const path of ['', 'users/7', 'users/9007199254740991/']) {
+    get.mockRejectedValueOnce(new TypeError('network offline'));
+    expect((await navigate(path))?.status).toBe(503);
+  }
+  for (const path of ['/workspace//', 'users/0', 'users/007', 'users/9007199254740992', 'users/99999999999999999', 'users/7/history', '/api/v1/users/7']) {
+    expect(navigate(path)).toBeUndefined();
+  }
+});
+
+test('the production document regex follows the generated routes and JS-safe detail boundary', () => {
+  const gateway = readFileSync(new URL('../../../docker/nginx/portal-routes.conf', import.meta.url), 'utf8');
+  const routes = readFileSync(new URL('../../src/route-tree.gen.ts', import.meta.url), 'utf8');
+  const configured = gateway.match(/^location ~ "(\^.*)" \{$/m)?.[1];
+  const fullPathInterface = routes.split('export interface FileRoutesByFullPath {')[1]?.split('}')[0] ?? '';
+  const paths = [...fullPathInterface.matchAll(/^ {2}'([^']+)'/gm)].map((match) => match[1]!);
+  expect(paths).toContain('/users/$userId');
+  expect(configured).toBeDefined();
+  const eligible = new RegExp(configured!);
+  for (const path of paths.filter((path) => path !== '/')) {
+    const documentPath = path.replace('$userId', '7');
+    expect(eligible.test(documentPath), documentPath).toBe(true);
+    expect(eligible.test(documentPath + '/'), documentPath).toBe(true);
+  }
+  for (const id of [1n, 999999999999999n, 1000000000000000n, 8999999999999999n, 9000000000000000n,
+    9007199254740990n, 9007199254740991n, 9007199254740992n, 9900000000000000n, 99999999999999999n]) {
+    expect(eligible.test('/users/' + id), id.toString()).toBe(id <= BigInt(Number.MAX_SAFE_INTEGER));
+  }
+  for (const path of ['/unregistered', '/users/0', '/users/007', '/users/7/history', '/api/v1/users/7', '/portal-assets/missing.css']) {
+    expect(eligible.test(path), path).toBe(false);
+  }
+});
+
 test('an incomplete update preserves the previous public snapshot until warm-up succeeds', async () => {
   const { scope, cache, get, remove, dispatch, navigate, previous, claim } = setup();
   previous.set(scope + 'offline.html', new Response(offline.replace('public-v3', 'public-v1').replace(/<script>[\s\S]*?<\/script>/g, '')));

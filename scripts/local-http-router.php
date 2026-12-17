@@ -28,7 +28,7 @@ if ($method !== 'GET' && $method !== 'HEAD') {
     return true;
 }
 
-if ($path === '/') {
+if ($path === '/' || ($prefix !== '' && ($path === $prefix || $path === $prefix.'/'))) {
     $lang = $_GET['lang'] ?? null;
     $query = in_array($lang, ['en', 'id'], true) ? '?lang='.$lang : '';
     header('Location: '.$prefix.'/login'.$query, true, 302);
@@ -77,7 +77,14 @@ if (is_string($path) && preg_match('~\A/portal-assets/assets/[a-zA-Z0-9._-]+\.(?
     return false;
 }
 
-if (!is_string($path) || !preg_match('~\A'.preg_quote($prefix, '~').'/(?:'.$documents.')/?\z~D', $path)) {
+// Keep document eligibility consistent with the frontend's positive safe integer IDs.
+$numericUserDetail = is_string($path) && preg_match(
+    '~\A'.preg_quote($prefix, '~').'/users/([1-9][0-9]*)/?\z~D', $path, $detail,
+);
+$userIdOutsideRange = $numericUserDetail
+    && (strlen($detail[1]) > 16 || (strlen($detail[1]) === 16 && strcmp($detail[1], '9007199254740991') > 0));
+if (!is_string($path) || $userIdOutsideRange
+    || !preg_match('~\A'.preg_quote($prefix, '~').'/(?:'.$documents.')/?\z~D', $path)) {
     http_response_code(404);
 
     // Cold document navigation can render the error view without changing the status.
