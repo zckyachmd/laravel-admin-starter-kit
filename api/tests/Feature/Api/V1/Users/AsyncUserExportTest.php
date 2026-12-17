@@ -73,7 +73,7 @@ final class AsyncUserExportTest extends TestCase
         Storage::disk('s3')->assertExists($export->objectKey());
         $this->getJson(self::PATH.'/'.$id)->assertOk()->assertJsonPath('data.status', 'ready')->assertJsonPath('data.row_count', 1);
         $this->getJson('/api/v1/notifications')->assertOk()->assertJsonPath('data.0.id', $id)
-            ->assertJsonPath('data.0.type', 'user_directory_export_ready');
+            ->assertJsonPath('data.0.type', 'user_directory_export_ready')->assertJsonPath('data.0.format', 'csv');
         $this->get(self::PATH.'/'.$id.'/download')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertDownload($export->filename())->assertStreamedContent("\xef\xbb\xbfNama,\"Peran aplikasi\",\"Status akun\"\r\n'=Synthetic,Pengguna,Aktif\r\n");
         $this->actingAs($other, 'web')->get(self::PATH.'/'.$id.'/download')->assertNotFound();

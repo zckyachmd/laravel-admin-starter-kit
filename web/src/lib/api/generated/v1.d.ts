@@ -2341,6 +2341,11 @@ export interface components {
              * @description Download deadline for export-ready notifications.
              */
             expires_at?: string;
+            /**
+             * @description File format for new export-ready notifications.
+             * @enum {string}
+             */
+            format?: "csv" | "xlsx";
             /** @enum {string} */
             failure?: "empty" | "limit" | "unavailable" | "failed";
             /** Format: date-time */

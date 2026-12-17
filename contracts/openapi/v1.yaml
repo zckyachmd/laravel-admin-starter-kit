@@ -4749,6 +4749,7 @@ components:
           type: string
           enum: [portal_access_request_submitted, user_directory_export_ready, user_directory_export_failed, user_sign_in_factor_recovery_requested, user_sign_in_factor_recovery_completed]
         expires_at: { type: string, format: date-time, description: Download deadline for export-ready notifications. }
+        format: { type: string, enum: [csv, xlsx], description: File format for new export-ready notifications. }
         failure: { type: string, enum: [empty, limit, unavailable, failed] }
         created_at: { type: string, format: date-time }
         read_at:

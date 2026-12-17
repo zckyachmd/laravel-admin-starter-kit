@@ -115,6 +115,8 @@ final class NotificationsController
     /** @return array<string, mixed> */
     private static function present(DatabaseNotification $notification): array
     {
+        $format = $notification->data['format'] ?? null;
+
         return [
             'id' => $notification->id,
             'type' => $notification->type,
@@ -122,6 +124,7 @@ final class NotificationsController
             'read_at' => $notification->read_at?->toISOString(),
             ...($notification->type === NotificationType::UserExportReady->value ? [
                 'expires_at' => $notification->data['expires_at'],
+                ...(in_array($format, ['csv', 'xlsx'], true) ? ['format' => $format] : []),
             ] : []),
             ...($notification->type === NotificationType::UserExportFailed->value ? [
                 'failure' => $notification->data['failure'],

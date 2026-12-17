@@ -26,3 +26,10 @@ test('failure notification presents a safe localized reason and no download', ()
     title: 'Ekspor pengguna gagal disiapkan', detail: 'Persempit filter hingga paling banyak 1.000 hasil.', downloadable: false,
   });
 });
+
+test('ready notifications distinguish CSV and XLSX', () => {
+  const notice = { ...entry, type: 'user_directory_export_ready' as const, expires_at: new Date(Date.now() + 60000).toISOString() };
+  expect(exportNotification({ ...notice, format: 'csv' }, 'en')?.title).toBe('User export ready · CSV');
+  expect(exportNotification({ ...notice, format: 'xlsx' }, 'id')?.title).toBe('Ekspor pengguna siap · XLSX');
+  expect(exportNotification(notice, 'en')?.title).toBe('User export ready');
+});

@@ -186,7 +186,7 @@ final class WriteUserDirectoryExport implements ShouldQueue
             'type' => $type->value,
             'notifiable_type' => (new User)->getMorphClass(),
             'notifiable_id' => $export->user_id,
-            'data' => json_encode(['expires_at' => $export->expires_at->toISOString(), 'failure' => $export->failure], JSON_THROW_ON_ERROR),
+            'data' => json_encode(['expires_at' => $export->expires_at->toISOString(), 'failure' => $export->failure, 'format' => $export->format], JSON_THROW_ON_ERROR),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
