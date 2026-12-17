@@ -29,11 +29,9 @@ test('Scalar renders the canonical contract without exposing a request client or
   expect(source.headers()['content-type']).toContain('application/yaml');
   expect(await source.body()).toEqual(await readFile(new URL('../../../contracts/openapi/v1.yaml', import.meta.url)));
 
-  const popupOpened = page.waitForEvent('popup');
-  await page.getByRole('link', { name: 'Run health check (GET, new tab)' }).click();
-  const popup = await popupOpened;
-  await expect(popup).toHaveURL(baseURL + '/api/v1/health');
-  await expect(popup.locator('body')).toContainText('"status":"ok"');
-  expect(await popup.evaluate(() => window.opener === null)).toBe(true);
+  await expect(page.getByRole('navigation', { name: 'Local documentation tools' })).toHaveCount(0);
+  const health = await request.get('/api/v1/health');
+  expect(health.status()).toBe(200);
+  expect(await health.json()).toEqual({ data: { status: 'ok' } });
   await expect(page.locator('#reference')).toBeVisible();
 });
