@@ -60,7 +60,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
       {result === 'missing' ? ui.clear : copy.retry}
     </Button>}
   </div>;
-  if (!result.data.length) return <div className="users-table-feedback">
+  if (!result.data.length) return <div className="users-table-feedback users-table-empty">
     <p role="status">{copy.empty}</p>
     {(query.q || query.status || query.team_id) && <Button variant="secondary" onClick={() => setQuery({ q: undefined, team_id: undefined, status: undefined, page: 1 })}>{ui.clear}</Button>}
   </div>;
@@ -139,7 +139,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
 
   return <>
     {table.mode === 'cursor' ? <DataTableViewport label={copy.title} {...table}>{contents}</DataTableViewport> : <>
-      <div inert={pendingPage || undefined} aria-hidden={pendingPage || undefined} aria-busy={pendingPage || undefined}>{contents}</div>
+      <div className="users-page-rows" inert={pendingPage || undefined} aria-hidden={pendingPage || undefined} aria-busy={pendingPage || undefined}>{contents}</div>
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
         count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changeSize={table.changeSize} changePage={(page) => setQuery({ page })} />
     </>}

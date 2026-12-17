@@ -8,7 +8,8 @@
 .users-metrics dt { font-size: .79rem; color: var(--muted); overflow-wrap: anywhere; }
 .users-metrics dd { margin: .13rem 0 0; min-block-size: 1.65rem; font-size: clamp(1.1rem, 3vw, 1.55rem); font-weight: 780; overflow-wrap: anywhere; }
 .users-metrics dd [data-slot=skeleton] { margin-block: .25rem; width: min(3rem, 80%); height: 1.05rem; }
-.users-panel { container-type: inline-size; min-width: 0; }
+.users-panel { container-type: inline-size; min-width: 0; --users-table-min: clamp(10rem, 25dvh, 14rem); }
+.users-panel :is(.data-table-viewport, .users-page-rows, .users-table-empty) { min-block-size: var(--users-table-min); }
 .users-toolbar { display: grid; grid-template-columns: minmax(8rem, 1fr) repeat(2, auto); gap: .55rem; padding: .76rem; }
 .users-toolbar > form { min-width: 0; position: relative; }
 .users-toolbar > form:has(.users-search-clear) input { padding-inline-end: 2.5rem; }

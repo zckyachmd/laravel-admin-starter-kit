@@ -28,6 +28,10 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
     const params = new URL(route.request().url()).searchParams;
     requests.push(params);
+    if (params.get('page') === '1' && params.get('q') === 'Fixture') {
+      expect(params.get('pagination')).toBeNull();
+      return route.fulfill({ json: { data: [user(60)], meta: { ...fixtureMeta(25), total: 1, last_page: 1 } } });
+    }
     expect(params.get('pagination')).toBe('cursor');
     expect(params.get('page')).toBeNull();
     const cursor = params.get('cursor');
@@ -48,10 +52,12 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
   await expect(endNote).toBeVisible();
   const lastRow = viewport.getByRole('row').last();
   const rowRect = (await lastRow.boundingBox())!;
-  const noteRect = (await endNote.boundingBox())!;
-  const viewportRect = (await viewport.boundingBox())!;
-  expect(noteRect.y).toBeGreaterThanOrEqual(rowRect.y + rowRect.height);
-  expect(noteRect.y + noteRect.height).toBeLessThanOrEqual(viewportRect.y + viewportRect.height);
+  expect((await endNote.boundingBox())!.y).toBeGreaterThanOrEqual(rowRect.y + rowRect.height);
+  await expect.poll(async () => {
+    const note = (await endNote.boundingBox())!;
+    const box = (await viewport.boundingBox())!;
+    return note.y + note.height <= box.y + box.height;
+  }).toBe(true);
   expect((await viewport.boundingBox())!.height).toBe(viewportHeight);
   expect(requests.filter((request) => request.get('cursor') === 'second')).toHaveLength(1);
   const search = page.getByRole('textbox', { name: 'Search by name or email' });
@@ -60,15 +66,19 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
   await expect(page).toHaveURL(/q=Fixture/);
   await expect(viewport.getByRole('rowheader')).toHaveCount(1);
   await expect(viewport.getByText('All results loaded')).toHaveCount(0);
-  expect(await viewport.evaluate((element) => {
-    const table = element.querySelector('table')!;
-    return element.clientHeight - table.offsetHeight;
-  })).toBeLessThanOrEqual(2);
+  const shortHeight = (await viewport.boundingBox())!.height;
+  expect(shortHeight).toBeGreaterThanOrEqual(150);
+  expect(shortHeight).toBeLessThan(viewportHeight);
+  expect(await viewport.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   const readsBeforeClear = requests.length;
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page).not.toHaveURL(/q=/);
   await expect(viewport.getByRole('rowheader')).toHaveCount(26);
   expect(requests).toHaveLength(readsBeforeClear);
+  await page.goto('/users?lang=en&view=page&q=Fixture');
+  const shortPage = page.locator('.users-page-rows');
+  await expect(shortPage.getByRole('rowheader')).toHaveCount(1);
+  expect((await shortPage.boundingBox())!.height).toBe(shortHeight);
 });
 
 test('mobile pagination sends exact size and page, fits the viewport, and jumps with the keyboard', async ({ page }) => {

@@ -24,15 +24,17 @@
 .data-table-scroll-end {
   display: grid;
   place-items: center;
-  padding: .35rem;
+  min-block-size: 32px;
+  padding: .35rem .65rem;
   overflow-anchor: none;
   color: var(--muted);
   font-size: .75rem;
 }
-.data-table-scroll-end > span {
-  border-radius: 999px;
-  padding: .125rem .5rem;
-  background: var(--panel);
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .data-table-scroll-end span {
+    animation: table-end-appear 160ms ease-out both;
+  }
+  @keyframes table-end-appear { from { opacity: 0; } }
 }
 
 /* One navigation group, separate from the result range and size control. */

@@ -11,14 +11,22 @@ export function DataTableViewport({ label, state, copy, loadMore, children }: {
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
+  const endNote = useRef<HTMLDivElement>(null);
   const needsManualLoad = typeof IntersectionObserver === 'undefined';
 
   const [atEnd, setAtEnd] = useState(false);
   const scrolled = useRef(false);
   useLayoutEffect(() => {
-    // Once the end is reached, reveal the inline note beneath the last row.
-    // The already-scrollable viewport keeps the same height.
-    if (state === 'end' && atEnd && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight;
+    const box = viewport.current;
+    const note = endNote.current;
+    if (state !== 'end' || !atEnd || !box || !note) return;
+    if (document.documentElement.hasAttribute('data-reduce-motion') ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Reveal only if the reader is still at the old end after the note enters layout.
+    const remaining = box.scrollHeight - box.clientHeight - box.scrollTop;
+    if (remaining > 0 && remaining <= note.offsetHeight + 2) {
+      box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    }
   }, [state, atEnd]);
   useEffect(() => {
     const box = viewport.current;
@@ -51,7 +59,7 @@ export function DataTableViewport({ label, state, copy, loadMore, children }: {
       {(state === 'failed' || (state === 'ready' && needsManualLoad)) && <div className="data-table-scroll-status">
         <Button type="button" variant="ghost" onClick={loadMore}>{state === 'failed' ? copy.retry : copy.more}</Button>
       </div>}
-      <div role="status" className={state === 'end' && atEnd ? 'data-table-scroll-end' : 'sr-only'}>
+      <div ref={endNote} role="status" className={state === 'end' && atEnd ? 'data-table-scroll-end' : 'sr-only'}>
         {state === 'end' && atEnd ? <span>{copy.end}</span> : null}
       </div>
     </div>
