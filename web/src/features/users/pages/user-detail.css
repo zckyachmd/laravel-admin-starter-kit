@@ -8,7 +8,9 @@
 .user-detail-identity { padding: 1rem 1.25rem; display: flex; align-items: center; gap: .75rem; overflow-wrap: anywhere; }
 .user-detail-identity .users-avatar { width: 2.75rem; height: 2.75rem; flex: none; }
 .user-detail-name { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .55rem; }
-.user-detail-name h2 { font-size: 1.125rem; font-weight: 700; }
+.user-detail-name h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.25; }
+.user-detail-identity > div { min-inline-size: 0; }
+.user-detail-identity > div > p { margin-block-start: .2rem; font-size: .875rem; line-height: 1.4; }
 .user-detail-tabs { display: flex; overflow-x: auto; gap: .85rem; padding-inline: 1.25rem; border-block-end: 1px solid var(--line); }
 .user-detail-tabs a { display: flex; align-items: center; min-block-size: 2.75rem; white-space: nowrap; font-size: .875rem; color: var(--muted); border-block-end: 2px solid transparent; }
 .user-detail-tabs a[aria-current] { color: var(--text); border-color: currentColor; font-weight: 650; }
@@ -19,7 +21,9 @@
 .user-detail-role-link { justify-self: end; }
 @media (max-width: 440px) {
   .user-detail-tabs, .user-detail-body, .user-detail-identity { padding-inline: .75rem; }
-  .user-detail-tabs { gap: .65rem; }
+  .user-detail-identity { align-items: start; }
+  .user-detail-tabs { gap: .5rem; }
+  .user-detail-tabs a { min-inline-size: 44px; min-block-size: 44px; justify-content: center; }
 }
 
 .user-detail-section-heading p { color: var(--muted); font-size: .875rem; }

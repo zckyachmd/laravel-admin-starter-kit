@@ -96,8 +96,16 @@
     font-size: 1.2rem;
   }
 }
-.users-panel { container-type: inline-size; min-width: 0; --users-table-min: clamp(10rem, 25dvh, 14rem); }
-.users-panel :is(.data-table-viewport, .users-page-rows, .users-table-empty) { min-block-size: var(--users-table-min); }
+.users-panel { container-type: inline-size; min-width: 0; }
+.users-panel :is(.data-table-viewport, .users-page-rows) { min-block-size: clamp(7rem, 14dvh, 8rem); }
+.users-panel .users-table-empty {
+  min-block-size: clamp(9rem, 21dvh, 12rem);
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.users-table-empty > button { min-block-size: 44px; }
+.users-panel .data-table tbody > tr:last-child:not([data-expanded]) { border-block-end: 0; }
 .users-toolbar { display: grid; grid-template-columns: minmax(8rem, 1fr) repeat(2, auto); gap: .55rem; padding: .76rem; }
 .users-toolbar > form { min-width: 0; position: relative; }
 .users-toolbar > form:has(.users-search-clear) input { padding-inline-end: 2.5rem; }
@@ -155,7 +163,7 @@
 .data-table tr { border-bottom: 1px solid var(--line); }
 .data-table thead { background: var(--canvas); color: var(--muted); }
 .data-table thead th { font-weight: 700; }
-.data-table th, .data-table td { padding: .52rem .8rem; text-align: start; }
+.data-table th, .data-table td { padding: .4rem .8rem; text-align: start; }
 .data-table [data-column=name] { width: 37%; }
 .data-table [data-column=role], .data-table [data-column=teams] { width: 20%; }
 .data-table [data-column=actions] { width: 3.65rem; text-align: center; padding-inline: .4rem; }
@@ -199,10 +207,11 @@
 .users-details dt { color: var(--muted); }
 .users-details dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
 .users-detail-dialog .users-details dd { text-align: start; }
-@container (max-width: 620px) {
+@container (max-width: 460px) {
   .users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
   .users-toolbar > form { grid-column: 1 / -1; }
+}
+@container (max-width: 620px) {
   .data-table thead { display: none; }
   .data-table [data-compact-hidden] { display: none; }
   .data-table, .data-table tbody { display: block; }
