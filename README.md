@@ -31,6 +31,7 @@ Open `http://127.0.0.1:19014/login` to sign in as the newly provisioned admin. T
 - [Architecture and source ownership](docs/architecture.md)
 - [Decisions and tradeoffs](docs/adr/0001-greenfield-portal-first.md)
 - [Developer playbook](docs/development/feature-playbook.md)
+- [Product design baseline](DESIGN.md)
 - [Visual baseline and review checklist](docs/design/visual-parity.md)
 - [Web styling and copy ownership](docs/design/web-styling.md)
 - [Environment files and separate API/web development](docs/development/environment.md)
