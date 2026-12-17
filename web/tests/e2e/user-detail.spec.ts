@@ -1,6 +1,6 @@
 import { expect, test } from '../cross-app-test';
 
-for (const width of [370, 1440]) {
+for (const width of [320, 390, 768, 1440]) {
   test('user details preserve filters and show three security methods at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
@@ -11,12 +11,13 @@ for (const width of [370, 1440]) {
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard/);
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: width !== 390 } },
       meta: { account_preferences: { locale: 'id', theme: 'system' } },
     } }));
     await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: {
       data: { id: 42, name: 'Nara Lestari', email: 'nara@example.test', username: 'nara', is_disabled: false, is_admin: false, requires_setup: false,
-        platform_role: 'app-admin', teams: [{ id: 3, name: 'Operasional' }], security: { email_verified: true, passkey_configured: false, totp_configured: true } },
+        platform_role: 'app-admin', teams: width === 768 ? [] : [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Pusat Bantuan' }],
+        team_roles: [{ team_id: 3, roles: ['Koordinator', 'Reviewer'] }, { team_id: 4, roles: ['Anggota'] }], security: { email_verified: true, passkey_configured: false, totp_configured: true } },
     } }));
     await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
     await page.goto('/users/42?lang=id&from=q%3DNara');
@@ -26,7 +27,26 @@ for (const width of [370, 1440]) {
     await expect(detail.locator('.user-detail-name').getByText('Aktif', { exact: true })).toBeVisible();
     await expect(detail.getByText('Peran aplikasi', { exact: true })).toBeVisible();
     await detail.getByRole('link', { name: 'Akses', exact: true }).click();
-    await expect(detail.getByText('Operasional', { exact: true })).toBeVisible();
+    const capture = process.env.USER_DRAWER_CAPTURE_DIR;
+    await expect(detail.getByRole('heading', { name: 'Keanggotaan tim' })).toBeVisible();
+    const teams = detail.locator('.user-detail-teams');
+    if (width === 768) {
+      await expect(detail.getByText('Belum tergabung dalam tim.')).toBeVisible();
+      await expect(teams).toHaveCount(0);
+    } else {
+      const firstTeam = teams.getByRole('listitem').filter({hasText: 'Operasional'});
+      await expect(firstTeam.getByText('Koordinator')).toBeVisible();
+      await expect(firstTeam.getByText('Reviewer')).toBeVisible();
+      await expect(teams.getByRole('listitem').last().getByText('Anggota')).toBeVisible();
+      await expect(teams.getByRole('listitem').last()).toHaveCSS('border-bottom-width', '0px');
+    }
+    const manage = detail.getByRole('link', { name: 'Kelola peran' });
+    if (width === 390) await expect(manage).toHaveCount(0);
+    else {
+      await expect(manage).toHaveAttribute('href', '/roles?user=42&lang=id');
+      if (width === 320) expect((await manage.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    if (capture) await page.screenshot({ path: capture + '/users-access-' + width + '.png', animations: 'disabled' });
     await expect(detail.getByText('Peran aplikasi', { exact: true })).toHaveCount(0);
     await detail.getByRole('link', { name: 'Keamanan', exact: true }).click();
     await expect(detail.getByRole('heading', { name: 'Pemulihan akses' })).toBeVisible();
@@ -34,14 +54,13 @@ for (const width of [370, 1440]) {
     await expect(detail.getByText('Belum diatur', { exact: true })).toBeVisible();
     await expect(detail.getByText('Autentikator (2FA)', { exact: true })).toBeVisible();
     const box = await detail.boundingBox();
-    expect(box?.width).toBe(width === 370 ? 370 : 720);
-    expect(box?.height).toBe(width === 370 ? 800 : 764);
-    expect(box?.y).toBe(width === 370 ? 0 : 18);
+    expect(box?.width).toBe(Math.min(width, 660));
+    expect(box?.height).toBe(800);
+    expect(box?.y).toBe(0);
     expect(box!.x + box!.width).toBe(width);
-    const capture = process.env.USER_DRAWER_CAPTURE_DIR;
     if (capture) await page.screenshot({ path: capture + '/users-security-' + width + '.png', animations: 'disabled' });
     await expect(detail.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);
-    if (width === 370) await detail.getByRole('button', { name: 'Tutup detail pengguna' }).click();
+    if (width < 768) await detail.getByRole('button', { name: 'Tutup detail pengguna' }).click();
     else await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/\/users\?q=Nara&lang=id$/);
     await expect(detail).toHaveCount(0);

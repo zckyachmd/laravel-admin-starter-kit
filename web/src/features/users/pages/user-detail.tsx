@@ -17,8 +17,8 @@ import './user-detail.css';
 import { RecoveryControls } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', access: 'Akses', security: 'Keamanan', history: 'Riwayat', profile: 'Profil akun', name: 'Nama lengkap', email: 'Email', role: 'Peran aplikasi', teams: 'Tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
-  en: { title: 'User details', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', name: 'Full name', email: 'Email', role: 'Application role', teams: 'Teams', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', access: 'Akses', security: 'Keamanan', history: 'Riwayat', profile: 'Profil akun', name: 'Nama lengkap', email: 'Email', role: 'Peran aplikasi', teams: 'Keanggotaan tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: 'Pemulihan akses', securityHint: 'Bantu pengguna yang kehilangan metode masuk.', historyTitle: 'Perubahan status akun' },
+  en: { title: 'User details', summary: 'Overview', access: 'Access', security: 'Security', history: 'History', profile: 'Account profile', name: 'Full name', email: 'Email', role: 'Application role', teams: 'Team memberships', noTeams: 'Not a member of any team.', manage: 'Manage roles', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
 };
 
 export function UserDetail({ accountId, locale, expireSession, canManageRoles, presenceTransport }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
@@ -57,7 +57,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           setDrawer({ locationKey, open: false });
         }
       }}>
-    <DrawerContent appearance="inset" aria-describedby={undefined} onPointerDownOutside={(event) => { if (emailConfirming) event.preventDefault(); }}
+    <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (emailConfirming) event.preventDefault(); }}
       onCloseAutoFocus={(event) => {
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
@@ -72,7 +72,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
     </DrawerHeader>
     <div className="ui-drawer-body" data-dialog-scroll-body="">
     <div className="user-detail-view">
-    {detail === undefined && <div className="ui-panel user-detail-panel" aria-busy="true">
+    {detail === undefined && <div className="user-detail-panel" aria-busy="true">
       <span role="status" className="sr-only">{t.loading}</span>
       <div className="user-detail-placeholder">
         <Skeleton className="size-11 rounded-full" />
@@ -81,13 +81,12 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
       <Skeleton className="mt-4 h-8 w-full" />
       <Skeleton className="mt-3 h-16 w-full" />
     </div>}
-    {detail === 'failed' && <div className="ui-panel user-detail-panel"><p role="alert">{t.failed}</p><Button variant="secondary" onClick={retry}>{t.retry}</Button></div>}
-    {detail && detail !== 'failed' && <section className="ui-panel user-detail-panel">
+    {detail === 'failed' && <div className="user-detail-panel"><p role="alert">{t.failed}</p><Button variant="secondary" onClick={retry}>{t.retry}</Button></div>}
+    {detail && detail !== 'failed' && <section className="user-detail-panel">
       <div className="user-detail-identity">
         <span className="users-avatar" aria-hidden="true">{detail.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]?.toLocaleUpperCase(locale)).join('')}</span>
         <div className="user-detail-identity-copy">
           <div className="user-detail-name"><h2 title={detail.name}>{detail.name}</h2><AccountStatus user={detail} locale={locale} /></div>
-          <p className="ui-muted" title={detail.email}>{detail.email}</p>
         </div>
       </div>
       <nav className="user-detail-tabs" aria-label={t.title}>{detailTabs.map((section) => <Link key={section} to={href(section)} aria-current={tab === section ? 'page' : undefined}>{t[section]}</Link>)}</nav>
@@ -99,11 +98,20 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           <div><dt>{t.role}</dt><dd><span className="users-role">{detail.platform_role || detail.is_admin ? roleLabel(detail, locale) : locale === 'id' ? 'Pengguna' : 'User'}</span></dd></div>
         </dl>
         </>}
-        {tab === 'access' && <><h3>{t.teams}</h3>
-          {detail.teams?.length ? <ul className="user-detail-teams">{detail.teams.map((team) => <li key={team.id}><strong>{team.name}</strong>
-            {detail.team_roles?.find(({ team_id }) => team_id === team.id)?.roles.map((role) => <span key={role} className="users-role">{role}</span>)}
-          </li>)}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
-          {canManageRoles && <Link className="user-detail-link user-detail-role-link" to={userRolesHref(id, language)}>{t.manage}<ArrowRight size={14} aria-hidden="true" /></Link>}
+        {tab === 'access' && <>
+          <div className="user-detail-membership-header">
+            <h3>{t.teams}</h3>
+            {canManageRoles && <Link className="portal-ghost user-detail-role-link" to={userRolesHref(id, language)}>
+              {t.manage}<ArrowRight size={14} aria-hidden="true" />
+            </Link>}
+          </div>
+          {detail.teams?.length ? <ul className="user-detail-teams">{detail.teams.map((team) => {
+            const roles = detail.team_roles?.find(({ team_id }) => team_id === team.id)?.roles;
+            return <li key={team.id}>
+              <strong>{team.name}</strong>
+              {roles?.length ? <div className="user-detail-team-roles">{roles.map((role) => <span key={role} className="users-role">{role}</span>)}</div> : null}
+            </li>;
+          })}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
         </>}
         {tab === 'security' && <><div className="user-detail-section-heading"><h3>{t.securityTitle}</h3><p>{t.securityHint}</p></div><RecoveryControls key={id} security={detail.security} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} /></>}
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}

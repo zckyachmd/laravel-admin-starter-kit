@@ -92,15 +92,14 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(heading).toHaveCSS('white-space', 'nowrap');
     await expect(heading).toHaveCSS('text-overflow', 'ellipsis');
     const identity = detail.locator('.user-detail-identity');
-    await expect(identity.getByText(longEmail, { exact: true })).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(identity.getByText(longEmail, { exact: true })).toHaveCount(0);
     await expect(identity.locator('[data-status="active"]')).toBeVisible();
     const box = (await detail.boundingBox())!;
-    const inset = width === 1440 ? 18 : width === 768 ? 12 : 0;
-    expect(box.y).toBe(inset);
+    expect(box.y).toBe(0);
     expect(width - box.x - box.width).toBe(0);
-    expect(box.x).toBeGreaterThanOrEqual(inset);
-    expect(840 - box.y - box.height).toBe(inset);
-    await expect(detail).toHaveCSS('border-radius', inset ? '18px 0px 0px 18px' : '0px');
+    expect(box.width).toBe(Math.min(660, width));
+    expect(box.height).toBe(840);
+    await expect(detail).toHaveCSS('border-radius', width >= 768 ? '12px 0px 0px 12px' : '0px');
     await capture('drawer-security');
     await detail.getByRole('link', { name: locale === 'id' ? 'Ringkasan' : 'Overview' }).click();
     const overview = detail.locator('.users-details');
@@ -115,7 +114,7 @@ for (const width of [1440, 768, 390, 320]) {
       viewport.dispatchEvent(new Event('resize'));
     });
     const body = detail.locator('.ui-drawer-body');
-    await expect.poll(async () => (await detail.boundingBox())?.y).toBe(56 + inset);
+    await expect.poll(async () => (await detail.boundingBox())?.y).toBe(56);
     await expect.poll(() => body.evaluate((element) => {
       element.scrollTop = element.scrollHeight;
       return element.scrollTop;
