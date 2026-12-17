@@ -41,7 +41,7 @@ test('committed Portal modules persist one visit each, independent of locale, ha
   };
 
   const usersVisit = waitForVisit('users');
-  await search('User Directory');
+  await search('Users');
   expect((await usersVisit).status()).toBe(204);
   await search('Roles');
   await expect(page).toHaveURL(/\/roles\?lang=en$/);

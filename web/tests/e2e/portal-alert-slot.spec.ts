@@ -19,7 +19,7 @@ for (const width of [1440, 390]) {
     async function openUsers() {
       if (width < 768) await page.getByRole('button', { name: 'Menu', exact: true }).click();
       const navigation = width < 768 ? page.getByRole('dialog', { name: 'Menu' }) : page.locator('.portal-sidebar');
-      await navigation.getByRole('link', { name: 'User Directory', exact: true }).click();
+      await navigation.getByRole('link', { name: 'Users', exact: true }).click();
     }
 
     // Warm the Users page code before going offline; a cold chunk failure has its own regression.

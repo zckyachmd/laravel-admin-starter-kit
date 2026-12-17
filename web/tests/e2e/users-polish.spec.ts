@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test';
+
+for (const width of [1440, 390]) {
+  test('user directory scroll, search filter and drawer at ' + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 840 });
+    const account = (id: number) => ({
+      id, name: id === 1 ? 'Nara Lestari' : 'Fixture User ' + id, email: 'user' + id + '@example.test',
+      is_admin: false, is_disabled: false, teams: [{ id: 3, name: 'Operasional' }],
+      security: { email_verified: true, passkey_configured: true, totp_configured: false },
+    });
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      meta: { account_preferences: { locale: 'en', theme: 'light' } },
+    } }));
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      const data = Array.from({ length: query.has('team_id') ? 1 : 22 }, (_, i) => account(i + 1));
+      return route.fulfill({ json: { data, meta: { current_page: 1, last_page: 1, per_page: 25, total: data.length,
+        next_cursor: null, prev_cursor: null, teams: [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Editorial' }] } } });
+    });
+    await page.route('**/api/v1/users/1', (route) => route.fulfill({ json: { data: account(1) } }));
+    await page.goto('/users?lang=en');
+    const region = page.getByRole('region', { name: 'User Directory' });
+    await expect(region.getByRole('rowheader')).toHaveCount(22);
+    await expect(region.getByText('All results loaded')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('directory.png'), animations: 'disabled' });
+    await region.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    await expect(region.getByText('All results loaded')).toBeVisible();
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    const filter = page.getByRole('region', { name: 'Directory filters' });
+    await expect(filter.getByText('Sort', { exact: true })).toHaveCount(0);
+    await filter.getByRole('button', { name: /teams/i }).click();
+    const search = filter.getByPlaceholder('Search teams');
+    await search.fill('Oper');
+    await expect(filter.getByRole('option', { name: 'Editorial' })).toHaveCount(0);
+    await search.press('Enter');
+    await filter.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(page).toHaveURL(/team_id=3/);
+    await expect(region.getByRole('rowheader')).toHaveCount(1);
+    await expect(region.getByText('All results loaded')).toHaveCount(0);
+    await region.getByRole('button', { name: /actions.*Nara Lestari/i }).click();
+    await page.getByRole('menuitem', { name: /detail/i }).click();
+    const drawer = page.getByRole('dialog', { name: 'User details' });
+    await expect(drawer.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
+    expect(Math.round((await drawer.boundingBox())!.width)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: info.outputPath('drawer.png'), animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(drawer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/users\?.*team_id=3/);
+  });
+}

@@ -12,7 +12,7 @@ test('collapsed rail stays inside its column and keeps the separate Roles link c
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'User Directory', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Users', exact: true }).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(page.locator('.portal-workspace')).toHaveAttribute('data-collapsed', 'true');
@@ -66,7 +66,7 @@ test('Roles is an independent destination in the desktop rail and mobile drawer'
   await sidebar.getByRole('link', { name: 'Roles', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeVisible();
   await expect(sidebar.getByRole('link', { name: 'Roles', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(sidebar.getByRole('link', { name: 'User Directory', exact: true })).not.toHaveAttribute('aria-current', 'page');
+  await expect(sidebar.getByRole('link', { name: 'Users', exact: true })).not.toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });

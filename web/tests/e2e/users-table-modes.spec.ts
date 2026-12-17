@@ -41,7 +41,8 @@ test('desktop scroll appends once without resizing, de-duplicates, and clears a 
   const viewportHeight = (await viewport.boundingBox())!.height;
   await viewport.evaluate((element) => { element.scrollTop = element.scrollHeight; });
   await expect(viewport.getByRole('rowheader')).toHaveCount(26);
-  await expect(viewport.getByText('All results loaded')).toBeAttached();
+  await viewport.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect(viewport.getByText('All results loaded')).toBeVisible();
   expect((await viewport.boundingBox())!.height).toBe(viewportHeight);
   expect(requests.filter((request) => request.get('cursor') === 'second')).toHaveLength(1);
   const search = page.getByRole('textbox', { name: 'Search by name or email' });

@@ -1,6 +1,6 @@
 import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { tablePageSizes, type TablePageSize } from '@/components/data-table-pager';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,10 +17,12 @@ import './users-directory.css';
 
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing';
 type Snapshot = { key: string; result: Result };
-export function UsersDirectory({ accountId, locale, expireSession, getPresence, canManageRoles = false }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; getPresence?: DirectoryPresence }) {
+export function UsersDirectory({ accountId, locale, expireSession, getPresence, canManageRoles = false, backgroundSearch }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; getPresence?: DirectoryPresence; backgroundSearch?: URLSearchParams }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
-  const [search, setSearch] = useSearchParams();
+  const { state: locationState, key: locationKey } = useLocation();
+  const [locationSearch, setSearch] = useSearchParams();
+  const search = backgroundSearch ?? locationSearch;
   const { q, status, page, sort, team_id } = usersQuery(search);
   const mode = search.get('view') === 'page' || (search.has('page') && !search.has('view')) ? 'page' : 'cursor';
   const pageSize = tablePageSizes.find((size) => String(size) === search.get('per_page')) ?? 25;
@@ -30,6 +32,9 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
   const filterTrigger = useRef<HTMLButtonElement>(null);
   const filterCount = Number(status !== undefined) + Number(team_id !== undefined);
   const title = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (!backgroundSearch && locationState?.focusDirectory === true) title.current?.focus();
+  }, [backgroundSearch, locationKey, locationState]);
   const [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const expire = useEffectEvent(expireSession);

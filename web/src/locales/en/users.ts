@@ -64,12 +64,12 @@ export const statusHistoryCopy = {
 
 export const statusHistoryLabel = 'Status history';
 
-export const usersTitle = usersDirectoryCopy.title;
+export const usersTitle = 'Users';
 
 export const directoryUi = {
   manageRoles: 'Manage roles', requestVerification: 'Send verification email',
   audiences: 'All accounts', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
-  filters: 'Filter', filterTitle: 'Filter and sort', sort: 'Sort by name', ascending: 'Name · A–Z', descending: 'Name · Z–A',
+  filters: 'Filter', filterTitle: 'Directory filters',
   clear: 'Reset',
   details: 'View details', show: 'Show details', hide: 'Hide details', close: 'Close', reasonCategory: 'Reason category', chooseReason: 'Select a category',
   reasonDetail: 'Reason', reasonHint: 'Saved in Audit Trail. Do not include passwords or codes.', reasonMissing: 'Enter a reason to continue.',

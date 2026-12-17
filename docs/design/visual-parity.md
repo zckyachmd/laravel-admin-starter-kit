@@ -115,3 +115,9 @@ errors do not dismiss themselves. Noncritical confirmations may opt in to a
 12-second timeout (longer than a toast), deferred while the alert is hovered
 or focused. Field validation, loading indicators, and dedicated error screens
 are not disposable notices.
+
+In the user directory, change sorting from the column header rather than in
+the filter panel. Team filters support typing and keyboard selection; search
+and filters still apply to server results. Scroll mode displays the end marker
+only after reaching the end of the scroll area. User details retain their URL
+and tab structure in a shared drawer, full-screen on narrow viewports.

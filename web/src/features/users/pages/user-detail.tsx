@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { workspacePaths } from '@/app/portal-paths';
+import { Drawer } from '@/components/ui/drawer';
+import { UsersDirectory } from './users-directory';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
@@ -28,6 +30,7 @@ export function UserDetail({ accountId, locale, expireSession, canManageRoles }:
 function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean }) {
   const t = copy[locale];
   const [query] = useSearchParams();
+  const navigate = useNavigate();
   const from = query.get('from') ?? '';
   const back = new URLSearchParams(from);
   for (const key of Array.from(back.keys())) {
@@ -58,9 +61,12 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
 
   const href = (tab: UserDetailTab) => userDetailHref(id, tab, back.toString());
   const usersHref = workspacePaths.users + (back.size ? '?' + back : '');
-  return <div className="user-detail-view">
-    <Link className="user-detail-link" to={usersHref}><ArrowLeft size={15} aria-hidden="true" />{t.back}</Link>
-    <h1 className="ui-title">{t.title}</h1>
+  return <>
+    <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles }} backgroundSearch={back} />
+    <Drawer title={t.title} closeLabel={locale === 'id' ? 'Tutup detail pengguna' : 'Close user details'}
+      onClose={() => void navigate(usersHref, { replace: true, state: { focusDirectory: true } })}>
+    <div className="user-detail-view">
+    <Link className="user-detail-link" to={usersHref} replace state={{ focusDirectory: true }}><ArrowLeft size={15} aria-hidden="true" />{t.back}</Link>
     {detail === undefined && <div className="ui-panel user-detail-panel" aria-busy="true"><Skeleton className="h-12 w-52" /><Skeleton className="mt-4 h-8 w-full" /></div>}
     {detail === 'failed' && <div className="ui-panel user-detail-panel"><p role="alert">{t.failed}</p><Button variant="secondary" onClick={() => { setDetail(undefined); setRevision((x) => x + 1); }}>{t.retry}</Button></div>}
     {detail && detail !== 'failed' && <section className="ui-panel user-detail-panel">
@@ -82,5 +88,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
         {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} /></>}
       </div>
     </section>}
-  </div>;
+    </div>
+    </Drawer>
+  </>;
 }
