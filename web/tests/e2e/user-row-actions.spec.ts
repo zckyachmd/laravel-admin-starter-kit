@@ -1,7 +1,7 @@
 import { expect, test } from '../cross-app-test';
 
 for (const width of [390, 1440]) {
-  test('row action surfaces share authorized shortcuts and the drawer reuses status confirmation at ' + width, async ({ page }) => {
+  test('row action surfaces share authorized shortcuts and the drawer reuses status confirmation at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
     const reviewer = { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } };
     const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
@@ -30,6 +30,7 @@ for (const width of [390, 1440]) {
     await trigger.click();
     const actions = await menu.getByRole('menuitem').allTextContents();
     expect(actions).toEqual(expect.arrayContaining(['Manage roles', 'Teams', 'Deactivate']));
+    await page.screenshot({ path: info.outputPath('authorized-row-actions.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     if (width > 400) {
