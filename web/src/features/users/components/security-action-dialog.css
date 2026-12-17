@@ -12,7 +12,7 @@
 .user-detail-method.security-method,
 .user-detail-method.security-sessions { grid-template-columns: minmax(0, 1fr) auto; column-gap: .55rem; min-block-size: 3.2rem; font-size: .875rem; }
 .security-method-state { color: var(--muted); font-size: .8rem; justify-self: end; }
-.security-method-state[data-verified] { border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-weight: 650; padding: .025rem .42rem; }
+.security-method-state[data-slot="badge"] { color: var(--text); }
 .security-method[data-has-action] { row-gap: .2rem; }
 .security-method[data-has-action] > strong { grid-column: 1; grid-row: 1; align-self: end; }
 .security-method[data-has-action] > .security-method-state { grid-column: 1; grid-row: 2; justify-self: start; align-self: start; }
@@ -39,7 +39,8 @@
   font-size: .8125rem;
   font-weight: 600;
   line-height: 1.2;
-  white-space: nowrap;
+  white-space: normal;
+  max-inline-size: 100%;
 }
 .security-row-action-label svg { flex: none; color: var(--muted); }
 .security-row-action.portal-ghost:not(:disabled):hover { background: transparent; }

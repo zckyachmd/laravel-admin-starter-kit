@@ -1,12 +1,15 @@
 /* The user detail has one drawer surface, rather than a card within the drawer. */
 .ui-drawer-content.user-detail-drawer[data-vaul-drawer][data-vaul-drawer-direction="right"] {
   --drawer-gutter: 1.5rem;
+  --detail-section-line: color-mix(in srgb, var(--muted) 22%, var(--line));
+  --detail-item-line: color-mix(in srgb, var(--line) 72%, transparent);
+  --detail-item-inset: .65rem;
   --detail-inline-gutter: max(var(--drawer-gutter), var(--portal-safe-left)) max(var(--drawer-gutter), var(--portal-safe-right));
   inline-size: min(44rem, 100%);
   border-radius: 12px 0 0 12px;
 }
 
-.user-detail-drawer .ui-drawer-header { min-block-size: 3.5rem; padding-block: max(6px, var(--portal-safe-top)) 6px; }
+.user-detail-drawer .ui-drawer-header { border-block-end: 0; min-block-size: 3.5rem; padding-block: max(6px, var(--portal-safe-top)) 6px; }
 .user-detail-drawer .ui-drawer-body { background: var(--panel); padding-block-start: 0; padding-inline: 0; }
 .user-detail-view { min-inline-size: 0; }
 .user-detail-panel { padding: 0; min-inline-size: 0; overflow: hidden; }
@@ -23,21 +26,38 @@
 .user-detail-tabs :is(a[aria-current], span[data-current]) { color: var(--text); border-color: currentColor; font-weight: 650; }
 .user-detail-body { display: grid; gap: .65rem; padding-block: 1rem; padding-inline: var(--detail-inline-gutter); }
 .user-detail-body h3 { font-weight: 650; }
-.user-detail-summary { display: grid; gap: .72rem; }
+.user-detail-summary { display: grid; gap: 1rem; }
 .user-detail-summary > section { display: grid; justify-items: start; gap: .45rem; }
-.user-detail-summary > section + section { padding-block-start: .75rem; border-block-start: 1px solid var(--line); }
+.user-detail-summary > section + section, .user-detail-sessions { padding-block-start: .75rem; border-block-start: 1px solid var(--detail-section-line); }
 .user-detail-summary .user-detail-teams { inline-size: 100%; }
 .user-detail-membership-header p { font-size: .77rem; margin-block-start: .16rem; }
 .user-detail-membership-header { inline-size: 100%; display: flex; justify-content: space-between; align-items: center; gap: .5rem; min-block-size: 36px; }
+.user-detail-summary > section:first-child .user-detail-membership-header { align-items: start; }
 .user-detail-membership-header .user-detail-role-link { display: inline-flex; align-items: center; white-space: normal; text-align: end; min-block-size: 36px; color: var(--muted); gap: .25rem; padding-inline: .6rem; margin-inline-end: -.6rem; border-radius: 7px; font-size: .875rem; font-weight: 650; }
 .user-detail-membership-header .user-detail-role-link:focus-visible { background: var(--canvas); color: var(--text); }
 .user-detail-teams { display: grid; }
 .user-detail-teams li { display: flex; align-items: center; justify-content: space-between; gap: .5rem .75rem; min-block-size: 46px; padding-block: .6rem; }
-.user-detail-teams li + li { border-block-start: 1px solid var(--line); }
+.user-detail-teams li + li,
+.user-detail-method + .user-detail-method,
+.user-detail-history .status-history-list > li + li:not(.status-history-end) {
+  position: relative;
+  border-block-start: 0;
+}
+.user-detail-teams li + li::before,
+.user-detail-method + .user-detail-method::before,
+.user-detail-history .status-history-list > li + li:not(.status-history-end)::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--detail-item-inset) auto;
+  border-block-start: 1px solid var(--detail-item-line);
+  pointer-events: none;
+}
 .user-detail-teams strong { font-size: .875rem; font-weight: 650; overflow-wrap: anywhere; }
-.user-detail-team-copy { display: grid; min-inline-size: 0; gap: .25rem; }
-.user-detail-team-roles { display: flex; flex-wrap: wrap; gap: .25rem; }
-.user-detail-team-roles .users-role { white-space: normal; overflow-wrap: anywhere; }
+.user-detail-team-copy { display: flex; flex: 1; flex-wrap: wrap; justify-content: space-between; min-inline-size: 0; align-items: baseline; gap: .35rem .65rem; }
+.user-detail-team-roles { display: flex; flex-wrap: wrap; min-inline-size: 0; max-inline-size: 100%; gap: .25rem; }
+.user-detail-team-copy > small { overflow-wrap: anywhere; }
+.user-detail-role-badge { max-inline-size: 100%; border-radius: 7px; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.user-detail-history { display: grid; gap: .5rem; min-inline-size: 0; }
 
 @media (max-width: 767px) {
   .ui-drawer-content.user-detail-drawer[data-vaul-drawer][data-vaul-drawer-direction="right"] { --drawer-gutter: 1rem; border-radius: 0; }
@@ -47,14 +67,15 @@
 @media (max-width: 440px) {
   .user-detail-tabs :is(a, span) { min-inline-size: 44px; min-block-size: 44px; justify-content: center; }
   .user-detail-teams li { display: grid; justify-content: stretch; gap: .3rem; }
-  .user-detail-team-roles { justify-content: start; }
+  .user-detail-teams li > button { justify-self: end; }
 }
 @media (max-width: 360px) {
   .user-detail-tabs { gap: .5rem; }
 }
 
 .user-detail-section-heading p { margin: .25rem 0 0; color: var(--muted); font-size: .875rem; }
-.user-detail-security .user-detail-section-heading { padding-block-end: .65rem; border-block-end: 1px solid var(--line); }
+.user-detail-security .user-detail-section-heading { padding-block-end: .5rem; }
+.user-detail-sessions { margin-block-start: 1rem; }
 .user-detail-methods { display: grid; margin: 0; padding: 0; list-style: none; }
 .user-detail-method {
   display: grid;
@@ -63,7 +84,6 @@
   gap: .5rem .625rem;
   padding-block: .625rem;
 }
-.user-detail-method + .user-detail-method, .user-detail-security .user-detail-sessions { border-block-start: 1px solid var(--line); }
 .user-detail-method-icon {
   display: grid;
   place-items: center;
@@ -95,5 +115,5 @@
 .user-detail-membership-header .user-detail-role-link svg { flex: none; }
 @media (max-width: 359px) {
   .user-detail-identity:has(.user-detail-reactivate) { flex-wrap: wrap; }
-  .user-detail-reactivate { margin-inline-start: auto; }
+  .user-detail-reactivate { margin-inline-start: auto; padding-inline: .625rem; font-size: .8125rem; }
 }

@@ -103,6 +103,8 @@ test('Security drawer exposes only available recovery actions and never starts r
     return route.fulfill({ status: 409 });
   });
   await page.goto('/users/42?lang=en&tab=security');
+  await expect(page.getByRole('heading', { name: 'Sign-in methods' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Sessions', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Recover passkey sign-in' }).click();
   await expect(page.getByRole('button', { name: 'Recover 2FA' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
@@ -162,7 +164,9 @@ test('320px Security uses the localized authenticator confirmation without remov
   const action = page.getByRole('button', { name: 'Pulihkan 2FA' });
   await expect(action).toBeVisible();
   await expect(page.getByRole('button', { name: 'Kirim verifikasi' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Sesi', exact: true })).toHaveCount(0);
+  const sessions = page.getByRole('region', { name: 'Sesi', exact: true });
+  await expect(sessions.getByText('Jumlah sesi aktif tidak tersedia')).toBeVisible();
+  await expect(sessions.getByRole('button')).toHaveCount(0);
   await action.click();
   const confirm = page.getByRole('dialog', { name: 'Minta pemulihan autentikator?' });
   await expect(confirm.getByRole('button', { name: 'Batal' })).toBeFocused();
@@ -259,5 +263,61 @@ for (const width of [320, 390, 1440]) {
       }
     }
     expect(writes).toBe(0);
+  });
+}
+
+for (const width of [320, 390, 768, 1440]) {
+  test(`account detail separates access, team roles and session availability at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light', reducedMotion: 'reduce' });
+    await fixtures(page);
+    const longRole = 'CrossTeamDirectorySupportWithLongRoleName';
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: [{ ...user, is_disabled: true }], meta: { current_page: 1, last_page: 1, total: 1, per_page: 25,
+        can_change_status: true, stats: { total: 1, active: 0, disabled: 1, requires_setup: 0 } },
+    } }));
+    await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: {
+      ...user, status_revision: 1, is_disabled: true, platform_role: null,
+      teams: [{ id: 5, name: 'Directory Support' }, { id: 6, name: 'Operations' }],
+      team_roles: [{ team_id: 5, roles: [longRole] }, { team_id: 6, roles: [] }],
+      session_control: { can_end_all: false, requires_totp: false, active_sessions: null },
+    } } }));
+    await page.goto('/users/42?lang=en');
+    const drawer = page.getByRole('dialog', { name: 'User details' });
+    const section = (name: string) => drawer.getByRole('region', { name });
+    await expect(section('Sign-in access').getByText('Disabled', { exact: true })).toBeVisible();
+    await expect(section('Application role').getByText('No role assigned', { exact: true })).toBeVisible();
+    const longBadge = section('Team memberships').getByText(longRole);
+    await expect(longBadge).toHaveAttribute('data-slot', 'badge');
+    if (width === 320) {
+      const teamName = (await section('Team memberships').getByText('Directory Support', { exact: true }).boundingBox())!;
+      const badge = (await longBadge.boundingBox())!;
+      expect(badge.y).toBeGreaterThanOrEqual(teamName.y + teamName.height);
+      expect(Math.abs(badge.x - teamName.x)).toBeLessThanOrEqual(1);
+      await expect(drawer.getByRole('heading', { name: 'User details' })).toBeFocused();
+    }
+    await expect(section('Application role').getByText(longRole)).toHaveCount(0);
+    const activation = drawer.locator('.user-detail-reactivate');
+    await expect(activation).toBeVisible();
+
+    async function expectNoOverflow() {
+      const dimensions = await drawer.locator('.ui-drawer-body').evaluate((el) => ({
+        document: document.documentElement.scrollWidth, viewport: window.innerWidth,
+        content: el.scrollWidth, visible: el.clientWidth,
+      }));
+      expect(dimensions.document).toBe(dimensions.viewport);
+      expect(dimensions.content).toBe(dimensions.visible);
+    }
+
+    await expectNoOverflow();
+    await page.screenshot({ path: info.outputPath('overview.png'), animations: 'disabled' });
+    await drawer.getByRole('link', { name: 'Security', exact: true }).click();
+    await expect(activation).toBeVisible();
+    const sessions = section('Sessions');
+    await expect(sessions.getByRole('heading', { name: 'Sessions on devices' })).toBeVisible();
+    await expect(sessions.getByText('Active session count unavailable')).toBeVisible();
+    await expect(sessions.getByRole('button')).toHaveCount(0);
+    await expectNoOverflow();
+    await page.screenshot({ path: info.outputPath('security.png'), animations: 'disabled' });
   });
 }

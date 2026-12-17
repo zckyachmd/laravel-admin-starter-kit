@@ -6,6 +6,7 @@ import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, XIcon } from 'lucide-react';
 import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { UserDirectoryPresenceContext } from '../user-directory-presence-context';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
@@ -23,8 +24,8 @@ import { RoleAssignmentDialog } from '../components/role-assignment';
 import { RecoveryControls, signInMethodsLabel } from '../components/recovery-controls';
 
 const copy = {
-  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Buka Tim', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: signInMethodsLabel.id, historyTitle: 'Aktivitas akun' },
-  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'Open Teams', accountStatus: 'Account status', teams: 'Team memberships', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: signInMethodsLabel.en, historyTitle: 'Account activity' },
+  id: { title: 'Detail pengguna', summary: 'Ringkasan', security: 'Keamanan', history: 'Riwayat', role: 'Peran aplikasi', signIn: 'Akses masuk', enabled: 'Akun dapat masuk.', blocked: 'Akun tidak dapat masuk sebelum diaktifkan kembali.', setup: 'Penyiapan akun belum selesai.', openTeams: 'Lihat tim', roleScope: 'Berlaku di seluruh aplikasi.', noAppRole: 'Belum ada peran yang ditetapkan', accountStatus: 'Status akun', teams: 'Keanggotaan per tim', noTeams: 'Belum tergabung dalam tim.', manage: 'Kelola peran', manageTeamRoles: 'Kelola peran tim', noTeamRoles: 'Belum ada peran', unavailable: 'Tidak tersedia', failed: 'Detail pengguna tidak dapat dimuat.', retry: 'Coba lagi', loading: 'Memuat detail pengguna', securityTitle: signInMethodsLabel.id, historyTitle: 'Aktivitas akun' },
+  en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'View teams', roleScope: 'Applies across the application.', noAppRole: 'No role assigned', accountStatus: 'Account status', teams: 'Team memberships', noTeams: 'Not a member of any team.', manage: 'Manage roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: signInMethodsLabel.en, historyTitle: 'Account activity' },
 };
 
 export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
@@ -73,6 +74,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   // Derive typed destinations, but keep the drawer's explicit aria-current behavior via PortalLink.
   const href = (tab: UserDetailTab) => router.buildLocation(userDetailLink(id, tab, back.toString())).publicHref;
   const sessions = detail && sessionControl(detail);
+  const hasApplicationRole = detail && detail !== 'failed' && (detail.platform_role || detail.is_admin);
   const hasNestedDialog = Boolean(reactivating || emailConfirming || sessionConfirming || (tab === 'history' && historyOpen) || assigningTeam);
   return <Drawer direction="right" open={drawer.open} autoFocus handleOnly repositionInputs={false}
       onOpenChange={(open) => {
@@ -83,6 +85,11 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
       }}>
     <DrawerContent className="user-detail-drawer" aria-describedby={undefined} onPointerDownOutside={(event) => { if (hasNestedDialog) event.preventDefault(); }}
       onEscapeKeyDown={(event) => { if (hasNestedDialog) event.preventDefault(); }}
+      onOpenAutoFocus={(event) => {
+        if (!detailTitle.current) return;
+        event.preventDefault();
+        detailTitle.current.focus({ preventScroll: true });
+      }}
       onCloseAutoFocus={(event) => {
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
@@ -110,7 +117,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
             <h2 title={detail.name}>{detail.name}</h2>
             <p className="ui-muted" title={detail.email}>{detail.email}</p>
           </div>
-          {tab === 'summary' && detail.is_disabled && canChangeUserStatus(detail, accountId) &&
+          {detail.is_disabled && canChangeUserStatus(detail, accountId) &&
             <Button ref={reactivateButton} className="user-detail-reactivate" onClick={() => setReactivating(true)}>{usersDirectoryCopy[locale].activate}</Button>}
         </>}
       </div>
@@ -128,12 +135,12 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           </section>
           <section aria-labelledby="user-detail-portal-role">
             <div className="user-detail-membership-header">
-              <h3 id="user-detail-portal-role">{t.role}</h3>
+              <div><h3 id="user-detail-portal-role">{t.role}</h3><p className="ui-muted">{hasApplicationRole ? t.roleScope : t.noAppRole}</p></div>
               {canManageRoles && <PortalLink className="portal-ghost user-detail-role-link" to={router.buildLocation(userRolesLink(id, language)).publicHref}>
                 {t.manage}<ArrowRight size={14} aria-hidden="true" />
               </PortalLink>}
             </div>
-            <span className="users-role">{roleLabel(detail, locale)}</span>
+            {hasApplicationRole && <Badge variant="outline" className="user-detail-role-badge">{roleLabel(detail, locale)}</Badge>}
           </section>
           <section aria-labelledby="user-detail-team-memberships">
             <div className="user-detail-membership-header">
@@ -148,7 +155,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
               return <li key={team.id}>
                 <div className="user-detail-team-copy">
                   <strong>{team.name}</strong>
-                  {roles?.length ? <div className="user-detail-team-roles">{roles.map((role) => <span key={role} className="users-role">{role}</span>)}</div>
+                  {roles?.length ? <div className="user-detail-team-roles">{roles.map((role) => <Badge key={role} variant="outline" className="user-detail-role-badge">{role}</Badge>)}</div>
                     : roles ? <small className="ui-muted">{t.noTeamRoles}</small> : null}
                 </div>
                 {canAssign && <Button variant="ghost" className="user-detail-method-action"
@@ -158,10 +165,10 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           </section>
         </div>}
         {tab === 'security' && <div className="user-detail-security"><RecoveryControls key={id} name={detail.name} email={detail.email} security={detail.security} passkeyCount={safePasskeyCount(detail.security)} refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} />
-          {sessions && <UserSessionsSection name={detail.name} email={detail.email} control={sessions} onEnded={retry} showUnavailable={detail.is_disabled}
+          {sessions && <UserSessionsSection name={detail.name} email={detail.email} control={sessions} onEnded={retry}
             onConfirmingChange={setSessionConfirming} {...{ id, accountId, locale, expireSession }} />}
         </div>}
-        {tab === 'history' && <><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} onDetailOpenChange={setHistoryOpen} /></>}
+        {tab === 'history' && <div className="user-detail-history"><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} onDetailOpenChange={setHistoryOpen} /></div>}
         </>}
       </div>
     </section>}
@@ -201,7 +208,7 @@ function DetailPlaceholder({ tab, t, canManageRoles, canOpenTeams }: { tab: User
           </div>
         </section>
         <section>
-          <div className="user-detail-membership-header"><h3>{t.role}</h3>
+          <div className="user-detail-membership-header"><div><h3>{t.role}</h3><p className="ui-muted">{t.roleScope}</p></div>
             {canManageRoles && <span className="user-detail-role-link"><Skeleton className="h-3 w-20" /></span>}
           </div>
           <Skeleton className="h-5 w-20" />

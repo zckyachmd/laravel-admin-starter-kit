@@ -5,6 +5,7 @@ import { ApiHttpError } from '@/lib/api/errors';
 import { readUserSecurityRecovery, requestUserVerificationEmail, type RecoveryFactor } from '../api/user-security-recovery-api';
 import type { Locale } from '@/locales';
 import { directoryUi } from '@/locales/users';
+import { Badge } from '@/components/ui/badge';
 import { SecurityActionDialog, SecurityActionForm, SecurityRowAction } from './security-action-dialog';
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 
@@ -60,7 +61,9 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
       const status = enabled == null ? t.unavailable : enabled ? positive : negative;
       return <li key={name} className="user-detail-method security-method" data-has-action={hasAction || undefined}>
         <strong>{name}</strong>
-        <span className="security-method-state" data-verified={index === 0 && enabled === true || undefined}>{status}</span>
+        {index === 0 && enabled === true
+          ? <Badge className="security-method-state" variant="outline">{status}</Badge>
+          : <span className="security-method-state">{status}</span>}
         {index !== 0 && hasAction && <SecurityRowAction
           aria-label={method === 'totp' ? t.recoverTotp : locale === 'id' ? t.recoverPasskey : assistedFactorLabel(method, locale)}
           onClick={(event) => { factorTrigger.current = event.currentTarget; setFactor(method); }}>

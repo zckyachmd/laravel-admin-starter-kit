@@ -9,7 +9,7 @@ import { endUserSessions, type SessionControl } from '../api/user-session-contro
 
 const copy = {
   en: {
-    action: 'End all sessions', label: 'Sessions', devices: 'Sessions on devices', identity: 'Confirm your identity before ending the sessions.', unavailableCount: 'Active session count unavailable', empty: 'No active sessions', count: (n: string, single: boolean) => n + (single ? ' active session' : ' active sessions'),
+    action: 'End all sessions', label: 'Sessions', devices: 'Sessions on devices', active: 'Active sessions', identity: 'Confirm your identity before ending the sessions.', unavailableCount: 'Active session count unavailable', empty: 'No active sessions', count: (n: string, single: boolean) => n + (single ? ' active session' : ' active sessions'),
     prompt: 'This signs the user out on all devices, including remembered sign-ins. Their account, password, passkeys and authenticator settings stay unchanged.',
     cancel: 'Cancel', close: 'Close', password: 'Your current password', code: 'Your authenticator code',
     reason: 'Reason (optional)', pending: 'Ending sessions…', success: (count: string) => count === '0' ? 'No sessions needed to be ended.' : 'Sessions ended: ' + count,
@@ -18,7 +18,7 @@ const copy = {
     failed: 'Could not confirm whether the sessions ended. Check before trying again.',
   },
   id: {
-    action: 'Akhiri semua sesi', label: 'Sesi', devices: 'Sesi di perangkat', identity: 'Konfirmasi identitasmu sebelum mengakhiri sesi.', unavailableCount: 'Jumlah sesi aktif tidak tersedia', empty: 'Tidak ada sesi aktif', count: (n: string) => n + ' sesi aktif',
+    action: 'Akhiri semua sesi', label: 'Sesi', devices: 'Sesi di perangkat', active: 'Sesi aktif', identity: 'Konfirmasi identitasmu sebelum mengakhiri sesi.', unavailableCount: 'Jumlah sesi aktif tidak tersedia', empty: 'Tidak ada sesi aktif', count: (n: string) => n + ' sesi aktif',
     prompt: 'Pengguna akan keluar dari semua perangkat, termasuk sesi yang diingat. Akun, kata sandi, passkey, dan autentikatornya tidak berubah.',
     cancel: 'Batal', close: 'Tutup', password: 'Kata sandimu saat ini', code: 'Kode autentikatormu',
     reason: 'Alasan (opsional)', pending: 'Mengakhiri sesi…', success: (count: string) => count === '0' ? 'Tidak ada sesi yang perlu diakhiri.' : 'Sesi diakhiri: ' + count,
@@ -96,9 +96,9 @@ function EndUserSessions({ id, name, email, accountId, locale, control, expireSe
   </SecurityActionDialog>;
 }
 
-export function UserSessionsSection({ id, name, email, accountId, locale, control, expireSession, onConfirmingChange, onEnded, showUnavailable = false }: {
+export function UserSessionsSection({ id, name, email, accountId, locale, control, expireSession, onConfirmingChange, onEnded }: {
   id: number; name: string; email?: string; accountId: number; locale: Locale; control: SessionControl;
-  expireSession: () => void; onConfirmingChange: (confirming: boolean) => void; onEnded: () => void; showUnavailable?: boolean;
+  expireSession: () => void; onConfirmingChange: (confirming: boolean) => void; onEnded: () => void;
 }) {
   const t = copy[locale];
   const [open, setOpen] = useState(false);
@@ -111,10 +111,10 @@ export function UserSessionsSection({ id, name, email, accountId, locale, contro
     onConfirmingChange(true);
     return () => onConfirmingChange(false);
   }, [confirming, onConfirmingChange]);
-  if (!control.can_end_all && !showUnavailable) return null;
   return <section aria-label={t.label} className="user-detail-sessions">
+    <h3>{t.devices}</h3>
     <ul className="user-detail-methods"><li className="user-detail-method security-sessions">
-      <span className="user-detail-method-label"><strong>{t.devices}</strong><span className="security-method-state" aria-live="polite">{control.active_sessions === null
+      <span className="user-detail-method-label"><strong>{t.active}</strong><span className="security-method-state" aria-live="polite">{!control.can_end_all || control.active_sessions === null
         ? t.unavailableCount : control.active_sessions === 0 ? t.empty : t.count(new Intl.NumberFormat(locale).format(control.active_sessions), control.active_sessions === 1)}</span></span>
       {eligible && <SecurityRowAction ref={button} onClick={() => setOpen(true)}>{t.action}</SecurityRowAction>}
     </li></ul>

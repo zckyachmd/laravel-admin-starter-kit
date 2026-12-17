@@ -47,3 +47,15 @@ data. Include long values, no changes, recorded changes, activity list end,
 and unavailable data without implying a false state. Test row links, drawer
 return focus, keyboard disclosure, cancel/confirm transitions, and restricted
 roles. Scope and confirmation must still be enforced by the API.
+
+### Account detail boundaries
+
+Overview separates sign-in status, application-wide role, and per-team membership.
+A missing application role is not presented as a team role or an assigned role.
+The permitted reactivation shortcut stays with the identity across the three tabs.
+Use a stronger full-width divider between content sections and a quiet inset
+separator only between repeated rows. In Security, sessions are separate
+from sign-in methods; show the count only when the API provides it for the
+reviewer, distinguish unknown from zero, and never substitute a device list
+or an unsupported per-device action. History keeps its flat event list and a
+separate event detail with reason before normally collapsed changes.
