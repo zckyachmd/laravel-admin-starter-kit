@@ -258,6 +258,8 @@
   width: min(85vw, 320px);
   background: var(--portal-sidebar-panel);
 }
+/* Keep background toasts below the mobile Sheet; its own retry toast stays local. */
+body:has(.portal-drawer) [data-sonner-toaster]:not(.portal-drawer [data-sonner-toaster]) { z-index: 69; }
 .portal-drawer-panel { display: flex; flex-direction: column; height: 100%; gap: 14px; padding: calc(12px + var(--portal-safe-top)) 12px calc(12px + var(--portal-safe-bottom)) calc(12px + var(--portal-safe-left)); }
 .portal-drawer-header { flex: none; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
 .portal-drawer-command { flex: none; }

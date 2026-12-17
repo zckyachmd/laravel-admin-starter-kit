@@ -152,7 +152,13 @@ for (const width of [1440, 390, 320]) {
     const label = trigger.locator('.team-switch-name');
     expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    if (mobile) expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (mobile) {
+      expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await trigger.evaluate(el => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      })).toBe(true);
+    }
     expect(await footer.locator('.portal-shell-team').count()).toBe(0);
     await page.screenshot({ path: testInfo.outputPath('team-rest.png'), animations: 'disabled' });
     await trigger.press('Enter');
