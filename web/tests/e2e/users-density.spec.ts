@@ -98,6 +98,7 @@ for (const width of [1440, 768, 390, 320]) {
     const inset = width === 1440 ? 18 : width === 768 ? 12 : 0;
     expect(box.y).toBe(inset);
     expect(width - box.x - box.width).toBe(0);
+    expect(box.x).toBeGreaterThanOrEqual(inset);
     expect(840 - box.y - box.height).toBe(inset);
     await expect(detail).toHaveCSS('border-radius', inset ? '18px 0px 0px 18px' : '0px');
     if (inset) {

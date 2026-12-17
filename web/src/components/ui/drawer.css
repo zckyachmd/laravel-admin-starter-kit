@@ -11,7 +11,7 @@
   position: fixed;
   inset: var(--drawer-inset) 0 var(--drawer-inset) auto;
   z-index: 71;
-  inline-size: min(48rem, 100%);
+  inline-size: min(48rem, calc(100% - var(--drawer-inset)));
   max-block-size: calc(100dvh - 2 * var(--drawer-inset));
   border-inline-start: 1px solid var(--line);
   border-radius: 18px 0 0 18px;
