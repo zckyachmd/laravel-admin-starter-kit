@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
@@ -6,73 +7,35 @@ import type { Locale } from '@/locales';
 import { directoryUi } from '@/locales/users';
 import { auditTrailCopy as copy, auditEventLabel, auditFieldLabel } from '@/locales/audit-trail';
 
-import { auditContinuation, listAuditTrail, type AuditPage } from './audit-trail-api';
+import { useAuditTrailQuery } from './use-audit-trail-query';
 
 const filters = ['all', 'changes', 'lifecycle'] as const;
 
-type AuditTrailPageProps = { locale: Locale; expireSession: () => void; teamId?: number };
+type AuditTrailPageProps = { accountId: number; locale: Locale; expireSession: () => void; teamId?: number; readOnly: boolean };
 
 export function AuditTrailPage(props: AuditTrailPageProps) {
-  return <ScopedAuditTrail key={props.teamId ?? 'instance'} {...props} />;
+  return <AuditTrailQueryScope key={`${props.accountId}:${props.teamId ?? 'instance'}:${props.readOnly}`} {...props} />;
 }
 
-function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps) {
+function AuditTrailQueryScope(props: AuditTrailPageProps) {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: {
+    gcTime: 0,
+    retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    networkMode: 'always',
+  } } }));
+  return <QueryClientProvider client={client}><ScopedAuditTrail {...props} /></QueryClientProvider>;
+}
+
+function ScopedAuditTrail({ accountId, locale, expireSession, teamId, readOnly }: AuditTrailPageProps) {
   const t = copy[locale];
   const reasonCopy = directoryUi[locale];
-  const [kind, setKind] = useState<'all' | 'changes' | 'lifecycle'>('all');
-  const [result, setResult] = useState<AuditPage | 'failed' | 'forbidden'>();
-  const [request, setRequest] = useState<{ attempt: number; cursor?: string }>({ attempt: 0 });
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [moreError, setMoreError] = useState<'retry' | 'restart'>();
-  const expire = useEffectEvent(expireSession);
+  const [kind, setKind] = useState<(typeof filters)[number]>('all');
+  const { result, moreError, loadingMore, coolingDown, reload, loadMore } = useAuditTrailQuery(accountId, teamId, readOnly, expireSession);
   const timeZone = useDisplayTimeZone();
   const timestamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const signal = controller.signal;
-    const { cursor } = request;
-    function failed(restart = false) {
-      if (cursor) setMoreError(restart ? 'restart' : 'retry');
-      else setResult('failed');
-    }
-    queueMicrotask(() => {
-      if (signal.aborted) return;
-      void listAuditTrail(signal, teamId, cursor)
-        .then(({ response, data }) => {
-          if (signal.aborted) return;
-          if (response.status === 401) { setResult('forbidden'); expire(); return; }
-          if (response.status === 403 || response.status === 404) { setResult('forbidden'); return; }
-          if (!data) {
-            failed(response.status === 422);
-            return;
-          }
-          try { auditContinuation(data, cursor); } catch { failed(true); return; }
-          setResult((previous) => cursor && previous && typeof previous !== 'string'
-            ? { ...data, data: [...previous.data, ...data.data] }
-            : data);
-        }).catch(() => {
-          if (!signal.aborted) failed();
-        }).finally(() => {
-          if (!signal.aborted) setLoadingMore(false);
-        });
-    });
-    return () => controller.abort();
-  }, [request, teamId]);
-
-  function reload() {
-    setResult(undefined);
-    setMoreError(undefined);
-    setLoadingMore(false);
-    setRequest((previous) => ({ attempt: previous.attempt + 1 }));
-  }
-
-  function loadMore(cursor: string) {
-    if (loadingMore) return;
-    setMoreError(undefined);
-    setLoadingMore(true);
-    setRequest((previous) => ({ attempt: previous.attempt + 1, cursor }));
-  }
 
   function displayValue(value: unknown) {
     if (typeof value === 'boolean') return value ? t.yes : t.no;
@@ -93,7 +56,7 @@ function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps
       </div>}
       {result === 'forbidden' && <Alert variant="warning"><AlertDescription>{t.forbidden}</AlertDescription></Alert>}
       {result === 'failed' && <Alert variant="warning"><AlertDescription>{t.failed}</AlertDescription>
-        <AlertAction><Button variant="secondary" onClick={reload}>{t.retry}</Button></AlertAction>
+        <AlertAction><Button variant="secondary" disabled={coolingDown} onClick={reload}>{t.retry}</Button></AlertAction>
       </Alert>}
       {typeof result === 'object' && <>
         <div role="group" aria-label={t.filter} className="flex flex-wrap gap-1">
@@ -134,9 +97,9 @@ function ScopedAuditTrail({ locale, expireSession, teamId }: AuditTrailPageProps
         </ul>}
         {moreError && <Alert variant="warning"><AlertDescription>{moreError === 'restart' ? t.cursorExpired : t.loadMoreFailed}</AlertDescription></Alert>}
         {continuation && (moreError === 'restart'
-          ? <Button variant="secondary" className="justify-self-start" onClick={reload}>{t.restart}</Button>
-          : <Button variant="secondary" className="justify-self-start" disabled={loadingMore}
-              onClick={() => loadMore(continuation)}>{loadingMore ? t.loading : t.loadMore}</Button>)}
+          ? <Button variant="secondary" className="justify-self-start" disabled={coolingDown} onClick={reload}>{t.restart}</Button>
+          : <Button variant="secondary" className="justify-self-start" disabled={loadingMore || coolingDown}
+              onClick={loadMore}>{loadingMore ? t.loading : t.loadMore}</Button>)}
       </>}
     </section>
   </>;

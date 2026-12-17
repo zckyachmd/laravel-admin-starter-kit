@@ -133,7 +133,7 @@ function ActivityRoute() {
 
 function AuditTrailRoute() {
   const { identity, locale, expireSession } = useOutletContext<WorkspaceOutletContext>();
-  return <AuditTrailPage key={identity.active_team_id ?? 'instance'} teamId={identity.active_team_id ?? undefined}
+  return <AuditTrailPage accountId={identity.id} teamId={identity.active_team_id ?? undefined} readOnly={identity.active_team_read_only === true}
     locale={locale} expireSession={expireSession} />;
 }
 
