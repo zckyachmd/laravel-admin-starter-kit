@@ -198,7 +198,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
           const choice = visibleChoice(user, 'dropdown');
           return <DirectoryRowDropdown open={Boolean(choice)} close={() => closeMenu(choice)}
             choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'dropdown' })}
-            button={<Button variant="ghost" className="users-row-menu" data-row-actions aria-label={ui.rowLabel(user.name)}>
+            button={<Button variant="ghost" className="users-row-menu" data-row-actions data-directory-user-action={user.id} aria-label={ui.rowLabel(user.name)}>
               <EllipsisIcon size={19} aria-hidden="true" />
             </Button>}>
             {choice ? renderMenu(choice) : false}

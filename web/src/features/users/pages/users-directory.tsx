@@ -29,14 +29,20 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
   const filterTrigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const restoredAt = useRef<string>(null);
   const filterCount = Number(status !== undefined) + Number(team_id !== undefined);
-  useLayoutEffect(() => {
-    if (!backgroundSearch && locationState?.focusDirectory === true) filterTrigger.current?.focus({ preventScroll: true });
-  }, [backgroundSearch, locationKey, locationState]);
   const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id,
     ...(mode === 'page' ? { page, per_page: pageSize } : { pagination: 'cursor', per_page: 25 }),
   }, expireSession, presenceTransport);
   const { key, result, priorMeta } = directory;
+  const restoreUserId: unknown = locationState?.focusDirectoryUser;
+  useLayoutEffect(() => {
+    if (backgroundSearch || typeof restoreUserId !== 'number' || !Number.isSafeInteger(restoreUserId) || !result || typeof result !== 'object' || restoredAt.current === locationKey) return;
+    restoredAt.current = locationKey;
+    if (document.activeElement !== document.body) return;
+    panel.current?.querySelector<HTMLButtonElement>('[data-directory-user-action="' + restoreUserId + '"]')?.focus({ preventScroll: true });
+  }, [backgroundSearch, locationKey, restoreUserId, result]);
   const meta = typeof result === 'object' ? result.meta : undefined;
   const stats = meta?.stats ?? priorMeta?.stats;
   const number = new Intl.NumberFormat(locale);
@@ -55,7 +61,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   }
   function removeFilter(filter: 'status' | 'team_id') {
     navigate({ [filter]: undefined, page: 1 });
-    filterTrigger.current?.focus({ preventScroll: true });
+    panel.current?.focus({ preventScroll: true });
   }
 
   function applySearch(event: FormEvent<HTMLFormElement>) {
@@ -64,7 +70,6 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     if (typeof value === 'string') navigate({ q: usersQuery(new URLSearchParams({ q: value })).q, page: 1 });
   }
   function reload() {
-    filterTrigger.current?.focus({ preventScroll: true });
     directory.reload();
   }
 
@@ -74,7 +79,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
       <p>{ui.description}</p>
     </header>
     <DirectoryStats locale={locale} stats={stats} pending={result === undefined} />
-    <section className="users-panel">
+    <section className="users-panel" ref={panel} tabIndex={-1}>
       <div className="users-toolbar">
         <form key={q ?? ''} role="search" aria-label={t.title} onSubmit={applySearch}>
           <label className="users-search">
@@ -118,7 +123,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
             label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
-        setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => filterTrigger.current?.focus({ preventScroll: true })} />
+        setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
     </section>
   </div>{renderDetail?.(directory.presence)}</>;
 }

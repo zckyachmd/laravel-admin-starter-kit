@@ -80,7 +80,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
         if (closeRequested.current !== locationKey) return;
         event.preventDefault();
         closeRequested.current = null;
-        void navigate(usersHref, { replace: true, state: { focusDirectory: true } });
+        void navigate(usersHref, { replace: true, state: { focusDirectoryUser: id } });
       }}>
     <DrawerHeader>
       <DrawerTitle>{t.title}</DrawerTitle>
