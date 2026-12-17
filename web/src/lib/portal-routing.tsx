@@ -1,8 +1,14 @@
-import { createBrowserHistory, Navigate, useLinkProps, useLocation, useRouter } from '@tanstack/react-router';
-import { useCallback, useMemo, type ComponentPropsWithRef } from 'react';
+import { createBrowserHistory, useLinkProps, useLocation, useRouter } from '@tanstack/react-router';
+import { useCallback, useEffect, useMemo, type ComponentPropsWithRef } from 'react';
 
 import { portalHistoryState, type PortalState } from './portal-url';
 export { parsePortalSearch, stringifyPortalSearch } from './portal-url';
+
+declare module '@tanstack/history' {
+  interface HistoryState {
+    portal?: PortalState | null;
+  }
+}
 
 type PortalLocationPath = { pathname: string; search?: string; hash?: string };
 type PortalTarget = string | PortalLocationPath;
@@ -31,7 +37,7 @@ export function usePortalLocation() {
     search: location.searchStr,
     hash: location.hash ? '#' + location.hash : '',
     key: location.state.__TSR_key ?? location.state.key ?? 'initial',
-    state: (location.state as { portal?: PortalState | null }).portal ?? null,
+    state: location.state.portal ?? null,
   }), [location]);
 }
 
@@ -65,12 +71,26 @@ type PortalLinkProps = Omit<ComponentPropsWithRef<'a'>, 'href'> & {
   viewTransition?: boolean;
 };
 export function PortalLink({ to, ref, ...props }: PortalLinkProps) {
-  const anchor = useLinkProps({ ...props, href: portalHref(to), resetScroll: false, hashScrollIntoView: false }, ref);
+  const href = portalHref(to);
+  const setRef = useCallback((element: Element | null) => {
+    const anchor = element as HTMLAnchorElement | null;
+    if (typeof ref === 'function') return ref(anchor);
+    if (ref) ref.current = anchor;
+  }, [ref]);
+  const anchor = useLinkProps({ ...props, to: href, href, resetScroll: false, hashScrollIntoView: false }, setRef);
   // Selection semantics belong to the sidebar/section, not every matching link.
-  return <a {...anchor} aria-current={props['aria-current']} />;
+  return <a {...anchor} className={props.className} aria-current={props['aria-current']} />;
 }
 
-export function PortalRedirect({ to, state, ...options }: PortalNavigation & { to: PortalTarget }) {
-  return <Navigate href={portalHref(to)} {...options} state={{ portal: state ?? null }}
-    resetScroll={false} hashScrollIntoView={false} />;
+export function PortalRedirect({ to, state, replace, viewTransition }: PortalNavigation & { to: PortalTarget }) {
+  const navigate = usePortalNavigate();
+  const href = portalHref(to);
+  const notice = state?.notice;
+  const focusDirectoryUser = state?.focusDirectoryUser;
+  // Let the router finish its current render before committing a redirect.
+  useEffect(() => {
+    const nextState = notice || focusDirectoryUser !== undefined ? { notice, focusDirectoryUser } : null;
+    void navigate(href, { replace, state: nextState, viewTransition });
+  }, [navigate, href, replace, viewTransition, notice, focusDirectoryUser]);
+  return null;
 }

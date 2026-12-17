@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Outlet, useMatches, useRouter, useRouterState } from '@tanstack/react-router';
+import { Outlet, useMatches, useRouter, useRouterState, type RouterHistory } from '@tanstack/react-router';
 import { usePortalLocation } from '@/lib/portal-routing';
 import { useAuthLocale } from '@/locales/auth-language';
 import type { Locale } from '@/locales';
@@ -55,7 +55,8 @@ export function RouteChrome() {
   const [routeProgress, setRouteProgress] = useState({ pathname, changed: false });
   const router = useRouter();
   const action = useRef('REPLACE');
-  useLayoutEffect(() => router.history.subscribe(({ action: change }) => { action.current = change.type; }), [router]);
+  const history: RouterHistory = router.history;
+  useLayoutEffect(() => history.subscribe(({ action: change }) => { action.current = change.type; }), [history]);
   // An automatic entry redirect belongs to the existing boot bar, not a new completion.
   if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: action.current !== 'REPLACE' });
   const pathPending = useRouterState({ select: (state) =>
