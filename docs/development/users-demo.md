@@ -1,0 +1,53 @@
+# Users demo fixtures (local QA only)
+
+Install the starter first with Teams enabled. Seed only into a disposable, local
+database. The seeder is manual and never runs during installation or normal
+database seeding. It does not modify the separate legacy disabled sample
+account produced by `app:install --demo`.
+
+```sh
+cd api
+php artisan db:seed --class=UsersDemoSeeder
+```
+
+For the standard Docker development stack:
+
+```sh
+docker compose --env-file .env.compose.dev -p starter-dev -f compose.yaml -f compose.dev.yaml \
+  exec api php artisan db:seed --class=UsersDemoSeeder
+```
+
+The command requires a local/testing console, a loopback `APP_URL`, and SQLite
+or a locally configured database (including the standard development Compose
+PostgreSQL service). **Do not run it on a shared preview, open a tunnel to a
+seeded stack, bind the app externally, or reuse the seeded database in a
+public environment.** A reverse proxy can rewrite external traffic to a
+local origin; the seeder's configuration checks cannot detect such a tunnel.
+Discard the seeded development database before sharing a preview.
+
+All fixture passwords are literally `password`. They have no platform
+roles or administrative permissions.
+
+| Fixture email | Expected behavior |
+| --- | --- |
+| `nadia@users-demo.example.test` | Can sign in; two fixture teams, multiple scoped roles in Demo Operasional. |
+| `rafi@users-demo.example.test` | Can sign in; unverified email, Demo Operasional and the default team. |
+| `long-name@users-demo.example.test` | Can sign in; long display name, Demo Dukungan & Layanan Internal. |
+| `without-team@users-demo.example.test` | Valid credentials, but the normal Portal access gate denies access. |
+| `disabled@users-demo.example.test` | Visible as disabled in Users; cannot sign in. |
+
+Only the synthetic accounts get memberships. One fixture-only role in
+the default team lets its authorized administrator see Rafi's team role in
+Users. Other fixture teams remain subject to normal team visibility. The
+only grants are Portal access and management of the account holder's own
+account. The extra demo reviewer role has no permissions.
+
+“Verified” fixtures prepopulate mock email state; there is no mail send,
+passkey, 2FA setup, or simulated audit history. To test activity history,
+perform the normal account status actions on a disposable fixture as an
+authorized administrator and enter a QA reason.
+
+A second run is a no-op; it will not reset account passwords, reassign roles,
+or replace existing records. A partially occupied namespace is refused.
+If a fixture has changed, use a fresh local demo database rather than
+expecting the seeder to overwrite it.

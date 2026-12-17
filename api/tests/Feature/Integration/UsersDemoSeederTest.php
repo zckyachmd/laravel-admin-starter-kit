@@ -1,0 +1,159 @@
+<?php
+
+namespace Tests\Feature\Integration;
+
+use App\Models\Team;
+use App\Models\User;
+use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\Access\TeamPermissions;
+use Database\Seeders\UsersDemoSeeder;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use RuntimeException;
+use Spatie\Permission\Models\Role;
+use Tests\Support\FreshPermissionSchema;
+use Tests\TestCase;
+
+final class UsersDemoSeederTest extends TestCase
+{
+    use FreshPermissionSchema;
+
+    public function createApplication()
+    {
+        $app = require Application::inferBasePath().'/bootstrap/app.php';
+        $app->afterBootstrapping(LoadConfiguration::class, static function ($app): void {
+            $app['config']->set(['permission.teams' => true, 'auth.access.team_workspace_enabled' => true,
+                'app.url' => 'http://localhost',
+            ]);
+        });
+        $app->make(Kernel::class)->bootstrap();
+
+        return $app;
+    }
+
+    public function test_local_fixtures_are_scoped_and_reseeding_does_not_change_existing_users(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $adminRoles = DB::table('model_has_roles')->where('model_id', $admin->id)->count();
+        $this->seed(UsersDemoSeeder::class);
+
+        $nadia = $this->fixture('nadia');
+        $rafi = $this->fixture('rafi');
+        $withoutTeam = $this->fixture('without-team');
+        $disabled = $this->fixture('disabled');
+        $operations = Team::query()->where('slug', 'users-demo-operations')->sole();
+        $support = Team::query()->where('slug', 'users-demo-support')->sole();
+        $default = Team::query()->where('slug', 'default')->sole();
+        $permissions = app(TeamPermissions::class);
+        $portal = app(PortalPermissions::class);
+
+        $this->assertTrue(Hash::check('password', $nadia->getAuthPassword()));
+        $this->assertNotNull($nadia->email_verified_at);
+        $this->assertNull($rafi->email_verified_at);
+        $this->assertTrue($permissions->allows($nadia, $operations->id));
+        $this->assertTrue($permissions->allows($nadia, $support->id, PermissionCatalog::MANAGE_OWN_ACCOUNT));
+        $this->assertTrue($permissions->allows($rafi, $default->id));
+        $this->assertFalse($permissions->allows($rafi, $support->id));
+        $this->assertFalse($permissions->allows($nadia, $operations->id, PermissionCatalog::READ_USERS));
+        $this->assertFalse($permissions->allowsInAnyTeam($withoutTeam, PermissionCatalog::ACCESS));
+        $this->assertTrue($disabled->is_disabled);
+        $this->assertFalse($portal->hasPlatformRole($nadia));
+        $this->assertFalse($nadia->is_admin);
+        $this->assertFalse($nadia->passkeys()->exists());
+        $this->assertNull($nadia->two_factor_confirmed_at);
+        $this->assertSame(2, DB::table('model_has_roles')->where('model_id', $nadia->id)->where('team_id', $operations->id)->count());
+        $this->assertSame($adminRoles, DB::table('model_has_roles')->where('model_id', $admin->id)->count());
+        $this->assertSame(0, $nadia->status_revision);
+
+        $nadia->forceFill(['password' => 'changed-by-tester'])->saveOrFail();
+        $this->seed(UsersDemoSeeder::class);
+        $this->assertTrue(Hash::check('changed-by-tester', $nadia->refresh()->getAuthPassword()));
+        $this->assertDatabaseCount('users', 6);
+        $this->assertDatabaseCount('teams', 3);
+    }
+
+    public function test_fixtures_can_use_normal_password_sign_in_but_not_instance_admin_endpoints(): void
+    {
+        $this->migratePermissionSchema();
+        $this->createPortalAdmin();
+        $this->seed(UsersDemoSeeder::class);
+
+        $this->postJson('/api/v1/auth/login', ['email' => $this->fixture('disabled')->email, 'password' => 'password'])
+            ->assertUnprocessable();
+        $this->postJson('/api/v1/auth/login', ['email' => $this->fixture('nadia')->email, 'password' => 'password'])
+            ->assertOk();
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $this->fixture('nadia')->id);
+        $this->getJson('/api/v1/users')->assertForbidden();
+    }
+
+    public function test_partial_namespace_collision_never_adopts_existing_accounts(): void
+    {
+        $this->migratePermissionSchema();
+        $this->createPortalAdmin();
+        $collision = User::factory()->create(['email' => 'nadia@users-demo.example.test', 'password' => 'not-a-demo-password']);
+        try {
+            $this->seed(UsersDemoSeeder::class);
+            $this->fail('Expected the seeder to refuse the collision.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('partially occupied', $exception->getMessage());
+        }
+        $this->assertTrue(Hash::check('not-a-demo-password', $collision->refresh()->getAuthPassword()));
+        $this->assertFalse($collision->teams()->exists());
+        $this->assertDatabaseCount('teams', 1);
+    }
+
+    public function test_existing_reserved_default_team_role_is_not_modified(): void
+    {
+        $this->migratePermissionSchema();
+        $this->createPortalAdmin();
+        $default = Team::query()->where('slug', 'default')->sole();
+        $existing = Role::query()->create(['team_id' => $default->id, 'guard_name' => 'web', 'name' => 'users-demo-member']);
+        $existing->givePermissionTo(PermissionCatalog::READ_USERS);
+
+        try {
+            $this->seed(UsersDemoSeeder::class);
+            $this->fail('Expected the seeder to refuse the existing role.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('reserved Users demo role already exists', $exception->getMessage());
+        }
+        $this->assertSame([PermissionCatalog::READ_USERS], $existing->refresh()->permissions->pluck('name')->all());
+        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('teams', 1);
+    }
+
+    public function test_public_origin_is_refused_before_writes(): void
+    {
+        config(['app.url' => 'https://preview.example.test']);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('loopback APP_URL');
+        $this->seed(UsersDemoSeeder::class);
+    }
+
+    public function test_production_is_refused_even_with_loopback_configuration(): void
+    {
+        app()->instance('env', 'production');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('local/testing console');
+        app(UsersDemoSeeder::class)->run();
+    }
+
+    public function test_database_url_cannot_override_local_host_guard(): void
+    {
+        config(['database.default' => 'pgsql', 'database.connections.pgsql.host' => 'localhost',
+            'database.connections.pgsql.url' => 'pgsql://demo:demo@db.example.test:5432/remote_demo',
+        ]);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('nonlocal database');
+        app(UsersDemoSeeder::class)->run();
+    }
+
+    private function fixture(string $key): User
+    {
+        return User::query()->where('email', $key.'@users-demo.example.test')->sole();
+    }
+}
