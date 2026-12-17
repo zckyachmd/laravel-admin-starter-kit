@@ -3,8 +3,16 @@
 namespace App\Models;
 
 use App\Support\SpreadsheetXlsx;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property string $id
+ * @property int|null $user_id
+ * @property array{q?: string, status?: string, sort?: string, team_id?: int} $filters
+ * @property CarbonImmutable $expires_at
+ * @property int|null $row_count
+ */
 final class UserDirectoryExport extends Model
 {
     public $incrementing = false;

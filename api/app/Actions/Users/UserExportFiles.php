@@ -3,6 +3,7 @@
 namespace App\Actions\Users;
 
 use App\Models\UserDirectoryExport;
+use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -18,6 +19,28 @@ final class UserExportFiles
     public static function disk(): FilesystemAdapter
     {
         return Storage::disk('s3');
+    }
+
+    /** @param resource $stream */
+    public static function put(UserDirectoryExport $export, $stream): void
+    {
+        $disk = self::disk();
+        if ($disk instanceof AwsS3V3Adapter) {
+            // No canned ACL: compatible with bucket-owner-enforced S3 and a private bucket policy.
+            $client = $disk->getClient();
+            $client->execute($client->getCommand('PutObject', [
+                'Bucket' => config('filesystems.disks.s3.bucket'),
+                'Key' => $disk->path($export->objectKey()),
+                'Body' => $stream,
+                'ContentType' => $export->contentType(),
+            ]));
+
+            return;
+        }
+
+        if (! $disk->writeStream($export->objectKey(), $stream, ['mimetype' => $export->contentType()])) {
+            throw new RuntimeException('Unable to store a directory export.');
+        }
     }
 
     public static function remove(UserDirectoryExport $export): void

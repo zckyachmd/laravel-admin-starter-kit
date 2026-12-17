@@ -149,9 +149,7 @@ final class WriteUserDirectoryExport implements ShouldQueue
                 }
                 rewind($stream);
             }
-            if (! UserExportFiles::disk()->writeStream($export->objectKey(), $stream, ['mimetype' => $export->contentType()])) {
-                throw new RuntimeException('Unable to store a directory export.');
-            }
+            UserExportFiles::put($export, $stream);
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);
@@ -194,6 +192,6 @@ final class WriteUserDirectoryExport implements ShouldQueue
         ]);
 
         // The existing private inbox refresh signal carries no notification data.
-        NotificationCreated::dispatch($export->id, $export->user_id, $type->value, false);
+        NotificationCreated::dispatch($export->id, (int) $export->user_id, $type->value, false);
     }
 }
