@@ -45,7 +45,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(menu).toBeVisible();
   expect(Math.abs((await menu.boundingBox())!.x - (rowBounds.x + 15))).toBeLessThan(2);
   await expect(menu.getByRole('group', { name: 'Access management' })).toBeVisible();
-  await expect(menu.getByRole('group', { name: 'Account assistance' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Security', exact: true })).toBeVisible();
   await expect(menu.getByRole('separator')).toHaveCount(3);
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
@@ -372,42 +372,30 @@ test('duplicate queued responses stay quiet and export notifications use standar
   expect(downloads).toBe(1);
 });
 
-test('a delayed first-row capability cannot move focus or add actions to a different open row', async ({ page }) => {
+test('switching row menus preserves keyboard focus without fetching the account detail', async ({ page }) => {
   await mockDirectory(page);
-  let release = () => {};
-  const delay = new Promise<void>((resolve) => { release = resolve; });
-  let resolveAttempt = () => {};
-  const responseAttempted = new Promise<void>((resolve) => { resolveAttempt = resolve; });
-  await page.route('**/api/v1/users/78', async (route) => {
-    await delay;
-    try {
-      await route.fulfill({ json: { data: { ...member, session_control: { can_end_all: true, requires_totp: false, active_sessions: 2 } } } });
-    } catch {
-      // The previous row's request is expected to be canceled when its menu closes.
-    } finally {
-      resolveAttempt();
-    }
+  let detailReads = 0;
+  await page.route('**/api/v1/users/78', (route) => {
+    detailReads++;
+    return route.fulfill({ json: { data: member } });
   });
   await signIn(page);
   await page.goto('/users?lang=en');
   const first = page.getByRole('button', { name: 'Actions for Nara Lestari' });
   const second = page.getByRole('button', { name: 'Actions for Fixture Admin' });
-  const detailRequest = page.waitForRequest('**/api/v1/users/78');
   await first.press('Enter');
-  await detailRequest;
   await expect(page.getByRole('menuitem', { name: 'View details' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(first).toBeFocused();
   await second.press('Enter');
   const menu = page.getByRole('menu', { name: 'Actions for Fixture Admin' });
   await menu.getByRole('menuitem', { name: 'View details' }).press('ArrowDown');
-  release();
-  await responseAttempted;
   await expect(menu.getByRole('menuitem', { name: 'Account history' })).toBeFocused();
   await expect(menu.getByRole('menuitem', { name: /End .*sessions/ })).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(menu).toHaveCount(0);
   await expect(second).toBeFocused();
+  expect(detailReads).toBe(0);
 });
 
 for (const width of [320, 390]) {
@@ -422,7 +410,7 @@ for (const width of [320, 390]) {
       const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
       await expect(menu).toBeVisible();
       await expect(menu.getByRole('group', { name: 'Access management' })).toBeVisible();
-      await expect(menu.getByRole('group', { name: 'Account assistance' })).toBeVisible();
+      await expect(menu.getByRole('menuitem', { name: 'Security', exact: true })).toBeVisible();
       await expect(menu.getByRole('separator')).toHaveCount(3);
       const { x, width: menuWidth } = (await menu.boundingBox())!;
       expect(x).toBeGreaterThanOrEqual(0);

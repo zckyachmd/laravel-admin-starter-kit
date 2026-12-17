@@ -64,8 +64,8 @@ export function DirectoryRowDropdown({ open, close, choose, button, children }: 
   </DropdownMenu>;
 }
 
-export function DirectoryRowMenu({ kind, label, groupLabels, items, close, restore }: {
-  kind: 'dropdown' | 'context'; label: string; groupLabels: Pick<Record<MenuGroup, string>, 'access' | 'assistance'>;
+export function DirectoryRowMenu({ kind, label, accessLabel, items, close, restore }: {
+  kind: 'dropdown' | 'context'; label: string; accessLabel: string;
   items: readonly MenuAction[]; close: () => void; restore: () => void;
 }) {
   const Content = kind === 'dropdown' ? DropdownMenuContent : ContextMenuContent;
@@ -102,7 +102,7 @@ export function DirectoryRowMenu({ kind, label, groupLabels, items, close, resto
   return <Content {...common} {...(kind === 'dropdown' ? { align: 'end' as const, sideOffset: 6, loop: true } : { sideOffset: 0, sticky: 'always' as const })}>
     <Label aria-hidden="true" className="users-row-options-title" title={label}>{label}</Label>
     {groups.map(({ id, actions }, index) => {
-      const heading = id === 'access' || id === 'assistance' ? groupLabels[id] : undefined;
+      const heading = id === 'access' ? accessLabel : undefined;
       return <div role="none" key={id}>
         {index > 0 && <Separator />}
         <Group aria-label={heading}>

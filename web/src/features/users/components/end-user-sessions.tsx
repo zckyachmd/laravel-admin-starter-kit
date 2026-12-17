@@ -28,9 +28,7 @@ const copy = {
   },
 } as const;
 
-export const endSessionsLabel = { en: copy.en.action, id: copy.id.action } as const;
-
-export function EndUserSessions({ id, name, email, accountId, locale, control, expireSession, close, restoreFocus, onEnded }: {
+function EndUserSessions({ id, name, email, accountId, locale, control, expireSession, close, restoreFocus, onEnded }: {
   id: number; name: string; email?: string; accountId: number; locale: Locale; control: SessionControl;
   expireSession: () => void; close: () => void; restoreFocus: () => void; onEnded: () => void;
 }) {

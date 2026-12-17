@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, LogOutIcon, MailIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { DirectoryRowContext, DirectoryRowDropdown, DirectoryRowMenu, type MenuAction } from './directory-row-menu';
@@ -13,15 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/locales';
 import { authCopy } from '@/locales/auth';
 import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/users';
-import { maxPage, readUser, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
+import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '../api/users-api';
 import { useNavigate } from '@tanstack/react-router';
 import { usePortalSearchParams } from '@/lib/portal-routing';
 import { userDetailLink, userRolesLink, userTeamsLink, type UserDetailTarget } from '../lib/user-detail-links';
-import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
-import { readUserSecurityRecovery, type RecoveryFactor } from '../api/user-security-recovery-api';
-import { EndUserSessions, endSessionsLabel } from './end-user-sessions';
-import { sessionControl, type SessionControl } from '../api/user-session-control-api';
-import { UserVerificationConfirm } from './recovery-controls';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
@@ -41,31 +36,6 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
   const [expanded, setExpanded] = useState<number>();
   const [menu, setMenu] = useState<{ page: number; user: DirectoryUser; anchor: HTMLButtonElement; kind: 'dropdown' | 'context' }>();
   const [dialog, setDialog] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
-  const [verification, setVerification] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
-  const [capability, setCapability] = useState<{ choice: NonNullable<typeof menu>; data: Awaited<ReturnType<typeof readUserSecurityRecovery>> }>();
-  const [recovery, setRecovery] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; factor: RecoveryFactor }>();
-  const [sessionMenu, setSessionMenu] = useState<{ choice: NonNullable<typeof menu>; control: SessionControl }>();
-  const [endingSessions, setEndingSessions] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement; control: SessionControl }>();
-  useEffect(() => {
-    if (pendingPage || !menu || menu.page !== query.page || menu.user.id === accountId || menu.user.is_admin
-      || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup) return;
-    const abort = new AbortController();
-    void readUser(menu.user.id, abort.signal).then((detail) => {
-      const control = sessionControl(detail);
-      if (!abort.signal.aborted && control?.can_end_all) setSessionMenu({ choice: menu, control });
-    }).catch(() => { /* No projected capability, no action. */ });
-    return () => abort.abort();
-  }, [accountId, menu, pendingPage, query.page]);
-  useEffect(() => {
-    if (pendingPage || !menu || menu.page !== query.page || menu.user.id === accountId || menu.user.is_admin || menu.user.platform_role || menu.user.is_disabled || menu.user.requires_setup
-      || !menu.user.security || (menu.user.security.email_verified !== false && !menu.user.security.passkey_configured && !menu.user.security.totp_configured)) return;
-    const abort = new AbortController();
-    void readUserSecurityRecovery(menu.user.id, abort.signal).then((data) => {
-      if (!abort.signal.aborted) setCapability({ choice: menu, data });
-    }).catch(() => { /* Missing or denied capability must not surface an action. */ });
-    return () => abort.abort();
-  }, [accountId, menu, pendingPage, query.page]);
-
   useEffect(() => {
     if (!menu) return;
     if (pendingPage || menu.page !== query.page || !result || typeof result === 'string'
@@ -134,24 +104,6 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
     if (user.security !== undefined) {
       values.push({ id: 'security', group: 'assistance', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
     }
-    if (capability?.choice === choice && capability.data.can_resend_verification) {
-      values.push({ id: 'verify-email', group: 'assistance', label: ui.requestVerification, icon: <MailIcon size={16} aria-hidden="true" />, select: () => {
-        setVerification({ user, anchor });
-      } });
-    }
-    if (capability?.choice === choice) {
-      for (const factor of ['passkeys', 'totp'] as const) {
-        if (factor === 'passkeys' ? capability.data.can_disable_passkeys : capability.data.can_disable_totp) {
-          const label = assistedFactorLabel(factor, locale);
-          values.push({ id: factor, group: 'assistance', label, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: () => setRecovery({ user, anchor, factor }) });
-        }
-      }
-    }
-    if (sessionMenu?.choice === choice) {
-      const control = sessionMenu.control;
-      values.push({ id: 'end-sessions', group: 'assistance', label: endSessionsLabel[locale], destructive: true,
-        icon: <LogOutIcon size={16} aria-hidden="true" />, select: () => setEndingSessions({ user, anchor, control }) });
-    }
     if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
       values.push({ id: 'status', group: 'lifecycle', label: user.is_disabled ? copy.activate : copy.deactivate,
@@ -168,7 +120,7 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
   }
   function renderMenu(choice: NonNullable<typeof menu>) {
     return <DirectoryRowMenu kind={choice.kind} items={items(choice)} label={ui.rowLabel(choice.user.name)}
-      groupLabels={{ access: ui.accessManagement, assistance: ui.accountAssistance }}
+      accessLabel={ui.accessManagement}
       close={() => closeMenu(choice)} restore={() => restore(choice.anchor)} />;
   }
 
@@ -219,15 +171,6 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
         count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePage={(page) => setQuery({ page })} />
     </>}
-    {verification && <UserVerificationConfirm id={verification.user.id} {...{ accountId, locale, expireSession }}
-      close={() => setVerification(undefined)}
-      dialog={{ target: verification.user.name + ' · ' + verification.user.email, restoreFocus: () => restore(verification.anchor) }} />}
-    {recovery && <AssistedFactorDialog user={recovery.user.id} name={recovery.user.name} email={recovery.user.email} factor={recovery.factor}
-      accountId={accountId} locale={locale} expireSession={expireSession} restoreFocus={() => restore(recovery.anchor)}
-      close={() => setRecovery(undefined)} refresh={() => statusChanged(recovery.user.id)} />}
-    {endingSessions && <EndUserSessions id={endingSessions.user.id} name={endingSessions.user.name} email={endingSessions.user.email} control={endingSessions.control}
-      {...{ accountId, locale, expireSession }} close={() => setEndingSessions(undefined)} onEnded={() => statusChanged(endingSessions.user.id)}
-      restoreFocus={() => restore(endingSessions.anchor)} />}
     {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
         setDialog(undefined);

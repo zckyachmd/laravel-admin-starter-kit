@@ -18,6 +18,10 @@ test('operator cannot complete until holder approval is confirmed by the server'
     meta: { current_page: 1, last_page: 1, per_page: 25, total: 1,
       stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 }, can_change_status: false },
   } }));
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: {
+    data: { id: 42, name: 'Fixture Member', email: 'member@example.test', is_admin: false, is_disabled: false,
+      security: { email_verified: true, passkey_configured: true, totp_configured: true } },
+  } }));
   await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: {
     can_resend_verification: false, can_disable_passkeys: true, can_disable_totp: false,
   } } }));
@@ -44,8 +48,11 @@ test('operator cannot complete until holder approval is confirmed by the server'
   });
   await page.goto('/users?lang=en');
   await page.getByRole('button', { name: 'Actions for Fixture Member' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Recover authenticator sign-in' })).toHaveCount(0);
-  await page.getByRole('menuitem', { name: 'Recover passkey sign-in' }).click();
+  await expect(page.getByRole('menuitem', { name: /Recover/ })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Security', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'User details' });
+  await expect(drawer.getByRole('button', { name: 'Recover 2FA' })).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'Recover passkey sign-in' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign-in recovery' });
   const request = page.getByRole('dialog', { name: 'Request passkey recovery?' });
   expect(checks).toBe(0);

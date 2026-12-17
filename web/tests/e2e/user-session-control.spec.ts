@@ -53,11 +53,10 @@ test('detail Security shows passkey count and requires explicit actor proof befo
   expect(writes).toBe(1);
 });
 
-test('row action is projected per open, then opens confirmation directly and does not replay a 409', async ({ page }) => {
+test('Security tab confirmation does not replay a 409', async ({ page }) => {
   await fixtures(page);
-  let eligible = false;
   await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
-    session_control: { can_end_all: eligible, requires_totp: false, active_sessions: eligible ? 1 : null } } } }));
+    session_control: { can_end_all: true, requires_totp: false, active_sessions: 1 } } } }));
   let writes = 0;
   await page.route('**/api/v1/users/42/sessions/end-all', (route) => {
     writes++;
@@ -66,15 +65,12 @@ test('row action is projected per open, then opens confirmation directly and doe
   });
   await page.goto('/users?lang=en');
   const action = page.getByRole('button', { name: 'Actions for Fixture Member' });
-  const response = page.waitForResponse((reply) => new URL(reply.url()).pathname === '/api/v1/users/42');
   await action.click();
-  await response;
   await expect(page.getByRole('menuitem', { name: 'End all sessions' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  eligible = true;
-  await action.click();
-  await page.getByRole('menuitem', { name: 'End all sessions' }).click();
-  await expect(page).toHaveURL(/\/users\?lang=en$/);
+  await page.getByRole('menuitem', { name: 'Security', exact: true }).click();
+  await expect(page).toHaveURL(/\/users\/42.*tab=security/);
+  const endSessions = page.getByRole('dialog', { name: 'User details' }).getByRole('button', { name: 'End all sessions' });
+  await endSessions.click();
   const confirm = page.getByRole('dialog', { name: 'End all sessions?' });
   await expect(confirm.getByLabel('Your authenticator code')).toHaveCount(0);
   await confirm.getByLabel('Your current password').fill('disposable fixture proof');
@@ -84,7 +80,7 @@ test('row action is projected per open, then opens confirmation directly and doe
   await expect(confirm.getByRole('button', { name: 'End all sessions' })).toBeDisabled();
   expect(writes).toBe(1);
   await confirm.getByRole('button', { name: 'Cancel' }).click();
-  await expect(action).toBeFocused();
+  await expect(endSessions).toBeFocused();
 });
 
 

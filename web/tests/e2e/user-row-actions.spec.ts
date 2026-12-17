@@ -98,8 +98,11 @@ for (const width of [390, 1440]) {
       can_resend_verification: true, can_disable_passkeys: true, can_disable_totp: true,
     } } }));
     let writes = 0;
+    let detailReads = 0;
     page.on('request', (request) => {
-      if (/\/api\/v1\/users\/\d+\//.test(request.url()) && request.method() !== 'GET') writes++;
+      const path = new URL(request.url()).pathname;
+      if (/\/api\/v1\/users\/\d+\//.test(path) && request.method() !== 'GET') writes++;
+      if (/\/api\/v1\/users\/42(?:\/security-recovery)?$/.test(path)) detailReads++;
     });
 
     await page.goto('/users?lang=en');
@@ -111,14 +114,12 @@ for (const width of [390, 1440]) {
       await expect(menu.getByText('Actions for ' + name, { exact: true })).toBeVisible();
       await expect(menu.getByRole('group', { name: 'Access management' }).getByRole('menuitem'))
         .toHaveText(['Manage roles', 'Team memberships']);
-      await expect(menu.getByRole('group', { name: 'Account assistance' }).getByRole('menuitem'))
-        .toHaveText(['Security', 'Send verification', 'Recover passkey sign-in', 'Recover authenticator sign-in', 'End all sessions']);
+      await expect(menu.getByRole('menuitem', { name: 'Security', exact: true })).toBeVisible();
       await expect(menu.getByRole('menuitem')).toHaveText([
-        'View details', 'Account history', 'Manage roles', 'Team memberships', 'Security', 'Send verification',
-        'Recover passkey sign-in', 'Recover authenticator sign-in', 'End all sessions', 'Deactivate',
+        'View details', 'Account history', 'Manage roles', 'Team memberships', 'Security', 'Deactivate',
       ]);
       await expect(menu.getByRole('separator')).toHaveCount(3);
-      // Radix recalculates collision geometry after asynchronous permissions add rows.
+      await expect.poll(() => menu.evaluate((node) => node.scrollHeight <= node.clientHeight)).toBe(true);
       await expect.poll(async () => {
         const box = await menu.boundingBox();
         return box !== null && box.x >= 0 && box.x + box.width <= width
@@ -134,7 +135,6 @@ for (const width of [390, 1440]) {
     await page.keyboard.press('End');
     await expect(statusAction).toBeFocused();
     await expect(statusAction).toBeInViewport({ ratio: .8 });
-    await page.screenshot({ path: info.outputPath('dropdown-scroll-end.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     await trigger.click({ button: 'right' });
@@ -151,16 +151,25 @@ for (const width of [390, 1440]) {
 
     await trigger.press('Shift+F10');
     await checkMenu();
-    await menu.getByRole('menuitem', { name: 'Send verification', exact: true }).click();
+    expect(detailReads).toBe(0);
+    await menu.getByRole('menuitem', { name: 'Security', exact: true }).click();
+    const drawer = page.getByRole('dialog', { name: 'User details' });
+    const verify = drawer.getByRole('button', { name: 'Send verification', exact: true });
+    await expect(drawer.getByRole('button', { name: 'Recover passkey sign-in' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Recover 2FA' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'End all sessions' })).toBeVisible();
+    await verify.click();
     const confirmation = page.getByRole('dialog', { name: 'Send verification email?' });
     await expect(confirmation.getByText(email, { exact: false })).toBeVisible();
     await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(verify).toBeFocused();
+    await drawer.getByRole('button', { name: 'Close user details' }).click();
     await expect(trigger).toBeFocused();
     expect(writes).toBe(0);
 
     await page.getByRole('button', { name: 'Actions for Dea Prameswari' }).click();
     const disabledMenu = page.getByRole('menu', { name: 'Actions for Dea Prameswari' });
-    await expect(disabledMenu.getByRole('group', { name: 'Account assistance' })).toHaveCount(0);
+    await expect(disabledMenu.getByRole('menuitem', { name: 'Security', exact: true })).toHaveCount(0);
     await expect(disabledMenu.getByRole('menuitem', { name: 'Activate', exact: true })).toBeVisible();
     await expect(disabledMenu.getByRole('separator')).toHaveCount(2);
   });

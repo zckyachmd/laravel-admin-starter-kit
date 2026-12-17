@@ -86,7 +86,7 @@ for (const width of [320, 390, 768, 1440]) {
 }
 
 for (const width of [320, 390, 1440]) {
-test('authorized directory shortcut opens direct verification confirmation at ' + width, async ({ page }, info) => {
+test('verification is only actionable in the Security tab at ' + width, async ({ page }, info) => {
   await page.setViewportSize({ width, height: 840 });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
     data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
@@ -129,23 +129,31 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
   await expect(action).toBeVisible();
   expect(capabilityReads).toBe(0);
-  const capability = () => page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/42/security-recovery'));
-  const denial = capability();
+  const security = menu.getByRole('menuitem', { name: 'Security', exact: true });
+  const drawer = page.getByRole('dialog', { name: 'User details' });
+  const emailAction = drawer.getByRole('button', { name: 'Send verification', exact: true });
+  const openSecurity = async () => {
+    await action.click();
+    await expect(menu.getByRole('menuitem', { name: 'Send verification' })).toHaveCount(0);
+    await security.click();
+    await expect(page).toHaveURL(/\/users\/42.*tab=security/);
+  };
   await action.click();
-  await denial;
   await expect(menu.getByRole('menuitem', { name: 'Manage roles' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Send verification' })).toHaveCount(0);
+  expect(capabilityReads).toBe(0);
+  expect(detailReads).toBe(0);
   await page.keyboard.press('Escape');
 
+  const denied = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/42/security-recovery'));
+  await openSecurity();
+  await denied;
+  await expect(emailAction).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'Close user details' }).click();
+  await expect(action).toBeFocused();
+
   allow = true;
-  await action.click();
-  const shortcut = menu.getByRole('menuitem', { name: 'Send verification' });
-  await expect(shortcut).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'View details' })).toBeFocused();
-  await expect(menu.getByRole('menuitem', { name: /Disable passkey|Disable authenticator/ })).toHaveCount(0);
-  await shortcut.click();
-  await expect(page).toHaveURL(/\/users\?lang=en$/);
-  await expect(page.getByRole('dialog', { name: 'User details' })).toHaveCount(0);
+  await openSecurity();
+  await emailAction.click();
   const dialog = page.getByRole('dialog', { name: 'Send verification email?' });
   const send = dialog.getByRole('button', { name: 'Send verification', exact: true });
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
@@ -158,29 +166,14 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
     await expect(dialog).toBeVisible();
   }
   await cancel.click();
-  await expect(action).toBeFocused();
+  await expect(emailAction).toBeFocused();
   expect(posts).toBe(0);
-  await expect.poll(() => detailReads).toBe(2);
-
-  await action.click();
-  await shortcut.click();
+  await emailAction.click();
   await dialog.getByLabel('Reason (optional)').fill('Member requested help.');
   await send.click();
   await expect(page.getByText('Verification email request accepted.')).toBeVisible();
   await expect(dialog).toHaveCount(0);
   expect(posts).toBe(1);
-  await expect.poll(() => detailReads).toBe(3);
-  await expect(action).toBeFocused();
-
-  // The Security tab still uses the same prompt and request, independently of the row shortcut.
-  await action.click();
-  await menu.getByRole('menuitem', { name: 'Security', exact: true }).click();
-  const drawer = page.getByRole('dialog', { name: 'User details' });
-  const emailAction = drawer.getByRole('button', { name: 'Send verification' });
-  await emailAction.click();
-  await expect(cancel).toBeFocused();
-  await cancel.click();
   await expect(emailAction).toBeFocused();
-  expect(posts).toBe(1);
 });
 }

@@ -79,7 +79,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
   </>;
 }
 
-export function UserVerificationConfirm({ id, accountId, locale, expireSession, close, dialog }: {
+function UserVerificationConfirm({ id, accountId, locale, expireSession, close, dialog }: {
   id: number; accountId: number; locale: Locale; expireSession: () => void; close: () => void;
   dialog: { target: string; restoreFocus: () => void };
 }) {
