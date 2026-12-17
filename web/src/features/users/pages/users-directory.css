@@ -332,7 +332,8 @@
   z-index: 85;
   min-inline-size: min(13rem, calc(100vw - 1rem));
   max-inline-size: min(16rem, calc(100vw - 1rem));
-  max-block-size: var(--radix-context-menu-content-available-height, var(--radix-dropdown-menu-content-available-height, calc(100dvh - 1rem)));
+  box-sizing: border-box;
+  max-block-size: max(0px, calc(var(--radix-context-menu-content-available-height, var(--radix-dropdown-menu-content-available-height, 100dvh)) - 8px));
   overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: var(--users-radius-surface);

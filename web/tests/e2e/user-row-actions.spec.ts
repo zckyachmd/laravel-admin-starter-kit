@@ -118,11 +118,12 @@ for (const width of [390, 1440]) {
         'Recover passkey sign-in', 'Recover authenticator sign-in', 'End all sessions', 'Deactivate',
       ]);
       await expect(menu.getByRole('separator')).toHaveCount(3);
-      const box = (await menu.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
-      expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.y + box.height).toBeLessThanOrEqual(840);
+      // Radix recalculates collision geometry after asynchronous permissions add rows.
+      await expect.poll(async () => {
+        const box = await menu.boundingBox();
+        return box !== null && box.x >= 0 && box.x + box.width <= width
+          && box.y >= 0 && box.y + box.height <= 840;
+      }).toBe(true);
     }
     await trigger.click();
     await checkMenu();
