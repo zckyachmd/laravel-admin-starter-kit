@@ -4260,10 +4260,11 @@ components:
           type: object
           description: Detail-only hints for the current operator with users.end-sessions; the write rechecks authorization.
           additionalProperties: false
-          required: [can_end_all, requires_totp]
+          required: [can_end_all, requires_totp, active_sessions]
           properties:
             can_end_all: { type: boolean }
             requires_totp: { type: boolean, description: Current operator authenticator required when the action is available. }
+            active_sessions: { type: [integer, 'null'], minimum: 0, description: Snapshot count of tracked sessions inside the configured lifetime. Null when session control is unavailable. }
         username:
           type: [string, 'null']
           description: Present only on the individual account detail response.

@@ -20,8 +20,7 @@ final class SessionInvalidation
         }
 
         return $connection->transaction(function () use ($connection, $sessions): int {
-            $channels = (clone $sessions)
-                ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime'))->timestamp)
+            $channels = SessionActivity::active(clone $sessions)
                 ->orderBy('id')->lockForUpdate()->pluck('id')
                 ->filter(fn (mixed $id): bool => is_string($id) && preg_match('/\A[a-zA-Z0-9]{40}\z/', $id) === 1)
                 ->map(fn (string $id): string => SessionRealtime::channel($id))->values()->all();

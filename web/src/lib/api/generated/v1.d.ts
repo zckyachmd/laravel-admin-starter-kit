@@ -1926,6 +1926,8 @@ export interface components {
                 can_end_all: boolean;
                 /** @description Current operator authenticator required when the action is available. */
                 requires_totp: boolean;
+                /** @description Snapshot count of tracked sessions inside the configured lifetime. Null when session control is unavailable. */
+                active_sessions: number | null;
             };
             /** @description Present only on the individual account detail response. */
             username?: string | null;

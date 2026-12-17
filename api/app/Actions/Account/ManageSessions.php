@@ -2,6 +2,7 @@
 
 namespace App\Actions\Account;
 
+use App\Platform\Auth\SessionActivity;
 use App\Platform\Auth\SessionInvalidation;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
@@ -57,9 +58,8 @@ class ManageSessions
     {
         abort_unless(config('session.driver') === 'database', 503);
 
-        return DB::connection(config('session.connection'))->table(config('session.table'))
-            ->where('user_id', $userId)
-            ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime'))->timestamp);
+        return SessionActivity::active(DB::connection(config('session.connection'))->table(config('session.table'))
+            ->where('user_id', $userId));
     }
 
     private function deviceLabel(?string $agent): ?string

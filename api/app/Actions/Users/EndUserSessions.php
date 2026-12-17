@@ -7,6 +7,7 @@ use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Auth\SessionActivity;
 use App\Platform\Auth\SessionInvalidation;
 use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Support\Facades\Session;
@@ -26,7 +27,7 @@ final readonly class EndUserSessions
         private AuditLogWriter $audit,
     ) {}
 
-    /** @return array{can_end_all: bool, requires_totp: bool}|null */
+    /** @return array{can_end_all: bool, requires_totp: bool, active_sessions: int|null}|null */
     public function capability(User $actor, User $target): ?array
     {
         if (! $actor->can(PermissionCatalog::END_USER_SESSIONS)) {
@@ -36,7 +37,13 @@ final readonly class EndUserSessions
         $requiresTotp = $this->proof->requiresAuthenticator($actor);
         $allowed = $this->eligible($actor, $target) && $this->available($actor, $requiresTotp);
 
-        return ['can_end_all' => $allowed, 'requires_totp' => $allowed && $requiresTotp];
+        return [
+            'can_end_all' => $allowed,
+            'requires_totp' => $allowed && $requiresTotp,
+            'active_sessions' => $allowed ? SessionActivity::active(
+                $target->getConnection()->table(config('session.table'))->where('user_id', $target->getKey()),
+            )->count() : null,
+        ];
     }
 
     public function handle(

@@ -50,6 +50,7 @@ final class EndUserSessionsTest extends TestCase
         $attributes = $target->refresh()->getAttributes();
         $this->as($operator)->getJson($this->details($target))->assertOk()
             ->assertJsonPath('data.session_control.can_end_all', true)->assertJsonPath('data.session_control.requires_totp', false)
+            ->assertJsonPath('data.session_control.active_sessions', 2)
             ->assertJsonPath('data.security.passkey_configured', true)->assertJsonPath('data.security.passkey_count', 1)
             ->assertDontSeeText('Synthetic key label');
         $this->getJson(self::ORIGIN.'/api/v1/users')->assertOk()->assertJsonMissingPath('data.0.security.passkey_count')
@@ -92,6 +93,31 @@ final class EndUserSessionsTest extends TestCase
         ], json_encode(['code' => $targetCode], JSON_THROW_ON_ERROR))->assertNoContent();
         $this->assertDatabaseHas('sessions', ['user_id' => $target->id]);
         $this->assertDatabaseMissing('sessions', ['id' => str_repeat('a', 40)]);
+    }
+
+    public function test_active_session_count_ignores_expired_rows_but_includes_the_lifetime_boundary(): void
+    {
+        $this->freezeSecond();
+        config(['session.lifetime' => 15]);
+        $operator = $this->createPortalAdmin();
+        $target = User::factory()->create();
+        $this->as($operator)->getJson($this->details($target))->assertOk()
+            ->assertJsonPath('data.session_control.active_sessions', 0);
+
+        $this->sessionRow($target, 'e');
+        $this->sessionRow($target, 'b');
+        DB::table('sessions')->where('id', str_repeat('e', 40))
+            ->update(['last_activity' => now()->subMinutes(15)->subSecond()->timestamp]);
+        DB::table('sessions')->where('id', str_repeat('b', 40))
+            ->update(['last_activity' => now()->subMinutes(15)->timestamp]);
+
+        $this->getJson($this->details($target))->assertOk()
+            ->assertJsonPath('data.session_control.active_sessions', 1)
+            ->assertDontSeeText(str_repeat('b', 40));
+        $this->postJson($this->path($target), ['password' => 'password'], $this->headers($operator))
+            ->assertOk()->assertExactJson(['data' => ['sessions_ended' => 2]]);
+        $this->getJson($this->details($target))->assertOk()
+            ->assertJsonPath('data.session_control.active_sessions', 0);
     }
 
     public function test_zero_sessions_is_audited_and_reason_is_optional_trimmed_and_access_controlled(): void
@@ -140,7 +166,10 @@ final class EndUserSessionsTest extends TestCase
 
         $this->as($operator);
         foreach ([$operator, $protected, $disabled, $pending] as $target) {
-            $this->getJson($this->details($target))->assertOk()->assertJsonPath('data.session_control.can_end_all', false);
+            $this->getJson($this->details($target))->assertOk()
+                ->assertJsonStructure(['data' => ['session_control' => ['active_sessions']]])
+                ->assertJsonPath('data.session_control.can_end_all', false)
+                ->assertJsonPath('data.session_control.active_sessions', null);
             $this->postJson($this->path($target), ['password' => 'password'], $this->headers($operator))->assertConflict();
         }
         $this->assertDatabaseEmpty('audit_log');
