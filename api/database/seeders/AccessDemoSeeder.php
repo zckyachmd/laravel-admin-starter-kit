@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use App\Models\Team;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Development\LocalUsersDemo;
-use Database\Factories\DemoRoleFactory;
+use Database\Factories\RoleFactory;
 use Database\Factories\TeamFactory;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -75,7 +75,7 @@ final class AccessDemoSeeder
             throw new RuntimeException('Users demo roles may only grant Portal and own-account access.');
         }
 
-        $role = DemoRoleFactory::new()->create([
+        $role = RoleFactory::new()->create([
             config('permission.column_names.team_foreign_key') => $team, 'name' => $name,
         ]);
         $role->givePermissionTo($permissions);

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Spatie\Permission\Models\Role;
 
 /** @extends Factory<Role> */
-final class DemoRoleFactory extends Factory
+final class RoleFactory extends Factory
 {
     protected $model = Role::class;
 
