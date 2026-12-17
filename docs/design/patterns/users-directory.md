@@ -8,20 +8,42 @@ This is an application-wide account and access register for operators authorized
 
 A user may be active, disabled, or require setup. Account status is not real-time presence, verification, factor availability, or team access. A report of no visible memberships is not proof that the user belongs to no teams. Unknown sessions are not zero sessions.
 
-## Shipped baseline
+## Directory and detail
 
-- **Stats:** One panel with Total as the strongest metric, then Active and Disabled as peer labels. On narrow screens Total stays above the two peer metrics. Use a small centered Total icon; Active and Disabled need no colored leading dot. Their info icons align with the labels. Account status isn't presence; counts do not change with directory filters.
+- **Stats:** One panel with Total as the strongest metric, then Active and Disabled as peer labels. Keep the three counts comparable at narrow widths. Use a quiet Total icon where space permits; Active and Disabled need no colored leading dot. Align each information icon vertically with its label. The tooltip names what is counted and excludes accounts that still need setup. Account status isn't presence; counts do not change with directory filters.
 - **Toolbars:** Search plus Filter and Export. No toolbar sort or visible debug mode switch. Sort belongs to column headers. Filters apply after a short debounce; offer reset only when meaningful. Show removable badges and the visible result count only when filters are active. Keep an accessible live count for search. If Export isn't allowed, avoid an empty grid cell.
 - **Nested scroll:** In ordinary menus, popovers, inline filters and table viewports, let the containing page continue scrolling when the inner content reaches either vertical edge. Choose a nonmodal primitive for inline choices; a select primitive that locks the page is not suitable here. Keep horizontal containment separate where wide tables need it. Lock the background only for genuine modal surfaces (for example, confirmation, detail dialogs and modal command search). Do not add a global body lock or global overscroll override.
   - **QA gate:** With content that can scroll both inside and outside, use real wheel input at both edges of the inner surface and verify the actual outer scroll container moves. Check desktop and narrow mobile layouts, including sticky headers/footers; verify a real touch gesture on a device before claiming mobile touch parity. Also verify that modal scrolling does not move the background and nested dialogs restore focus and position.
   - **History loading:** Append after the user scrolls, keep loaded rows on failure, and retry only when the user asks. Do not let a scroll or a click intended for **Load more** become an implicit retry after an error.
 - **Table:** Reuse the TanStack/shadcn table and server sorting/filtering. Load on scroll by default; no permanent table footer in that mode. Reveal the end indicator only after scrolling. Supported numbered routes use the compact pager. One result still has a modest minimum-height body. On mobile, secondary fields go into a detail row instead of compressing columns. Long names fit a line; full details remain accessible in the drawer.
-- **Actions:** Kebab and context menu use the same permission-gated action list. Right-click positions at the cursor; keyboard and touch remain supported. Direct verification opens a confirm from the row menu. Deactivate/reactivate lives in the row menu, not Summary; sensitive changes need the authorized workflow and an audit reason.
-- **Export:** CSV/XLSX are menu choices, respecting active filters. Request feedback is one toast per export request. Ready, failed and expired exports use the standard notification row; an expired action doesn't silently start a new export.
-- **Drawer:** The detail drawer is one flat surface, docks against the right edge with no outer vertical gap, and moves in and out from the right. At desktop/tablet size round only the two exposed left corners; at narrow widths the drawer fills the viewport. Header identity is brief; show full name and email in Summary. Access shows memberships and team roles, not a duplicate application role. The quiet Manage roles link appears only when authorized and opens Roles for the selected user. Keep breadcrumb/filter/history behavior, focus return and click-away protection for confirmation. Don't infer authorization from a mockup.
+- **Actions:** Kebab and context menu use the same permission-gated action list. Right-click positions at the cursor; keyboard and touch remain supported. Direct verification opens a confirm from the row menu. Deactivate stays in the row menu; Reactivate can also appear next to the identity of a disabled account when authorized. Manage roles and Team memberships go directly to their workspace pages; neither opens the detail drawer first.
+- **Export:** CSV/XLSX are menu choices, respecting active filters. The menu shows the matching count without explaining background processing. Request feedback is one toast per export request. Ready, failed and expired exports use the standard notification row; an expired action doesn't silently start a new export.
+- **Drawer:** The detail drawer is one flat surface, docks against the right edge with no outer vertical gap, and moves in and out from the right. At desktop/tablet size round only the two exposed left corners; at narrow widths the drawer fills the viewport. Put name, email and presence in the identity header. Overview explains whether the account can sign in, then shows the application role separately from visible team memberships and their roles. Keep authorized Roles and Teams links equally quiet. Do not duplicate identity, put Deactivate in Overview, or add a Related modules panel. Keep breadcrumb/filter/history behavior, focus return and click-away protection for confirmation. Don't infer authorization from a mockup.
 
-## Workflow to prove before changing the layout
+## History and Security
 
-**Proposed slice, not visual implementation approval:** An authorized operator receives a ticket about a disabled account. Search by name or email; disambiguate similar identities; see application scope and authoritative status; open Activate only if the current account and revision can be changed. Confirm the effect (can sign in again; previous sessions are not restored) and enter a reason. Show the server-confirmed status and history, then return to the same search, filters and useful focus.
+- **History list:** Use flat rows with the module and event summary. A compact
+  date helps scanning. Keep the end marker in the list, not below a separate
+  card. Do not show it for an empty list. Show only events the current operator
+  is authorized to read, and do not equate this feed with all activity or the
+  full Audit Trail.
+- **Activity details:** Lead with the event and its module; then show time,
+  actor, and affected account. Put recorded Reason above Changes. Changes
+  starts closed on every open and shows the field count. Its disclosure uses
+  one Before → After comparison per recorded change. Do not infer a missing
+  value or render an empty Changes section. For long content, scroll the
+  dialog body, keeping the Close control available.
+- **Security:** Show the verified/not-verified state, configured sign-in
+  factors, and active session count when known. Only show eligible actions.
+  Each assistance action confirms the target and its impact. An optional reason
+  on a request does not replace final authorization, mandatory audit evidence,
+  or owner approval for factor removal. End all sessions does not change
+  account status or sign-in methods.
 
-The proof must include a read-only actor, no match, a concurrent change, and a temporary failure with honest next steps. Do not replay a conflict automatically. Defer export, changes to roles, and assistance with lost factors until the first workflow is usable. Control Room is the direction, not approval of the rejected V2 comps. Review an actual running fixture and current-versus-proposed screens before promoting a new layout here.
+## Visual and functional acceptance
+
+Verify the actual application at 320, 390 and desktop widths with synthetic
+data. Include long values, no changes, recorded changes, activity list end,
+and unavailable data without implying a false state. Test row links, drawer
+return focus, keyboard disclosure, cancel/confirm transitions, and restricted
+roles. Scope and confirmation must still be enforced by the API.
