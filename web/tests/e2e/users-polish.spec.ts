@@ -55,8 +55,8 @@ for (const width of [1440, 390, 320]) {
     await search.press('Enter');
     await expect(filter.getByRole('button', { name: 'Apply filters' })).toHaveCount(0);
     await expect(page).toHaveURL(/team_id=3/);
-    expect(filterRequests).toHaveLength(1);
     await expect(region.getByRole('rowheader')).toHaveCount(1);
+    expect(filterRequests).toHaveLength(1);
     await expect(region.getByText('All results loaded')).toHaveCount(0);
     const action = region.getByRole('button', { name: /actions.*Nara Lestari/i });
     const border = () => action.evaluate((element) => getComputedStyle(element, '::before').borderTopWidth);
