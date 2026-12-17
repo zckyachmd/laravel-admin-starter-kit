@@ -32,6 +32,13 @@ for (const { width, locale, theme } of [
     await expect(page.getByText(locale === 'id' ? 'Semua akun' : 'All accounts', { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     expect(await metrics.locator('.users-metric').evaluateAll((cards) => cards.every((card) => card.scrollWidth <= card.clientWidth))).toBe(true);
+    await expect(metrics.locator('.users-metric-dot')).toHaveCount(0);
+    const totalMetric = metrics.locator('[data-kind=total]');
+    const totalIcon = totalMetric.locator('.users-metric-icon');
+    await expect(totalIcon.locator('svg')).toHaveAttribute('width', '14');
+    const [metricBounds, iconBounds] = await Promise.all([totalMetric.boundingBox(), totalIcon.boundingBox()]);
+    expect(Math.abs(iconBounds!.y + iconBounds!.height / 2 - (metricBounds!.y + metricBounds!.height / 2))).toBeLessThanOrEqual(1);
+    expect(iconBounds!.width).toBeLessThanOrEqual(32);
     const boxes = await metrics.locator('.users-metric-label').evaluateAll((labels) => labels.map((label) => {
       const text = label.querySelector('span')!.getBoundingClientRect();
       const trigger = label.querySelector('button')!.getBoundingClientRect();

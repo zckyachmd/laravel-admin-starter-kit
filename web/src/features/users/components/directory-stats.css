@@ -26,7 +26,7 @@
 }
 .users-metric[data-kind=total] {
   position: relative;
-  padding-inline-start: 3.2rem;
+  padding-inline-start: 2.7rem;
 }
 .users-metric-icon {
   position: absolute;
@@ -35,19 +35,11 @@
   translate: 0 -50%;
   display: grid;
   place-items: center;
-  inline-size: 2.45rem;
-  block-size: 2.45rem;
+  inline-size: 2rem;
+  block-size: 2rem;
   border-radius: .55rem;
   background: var(--canvas);
 }
-.users-metric-dot {
-  flex: none;
-  inline-size: .5rem;
-  block-size: .5rem;
-  border-radius: 50%;
-  background: var(--alert-success-text);
-}
-.users-metric[data-kind=disabled] .users-metric-dot { background: var(--alert-danger-text); }
 .users-metric-label {
   position: relative;
   display: inline-flex;
@@ -92,10 +84,10 @@
   .users-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 .8rem; }
   .users-metric[data-kind=total] {
     grid-column: 1 / -1;
-    padding: .58rem 0 .53rem 2.75rem;
+    padding: .58rem 0 .53rem 2.3rem;
     border-block-end: 1px solid var(--line);
   }
-  .users-metric-icon { inline-size: 2rem; block-size: 2rem; }
+  .users-metric-icon { inline-size: 1.7rem; block-size: 1.7rem; }
   .users-metric[data-kind=total] dd { font-size: 1.55rem; }
   .users-metric + .users-metric { margin-block: .42rem; padding: .12rem .75rem; gap: .2rem; }
   .users-metric[data-kind=active] { padding-inline-start: 0; border-inline-start: 0; }

@@ -53,12 +53,11 @@ export function DirectoryStats({ locale, stats, pending }: {
   return <TooltipProvider>
     <dl className="users-metrics">
       <div className="users-metric" data-kind="total">
-        <dt><span className="users-metric-icon" aria-hidden="true"><UsersRoundIcon size={16} /></span>{ui.total}</dt>
+        <dt><span className="users-metric-icon" aria-hidden="true"><UsersRoundIcon size={14} /></span>{ui.total}</dt>
         <dd>{valueOf(stats?.total)}</dd>
       </div>
       {statuses.map(({ kind, label, value, description }) => <div key={kind} className="users-metric" data-kind={kind}>
         <dt>
-          <span className="users-metric-dot" aria-hidden="true" />
           <span className="users-metric-label">
             <span>{label}</span>
             <StatusInfo name={ui.metricInfo(label)} description={description} open={openHint === kind} anotherOpen={openHint !== undefined && openHint !== kind}
