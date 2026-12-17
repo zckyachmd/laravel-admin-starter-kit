@@ -181,12 +181,73 @@ test('loads only the opened account history and shows recorded reasons and hones
   await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Status history' }).click();
   await expect(page).toHaveURL(/\/users\/78.*tab=history/);
-  await expect(page.getByText('Synthetic audit observation.')).toBeVisible();
-  await expect(page.getByText('Fixture Reviewer', { exact: false })).toBeVisible();
-  await expect(page.getByText('Not recorded', { exact: true })).toHaveCount(2);
+  const recorded = page.getByRole('button', { name: /Fixture Reviewer/ });
+  await expect(recorded).toBeVisible();
+  await expect(page.getByText('Synthetic audit observation.')).toHaveCount(0);
+  await recorded.click();
+  const detail = page.getByRole('dialog', { name: 'Status change details' });
+  await expect(detail.getByText('Synthetic audit observation.')).toBeVisible();
+  expect(await detail.locator('dt').allTextContents()).toEqual(['Reason category', 'Reason', 'From', 'To']);
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveCount(0);
+  await expect(recorded).toBeFocused();
+  await page.getByRole('button', { name: /Inactive.*Active.*Unavailable/ }).click();
+  await expect(detail.getByText('Not recorded', { exact: true })).toHaveCount(2);
+  await detail.getByRole('button', { name: 'Close status change details' }).click();
+  await expect(page.getByRole('dialog', { name: 'User details' })).toBeVisible();
   expect(reads).toBe(1);
   const capture = process.env.USERS_R08_CAPTURE_DIR;
   if (capture) await page.screenshot({ path: capture + '/users-history.png', animations: 'disabled' });
+});
+
+test('appends history only after drawer scrolling; transient retries retain entries', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 630 });
+  await mockDirectory(page, false);
+  await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
+  await signIn(page);
+  const pages: string[] = [];
+  const fixtureEntry = (id: number) => ({ id, actor_name: 'Fixture reviewer ' + id, old_is_disabled: false, new_is_disabled: true,
+    occurred_at: '2026-12-16T10:00:00Z', reason: 'security', reason_detail: 'Fixture reason ' + id });
+  await page.route('**/api/v1/users/status-history?*', (route) => {
+    const number = new URL(route.request().url()).searchParams.get('page')!;
+    pages.push(number);
+    if (number === '3' && pages.filter((number) => number === '3').length === 1) return route.fulfill({ status: 503 });
+    return route.fulfill({ json: {
+      data: number === '1' ? Array.from({ length: 18 }, (_, index) => fixtureEntry(index + 1))
+        : number === '2' ? [fixtureEntry(18), fixtureEntry(19), fixtureEntry(20)] : [fixtureEntry(21)],
+      meta: { current_page: Number(number), last_page: 3, total: 21, per_page: 18 },
+    } });
+  });
+  await page.goto('/users/78?tab=history&lang=en');
+  const drawer = page.getByRole('dialog', { name: 'User details' });
+  const scroller = drawer.locator('[data-dialog-scroll-body]').first();
+  const rows = drawer.locator('.status-history-item');
+  await expect(rows).toHaveCount(18);
+  expect(pages).toEqual(['1']);
+  expect(await scroller.evaluate((body) => body.scrollTop)).toBe(0);
+  await scroller.hover({ position: { x: 100, y: 130 } });
+  await page.mouse.wheel(0, 3000);
+  await expect(rows).toHaveCount(20);
+  expect(pages).toEqual(['1', '2']);
+  const detail = page.getByRole('dialog', { name: 'Status change details' });
+  const row = rows.nth(17);
+  await row.scrollIntoViewIfNeeded();
+  const beforeDetail = await scroller.evaluate((body) => body.scrollTop);
+  expect(beforeDetail).toBeGreaterThan(0);
+  await row.click();
+  await expect(detail.getByText('Fixture reason 18')).toBeVisible();
+  expect(await detail.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveCount(0);
+  await expect(row).toBeFocused();
+  expect(await scroller.evaluate((body) => body.scrollTop)).toBe(beforeDetail);
+  if (!pages.includes('3')) await drawer.getByRole('button', { name: 'Load more' }).click();
+  await expect(drawer.getByText('We couldn’t load status history.')).toBeVisible();
+  await expect(rows).toHaveCount(20);
+  await drawer.getByRole('button', { name: 'Try again' }).click();
+  await expect(rows).toHaveCount(21);
+  await expect(drawer.getByText('End of history')).toBeVisible();
+  expect(pages).toEqual(['1', '2', '3', '3']);
 });
 
 test('duplicate queued responses stay quiet and export notifications use standard rows', async ({ page }) => {

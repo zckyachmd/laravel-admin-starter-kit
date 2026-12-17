@@ -1,0 +1,28 @@
+.status-history-list { display: grid; gap: .5rem; list-style: none; padding: 0; margin: 0; }
+.status-history-item {
+  width: 100%; min-height: 58px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: .65rem; padding: .55rem .75rem; text-align: start;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text);
+  overflow-wrap: anywhere; cursor: pointer;
+}
+.status-history-item:hover { background: var(--canvas); }
+.status-history-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.status-history-icon, .status-history-chevron, .status-history-item small { color: var(--muted); }
+.status-history-item strong { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; font-size: .875rem; }
+.status-history-item small { display: block; margin-top: .18rem; font-size: .75rem; }
+.status-history-footer { display: grid; justify-items: start; gap: .45rem; }
+.status-history-footer > p { margin: 0; font-size: .8rem; }
+.status-history-footer > button[aria-disabled=true] { opacity: .6; }
+.status-history-dialog.ui-dialog-content {
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.status-history-dialog > header { flex: none; border-block-end: 1px solid var(--line); }
+.status-history-dialog-body { display: grid; gap: 1rem; overflow: auto; overscroll-behavior: contain; padding: 1rem var(--dialog-gutter); }
+.status-history-dialog-body > p, .status-history-dialog-body dl, .status-history-dialog-body dd { margin: 0; overflow-wrap: anywhere; }
+.status-history-reason { display: grid; gap: .6rem; }
+.status-history-dialog-body dt { color: var(--muted); font-size: .77rem; margin-bottom: .15rem; }
+.status-history-transition {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem;
+  border-block-start: 1px solid var(--line); padding-block-start: .75rem;
+}
+.status-history-transition > div { background: var(--canvas); border-radius: 8px; padding: .6rem .7rem; }
