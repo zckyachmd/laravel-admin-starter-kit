@@ -192,3 +192,24 @@ for (const context of ['global', 'disabled'] as const) {
     await page.unrouteAll({ behavior: 'wait' });
   });
 }
+
+test.describe('compact touch navigation', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 650 } });
+
+  test('tap moves between navigation and team views within one Sheet', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openDashboard(page);
+    const menu = page.getByRole('button', { name: 'Menu', exact: true });
+    await menu.tap();
+    const team = page.getByRole('button', { name: 'Switch team: Design studio' });
+    await team.tap();
+    const picker = page.getByRole('dialog', { name: 'Choose team' });
+    await expect(picker).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    const back = picker.getByRole('button', { name: 'Back to menu' });
+    expect((await back.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    await back.tap();
+    await expect(team).toBeFocused();
+    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  });
+});
