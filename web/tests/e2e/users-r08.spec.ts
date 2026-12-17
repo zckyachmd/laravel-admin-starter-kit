@@ -65,9 +65,8 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   const filter = page.getByRole('region', { name: 'Directory filters' });
   await filter.getByLabel('Teams', { exact: true }).click();
   await page.getByRole('option', { name: 'Design' }).click();
-  await filter.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/team_id=14/);
-  await expect(page.getByRole('button', { name: /^Filter/ })).toBeFocused();
+  await expect(filter.getByRole('button', { name: 'Teams' })).toBeFocused();
   await expect(page.getByRole('button', { name: /^Filter/ })).toHaveAccessibleName('Filter 1');
   for (const format of ['csv', 'xlsx'] as const) {
     await page.route('**/api/v1/users/exports', (route) => {
