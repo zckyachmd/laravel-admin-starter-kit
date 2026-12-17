@@ -1,6 +1,0 @@
-.ui-action-menu { position: fixed; z-index: 85; min-width: 11.25rem; max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: var(--shadow-popover); padding: .26rem; }
-.ui-action-menu [role=menuitem] { display: flex; text-align: start; align-items: center; width: 100%; min-height: 42px; gap: .55rem; padding: .4rem .55rem; border: 0; border-radius: 6px; background: transparent; }
-.ui-action-menu [role=menuitem]:is(:hover,:focus-visible) { background: var(--canvas); }
-.ui-action-menu [role=menuitem][data-destructive] { color: var(--alert-danger-text); }
-.ui-action-menu [role=separator] { margin: .2rem 0; border-top: 1px solid var(--line); }
-.ui-action-menu-footer { text-align: center; margin: .2rem .2rem 0; padding: .45rem .35rem; border-top: 1px solid var(--line); font-size: .75rem; color: var(--muted); }

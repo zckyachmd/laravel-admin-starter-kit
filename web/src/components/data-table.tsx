@@ -16,7 +16,6 @@ function presentationFeatures<Row extends RowData>() {
   return tableFeatures({ columnMeta: {} as DataColumn<Row> });
 }
 
-export type MenuPoint = { x: number; y: number };
 
 
 type Presentation<Row extends RowData> = ReturnType<typeof presentationFeatures<Row>>;
