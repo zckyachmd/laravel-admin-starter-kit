@@ -62,7 +62,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(page).toHaveURL(/sort=name_desc/);
   await expect(page.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
   await page.getByRole('button', { name: /^Filter/ }).click();
-  const filter = page.getByRole('region', { name: /Filter/ });
+  const filter = page.getByRole('region', { name: 'Directory filters' });
   await filter.getByLabel('Teams', { exact: true }).click();
   await page.getByRole('option', { name: 'Design' }).click();
   await filter.getByRole('button', { name: 'Apply filters' }).click();
@@ -94,7 +94,7 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   await page.goto('/users?lang=en');
   const filterTrigger = page.getByRole('button', { name: /^Filter/ });
   await filterTrigger.click();
-  const filterRegion = page.getByRole('region', { name: /Filter/ });
+  const filterRegion = page.getByRole('region', { name: 'Directory filters' });
   await expect(filterRegion).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
