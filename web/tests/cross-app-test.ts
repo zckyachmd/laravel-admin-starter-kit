@@ -24,6 +24,7 @@ export const test = base.extend<{ isolatedServer: void }>({
       detached: true,
       stdio: 'ignore',
     });
+    let portReleased: boolean;
     try {
       const deadline = Date.now() + 30_000;
       while (true) {
@@ -38,14 +39,17 @@ export const test = base.extend<{ isolatedServer: void }>({
       await runFixture();
     } finally {
       if (server.pid && server.exitCode === null && server.signalCode === null) {
+        const exited = new Promise<void>((resolve) => server.once('exit', () => resolve()));
         server.kill('SIGTERM');
-        await new Promise<void>((resolve) => server.once('exit', () => resolve()));
+        await exited;
       }
       const deadline = Date.now() + 5_000;
-      while (!await portIsAvailable(port)) {
-        if (Date.now() >= deadline) throw new Error(`The cross-app fixture did not release port ${port}.`);
+      portReleased = await portIsAvailable(port);
+      while (!portReleased && Date.now() < deadline) {
         await delay(50);
+        portReleased = await portIsAvailable(port);
       }
     }
+    if (!portReleased) throw new Error(`The cross-app fixture did not release port ${port}.`);
   }, { auto: true, timeout: 45_000 }],
 });
