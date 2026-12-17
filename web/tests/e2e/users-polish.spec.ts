@@ -91,7 +91,7 @@ for (const width of [1440, 390, 320]) {
     await expect(drawer).toHaveCount(0);
     await expect(page).toHaveURL(/\/users\?.*team_id=3/);
     await page.getByRole('button', { name: /Filter/ }).click();
-    const status = filter.getByRole('combobox', { name: 'Status' });
+    const status = filter.getByRole('button', { name: 'Status', exact: true });
     await clearFilters.focus();
     await clearFilters.press('Enter');
     await expect(page).not.toHaveURL(/team_id=/);
@@ -106,7 +106,7 @@ for (const width of [1440, 390, 320]) {
     // Freeze the debounce so Clear always beats the pending navigation.
     await page.clock.install();
     await page.clock.pauseAt(new Date(Date.now() + 50));
-    await page.getByRole('option', { name: 'Active', exact: true }).press('Enter');
+    await page.getByRole('menuitemradio', { name: 'Active', exact: true }).press('Enter');
     await clearFilters.press('Enter');
     await page.clock.fastForward(300);
     await page.clock.resume();

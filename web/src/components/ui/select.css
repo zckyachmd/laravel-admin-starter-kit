@@ -46,6 +46,8 @@
   max-inline-size: var(--radix-popover-content-available-width);
   max-block-size: var(--radix-popover-content-available-height);
 }
+.ui-select-menu-content { max-block-size: var(--radix-dropdown-menu-content-available-height); overflow: auto; }
+.ui-select-search-content[data-scroll-chain] [cmdk-list] { overscroll-behavior-y: auto; }
 .ui-select-search-content > [cmdk-root] { display: flex; flex-direction: column; max-block-size: inherit; }
 .ui-select-search-input {
   display: flex;
@@ -88,9 +90,9 @@
 .ui-select-field-trigger[data-density=compact][data-state=open] > svg:last-child { transform: rotate(180deg); }
 .ui-select-field-trigger[data-density=compact]:focus-visible { outline-offset: 2px; }
 .ui-select-content[data-density=compact] {
-  inline-size: var(--radix-popover-trigger-width, var(--radix-select-trigger-width));
+  inline-size: var(--radix-popover-trigger-width, var(--radix-dropdown-menu-trigger-width, var(--radix-select-trigger-width)));
   min-inline-size: 0;
-  max-inline-size: var(--radix-popover-content-available-width, var(--radix-select-content-available-width, calc(100vw - 16px)));
+  max-inline-size: var(--radix-popover-content-available-width, var(--radix-dropdown-menu-content-available-width, var(--radix-select-content-available-width, calc(100vw - 16px))));
   font-size: .8125rem;
 }
 .ui-select-content[data-density=compact] .ui-select-viewport { padding: calc(var(--select-inner-inset) - 1px); }

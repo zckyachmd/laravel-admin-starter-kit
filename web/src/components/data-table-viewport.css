@@ -2,7 +2,7 @@
   max-block-size: min(60dvh, 36rem);
   overflow: auto;
   scrollbar-gutter: stable;
-  overscroll-behavior: contain;
+  overscroll-behavior-inline: contain;
 }
 .data-table-viewport .data-table thead {
   position: sticky;

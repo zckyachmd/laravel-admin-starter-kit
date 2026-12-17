@@ -85,7 +85,7 @@ for (const width of [1440, 390, 320]) {
     expect(await surface(exportButton)).toEqual(focused);
 
     await filter.press('Enter');
-    const status = page.getByRole('combobox', { name: 'Status' });
+    const status = page.getByRole('button', { name: 'Status', exact: true });
     const teams = page.getByRole('button', { name: 'Teams', exact: true });
     const triggerGeometry = async (trigger: typeof filter) => {
       const { outline, outlineOffset, ...geometry } = await surface(trigger);
@@ -107,7 +107,7 @@ for (const width of [1440, 390, 320]) {
     expect(await triggerGeometry(teams)).toEqual(selectFocus);
 
     await status.press('Enter');
-    const statusList = page.getByRole('listbox');
+    const statusList = page.getByRole('menu');
     await expect(statusList).toBeVisible();
     const openSelectBackground = (await surface(page.locator('.users-filter-form [aria-expanded=true]'))).background;
     expect(await statusList.getByRole('combobox').count()).toBe(0);
@@ -115,7 +115,7 @@ for (const width of [1440, 390, 320]) {
       const css = getComputedStyle(element);
       return [element.getBoundingClientRect().height, css.paddingInline, css.paddingBlock, css.borderRadius, css.fontSize, css.cursor];
     });
-    const statusItem = statusList.getByRole('option', { name: 'All statuses' });
+    const statusItem = statusList.getByRole('menuitemradio', { name: 'All statuses' });
     const compactRow = await style(statusItem);
     expect(compactRow[0]).toBe(width < 720 ? 44 : 32);
     expect(compactRow[3]).toBe('8px');

@@ -1,3 +1,4 @@
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { Command } from 'cmdk';
 import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
@@ -12,11 +13,14 @@ type SelectFieldProps = {
   options: readonly Option[];
   density?: 'compact';
   triggerRef?: Ref<HTMLButtonElement>;
+  nonModal?: boolean;
   search?: { label: string; empty: string };
 };
 
 export function SelectField({ search, ...props }: SelectFieldProps) {
   if (search) return <SearchableSelect search={search} {...props} />;
+  // Radix Select locks the surrounding page; inline filters use a nonmodal choice menu.
+  if (props.nonModal) return <MenuSelect {...props} />;
   return <Select value={props.value} onValueChange={props.onValueChange}>
     <SelectTrigger data-density={props.density} id={props.id} ref={props.triggerRef} className="ui-select-field-trigger"><SelectValue /></SelectTrigger>
     <SelectContent data-density={props.density} align={props.density === 'compact' ? 'start' : undefined}
@@ -24,7 +28,29 @@ export function SelectField({ search, ...props }: SelectFieldProps) {
   </Select>;
 }
 
-function SearchableSelect({ id, value, onValueChange, options, triggerRef, search, density }: SelectFieldProps & { search: NonNullable<SelectFieldProps['search']> }) {
+function MenuSelect({ id, value, onValueChange, options, triggerRef, density }: SelectFieldProps) {
+  return <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Trigger type="button" data-slot="select-trigger" data-density={density} id={id} ref={triggerRef}
+      className="ui-input ui-select-trigger ui-select-field-trigger">
+      <span data-slot="select-value">{options.find((option) => option.value === value)?.label}</span>
+      <ChevronDownIcon size={16} aria-hidden="true" />
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Portal>
+      <DropdownMenu.Content align="start" sideOffset={5} collisionPadding={8}
+        data-density={density} className="ui-select-content ui-select-menu-content"
+        onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation(); }}>
+        <DropdownMenu.RadioGroup className="ui-select-viewport" value={value} onValueChange={onValueChange}>
+          {options.map((option) => <DropdownMenu.RadioItem className="ui-select-item" key={option.value} value={option.value}>
+            <span>{option.label}</span>
+            <DropdownMenu.ItemIndicator><CheckIcon size={16} aria-hidden="true" /></DropdownMenu.ItemIndicator>
+          </DropdownMenu.RadioItem>)}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Portal>
+  </DropdownMenu.Root>;
+}
+
+function SearchableSelect({ id, value, onValueChange, options, triggerRef, search, density, nonModal }: SelectFieldProps & { search: NonNullable<SelectFieldProps['search']> }) {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   return <Popover.Root open={open} onOpenChange={setOpen}>
@@ -32,7 +58,7 @@ function SearchableSelect({ id, value, onValueChange, options, triggerRef, searc
       <span data-slot="select-value">{options.find((option) => option.value === value)?.label}</span><ChevronDownIcon size={16} aria-hidden="true" />
     </Popover.Trigger>
     <Popover.Portal>
-      <Popover.Content data-density={density} align="start" sideOffset={5} collisionPadding={8}
+      <Popover.Content data-density={density} data-scroll-chain={nonModal || undefined} align="start" sideOffset={5} collisionPadding={8}
         className="ui-select-content ui-select-search-content" aria-label={search.label}
         onOpenAutoFocus={(event) => { event.preventDefault(); input.current?.focus({ preventScroll: true }); }}
         onKeyDown={(event) => {
