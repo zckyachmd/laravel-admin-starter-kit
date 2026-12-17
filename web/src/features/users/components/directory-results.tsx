@@ -176,7 +176,7 @@ export function DirectoryResults({ accountId, canManageRoles, locale, query, res
           {choice ? renderMenu(choice) : false}
         </DirectoryRowContext>;
       }}
-      details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} /> } : undefined}
+      details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} labelled /> } : undefined}
       columns={[
         { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
           label: <Button variant="ghost" onClick={() => setQuery({ sort: descending ? undefined : 'name_desc', page: 1 })}>{copy.name}

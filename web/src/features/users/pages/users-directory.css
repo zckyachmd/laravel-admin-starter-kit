@@ -172,10 +172,25 @@
   .data-table :is([data-column=name], [data-column=actions]) { width: auto; min-width: 0; }
   .data-table th, .data-table td { padding-inline: .5rem; }
   .data-table tbody > tr:not(.data-table-expanded) > :is(th, td) { padding-block: .22rem; }
-  .data-table-expanded > td { padding: .18rem .86rem .68rem 3.15rem; font-size: .78rem; }
+  .data-table-expanded > td {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: .25rem .8rem .65rem;
+    font-size: .8rem;
+  }
+  .data-table-expanded .users-details { gap: 0; }
+  .data-table-expanded .users-details > div {
+    grid-template-columns: clamp(4.5rem, 25%, 7rem) minmax(0, 1fr);
+    align-items: start;
+    padding-block: .4rem;
+  }
+  .data-table-expanded .users-details > div + div { border-block-start: 1px solid var(--line); }
+  .data-table-expanded .users-details dd { min-inline-size: 0; text-align: start; }
+  .data-table-expanded .users-security-labelled > .users-security-icon { flex: none; }
   .users-row-person { gap: .32rem; }
   .users-row-expand { display: inline-flex; flex: 0 0 44px; inline-size: 44px; min-block-size: 44px; padding: 0; align-self: center; align-items: center; justify-content: center; margin-inline-start: -.25rem; }
-  .users-row-expand svg { color: var(--muted); }
+  .users-row-expand svg { inline-size: 13px; block-size: 13px; color: var(--muted); }
   .users-row-expand[aria-expanded=false] svg { transform: rotate(-90deg); }
   .users-avatar { width: 1.95rem; height: 1.95rem; }
 }
