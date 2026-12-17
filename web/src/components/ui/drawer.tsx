@@ -13,7 +13,7 @@ export function DrawerClose(props: ComponentProps<typeof DrawerPrimitive.Close>)
 }
 
 type DrawerContentProps = ComponentProps<typeof DrawerPrimitive.Content> & {
-  appearance?: 'edge' | 'floating';
+  appearance?: 'edge' | 'inset';
 };
 
 export function DrawerContent({ appearance = 'edge', className, children, ...props }: DrawerContentProps) {

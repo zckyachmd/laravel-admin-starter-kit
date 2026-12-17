@@ -97,11 +97,11 @@ for (const width of [1440, 768, 390, 320]) {
     const box = (await detail.boundingBox())!;
     const inset = width === 1440 ? 18 : width === 768 ? 12 : 0;
     expect(box.y).toBe(inset);
-    expect(width - box.x - box.width).toBe(inset);
+    expect(width - box.x - box.width).toBe(0);
     expect(840 - box.y - box.height).toBe(inset);
-    await expect(detail).toHaveCSS('border-radius', inset ? '18px' : '0px');
+    await expect(detail).toHaveCSS('border-radius', inset ? '18px 0px 0px 18px' : '0px');
     if (inset) {
-      await page.mouse.click(width - 4, 12);
+      await page.mouse.click(width - 4, 4);
       await expect(detail).toBeVisible();
     }
     await capture('drawer-security');
@@ -139,5 +139,45 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(status).toBeFocused();
     await detail.getByRole('button', { name: /tutup detail|close user details/i }).click();
     await expect(detail).toBeHidden();
+  });
+}
+
+for (const width of [1440, 768, 390, 320]) {
+  test('detail drawer enters and exits to the right at ' + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 840 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      document.addEventListener('animationstart', (event) => {
+        if (!(event.target instanceof HTMLElement) || event.target.dataset.slot !== 'drawer-content') return;
+        document.documentElement.dataset.drawerAnimation = event.animationName;
+        document.documentElement.dataset.drawerAnimationRoute = window.location.pathname;
+        const animation = event.target.getAnimations().find((candidate) => candidate instanceof CSSAnimation && candidate.animationName === event.animationName);
+        const frames = animation?.effect instanceof KeyframeEffect ? animation.effect.getKeyframes() : [];
+        document.documentElement.dataset.drawerKeyframes = frames.map((frame) => frame.translate).join(',');
+      });
+    });
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      meta: { account_preferences: { locale: 'en', theme: 'light' } },
+    } }));
+    await page.route('**/api/v1/users/1', (route) => route.fulfill({ json: { data: buildUser(1) } }));
+    await page.goto('/users/1?lang=en&from=q%3DNara');
+    const drawer = page.getByRole('dialog', { name: 'User details' });
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-drawer-animation', 'ui-drawer-enter');
+    await expect(html).toHaveAttribute('data-drawer-keyframes', '100%,0px');
+    await expect.poll(async () => {
+      const bounds = await drawer.boundingBox();
+      return Math.round(bounds!.x + bounds!.width);
+    }).toBe(width);
+    await page.screenshot({ path: info.outputPath('drawer-flush-right.png'), animations: 'disabled' });
+    if (width >= 768) await page.keyboard.press('Escape');
+    else await drawer.getByRole('button', { name: 'Close user details' }).click();
+    await expect(html).toHaveAttribute('data-drawer-animation', 'ui-drawer-exit');
+    await expect(html).toHaveAttribute('data-drawer-keyframes', '0px,100%');
+    await expect(html).toHaveAttribute('data-drawer-animation-route', '/users/1');
+    await expect(page).toHaveURL(/\/users\?q=Nara&lang=en$/);
+    await expect(drawer).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeFocused();
   });
 }

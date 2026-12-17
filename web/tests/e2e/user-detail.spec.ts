@@ -37,7 +37,7 @@ for (const width of [370, 1440]) {
     expect(box?.width).toBe(width === 370 ? 370 : 720);
     expect(box?.height).toBe(width === 370 ? 800 : 764);
     expect(box?.y).toBe(width === 370 ? 0 : 18);
-    expect(box!.x + box!.width).toBe(width === 370 ? 370 : 1422);
+    expect(box!.x + box!.width).toBe(width);
     const capture = process.env.USER_DRAWER_CAPTURE_DIR;
     if (capture) await page.screenshot({ path: capture + '/users-security-' + width + '.png', animations: 'disabled' });
     await expect(detail.getByRole('button', { name: 'Kirim email verifikasi' })).toHaveCount(0);

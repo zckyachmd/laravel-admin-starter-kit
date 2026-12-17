@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowRight, XIcon } from 'lucide-react';
 import { workspacePaths } from '@/app/portal-paths';
@@ -44,6 +44,9 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const statusCopy = usersDirectoryCopy[locale];
   const [statusTarget, setStatusTarget] = useState<DirectoryUser>();
   const statusButton = useRef<HTMLButtonElement>(null);
+  const [drawerOpen, setDrawerOpen] = useState(true);
+  const closeRequested = useRef(false);
+  useLayoutEffect(() => () => { closeRequested.current = false; }, []);
   const statusChanged = useUserStatusChanged(accountId);
   const { detail, retry } = useUserDetail(accountId, id, expireSession);
 
@@ -51,9 +54,15 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
   const usersHref = workspacePaths.users + (back.size ? '?' + back : '');
   return <>
     <UsersDirectory {...{ accountId, locale, expireSession, canManageRoles }} backgroundSearch={back} />
-    <Drawer direction="right" open autoFocus handleOnly repositionInputs={false}
-      onOpenChange={(open) => { if (!open) void navigate(usersHref, { replace: true, state: { focusDirectory: true } }); }}>
-    <DrawerContent appearance="floating" aria-describedby={undefined} onPointerDownOutside={(event) => event.preventDefault()}>
+    <Drawer direction="right" open={drawerOpen} autoFocus handleOnly repositionInputs={false}
+      onOpenChange={(open) => { if (!open) { closeRequested.current = true; setDrawerOpen(false); } }}>
+    <DrawerContent appearance="inset" aria-describedby={undefined} onPointerDownOutside={(event) => event.preventDefault()}
+      onCloseAutoFocus={(event) => {
+        if (!closeRequested.current) return;
+        event.preventDefault();
+        closeRequested.current = false;
+        void navigate(usersHref, { replace: true, state: { focusDirectory: true } });
+      }}>
     <DrawerHeader>
       <DrawerTitle>{t.title}</DrawerTitle>
       <DrawerClose asChild><Button variant="ghost" className="ui-drawer-close" aria-label={locale === 'id' ? 'Tutup detail pengguna' : 'Close user details'}>
