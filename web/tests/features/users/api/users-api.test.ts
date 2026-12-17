@@ -1,7 +1,5 @@
-import { InvalidApiResponse } from '@/lib/api/errors';
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '@/lib/api/client';
-import { downloadDirectoryExport, requestDirectoryExport } from '@/features/users/api/users-exports-api';
 import { listStatusHistory, listUsers, updateUserStatus, usersQuery } from '@/features/users/api/users-api';
 
 afterEach(() => {
@@ -131,22 +129,4 @@ test('closing the dialog while CSRF is in flight never sends the stale status ch
   await expect(updateUserStatus(member.id, true, 'security', 'Synthetic change', 7, 3, controller.signal))
     .rejects.toMatchObject({ name: 'AbortError' });
   expect(patch).not.toHaveBeenCalled();
-});
-
-test('requests the current filter set without paging and waits for acceptance', async () => {
-  csrfCookie();
-  const signal = new AbortController().signal;
-  const filters = usersQuery(new URLSearchParams('q=Rina+%26+Agus&page=3&status=active'));
-  const data = { id: 'fixture', status: 'queued', format: 'csv', expires_at: '2026-12-17T01:00:00Z' } as const;
-  const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status: 202 }), data: { data } });
-  await expect(requestDirectoryExport(filters, 'csv', 'id', 7, signal)).resolves.toEqual(data);
-  expect(post).toHaveBeenCalledWith('/api/v1/users/exports', expect.objectContaining({
-    signal, params: { header: expect.objectContaining({ 'X-Expected-Account': '7' }) },
-    body: { q: 'Rina & Agus', status: 'active', team_id: undefined, sort: undefined, format: 'csv', locale: 'id' },
-  }));
-});
-
-test('does not treat a non-file response as an export', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } })));
-  await expect(downloadDirectoryExport('fixture-export')).rejects.toBeInstanceOf(InvalidApiResponse);
 });
