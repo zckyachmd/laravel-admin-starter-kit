@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
 
 const user = {
   id: 42, name: 'Fixture Member', email: 'member@example.test', is_admin: false, is_disabled: false,
@@ -81,4 +81,30 @@ test('row action is projected per open, then opens confirmation directly and doe
   expect(writes).toBe(1);
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(action).toBeFocused();
+});
+
+
+test('Security drawer exposes only available recovery actions and never starts recovery on opening the dialog', async ({ page }) => {
+  await fixtures(page);
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: user } }));
+  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: {
+    can_resend_verification: false, can_disable_passkeys: true, can_disable_totp: false,
+  } } }));
+  let starts = 0;
+  await page.route('**/api/v1/users/42/security-recovery/requests', (route) => {
+    starts++;
+    return route.fulfill({ status: 202, json: { data: {
+      id: '12345678-1234-4234-8234-123456789abc', factor: 'passkeys', approved: false, expires_at: '2099-01-01T12:00:00Z',
+    } } });
+  });
+  await page.goto('/users/42?lang=en&tab=security');
+  await page.getByRole('button', { name: 'Recover passkey sign-in' }).click();
+  await expect(page.getByRole('button', { name: 'Recover authenticator sign-in' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
+  const dialog = page.getByRole('dialog', { name: 'Sign-in recovery' });
+  await expect(dialog).toBeVisible();
+  expect(starts).toBe(0);
+  await dialog.getByRole('button', { name: 'Request approval' }).click();
+  await expect(dialog.getByText('Waiting for the account owner to approve.')).toBeVisible();
+  expect(starts).toBe(1);
 });

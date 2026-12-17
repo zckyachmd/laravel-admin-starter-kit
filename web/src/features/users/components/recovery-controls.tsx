@@ -21,7 +21,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
   const t = copy[locale];
   const [capabilities, setCapabilities] = useState<Awaited<ReturnType<typeof readUserSecurityRecovery>>>();
   const [factor, setFactor] = useState<RecoveryFactor>();
-  const [finished, setFinished] = useState<RecoveryFactor>();
+  const [recoveryRevision, setRecoveryRevision] = useState(0);
   const factorTrigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [endingSessions, setEndingSessions] = useState(false);
@@ -34,7 +34,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
         if (!abort.signal.aborted) setCapabilities(data);
       }).catch(() => {});
     return () => abort.abort();
-  }, [id]);
+  }, [id, recoveryRevision]);
 
   const canSend = capabilities?.can_resend_verification === true && security?.email_verified === false;
   const confirming = canSend && open;
@@ -42,7 +42,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     onConfirmingChange(confirming || endingSessions || factor !== undefined);
     return () => { if (confirming || endingSessions || factor !== undefined) onConfirmingChange(false); };
   }, [confirming, endingSessions, factor, onConfirmingChange]);
-  const canRecover = (method: RecoveryFactor) => finished !== method && (method === 'passkeys'
+  const canRecover = (method: RecoveryFactor) => (method === 'passkeys'
     ? capabilities?.can_disable_passkeys === true : capabilities?.can_disable_totp === true);
   const methods = [
     { name: t.email, Icon: MailIcon, enabled: security?.email_verified, positive: t.verified, negative: t.unverified },
@@ -71,7 +71,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     </li>)}
     {factor && <AssistedFactorDialog user={id} factor={factor} {...{ name, accountId, locale, expireSession }}
       close={() => setFactor(undefined)} restoreFocus={() => factorTrigger.current?.focus({ preventScroll: true })}
-      refresh={() => { setFinished(factor); refresh(); }} />}
+      refresh={() => { setCapabilities(undefined); setRecoveryRevision((value) => value + 1); refresh(); }} />}
     {sessionControl && <EndUserSessionsRow {...{ id, name, accountId, locale, expireSession }} control={sessionControl} onConfirmingChange={setEndingSessions} />}
   </ul>;
 }
