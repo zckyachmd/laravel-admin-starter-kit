@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { configDefaults } from 'vitest/config';
@@ -181,7 +182,7 @@ export default defineConfig(({ command, mode }) => {
       'import.meta.env.VITE_BRAND_TAGLINE': JSON.stringify(brandTagline),
       'import.meta.env.PUBLIC_BRAND_LOGO': JSON.stringify(logo),
     },
-    plugins: [portalStateReload(), react(), tailwindcss(), portalInstallAssets(logo)],
+    plugins: [portalStateReload(), tanstackRouter({ target: 'react', generatedRouteTree: './src/route-tree.gen.ts', quoteStyle: 'single', semicolons: true }), react(), tailwindcss(), portalInstallAssets(logo)],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     test: {
       include: ['tests/**/*.{test,spec}.{ts,tsx}'],

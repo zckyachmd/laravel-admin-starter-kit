@@ -87,7 +87,7 @@ export function bootstrapApplication() {
     if (startupScreen) showStartupFailure(startupScreen);
     else client.render(<AppLoadingScreen locale={locale} />);
     try {
-      const [, { createPortalRouter }] = await Promise.all([
+      const [, { createPortalRouter, OutsidePortalEntry }] = await Promise.all([
         loadAuthCapabilities(),
         import('./router').catch((cause: unknown) => { throw new StartupAssetError('Application module unavailable', { cause }); }),
       ]);
@@ -107,7 +107,7 @@ export function bootstrapApplication() {
       clearOfflineResumeGuard();
       window.removeEventListener('online', resumeStartup);
       stopWatchingLocale();
-      client.render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+      client.render(<StrictMode>{router ? <RouterProvider router={router} /> : <OutsidePortalEntry />}</StrictMode>);
     } catch (error) {
       startupPending = false;
       if (error instanceof StartupAssetError) {

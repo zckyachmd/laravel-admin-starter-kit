@@ -16,3 +16,19 @@ test('cold navigation renders the error view without replacing API or asset 404s
   expect(asset.status()).toBe(404);
   expect(await asset.text()).not.toContain('id="root"');
 });
+
+test('cold user detail honors the portal prefix and document status', async ({ page }) => {
+  const requestDocument = (path: string) => page.request.get(path, {
+    headers: { Accept: 'text/html' },
+    maxRedirects: 0,
+  });
+
+  expect((await requestDocument(prefix + '/users/7')).status()).toBe(200);
+  expect((await requestDocument(prefix + '/users/0')).status()).toBe(404);
+  if (prefix) {
+    const outside = await page.goto('/users/7?lang=id');
+    expect(outside?.status()).toBe(404);
+    await expect(page.locator('.error-layout').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/\/users\/7\?lang=id$/);
+  }
+});

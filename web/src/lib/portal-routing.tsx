@@ -33,7 +33,7 @@ export function createPortalBrowserHistory() {
 export function usePortalLocation() {
   const location = useLocation();
   return useMemo(() => ({
-    pathname: location.pathname,
+    pathname: location.publicHref.split(/[?#]/, 1)[0] ?? '/',
     search: location.searchStr,
     hash: location.hash ? '#' + location.hash : '',
     key: location.state.__TSR_key ?? location.state.key ?? 'initial',
@@ -58,7 +58,8 @@ export function usePortalSearchParams() {
   const { search } = usePortalLocation();
   const navigate = usePortalNavigate();
   const update = useCallback((value: SearchUpdate, options?: PortalNavigation) => {
-    const { pathname, searchStr, hash } = router.state.location;
+    const { publicHref, searchStr, hash } = router.state.location;
+    const pathname = publicHref.split(/[?#]/, 1)[0] ?? '/';
     const params = typeof value === 'function' ? value(new URLSearchParams(searchStr)) : value;
     void navigate({ pathname, search: params.toString(), hash }, options);
   }, [navigate, router]);

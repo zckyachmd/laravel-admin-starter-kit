@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react';
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { vi } from 'vitest';
+import { workspacePaths } from '@/app/portal-paths';
 import { Workspace } from '@/app/portal-workspace';
-import { createWorkspaceRoutes } from '@/app/workspace-routes';
+import { workspacePages, workspaceRouteOptions, UsersQueryRoute } from '@/app/workspace-routes';
 import { parsePortalSearch, stringifyPortalSearch } from '@/lib/portal-routing';
 
 export async function workspaceFixture(url: string, overrides: Partial<ComponentProps<typeof Workspace>> = {}) {
@@ -12,7 +13,17 @@ export async function workspaceFixture(url: string, overrides: Partial<Component
         navigation: { users: true, roles: true, activity: true, audit_trail: false, settings: true, diagnostics: true } }}
       signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} {...overrides} />,
   });
-  const router = createRouter({ routeTree: workspace.addChildren(createWorkspaceRoutes(workspace)),
+  // Isolate Workspace rendering from the authenticated entry in SSR component tests.
+  const users = createRoute({ getParentRoute: () => workspace, id: 'users-query', component: UsersQueryRoute });
+  const pages = (Object.keys(workspacePages) as (keyof typeof workspacePages)[])
+    .filter((module) => module !== 'users')
+    .map((module) => createRoute({ getParentRoute: () => workspace,
+      path: workspacePaths[module],
+      ...workspaceRouteOptions(module) }));
+  const routeTree = workspace.addChildren([...pages, users.addChildren([
+    createRoute({ getParentRoute: () => users, path: '/users', ...workspaceRouteOptions('users') }),
+  ])]);
+  const router = createRouter({ routeTree,
     history: createMemoryHistory({ initialEntries: [url] }), parseSearch: parsePortalSearch, stringifySearch: stringifyPortalSearch });
   await router.load();
   return <RouterProvider router={router} />;

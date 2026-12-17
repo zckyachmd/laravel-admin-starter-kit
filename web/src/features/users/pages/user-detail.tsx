@@ -1,7 +1,6 @@
 import { UserSessionsSection } from '../components/end-user-sessions';
 import { sessionControl, safePasskeyCount } from '../api/user-session-control-api';
 import { PortalLink, usePortalLocation, usePortalNavigate, usePortalSearchParams } from '@/lib/portal-routing';
-import { useParams } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, XIcon } from 'lucide-react';
 import { workspacePaths } from '@/app/portal-paths';
@@ -26,8 +25,7 @@ const copy = {
   en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Portal-wide access', roleScope: 'Applies across the application.', accountStatus: 'Account status', teams: 'Team memberships', teamScope: 'Team roles only apply to that team.', noTeams: 'Not a member of any team.', manage: 'Manage application roles', manageTeamRoles: 'Manage team roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: 'Access recovery', securityHint: 'Help the user recover access to their account.', historyTitle: 'Account status changes' },
 };
 
-export function UserDetail({ accountId, locale, expireSession, canManageRoles, presenceTransport }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
-  const id = Number(useParams({ strict: false }).userId);
+export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, presenceTransport }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; presenceTransport?: RealtimeTransport }) {
   return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles, presenceTransport }} />;
 }
 

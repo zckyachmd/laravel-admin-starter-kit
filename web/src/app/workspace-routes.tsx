@@ -4,7 +4,7 @@ import { AccountPageSkeleton } from '@/features/account/components/account-page-
 import { accountLayoutCopy } from '@/locales/account';
 import type { ReactNode } from 'react';
 import { lazy } from 'react';
-import { createRoute, Outlet, type AnyRoute } from '@tanstack/react-router';
+import { Outlet } from '@tanstack/react-router';
 import { useWorkspaceOutlet } from './workspace-context';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
@@ -73,7 +73,7 @@ const accessTitles = {
   id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', selectTeam: 'Gunakan pengalih ruang kerja untuk memilih tim.' },
 } satisfies Record<Locale, Record<string, string>>;
 
-function UsersQueryRoute() {
+export function UsersQueryRoute() {
   const context = useWorkspaceOutlet();
   const identity = context.identity;
   // This feature is instance-only; a team switch or revoked navigation cannot render its cache.
@@ -84,9 +84,9 @@ function UsersQueryRoute() {
   return <UsersQueryScope key={scope}><Outlet /></UsersQueryScope>;
 }
 
-function UserDetailRoute() {
+export function UserDetailRoute({ id }: { id: number }) {
   const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
-  return <UserDetail presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
+  return <UserDetail id={id} presenceTransport={directoryPresenceTransport} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={workspaceAccess(identity).roles} />;
 }
 
 function UsersRoute() {
@@ -186,21 +186,7 @@ export const workspacePages = {
     & (Module extends ActivityModule ? { visit: ActivityVisit & { module: Module } } : { visit?: never });
 };
 
-export function createWorkspaceRoutes(parent: AnyRoute) {
-  const usersScope = createRoute({ getParentRoute: () => parent, id: 'users-query', component: UsersQueryRoute });
-  const { Component: UsersPage, ...usersMetadata } = workspacePages.users;
-  const users = { module: 'users', ...usersMetadata } satisfies WorkspaceRouteHandle;
-
-  return [
-    ...(Object.keys(workspacePages) as (keyof typeof workspacePages)[]).filter((module) => module !== 'users').map((module) => {
-      const { Component, ...metadata } = workspacePages[module];
-      return createRoute({ getParentRoute: () => parent, path: workspacePaths[module], component: Component,
-        staticData: { portal: { module, ...metadata } satisfies WorkspaceRouteHandle } });
-    }),
-    usersScope.addChildren([
-      createRoute({ getParentRoute: () => usersScope, path: workspacePaths.users, component: UsersPage, staticData: { portal: users } }),
-      createRoute({ getParentRoute: () => usersScope, path: workspacePaths.users + '/$userId', component: UserDetailRoute,
-        staticData: { portal: { ...users, title: (locale: Locale) => locale === 'id' ? 'Detail pengguna' : 'User details' } } }),
-    ]),
-  ];
+export function workspaceRouteOptions<M extends keyof typeof workspacePages>(module: M) {
+  const { Component, ...metadata } = workspacePages[module];
+  return { component: Component, staticData: { portal: { module, ...metadata } } };
 }

@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['dist/', 'src/lib/api/generated/']),
+  globalIgnores(['dist/', 'src/lib/api/generated/', 'src/route-tree.gen.ts']),
   {
     files: ['**/*.{js,mjs}'],
     extends: [js.configs.recommended],

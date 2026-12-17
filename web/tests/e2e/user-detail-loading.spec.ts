@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../cross-app-test';
 
+const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
+
 async function signIn(page: Page) {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw Error('Use the disposable cross-app fixture.');
-  await page.goto('/login?lang=en');
+  await page.goto(prefix + '/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -39,7 +41,7 @@ for (const { width, tab, locale, title, loading } of [
     });
     await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
     await page.route(/\/api\/v1\/users\/status-history/, (route) => route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1 } } }));
-    await page.goto('/users/42?lang=' + locale + '&tab=' + tab);
+    await page.goto(prefix + '/users/42?lang=' + locale + '&tab=' + tab);
     const drawer = page.getByRole('dialog', { name: title });
     const busy = drawer.locator('[aria-busy=true]');
     try {
@@ -76,7 +78,7 @@ test('failed user detail can be retried in the same drawer', async ({ page }) =>
     if (++attempt === 1) return route.fulfill({ status: 404, json: { message: 'Not found' } });
     return route.fulfill({ json: { data: { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false } } });
   });
-  await page.goto('/users/42?lang=en');
+  await page.goto(prefix + '/users/42?lang=en');
   const drawer = page.getByRole('dialog', { name: 'User details' });
   await expect(drawer.getByRole('alert')).toHaveText('Could not load user details.');
   await drawer.getByRole('button', { name: 'Try again' }).click();

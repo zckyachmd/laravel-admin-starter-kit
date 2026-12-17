@@ -9,7 +9,7 @@ import './route-chrome.css';
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    portal?: { title?: (locale: Locale) => string; module?: string };
+    portal?: { title?: (locale: Locale) => string | undefined; module?: string };
   }
 }
 
