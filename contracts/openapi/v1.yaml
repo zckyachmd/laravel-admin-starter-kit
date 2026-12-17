@@ -3379,6 +3379,47 @@ paths:
         '422': { description: Invalid factor, reason or unexpected payload }
         '429': { description: Too many requests }
         '503': { description: Assisted recovery or safe runtime is unavailable }
+  /api/v1/users/{user}/security-recovery/requests/{approval}/{factor}:
+    get:
+      operationId: checkUserSignInFactorRecovery
+      tags: [Users]
+      summary: Check the status of an existing approval without notifying the owner
+      description: Read-only. Requires the original operator, exact target and factor, and unchanged retained credentials. Never creates a request.
+      parameters:
+        - name: user
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: approval
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: factor
+          in: path
+          required: true
+          schema: { type: string, enum: [passkeys, totp] }
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+      responses:
+        '200':
+          description: Existing private approval status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: { $ref: '#/components/schemas/UserFactorRecoveryApproval' }
+        '401': { description: No signed-in session }
+        '403': { description: Access denied }
+        '404': { description: Invalid path }
+        '409': { description: Approval expired, missing, changed, or not bound to this request }
+        '429':
+          description: Too many status checks
+          headers:
+            Retry-After:
+              schema: { type: integer, minimum: 1 }
+        '503': { description: Assisted recovery or safe runtime is unavailable }
   /api/v1/users/{user}/security-recovery/disable-passkeys:
     post:
       operationId: disableUserPasskeys

@@ -65,6 +65,12 @@ Route::post('/{user}/security-recovery/resend-verification', [UserSecurityRecove
     ->can(PermissionCatalog::RESEND_USER_VERIFICATION)
     ->name('security-recovery.resend');
 
+Route::get('/{user}/security-recovery/requests/{approval}/{factor}', [UserSecurityRecoveryController::class, 'status'])
+    ->where('user', '[1-9][0-9]{0,17}')->whereUuid('approval')->whereIn('factor', ['passkeys', 'totp'])
+    ->middleware([RequireExpectedAccount::class, 'throttle:5,1,user-factor-status:'])
+    ->can(PermissionCatalog::RECOVER_USER_SIGN_IN)
+    ->name('security-recovery.status');
+
 Route::prefix('/{user}/security-recovery')->name('security-recovery.')
     ->where(['user' => '[1-9][0-9]{0,17}'])
     ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class])

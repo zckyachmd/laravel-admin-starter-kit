@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button';
 import { SecurityActionDialog, SecurityActionForm } from './security-action-dialog';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
-import { completeFactorRecovery, requestFactorApproval, type FactorApproval, type RecoveryFactor } from '../api/user-security-recovery-api';
+import { checkFactorApproval, completeFactorRecovery, requestFactorApproval, type FactorApproval, type RecoveryFactor } from '../api/user-security-recovery-api';
 
 const copy = {
-  en: { title: 'Sign-in recovery', passkeyTitle: 'Request passkey recovery?', totpTitle: 'Request authenticator recovery?', passkeys: 'Passkeys', totp: 'Authenticator (2FA)', ask: 'Request approval', check: 'Check approval', pending: 'Waiting for the account owner to approve.', approved: 'The owner approved this request. Confirm with your own credentials to finish.', passkeyImpact: 'The owner receives an approval request. Nothing is removed now. If approved and finalized, passkeys are removed and existing sessions end.', totpImpact: 'The owner receives an approval request. Nothing is removed now. If approved and finalized, the authenticator and backup codes are removed and existing sessions end.', changed: 'This request or the account changed. Check approval again.', failed: 'Could not complete the request. Check the details and try again.', completed: 'Sign-in factor removed. The user’s sessions have ended.', close: 'Close', password: 'Your current password', code: 'Your authenticator code', reason: 'Reason', detail: 'Reason details', options: ['Account recovery', 'Security', 'Other'], remove: 'Remove sign-in factor' },
-  id: { title: 'Pemulihan akses masuk', passkeyTitle: 'Minta pemulihan passkey?', totpTitle: 'Minta pemulihan autentikator?', passkeys: 'Passkey', totp: 'Autentikator (2FA)', ask: 'Minta persetujuan', check: 'Periksa persetujuan', pending: 'Menunggu persetujuan pemilik akun.', approved: 'Pemilik akun sudah menyetujui. Konfirmasi dengan kredensialmu untuk menyelesaikan.', passkeyImpact: 'Pemilik akun menerima permintaan persetujuan. Belum ada metode yang dihapus. Jika disetujui dan diselesaikan, passkey dihapus dan sesi yang ada diakhiri.', totpImpact: 'Pemilik akun menerima permintaan persetujuan. Belum ada metode yang dihapus. Jika disetujui dan diselesaikan, autentikator dan kode cadangan dihapus, lalu sesi yang ada diakhiri.', changed: 'Permintaan atau akun berubah. Periksa lagi persetujuannya.', failed: 'Permintaan belum bisa diproses. Periksa detail lalu coba lagi.', completed: 'Metode masuk dihapus. Sesi pengguna sudah diakhiri.', close: 'Tutup', password: 'Kata sandimu saat ini', code: 'Kode autentikatormu', reason: 'Alasan', detail: 'Rincian alasan', options: ['Pemulihan akun', 'Keamanan', 'Lainnya'], remove: 'Hapus metode masuk' },
+  en: { title: 'Sign-in recovery', passkeyTitle: 'Request passkey recovery?', totpTitle: 'Request authenticator recovery?', passkeys: 'Passkeys', totp: 'Authenticator (2FA)', ask: 'Request approval', check: 'Check approval', pending: 'Waiting for the account owner to approve.', approved: 'The owner approved this request. Confirm with your own credentials to finish.', passkeyImpact: 'The owner receives an approval request. Nothing is removed now. If approved and finalized, passkeys are removed and existing sessions end.', totpImpact: 'The owner receives an approval request. Nothing is removed now. If approved and finalized, the authenticator and backup codes are removed and existing sessions end.', changed: 'This approval is no longer available. To continue, confirm a new request.', failed: 'Could not complete the request. Check the details and try again.', completed: 'Sign-in factor removed. The user’s sessions have ended.', close: 'Close', password: 'Your current password', code: 'Your authenticator code', reason: 'Reason', detail: 'Reason details', options: ['Account recovery', 'Security', 'Other'], remove: 'Remove sign-in factor' },
+  id: { title: 'Pemulihan akses masuk', passkeyTitle: 'Minta pemulihan passkey?', totpTitle: 'Minta pemulihan autentikator?', passkeys: 'Passkey', totp: 'Autentikator (2FA)', ask: 'Minta persetujuan', check: 'Periksa persetujuan', pending: 'Menunggu persetujuan pemilik akun.', approved: 'Pemilik akun sudah menyetujui. Konfirmasi dengan kredensialmu untuk menyelesaikan.', passkeyImpact: 'Pemilik akun menerima permintaan persetujuan. Belum ada metode yang dihapus. Jika disetujui dan diselesaikan, passkey dihapus dan sesi yang ada diakhiri.', totpImpact: 'Pemilik akun menerima permintaan persetujuan. Belum ada metode yang dihapus. Jika disetujui dan diselesaikan, autentikator dan kode cadangan dihapus, lalu sesi yang ada diakhiri.', changed: 'Persetujuan ini tidak tersedia lagi. Konfirmasi permintaan baru untuk melanjutkan.', failed: 'Permintaan belum bisa diproses. Periksa detail lalu coba lagi.', completed: 'Metode masuk dihapus. Sesi pengguna sudah diakhiri.', close: 'Tutup', password: 'Kata sandimu saat ini', code: 'Kode autentikatormu', reason: 'Alasan', detail: 'Rincian alasan', options: ['Pemulihan akun', 'Keamanan', 'Lainnya'], remove: 'Hapus metode masuk' },
 } as const;
 const reasons = ['account_recovery', 'security', 'other'] as const;
 
@@ -39,7 +39,7 @@ export function AssistedFactorDialog({ user, name, email, factor, accountId, loc
       if (controller.signal.aborted) return;
       const status = error instanceof ApiHttpError ? error.status : undefined;
       if (status === 401) expireSession();
-      else if (status === 409) { setApproval(undefined); setMessage(t.changed); }
+      else if (status === 409 || status === 404) { setApproval(undefined); setMessage(t.changed); }
       else setMessage(t.failed);
     } finally {
       if (active.current === controller) active.current = null;
@@ -79,7 +79,13 @@ export function AssistedFactorDialog({ user, name, email, factor, accountId, loc
         submit={(reason) => void request(reason)} /> : <>
         <p role="status">{completed ? t.completed : approval?.approved ? t.approved : t.pending}</p>
         {message && <p role="alert" className="security-action-error">{message}</p>}
-        {!completed && !approval?.approved && <Button disabled={pending} onClick={() => void request()}>{t.check}</Button>}
+        {!completed && !approval?.approved && <Button disabled={pending} onClick={() => {
+          if (!approval) return;
+          void run(async (signal) => {
+            const result = await checkFactorApproval(user, factor, approval.id, accountId, signal);
+            if (!signal.aborted) setApproval(result);
+          });
+        }}>{t.check}</Button>}
         {!completed && approval?.approved && <form className="users-status-form" onSubmit={submit}>
           <label>{t.password}<input className="ui-input" name="password" type="password" autoComplete="current-password" maxLength={72} required /></label>
           <label>{t.code}<input className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>

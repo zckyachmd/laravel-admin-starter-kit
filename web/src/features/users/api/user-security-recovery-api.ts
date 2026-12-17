@@ -41,6 +41,15 @@ export async function requestFactorApproval(user: number, factor: RecoveryFactor
   return data.data;
 }
 
+export async function checkFactorApproval(user: number, factor: RecoveryFactor, approval: string, accountId: number, signal: AbortSignal) {
+  const { response, data } = await api.GET('/api/v1/users/{user}/security-recovery/requests/{approval}/{factor}', {
+    params: { path: { user, approval, factor }, header: { 'X-Expected-Account': String(accountId) } }, signal,
+  });
+  if (response.status !== 200) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
+  if (data?.data?.id !== approval || data.data.factor !== factor) throw new InvalidApiResponse();
+  return data.data;
+}
+
 export async function completeFactorRecovery(user: number, factor: RecoveryFactor, body: FactorRemoval, accountId: number, signal: AbortSignal) {
   const path = factor === 'passkeys' ? '/api/v1/users/{user}/security-recovery/disable-passkeys' : '/api/v1/users/{user}/security-recovery/disable-totp';
   const { response } = await api.POST(path, {

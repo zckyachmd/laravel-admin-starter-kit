@@ -75,6 +75,21 @@ final readonly class UserFactorRecoveryApprovals
         }, attempts: 3);
     }
 
+    public function status(User $actor, int $targetId, UserSecurityFactor $factor, string $id, DisableUserSignInFactor $recovery): UserFactorRecoveryRequest
+    {
+        abort_unless($this->permissions->allows($actor, PermissionCatalog::RECOVER_USER_SIGN_IN), 403);
+        abort_unless($recovery->availableFor($actor), 503);
+        $approval = UserFactorRecoveryRequest::query()->whereKey($id)
+            ->where('actor_id', $actor->id)->where('target_id', $targetId)->where('factor', $factor->value)
+            ->whereNull('consumed_at')->where('expires_at', '>', now())->first();
+        abort_if($approval === null, 409);
+        $target = User::query()->find($targetId);
+        abort_unless($target !== null && $recovery->eligible($actor, $target, $factor)
+            && hash_equals($approval->identity_digest, $this->fingerprint($target)), 409);
+
+        return $approval;
+    }
+
     public function approveWithTotp(User $holder, string $id, #[SensitiveParameter] string $password, #[SensitiveParameter] string $code): void
     {
         $this->withOwner($holder, $id, UserSecurityFactor::Passkeys, function (User $account) use ($password, $code): void {

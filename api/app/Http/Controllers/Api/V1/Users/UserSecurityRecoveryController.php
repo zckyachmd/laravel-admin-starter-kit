@@ -12,6 +12,7 @@ use App\Http\Requests\V1\Users\DisableUserSignInFactorRequest;
 use App\Http\Requests\V1\Users\RequestUserFactorRecovery;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
+use App\Models\UserFactorRecoveryRequest;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -62,12 +63,25 @@ final class UserSecurityRecoveryController
         $approval = $approvals->start($actor->id, $user, UserSecurityFactor::from($request->validated('factor')), $recovery,
             TraceApiRequest::requestId($request), $request->validated('reason'));
 
+        return $this->approvalResponse($approval, 202);
+    }
+
+    public function status(Request $request, int $user, string $approval, string $factor, UserFactorRecoveryApprovals $approvals, DisableUserSignInFactor $recovery): JsonResponse
+    {
+        $actor = $request->user('web');
+        abort_unless($actor instanceof User && ! $request->session()->has('login.id'), 403);
+
+        return $this->approvalResponse($approvals->status($actor, $user, UserSecurityFactor::from($factor), $approval, $recovery), 200);
+    }
+
+    private function approvalResponse(UserFactorRecoveryRequest $approval, int $status): JsonResponse
+    {
         return response()->json(['data' => [
             'id' => $approval->id,
             'factor' => $approval->factor->value,
             'expires_at' => $approval->expires_at->toISOString(),
             'approved' => $approval->approved_at !== null,
-        ]], 202);
+        ]], $status, ['Cache-Control' => 'no-store, private']);
     }
 
     public function disablePasskeys(DisableUserSignInFactorRequest $request, int $user, DisableUserSignInFactor $recovery): Response

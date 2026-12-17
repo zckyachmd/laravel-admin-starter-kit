@@ -291,6 +291,51 @@ final class DisableUserSignInFactorTest extends TestCase
         $this->getJson(self::ORIGIN.'/api/v1/audit-trail')->assertOk()->assertDontSeeText($reason);
     }
 
+    public function test_check_only_reads_current_status_for_the_exact_live_approval(): void
+    {
+        [$operator] = $this->operator();
+        $target = $this->holder();
+        $targetCode = $this->enroll($target);
+        $this->storePasskeyAndSession($target);
+        $approval = $this->start($operator, $target, 'passkeys');
+        $path = $this->path($target, 'requests').'/'.$approval.'/passkeys';
+        $headers = $this->headers($operator);
+
+        $this->getJson($path, $headers)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('data.id', $approval)->assertJsonPath('data.approved', false)->assertJsonMissingPath('data.reason');
+        $this->as($target)->postJson(self::ORIGIN.'/api/v1/account/factor-recovery/'.$approval.'/approve-totp',
+            ['password' => self::PASSWORD, 'totp_code' => $targetCode], $this->headers($target))->assertNoContent();
+        $this->as($operator)->getJson($path, $headers)->assertOk()->assertJsonPath('data.approved', true);
+
+        [$secondOperator] = $this->operator();
+        $this->as($secondOperator)->getJson($path, $this->headers($secondOperator))->assertConflict();
+        $this->as($operator)->getJson(str_replace('/passkeys', '/totp', $path), $headers)->assertConflict();
+        $this->getJson($this->path($secondOperator, 'requests').'/'.$approval.'/passkeys', $headers)->assertConflict();
+        $this->assertDatabaseCount('user_factor_recovery_requests', 1);
+        $this->assertDatabaseCount('notifications', 1);
+        $this->assertDatabaseCount('audit_log', 1);
+    }
+
+    public function test_check_never_recreates_missing_expired_or_changed_approval(): void
+    {
+        [$operator] = $this->operator();
+        $target = $this->holder();
+        $this->enroll($target);
+        $this->storePasskeyAndSession($target);
+        $approval = $this->start($operator, $target, 'passkeys');
+        $path = $this->path($target, 'requests').'/'.$approval.'/passkeys';
+        $headers = $this->headers($operator);
+
+        $this->getJson(str_replace($approval, '657e4f9b-f62a-4ffb-ab15-43e02c3042b2', $path), $headers)->assertConflict();
+        $target->passkeys()->create(['credential_id' => 'fixture-retained', 'name' => 'Synthetic', 'credential' => []]);
+        $this->getJson($path, $headers)->assertConflict();
+        $this->travel(11)->minutes();
+        $this->getJson($path, $headers)->assertConflict();
+        $this->assertDatabaseCount('user_factor_recovery_requests', 1);
+        $this->assertDatabaseCount('notifications', 1);
+        $this->assertDatabaseCount('audit_log', 1);
+    }
+
     private function start(User $actor, User $target, string $factor): string
     {
         return $this->as($actor)->postJson($this->path($target, 'requests'), ['factor' => $factor], $this->headers($actor))

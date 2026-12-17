@@ -25,7 +25,13 @@ test('operator cannot complete until holder approval is confirmed by the server'
   await page.route('**/api/v1/users/42/security-recovery/requests', (route) => {
     expect(route.request().postDataJSON()).toEqual({ factor: 'passkeys' });
     expect(route.request().headers()['x-expected-account']).toBe('7');
-    return route.fulfill({ status: 202, json: { data: { ...approval, approved: ++checks > 1 } } });
+    checks++;
+    return route.fulfill({ status: 202, json: { data: approval } });
+  });
+  await page.route('**/api/v1/users/42/security-recovery/requests/' + approvalId + '/passkeys', (route) => {
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().headers()['x-expected-account']).toBe('7');
+    return route.fulfill({ json: { data: { ...approval, approved: true } } });
   });
   let completions = 0;
   await page.route('**/api/v1/users/42/security-recovery/disable-passkeys', (route) => {
@@ -53,6 +59,7 @@ test('operator cannot complete until holder approval is confirmed by the server'
   await dialog.getByRole('button', { name: 'Remove sign-in factor' }).click();
   await expect(page.getByText('Sign-in factor removed. The user’s sessions have ended.').first()).toBeVisible();
   expect(completions).toBe(1);
+  expect(checks).toBe(1);
 });
 
 test('owner independently approves a passkey-removal request without removing a factor', async ({ page }) => {

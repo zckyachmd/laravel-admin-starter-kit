@@ -102,6 +102,10 @@ test('Security drawer exposes only available recovery actions and never starts r
       id: '12345678-1234-4234-8234-123456789abc', factor: 'passkeys', approved: false, expires_at: '2099-01-01T12:00:00Z',
     } } });
   });
+  await page.route('**/api/v1/users/42/security-recovery/requests/12345678-1234-4234-8234-123456789abc/passkeys', (route) => {
+    expect(route.request().method()).toBe('GET');
+    return route.fulfill({ status: 409 });
+  });
   await page.goto('/users/42?lang=en&tab=security');
   await page.getByRole('button', { name: 'Recover passkey sign-in' }).click();
   await expect(page.getByRole('button', { name: 'Recover authenticator sign-in' })).toHaveCount(0);
@@ -114,6 +118,10 @@ test('Security drawer exposes only available recovery actions and never starts r
   await dialog.getByLabel('Reason (optional)').fill('Support case.');
   await dialog.getByRole('button', { name: 'Request approval' }).click();
   await expect(page.getByRole('dialog', { name: 'Sign-in recovery' }).getByText('Waiting for the account owner to approve.')).toBeVisible();
+  await page.getByRole('button', { name: 'Check approval' }).click();
+  const restarted = page.getByRole('dialog', { name: 'Request passkey recovery?' });
+  await expect(restarted.getByRole('alert')).toContainText('confirm a new request');
+  await expect(restarted.getByRole('button', { name: 'Request approval' })).toBeVisible();
   expect(starts).toBe(1);
 });
 
