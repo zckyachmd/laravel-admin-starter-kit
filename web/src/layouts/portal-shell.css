@@ -184,7 +184,7 @@
 .portal-sidebar .portal-nav-rail-group { inline-size: 40px; justify-content: flex-start; padding-inline: 11px 0; }
 .portal-workspace[data-collapsed] .portal-sidebar .portal-popover { inline-size: 40px; }
 
-.portal-topbar { --portal-topbar-gutter: var(--workspace-gutter); display: flex; align-items: center; gap: 9px; min-height: 55px; padding: 5px var(--portal-topbar-gutter); border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
+.portal-topbar { --portal-topbar-control-radius: 9px; --portal-topbar-gutter: var(--workspace-gutter); display: flex; align-items: center; gap: 9px; min-height: 55px; padding: 5px var(--portal-topbar-gutter); border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
 .portal-shell-actions { display: flex; align-items: center; gap: 3px; min-width: 0; flex-shrink: 0; }
 .portal-shell-utilities { display: flex; align-items: center; gap: 3px; }
 .portal-shell-account-slot { flex: none; }
@@ -194,7 +194,7 @@
   .portal-shell-account-slot { padding-inline-start: 10px; border-inline-start: 1px solid var(--line); }
 }
 
-.portal-shell-icon { display: grid; place-items: center; inline-size: 36px; min-block-size: 36px; padding: 0; border: 1px solid transparent; border-radius: 9px; flex: none; color: var(--text); }
+.portal-shell-icon { display: grid; place-items: center; inline-size: 36px; min-block-size: 36px; padding: 0; border: 1px solid transparent; border-radius: var(--portal-topbar-control-radius, 9px); flex: none; color: var(--text); }
 .portal-shell-icon:hover, .portal-shell-icon[aria-expanded=true], .portal-shell-icon[data-active] { background: var(--canvas); border-color: var(--line); }
 .portal-shell-icon:disabled { opacity: .5; }
 .portal-shell-icon:focus-visible, .portal-nav-item:focus-visible, .portal-popover-option:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
