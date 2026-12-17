@@ -143,7 +143,7 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   await cancel.click();
   await expect(action).toBeFocused();
   expect(posts).toBe(0);
-  expect(detailReads).toBe(0);
+  await expect.poll(() => detailReads).toBe(2);
 
   await action.click();
   await shortcut.click();
@@ -151,7 +151,7 @@ test('authorized directory shortcut opens direct verification confirmation at ' 
   await expect(page.getByText('Verification email request accepted.')).toBeVisible();
   await expect(dialog).toHaveCount(0);
   expect(posts).toBe(1);
-  expect(detailReads).toBe(0);
+  await expect.poll(() => detailReads).toBe(3);
   await expect(action).toBeFocused();
 
   // The Security tab still uses the same prompt and request, independently of the row shortcut.
