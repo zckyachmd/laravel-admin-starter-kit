@@ -68,7 +68,7 @@ export const usersTitle = 'Users';
 
 export const directoryUi = {
   manageRoles: 'Manage roles', requestVerification: 'Send verification email',
-  audiences: 'All accounts', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
+  description: 'Manage user accounts, review access, and check security status.', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
   filters: 'Filter', filterTitle: 'Directory filters',
   clear: 'Reset',
   clearFilters: 'Clear filters',
