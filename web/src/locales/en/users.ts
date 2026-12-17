@@ -71,6 +71,7 @@ export const directoryUi = {
   audiences: 'All accounts', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
   filters: 'Filter', filterTitle: 'Directory filters',
   clear: 'Reset',
+  clearFilters: 'Clear filters',
   details: 'View details', show: 'Show details', hide: 'Hide details', close: 'Close', reasonCategory: 'Reason category', chooseReason: 'Select a category',
   reasonDetail: 'Reason', reasonHint: 'Saved in Audit Trail. Do not include passwords or codes.', reasonMissing: 'Enter a reason to continue.',
   categoryMissing: 'Select a valid reason category.', refreshAfterConflict: 'Refresh directory',

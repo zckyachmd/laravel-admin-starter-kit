@@ -71,6 +71,7 @@ export const directoryUi = {
   audiences: 'Semua akun', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
   filters: 'Filter', filterTitle: 'Filter pengguna',
   clear: 'Reset',
+  clearFilters: 'Hapus filter',
   details: 'Lihat detail', show: 'Buka detail', hide: 'Ciutkan detail', close: 'Tutup', reasonCategory: 'Kategori alasan', chooseReason: 'Pilih kategori',
   reasonDetail: 'Alasan', reasonHint: 'Tersimpan di Audit. Jangan masukkan kata sandi atau kode.', reasonMissing: 'Isi alasan sebelum melanjutkan.',
   categoryMissing: 'Pilih kategori alasan yang valid.', refreshAfterConflict: 'Muat ulang direktori',

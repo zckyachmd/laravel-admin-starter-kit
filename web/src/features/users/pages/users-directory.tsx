@@ -100,8 +100,8 @@ export function UsersDirectory({ accountId, locale, expireSession, getPresence, 
         {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
           total={meta.total} filterCount={filterCount} expireSession={expireSession} />}
       </div>
-      {filtersOpen && <DirectoryFilters id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
-        apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />}
+      <DirectoryFilters open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
+        apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
       <div className="users-toolbar-summary">
         <span aria-live="polite">{meta ? ui.results(number.format(meta.total)) : ''}</span>
         <div className="users-summary-controls">
