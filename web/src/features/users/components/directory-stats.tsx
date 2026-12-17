@@ -6,17 +6,18 @@ import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import './directory-stats.css';
 
-function StatusInfo({ name, description }: { name: string; description: string }) {
-  const [open, setOpen] = useState(false);
+function StatusInfo({ name, description, open, onOpenChange }: {
+  name: string; description: string; open: boolean; onOpenChange: (open: boolean) => void;
+}) {
   const touchWasOpen = useRef<boolean | undefined>(undefined);
 
-  return <Tooltip open={open} onOpenChange={setOpen}>
+  return <Tooltip open={open} onOpenChange={onOpenChange}>
     <TooltipTrigger type="button" className="users-metric-info" aria-label={name}
       onPointerDown={(event) => { touchWasOpen.current = event.pointerType === 'touch' ? open : undefined; }}
       onClick={(event) => {
         if (touchWasOpen.current === undefined || event.detail === 0) return;
         event.preventDefault();
-        setOpen(!touchWasOpen.current);
+        onOpenChange(!touchWasOpen.current);
         touchWasOpen.current = undefined;
       }}>
       <InfoIcon size={13} aria-hidden="true" />
@@ -35,6 +36,7 @@ export function DirectoryStats({ locale, stats, pending }: {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const number = new Intl.NumberFormat(locale);
+  const [openHint, setOpenHint] = useState<'active' | 'disabled'>();
   const statuses = [
     { kind: 'active', label: copy.active, value: stats?.active, description: ui.activeMetricHint },
     { kind: 'disabled', label: copy.disabled, value: stats?.disabled, description: ui.disabledMetricHint },
@@ -55,7 +57,8 @@ export function DirectoryStats({ locale, stats, pending }: {
           <span className="users-metric-dot" aria-hidden="true" />
           <span className="users-metric-label">
             <span>{label}</span>
-            <StatusInfo name={ui.metricInfo(label)} description={description} />
+            <StatusInfo name={ui.metricInfo(label)} description={description} open={openHint === kind}
+              onOpenChange={(open) => setOpenHint((current) => open ? kind : current === kind ? undefined : current)} />
           </span>
         </dt>
         <dd>{valueOf(value)}</dd>

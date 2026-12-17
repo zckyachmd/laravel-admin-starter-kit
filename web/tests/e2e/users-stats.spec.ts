@@ -66,7 +66,7 @@ for (const { width, locale, theme } of [
       await expect(trigger).toBeFocused();
     }
     await expect(tooltip).toBeVisible();
-    await expect(tooltip).toContainText(width === 390 ? 'tidak bisa masuk' : locale === 'id' ? 'bukan status online' : 'who is online');
+    await expect(tooltip).toContainText(width === 390 ? 'Akses masuk diblokir' : locale === 'id' ? 'Bukan status online' : 'not online presence');
     expect(await counts()).toEqual(before);
     const tip = (await tooltip.boundingBox())!;
     const triggerBounds = (await trigger.boundingBox())!;
@@ -88,5 +88,14 @@ for (const { width, locale, theme } of [
       await expect(tooltip).toBeHidden();
       await expect(trigger).toBeFocused();
     }
+    const activeInfo = metrics.locator('[data-kind=active] button');
+    const disabledInfo = metrics.locator('[data-kind=disabled] button');
+    const openInfo = (target: typeof trigger) => touch ? target.tap() : target.hover();
+    await openInfo(activeInfo);
+    await expect(tooltip).toHaveCount(1);
+    await expect(tooltip).toContainText(locale === 'id' ? 'Bukan status online' : 'not online presence');
+    await openInfo(disabledInfo);
+    await expect(tooltip).toHaveCount(1);
+    await expect(tooltip).toContainText(locale === 'id' ? 'Akses masuk diblokir' : 'Sign-in is blocked');
   });
 });
