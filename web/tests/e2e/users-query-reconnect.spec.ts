@@ -61,8 +61,8 @@ test('a confirmed recovery never replays a rate-limited directory request', asyn
     return route.fulfill({ status: 429, headers: { 'Retry-After': '60' }, json: { message: 'Too many attempts.' } });
   });
   await page.goto('/users?lang=en');
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Wait to retry' })).toBeDisabled();
   await restore(page);
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Wait to retry' })).toBeDisabled();
   expect(requests).toBe(1);
 });
