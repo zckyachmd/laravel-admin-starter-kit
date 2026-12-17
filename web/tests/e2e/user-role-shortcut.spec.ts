@@ -22,7 +22,7 @@ test('the user drawer opens the authorized role picker for the same account, wit
   await page.getByRole('button', { name: 'Actions for Browser Fixture Member' }).click();
   await page.getByRole('menuitem', { name: 'View details' }).click();
   const drawer = page.getByRole('dialog', { name: 'User details' });
-  await drawer.getByRole('link', { name: 'Manage application roles' }).click();
+  await drawer.getByRole('link', { name: 'Manage roles', exact: true }).click();
   await expect(page).toHaveURL(rolesUrl);
   await expect(page.getByRole('button', { name: 'Manage access · Browser Fixture Member', exact: true })).toBeVisible();
 
