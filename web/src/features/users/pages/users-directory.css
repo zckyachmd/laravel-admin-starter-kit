@@ -1,5 +1,5 @@
 /* Keep the directory card, controls, and portaled menus on the same radius scale. */
-:is(.users-panel, .users-export-options, .users-row-options) {
+:is(.users-directory, .users-export-options, .users-row-options) {
   --users-radius-card: 16px;
   --users-radius-control: 14px;
   --users-radius-surface: 12px;

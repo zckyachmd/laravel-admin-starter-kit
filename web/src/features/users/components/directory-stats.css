@@ -5,7 +5,7 @@
   margin: 0;
   padding: 1rem 1.1rem;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--users-radius-card);
   background: var(--panel);
 }
 .users-metric {
