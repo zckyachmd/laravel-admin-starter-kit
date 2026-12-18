@@ -29,6 +29,7 @@ import { teamWorkspaceHref, type TeamDestination } from '@/features/teams/lib/te
 import { readTeamWorkspaceNavigation, type ScopedTeamNavigation } from '@/features/teams/api/team-workspace-navigation-api';
 import { workspaceVisibility, type WorkspaceModule } from './workspace-access';
 
+const TeamInvitationsPage = lazy(() => import('@/features/teams/pages/team-invitations').then((module) => ({ default: module.TeamInvitationsPage })));
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
 const AuditTrailPage = lazy(() => import('@/features/audit-trail/audit-trail-page').then((module) => ({ default: module.AuditTrailPage })));
 const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
@@ -153,6 +154,7 @@ function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSes
   const t = teamDirectoryCopy[locale];
   const sections = [
     ['members', t.membersSection, true],
+    ['invitations', locale === 'id' ? 'Undangan' : 'Invitations', navigation?.invitations],
     ['access-requests', accessTitles[locale].accessRequests, navigation?.access_requests],
     ['activity', activityCopy[locale].title, navigation?.activity],
     ['audit-trail', auditTrailCopy[locale].title, navigation?.audit_trail],
@@ -169,6 +171,8 @@ function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSes
   if (destination === 'members') return <TeamDirectory {...{ accountId, teamId, teamName, locale, readOnly, expireSession, presenceTransport }}
     sectionLinks={sectionLinks}/>;
   if (!readOnly && navigation === undefined) return <p role="status">{t.waiting}</p>;
+  if (!readOnly && destination === 'invitations' && navigation?.invitations) return <>{sectionLinks}
+    <TeamInvitationsPage {...{ accountId, teamId, teamName, locale, expireSession }}/></>;
   if (!readOnly && destination === 'activity' && navigation?.activity) return <>{sectionLinks}
     <ActivityPage {...{ accountId, teamId, locale, expireSession }}/></>;
   if (!readOnly && destination === 'audit-trail' && navigation?.audit_trail) return <>{sectionLinks}

@@ -1,0 +1,17 @@
+.team-invitations { overflow: hidden; }
+.team-invitations-toolbar { padding: .75rem; display: flex; align-items: end; justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
+.team-invitations-toolbar select { min-height: 44px; }
+.team-invitations-note { padding: 1.25rem; margin: 0; color: var(--muted); }
+.team-invitations-table { overflow-x: auto; }
+.team-invitations-table :is(th, td) { overflow-wrap: anywhere; }
+.team-invitations-table [data-column=actions] { width: 3.25rem; text-align: end; }
+.team-invitation-menu-trigger { min-height: 44px; min-width: 44px; }
+.team-invitation-menu-danger, .team-invitation-menu-danger svg { color: var(--alert-danger-text); }
+.team-invitation-dialog-body { padding: 0 var(--dialog-gutter) var(--dialog-gutter); display: grid; gap: .75rem; overflow-wrap: anywhere; }
+.team-invitation-dialog-body > :is(p, dl) { margin: 0; }
+.team-invitation-dialog-body dd { margin: 0 0 .65rem; white-space: pre-wrap; }
+.team-invitation-dialog-body dt { color: var(--muted); font-size: .8125rem; }
+.team-invitation-dialog-body form { display: grid; gap: .8rem; }
+.team-invitation-dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+.team-invitation-revoke { background: var(--destructive); color: #fff; }
+@media (max-width: 640px) { .team-invitations-table [data-compact-hidden] { display: none; } }

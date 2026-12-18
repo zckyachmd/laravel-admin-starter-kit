@@ -15,8 +15,8 @@ import { teamAdmissionCopy } from '@/locales/teams';
 type Mode = 'invite' | 'add';
 type Capabilities = operations['readTeamAdmission']['responses'][200]['content']['application/json']['data'];
 
-export function TeamAdmission({ team, teamName, accountId, locale, expireSession, refreshMembers }: {
-  team: string; teamName?: string; accountId: string; locale: Locale; expireSession: () => void; refreshMembers: () => void;
+export function TeamAdmission({ team, teamName, accountId, locale, expireSession, refreshMembers, inviteOnly, onInvited }: {
+  team: string; teamName?: string; accountId: string; locale: Locale; expireSession: () => void; refreshMembers: () => void; inviteOnly?: boolean; onInvited?: () => void;
 }) {
   const text = teamAdmissionCopy[locale];
   const [options, setOptions] = useState<Capabilities>();
@@ -46,11 +46,11 @@ export function TeamAdmission({ team, teamName, accountId, locale, expireSession
         setAttempt((previous) => previous + 1);
       }}>{text.retry}</Button></AlertAction>
     </Alert>}
-    {options?.can_add_directly ? <AdmissionDialog mode="add" {...{ team, teamName, accountId, locale, expireSession }} needsTotp={options.requires_totp} canSearch={options.can_search_candidates === true}
+    {!inviteOnly && options?.can_add_directly ? <AdmissionDialog mode="add" {...{ team, teamName, accountId, locale, expireSession }} needsTotp={options.requires_totp} canSearch={options.can_search_candidates === true}
       completed={() => { toast.success(text.add.done); refreshMembers(); }}
       unavailable={() => setOptions((previous) => previous && { ...previous, can_add_directly: false, can_invite: false })} />
       : options?.can_invite && <AdmissionDialog mode="invite" {...{ team, teamName, accountId, locale, expireSession }} needsTotp={options.requires_totp} canSearch={options.can_search_candidates === true}
-        completed={() => toast.success(text.invite.done)} />}
+        completed={() => { toast.success(text.invite.done); onInvited?.(); }} />}
   </>;
 }
 
