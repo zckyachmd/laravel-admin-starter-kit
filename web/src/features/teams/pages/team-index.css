@@ -31,6 +31,10 @@
   .teams-index .users-toolbar .teams-index-compact-owner-sort { display: inline-flex; }
   .teams-index-panel .data-table :is(th,td)[data-column=members] { width: auto; }
 }
+@container users-directory (max-width: 42rem) {
+  .teams-index .users-toolbar-actions { grid-column: 1 / -1; justify-content: start; }
+  .teams-index .users-toolbar-actions > button { flex: 0 0 auto; }
+}
 @container users-directory (max-width: 420px) {
   .teams-index [data-slot=page-heading-actions], .teams-index [data-slot=page-heading-actions] button { inline-size: 100%; justify-content: center; }
   .teams-index .users-toolbar-actions { margin-inline-start: 0; }

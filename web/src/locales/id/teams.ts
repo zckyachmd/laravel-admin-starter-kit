@@ -18,12 +18,12 @@ export const teamDirectoryCopy = { title: 'Anggota tim', readOnly: 'Akses hanya 
 
 export const teamIndexCopy = {
   title: 'Tim', description: 'Cari tim, lihat pemiliknya, dan kelola akses.',
-  create: 'Buat tim', createDescription: 'Isi nama tim dan deskripsi jika diperlukan.',
+  create: 'Buat tim', createDescription: 'Isi nama tim dan deskripsi jika diperlukan. Anda akan menjadi pemilik dan admin tim.',
   name: 'Tim', nameField: 'Nama tim', descriptionField: 'Deskripsi (opsional)',
   total: 'Total tim', active: 'Aktif', archived: 'Diarsipkan', owner: 'Pemilik', members: 'Anggota', status: 'Status',
   allStatuses: 'Semua status', search: 'Cari tim atau pemilik', clearSearch: 'Hapus pencarian', clearFilters: 'Hapus filter',
   noOwner: 'Tanpa pemilik', actions: (team: string) => `Aksi untuk ${team}`, activity: 'Lihat aktivitas', audit: 'Lihat jejak audit',
-  sort: (label: string, descending: boolean) => `Urutkan menurut ${label}, ${descending ? 'menurun' : 'menaik'}`,
+  sortOwner: 'Urutkan pemilik', sort: (label: string, descending: boolean) => `Urutkan menurut ${label}, ${descending ? 'menurun' : 'menaik'}`,
   empty: 'Belum ada tim.', noMatches: 'Tidak ada tim yang sesuai dengan pencarian atau filter.', unavailable: 'Daftar tim tidak dapat dimuat.',
   denied: 'Anda tidak punya akses ke direktori tim ini.', retry: 'Coba lagi', loading: 'Memuat tim…',
   previous: 'Halaman sebelumnya', next: 'Halaman berikutnya', page: (page: string, last: string) => `Halaman ${page} dari ${last}`,

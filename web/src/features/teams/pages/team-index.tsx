@@ -183,7 +183,7 @@ export function TeamIndex({ identity, locale, controlsDisabled, updateIdentity, 
             onSelect={() => patchQuery({ status: choice, page: undefined })}>{statusLabel(choice)}</DropdownMenuItem>)}
         </DropdownMenuContent></DropdownMenu>
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="secondary" className="users-toolbar-action teams-index-compact-owner-sort">
-          {t.owner}<ChevronDownIcon className="users-toolbar-chevron" aria-hidden="true" />
+          {t.sortOwner}<ChevronDownIcon className="users-toolbar-chevron" aria-hidden="true" />
         </Button></DropdownMenuTrigger><DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => patchQuery({ sort: 'owner_asc', page: undefined })}><ArrowUpIcon size={16} aria-hidden="true" />{t.sort(t.owner, false)}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => patchQuery({ sort: 'owner_desc', page: undefined })}><ArrowDownIcon size={16} aria-hidden="true" />{t.sort(t.owner, true)}</DropdownMenuItem>

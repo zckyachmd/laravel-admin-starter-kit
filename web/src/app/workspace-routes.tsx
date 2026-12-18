@@ -60,8 +60,8 @@ function AccountRoute() {
 }
 
 const accessTitles = {
-  en: { roles: 'Roles', teams: 'Teams', accessRequests: 'Access requests', },
-  id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', },
+  en: { roles: 'Roles', teams: 'Teams', accessRequests: 'Access requests' },
+  id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses' },
 } satisfies Record<Locale, Record<string, string>>;
 
 export function UsersQueryRoute() {

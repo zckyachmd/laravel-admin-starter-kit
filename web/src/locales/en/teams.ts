@@ -18,12 +18,12 @@ export const teamDirectoryCopy = { title: 'Team members', readOnly: 'Read-only a
 
 export const teamIndexCopy = {
   title: 'Teams', description: 'Find a team, see who owns it, and manage access.',
-  create: 'Create team', createDescription: 'Give the team a name and an optional description.',
+  create: 'Create team', createDescription: 'Give the team a name and an optional description. You’ll become its owner and team admin.',
   name: 'Team', nameField: 'Team name', descriptionField: 'Description (optional)',
   total: 'Total teams', active: 'Active', archived: 'Archived', owner: 'Owner', members: 'Members', status: 'Status',
   allStatuses: 'All statuses', search: 'Search team or owner', clearSearch: 'Clear search', clearFilters: 'Clear filters',
   noOwner: 'No owner', actions: (team: string) => `Actions for ${team}`, activity: 'View activity', audit: 'View audit trail',
-  sort: (label: string, descending: boolean) => `Sort by ${label}, ${descending ? 'descending' : 'ascending'}`,
+  sortOwner: 'Sort owner', sort: (label: string, descending: boolean) => `Sort by ${label}, ${descending ? 'descending' : 'ascending'}`,
   empty: 'No teams yet.', noMatches: 'No teams match your search or filters.', unavailable: 'Teams could not be loaded.',
   denied: 'You do not have access to this team directory.', retry: 'Try again', loading: 'Loading teams…',
   previous: 'Previous page', next: 'Next page', page: (page: string, last: string) => `Page ${page} of ${last}`,

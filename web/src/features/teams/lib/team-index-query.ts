@@ -26,7 +26,7 @@ export function readTeamIndexQuery(search: URLSearchParams): TeamIndexQuery {
     q: q || undefined,
     status: status === 'active' || status === 'archived' ? status : undefined,
     sort: Object.values(teamIndexSorts).flat().find((candidate) => candidate === sort && candidate !== 'name_asc'),
-    page: /^\d{1,6}$/.test(rawPage) && page > 1 ? page : undefined,
+    page: /^\d{1,6}$/.test(rawPage) && page > 1 && page <= 10000 ? page : undefined,
   };
 }
 

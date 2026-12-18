@@ -88,7 +88,7 @@ test('Teams Index mobile fits without collapse, and never renders Create without
   await expect(page.getByRole('link', { name: /Customer Support/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create team' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: `Actions for ${active.name}` })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Owner', exact: true }).click();
+  await page.getByRole('button', { name: 'Sort owner', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Sort by Owner, ascending' }).click();
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'owner_asc');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
