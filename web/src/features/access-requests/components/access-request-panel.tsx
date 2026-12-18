@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -157,12 +158,13 @@ export function AccessRequestPanel({ locale, disabled, recheckAccess }: {
 
 
 function RequestStatus({ record, label, locale }: { record: OwnAccessRequest; label?: string; locale: Locale }) {
+  const timeZone = useDisplayTimeZone();
   const t = accessRequestCopy[locale];
   return <Alert role="status">
     <AlertTitle>{label ? `${label}: ${t[record.status]}` : t[record.status]}</AlertTitle>
     <AlertDescription>
-      <p>{t.requestedAt}: <time dateTime={record.requested_at}>{accessRequestDate(locale, record.requested_at)}</time></p>
-      {record.resolved_at && <p>{t.resolvedAt}: <time dateTime={record.resolved_at}>{accessRequestDate(locale, record.resolved_at)}</time></p>}
+      <p>{t.requestedAt}: <time dateTime={record.requested_at}>{accessRequestDate(locale, record.requested_at, timeZone)}</time></p>
+      {record.resolved_at && <p>{t.resolvedAt}: <time dateTime={record.resolved_at}>{accessRequestDate(locale, record.resolved_at, timeZone)}</time></p>}
       {record.status === 'resolved' && <p>{t.canReapply}</p>}
     </AlertDescription>
   </Alert>;
