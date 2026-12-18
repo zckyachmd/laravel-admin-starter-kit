@@ -1,9 +1,11 @@
 <?php
 
+use App\Jobs\Users\PurgeUserDirectoryExport;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -75,7 +77,7 @@ return new class extends Migration
                     sort($tables);
                     $db->statement('LOCK TABLE '.implode(', ', array_map($this->q(...), $tables)).' IN ACCESS EXCLUSIVE MODE');
                 }
-                if ($db->table('jobs')->exists() || $db->table('job_batches')->where('pending_jobs', '>', 0)->whereNull('cancelled_at')->exists() || $db->table('notification_dispatches')->exists()) {
+                if ($this->hasIncompatibleJobs($db) || $db->table('job_batches')->where('pending_jobs', '>', 0)->whereNull('cancelled_at')->exists() || $db->table('notification_dispatches')->exists()) {
                     throw new RuntimeException('Drain queued jobs, batch metadata, and notification dispatches before UUID conversion.');
                 }
 
@@ -157,12 +159,29 @@ return new class extends Migration
         }
     }
 
+    private function hasIncompatibleJobs(Connection $db): bool
+    {
+        foreach ($db->table('jobs')->select(['id', 'payload', 'reserved_at'])->lazyById() as $job) {
+            // Cleanup jobs already carry the stable export UUID. Never deserialize a queued command here.
+            $payload = json_decode($job->payload, true);
+            if ($job->reserved_at !== null
+                || ($payload['displayName'] ?? null) !== PurgeUserDirectoryExport::class
+                || ($payload['data']['commandName'] ?? null) !== PurgeUserDirectoryExport::class) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function rewriteJsonReferences(Connection $db): void
     {
         foreach (['audit_log' => 'properties', 'activity_log' => 'properties', 'user_directory_exports' => 'filters'] as $table => $column) {
             $db->table($table)->select(['id', $column])->whereNotNull($column)->chunkById(500, function ($rows) use ($db, $table, $column): void {
                 foreach ($rows as $row) {
-                    $body = json_decode($row->{$column}, true, flags: JSON_THROW_ON_ERROR);
+                    $encrypted = $table === 'user_directory_exports';
+                    $raw = $encrypted ? Crypt::decryptString($row->{$column}) : $row->{$column};
+                    $body = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
                     if (! is_array($body)) {
                         continue;
                     }
@@ -177,7 +196,8 @@ return new class extends Migration
                         $changed = true;
                     }
                     if ($changed) {
-                        $db->table($table)->where('id', $row->id)->update([$column => json_encode($body, JSON_THROW_ON_ERROR)]);
+                        $json = json_encode($body, JSON_THROW_ON_ERROR);
+                        $db->table($table)->where('id', $row->id)->update([$column => $encrypted ? Crypt::encryptString($json) : $json]);
                     }
                 }
             });

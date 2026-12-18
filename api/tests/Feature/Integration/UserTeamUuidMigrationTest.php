@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Jobs\Users\PurgeUserDirectoryExport;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -54,11 +58,15 @@ final class UserTeamUuidMigrationTest extends TestCase
         $export = '00000000-0000-7000-8000-000000000001';
         DB::table('user_directory_exports')->insert([
             'id' => $export, 'user_id' => 10, 'format' => 'csv', 'status' => 'ready',
-            'filters' => json_encode($teams ? ['team_id' => 20] : [], JSON_THROW_ON_ERROR),
+            'filters' => Crypt::encryptString(json_encode($teams ? ['team_id' => 20] : [], JSON_THROW_ON_ERROR)),
             'query_key' => 'fixture', 'request_id' => 'fixture', 'locale' => 'en', 'expires_at' => now()->addDay(),
         ]);
 
+        $cleanup = Queue::connection('database')->later(now()->addDay(), new PurgeUserDirectoryExport($export), '', 'default');
+        $payload = DB::table('jobs')->find($cleanup)->payload;
+
         $this->artisan('migrate', ['--path' => [self::PATH], '--force' => true])->assertSuccessful();
+        $this->assertDatabaseHas('jobs', ['id' => $cleanup, 'payload' => $payload]);
 
         $user = DB::table('users')->value('id');
         $team = $teams ? DB::table('teams')->value('id') : null;
@@ -91,7 +99,7 @@ final class UserTeamUuidMigrationTest extends TestCase
             $this->assertSame($team, $entry->subject_id);
             $this->assertSame($team, json_decode($entry->properties, true, flags: JSON_THROW_ON_ERROR)['team_id']);
             $filters = DB::table('user_directory_exports')->find($export)->filters;
-            $this->assertSame($team, json_decode($filters, true, flags: JSON_THROW_ON_ERROR)['team_id']);
+            $this->assertSame($team, json_decode(Crypt::decryptString($filters), true, flags: JSON_THROW_ON_ERROR)['team_id']);
         } else {
             $this->assertNotSame($user, $entry->subject_id);
         }
@@ -120,6 +128,31 @@ final class UserTeamUuidMigrationTest extends TestCase
         }
         $this->assertDatabaseCount('jobs', 1);
         $this->assertFalse(DB::table('migrations')->where('migration', basename(self::PATH, '.php'))->exists());
+    }
+
+    public function test_corrupt_export_filters_abort_without_leaving_partial_writes(): void
+    {
+        $this->legacySchema(true);
+        DB::table('users')->insert(['id' => 10, 'name' => 'Synthetic user', 'email' => 'legacy@example.test', 'password' => 'not-used']);
+        DB::table('teams')->insert(['id' => 20, 'name' => 'Synthetic team', 'slug' => 'synthetic-team']);
+        $valid = '00000000-0000-7000-8000-000000000001';
+        $broken = '00000000-0000-7000-8000-000000000002';
+        $ciphertext = Crypt::encryptString('{"team_id":20}');
+        $common = ['user_id' => 10, 'format' => 'csv', 'status' => 'ready', 'query_key' => 'fixture', 'request_id' => 'fixture', 'locale' => 'en', 'expires_at' => now()->addDay()];
+        DB::table('user_directory_exports')->insert([
+            ['id' => $valid, 'filters' => $ciphertext] + $common,
+            ['id' => $broken, 'filters' => 'corrupt-encrypted-record'] + $common,
+        ]);
+
+        try {
+            $this->artisan('migrate', ['--path' => [self::PATH], '--force' => true])->run();
+            $this->fail('The cutover did not reject the corrupt encrypted record.');
+        } catch (DecryptException) {
+            $this->assertDatabaseHas('users', ['id' => 10]);
+            $this->assertDatabaseHas('teams', ['id' => 20]);
+            $this->assertSame($ciphertext, DB::table('user_directory_exports')->find($valid)->filters);
+            $this->assertFalse(DB::table('migrations')->where('migration', basename(self::PATH, '.php'))->exists());
+        }
     }
 
     private function legacySchema(bool $teams): void
