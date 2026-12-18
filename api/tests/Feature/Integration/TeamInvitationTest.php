@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
+use App\Platform\Settings\InstanceSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -153,6 +154,8 @@ final class TeamInvitationTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
+        $this->artisan('sync:settings')->assertSuccessful();
+        InstanceSettings::set('team_direct_add', false);
         $team = $this->insertTeamFixture(['slug' => 'design', 'name' => 'Design']);
         $other = $this->insertTeamFixture(['slug' => 'other', 'name' => 'Other']);
         $actor = User::factory()->create();

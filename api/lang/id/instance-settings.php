@@ -10,7 +10,7 @@ return [
     'onboarding' => [
         'team_direct_add' => [
             'name' => 'Penambahan anggota tim langsung',
-            'description' => 'Izinkan administrator tim yang berwenang menambahkan akun terverifikasi tanpa persetujuan undangan.',
+            'description' => 'Pilih penambahan langsung untuk semua tim. Nonaktifkan untuk memakai undangan ketika undangan tim tersedia.',
         ],
     ],
     'access' => [

@@ -21,7 +21,7 @@ final class SyncSettingsTest extends TestCase
         $this->artisan('migrate')->assertSuccessful();
         $this->assertDatabaseCount('settings', 0);
         $this->assertSame([
-            'team_invitations' => true, 'team_direct_add' => false, 'role_definitions' => true, 'role_assignments' => true,
+            'team_invitations' => true, 'team_direct_add' => true, 'role_definitions' => true, 'role_assignments' => true,
         ], InstanceSettings::values());
 
         InstanceSettings::set('team_invitations', false);
@@ -29,7 +29,7 @@ final class SyncSettingsTest extends TestCase
         $this->artisan('sync:settings')->expectsOutputToContain('Added 3 missing instance settings')->assertSuccessful();
         $this->artisan('sync:settings')->expectsOutputToContain('Instance settings are up to date. No changes made.')->assertSuccessful();
         $this->assertSame([
-            'team_invitations' => false, 'team_direct_add' => false, 'role_definitions' => true, 'role_assignments' => true,
+            'team_invitations' => false, 'team_direct_add' => true, 'role_definitions' => true, 'role_assignments' => true,
         ], InstanceSettings::values());
         $this->assertFalse(app(SettingsRepository::class)->getPropertyPayload('custom', 'other-app-key'));
     }

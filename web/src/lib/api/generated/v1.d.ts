@@ -1995,7 +1995,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read current membership admission options for this team */
+        /**
+         * Read the single globally selected membership admission method for this team
+         * @description Direct add is the fresh-install default. At most one admission capability is true; the actor must also qualify for that method. Existing invitations retain their consent flow when the admission method changes.
+         */
         get: operations["readTeamAdmission"];
         put?: never;
         post?: never;

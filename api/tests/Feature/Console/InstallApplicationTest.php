@@ -180,7 +180,7 @@ class InstallApplicationTest extends TestCase
 
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame([
-            'team_invitations' => true, 'team_direct_add' => false, 'role_definitions' => false, 'role_assignments' => true,
+            'team_invitations' => true, 'team_direct_add' => true, 'role_definitions' => false, 'role_assignments' => true,
         ], InstanceSettings::values());
         $this->assertSame(4, DB::table('settings')->where('group', '!=', '_installation')->count());
     }

@@ -42,7 +42,7 @@ final class TeamAdmissionHttpTest extends TestCase
         return $app;
     }
 
-    public function test_missing_direct_add_setting_blocks_and_scoped_admin_can_enable_then_add_without_a_role(): void
+    public function test_one_global_mode_defaults_to_direct_add_and_adds_without_a_role(): void
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
@@ -52,6 +52,13 @@ final class TeamAdmissionHttpTest extends TestCase
 
         $this->actingAs($admin);
         $admission = '/api/v1/teams/'.$team.'/users/admission';
+        $this->artisan('sync:settings')->assertSuccessful();
+        $this->getJson($admission)->assertOk()->assertExactJson(['data' => [
+            'can_invite' => false, 'can_add_directly' => true, 'requires_totp' => false,
+        ]]);
+        $invite = '/api/v1/teams/'.$team.'/users/invitations';
+        $this->postJson($invite, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
+        InstanceSettings::set('team_direct_add', false);
         $this->getJson($admission)->assertOk()->assertExactJson(['data' => [
             'can_invite' => true, 'can_add_directly' => false, 'requires_totp' => false,
         ]]);
@@ -88,6 +95,7 @@ final class TeamAdmissionHttpTest extends TestCase
         $passwordBefore = $recipient->getAuthPassword();
         $accountCount = User::query()->count();
         $this->artisan('sync:settings')->assertSuccessful();
+        InstanceSettings::set('team_direct_add', false);
         $this->actingAs($admin);
         $this->postJson('/api/v1/teams/'.$team.'/users/invitations', ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
         $operator = '/api/v1/team-administration/'.$team.'/invitations';
@@ -152,6 +160,7 @@ final class TeamAdmissionHttpTest extends TestCase
         $team = DB::table('teams')->where('slug', 'default')->value('id');
         $recipient = User::factory()->create();
         $this->artisan('sync:settings')->assertSuccessful();
+        InstanceSettings::set('team_direct_add', false);
         $this->instance(SendTeamInvitation::class, new class implements SendTeamInvitation
         {
             public function handle(string $email, string $url): string
@@ -190,7 +199,7 @@ final class TeamAdmissionHttpTest extends TestCase
         $operator = '/api/v1/team-administration/'.$team.'/invitations';
         $this->actingAs($admin);
         $this->artisan('sync:settings')->assertSuccessful();
-        InstanceSettings::set('team_direct_add', true);
+        InstanceSettings::set('team_direct_add', false);
         $this->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', true);
 
         $transport = new class implements SendTeamInvitation
@@ -218,6 +227,7 @@ final class TeamAdmissionHttpTest extends TestCase
         $this->postJson($operator, ['email' => $pending->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
         $this->assertDatabaseCount('jobs', 1);
 
+        InstanceSettings::set('team_direct_add', true);
         $this->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_invitations' => false]], self::ORIGIN)
             ->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', false)
             ->assertJsonMissingPath('data.settings.member_invitations');
@@ -239,7 +249,7 @@ final class TeamAdmissionHttpTest extends TestCase
 
         $this->actingAs($admin)->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_invitations' => true]], self::ORIGIN)
             ->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', true);
-        $this->getJson('/api/v1/teams/'.$team.'/users/admission')->assertOk()->assertJsonPath('data.can_invite', true);
+        $this->getJson('/api/v1/teams/'.$team.'/users/admission')->assertOk()->assertJsonPath('data.can_invite', false);
         $this->assertDatabaseEmpty('jobs');
         $this->actingAs($recipient)->postJson('/api/v1/auth/team-invitations/accept', ['token' => $token], self::ORIGIN)->assertNoContent();
         $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);

@@ -32,7 +32,8 @@ final readonly class ManageTeamInvitations
 
     public function availableFor(User $actor, string $teamId): bool
     {
-        return $this->enabled() && $this->canIssue($actor, $teamId, false);
+        return $this->enabled() && ! InstanceSettings::values()['team_direct_add']
+            && $this->canIssue($actor, $teamId, false);
     }
 
     public function enabled(): bool
@@ -49,7 +50,7 @@ final readonly class ManageTeamInvitations
         #[SensitiveParameter] ?string $code,
         bool $instanceIssuer = false,
     ): void {
-        abort_unless($this->enabled(), 404);
+        abort_unless($this->enabled() && ! InstanceSettings::values()['team_direct_add'], 404);
         $validated = Validator::make(['email' => trim($email)], ['email' => AccountEmail::rules(limitFirst: true)])->validate();
         $email = strtolower($validated['email']);
         $origin = (string) config('app.url');
@@ -61,7 +62,7 @@ final readonly class ManageTeamInvitations
             DB::transaction(function () use ($teamId, $actorId, $email, $requestId, $origin, $queue, $password, $code, $instanceIssuer): void {
                 Team::query()->active()->lockForUpdate()->findOrFail($teamId);
                 $actor = User::query()->lockForUpdate()->find($actorId);
-                $this->ensureEnabledForWrite();
+                $this->ensureEnabledForWrite(issuing: true);
                 abort_unless($actor instanceof User && $this->canIssue($actor, $teamId, $instanceIssuer), 403);
                 $this->proof->verify($actor, $password, $code);
 
@@ -219,16 +220,18 @@ final readonly class ManageTeamInvitations
             : $this->permissions->allows($issuer, $teamId, PermissionCatalog::INVITE_MEMBER);
     }
 
-    private function ensureEnabledForWrite(): void
+    private function ensureEnabledForWrite(bool $issuing = false): void
     {
         // Serialize a concurrent Settings toggle and a mutation on the same stored row.
-        $setting = InstanceSettings::lockValues(['team_invitations']);
-        if (! array_key_exists('team_invitations', $setting)) {
+        $keys = $issuing ? ['team_invitations', 'team_direct_add'] : ['team_invitations'];
+        $setting = InstanceSettings::lockValues($keys);
+        if (count($setting) !== count($keys)) {
             ($this->sync)();
-            $setting = InstanceSettings::lockValues(['team_invitations']);
+            $setting = InstanceSettings::lockValues($keys);
         }
 
-        abort_unless(($setting['team_invitations'] ?? false) === true, 404);
+        abort_unless(($setting['team_invitations'] ?? false) === true
+            && (! $issuing || ($setting['team_direct_add'] ?? true) === false), 404);
     }
 
     private function available(): bool

@@ -39,7 +39,7 @@ Existing invitation availability and canonical HTTPS rules still apply.
 - `POST /api/v1/teams/{team}/users/admissions` adds an active verified account
   by exact email without exposing an account directory. It requires scoped system Admin, the invite permission and current
   password plus fresh enrolled TOTP. It requires the instance setting
-  `team_direct_add` (default off), checked under lock on every call. Existing
+  `team_direct_add` (default on for fresh installs), checked under lock on every call. Existing
   membership is a no-op; detached role or permission rows block addition rather
   than activating stray grants. Existing global identity data is not returned.
 

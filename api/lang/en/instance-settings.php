@@ -10,7 +10,7 @@ return [
     'onboarding' => [
         'team_direct_add' => [
             'name' => 'Direct team member addition',
-            'description' => 'Allow authorized team administrators to add an existing verified account without invitation consent.',
+            'description' => 'Choose direct addition for every team. Turn this off to require the invite flow when team invitations are available.',
         ],
     ],
     'access' => [
