@@ -126,7 +126,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   }
   function resetEmptyResults() {
     filterControls.current?.cancelDraft();
-    setInput({ q: undefined, text: '' });
+    resetSearchDraft();
     searchInput.current?.focus({ preventScroll: true });
     navigate({ q: undefined, team_id: undefined, status: undefined, page: 1 });
   }
