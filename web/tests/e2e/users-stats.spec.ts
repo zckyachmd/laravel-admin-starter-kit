@@ -45,14 +45,13 @@ for (const { width, locale, theme } of [
     }
     const boxes = await metrics.locator('.users-metric-label').evaluateAll((labels) => labels.map((label) => {
       const text = label.querySelector('span')!.getBoundingClientRect();
-      const trigger = label.querySelector('button')!.getBoundingClientRect();
       const icon = label.querySelector('svg')!.getBoundingClientRect();
-      return { gap: trigger.left - text.right, center: (icon.top + icon.bottom - text.top - text.bottom) / 2, size: icon.width };
+      return { gap: icon.left - text.right, center: (icon.top + icon.bottom - text.top - text.bottom) / 2, size: icon.width };
     }));
     for (const box of boxes) {
       expect(box.gap).toBe(4);
       expect(Math.abs(box.center)).toBeLessThanOrEqual(1);
-      expect(box.size).toBe(13);
+      expect(box.size).toBe(14);
     }
     const trigger = page.getByRole('button', { name: width === 390 ? 'Arti status Nonaktif' : locale === 'id' ? 'Arti status Aktif' : 'About Active' });
     const tooltip = page.locator('[data-slot=tooltip-content]');
@@ -60,7 +59,7 @@ for (const { width, locale, theme } of [
     const before = await counts();
     await page.screenshot({ path: info.outputPath('users-stats.png'), animations: 'disabled' });
     if (touch) {
-      const label = trigger.locator('..').locator('span').first();
+      const label = trigger.locator('..').locator('.users-metric-label > span');
       const bounds = (await label.boundingBox())!;
       await page.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     } else {
