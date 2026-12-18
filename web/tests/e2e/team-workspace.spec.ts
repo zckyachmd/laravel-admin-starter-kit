@@ -17,7 +17,7 @@ test('switching teams keeps the session and fetches only the explicit new team d
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: {
-      ...payload.data, active_team_id: fixtureId(11), active_team_name: 'Design', teams, navigation: memberNavigation,
+      ...payload.data, can_use_instance: false, active_team_id: fixtureId(11), active_team_name: 'Design', teams, navigation: memberNavigation,
     } } });
   });
   await page.route('**/api/v1/auth/team', (route) => {
@@ -87,7 +87,7 @@ test('team admission exposes consent by default and requires the server option f
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: {
-      ...payload.data, active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }],
+      ...payload.data, can_use_instance: false, active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }],
     } } });
   });
   await page.route(`**/api/v1/teams/${fixtureId(11)}/users?*`, (route) =>
@@ -184,7 +184,7 @@ test('application admin can view a team directory without seeing team actions, t
   await page.getByRole('button', { name: 'Switch team: Application' }).click();
   await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button', { name: 'Delivery Read only' }).click();
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-  await nav.getByRole('link', { name: 'Teams', exact: true }).click();
+  await page.goto('/teams/' + team.id + '?lang=en');
   await expect(page.getByText('Delivery Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Read-only access', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download team directory' })).toHaveCount(0);
@@ -202,6 +202,7 @@ test('application admin can view a team directory without seeing team actions, t
   await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button', { name: /Application-wide access/ }).click();
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Diagnostics' })).toBeVisible();
+  await nav.getByRole('link', { name: 'Teams', exact: true }).click();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);
   await nav.getByRole('link', { name: 'Roles', exact: true }).click();
   await page.getByRole('button', { name: 'Manage access · Browser Fixture Admin', exact: true }).click();
@@ -220,7 +221,7 @@ test('stale team page recovers without clearing search, language or section', as
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: {
-      ...payload.data, active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }],
+      ...payload.data, can_use_instance: false, active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }],
     } } });
   });
   await page.route(`**/api/v1/teams/${fixtureId(11)}/users?*`, (route) => {

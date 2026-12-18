@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { Outlet, useMatch } from '@tanstack/react-router';
 import { directoryReturnSearch } from '@/features/users/lib/user-detail-links';
-import { PortalRedirect, usePortalSearchParams } from '@/lib/portal-routing';
+import { PortalLink, PortalRedirect, usePortalSearchParams } from '@/lib/portal-routing';
 import { useWorkspaceOutlet } from './workspace-context';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
@@ -37,6 +37,7 @@ const InstanceRoleAssignments = lazy(() => import('@/features/users/components/i
 const RoleManagement = lazy(() => import('@/features/users/components/role-management').then((module) => ({ default: module.RoleManagement })));
 const AccessRequestMonitor = lazy(() => import('@/features/access-requests/components/access-request-monitor').then((module) => ({ default: module.AccessRequestMonitor })));
 const TeamIndex = lazy(() => import('@/features/teams/pages/team-index').then((module) => ({ default: module.TeamIndex })));
+const TeamAccessRequests = lazy(() => import('@/features/access-requests/components/team-access-requests').then((module) => ({ default: module.TeamAccessRequests })));
 const TeamDirectory = lazy(() => import('@/features/teams/pages/team-directory').then((module) => ({ default: module.TeamDirectory })));
 const UsersQueryScope = lazy(() => import('@/features/users/users-query-scope').then((module) => ({ default: module.UsersQueryScope })));
 // Keep the drawer shell with the directory bundle; its data remains lazy and permission-bound.
@@ -120,10 +121,8 @@ export function ScopedTeamRoute({ teamId, destination }: { teamId: string; desti
   const authorizedRoster = Boolean(choice || active);
   if (!authorizedRoster) return <ScopedTeamUnavailable locale={locale} />;
   const key = `${identity.id}:${teamId}:${readOnly}`;
-  if (destination === 'members') return <TeamDirectory key={key} accountId={identity.id} teamId={teamId} teamName={name} locale={locale}
-    readOnly={readOnly} expireSession={expireSession} presenceTransport={directoryPresenceTransport} />;
-  if (readOnly) return <ScopedTeamUnavailable locale={locale} />;
-  return <ScopedTeamDestination key={key + ':' + destination} {...{ teamId, destination, locale, expireSession }} accountId={identity.id} />;
+  return <ScopedTeamWorkspace key={key} {...{ teamId, destination, locale, expireSession, readOnly }} teamName={name}
+    accountId={identity.id} presenceTransport={directoryPresenceTransport} />;
 }
 
 function ScopedTeamUnavailable({ locale }: { locale: Locale }) {
@@ -132,12 +131,15 @@ function ScopedTeamUnavailable({ locale }: { locale: Locale }) {
   </AlertDescription></Alert></>;
 }
 
-function ScopedTeamDestination({ teamId, destination, accountId, locale, expireSession }: {
-  teamId: string; destination: Exclude<TeamDestination, 'members'>; accountId: string; locale: Locale; expireSession: () => void;
+function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSession, readOnly, teamName, presenceTransport }: {
+  teamId: string; destination: TeamDestination; accountId: string; locale: Locale; expireSession: () => void;
+  readOnly: boolean; teamName?: string; presenceTransport?: Parameters<typeof TeamDirectory>[0]['presenceTransport'];
 }) {
+  const [search] = usePortalSearchParams();
   const [navigation, setNavigation] = useState<ScopedTeamNavigation | null>();
   const expire = useEffectEvent(expireSession);
   useEffect(() => {
+    if (readOnly) return;
     const controller = new AbortController();
     readTeamWorkspaceNavigation(teamId, controller.signal).then((result) => {
       if (!controller.signal.aborted) setNavigation(result);
@@ -147,13 +149,33 @@ function ScopedTeamDestination({ teamId, destination, accountId, locale, expireS
       setNavigation(null);
     });
     return () => controller.abort();
-  }, [teamId]);
-  if (navigation === undefined) return <p role="status">{teamDirectoryCopy[locale].waiting}</p>;
-  if (destination === 'activity' && navigation?.activity) return <ActivityPage {...{ accountId, teamId, locale, expireSession }}/>;
-  if (destination === 'audit-trail' && navigation?.audit_trail) return <AuditTrailPage {...{ accountId, teamId, locale, expireSession }} readOnly={false}/>;
-  if (destination === 'access-requests' && navigation?.access_requests) return <>
+  }, [teamId, readOnly]);
+  const t = teamDirectoryCopy[locale];
+  const sections = [
+    ['members', t.membersSection, true],
+    ['access-requests', accessTitles[locale].accessRequests, navigation?.access_requests],
+    ['activity', activityCopy[locale].title, navigation?.activity],
+    ['audit-trail', auditTrailCopy[locale].title, navigation?.audit_trail],
+  ] as const;
+  const available = sections.filter((section) => section[2]);
+  const sectionLinks = !readOnly && available.length > 1 ? <nav aria-label={t.sections}
+    className="mb-3 flex max-w-full items-center gap-4 overflow-x-auto text-sm">
+    {available.map(([path, label]) => <PortalLink key={path} to={teamWorkspaceHref(teamId, path, search.get('lang'))}
+      aria-current={destination === path ? 'page' : undefined}
+      className="shrink-0 whitespace-nowrap border-b-2 border-transparent px-1 py-2 text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)] aria-[current=page]:border-[var(--text)] aria-[current=page]:text-[var(--text)]">
+      {label}
+    </PortalLink>)}
+  </nav> : null;
+  if (destination === 'members') return <TeamDirectory {...{ accountId, teamId, teamName, locale, readOnly, expireSession, presenceTransport }}
+    sectionLinks={sectionLinks}/>;
+  if (!readOnly && navigation === undefined) return <p role="status">{t.waiting}</p>;
+  if (!readOnly && destination === 'activity' && navigation?.activity) return <>{sectionLinks}
+    <ActivityPage {...{ accountId, teamId, locale, expireSession }}/></>;
+  if (!readOnly && destination === 'audit-trail' && navigation?.audit_trail) return <>{sectionLinks}
+    <AuditTrailPage {...{ accountId, teamId, teamName, locale, expireSession }} readOnly={false}/></>;
+  if (!readOnly && destination === 'access-requests' && navigation?.access_requests) return <>{sectionLinks}
     <PageHeading title={accessTitles[locale].accessRequests}/>
-    <AccessRequestMonitor {...{ accountId, teamId, locale, expireSession }}/>
+    <TeamAccessRequests {...{ accountId, teamId, locale, expireSession }}/>
   </>;
   return <ScopedTeamUnavailable locale={locale}/>;
 }

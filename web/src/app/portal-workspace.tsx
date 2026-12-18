@@ -35,6 +35,7 @@ import { Button } from '@/components/ui/button';
 import { WorkspaceRoutePending, useWorkspacePresentation } from './route-chrome';
 import { ModuleVisit } from '@/features/activity/module-visit';
 import { TeamSwitcher } from '@/features/teams/components/team-switcher';
+import { teamWorkspaceHref } from '@/features/teams/lib/team-workspace-links';
 import { listenForClientErrors, reportRuntimeError } from '@/lib/api/client-telemetry';
 
 import { workspaceNavigation } from './workspace-navigation';
@@ -222,7 +223,12 @@ function WorkspaceFrame({ route, identity, initialPreferences, signOut, updateId
   const teamLabel = `${t.activeTeam}: ${teamName}`;
   const team = (mobile?: MobileTeamPicker) => identity.teams && (teamName || identity.can_use_instance || identity.teams.length > 0)
     ? <TeamSwitcher key={identity.id} identity={identity} locale={locale} disabled={controlsDisabled || connectivity.status === 'offline'}
-        updateIdentity={updateIdentity} expireSession={expireSession} mobile={mobile} />
+        updateIdentity={(patch) => {
+          updateIdentity(patch);
+          if (page === 'teams' && identity.can_use_instance !== true && patch.active_team_id) {
+            void navigate(teamWorkspaceHref(patch.active_team_id, 'members', override ?? null));
+          }
+        }} expireSession={expireSession} mobile={mobile} />
     : teamName && <div className="portal-active-team" role="group" aria-label={teamLabel} title={teamLabel}>
     <span className="portal-team-mark" aria-hidden="true">{teamInitials}</span>
     <span className="portal-nav-name">{teamName}</span>

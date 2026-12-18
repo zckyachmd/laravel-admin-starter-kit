@@ -1,5 +1,5 @@
 import { DownloadIcon, EllipsisIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { DataTable, type DataColumn } from '@/components/data-table';
 import { DataTableViewport } from '@/components/data-table-viewport';
 import { PageHeading } from '@/components/page-heading';
@@ -29,8 +29,8 @@ type Roster = { key: string; rows: TeamRosterMember[]; meta: TeamDirectoryPage['
 type Fault = { key: string; append: boolean };
 const perPage = 25;
 
-export function TeamDirectory({ accountId, teamId, teamName, locale, expireSession, readOnly = false, presenceTransport }: {
-  accountId: string; teamId: string; teamName?: string; locale: Locale; expireSession: () => void; readOnly?: boolean; presenceTransport?: RealtimeTransport;
+export function TeamDirectory({ accountId, teamId, teamName, locale, expireSession, readOnly = false, presenceTransport, sectionLinks }: {
+  accountId: string; teamId: string; teamName?: string; locale: Locale; expireSession: () => void; readOnly?: boolean; presenceTransport?: RealtimeTransport; sectionLinks?: ReactNode;
 }) {
   const t = teamDirectoryCopy[locale];
   const index = teamIndexCopy[locale];
@@ -149,6 +149,7 @@ export function TeamDirectory({ accountId, teamId, teamName, locale, expireSessi
   return <div className="users-directory team-roster">
     <PageHeading title={teamName ? `${t.title} · ${teamName}` : t.title} description={t.description} actions={!readOnly && ownership &&
       <TeamOwnershipControls {...{ ownership, setOwnership, reloadOwnership, teamId, accountId, teamName, locale, expireSession, refresh }} />} />
+    {sectionLinks}
     {readOnly && <p className="team-roster-access"><Badge variant="outline">{t.readOnly}</Badge></p>}
     <div className="users-toolbar team-roster-toolbar">
       <form role="search" onSubmit={(event) => { event.preventDefault(); updateQuery(usersQuery(new URLSearchParams({ q: draft })).q, 1, true); }}>
