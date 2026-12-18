@@ -3981,6 +3981,36 @@ paths:
           description: Missing, invalid, or expired CSRF token
         '429':
           description: Too many attempts
+  /api/v1/teams/{team}/workspace-navigation:
+    get:
+      tags: [Teams]
+      operationId: readTeamWorkspaceNavigation
+      summary: Read authorized tabs for an explicit team without changing the active workspace
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+      responses:
+        '200':
+          description: Tabs available within this team; instance observers receive no private tab access.
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'private, no-store' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [access_requests, activity, audit_trail]
+                    properties:
+                      access_requests: { type: boolean }
+                      activity: { type: boolean }
+                      audit_trail: { type: boolean }
+        '401': { description: No valid authenticated session }
+        '403': { description: Account does not have workspace access }
+        '404': { description: Team is absent or unavailable to the account }
+        '503': { description: Workspace policy is not ready }
   /api/v1/teams/{team}/activity:
     get:
       operationId: listTeamActivity

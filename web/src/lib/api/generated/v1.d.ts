@@ -1664,6 +1664,23 @@ export interface paths {
         patch: operations["markTeamNotificationRead"];
         trace?: never;
     };
+    "/api/v1/teams/{team}/workspace-navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read authorized tabs for an explicit team without changing the active workspace */
+        get: operations["readTeamWorkspaceNavigation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams/{team}/activity": {
         parameters: {
             query?: never;
@@ -9654,6 +9671,63 @@ export interface operations {
             };
             /** @description Too many attempts */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readTeamWorkspaceNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tabs available within this team; instance observers receive no private tab access. */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            access_requests: boolean;
+                            activity: boolean;
+                            audit_trail: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account does not have workspace access */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team is absent or unavailable to the account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace policy is not ready */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

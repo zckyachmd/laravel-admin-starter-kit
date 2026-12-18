@@ -33,8 +33,9 @@ final readonly class ResolveTeamContext
         $team = Team::query()->active()->whereKey($identifier)->firstOrFail();
         $teamId = $team->id;
         $observer = ! $team->members()->whereKey($user->getKey())->exists();
-        // Observe only the existing directory read, not every GET (for example, export and private inbox).
-        abort_if($observer && (! $request->routeIs('api.v1.teams.users.index') || ! $this->workspace->canObserve($user)), 404);
+        // Observers receive the directory and a capability response with no private tab access.
+        abort_if($observer && (! $request->routeIs('api.v1.teams.users.index', 'api.v1.teams.workspace-navigation.show')
+            || ! $this->workspace->canObserve($user)), 404);
 
         $previous = $this->permissions->getPermissionsTeamId();
         $this->permissions->setPermissionsTeamId($observer ? null : $teamId);

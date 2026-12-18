@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Activity\RecordPortalVisit;
 use App\Http\Controllers\Api\V1\Audit\ListAuditTrail;
 use App\Http\Controllers\Api\V1\Notifications\AuthorizeInboxBroadcast;
 use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
+use App\Http\Controllers\Api\V1\Teams\ReadTeamWorkspaceNavigation;
 use App\Http\Controllers\Api\V1\Teams\TeamAdmissionController;
 use App\Http\Controllers\Api\V1\Teams\TeamOwnershipTransferController;
 use App\Http\Controllers\Api\V1\Users\ExportTeamUsers;
@@ -15,6 +16,7 @@ use App\Support\PublicIds;
 use Illuminate\Support\Facades\Route;
 
 Route::group([], __DIR__.'/team-access.php');
+Route::get('/workspace-navigation', ReadTeamWorkspaceNavigation::class)->name('workspace-navigation.show');
 Route::get('/users/export', ExportTeamUsers::class)->name('users.export');
 
 if (config('auth.access.team_member_admission_allowed') === true) {

@@ -37,10 +37,16 @@ test('Teams Index creates an owned UUIDv7 team and sorts actual owners and membe
   const listing = '/api/v1/teams';
   const initial = await request.get(listing, { headers: accept });
   expect(initial.status()).toBe(200);
-  expect(await initial.json()).toMatchObject({
+  const initialBody: { data: TeamIndexRow[]; meta: { can_create: boolean } } = await initial.json();
+  expect(initialBody).toMatchObject({
     meta: { can_create: true },
     data: expect.arrayContaining([expect.objectContaining({ name: 'Other Fixture Team', owner: null })]),
   });
+  const observerTeam = initialBody.data.find(({ name }) => name === 'Other Fixture Team');
+  if (!observerTeam) throw new Error('Expected an observed fixture team without a membership.');
+  const observerTabs = await request.get(`/api/v1/teams/${observerTeam.id}/workspace-navigation`, { headers: accept });
+  expect(observerTabs.status()).toBe(200);
+  expect(await observerTabs.json()).toEqual({ data: { access_requests: false, activity: false, audit_trail: false } });
 
   const creation = await request.post(listing, {
     data: body, headers: { ...accept, ...await csrf(request), 'X-Expected-Account': actor.id },
@@ -70,6 +76,13 @@ test('Teams Index creates an owned UUIDv7 team and sorts actual owners and membe
   expect(new Set(counts).size).toBeGreaterThan(1);
   expect(counts).toEqual(counts.toSorted((a, b) => b - a));
 
+  const memberTabs = await request.get(`/api/v1/teams/${created.id}/workspace-navigation`, { headers: accept });
+  expect(memberTabs.status()).toBe(200);
+  expect(await memberTabs.json()).toMatchObject({
+    data: { access_requests: expect.any(Boolean), activity: true, audit_trail: expect.any(Boolean) },
+  });
+  const untouched = await request.get('/api/v1/auth/session', { headers: accept });
+  expect(await untouched.json()).toMatchObject({ data: { active_team_id: null } });
   const selection = await request.put('/api/v1/auth/team', {
     data: { team_id: created.id }, headers: { ...accept, ...await csrf(request), 'X-Expected-Account': actor.id },
   });
