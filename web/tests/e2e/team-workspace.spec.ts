@@ -59,7 +59,7 @@ test('switching teams keeps the session and fetches only the explicit new team d
   await expect(access.getByText('users.read', { exact: true })).toBeVisible();
   await access.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Switch team: Design' }).click();
-  await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button').filter({ hasText: /^Support$/ }).click();
+  await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button').filter({ has: page.getByText('Support', { exact: true }) }).click();
   await expect(page.getByText('Support Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Design Fixture', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Manage access · Support Fixture', exact: true }).click();
