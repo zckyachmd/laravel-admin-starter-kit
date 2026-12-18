@@ -16,7 +16,7 @@ const copy = {
 
 export const signInMethodsLabel = { id: copy.id.heading, en: copy.en.heading } as const;
 
-export function RecoveryControls({ id, accountId, locale, expireSession, security, name, email, passkeyCount, refresh, onConfirmingChange, sessionRow }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; email?: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void; sessionRow?: ReactNode }) {
+export function RecoveryControls({ id, accountId, locale, expireSession, security, canOpenSecurity, name, email, passkeyCount, refresh, onConfirmingChange, sessionRow }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; canOpenSecurity?: boolean; name: string; email?: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void; sessionRow?: ReactNode }) {
   const t = copy[locale];
   const [capabilities, setCapabilities] = useState<Awaited<ReturnType<typeof readUserSecurityRecovery>> | null>();
   const [factor, setFactor] = useState<RecoveryFactor>();
@@ -34,7 +34,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     return () => abort.abort();
   }, [id, recoveryRevision]);
 
-  const canSend = capabilities?.can_resend_verification === true && security?.email_verified === false;
+  const canSend = capabilities?.can_resend_verification === true;
   const confirming = canSend && open;
   useLayoutEffect(() => {
     onConfirmingChange(confirming || factor !== undefined);
@@ -48,9 +48,9 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     { name: t.passkey, enabled: security?.passkey_configured, positive: registered, negative: t.noPasskeys },
     { name: t.totp, enabled: security?.totp_configured, positive: t.active, negative: t.inactive },
   ];
-  const checkingActions = capabilities === undefined && (security?.email_verified === false
+  const checkingActions = capabilities === undefined && (canOpenSecurity || security?.email_verified === false
     || security?.passkey_configured === true || security?.totp_configured === true);
-  const requiresApproval = methods.slice(1).some(({ enabled }, index) => enabled === true && canRecover(index === 0 ? 'passkeys' : 'totp'));
+  const requiresApproval = canRecover('passkeys') || canRecover('totp');
   const recoveryUnavailable = !requiresApproval && (
     (security?.passkey_configured === true && capabilities?.can_disable_passkeys === false) ||
     (security?.totp_configured === true && capabilities?.can_disable_totp === false)
@@ -65,7 +65,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     <ul className="user-detail-methods" aria-busy={checkingActions || undefined}>
     {methods.map(({ name, enabled, positive, negative }, index) => {
       const method = index === 1 ? 'passkeys' : 'totp';
-      const hasAction = index === 0 ? canSend : enabled === true && canRecover(method);
+      const hasAction = index === 0 ? canSend : canRecover(method);
       const status = enabled == null ? t.unavailable : enabled ? positive : negative;
       return <li key={name} className="user-detail-method security-method" data-has-action={hasAction || undefined}>
         <strong>{name}</strong>

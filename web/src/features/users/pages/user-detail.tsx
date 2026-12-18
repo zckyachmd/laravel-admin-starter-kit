@@ -159,7 +159,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           </section>
         </div>}
         {tab === 'security' && <div className="user-detail-security">
-          <RecoveryControls key={id} name={detail.name} email={detail.email} security={detail.security} passkeyCount={safePasskeyCount(detail.security)}
+          <RecoveryControls key={id} name={detail.name} email={detail.email} security={detail.security} canOpenSecurity={detail.can_open_security} passkeyCount={safePasskeyCount(detail.security)}
             refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }}
             sessionRow={sessions ? <UserSessionsRow name={detail.name} email={detail.email} control={sessions} onEnded={retry}
               onConfirmingChange={setSessionConfirming} {...{ id, accountId, locale, expireSession }} /> : undefined} />

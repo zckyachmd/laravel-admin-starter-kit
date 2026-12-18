@@ -113,7 +113,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
         void navigate(userTeamsLink(user.name, search.get('lang')));
       } });
     }
-    if (user.security !== undefined) {
+    if (user.security !== undefined || user.can_open_security === true) {
       values.push({ id: 'security', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
     }
     if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
