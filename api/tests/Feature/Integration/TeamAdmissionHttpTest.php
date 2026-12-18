@@ -321,4 +321,65 @@ final class TeamAdmissionHttpTest extends TestCase
         $this->actingAs($admin)->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertConflict();
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
     }
+
+    public function test_verified_recipient_can_preview_and_decide_private_invitation_only_once(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $recipient = User::factory()->create();
+        $other = User::factory()->create();
+        $unverified = User::factory()->unverified()->create();
+        $this->artisan('sync:settings')->assertSuccessful();
+        InstanceSettings::set('team_direct_add', false);
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
+        $issue = '/api/v1/team-administration/'.$team.'/invitations';
+        $this->actingAs($admin)->postJson($issue, ['email' => $unverified->email, 'password' => self::PASSWORD], self::ORIGIN)->assertAccepted();
+        $this->assertDatabaseEmpty('notifications');
+        for ($i = 0; $i < 2; $i++) {
+            $this->postJson($issue, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertAccepted();
+        }
+        $this->assertDatabaseCount('notifications', 1);
+        $notice = DB::table('notifications')->sole();
+        $this->assertSame($recipient->id, $notice->notifiable_id);
+        $this->assertSame('team_invitation_received', $notice->type);
+        $this->assertSame([], json_decode($notice->data, true, flags: JSON_THROW_ON_ERROR));
+        $path = '/api/v1/auth/team-invitations/in-app';
+        $item = $path.'/'.$notice->id;
+        $this->actingAs($unverified)->getJson($path)->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($other)->getJson($item)->assertNotFound();
+        $this->postJson($item.'/accept', [], self::ORIGIN + ['X-Expected-Account' => $other->id])->assertNotFound();
+        $this->actingAs($recipient)->getJson($path)->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson($item)->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.inviter_name', $admin->name)
+            ->assertJsonMissingPath('data.email')->assertJsonMissingPath('data.token');
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+
+        $this->postJson($item.'/accept', [], self::ORIGIN)->assertConflict();
+        $this->postJson($item.'/accept', [], self::ORIGIN + ['X-Expected-Account' => $recipient->id])->assertNoContent();
+        $this->getJson($item)->assertOk()->assertJsonPath('data.status', 'accepted');
+        $this->postJson($item.'/decline', [], self::ORIGIN + ['X-Expected-Account' => $recipient->id])->assertConflict();
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $recipient->id]);
+    }
+
+    public function test_private_invitation_binding_fails_closed_after_email_change_or_expiry(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $recipient = User::factory()->create();
+        $this->artisan('sync:settings')->assertSuccessful();
+        InstanceSettings::set('team_direct_add', false);
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
+        $this->actingAs($admin)->postJson('/api/v1/team-administration/'.$team.'/invitations',
+            ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertAccepted();
+        $id = DB::table('notifications')->sole()->id;
+        $path = '/api/v1/auth/team-invitations/in-app/'.$id;
+        $original = $recipient->email;
+        $recipient->forceFill(['email' => 'replacement@example.test'])->saveOrFail();
+        $this->actingAs($recipient)->getJson($path)->assertNotFound();
+        $recipient->forceFill(['email' => $original])->saveOrFail();
+        DB::table('team_invitations')->where('in_app_id', $id)->update(['expires_at' => now('UTC')->subSecond()]);
+        $this->getJson($path)->assertOk()->assertJsonPath('data.status', 'expired');
+        $this->postJson($path.'/decline', [], self::ORIGIN + ['X-Expected-Account' => $recipient->id])->assertConflict();
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+    }
 }

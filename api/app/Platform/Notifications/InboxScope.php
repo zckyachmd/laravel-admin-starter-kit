@@ -43,6 +43,12 @@ final readonly class InboxScope
      */
     public static function allows(User $user, ?string $teamId, NotificationType $type): bool
     {
+        if ($type === NotificationType::TeamInvitationReceived) {
+            // Private items may ride an existing authorized inbox, but cannot grant inbox access.
+            return ! $user->is_disabled && ! $user->requires_setup && $user->email_verified_at !== null
+                && array_any(NotificationType::cases(), static fn (NotificationType $other): bool => $other !== $type
+                    && self::allows($user, $teamId, $other));
+        }
         if ($type->isPrivateFactorRecovery()) {
             return config('auth.access.user_factor_recovery_enabled') === true
                 && Gate::forUser($user)->allows($type->permission());

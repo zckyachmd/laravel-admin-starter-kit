@@ -3,6 +3,7 @@
 namespace App\Actions\Teams;
 
 use App\Actions\Settings\SyncSettingsCatalog;
+use App\Events\NotificationCreated;
 use App\Jobs\Auth\DeliverTeamInvitation;
 use App\Models\Team;
 use App\Models\User;
@@ -11,12 +12,14 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Platform\Notifications\NotificationType;
 use App\Platform\Settings\InstanceSettings;
 use App\Rules\AccountEmail;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
@@ -62,10 +65,17 @@ final readonly class ManageTeamInvitations
             && preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?\z~D', $origin) !== 1, 404);
         $queue = $this->queueConnection();
 
+        // Email-only invitations keep the exact existing response. A uniquely matched verified
+        // account can additionally receive a private inbox item after its account row is locked.
+        $matches = $candidateId === null
+            ? User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->pluck('id')
+            : collect([$candidateId]);
+        $bindingId = $matches->count() === 1 ? $matches->first() : null;
+
         try {
-            DB::transaction(function () use ($teamId, $actorId, $email, $requestId, $origin, $queue, $password, $code, $instanceIssuer, $candidateId): void {
+            DB::transaction(function () use ($teamId, $actorId, $email, $requestId, $origin, $queue, $password, $code, $instanceIssuer, $candidateId, $bindingId): void {
                 Team::query()->active()->lockForUpdate()->findOrFail($teamId);
-                $accounts = User::query()->whereKey($candidateId === null ? [$actorId] : [$actorId, $candidateId])
+                $accounts = User::query()->whereKey($bindingId === null ? [$actorId] : [$actorId, $bindingId])
                     ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 $actor = $accounts->get($actorId);
                 $this->ensureEnabledForWrite(issuing: true);
@@ -85,9 +95,17 @@ final readonly class ManageTeamInvitations
                 if ($existing !== null && Carbon::parse($existing->expires_at, 'UTC')->isFuture()) {
                     return;
                 }
+                $bound = $bindingId === null ? null : $accounts->get($bindingId);
+                $bound = $bound instanceof User && $bound->email_verified_at !== null
+                    && $this->matchesRecipient($bound, $recipient)
+                    && TeamAdmissionCandidates::query($teamId, $actorId, requireVerified: true)->whereKey($bound->id)->exists()
+                    ? $bound : null;
+                $inboxId = $bound === null ? null : (string) Str::uuid7();
                 $token = bin2hex(random_bytes(32));
                 $values = [
                     'team_id' => $teamId,
+                    'in_app_id' => $inboxId,
+                    'in_app_recipient_id' => $bound?->id,
                     'issuer_id' => $actorId,
                     'recipient_digest' => $recipient,
                     'token_digest' => hash('sha256', $token),
@@ -102,6 +120,15 @@ final readonly class ManageTeamInvitations
                     : (int) $existing->id;
                 if ($existing !== null) {
                     DB::table('team_invitations')->where('id', $id)->update($values);
+                }
+
+                if ($bound !== null) {
+                    $type = NotificationType::TeamInvitationReceived->value;
+                    DB::table('notifications')->insert([
+                        'id' => $inboxId, 'notifiable_type' => $bound->getMorphClass(), 'notifiable_id' => $bound->id,
+                        'type' => $type, 'data' => '[]', 'created_at' => now('UTC'), 'updated_at' => now('UTC'),
+                    ]);
+                    NotificationCreated::dispatch($inboxId, $bound->id, $type, false);
                 }
 
                 // Audit, encrypted job, and invitation must all commit together.
@@ -161,15 +188,95 @@ final readonly class ManageTeamInvitations
                     $this->invalid();
                 }
 
-                if ($accept) {
-                    AddTeamMember::attach($team->id, $actor);
-                }
-                $timestamp = $accept ? 'accepted_at' : 'declined_at';
-                DB::table('team_invitations')->where('id', $entry->id)->update([$timestamp => now('UTC')]);
-                $this->audit->record(DB::connection(), $accept ? $actor->id : null, $accept ? $actor->id : null,
-                    $accept ? 'team_invitation_accepted' : 'team_invitation_declined',
-                    $accept ? 'Team invitation accepted' : 'Team invitation declined',
-                    properties: ['request_id' => $requestId], teamId: $team->id);
+                $this->recordDecision($team, $actor, $entry, $requestId, $accept);
+            }, attempts: 3);
+        } catch (QueryException) {
+            abort(503, __('invitations.unavailable'));
+        }
+    }
+
+    private function recordDecision(Team $team, User $actor, \stdClass $entry, string $requestId, bool $accept): void
+    {
+        if ($accept) {
+            AddTeamMember::attach($team->id, $actor);
+        }
+        $timestamp = $accept ? 'accepted_at' : 'declined_at';
+        DB::table('team_invitations')->where('id', $entry->id)->update([$timestamp => now('UTC')]);
+        $this->audit->record(DB::connection(), $accept ? $actor->id : null, $accept ? $actor->id : null,
+            $accept ? 'team_invitation_accepted' : 'team_invitation_declined',
+            $accept ? 'Team invitation accepted' : 'Team invitation declined',
+            properties: ['request_id' => $requestId], teamId: $team->id);
+    }
+
+    public function listInApp(User $actor): array
+    {
+        abort_unless($this->enabled(), 404);
+        if ($actor->is_disabled || $actor->requires_setup || $actor->email_verified_at === null) {
+            return [];
+        }
+
+        return DB::table('team_invitations')->where('in_app_recipient_id', $actor->id)
+            ->whereNotNull('in_app_id')->whereNull('accepted_at')->whereNull('declined_at')
+            ->where('expires_at', '>', now('UTC'))->latest('id')->limit(50)->get()
+            ->map(fn ($entry) => $this->presentInApp($actor, $entry))->filter(fn ($invite) => ($invite['status'] ?? null) === 'pending')->values()->all();
+    }
+
+    public function readInApp(User $actor, string $id): array
+    {
+        abort_unless($this->enabled(), 404);
+        $entry = DB::table('team_invitations')->where('in_app_id', $id)->where('in_app_recipient_id', $actor->id)->first();
+        $view = $this->presentInApp($actor, $entry);
+        abort_if($view === null, 404);
+
+        return $view;
+    }
+
+    private function presentInApp(User $actor, ?\stdClass $entry): ?array
+    {
+        if ($entry === null || $entry->in_app_recipient_id !== $actor->id || $actor->email_verified_at === null
+            || ! $this->matchesRecipient($actor, $entry->recipient_digest)
+            || ! hash_equals($entry->origin_digest, hash('sha256', (string) config('app.url')))) {
+            return null;
+        }
+        $team = Team::query()->active()->find($entry->team_id);
+        if ($team === null) {
+            return null;
+        }
+
+        $expires = Carbon::parse($entry->expires_at, 'UTC');
+        $status = match (true) {
+            $entry->accepted_at !== null => 'accepted',
+            $entry->declined_at !== null => 'declined',
+            ($entry->revoked_at ?? null) !== null => 'revoked',
+            ! $expires->isFuture() => 'expired',
+            $this->usable($entry) => 'pending',
+            default => 'unavailable',
+        };
+
+        $inviter = $status === 'pending' ? User::query()->find($entry->issuer_id) : null;
+
+        return ['id' => $entry->in_app_id, 'team_name' => $team->name, 'expires_at' => $expires->toISOString(), 'status' => $status,
+            ...($inviter instanceof User ? ['inviter_name' => $inviter->name] : [])];
+    }
+
+    public function decideInApp(User $actor, string $id, string $requestId, bool $accept): void
+    {
+        abort_unless($this->enabled(), 404);
+        $found = DB::table('team_invitations')->where('in_app_id', $id)->where('in_app_recipient_id', $actor->id)->value('team_id');
+        abort_if($found === null, 404);
+        try {
+            DB::transaction(function () use ($actor, $id, $requestId, $accept, $found): void {
+                $team = Team::query()->active()->lockForUpdate()->find($found);
+                $current = User::query()->lockForUpdate()->find($actor->id);
+                $this->ensureEnabledForWrite();
+                $entry = DB::table('team_invitations')->where('team_id', $found)
+                    ->where('in_app_id', $id)->where('in_app_recipient_id', $actor->id)->lockForUpdate()->first();
+                abort_unless($team !== null && $current instanceof User && $entry !== null, 404);
+                $view = $this->presentInApp($current, $entry);
+                abort_if($view === null, 404);
+                abort_unless($view['status'] === 'pending', 409);
+                $this->recordDecision($team, $current, $entry, $requestId, $accept);
+                $current->notifications()->whereKey($id)->update(['read_at' => now('UTC')]);
             }, attempts: 3);
         } catch (QueryException) {
             abort(503, __('invitations.unavailable'));

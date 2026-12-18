@@ -106,7 +106,7 @@ final class NotificationsController
         } else {
             $notifications->where(fn (Builder $rows) => $rows->where('team_id', $scope->teamId)
                 ->orWhere(fn (Builder $personal) => $personal->whereNull('team_id')
-                    ->whereIn('type', NotificationType::privateFactorRecoveryTypes())));
+                    ->whereIn('type', [...NotificationType::privateFactorRecoveryTypes(), NotificationType::TeamInvitationReceived->value])));
         }
 
         return $notifications;

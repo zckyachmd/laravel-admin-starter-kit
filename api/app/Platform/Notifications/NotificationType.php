@@ -8,6 +8,8 @@ use App\Platform\PortalPaths;
 
 enum NotificationType: string
 {
+    case TeamInvitationReceived = 'team_invitation_received';
+
     case AccessRequestSubmitted = 'portal_access_request_submitted';
 
     case UserExportReady = 'user_directory_export_ready';
@@ -40,7 +42,7 @@ enum NotificationType: string
         return match ($this) {
             self::AccessRequestSubmitted => AccessRequestReview::CAPABILITY,
             self::UserExportReady, self::UserExportFailed => PermissionCatalog::EXPORT_USERS,
-            self::UserFactorRecoveryRequested, self::UserFactorRecoveryCompleted => PermissionCatalog::MANAGE_OWN_ACCOUNT,
+            self::UserFactorRecoveryRequested, self::UserFactorRecoveryCompleted, self::TeamInvitationReceived => PermissionCatalog::MANAGE_OWN_ACCOUNT,
         };
     }
 
@@ -57,7 +59,7 @@ enum NotificationType: string
 
         // Do not put recipient or business record details on the lock screen.
         return match ($this) {
-            self::UserExportReady, self::UserExportFailed, self::UserFactorRecoveryRequested, self::UserFactorRecoveryCompleted => [
+            self::UserExportReady, self::UserExportFailed, self::UserFactorRecoveryRequested, self::UserFactorRecoveryCompleted, self::TeamInvitationReceived => [
                 'title' => 'New notification',
                 'body' => 'Open the Portal to view.',
                 'url' => PortalPaths::path('dashboard'),

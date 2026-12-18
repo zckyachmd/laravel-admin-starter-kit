@@ -2045,6 +2045,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/team-invitations/in-app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List pending invitations privately bound to the signed-in recipient */
+        get: operations["listInAppTeamInvitations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/team-invitations/in-app/{invitation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview one private invitation without deciding it */
+        get: operations["readInAppTeamInvitation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/team-invitations/in-app/{invitation}/{decision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explicitly accept or decline an invitation bound to this account */
+        post: operations["decideInAppTeamInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/team-invitations/context": {
         parameters: {
             query?: never;
@@ -2100,6 +2151,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        InAppTeamInvitation: {
+            id: components["schemas"]["PublicEntityId"];
+            team_name: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @enum {string} */
+            status: "pending" | "accepted" | "declined" | "expired" | "revoked" | "unavailable";
+            inviter_name?: string;
+        };
         TeamIndexEntry: {
             id: components["schemas"]["PublicEntityId"];
             name: string;
@@ -2577,7 +2637,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "portal_access_request_submitted" | "user_directory_export_ready" | "user_directory_export_failed" | "user_sign_in_factor_recovery_requested" | "user_sign_in_factor_recovery_completed";
+            type: "portal_access_request_submitted" | "user_directory_export_ready" | "user_directory_export_failed" | "user_sign_in_factor_recovery_requested" | "user_sign_in_factor_recovery_completed" | "team_invitation_received";
             /**
              * Format: date-time
              * @description Download deadline for export-ready notifications.
@@ -11243,6 +11303,125 @@ export interface operations {
                 content?: never;
             };
             /** @description Too many candidate searches */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listInAppTeamInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pending invitations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InAppTeamInvitation"][];
+                    };
+                };
+            };
+            /** @description Invitation flow is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readInAppTeamInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation: components["schemas"]["PublicEntityId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitation view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InAppTeamInvitation"];
+                    };
+                };
+            };
+            /** @description Invitation unavailable for this account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    decideInAppTeamInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Account": components["schemas"]["PublicEntityId"];
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                invitation: components["schemas"]["PublicEntityId"];
+                decision: "accept" | "decline";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Decision applied; accepting adds membership only */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Signed-in account or origin not eligible */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invitation unavailable for this account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Terminal invitation or expected account changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CSRF proof needed */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many decisions */
             429: {
                 headers: {
                     [name: string]: unknown;

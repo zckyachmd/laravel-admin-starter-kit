@@ -4845,6 +4845,74 @@ paths:
         '409': { description: Expected account changed }
         '422': { description: Invalid search term }
         '429': { description: Too many candidate searches }
+  /api/v1/auth/team-invitations/in-app:
+    get:
+      operationId: listInAppTeamInvitations
+      tags: [Teams]
+      summary: List pending invitations privately bound to the signed-in recipient
+      responses:
+        '200':
+          description: Pending invitations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/InAppTeamInvitation' }
+        '404': { description: Invitation flow is unavailable }
+  /api/v1/auth/team-invitations/in-app/{invitation}:
+    get:
+      operationId: readInAppTeamInvitation
+      tags: [Teams]
+      summary: Preview one private invitation without deciding it
+      parameters:
+        - in: path
+          name: invitation
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
+      responses:
+        '200':
+          description: Invitation view
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/InAppTeamInvitation' }
+        '404': { description: Invitation unavailable for this account }
+  /api/v1/auth/team-invitations/in-app/{invitation}/{decision}:
+    post:
+      operationId: decideInAppTeamInvitation
+      tags: [Teams]
+      summary: Explicitly accept or decline an invitation bound to this account
+      parameters:
+        - in: path
+          name: invitation
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
+        - in: path
+          name: decision
+          required: true
+          schema: { type: string, enum: [accept, decline] }
+        - in: header
+          name: X-Expected-Account
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
+        - in: header
+          name: X-XSRF-TOKEN
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Decision applied; accepting adds membership only }
+        '403': { description: Signed-in account or origin not eligible }
+        '404': { description: Invitation unavailable for this account }
+        '409': { description: Terminal invitation or expected account changed }
+        '419': { description: CSRF proof needed }
+        '429': { description: Too many decisions }
   /api/v1/auth/team-invitations/context:
     post:
       operationId: readTeamInvitation
@@ -5024,6 +5092,15 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    InAppTeamInvitation:
+      type: object
+      required: [id, team_name, expires_at, status]
+      properties:
+        id: { $ref: '#/components/schemas/PublicEntityId' }
+        team_name: { type: string }
+        expires_at: { type: string, format: date-time }
+        status: { type: string, enum: [pending, accepted, declined, expired, revoked, unavailable] }
+        inviter_name: { type: string }
     TeamIndexEntry:
       type: object
       required: [id, name, description, owner, member_count, status]
@@ -5557,7 +5634,7 @@ components:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [portal_access_request_submitted, user_directory_export_ready, user_directory_export_failed, user_sign_in_factor_recovery_requested, user_sign_in_factor_recovery_completed]
+          enum: [portal_access_request_submitted, user_directory_export_ready, user_directory_export_failed, user_sign_in_factor_recovery_requested, user_sign_in_factor_recovery_completed, team_invitation_received]
         expires_at: { type: string, format: date-time, description: Download deadline for export-ready notifications. }
         format: { type: string, enum: [csv, xlsx], description: File format for new export-ready notifications. }
         failure: { type: string, enum: [empty, limit, unavailable, failed] }
