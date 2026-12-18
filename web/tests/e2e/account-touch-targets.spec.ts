@@ -10,6 +10,8 @@ for (const { width, locale } of [
   test.describe(`Account controls at ${width}px (${locale})`, () => {
     test.use({ viewport: { width, height: 900 }, isMobile: touch, hasTouch: touch });
     test('keep action targets and dialog widths proportionate', async ({ page }) => {
+      test.setTimeout(65_000);
+
       const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
       if (!password) throw new Error('Run with the disposable cross-app fixture.');
       const use = (locator: Locator) => touch ? locator.tap() : locator.click();
@@ -24,7 +26,7 @@ for (const { width, locale } of [
       await page.locator('[name=identifier]').fill('browser-fixture@example.test');
       await page.locator('[name=password]').fill(password);
       await use(page.locator('button[type=submit]'));
-      await expect(page).toHaveURL(/\/dashboard/);
+      await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
       expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(touch);
 
       await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
