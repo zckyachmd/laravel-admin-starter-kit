@@ -19,6 +19,7 @@
   box-shadow: var(--shadow-popover);
   font-size: .875rem;
 }
+.ui-select-content[data-select-layer="above-dialog"] { z-index: 74; }
 .ui-select-viewport { padding: 4px; }
 .ui-select-item {
   display: flex;

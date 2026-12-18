@@ -559,9 +559,6 @@
 }
 
 
-/* Keep the confirmation scrim above its drawer, below the form and its select. */
-.ui-dialog-overlay:has(+ .users-status-confirmation) { z-index: 71; }
-
 @container users-directory (max-width: 42rem) {
   .users-table-controls { row-gap: 10px; }
   .users-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
