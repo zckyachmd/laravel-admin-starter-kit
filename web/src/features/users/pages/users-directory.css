@@ -139,6 +139,8 @@
   color: var(--text);
 }
 .users-search.ui-input-group > .ui-input-group-action:focus-visible { outline-offset: -4px; }
+/* Focus the field or the clear action, not both. */
+.users-search.ui-input-group:has(> .ui-input-group-action:focus-visible) { outline: none; }
 @media (max-width: 720px), (pointer: coarse) {
   /* Keep iOS from zooming the focused text field. */
   .users-search.ui-input-group > input { font-size: 16px; }
