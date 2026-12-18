@@ -19,13 +19,17 @@ function StatusInfo({ name, description, open, anotherOpen, onOpenChange }: {
       }}
       onPointerDown={(event) => { touchWasOpen.current = event.pointerType === 'touch' ? open : undefined; }}
       onClick={(event) => {
-        if (touchWasOpen.current === undefined || event.detail === 0) return;
+        if (event.detail === 0) {
+          // After Escape, keyboard activation can reopen help without moving focus.
+          event.preventDefault();
+          onOpenChange(true);
+          return;
+        }
+        if (touchWasOpen.current === undefined) return;
         event.preventDefault();
         onOpenChange(!touchWasOpen.current);
         touchWasOpen.current = undefined;
-      }}>
-      <InfoIcon size={13} aria-hidden="true" />
-    </TooltipTrigger>
+      }} />
     <TooltipContent side="top" collisionPadding={8} className="users-metric-tooltip">
       {description}
     </TooltipContent>
@@ -60,9 +64,10 @@ export function DirectoryStats({ locale, stats, pending }: {
         <dt>
           <span className="users-metric-label">
             <span>{label}</span>
-            <StatusInfo name={ui.metricInfo(label)} description={description} open={openHint === kind} anotherOpen={openHint !== undefined && openHint !== kind}
-              onOpenChange={(open) => setOpenHint((current) => open ? kind : current === kind ? undefined : current)} />
+            <InfoIcon className="users-metric-info-icon" size={14} aria-hidden="true" />
           </span>
+          <StatusInfo name={ui.metricInfo(label)} description={description} open={openHint === kind} anotherOpen={openHint !== undefined && openHint !== kind}
+            onOpenChange={(open) => setOpenHint((current) => open ? kind : current === kind ? undefined : current)} />
         </dt>
         <dd>{valueOf(value)}</dd>
       </div>)}
