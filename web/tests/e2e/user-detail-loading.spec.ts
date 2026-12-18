@@ -10,7 +10,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
 }
 
 for (const { width, tab, locale, title, loading } of [
@@ -94,24 +94,26 @@ test('failed user detail can be retried in the same drawer', async ({ page }) =>
   expect(attempt).toBe(2);
 });
 
-// Serve the same SPA shell for the initial document when the session is browser-mocked.
-async function openWithMockSession(page: Page, path: string) {
-  await page.route((url) => url.pathname.startsWith(prefix + '/users'), async (route) => {
-    if (route.request().resourceType() !== 'document') return route.fallback();
-    const login = new URL(prefix + '/login?lang=en', route.request().url());
-    await route.fulfill({ response: await route.fetch({ url: login.toString() }) });
-  }, { times: 1 });
-  await page.goto(prefix + path);
+async function signInFixture(page: Page, baseURL: string | undefined) {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!baseURL || !password) throw Error('Use the disposable cross-app fixture.');
+  const headers = { Origin: new URL(baseURL).origin, Accept: 'application/json' };
+  const csrf = await page.request.get('/api/v1/auth/csrf', { headers });
+  expect(csrf.status()).toBe(204);
+  const xsrf = (await page.context().cookies()).find(({ name }) => name === 'XSRF-TOKEN')?.value;
+  if (!xsrf) throw Error('Missing the fixture CSRF cookie.');
+  const login = await page.request.post('/api/v1/auth/login', {
+    headers: { ...headers, 'X-XSRF-TOKEN': decodeURIComponent(xsrf) },
+    data: { identifier: 'browser-fixture@example.test', password },
+  });
+  expect(login.status()).toBe(200);
 }
 
 for (const width of [320, 390, 1440]) {
-  test('detail keeps independent tab loading local at ' + width, async ({ page }, info) => {
+  test('detail keeps independent tab loading local at ' + width, async ({ page, baseURL }, info) => {
     await page.setViewportSize({ width, height: 720 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 10, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
-      meta: { account_preferences: { locale: 'en', theme: 'dark' } },
-    } }));
+    await signInFixture(page, baseURL);
     const gates: Array<() => void> = [];
     function pause() {
       return new Promise<void>((resolve) => { gates.push(resolve); });
@@ -120,6 +122,9 @@ for (const width of [320, 390, 1440]) {
       id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false, teams: [],
       security: { email_verified: false, passkey_configured: false, totp_configured: false },
     };
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+    } }));
     await page.route('**/api/v1/users/42', async (route) => {
       await pause();
       await route.fulfill({ json: { data: member } });
@@ -138,7 +143,7 @@ for (const width of [320, 390, 1440]) {
     });
     const snap = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
     try {
-      await openWithMockSession(page, '/users/42?lang=en&tab=history');
+      await page.goto(prefix + '/users/42?tab=history&lang=en');
       const drawer = page.getByRole('dialog', { name: 'User details' });
       const rows = drawer.locator('.user-detail-body [aria-hidden=true]').filter({ has: page.locator('[data-slot=skeleton]') });
       const body = drawer.locator('.user-detail-body');
@@ -184,7 +189,7 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-test('drawer reopens cached identity without hiding it on background refresh', async ({ page }) => {
+test('drawer reopens cached identity without hiding it on background refresh', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 720 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const first = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false };
@@ -192,10 +197,7 @@ test('drawer reopens cached identity without hiding it on background refresh', a
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
     data: [first, second], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2 },
   } }));
-  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 10, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
-    meta: { account_preferences: { locale: 'en', theme: 'light' } },
-  } }));
+  await signInFixture(page, baseURL);
   let firstReads = 0;
   let resumeFirst!: () => void;
   const waitingFirst = new Promise<void>((resolve) => { resumeFirst = resolve; });
@@ -210,7 +212,7 @@ test('drawer reopens cached identity without hiding it on background refresh', a
     await route.fulfill({ json: { data: second } });
   });
   await page.clock.install();
-  await openWithMockSession(page, '/users?lang=en');
+  await page.goto(prefix + '/users?lang=en');
   const drawer = page.getByRole('dialog', { name: 'User details' });
   async function open(name: string) {
     await page.getByRole('button', { name: 'Actions for ' + name }).click();
