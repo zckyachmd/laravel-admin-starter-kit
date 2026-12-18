@@ -1963,6 +1963,11 @@ export interface components {
                 /** Format: date-time */
                 expires_at: string;
             };
+            /**
+             * @description The directory viewer has a sign-in recovery or verification assistance grant for an unprotected account. This hint never confirms a specific action or exposes credentials, factor state, or target eligibility.
+             * @enum {boolean}
+             */
+            can_open_security?: true;
             security?: {
                 email_verified: boolean;
                 passkey_configured: boolean;
