@@ -25,7 +25,7 @@ final class DirectoryPresenceTest extends TestCase
         $never = User::factory()->create(['name' => 'Unobserved']);
         $signal = ['socket_id' => '123.456', 'channel_name' => 'private-directory.presence'];
         $pulse = ['tab_id' => (string) Str::uuid(), 'active' => true];
-        $header = ['X-Expected-Account' => $admin->public_id];
+        $header = ['X-Expected-Account' => $admin->id];
 
         $this->postJson(self::RENEW, $pulse)->assertUnauthorized();
         $this->actingAs($admin)->postJson(self::RENEW, $pulse, $header)->assertNotFound();
@@ -45,10 +45,10 @@ final class DirectoryPresenceTest extends TestCase
         $origin = 'https://localhost';
 
         $this->actingAs($other)->postJson($origin.self::AUTH, $signal)->assertForbidden();
-        $this->postJson($origin.self::RENEW, $pulse, ['X-Expected-Account' => $other->public_id])->assertForbidden();
+        $this->postJson($origin.self::RENEW, $pulse, ['X-Expected-Account' => $other->id])->assertForbidden();
         $this->actingAs($admin)->postJson($origin.self::AUTH, $signal, $header)->assertOk()->assertJsonStructure(['auth']);
         $this->postJson($origin.self::AUTH, [...$signal, 'channel_name' => 'private-directory.other'], $header)->assertForbidden();
-        $this->postJson($origin.self::RENEW, $pulse, ['X-Expected-Account' => $other->public_id])->assertConflict();
+        $this->postJson($origin.self::RENEW, $pulse, ['X-Expected-Account' => $other->id])->assertConflict();
         $this->assertNull($admin->fresh()->last_seen_at);
         $this->assertNull($other->fresh()->last_seen_at);
         $this->freezeTime();

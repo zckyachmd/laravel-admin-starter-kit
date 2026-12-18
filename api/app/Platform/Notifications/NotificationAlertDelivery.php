@@ -60,7 +60,7 @@ final class NotificationAlertDelivery
     }
 
     /** @param MorphMany<DatabaseNotification, User> $inbox */
-    public static function claimPush(MorphMany $inbox, string $id, WebPushSubscription $subscription, User $recipient, string $vapidPublicKey, ?int $teamId, NotificationType $type): bool
+    public static function claimPush(MorphMany $inbox, string $id, WebPushSubscription $subscription, User $recipient, string $vapidPublicKey, ?string $teamId, NotificationType $type): bool
     {
         // The registration may have been revoked or rotated since it was selected by the worker.
         $current = self::activeSubscriptions($recipient, $vapidPublicKey)

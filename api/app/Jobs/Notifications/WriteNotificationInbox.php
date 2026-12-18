@@ -28,7 +28,7 @@ final class WriteNotificationInbox implements ShouldQueue
         public readonly NotificationType $type,
         public readonly NotificationAudience $audience,
         public readonly bool $webPush,
-        public readonly int $cursor = 0,
+        public readonly ?string $cursor = null,
     ) {
         $this->onConnection('database')->onQueue(self::QUEUE)->beforeCommit();
     }

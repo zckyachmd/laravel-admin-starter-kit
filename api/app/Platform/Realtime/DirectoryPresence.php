@@ -28,7 +28,7 @@ final class DirectoryPresence
             && ReverbTransport::capability($request) !== null;
     }
 
-    public function renew(int $account, string $sessionId, string $tabId, bool $active): ?int
+    public function renew(string $account, string $sessionId, string $tabId, bool $active): ?int
     {
         $key = self::key($account);
         $tab = hash('sha256', $sessionId.'|'.$tabId);
@@ -49,7 +49,7 @@ final class DirectoryPresence
         }
     }
 
-    public function recordLastSeen(int $account, int $observedAt): void
+    public function recordLastSeen(string $account, int $observedAt): void
     {
         try {
             if (! Cache::add(self::key($account).':last-seen', true, 60)) {
@@ -67,8 +67,8 @@ final class DirectoryPresence
         }
     }
 
-    /** @param list<int> $accounts
-     * @return array<int, array{state: 'online'|'idle'|'offline', expires_at: string}>
+    /** @param list<string> $accounts
+     * @return array<string, array{state: 'online'|'idle'|'offline', expires_at: string}>
      */
     public function snapshot(array $accounts): array
     {
@@ -102,7 +102,7 @@ final class DirectoryPresence
         return $statuses;
     }
 
-    private static function key(int $account): string
+    private static function key(string $account): string
     {
         return 'directory-presence:account:'.$account;
     }

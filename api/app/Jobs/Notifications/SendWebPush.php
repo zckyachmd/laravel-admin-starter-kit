@@ -27,7 +27,7 @@ final class SendWebPush implements ShouldQueue
 
     public int $tries = 1;
 
-    private ?int $teamId = null;
+    private ?string $teamId = null;
 
     /** @var list<int> */
     private array $deferredSubscriptions = [];
@@ -35,10 +35,10 @@ final class SendWebPush implements ShouldQueue
     /** @param list<int> $deferredSubscriptions */
     public function __construct(
         public readonly string $notificationId,
-        public readonly int $recipientId,
+        public readonly string $recipientId,
         public readonly int $queuedAt,
         public readonly NotificationType $type,
-        ?int $teamId = null,
+        ?string $teamId = null,
         array $deferredSubscriptions = [],
     ) {
         $this->teamId = $teamId;

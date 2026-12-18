@@ -19,7 +19,7 @@ final class AuthorizeInboxBroadcast
 
         // This endpoint deliberately authorizes just the authenticated reviewer's
         // channel. No wildcard channels or other authorization requests are signed.
-        abort_unless($request->validated('channel_name') === 'private-'.RealtimeInbox::channel($scope->user->public_id, $request->attributes->get(Team::class)?->public_id), 403);
+        abort_unless($request->validated('channel_name') === 'private-'.RealtimeInbox::channel($scope->user->id, $request->attributes->get(Team::class)?->id), 403);
 
         return ReverbTransport::signPrivateSubscription($request, $broadcast);
     }

@@ -11,9 +11,9 @@ final class NotificationCreated implements ShouldDispatchAfterCommit
 
     public function __construct(
         public readonly string $notificationId,
-        public readonly int $recipientId,
+        public readonly string $recipientId,
         public readonly string $type,
         public readonly bool $webPush = true,
-        public readonly ?int $teamId = null,
+        public readonly ?string $teamId = null,
     ) {}
 }

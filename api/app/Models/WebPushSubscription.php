@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property int $id
- * @property int $user_id
+ * @property string $user_id
  * @property string $endpoint_hash
  * @property string $endpoint
  * @property string $p256dh

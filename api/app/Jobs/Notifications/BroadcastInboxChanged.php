@@ -21,9 +21,9 @@ final class BroadcastInboxChanged implements ShouldQueue
 
     public int $tries = 1;
 
-    private ?int $teamId = null;
+    private ?string $teamId = null;
 
-    public function __construct(public readonly int $recipientId, public readonly int $queuedAt, ?int $teamId = null)
+    public function __construct(public readonly string $recipientId, public readonly int $queuedAt, ?string $teamId = null)
     {
         $this->teamId = $teamId;
         $this->onQueue('portal-realtime');
@@ -40,14 +40,13 @@ final class BroadcastInboxChanged implements ShouldQueue
             return;
         }
 
-        $teamPublicId = $this->teamId === null ? null : Team::query()->active()->whereKey($this->teamId)->value('public_id');
-        if ($this->teamId !== null && $teamPublicId === null) {
+        if ($this->teamId !== null && ! Team::query()->active()->whereKey($this->teamId)->exists()) {
             return;
         }
 
         try {
             ReverbTransport::publishPrivate(
-                $broadcast, RealtimeInbox::channel($recipient->public_id, $teamPublicId), RealtimeInbox::EVENT,
+                $broadcast, RealtimeInbox::channel($recipient->id, $this->teamId), RealtimeInbox::EVENT,
             );
         } catch (Throwable) {
             Log::warning('The Portal realtime inbox signal could not be delivered.');

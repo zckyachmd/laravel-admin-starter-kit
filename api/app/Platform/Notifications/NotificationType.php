@@ -45,7 +45,7 @@ enum NotificationType: string
     }
 
     /** @return array{title: string, body: string, url: string} */
-    public function pushMessage(?int $teamId = null): array
+    public function pushMessage(?string $teamId = null): array
     {
         if ($teamId !== null) {
             return [

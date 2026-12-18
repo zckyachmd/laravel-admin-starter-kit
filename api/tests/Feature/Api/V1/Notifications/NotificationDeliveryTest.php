@@ -15,6 +15,7 @@ use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -63,7 +64,7 @@ final class NotificationDeliveryTest extends TestCase
             $platformRole = (int) Role::query()->where('name', 'super-admin')->sole()->id;
             $this->assertSame(2, $this->deliver($subject, NotificationAudience::role($platformRole)));
             try {
-                $this->deliver($subject, NotificationAudience::team(1));
+                $this->deliver($subject, NotificationAudience::team((string) Str::uuid7()));
                 $this->fail('The teams-disabled mode must reject team audiences.');
             } catch (DomainException) {
                 $this->assertSame(3, $first->notifications()->count());
@@ -79,7 +80,8 @@ final class NotificationDeliveryTest extends TestCase
     public function test_large_send_advances_in_bounded_batches_and_replay_cannot_write_or_enqueue_twice(): void
     {
         $this->migratePermissionSchema();
-        User::factory()->count(101)->create(['is_admin' => true]);
+        User::factory()->count(100)->create(['is_admin' => true]);
+        $last = User::factory()->create(['id' => 'ffffffff-ffff-7fff-bfff-ffffffffffff', 'is_admin' => true]);
         InstallationState::create(true);
         $this->seed(PermissionCatalogSeeder::class);
         Event::fake([NotificationCreated::class]);
@@ -101,6 +103,7 @@ final class NotificationDeliveryTest extends TestCase
             $connection->disableQueryLog();
         }
         $this->assertDatabaseCount('notifications', 100);
+        $this->assertDatabaseCount('notification_dispatch_candidates', 101);
         $this->assertDatabaseCount('jobs', 1);
         Event::assertDispatchedTimes(NotificationCreated::class, 100);
 
@@ -114,7 +117,9 @@ final class NotificationDeliveryTest extends TestCase
         $this->processNextInboxJob();
         $this->assertDatabaseCount('notifications', 101);
         $this->assertSame(0, $late->notifications()->count());
+        $this->assertSame(1, $last->notifications()->count());
         $this->assertDatabaseEmpty('notification_dispatches');
+        $this->assertDatabaseEmpty('notification_dispatch_candidates');
         $this->assertDatabaseEmpty('jobs');
 
         app()->call([$replay, 'handle']);

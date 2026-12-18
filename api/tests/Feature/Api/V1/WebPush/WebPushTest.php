@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1\WebPush;
 
 use App\Jobs\Notifications\SendWebPush;
 use App\Jobs\Notifications\WriteNotificationInbox;
+use App\Models\Team;
 use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -64,7 +65,7 @@ final class WebPushTest extends TestCase
         $this->getJson(self::CONFIG.'?endpoint_hash[]=value')->assertJsonPath('data.registered', false);
 
         $stored = DB::table('web_push_subscriptions')->sole();
-        $this->assertSame($owner->id, (int) $stored->user_id);
+        $this->assertSame($owner->id, $stored->user_id);
         $this->assertNotSame(self::ENDPOINT, $stored->endpoint);
         $this->assertNotSame($body['keys']['p256dh'], $stored->p256dh);
         $this->assertNotSame($body['keys']['auth'], $stored->auth);
@@ -181,7 +182,7 @@ final class WebPushTest extends TestCase
         $delivered = [];
         $transport = $this->mock(WebPushTransport::class);
         $transport->shouldReceive('send')->times(3)->andReturnUsing(function (WebPushSubscription $subscription, string $payload) use ($admin, &$delivered): int {
-            $this->assertSame((int) $admin->id, $subscription->user_id);
+            $this->assertSame($admin->id, $subscription->user_id);
             $this->assertSame(self::ENDPOINT, $subscription->endpoint);
             $this->assertSame([
                 'title' => 'New access request',
@@ -220,7 +221,7 @@ final class WebPushTest extends TestCase
         $job = new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted);
 
         $preferences = ['locale' => 'en', 'theme' => 'system'];
-        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false], ['X-Expected-Account' => $admin->public_id])
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false], ['X-Expected-Account' => $admin->id])
             ->assertOk();
         $transport = $this->mock(WebPushTransport::class);
         $calls = 0;
@@ -234,7 +235,7 @@ final class WebPushTest extends TestCase
         $this->assertDatabaseCount('web_push_subscriptions', 1);
         $this->getJson('/api/v1/notifications')->assertOk();
 
-        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true], ['X-Expected-Account' => $admin->public_id])
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true], ['X-Expected-Account' => $admin->id])
             ->assertOk();
         (new SendWebPush($this->makeNotification($admin), $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $this->assertSame(1, $calls);
@@ -251,7 +252,7 @@ final class WebPushTest extends TestCase
 
         $transport = $this->mock(WebPushTransport::class);
         $transport->shouldReceive('send')->once()->withArgs(function (WebPushSubscription $subscription, string $payload) use ($admin): bool {
-            $this->assertSame((int) $admin->id, $subscription->user_id);
+            $this->assertSame($admin->id, $subscription->user_id);
             $this->assertSame(self::ENDPOINT, $subscription->endpoint);
             $this->assertSame([
                 'title' => 'New access request',
@@ -273,7 +274,7 @@ final class WebPushTest extends TestCase
         $admin = $this->createPortalAdmin();
         $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
 
-        $teamId = (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'private-team', 'name' => 'Private Team']);
+        $teamId = Team::query()->forceCreate(['slug' => 'private-team', 'name' => 'Private Team'])->id;
         $role = Role::create(['team_id' => $teamId, 'name' => 'reviewer', 'guard_name' => 'web']);
         $role->givePermissionTo(PermissionCatalog::ACCESS, PermissionCatalog::CHANGE_MEMBER_STATUS);
         DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $admin->id]);
@@ -294,9 +295,9 @@ final class WebPushTest extends TestCase
         })->andReturn(201);
 
         $preferences = ['theme' => 'system', 'locale' => 'en'];
-        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false], ['X-Expected-Account' => $admin->public_id])->assertOk();
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => false], ['X-Expected-Account' => $admin->id])->assertOk();
         $job->handle($transport);
-        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true], ['X-Expected-Account' => $admin->public_id])->assertOk();
+        $this->putJson('/api/v1/account/preferences', $preferences + ['web_push_enabled' => true], ['X-Expected-Account' => $admin->id])->assertOk();
         $job->handle($transport);
         DB::table('team_memberships')->where('team_id', $teamId)->where('user_id', $admin->id)->delete();
         $job->handle($transport);
@@ -366,7 +367,7 @@ final class WebPushTest extends TestCase
         $this->postJson(self::SUBSCRIPTIONS, $this->subscription($otherEndpoint))->assertNoContent();
         $foreground = $this->makeNotification($admin);
         $foreign = $this->makeNotification($other);
-        $team = $this->makeNotification($admin, (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'other-scope', 'name' => 'Other scope']));
+        $team = $this->makeNotification($admin, Team::query()->forceCreate(['slug' => 'other-scope', 'name' => 'Other scope'])->id);
         $stale = $this->makeNotification($admin);
         DB::table('notifications')->where('id', $stale)->update(['created_at' => now()->subMinutes(2)]);
         $read = $this->makeNotification($admin);
@@ -485,7 +486,7 @@ final class WebPushTest extends TestCase
         $transport->shouldNotReceive('send');
         (new SendWebPush($id, $admin->id, now()->timestamp, NotificationType::AccessRequestSubmitted))->handle($transport);
         $retry = Queue::pushed(SendWebPush::class)->sole();
-        $this->putJson('/api/v1/account/preferences', ['theme' => 'system', 'locale' => 'en', 'web_push_enabled' => false], ['X-Expected-Account' => $admin->public_id])->assertOk();
+        $this->putJson('/api/v1/account/preferences', ['theme' => 'system', 'locale' => 'en', 'web_push_enabled' => false], ['X-Expected-Account' => $admin->id])->assertOk();
         $this->travel(5)->seconds();
         $retry->handle($transport);
 
@@ -516,7 +517,7 @@ final class WebPushTest extends TestCase
         $this->assertDatabaseCount('web_push_subscriptions', 1);
     }
 
-    private function makeNotification(User $account, ?int $teamId = null): string
+    private function makeNotification(User $account, ?string $teamId = null): string
     {
         $id = (string) Str::uuid7();
         $account->notifications()->create([
@@ -532,7 +533,7 @@ final class WebPushTest extends TestCase
     /** @return array{publicKey: string, privateKey: string} */
     private function asPushAccount(User $account): self
     {
-        return $this->actingAs($account)->withHeader('X-Expected-Account', $account->public_id);
+        return $this->actingAs($account)->withHeader('X-Expected-Account', $account->id);
     }
 
     public function test_subscription_writes_require_the_initiating_account(): void
@@ -542,11 +543,11 @@ final class WebPushTest extends TestCase
         $other = $this->createPortalAdmin();
         $this->actingAs($account);
         $this->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertConflict();
-        $this->postJson(self::SUBSCRIPTIONS, $this->subscription(), ['X-Expected-Account' => $other->public_id])->assertConflict();
+        $this->postJson(self::SUBSCRIPTIONS, $this->subscription(), ['X-Expected-Account' => $other->id])->assertConflict();
         $this->assertDatabaseEmpty('web_push_subscriptions');
 
         $this->asPushAccount($account)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
-        $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT], ['X-Expected-Account' => $other->public_id])->assertConflict();
+        $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT], ['X-Expected-Account' => $other->id])->assertConflict();
         $this->assertDatabaseCount('web_push_subscriptions', 1);
         $this->deleteJson(self::SUBSCRIPTIONS, ['endpoint' => self::ENDPOINT])->assertNoContent();
         $this->assertDatabaseEmpty('web_push_subscriptions');

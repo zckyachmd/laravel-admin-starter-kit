@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Gate;
 
 final readonly class InboxScope
 {
-    private function __construct(public User $user, public ?int $teamId) {}
+    private function __construct(public User $user, public ?string $teamId) {}
 
     public static function forRequest(Request $request): self
     {
@@ -20,7 +20,7 @@ final readonly class InboxScope
         $team = $request->attributes->get(Team::class);
         // A team route without verified middleware must not silently fall back to the instance inbox.
         abort_if($request->route('team') !== null && ! $team instanceof Team, 404);
-        $teamId = $team instanceof Team ? (int) $team->getKey() : null;
+        $teamId = $team instanceof Team ? $team->id : null;
 
         abort_unless(self::readableTypes($user, $teamId) !== [], 403);
 
@@ -28,7 +28,7 @@ final readonly class InboxScope
     }
 
     /** @return list<string> */
-    public static function readableTypes(User $user, ?int $teamId): array
+    public static function readableTypes(User $user, ?string $teamId): array
     {
         return array_values(array_map(
             static fn (NotificationType $type): string => $type->value,
@@ -41,7 +41,7 @@ final readonly class InboxScope
      *
      * @phpstan-impure
      */
-    public static function allows(User $user, ?int $teamId, NotificationType $type): bool
+    public static function allows(User $user, ?string $teamId, NotificationType $type): bool
     {
         if ($type->isPrivateFactorRecovery()) {
             return config('auth.access.user_factor_recovery_enabled') === true

@@ -58,10 +58,8 @@ final class TeamNotificationIsolationTest extends TestCase
         $this->assertDatabaseCount('notifications', 3);
 
         $this->actingAs($reviewer);
-        $designPublicId = Team::query()->whereKey($design)->value('public_id');
-        $designUri = "/api/v1/teams/$designPublicId/notifications";
-        $supportPublicId = Team::query()->whereKey($support)->value('public_id');
-        $supportUri = "/api/v1/teams/$supportPublicId/notifications";
+        $designUri = "/api/v1/teams/$design/notifications";
+        $supportUri = "/api/v1/teams/$support/notifications";
         $designId = DB::table('notifications')->where('team_id', $design)->value('id');
         $supportId = DB::table('notifications')->where('team_id', $support)->value('id');
         $this->getJson($designUri)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $designId)->assertJsonPath('meta.unread_count', 1);
@@ -89,7 +87,7 @@ final class TeamNotificationIsolationTest extends TestCase
         [$reviewer, $other, $design, $support] = $this->prepareTeams();
         $secondReviewer = $this->createPortalAdmin();
         $uuid = static fn (int $number): string => sprintf('00000000-0000-4000-8000-%012d', $number);
-        $seed = static function (int $number, ?int $team, bool $read = false) use ($reviewer, $uuid): array {
+        $seed = static function (int $number, ?string $team, bool $read = false) use ($reviewer, $uuid): array {
             return [
                 'id' => $uuid($number), 'type' => NotificationType::AccessRequestSubmitted->value,
                 'notifiable_type' => $reviewer->getMorphClass(), 'notifiable_id' => $reviewer->id,
@@ -105,8 +103,7 @@ final class TeamNotificationIsolationTest extends TestCase
         ]);
 
         $this->actingAs($reviewer);
-        $designPublicId = Team::query()->whereKey($design)->value('public_id');
-        $designUri = "/api/v1/teams/$designPublicId/notifications";
+        $designUri = "/api/v1/teams/$design/notifications";
         $instanceUri = '/api/v1/notifications';
         $query = static fn (string $filter, string $cursor): string => '?'.http_build_query(['filter' => $filter, 'cursor' => $cursor]);
 
@@ -118,8 +115,7 @@ final class TeamNotificationIsolationTest extends TestCase
             ->assertJsonPath('data.0.id', $uuid(35))->assertJsonPath('data.24.id', $uuid(11));
         $this->getJson($designUri.$query('unread', $all))->assertUnprocessable()->assertJsonValidationErrors('cursor');
         $this->getJson($instanceUri.$query('all', $all))->assertUnprocessable()->assertJsonValidationErrors('cursor');
-        $supportPublicId = Team::query()->whereKey($support)->value('public_id');
-        $this->getJson("/api/v1/teams/$supportPublicId/notifications".$query('all', $all))
+        $this->getJson("/api/v1/teams/$support/notifications".$query('all', $all))
             ->assertUnprocessable()->assertJsonValidationErrors('cursor');
 
         $unread = $this->getJson("$designUri?filter=unread")->assertOk()->assertJsonCount(25, 'data')
@@ -190,15 +186,13 @@ final class TeamNotificationIsolationTest extends TestCase
             'broadcasting.connections.reverb.secret' => self::SECRET,
         ]);
         $this->actingAs($reviewer);
-        $designPublicId = Team::query()->whereKey($design)->value('public_id');
-        $supportPublicId = Team::query()->whereKey($support)->value('public_id');
-        $channel = "private-portal.inbox.{$reviewer->public_id}.team.$designPublicId";
-        $uri = self::ORIGIN."/api/v1/teams/$designPublicId/notifications/broadcast-auth";
+        $channel = "private-portal.inbox.{$reviewer->id}.team.$design";
+        $uri = self::ORIGIN."/api/v1/teams/$design/notifications/broadcast-auth";
         $body = ['socket_id' => '123.456', 'channel_name' => $channel];
         $this->postJson($uri, $body)->assertOk()
             ->assertExactJson(['auth' => self::KEY.':'.hash_hmac('sha256', '123.456:'.$channel, self::SECRET)]);
-        $this->postJson($uri, [...$body, 'channel_name' => "private-portal.inbox.{$other->public_id}.team.$designPublicId"])->assertForbidden();
-        $this->postJson($uri, [...$body, 'channel_name' => "private-portal.inbox.{$reviewer->public_id}.team.$supportPublicId"])->assertForbidden();
+        $this->postJson($uri, [...$body, 'channel_name' => "private-portal.inbox.{$other->id}.team.$design"])->assertForbidden();
+        $this->postJson($uri, [...$body, 'channel_name' => "private-portal.inbox.{$reviewer->id}.team.$support"])->assertForbidden();
 
         $broadcast = $this->mock(BroadcastManager::class);
         $connection = $this->mock(PusherBroadcaster::class);
@@ -215,15 +209,15 @@ final class TeamNotificationIsolationTest extends TestCase
         $this->postJson($uri, $body)->assertNotFound();
     }
 
-    /** @return array{User, User, int, int, int} */
+    /** @return array{User, User, string, string, int} */
     private function prepareTeams(): array
     {
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
         $reviewer = $this->createPortalAdmin();
         $other = User::factory()->create();
-        $design = (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
-        $support = (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
+        $design = Team::query()->forceCreate(['slug' => 'design', 'name' => 'Design'])->id;
+        $support = Team::query()->forceCreate(['slug' => 'support', 'name' => 'Support'])->id;
         $role = Role::create(['name' => 'reviewer', 'team_id' => $design, 'guard_name' => 'web']);
         $role->givePermissionTo(PermissionCatalog::ACCESS, PermissionCatalog::CHANGE_MEMBER_STATUS);
         $siblingRole = Role::create(['name' => 'reviewer', 'team_id' => $support, 'guard_name' => 'web']);
@@ -245,7 +239,7 @@ final class TeamNotificationIsolationTest extends TestCase
         return [$reviewer, $other, $design, $support, $role->id];
     }
 
-    private function enroll(User $user, int $teamId, Role $role): void
+    private function enroll(User $user, string $teamId, Role $role): void
     {
         DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $user->id]);
         DB::table('model_has_roles')->insert([
@@ -253,7 +247,7 @@ final class TeamNotificationIsolationTest extends TestCase
         ]);
     }
 
-    private function removeMembership(User $user, int $teamId): void
+    private function removeMembership(User $user, string $teamId): void
     {
         DB::table('team_memberships')->where('user_id', $user->id)->where('team_id', $teamId)->delete();
     }

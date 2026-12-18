@@ -32,18 +32,18 @@ final class WriteNotificationBatch
             $dispatch = DB::table('notification_dispatches')->where('id', $job->dispatchId);
             $state = (clone $dispatch)->lockForUpdate()->first();
             // Retried, stale, and already-completed batches have no effect.
-            if ($state === null || (int) $state->cursor !== $job->cursor) {
+            if ($state === null || $state->cursor !== $job->cursor) {
                 return;
             }
 
-            $teamId = $state->team_id === null ? null : (int) $state->team_id;
+            $teamId = $state->team_id;
             if ($teamId !== $job->audience->teamId) {
                 // Legacy team dispatches had no durable scope. Do not turn them into instance sends.
                 throw new RuntimeException('Notification dispatch does not match its stored scope.');
             }
             if ($teamId !== null && (Team::query()->active()->whereKey($teamId)->lockForUpdate()->first(['id']) === null
                 || $state->initiator_user_id === null
-                || $this->teams->allowedAccountIds($teamId, [(int) $state->initiator_user_id], $job->type->permission()) === [])) {
+                || $this->teams->allowedAccountIds($teamId, [$state->initiator_user_id], $job->type->permission()) === [])) {
                 // The actor no longer holds permission, or the team is no longer available.
                 $dispatch->delete();
 
@@ -56,10 +56,21 @@ final class WriteNotificationBatch
             }
 
             $job->audience->validateTeamScope($scope !== []);
-            $maxUserId = (int) ($state->max_user_id ?? User::query()->max('id'));
-            $candidates = $this->candidates($job->audience, $scope !== [])
-                ->where('id', '>', $job->cursor)->where('id', '<=', $maxUserId)
-                ->orderBy('id')->limit(self::BATCH_SIZE)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+            $snapshot = DB::table('notification_dispatch_candidates');
+            if ($job->cursor === null) {
+                // Freeze the audience at the first batch; UUID sort order does not prove creation order.
+                $snapshot->insertUsing(['dispatch_id', 'user_id'], $this->candidates($job->audience, $scope !== [])
+                    ->selectRaw('? AS dispatch_id', [$job->dispatchId])->addSelect('id')->toBase());
+            }
+
+            /** @var list<string> $candidates */
+            $candidates = $snapshot->where('dispatch_id', $job->dispatchId)
+                ->when($job->cursor !== null, fn (QueryBuilder $query) => $query->where('user_id', '>', $job->cursor))
+                ->orderBy('user_id')->limit(self::BATCH_SIZE + 1)->pluck('user_id')->all();
+            $hasMore = count($candidates) > self::BATCH_SIZE;
+            if ($hasMore) {
+                array_pop($candidates);
+            }
 
             // A matching audience is not a grant of Portal or notification access.
             $allowed = $teamId === null
@@ -96,14 +107,14 @@ final class WriteNotificationBatch
                 }
             }
 
-            $last = $candidates[array_key_last($candidates)] ?? $job->cursor;
-            if (count($candidates) < self::BATCH_SIZE || $last >= $maxUserId) {
+            if (! $hasMore) {
                 $dispatch->delete();
 
                 return;
             }
 
-            $dispatch->update(['cursor' => $last, 'max_user_id' => $maxUserId]);
+            $last = $candidates[array_key_last($candidates)];
+            $dispatch->update(['cursor' => $last]);
             WriteNotificationInbox::enqueue(new WriteNotificationInbox($job->dispatchId, $job->type, $job->audience, $job->webPush, $last));
         }, attempts: 3);
     }
@@ -113,8 +124,7 @@ final class WriteNotificationBatch
     {
         $users = User::query()
             ->when($audience->teamId === null, fn (Builder $query) => $query->whereIn('id', DB::table(PlatformRoles::ASSIGNMENTS)->select('user_id')))
-            ->where('is_disabled', false)->where('requires_setup', false)
-            ->select('id');
+            ->where('is_disabled', false)->where('requires_setup', false);
 
         if ($audience->teamId !== null) {
             $users->whereIn('id', DB::table('team_memberships')->where('team_id', $audience->teamId)->select('user_id'));

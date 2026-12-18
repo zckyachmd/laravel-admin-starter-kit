@@ -3,14 +3,15 @@
 namespace App\Platform\Notifications;
 
 use App\Platform\Auth\Access\PlatformRoles;
+use App\Support\PublicIds;
 use DomainException;
 
 final readonly class NotificationAudience
 {
     private function __construct(
         public string $kind,
-        public ?int $id = null,
-        public ?int $teamId = null,
+        public int|string|null $id = null,
+        public ?string $teamId = null,
     ) {}
 
     public static function global(): self
@@ -18,24 +19,24 @@ final readonly class NotificationAudience
         return new self('global');
     }
 
-    public static function team(int $teamId): self
+    public static function team(string $teamId): self
     {
         return new self('team', teamId: $teamId);
     }
 
-    public static function role(int $roleId, ?int $teamId = null): self
+    public static function role(int $roleId, ?string $teamId = null): self
     {
         return new self('role', $roleId, $teamId);
     }
 
-    public static function user(int $userId, ?int $teamId = null): self
+    public static function user(string $userId, ?string $teamId = null): self
     {
         return new self('user', $userId, $teamId);
     }
 
     public function validateTeamScope(bool $teams): void
     {
-        if ($this->teamId !== null && (! $teams || $this->teamId < 1)) {
+        if ($this->teamId !== null && (! $teams || ! PublicIds::valid($this->teamId))) {
             throw new DomainException('A team audience requires an installed team scope.');
         }
         if ($this->kind === 'role' && $teams && $this->teamId === null
