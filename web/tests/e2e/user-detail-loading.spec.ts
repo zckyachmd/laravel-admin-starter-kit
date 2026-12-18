@@ -104,7 +104,7 @@ async function signInFixture(page: Page, baseURL: string | undefined) {
   if (!xsrf) throw Error('Missing the fixture CSRF cookie.');
   const login = await page.request.post('/api/v1/auth/login', {
     headers: { ...headers, 'X-XSRF-TOKEN': decodeURIComponent(xsrf) },
-    data: { identifier: 'browser-fixture@example.test', password },
+    data: { email: 'browser-fixture@example.test', password },
   });
   expect(login.status()).toBe(200);
 }
