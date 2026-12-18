@@ -33,11 +33,18 @@
 
 .team-roster-section-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .625rem; }
 .team-roster-section-heading h2 { margin: 0; font-weight: 600; }
-.team-roster-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
-.team-roster-queries { flex: 1 1 29rem; min-inline-size: min(29rem, 100%); display: flex; flex-wrap: wrap; gap: .625rem; }
+.team-roster-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--users-toolbar-gap); }
+.team-roster-queries { flex: 1 1 29rem; min-inline-size: min(29rem, 100%); display: flex; flex-wrap: wrap; gap: var(--users-toolbar-gap); }
 .team-roster-queries > form { flex: 1 1 13rem; min-inline-size: min(13rem, 100%); }
-.team-roster-filters, .team-roster-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
-.team-roster-filters > select { min-block-size: 44px; max-inline-size: 100%; }
+.team-roster-filters, .team-roster-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--users-toolbar-gap); }
+.team-roster-toolbar :is(.users-search.ui-input-group, select, .ui-button, .ui-button-secondary) {
+  min-block-size: var(--users-control-height);
+  border-radius: var(--users-radius-control);
+}
+.team-roster-toolbar :is(.users-search.ui-input-group, select) { border-color: var(--control); }
+.team-roster-toolbar .users-search.ui-input-group { gap: var(--users-control-gap); padding-inline: var(--users-control-inset) 0; }
+.team-roster-toolbar .users-search > svg { inline-size: 16px; block-size: 16px; flex: none; }
+.team-roster-filters > select { max-inline-size: 100%; }
 .team-roster-toolbar-actions { flex: 0 0 auto; max-inline-size: 100%; margin-inline-start: auto; justify-content: flex-end; }
 .team-roster-toolbar-actions:empty { display: none; }
 .team-roster-toolbar-actions .ui-button-secondary { min-block-size: 44px; }
