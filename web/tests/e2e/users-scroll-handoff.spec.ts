@@ -16,7 +16,9 @@ for (const width of [1440, 390, 320]) {
     } }));
     await page.goto('/users?lang=en');
     const filter = page.getByRole('button', { name: /^Filter/ });
-    await filter.click();
+    await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
+    if (width < 1024) await filter.click();
+    else await expect(filter).toBeHidden();
     const scrolls = () => page.evaluate(() => ({ body: window.scrollY,
       main: document.querySelector('.portal-content')!.scrollTop,
       table: document.querySelector('.data-table-viewport')!.scrollTop,
@@ -55,7 +57,7 @@ for (const width of [1440, 390, 320]) {
     }
     const load = async (type: string) => {
       if (type === 'status') {
-        await page.getByText('All statuses', { exact: true }).click();
+        await page.getByRole('button', { name: 'Status', exact: true }).click();
         return '[role=menu]';
       }
       if (type === 'teams') {
