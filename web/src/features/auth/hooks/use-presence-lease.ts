@@ -8,6 +8,16 @@ const leaseInterval = 30_000;
 const idleAfter = 120_000;
 const minResumeInterval = 5_000;
 
+export function nextPresenceSend(now: number, activityAt: number, lastStartedAt?: number,
+  lastStartedActive?: boolean, resumeRequested = false) {
+  if (lastStartedAt === undefined) return now;
+  const renewal = lastStartedAt + leaseInterval;
+  const idleAt = activityAt + idleAfter;
+  if (lastStartedActive === false && now < idleAt) return now;
+  const transition = lastStartedActive === true ? idleAt : Infinity;
+  return Math.min(renewal, transition, resumeRequested ? lastStartedAt + minResumeInterval : Infinity);
+}
+
 async function publishPresence(accountId: string, tabId: string, active: boolean, signal: AbortSignal, refreshCsrf: boolean) {
   const csrf = (!refreshCsrf && csrfCookieHeaders()) || await csrfHeaders(signal);
   signal.throwIfAborted();
@@ -29,7 +39,9 @@ export function usePresenceLease(accountId: string, enabled: boolean, expireSess
     if (tab.current?.accountId !== accountId) tab.current = { accountId, id: globalThis.crypto.randomUUID() };
     const tabId = tab.current.id;
     let activityAt = Date.now();
-    let lastStartedAt = 0;
+    let lastStartedAt: number | undefined;
+    let lastStartedActive: boolean | undefined;
+    let resumeRequested = false;
     let notBefore = 0;
     let refreshCsrf = false;
     let timer: number | undefined;
@@ -44,21 +56,26 @@ export function usePresenceLease(accountId: string, enabled: boolean, expireSess
       request = undefined;
     }
 
-    function schedule(nextAt: number) {
-      if (!available() || timer !== undefined || request) return;
-      const delay = Math.max(nextAt, notBefore) - Date.now();
+    function schedule() {
+      if (!available() || request) return;
+      window.clearTimeout(timer);
+      timer = undefined;
+      const now = Date.now();
+      const delay = Math.max(nextPresenceSend(now, activityAt, lastStartedAt, lastStartedActive, resumeRequested), notBefore) - now;
       if (delay <= 0) void send();
-      else timer = window.setTimeout(() => { timer = undefined; void send(); }, Math.min(delay, 2_147_483_647));
+      else timer = window.setTimeout(schedule, Math.min(delay, 2_147_483_647));
     }
 
     async function send() {
       if (!available() || request) return;
-      if (Date.now() < notBefore) { schedule(notBefore); return; }
+      if (Date.now() < notBefore) { schedule(); return; }
       const current = new AbortController();
       request = current;
       lastStartedAt = Date.now();
+      lastStartedActive = lastStartedAt - activityAt < idleAfter;
+      resumeRequested = false;
       try {
-        await publishPresence(accountId, tabId, lastStartedAt - activityAt < idleAfter,
+        await publishPresence(accountId, tabId, lastStartedActive,
           AbortSignal.any([current.signal, AbortSignal.timeout(8_000)]), refreshCsrf);
         refreshCsrf = false;
       } catch (error) {
@@ -75,16 +92,19 @@ export function usePresenceLease(accountId: string, enabled: boolean, expireSess
       } finally {
         if (request === current) {
           request = undefined;
-          schedule(lastStartedAt + leaseInterval);
+          schedule();
         }
       }
     }
 
     function activity(event: Event) {
-      if (event.isTrusted && available()) activityAt = Date.now();
+      if (!event.isTrusted || !available()) return;
+      activityAt = Date.now();
+      if (lastStartedActive === false) schedule();
     }
     function resume() {
-      schedule(lastStartedAt ? lastStartedAt + minResumeInterval : 0);
+      resumeRequested = true;
+      schedule();
     }
     function visibilityChanged() {
       if (document.visibilityState === 'visible') {

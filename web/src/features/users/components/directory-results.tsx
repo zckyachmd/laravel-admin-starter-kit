@@ -23,15 +23,15 @@ import { DirectoryEmpty } from './directory-empty';
 import { directoryColumnLabels, isOptionalDirectoryColumn, type HiddenDirectoryColumns } from '../lib/directory-columns';
 import { DirectoryTimestamp, useDirectoryTimestampFormat } from '../lib/directory-timestamps';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
-import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
+import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel } from './user-summary';
 
 type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children' | 'resetKey'>
   | { mode: 'page'; pageSize: TablePageSize; changePageSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeSort, table, reload, statusChanged, viewId, pendingPage, getPresence, restoreDirectoryFocus, resetEmptyResults }: {
+export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeSort, table, reload, statusChanged, viewId, pendingPage, restoreDirectoryFocus, resetEmptyResults }: {
   hiddenColumns: HiddenDirectoryColumns; accountId: string; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
-  changeSort: (column: DirectorySortColumn, sort: DirectorySort) => void; table: TableControls; reload: () => void; statusChanged: (userId: string) => void; viewId: string; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
+  changeSort: (column: DirectorySortColumn, sort: DirectorySort) => void; table: TableControls; reload: () => void; statusChanged: (userId: string) => void; viewId: string; pendingPage: boolean; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -149,7 +149,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
               aria-controls={expanded === user.id ? rowId + user.id : undefined} aria-expanded={expanded === user.id}
               onClick={() => setExpanded((current) => current === user.id ? undefined : user.id)}>
               <ChevronDownIcon size={17} aria-hidden="true" />
-            </Button><UserIdentity user={user} locale={locale} getPresence={getPresence} />
+            </Button><UserIdentity user={user} locale={locale} />
           </div> },
         { id: 'status', ...sortHeader('status', copy.status), render: (user) => <AccountStatus user={user} locale={locale} /> },
         { id: 'role', label: copy.role, hideOnCompact: true, render: (user) => <span className="users-role users-table-text" title={roleLabel(user, locale)}>{roleLabel(user, locale)}</span> },

@@ -13,6 +13,7 @@ async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: 
   const sockets: WebSocketRoute[] = [];
   let directoryJoins = 0;
   let reads = 0;
+  let snapshots = 0;
   let signedIn = true;
   const rows: Array<Observation | undefined> = [
     { state: 'online', expires_at: new Date(+time + 12_000).toISOString() },
@@ -79,6 +80,19 @@ async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: 
     });
     socket.send(JSON.stringify({ event: 'pusher:connection_established', data: JSON.stringify({ socket_id: `${sockets.length}.1`, activity_timeout: 120 }) }));
   });
+  await page.route(/\/api\/v1\/users\/presence(?:\?.*)?$/, (route) => {
+    snapshots++;
+    expect(route.request().headers()['x-expected-account']).toBe(String(viewer));
+    const ids = new URL(route.request().url()).searchParams.getAll('ids[]');
+    expect(ids).toEqual([...new Set(ids)]);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.length).toBeLessThanOrEqual(50);
+    expect(ids).toEqual(expect.arrayContaining([fixtureId(900)]));
+    return route.fulfill({ json: { data: rows.flatMap((presence, index) => {
+      const id = fixtureId(900 + index);
+      return ids.includes(id) ? [{ id, presence: presence ?? null, last_seen_at: options.seen?.[index] ?? null }] : [];
+    }) } });
+  });
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
     reads++;
     return route.fulfill({ json: {
@@ -87,17 +101,18 @@ async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: 
       meta: { current_page: 1, last_page: 1, per_page: 25, total: rows.length, next_cursor: null, prev_cursor: null, realtime_presence_channel: directoryChannel },
     } });
   });
-  return { beats, sockets, rows, get directoryJoins() { return directoryJoins; }, get reads() { return reads; } };
+  return { beats, sockets, rows, get directoryJoins() { return directoryJoins; }, get reads() { return reads; }, get snapshots() { return snapshots; } };
 }
 
 for (const width of [1440, 390]) {
-  test(`private presence coalesces invalidations; expiry is unknown at ${width}px`, async ({ page }, info) => {
+  test(`private presence coalesces compact snapshots; expiry is unknown at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
     const fixture = await mockWorkspace(page);
     await page.goto('/users?lang=en');
     await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeVisible();
     await expect.poll(() => fixture.directoryJoins).toBe(1);
-    await expect.poll(() => fixture.reads).toBe(2);
+    await expect.poll(() => fixture.snapshots).toBe(1);
+    expect(fixture.reads).toBe(1);
     await expect(page.getByRole('img', { name: 'Online', exact: true })).toHaveCount(1);
     await expect(page.getByRole('img', { name: 'Idle', exact: true })).toHaveCount(1);
     await expect(page.getByRole('img', { name: 'Offline', exact: true })).toHaveCount(1);
@@ -110,23 +125,27 @@ for (const width of [1440, 390]) {
     await page.clock.fastForward(14_000);
     await expect(online).toHaveCount(0);
     await expect(page.getByRole('img', { name: 'Presence unavailable', exact: true })).toHaveCount(2);
-    expect(fixture.reads).toBe(2);
+    expect(fixture.reads).toBe(1);
+    expect(fixture.snapshots).toBe(1);
 
     fixture.rows[0] = { state: 'online', expires_at: new Date(+time + 110_000).toISOString() };
     const change = JSON.stringify({ event: 'directory.presence-changed', channel: directoryChannel, data: '{}' });
     fixture.sockets[0]!.send(change);
     fixture.sockets[0]!.send(change);
     await expect(online).toHaveCount(1);
-    expect(fixture.reads).toBe(3);
+    expect(fixture.reads).toBe(1);
+    expect(fixture.snapshots).toBe(2);
     expect(fixture.sockets).toHaveLength(1);
     if (width === 1440) {
       // Revalidation is owned by the presence subscription, not health recovery.
       await page.evaluate(() => window.dispatchEvent(new Event('health:connection-restored')));
       await page.clock.fastForward(500);
-      expect(fixture.reads).toBe(3);
+      expect(fixture.snapshots).toBe(2);
+      expect(fixture.reads).toBe(1);
       await fixture.sockets[0]!.close({ code: 4201 });
       await expect.poll(() => fixture.directoryJoins).toBe(2);
-      await expect.poll(() => fixture.reads).toBe(4);
+      await expect.poll(() => fixture.snapshots).toBe(3);
+      expect(fixture.reads).toBe(1);
     }
   });
 }
@@ -166,6 +185,27 @@ test('presence leases stop on hidden, offline and sign-out and stay distinct acr
   await second.close();
 });
 
+test('visible inactivity and trusted interaction send transitions before the next renewal', async ({ page }) => {
+  const fixture = await mockWorkspace(page);
+  await page.goto('/dashboard?lang=en');
+  await expect.poll(() => fixture.beats.length).toBe(1);
+  await page.clock.fastForward(11_000);
+  await page.getByRole('heading', { level: 1 }).click();
+  await page.clock.fastForward(119_000);
+  await expect.poll(() => fixture.beats.length).toBeGreaterThan(1);
+  expect(fixture.beats.at(-1)?.active).toBe(true);
+  const beforeIdle = fixture.beats.length;
+  await page.clock.runFor(1600);
+  await expect.poll(() => fixture.beats.length).toBe(beforeIdle + 1);
+  expect(fixture.beats.at(-1)?.active).toBe(false);
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect.poll(() => fixture.beats.length).toBe(beforeIdle + 2);
+  expect(fixture.beats.at(-1)?.active).toBe(true);
+  await page.clock.fastForward(5000);
+  await page.getByRole('heading', { level: 1 }).click();
+  expect(fixture.beats).toHaveLength(beforeIdle + 2);
+});
+
 for (const options of [{ enabled: false }, { socket: false }]) {
   test(`presence starts only when capability and realtime are present: ${JSON.stringify(options)}`, async ({ page }) => {
     const fixture = await mockWorkspace(page, options);
@@ -194,11 +234,12 @@ test('confirmed API recovery reconciles an unavailable Users subscription once, 
   fixture.sockets[0]!.send(JSON.stringify({
     event: 'pusher_internal:subscription_succeeded', channel: directoryChannel, data: '{}',
   }));
-  await page.clock.runFor(750);
+  await expect.poll(() => fixture.snapshots).toBe(1);
   expect(fixture.reads).toBe(2);
 
   fixture.sockets[0]!.send(JSON.stringify({ event: 'directory.presence-changed', channel: directoryChannel, data: '{}' }));
-  await expect.poll(() => fixture.reads).toBe(3);
+  await expect.poll(() => fixture.snapshots).toBe(2);
+  expect(fixture.reads).toBe(2);
 });
 
 test('avatar shows actual historical presence on focus and touch without calling unknown offline', async ({ browser, baseURL }, info) => {

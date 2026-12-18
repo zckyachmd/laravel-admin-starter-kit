@@ -1,96 +1,88 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { ApiHttpError } from '@/lib/api/errors';
+import { retryAfterTime } from '@/lib/api/connection-retry';
 import { connectionRestoredEvent } from '@/lib/connectivity-events';
 import { useRealtimeChannel, type RealtimeTransport } from '@/lib/realtime/use-realtime';
-import type { DirectoryUser, PresenceObservation } from '../api/users-api';
+import { readDirectoryPresence } from '../api/directory-presence-api';
+import { createDirectoryPresenceStore } from '../lib/directory-presence-store';
 
 const channelName = 'private-directory.presence';
 const refreshWindow = 400;
-const recoveryJoinWindow = 5_000;
-export type DisplayPresence = PresenceObservation['state'] | 'unknown';
+const minRequestInterval = 1250;
 
 export function useDirectoryPresenceChannel(transport: RealtimeTransport, suppliedChannel: string | undefined,
-  fetching: boolean, invalidate: () => void, expireSession: () => void, reconcile: () => boolean) {
-  const timer = useRef<number>(undefined);
-  const pending = useRef(false);
-  const recovered = useRef<{ request: typeof reconcile; at: number }>(null);
+  expireSession: () => void, reconcile: () => boolean) {
+  const [store] = useState(createDirectoryPresenceStore);
   const eligible = transport && suppliedChannel === channelName;
-  const current = useRef({ eligible, fetching, invalidate });
-  useLayoutEffect(() => { current.current = { eligible, fetching, invalidate }; }, [eligible, fetching, invalidate]);
-  const flush = useCallback(() => {
-    const { eligible, fetching, invalidate } = current.current;
-    if (!eligible || fetching || !navigator.onLine || !pending.current) return;
-    pending.current = false;
-    invalidate();
-  }, []);
-
-  function queue() {
-    pending.current = true;
-    if (timer.current !== undefined) return;
-    timer.current = window.setTimeout(() => {
-      timer.current = undefined;
-      flush();
-    }, refreshWindow);
-  }
-
-  useEffect(() => {
-    if (!fetching && timer.current === undefined) flush();
-  }, [fetching, flush]);
-
-  useEffect(() => () => {
-    window.clearTimeout(timer.current);
-    timer.current = undefined;
-    pending.current = false;
-  }, [transport, eligible]);
-
-  const { live } = useRealtimeChannel(transport, eligible ? {
+  const { status } = useRealtimeChannel(transport, eligible ? {
     name: channelName,
     endpoint: '/api/v1/users/presence/broadcast-auth',
     event: 'directory.presence-changed',
     expectedAccount: transport.identityId,
-    onEvent: queue,
-    onReady: () => {
-      const last = recovered.current;
-      recovered.current = null;
-      // A REST snapshot taken during this reconnect also covers the ready refresh.
-      if (last?.request === reconcile && (fetching || Date.now() - last.at <= recoveryJoinWindow)) return;
-      queue();
-    },
-    onRejected: (status) => { if (status === 401) expireSession(); },
+    onEvent: () => store.requestRefresh(),
+    onRejected: (code) => { if (code === 401) expireSession(); },
   } : undefined);
+  const expire = useEffectEvent(expireSession);
+  const accountId = eligible ? transport.identityId : undefined;
+  const live = status === 'connected';
+
+  useEffect(() => {
+    if (accountId === undefined || !live) return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    let waiting = false;
+    let pending = false;
+    let notBefore = 0;
+    let blocked = false;
+
+    function queue() {
+      pending = true;
+      if (controller.signal.aborted || waiting || blocked || timer !== undefined || !navigator.onLine) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        void read();
+      }, Math.min(2_147_483_647, Math.max(refreshWindow, notBefore - Date.now())));
+    }
+
+    async function read() {
+      if (controller.signal.aborted || waiting || blocked || !pending || !navigator.onLine || accountId === undefined) return;
+      pending = false;
+      const ids = store.visible();
+      if (ids.length === 0) return;
+      waiting = true;
+      notBefore = Date.now() + minRequestInterval;
+      try {
+        const rows = await readDirectoryPresence(accountId, ids, AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]));
+        if (!controller.signal.aborted) store.apply(ids, rows);
+      } catch (error) {
+        if (controller.signal.aborted || !(error instanceof ApiHttpError)) return;
+        if ([401, 403, 404, 409, 422].includes(error.status)) {
+          blocked = true;
+          store.apply(ids, []);
+          if (error.status === 401) expire();
+        } else if (error.status === 429) {
+          notBefore = Math.max(notBefore, retryAfterTime(error) || Date.now() + 30_000);
+        }
+      } finally {
+        waiting = false;
+        if (pending) queue();
+      }
+    }
+
+    const unsub = store.onRefresh(queue);
+    queue();
+    return () => { controller.abort(); window.clearTimeout(timer); unsub(); };
+  }, [store, accountId, live]);
+
   const restore = useEffectEvent(() => {
-    if ((eligible && live.current) || navigator.onLine === false || !reconcile()) return;
-    pending.current = false;
-    window.clearTimeout(timer.current);
-    timer.current = undefined;
-    recovered.current = { request: reconcile, at: Date.now() };
+    if (live) return;
+    if (navigator.onLine !== false) reconcile();
   });
   useEffect(() => {
-    // Do not fetch on raw browser online events or on a WebSocket failure by itself.
+    // Health recovery of the directory itself is distinct from presence snapshots.
     window.addEventListener(connectionRestoredEvent, restore);
     return () => window.removeEventListener(connectionRestoredEvent, restore);
   }, []);
 
-  return Boolean(eligible);
-}
-
-// Read observation expiry locally, even if the WebSocket temporarily can't reach the server.
-export function useDirectoryPresenceRows(rows: readonly DirectoryUser[] | undefined, enabled: boolean) {
-  const [tick, setTick] = useState(0);
-  const now = Date.now();
-  const result = new Map<string, DisplayPresence>();
-  let earliest = Infinity;
-  if (enabled) for (const row of rows ?? []) {
-    const state = row.presence?.state;
-    const expiry = typeof row.presence?.expires_at === 'string' ? Date.parse(row.presence.expires_at) : NaN;
-    if ((state === 'online' || state === 'idle' || state === 'offline') && Number.isFinite(expiry) && expiry > now) {
-      result.set(row.id, state);
-      earliest = Math.min(earliest, expiry);
-    } else result.set(row.id, 'unknown');
-  }
-  useEffect(() => {
-    if (!Number.isFinite(earliest)) return;
-    const timer = window.setTimeout(() => setTick((value) => value + 1), Math.min(2_147_483_647, Math.max(1, earliest - Date.now())));
-    return () => window.clearTimeout(timer);
-  }, [earliest, tick]);
-  return result;
+  return eligible ? store : undefined;
 }

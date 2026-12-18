@@ -2,17 +2,16 @@ import { UserSessionsRow } from '../components/end-user-sessions';
 import { sessionControl, safePasskeyCount } from '../api/user-session-control-api';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { PortalLink, usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, XIcon } from 'lucide-react';
 import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
-import { UserDirectoryPresenceContext } from '../user-directory-presence-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { Locale } from '@/locales';
-import { AccountStatus, UserAvatar, roleLabel } from '../components/user-summary';
+import { AccountStatus, DirectoryPresenceAvatar, roleLabel } from '../components/user-summary';
 import { HistoryLoadingRows, StatusHistory } from '../components/status-history';
 import { ChangeUserStatus, canChangeUserStatus } from '../components/change-user-status';
 import { usersDirectoryCopy } from '@/locales/users';
@@ -33,7 +32,6 @@ export function UserDetail({ id, accountId, locale, expireSession, canManageRole
 
 function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: string; accountId: string; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
   const t = copy[locale];
-  const presence = useContext(UserDirectoryPresenceContext);
   const [query] = usePortalSearchParams();
   const navigate = useNavigate();
   const router = useRouter();
@@ -109,7 +107,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           <Skeleton className="user-detail-avatar-placeholder rounded-full" />
           <div className="user-detail-identity-copy"><Skeleton className="h-4 w-28" /><Skeleton className="mt-1 h-3 w-40 max-w-full" /></div>
         </> : <>
-          <TooltipProvider><UserAvatar name={detail.name} locale={locale} presence={presence.get(id)} lastSeenAt={detail.last_seen_at} /></TooltipProvider>
+          <TooltipProvider><DirectoryPresenceAvatar user={detail} locale={locale} /></TooltipProvider>
           <div className="user-detail-identity-copy">
             <h2 title={detail.name}>{detail.name}</h2>
             <p className="ui-muted" title={detail.email}>{detail.email}</p>

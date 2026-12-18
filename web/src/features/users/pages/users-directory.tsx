@@ -160,7 +160,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     directory.reload();
   }
 
-  return <><div className="users-directory">
+  return <UserDirectoryPresenceContext value={directory.presence}><div className="users-directory">
     <header className="users-directory-heading">
       <h1 className="ui-title">{t.title}</h1>
       <p>{ui.description}</p>
@@ -244,7 +244,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
             label: t.pages, range: ui.range, pageSize: ui.rowsPerPage, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
-        setQuery={navigate} resetEmptyResults={resetEmptyResults} changeSort={changeSort} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
+        setQuery={navigate} resetEmptyResults={resetEmptyResults} changeSort={changeSort} reload={reload} statusChanged={directory.statusChanged} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
     </section>
-  </div>{drawer && <UserDirectoryPresenceContext value={directory.presence}>{drawer}</UserDirectoryPresenceContext>}</>;
+  </div>{drawer}</UserDirectoryPresenceContext>;
 }

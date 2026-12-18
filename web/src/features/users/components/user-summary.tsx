@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useContext, useEffect, useState, useSyncExternalStore, type Ref } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { KeyRoundIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -8,9 +8,8 @@ import { directoryColumnLabels, type HiddenDirectoryColumns } from '../lib/direc
 import type { DirectoryRole, DirectoryUser } from '../api/users-api';
 
 import { DirectoryTimestamp, formatDirectoryRelative, useDirectoryTimestampFormat } from '../lib/directory-timestamps';
-import type { DisplayPresence } from '../hooks/use-directory-presence';
-
-export type DirectoryPresence = (id: string) => DisplayPresence | undefined;
+import type { DisplayPresence } from '../lib/directory-presence-store';
+import { UserDirectoryPresenceContext } from '../user-directory-presence-context';
 
 function AvatarLastSeen({ locale, state, seen }: { locale: Locale; state: 'offline' | 'unknown'; seen: Date }) {
   const [open, setOpen] = useState(false);
@@ -37,12 +36,12 @@ function AvatarLastSeen({ locale, state, seen }: { locale: Locale; state: 'offli
   </Tooltip>;
 }
 
-export function UserAvatar({ name, locale, presence, lastSeenAt }: { name: string; locale: Locale; presence?: DisplayPresence; lastSeenAt?: string | null }) {
+export function UserAvatar({ name, locale, presence, lastSeenAt, observe }: { observe?: Ref<HTMLSpanElement>; name: string; locale: Locale; presence?: DisplayPresence; lastSeenAt?: string | null }) {
   const initials = name.trim().split(/\s+/u).slice(0, 2).map((word) => Array.from(word)[0]?.toLocaleUpperCase(locale)).join('');
   const label = presence && directoryUi[locale].presence[presence];
   const observed = typeof lastSeenAt === 'string' ? Date.parse(lastSeenAt) : NaN;
   const showHistory = presence !== 'online' && presence !== 'idle' && Number.isFinite(observed) && observed <= Date.now();
-  return <span className="users-avatar"><span aria-hidden="true">{initials || '?'}</span>
+  return <span className="users-avatar" ref={observe}><span aria-hidden="true">{initials || '?'}</span>
     {showHistory ? <AvatarLastSeen locale={locale} state={presence === 'offline' ? 'offline' : 'unknown'} seen={new Date(observed)} /> : presence && <Tooltip>
       <TooltipTrigger asChild><span role="img" tabIndex={0} aria-label={label} data-presence={presence} /></TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
@@ -50,9 +49,21 @@ export function UserAvatar({ name, locale, presence, lastSeenAt }: { name: strin
   </span>;
 }
 
-export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUser; locale: Locale; getPresence?: DirectoryPresence }) {
+export function DirectoryPresenceAvatar({ user, locale }: { user: DirectoryUser; locale: Locale }) {
+  const store = useContext(UserDirectoryPresenceContext);
+  const { id, presence, last_seen_at } = user;
+  const subscribe = useCallback((notify: () => void) => store?.subscribe(id, notify) ?? (() => {}), [store, id]);
+  const read = useCallback(() => store?.read(id), [store, id]);
+  const snapshot = useSyncExternalStore(subscribe, read, () => undefined);
+  const observe = useCallback((node: HTMLSpanElement | null) => node ? store?.observe(id, node) : undefined, [store, id]);
+  useEffect(() => { store?.seed({ id, presence, last_seen_at }); }, [store, id, presence, last_seen_at]);
+  return <UserAvatar name={user.name} locale={locale} presence={snapshot?.state}
+    lastSeenAt={snapshot ? snapshot.lastSeenAt : last_seen_at} observe={observe} />;
+}
+
+export function UserIdentity({ user, locale }: { user: DirectoryUser; locale: Locale }) {
   return <span className="users-identity">
-    <UserAvatar name={user.name} locale={locale} presence={getPresence?.(user.id)} lastSeenAt={user.last_seen_at} />
+    <DirectoryPresenceAvatar {...{ user, locale }} />
     <span className="users-identity-label">
       <strong className="users-table-text" title={user.name}>{user.name}</strong>
       <span className="users-identity-meta">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react
 import { ApiHttpError } from '@/lib/api/errors';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { reconcileDirectory } from './use-directory-reconnect';
-import { useDirectoryPresenceChannel, useDirectoryPresenceRows } from './use-directory-presence';
+import { useDirectoryPresenceChannel } from './use-directory-presence';
 import { DirectoryRateLimitError, listUsers, readUser, type UsersPage, type UsersQuery } from '../api/users-api';
 
 const directoryKey = (accountId: string) => ['users', accountId, 'directory'] as const;
@@ -111,10 +111,7 @@ export function useUserDirectory(accountId: string, mode: 'page' | 'cursor', fil
 
   const { fetchNextPage, hasNextPage, isFetching } = query;
   const reconcile = useCallback(() => reconcileDirectory(client, key), [client, key]);
-  const presenceEnabled = useDirectoryPresenceChannel(presenceTransport, priorMeta?.realtime_presence_channel, isFetching,
-    () => void client.invalidateQueries({ queryKey: directoryKey(accountId), predicate: (candidate) => automaticRefreshAllowed(candidate.state.error) },
-      { cancelRefetch: false }), expireSession, reconcile);
-  const presence = useDirectoryPresenceRows(typeof result === 'object' ? result.data : undefined, presenceEnabled);
+  const presence = useDirectoryPresenceChannel(presenceTransport, priorMeta?.realtime_presence_channel, expireSession, reconcile);
   const canRequest = useCallback(() => {
     const state = client.getQueryState(key);
     return state?.fetchStatus !== 'fetching' && !blockedRetry(state?.error);
