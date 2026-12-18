@@ -75,7 +75,7 @@ final class PortalPermissionCutoverTest extends TestCase
 
         $this->actingAs($admin)->getJson('/api/v1/users')->assertOk();
         $this->requestDirectoryExport($admin)->assertAccepted();
-        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $admin->id])->assertOk();
+        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $admin->public_id])->assertOk();
 
         $remove = static function (string $name): void {
             $permission = DB::table('permissions')->where('name', $name)->value('id');
@@ -107,11 +107,11 @@ final class PortalPermissionCutoverTest extends TestCase
         $payload = ['email' => $admin->email, 'password' => $password];
 
         $this->postJson('/api/v1/auth/login', $payload)->assertOk();
-        $this->getJson('/api/v1/auth/session')->assertForbidden()->assertExactJson(['account_id' => $admin->id]);
+        $this->getJson('/api/v1/auth/session')->assertForbidden()->assertExactJson(['account_id' => $admin->public_id]);
         $this->postJson('/api/v1/auth/logout')->assertConflict();
-        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => (string) ($admin->id + 1)])->assertConflict();
-        $this->getJson('/api/v1/auth/session')->assertForbidden()->assertJsonPath('account_id', $admin->id);
-        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => (string) $admin->id])->assertNoContent();
+        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => (string) \Illuminate\Support\Str::uuid7()])->assertConflict();
+        $this->getJson('/api/v1/auth/session')->assertForbidden()->assertJsonPath('account_id', $admin->public_id);
+        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => $admin->public_id])->assertNoContent();
         $this->getJson('/api/v1/auth/session')->assertUnauthorized();
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
         $this->assertSame($teams, InstallationState::read()?->permission_teams);

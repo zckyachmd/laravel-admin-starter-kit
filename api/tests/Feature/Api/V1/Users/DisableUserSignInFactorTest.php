@@ -84,7 +84,7 @@ final class DisableUserSignInFactorTest extends TestCase
         $this->getJson(self::ORIGIN.'/api/v1/audit-trail')->assertOk()
             ->assertJsonPath('data.0.event', DisableUserSignInFactor::AUDIT_EVENT)
             ->assertJsonPath('data.0.factor', 'totp')
-            ->assertJsonPath('data.0.subject_user_id', $target->id)
+            ->assertJsonPath('data.0.subject_user_id', $target->public_id)
             ->assertJsonPath('data.0.reason', 'account_recovery');
 
         $this->assertDatabaseCount('notifications', 2);
@@ -96,7 +96,7 @@ final class DisableUserSignInFactorTest extends TestCase
         }
 
         $teamId = DB::table('teams')->where('slug', 'default')->value('id');
-        $inbox = self::ORIGIN.'/api/v1/teams/'.$teamId.'/notifications';
+        $inbox = self::ORIGIN.'/api/v1/teams/'.$this->teamPublicId((int) $teamId).'/notifications';
         $this->as($target)->getJson($inbox)->assertOk()->assertJsonCount(2, 'data')
             ->assertJsonFragment(['type' => 'user_sign_in_factor_recovery_requested'])
             ->assertJsonFragment(['type' => 'user_sign_in_factor_recovery_completed'])
@@ -179,7 +179,7 @@ final class DisableUserSignInFactorTest extends TestCase
         $this->as($target)->postJson($path, $this->payload($code), $this->headers($target))->assertForbidden();
         $this->as($operator);
         $this->postJson($path, $this->payload($code), $this->headers($target))->assertConflict();
-        $this->postJson($path, $this->payload($code), ['X-Expected-Account' => (string) $operator->id])->assertForbidden();
+        $this->postJson($path, $this->payload($code), ['X-Expected-Account' => $operator->public_id])->assertForbidden();
         $this->postJson($path, $this->payload($code) + ['recovery_code' => 'not-an-operator-factor'], $this->headers($operator))
             ->assertUnprocessable();
         $this->postJson($path, array_replace($this->payload($code), ['reason_detail' => "Invalid\0reason"]), $this->headers($operator))
@@ -401,12 +401,12 @@ final class DisableUserSignInFactorTest extends TestCase
 
     private function path(User $target, ?string $action = null): string
     {
-        return self::ORIGIN.'/api/v1/users/'.$target->id.'/security-recovery'.($action === null ? '' : '/'.$action);
+        return self::ORIGIN.'/api/v1/users/'.$target->public_id.'/security-recovery'.($action === null ? '' : '/'.$action);
     }
 
     /** @return array<string,string> */
     private function headers(User $actor): array
     {
-        return ['Origin' => self::ORIGIN, 'X-Expected-Account' => (string) $actor->id];
+        return ['Origin' => self::ORIGIN, 'X-Expected-Account' => $actor->public_id];
     }
 }

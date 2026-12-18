@@ -82,7 +82,7 @@ class UserHistoryTest extends TestCase
 
     private function path(User $user): string
     {
-        return '/api/v1/users/'.$user->id.'/history';
+        return '/api/v1/users/'.$user->public_id.'/history';
     }
 
     private function visible(int $id, string $event, string $context): array

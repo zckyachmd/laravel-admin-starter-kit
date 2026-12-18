@@ -53,14 +53,14 @@ class TeamUserDirectoryTest extends TestCase
 
         Route::get('/api/fixture/teams/{team}/users', ListTeamUsers::class)->middleware(ResolveTeamContext::class);
         $this->actingAs($actor);
-        $url = "/api/fixture/teams/{$design}/users";
+        $url = "/api/fixture/teams/{$this->teamPublicId($design)}/users";
         $this->getJson($url.'?per_page=1')->assertOk()
             ->assertExactJson([
                 'data' => [['id' => $designer->id, 'name' => 'Alex Shared', 'email' => 'designer@example.test']],
                 'meta' => ['current_page' => 1, 'last_page' => 2, 'per_page' => 1, 'total' => 2, 'can_manage_access' => false],
             ]);
-        $this->getJson($url.'?per_page=1&page=2')->assertOk()->assertJsonPath('data.0.id', $actor->id);
-        $this->getJson($url.'?q=alEX')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $designer->id);
+        $this->getJson($url.'?per_page=1&page=2')->assertOk()->assertJsonPath('data.0.id', $actor->public_id);
+        $this->getJson($url.'?q=alEX')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $designer->public_id);
         $this->getJson($url.'?per_page=51')->assertUnprocessable()->assertJsonValidationErrors('per_page');
         $this->getJson($url.'?q=supporter')->assertOk()->assertJsonPath('meta.total', 0)->assertJsonCount(0, 'data');
         foreach (['active', 'disabled'] as $status) {
@@ -72,9 +72,9 @@ class TeamUserDirectoryTest extends TestCase
                 ->assertJsonValidationErrors('status');
         }
         $this->getJson($url.'?status%5B%5D=active')->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->getJson("/api/fixture/teams/{$support}/users?status=active")->assertForbidden();
-        $this->getJson("/api/fixture/teams/{$support}/users?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->getJson("/api/fixture/teams/{$support}/users")->assertForbidden();
-        $this->getJson("/api/fixture/teams/{$other}/users")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users?status=active")->assertForbidden();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users")->assertForbidden();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($other)}/users")->assertNotFound();
     }
 }

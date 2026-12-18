@@ -55,7 +55,7 @@ final class TeamUserExportTest extends TestCase
         }
 
         Route::get('/api/fixture/teams/{team}/users/export', ExportTeamUsers::class)->middleware(ResolveTeamContext::class);
-        $url = "/api/fixture/teams/{$design}/users/export";
+        $url = "/api/fixture/teams/{$this->teamPublicId($design)}/users/export";
         $this->getJson($url)->assertUnauthorized();
         $this->actingAs($actor);
         $this->travelTo(now('UTC')->setDate(2026, 12, 16)->setTime(1, 2, 3));
@@ -78,10 +78,10 @@ final class TeamUserExportTest extends TestCase
                 ->assertJsonValidationErrors('status');
         }
         $this->getJson($url.'?status%5B%5D=active')->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->getJson("/api/fixture/teams/{$support}/users/export?status=active")->assertForbidden();
-        $this->getJson("/api/fixture/teams/{$support}/users/export?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->getJson("/api/fixture/teams/{$support}/users/export")->assertForbidden()->assertHeaderMissing('Content-Disposition');
-        $this->getJson("/api/fixture/teams/{$other}/users/export")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users/export?status=active")->assertForbidden();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users/export?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users/export")->assertForbidden()->assertHeaderMissing('Content-Disposition');
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($other)}/users/export")->assertNotFound();
 
         foreach (array_chunk(range(1, 999), 100) as $batch) {
             DB::table('users')->insert(array_map(static fn (int $index): array => [

@@ -34,7 +34,7 @@ final class AsyncUserExportTest extends TestCase
     /** @return array<string,string> */
     private function headers(User $actor): array
     {
-        return ['X-Expected-Account' => (string) $actor->id, 'X-CSRF-TOKEN' => 'export-fixture-csrf'];
+        return ['X-Expected-Account' => $actor->public_id, 'X-CSRF-TOKEN' => 'export-fixture-csrf'];
     }
 
     private function queue(User $actor, array $filter): string

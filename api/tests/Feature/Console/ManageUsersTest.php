@@ -106,8 +106,8 @@ final class ManageUsersTest extends TestCase
         $this->actingAs($member)->getJson('/api/v1/auth/access-request')
             ->assertOk()->assertJsonPath('request_eligibility', 'eligible');
         $this->getJson('/api/v1/auth/access-request/teams')
-            ->assertOk()->assertJsonPath('data.0.id', $defaultTeam);
-        $this->postJson('/api/v1/auth/access-request', ['reason' => 'Need team access for my work.', 'team_ids' => [$defaultTeam]])
+            ->assertOk()->assertJsonPath('data.0.id', $this->teamPublicId((int) $defaultTeam));
+        $this->postJson('/api/v1/auth/access-request', ['reason' => 'Need team access for my work.', 'team_ids' => [$this->teamPublicId((int) $defaultTeam)]])
             ->assertCreated()->assertJsonCount(1, 'team_requests');
         $this->assertDatabaseMissing('team_memberships', ['user_id' => $member->id]);
         $this->assertSame('waiting_for_role', app(ManageUserAccessRequests::class)->requestEligibility($existing));

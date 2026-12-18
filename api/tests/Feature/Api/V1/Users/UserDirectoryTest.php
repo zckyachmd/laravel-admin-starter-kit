@@ -61,22 +61,22 @@ class UserDirectoryTest extends TestCase
         $security = ['email_verified' => true, 'passkey_configured' => false, 'totp_configured' => false];
         $this->actingAs($admin, 'web')->getJson(self::PATH)->assertOk()->assertExactJson([
             'data' => [
-                ['id' => $first->id, 'created_at' => $first->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true, 'security' => $security, 'status_revision' => 0],
-                ['id' => $second->id, 'created_at' => $second->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'second@example.test', 'can_open_security' => true, 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
-                ['id' => $admin->id, 'created_at' => $admin->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
+                ['id' => $first->public_id, 'created_at' => $first->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true, 'security' => $security, 'status_revision' => 0],
+                ['id' => $second->public_id, 'created_at' => $second->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'second@example.test', 'can_open_security' => true, 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
+                ['id' => $admin->public_id, 'created_at' => $admin->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
             ],
             'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 3, 'stats' => $stats, 'can_change_status' => true],
         ]);
 
         $this->getJson(self::PATH.'?page=2&per_page=1')->assertOk()
-            ->assertJsonPath('data.0.id', $second->id)->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $second->public_id)->assertJsonCount(1, 'data')
             ->assertJsonPath('meta.stats', $stats)->assertJsonPath('meta.current_page', 2)->assertJsonPath('meta.last_page', 3);
 
         $this->getJson(self::PATH.'?page=10000&per_page=50')->assertOk()
             ->assertJsonCount(0, 'data')->assertJsonPath('meta.current_page', 10000);
         $descending = $this->getJson(self::PATH.'?sort=name_desc')->assertOk();
-        $this->assertSame([$admin->id, $first->id, $second->id], array_column($descending->json('data'), 'id'));
-        $this->getJson(self::PATH.'?team_id=1')->assertNotFound();
+        $this->assertSame([$admin->public_id, $first->public_id, $second->public_id], array_column($descending->json('data'), 'id'));
+        $this->getJson(self::PATH.'?team_id=1')->assertUnprocessable();
     }
 
     public function test_security_assistance_affordance_is_distinct_from_status_data_and_protects_targets(): void
@@ -95,16 +95,16 @@ class UserDirectoryTest extends TestCase
             ->assertJsonPath('data.0.can_open_security', true)
             ->assertJsonMissingPath('data.0.security')->assertJsonMissingPath('data.0.status_revision')
             ->assertJsonPath('meta.can_change_status', false);
-        $this->getJson(self::PATH.'/'.$target->id)->assertOk()
+        $this->getJson(self::PATH.'/'.$target->public_id)->assertOk()
             ->assertJsonPath('data.can_open_security', true)->assertJsonMissingPath('data.security');
         foreach ([$helper, $disabled, $privileged] as $protected) {
-            $this->getJson(self::PATH.'/'.$protected->id)->assertOk()->assertJsonMissingPath('data.can_open_security');
+            $this->getJson(self::PATH.'/'.$protected->public_id)->assertOk()->assertJsonMissingPath('data.can_open_security');
         }
         Gate::define(PermissionCatalog::RESEND_USER_VERIFICATION, fn (User $user): bool => false);
         Gate::define(PermissionCatalog::RECOVER_USER_SIGN_IN, fn (User $user): bool => $user->is($helper));
-        $this->getJson(self::PATH.'/'.$target->id)->assertOk()->assertJsonPath('data.can_open_security', true);
+        $this->getJson(self::PATH.'/'.$target->public_id)->assertOk()->assertJsonPath('data.can_open_security', true);
         Gate::define(PermissionCatalog::RECOVER_USER_SIGN_IN, fn (User $user): bool => false);
-        $this->getJson(self::PATH.'/'.$target->id)->assertOk()->assertJsonMissingPath('data.can_open_security');
+        $this->getJson(self::PATH.'/'.$target->public_id)->assertOk()->assertJsonMissingPath('data.can_open_security');
     }
 
     public function test_role_filter_uses_the_displayed_application_role_and_preserves_global_summary(): void
@@ -115,11 +115,11 @@ class UserDirectoryTest extends TestCase
         $this->actingAs($admin, 'web');
 
         $this->getJson(self::PATH.'?role=super-admin')->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $admin->id)->assertJsonPath('meta.stats.total', 3);
+            ->assertJsonPath('data.0.id', $admin->public_id)->assertJsonPath('meta.stats.total', 3);
         $this->getJson(self::PATH.'?role=admin&pagination=cursor')->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $fallback->id)->assertJsonPath('meta.total', 1);
+            ->assertJsonPath('data.0.id', $fallback->public_id)->assertJsonPath('meta.total', 1);
         $this->getJson(self::PATH.'?role=user')->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $member->id);
+            ->assertJsonPath('data.0.id', $member->public_id);
         $this->getJson(self::PATH.'?role=app-admin')->assertOk()->assertJsonCount(0, 'data');
         $invalid = $this->getJson(self::PATH.'?role=team-admin')->assertUnprocessable()
             ->assertJsonStructure(['message', 'errors' => ['role']])->assertJsonValidationErrors('role');
@@ -144,7 +144,7 @@ class UserDirectoryTest extends TestCase
             'created_at_desc' => [$fourth, $first, $second, $third],
         ] as $sort => $expected) {
             $response = $this->getJson(self::PATH.'?q=Target&sort='.$sort)->assertOk();
-            $this->assertSame(array_map(fn (User $user): int => $user->id, $expected), array_column($response->json('data'), 'id'));
+            $this->assertSame(array_map(fn (User $user): string => $user->public_id, $expected), array_column($response->json('data'), 'id'));
         }
         $this->getJson(self::PATH.'?sort=last_seen_at_asc')->assertUnprocessable()->assertJsonValidationErrors('sort');
     }
@@ -177,16 +177,16 @@ class UserDirectoryTest extends TestCase
 
         $this->actingAs($admin, 'web');
 
-        foreach (['a%' => [$name->id], 'MiXED_' => [$email->id], '!' => [$email->id], ' A% ' => [$name->id]] as $search => $ids) {
+        foreach (['a%' => [$name->public_id], 'MiXED_' => [$email->public_id], '!' => [$email->public_id], ' A% ' => [$name->public_id]] as $search => $ids) {
             $response = $this->getJson(self::PATH.'?'.http_build_query(['q' => $search]))->assertOk();
             $this->assertSame($ids, array_column($response->json('data'), 'id'));
         }
 
         $this->getJson(self::PATH.'?q=MIXED&status=active')->assertOk()
-            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $other->id)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $other->public_id)
             ->assertJsonPath('meta.total', 1);
         $this->getJson(self::PATH.'?q=MIXED&status=disabled')->assertOk()
-            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $email->id)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $email->public_id)
             ->assertJsonPath('meta.total', 1);
         $this->getJson(self::PATH.'?q=absent')->assertOk()->assertJsonCount(0, 'data')
             ->assertJsonPath('meta.total', 0)->assertJsonPath('meta.stats.total', 5);
@@ -223,7 +223,7 @@ class UserDirectoryTest extends TestCase
             $query = ['pagination' => 'cursor', 'per_page' => 10, 'q' => 'Directory fixture',
                 'status' => 'active', 'sort' => $sort];
             $page = fn (array $extra = []) => $this->getJson(self::PATH.'?'.http_build_query($extra + $query));
-            $expected = ($sort === 'name_asc' ? $accounts->concat($other) : $other->concat($accounts))->modelKeys();
+            $expected = ($sort === 'name_asc' ? $accounts->concat($other) : $other->concat($accounts))->pluck('public_id')->all();
             $first = $page()->assertOk()->assertJsonPath('meta.total', 23)->assertJsonPath('meta.stats.total', 25)
                 ->assertJsonPath('meta.prev_cursor', null)->assertJsonPath('meta.current_page', 1);
             $this->assertSame(array_slice($expected, 0, 10), array_column($first->json('data'), 'id'));
@@ -273,7 +273,7 @@ class UserDirectoryTest extends TestCase
     public function test_detail_projection_requires_directory_permission_and_exposes_only_known_fields(): void
     {
         $target = User::factory()->create(['username' => 'directory-fixture']);
-        $path = self::PATH.'/'.$target->id;
+        $path = self::PATH.'/'.$target->public_id;
         $this->getJson($path)->assertUnauthorized();
         $this->actingAs($target)->getJson($path)->assertForbidden();
 

@@ -174,9 +174,9 @@ final class UsersDemoSeederTest extends TestCase
             ->assertUnprocessable();
         $this->postJson('/api/v1/auth/login', ['email' => $this->fixture('nadia')->email, 'password' => 'password'])
             ->assertOk();
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $this->fixture('nadia')->id);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $this->fixture('nadia')->public_id);
         $this->getJson('/api/v1/users')->assertForbidden();
-        $this->getJson('/api/v1/users/status-history?user_id='.$this->fixture('nadia')->id)->assertForbidden();
+        $this->getJson('/api/v1/users/status-history?user_id='.$this->fixture('nadia')->public_id)->assertForbidden();
     }
 
     public function test_partial_namespace_collision_never_adopts_existing_accounts(): void
@@ -253,7 +253,7 @@ final class UsersDemoSeederTest extends TestCase
         $disabled = $this->fixture('disabled');
         $unrelated = User::factory()->create(['email' => 'different@users-demo.example.test']);
         $this->withoutMiddleware([RequireXsrfToken::class, RequireExpectedAccount::class])->actingAs($admin);
-        $this->patchJson('/api/v1/users/'.$nadia->id.'/status', ['is_disabled' => true, 'status_revision' => 0,
+        $this->patchJson('/api/v1/users/'.$nadia->public_id.'/status', ['is_disabled' => true, 'status_revision' => 0,
             'reason' => 'policy', 'reason_detail' => 'Actual admin change for regression coverage.'])->assertOk();
         $previous = DB::table('users')->orderBy('id')->get();
         $sessions = DB::table('sessions')->orderBy('id')->get();
@@ -265,7 +265,7 @@ final class UsersDemoSeederTest extends TestCase
         $this->assertDatabaseMissing('audit_log', ['subject_id' => $unrelated->id, 'log_name' => LocalUsersDemo::HISTORY_LOG]);
         $this->assertDatabaseMissing('audit_log', ['subject_id' => $nadia->id, 'log_name' => LocalUsersDemo::HISTORY_LOG]);
         $this->assertFalse(DB::table('audit_log')->where('log_name', LocalUsersDemo::HISTORY_LOG)->whereNotNull('causer_id')->exists());
-        $history = fn (User $user): string => '/api/v1/users/status-history?user_id='.$user->id;
+        $history = fn (User $user): string => '/api/v1/users/status-history?user_id='.$user->public_id;
         $this->getJson($history($nadia))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor_name', $admin->name);
         $this->getJson($history($rafi))->assertOk()->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.actor_name', 'System · QA demo fixture')

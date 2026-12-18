@@ -55,8 +55,8 @@ final class UserSecurityRecoveryTest extends TestCase
         ]);
         $this->getJson(self::ORIGIN.'/api/v1/audit-trail')->assertOk()
             ->assertJsonPath('data.0.event', AssistUserEmailVerification::AUDIT_EVENT)
-            ->assertJsonPath('data.0.actor_id', $operator->id)
-            ->assertJsonPath('data.0.subject_user_id', $target->id)
+            ->assertJsonPath('data.0.actor_id', $operator->public_id)
+            ->assertJsonPath('data.0.subject_user_id', $target->public_id)
             ->assertDontSeeText($target->email)->assertDontSeeText($reason);
         $properties = json_decode(DB::table('audit_log')->sole()->properties, true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame($reason, $properties['reason']);
@@ -118,7 +118,7 @@ final class UserSecurityRecoveryTest extends TestCase
         $this->actingAs($operator, 'web');
 
         $this->postJson($path.'/resend-verification', [], $this->headers($target))->assertConflict();
-        $this->postJson($path.'/resend-verification', [], ['X-Expected-Account' => (string) $operator->id])->assertForbidden();
+        $this->postJson($path.'/resend-verification', [], ['X-Expected-Account' => $operator->public_id])->assertForbidden();
         $this->postJson($path.'/resend-verification', ['email' => 'other@example.test'], $this->headers($operator))
             ->assertUnprocessable();
 
@@ -165,12 +165,12 @@ final class UserSecurityRecoveryTest extends TestCase
 
     private function path(User $user): string
     {
-        return self::ORIGIN.'/api/v1/users/'.$user->id.'/security-recovery';
+        return self::ORIGIN.'/api/v1/users/'.$user->public_id.'/security-recovery';
     }
 
     /** @return array<string, string> */
     private function headers(User $user): array
     {
-        return ['Origin' => self::ORIGIN, 'X-Expected-Account' => (string) $user->id];
+        return ['Origin' => self::ORIGIN, 'X-Expected-Account' => $user->public_id];
     }
 }

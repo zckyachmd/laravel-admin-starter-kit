@@ -39,6 +39,11 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
+    protected function teamPublicId(int $teamId): string
+    {
+        return (string) DB::table('teams')->where('id', $teamId)->value('public_id');
+    }
+
     protected function clearInstallationReadiness(): void
     {
         InstallationState::query()->update(['payload->permission_catalog_ready_at' => null]);

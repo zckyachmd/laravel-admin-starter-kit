@@ -34,7 +34,7 @@ class UserHistoryTeamScopeTest extends TestCase
             $this->memberAdded($reader, $target, $team);
         }
         $this->memberAdded($reader, $other, $permitted);
-        $path = "/api/v1/users/{$target->id}/history";
+        $path = "/api/v1/users/{$target->public_id}/history";
 
         $this->actingAs($reader, 'web')->getJson($path)->assertOk()->assertExactJson([
             'data' => [[
@@ -61,7 +61,7 @@ class UserHistoryTeamScopeTest extends TestCase
         for ($i = 0; $i < 26; $i++) {
             $this->memberAdded($reader, $target, $team);
         }
-        $path = "/api/v1/users/{$target->id}/history";
+        $path = "/api/v1/users/{$target->public_id}/history";
         $cursor = $this->actingAs($reader, 'web')->getJson($path)
             ->assertOk()->assertJsonCount(25, 'data')->json('meta.next_cursor');
         $this->assertIsString($cursor);

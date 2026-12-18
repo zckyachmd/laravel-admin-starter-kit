@@ -28,35 +28,35 @@ class ResolveTeamContextTest extends TestCase
         $permissions = app(PermissionRegistrar::class);
         $permissions->setPermissionsTeamId($support);
 
-        $this->getJson("/api/fixture/teams/{$design}?team={$support}")
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}?team={$support}")
             ->assertOk()->assertExactJson(['team' => $design, 'spatie_team' => $design, 'cached_roles' => false]);
         $this->assertSame($support, $permissions->getPermissionsTeamId());
         $this->assertFalse($actor->relationLoaded('roles'));
 
         try {
-            $this->withoutExceptionHandling()->getJson("/api/fixture/teams/{$design}?fail=1");
+            $this->withoutExceptionHandling()->getJson("/api/fixture/teams/{$this->teamPublicId($design)}?fail=1");
             $this->fail('Expected the fixture route to throw.');
         } catch (RuntimeException $exception) {
             $this->assertSame('Fixture action failed.', $exception->getMessage());
         }
         $this->assertSame($support, $permissions->getPermissionsTeamId());
 
-        $this->getJson("/api/fixture/teams/{$support}")
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}")
             ->assertOk()->assertJsonPath('team', $support);
     }
 
     public function test_membership_revocation_and_archival_take_effect_without_a_new_session(): void
     {
         [$actor, $design, $support] = $this->twoTeams();
-        $this->getJson("/api/fixture/teams/{$design}")->assertUnauthorized();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertUnauthorized();
         $this->actingAs($actor);
-        $this->getJson("/api/fixture/teams/{$design}")->assertOk();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertOk();
 
         DB::table('team_memberships')->where('team_id', $design)->where('user_id', $actor->id)->delete();
-        $this->getJson("/api/fixture/teams/{$design}")->assertNotFound();
-        $this->getJson("/api/fixture/teams/{$support}")->assertOk();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}")->assertOk();
         DB::table('teams')->where('id', $support)->update(['archived_at' => now('UTC')]);
-        $this->getJson("/api/fixture/teams/{$support}")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}")->assertNotFound();
         $this->assertNull(app(PermissionRegistrar::class)->getPermissionsTeamId());
     }
 
@@ -66,10 +66,10 @@ class ResolveTeamContextTest extends TestCase
         $this->actingAs($actor);
 
         config(['permission.teams' => false]);
-        $this->getJson("/api/fixture/teams/{$design}")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertNotFound();
         config(['permission.teams' => true]);
         $this->clearInstallationReadiness();
-        $this->getJson("/api/fixture/teams/{$design}")->assertServiceUnavailable();
+        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertServiceUnavailable();
     }
 
     /** @return array{User, int, int} */

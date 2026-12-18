@@ -185,7 +185,7 @@ final class EndUserSessionsTest extends TestCase
 
         $this->as($operator);
         $this->postJson($path, ['password' => 'password'], $this->headers($target))->assertConflict();
-        $this->postJson($path, ['password' => 'password'], ['X-Expected-Account' => (string) $operator->id])->assertForbidden();
+        $this->postJson($path, ['password' => 'password'], ['X-Expected-Account' => $operator->public_id])->assertForbidden();
         $this->postJson($path, ['password' => 'password', 'reason' => str_repeat('x', 501)], $this->headers($operator))
             ->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->postJson($path, ['password' => 'incorrect'], $this->headers($operator))->assertUnprocessable()->assertJsonValidationErrors('password');
@@ -256,7 +256,7 @@ final class EndUserSessionsTest extends TestCase
     /** @return array<string,string> */
     private function headers(User $operator): array
     {
-        return ['Origin' => self::ORIGIN, 'X-Expected-Account' => (string) $operator->id];
+        return ['Origin' => self::ORIGIN, 'X-Expected-Account' => $operator->public_id];
     }
 
     private function path(User $target): string
@@ -266,6 +266,6 @@ final class EndUserSessionsTest extends TestCase
 
     private function details(User $target): string
     {
-        return self::ORIGIN.'/api/v1/users/'.$target->id;
+        return self::ORIGIN.'/api/v1/users/'.$target->public_id;
     }
 }

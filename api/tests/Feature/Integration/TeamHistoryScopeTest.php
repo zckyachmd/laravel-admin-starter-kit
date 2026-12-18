@@ -48,7 +48,7 @@ final class TeamHistoryScopeTest extends TestCase
         $this->getJson('/api/v1/audit-trail?team_id=20')->assertOk()->assertJsonCount(1, 'data');
 
         // Future route must attach this server-side after membership + history authorization.
-        $request = Request::create("/api/v1/teams/{$team->id}/audit-trail?team_id=21");
+        $request = Request::create("/api/v1/teams/{$team->public_id}/audit-trail?team_id=21");
         $request->setUserResolver(fn () => $admin);
         $request->attributes->set(Team::class, $team);
         $response = app(ListAuditTrail::class)(app(AuditTrailEntry::class), $request, app(TeamPermissions::class));
@@ -73,7 +73,7 @@ final class TeamHistoryScopeTest extends TestCase
 
         $first = $this->actingAs($admin)->getJson('/api/v1/activity?kind=visits')->assertOk()
             ->assertJsonCount(50, 'data')->assertJsonPath('has_more', true);
-        $teamUrl = "/api/fixture/teams/{$team->id}/activity?kind=visits";
+        $teamUrl = "/api/fixture/teams/{$team->public_id}/activity?kind=visits";
         $this->getJson($teamUrl)->assertOk()->assertJsonCount(1, 'data')->assertJsonMissingPath('data.0.actor_name');
         $this->getJson($teamUrl.'&cursor='.urlencode($first->json('next_cursor')))
             ->assertUnprocessable()->assertJsonValidationErrors('cursor');

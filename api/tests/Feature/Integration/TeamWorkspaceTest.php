@@ -67,22 +67,22 @@ final class TeamWorkspaceTest extends TestCase
             $maintenance->deactivate();
         }
 
-        $this->actingAs($candidate)->withCredentials()->withHeader('X-Expected-Account', (string) $candidate->id)->getJson('/api/v1/auth/session')->assertForbidden();
+        $this->actingAs($candidate)->withCredentials()->withHeader('X-Expected-Account', $candidate->public_id)->getJson('/api/v1/auth/session')->assertForbidden();
         config(['auth.access.team_workspace_enabled' => true]);
         Route::prefix('api/v1/auth')->middleware('web')->group(base_path('routes/api/v1/auth.php'));
         $this->getJson('/api/v1/auth/session')->assertOk()
-            ->assertJsonPath('data.teams', [['id' => $first, 'name' => 'Design'], ['id' => $second, 'name' => 'Support']])
-            ->assertJsonPath('data.active_team_id', $first);
+            ->assertJsonPath('data.teams', [['id' => $this->teamPublicId($first), 'name' => 'Design'], ['id' => $this->teamPublicId($second), 'name' => 'Support']])
+            ->assertJsonPath('data.active_team_id', $this->teamPublicId($first));
         $this->withoutMiddleware(RequireXsrfToken::class)
-            ->putJson('/api/v1/auth/team', ['team_id' => $foreign])->assertForbidden();
-        $this->putJson('/api/v1/auth/team', ['team_id' => $second], ['X-Expected-Account' => (string) ($candidate->id + 1)])
+            ->putJson('/api/v1/auth/team', ['team_id' => $this->teamPublicId($foreign)])->assertForbidden();
+        $this->putJson('/api/v1/auth/team', ['team_id' => $this->teamPublicId($second)], ['X-Expected-Account' => (string) \Illuminate\Support\Str::uuid7()])
             ->assertConflict()->assertCookieMissing(TeamSelectionCookie::NAME);
         config(['session.secure' => true]);
-        $selection = $this->putJson('/api/v1/auth/team', ['team_id' => $second])->assertOk()
+        $selection = $this->putJson('/api/v1/auth/team', ['team_id' => $this->teamPublicId($second)])->assertOk()
             ->assertJsonPath('data.navigation.users', true)
             ->assertJsonPath('data.navigation.settings', false)
             ->assertJsonPath('data.navigation.diagnostics', false)
-            ->assertJsonPath('data.active_team_id', $second)->assertSessionMissing('active_team_id');
+            ->assertJsonPath('data.active_team_id', $this->teamPublicId($second))->assertSessionMissing('active_team_id');
         $cookie = $selection->getCookie(TeamSelectionCookie::NAME, false);
         $this->assertTrue($cookie->isHttpOnly());
         $this->assertTrue($cookie->isSecure());
@@ -93,29 +93,29 @@ final class TeamWorkspaceTest extends TestCase
         $session = config('session.cookie');
         $sessionCookie = $selection->getCookie($session, false)->getValue();
         $this->withUnencryptedCookies([$session => $sessionCookie, TeamSelectionCookie::NAME => $cookie->getValue()]);
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $second)
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($second))
             ->assertCookieMissing(TeamSelectionCookie::NAME);
         // A stale value in the ordinary session payload cannot override the dedicated selector.
         $this->withSession(['active_team_id' => $first]);
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $second);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($second));
         $this->withUnencryptedCookie(TeamSelectionCookie::NAME, 'malformed fixture');
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $first);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($first));
         $this->withUnencryptedCookie(TeamSelectionCookie::NAME, $cookie->getValue());
         $this->travel((int) config('session.lifetime') + 1)->minutes();
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $first);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($first));
         $this->travelBack();
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $second);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($second));
 
         // A valid old cookie must not select a team after another session is started.
         $this->withUnencryptedCookie($session, 'rotated fixture session');
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $first);
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($first));
         $this->withUnencryptedCookie($session, $sessionCookie);
         $instanceAdmin = User::query()->where('is_admin', true)->sole();
         $this->actingAs($instanceAdmin)->getJson('/api/v1/auth/session')->assertOk()
             ->assertJsonPath('data.active_team_id', null);
         $this->actingAs($candidate);
         DB::table('team_memberships')->where('team_id', $second)->where('user_id', $candidate->id)->delete();
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $first);
-        $this->putJson('/api/v1/auth/team', ['team_id' => $second])->assertForbidden();
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($first));
+        $this->putJson('/api/v1/auth/team', ['team_id' => $this->teamPublicId($second)])->assertForbidden();
     }
 }

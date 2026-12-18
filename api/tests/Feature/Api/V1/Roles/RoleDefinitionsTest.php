@@ -39,7 +39,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_full_admin_can_create_and_edit_only_an_unassigned_scoped_custom_role(bool $teams): void
     {
         $admin = $this->install($teams);
-        $initial = $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson(self::PATH)->assertOk()
+        $initial = $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->getJson(self::PATH)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('data.requires_totp', false)
             ->assertJsonPath('data.roles.0.name', 'admin')
@@ -83,7 +83,7 @@ final class RoleDefinitionsTest extends TestCase
         $nonWeb = DB::table('roles')->insertGetId(['team_id' => $team, 'name' => 'non-web', 'guard_name' => 'api']);
         $adminRole = DB::table('roles')->where('team_id', $team)->where('name', 'admin')->value('id');
 
-        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson(self::PATH)->assertOk()->assertDontSee('foreign')->assertDontSee('non-web');
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->getJson(self::PATH)->assertOk()->assertDontSee('foreign')->assertDontSee('non-web');
         $this->patchJson(self::PATH.'/'.$foreign, $this->form('rename', []), ['If-Match' => '"0"'])->assertNotFound();
         $this->patchJson(self::PATH.'/'.$nonWeb, $this->form('rename', []), ['If-Match' => '"0"'])->assertNotFound();
         $this->patchJson(self::PATH.'/'.$adminRole, $this->form('rename', []), ['If-Match' => '"0"'])->assertConflict();
@@ -96,7 +96,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_write_requires_current_password_and_confirmed_authenticator_when_the_actor_has_one(): void
     {
         $admin = $this->install(false);
-        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id);
         $this->postJson(self::PATH, $this->form('needs-proof', []) + ['totp_code' => null])->assertCreated();
         $this->postJson(self::PATH, array_replace($this->form('wrong-password', []), ['password' => 'incorrect']))
             ->assertUnprocessable()->assertJsonValidationErrors('password');
@@ -117,7 +117,7 @@ final class RoleDefinitionsTest extends TestCase
         app(ConfirmTwoFactorAuthentication::class)($admin, $clock->getCurrentOtp($secret));
         $admin->refresh();
 
-        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson(self::PATH)->assertOk()->assertJsonPath('data.requires_totp', true);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->getJson(self::PATH)->assertOk()->assertJsonPath('data.requires_totp', true);
         $this->postJson(self::PATH, $this->form('missing-proof', []))->assertUnprocessable()->assertJsonValidationErrors('totp_code');
 
         $clock->step += 2;
@@ -129,7 +129,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_gate_refuses_unreconciled_install_or_incomplete_full_role_and_remains_opt_in(): void
     {
         $admin = $this->install(false);
-        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id)->getJson(self::PATH)->assertOk();
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->getJson(self::PATH)->assertOk();
         config(['auth.access.role_definitions_allowed' => false]);
         $this->getJson(self::PATH)->assertNotFound();
         config(['auth.access.role_definitions_allowed' => true]);
@@ -146,7 +146,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_role_mutation_uses_existing_browser_csrf_and_same_origin(): void
     {
         $admin = $this->install(false);
-        $this->actingAs($admin)->withHeader('X-Expected-Account', (string) $admin->id);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id);
         $xsrf = $this->getJson('/api/v1/auth/csrf')->assertNoContent()
             ->getCookie('XSRF-TOKEN', false)->getValue();
         $this->app->instance('env', 'local');
@@ -165,7 +165,7 @@ final class RoleDefinitionsTest extends TestCase
         $this->actingAs($admin);
         $path = self::PATH;
         $this->postJson($path, $this->form('unbound', []))->assertConflict();
-        $this->withHeader('X-Expected-Account', (string) $admin->id);
+        $this->withHeader('X-Expected-Account', $admin->public_id);
         $id = $this->postJson($path, $this->form('editor', []))->assertCreated()
             ->assertJsonPath('data.definition_revision', 0)->json('data.id');
         $path .= '/'.$id;
@@ -173,7 +173,7 @@ final class RoleDefinitionsTest extends TestCase
         $this->patchJson($path, $this->form('invalid-revision', []), ['If-Match' => '*'])
             ->assertUnprocessable()->assertJsonValidationErrors('definition_revision');
         $this->patchJson($path, $this->form('wrong-editor', []), [
-            'X-Expected-Account' => (string) ($admin->id + 1), 'If-Match' => '"0"',
+            'X-Expected-Account' => (string) \Illuminate\Support\Str::uuid7(), 'If-Match' => '"0"',
         ])->assertConflict();
         $this->patchJson($path, $this->form('first-save', ['users.read']), ['If-Match' => '"0"'])
             ->assertOk()->assertJsonPath('data.definition_revision', 1);

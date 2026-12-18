@@ -16,7 +16,7 @@ class UserStatusHistoryTest extends TestCase
     public function test_only_enabled_first_party_admins_can_read_history(): void
     {
         $target = User::factory()->create();
-        $path = self::PATH.'?user_id='.$target->id;
+        $path = self::PATH.'?user_id='.$target->public_id;
 
         $this->get($path, ['Accept' => 'text/html'])->assertUnauthorized()
             ->assertHeader('Cache-Control', 'no-store, private');
@@ -33,7 +33,7 @@ class UserStatusHistoryTest extends TestCase
         $target = User::factory()->create(['is_disabled' => true]);
         $this->audit($admin, $admin);
 
-        $this->actingAs($admin, 'web')->get(self::PATH.'?user_id='.$target->id.'&per_page=1', ['Accept' => 'text/html'])
+        $this->actingAs($admin, 'web')->get(self::PATH.'?user_id='.$target->public_id.'&per_page=1', ['Accept' => 'text/html'])
             ->assertOk()
             ->assertHeader('Content-Type', 'application/json')
             ->assertHeader('Cache-Control', 'no-store, private')
@@ -53,7 +53,7 @@ class UserStatusHistoryTest extends TestCase
         $this->audit($admin, $deletedActor);
         $deletedActor->delete();
 
-        $this->actingAs($admin, 'web')->getJson(self::PATH.'?user_id='.$target->id)
+        $this->actingAs($admin, 'web')->getJson(self::PATH.'?user_id='.$target->public_id)
             ->assertOk()->assertExactJson([
                 'data' => [
                     ['id' => $newer, 'actor_name' => 'Ada', 'old_is_disabled' => true, 'new_is_disabled' => false, 'occurred_at' => '2026-12-14T13:00:00Z', 'reason' => null, 'reason_detail' => null],
@@ -62,10 +62,10 @@ class UserStatusHistoryTest extends TestCase
                 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 2],
             ]);
 
-        $this->getJson(self::PATH.'?user_id='.$deletedActor->id)->assertNotFound()
+        $this->getJson(self::PATH.'?user_id='.$deletedActor->public_id)->assertNotFound()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonMissingPath('data');
-        $this->getJson(self::PATH.'?user_id=99999')->assertNotFound();
+        $this->getJson(self::PATH.'?user_id=99999')->assertUnprocessable();
         $this->assertDatabaseCount('audit_log', 3);
     }
 
@@ -80,7 +80,7 @@ class UserStatusHistoryTest extends TestCase
         }
 
         $this->actingAs($admin, 'web');
-        $path = self::PATH.'?user_id='.$target->id;
+        $path = self::PATH.'?user_id='.$target->public_id;
         $expected = array_reverse($ids);
         foreach ([1, 2, 3] as $page) {
             $response = $this->getJson($path.'&page='.$page)->assertOk()
@@ -100,7 +100,7 @@ class UserStatusHistoryTest extends TestCase
         }
 
         foreach (['page=', 'page=0', 'page=1.5', 'page=10001', 'page%5B%5D=1'] as $query) {
-            $this->getJson(self::PATH.'?user_id='.$admin->id.'&'.$query)->assertUnprocessable()->assertJsonValidationErrors('page');
+            $this->getJson(self::PATH.'?user_id='.$admin->public_id.'&'.$query)->assertUnprocessable()->assertJsonValidationErrors('page');
         }
     }
 
