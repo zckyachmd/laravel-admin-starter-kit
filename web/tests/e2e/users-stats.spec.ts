@@ -91,7 +91,7 @@ for (const { width, locale, theme } of [
       await expect(tooltip).toBeHidden();
       await trigger.tap();
       await expect(tooltip).toBeVisible();
-      await header.locator('p').tap();
+      await totalMetric.tap();
       await expect(tooltip).toBeHidden();
     } else {
       await trigger.press('Escape');
