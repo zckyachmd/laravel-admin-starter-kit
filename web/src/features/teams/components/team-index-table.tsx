@@ -1,8 +1,9 @@
-import { ActivityIcon, ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ClipboardListIcon, EllipsisIcon, Link2Icon, NetworkIcon, UserRoundPlusIcon } from 'lucide-react';
+import { ActivityIcon, ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ClipboardListIcon, EllipsisIcon, InfoIcon, Link2Icon, NetworkIcon, UserRoundPlusIcon } from 'lucide-react';
 import { cloneElement, useEffect, useState, type ComponentProps, type ReactElement } from 'react';
 import { DataTable, type DataColumn } from '@/components/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DirectoryRowContext, DirectoryRowDropdown, DirectoryRowMenu } from '@/features/users/components/directory-row-menu';
 import { toast } from 'sonner';
@@ -27,6 +28,7 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
   const t = teamIndexCopy[locale];
   const number = new Intl.NumberFormat(locale);
   const [menu, setMenu] = useState<Menu>();
+  const [summary, setSummary] = useState<{ team: IndexTeam; anchor: HTMLButtonElement }>();
   const [navigation, setNavigation] = useState<{ choice: Menu; data: ScopedTeamNavigation }>();
   const selectedRow = menu && rows.find((row) => row.id === menu.id);
   const canFetch = Boolean(selectedRow && access(selectedRow).canCheckShortcuts);
@@ -74,16 +76,16 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
     return <DirectoryRowMenu kind={choice.kind} label={t.actions(team.name)} close={() => setMenu(undefined)}
       restore={() => choice.anchor.isConnected && choice.anchor.focus({ preventScroll: true })}
       items={[
-        { id: 'copy', label: t.copyLink, icon: <Link2Icon size={16} aria-hidden="true" />, select: () => {
+        { id: 'summary', label: t.summary, icon: <InfoIcon size={16} aria-hidden="true" />, select: () => setSummary({ team, anchor: choice.anchor }) },
+        ...(access(team).canOpen ? [{ id: 'copy', label: t.copyLink, icon: <Link2Icon size={16} aria-hidden="true" />, select: () => {
           choice.anchor.focus({ preventScroll: true });
           void copyLink(team);
-        } },
+        } }] : []),
         ...(allowed?.access_requests ? [{ id: 'requests', label: t.requests, icon: <UserRoundPlusIcon size={16} aria-hidden="true" />, select: () => open(team, 'access-requests') }] : []),
         ...(allowed?.activity ? [{ id: 'activity', label: t.activity, icon: <ActivityIcon size={16} aria-hidden="true" />, select: () => open(team, 'activity') }] : []),
         ...(allowed?.audit_trail ? [{ id: 'audit', label: t.audit, icon: <ClipboardListIcon size={16} aria-hidden="true" />, select: () => open(team, 'audit-trail') }] : []),
       ]} />;
   };
-  const hasActions = rows.some((team) => access(team).canOpen);
   const columns: DataColumn<IndexTeam>[] = [
     { id: 'name', scope: 'row', ...sortHeader('name', t.name), render: (team) => {
       const identity = <><span className="users-avatar" aria-hidden="true"><NetworkIcon size={17} /></span>
@@ -98,15 +100,14 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
     { id: 'owner', hideOnCompact: true, ...sortHeader('owner', t.owner), render: (team) => team.owner?.name ?? t.noOwner },
     { id: 'members', ...sortHeader('members', t.members), render: (team) => number.format(team.member_count) },
     { id: 'status', hideOnCompact: true, label: t.status, render: (team) => <Badge variant="outline">{team.status === 'archived' ? t.archived : t.active}</Badge> },
-    ...(hasActions ? [{ id: 'actions', label: <span className="sr-only">{t.actions('')}</span>, render: (team: IndexTeam) => {
-      if (!access(team).canOpen) return null;
+    { id: 'actions', label: <span className="sr-only">{t.actions('')}</span>, render: (team: IndexTeam) => {
       const current = !loading && menu?.id === team.id && menu.kind === 'dropdown' ? menu : undefined;
       return <DirectoryRowDropdown open={!!current} close={() => setMenu((previous) => previous?.id === team.id && previous.kind === 'dropdown' ? undefined : previous)}
         choose={(anchor) => setMenu({ id: team.id, anchor, kind: 'dropdown' })}
         button={<Button variant="ghost" className="users-row-menu" data-row-actions aria-label={t.actions(team.name)}><EllipsisIcon aria-hidden="true" size={18} /></Button>}>
         {current && renderedMenu(current, team)}
       </DirectoryRowDropdown>;
-    } }] : []),
+    } },
   ];
   if (loading && !rows.length) {
     const skeletons: DataColumn<{ id: number }>[] = columns.map(({ id, label, scope, hideOnCompact }) => ({
@@ -116,7 +117,7 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
       <DataTable label={t.title} columns={skeletons} rows={[1, 2, 3, 4].map((id) => ({ id }))} rowId={(row) => row.id} />
     </div>;
   }
-  return <DataTable label={t.title} rows={rows} rowId={(team) => team.id} columns={columns} pendingRows={loading} wrapRow={(team, row) => {
+  return <><DataTable label={t.title} rows={rows} rowId={(team) => team.id} columns={columns} pendingRows={loading} wrapRow={(team, row) => {
     const { canOpen } = access(team);
     const element = cloneElement(row as ReactElement<ComponentProps<'tr'>>, {
       className: canOpen ? 'teams-index-openable' : undefined,
@@ -128,12 +129,28 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
         open(team, 'members');
       },
     });
-    if (!canOpen) return element;
     const current = !loading && menu?.id === team.id && menu.kind === 'context' ? menu : undefined;
     return <DirectoryRowContext row={element} open={!!current} close={() => setMenu((old) => old === current ? undefined : old)}
       choose={(anchor) => setMenu({ id: team.id, anchor, kind: 'context' })}
       chooseFromKeyboard={(anchor) => setMenu({ id: team.id, anchor, kind: 'dropdown' })}>
       {current && renderedMenu(current, team)}
     </DirectoryRowContext>;
-  }} />;
+  }} />
+    {summary && <Dialog open onOpenChange={(open) => { if (!open) setSummary(undefined); }}>
+      <DialogContent size="compact"
+        onCloseAutoFocus={(event) => { event.preventDefault(); summary.anchor.focus({ preventScroll: true }); }}>
+        <DialogHeader title={t.summary + ' · ' + summary.team.name} closeLabel={t.close}/>
+        <div className="users-dialog-body">
+          <DialogDescription>{t.summaryDescription}</DialogDescription>
+          {summary.team.description && <p className="m-0 wrap-anywhere text-sm">{summary.team.description}</p>}
+          <dl className="users-details">
+            <div><dt>{t.status}</dt><dd><Badge variant="outline">{summary.team.status === 'archived' ? t.archived : t.active}</Badge></dd></div>
+            {summary.team.owner && <div><dt>{t.owner}</dt><dd>{summary.team.owner.name}</dd></div>}
+            <div><dt>{t.members}</dt><dd>{number.format(summary.team.member_count)}</dd></div>
+          </dl>
+          <div className="users-dialog-actions"><DialogClose asChild><Button variant="secondary">{t.close}</Button></DialogClose></div>
+        </div>
+      </DialogContent>
+    </Dialog>}
+  </>;
 }

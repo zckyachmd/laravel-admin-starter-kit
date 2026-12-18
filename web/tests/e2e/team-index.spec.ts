@@ -106,6 +106,13 @@ test('Teams Index mobile fits without collapse, and never renders Create without
   await page.route(/\/api\/v1\/teams(?:\?.*)?$/, (route) => route.fulfill({ json: {
     data: [active, archived], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2, can_create: false, summary },
   } }));
+  const writes: string[] = [];
+  const archivedScopeReads: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === 'PUT' && path === '/api/v1/auth/team') writes.push(path);
+    if (path.includes('/teams/' + archived.id + '/')) archivedScopeReads.push(path);
+  });
   await page.goto(prefix + '/teams?lang=en');
   await expect(page.getByRole('link', { name: /Customer Support/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create team' })).toHaveCount(0);
@@ -118,4 +125,23 @@ test('Teams Index mobile fits without collapse, and never renders Create without
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'owner_asc');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.screenshot({ path: info.outputPath('teams-index-mobile.png'), animations: 'disabled' });
+  const archivedRow = page.getByRole('row').filter({ hasText: archived.name });
+  const archivedActions = archivedRow.getByRole('button', { name: `Actions for ${archived.name}` });
+  await archivedActions.click();
+  const menu = page.getByRole('menu', { name: `Actions for ${archived.name}` });
+  await expect(menu.getByRole('menuitem')).toHaveCount(1);
+  await menu.getByRole('menuitem', { name: 'Team summary' }).click();
+  const summary = page.getByRole('dialog', { name: `Team summary · ${archived.name}` });
+  await expect(summary.getByText('Archived', { exact: true })).toBeVisible();
+  await expect(summary.getByText('2', { exact: true })).toBeVisible();
+  await expect(summary.getByText('Owner', { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('teams-index-archived-summary.png'), animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await expect(archivedActions).toBeFocused();
+  await archivedRow.getByRole('cell', { name: '2', exact: true }).click({ button: 'right' });
+  await expect(menu.getByRole('menuitem', { name: 'Team summary' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL((url) => url.pathname === prefix + '/teams');
+  expect(writes).toEqual([]);
+  expect(archivedScopeReads).toEqual([]);
 });

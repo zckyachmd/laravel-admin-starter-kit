@@ -18,6 +18,7 @@ export const teamDirectoryCopy = { teamAdmin: 'Team admin', sections: 'Team sect
   empty: 'No matching members.', previous: 'Previous', next: 'Next', name: 'Name', email: 'Email', export: 'Download team directory' } as const;
 
 export const teamIndexCopy = {
+  summary: 'Team summary', summaryDescription: 'Read-only overview of this team.',
   copyLink: 'Copy team link', linkCopied: 'Team link copied.', linkCopyFailed: 'Could not copy the team link.', requests: 'View access requests',
   metricInfo: (label: string) => `About ${label}`, activeMetricHint: 'Active teams can be opened as workspaces by people with access.', archivedMetricHint: 'Archived teams remain in the directory but can no longer be opened as workspaces.',
   title: 'Teams', description: 'Find a team, see who owns it, and manage access.',
