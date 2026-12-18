@@ -94,6 +94,16 @@ test('failed user detail can be retried in the same drawer', async ({ page }) =>
   expect(attempt).toBe(2);
 });
 
+// Serve the same SPA shell for the initial document when the session is browser-mocked.
+async function openWithMockSession(page: Page, path: string) {
+  await page.route((url) => url.pathname.startsWith(prefix + '/users'), async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const login = new URL(prefix + '/login?lang=en', route.request().url());
+    await route.fulfill({ response: await route.fetch({ url: login.toString() }) });
+  }, { times: 1 });
+  await page.goto(prefix + path);
+}
+
 for (const width of [320, 390, 1440]) {
   test('detail keeps independent tab loading local at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 720 });
@@ -128,7 +138,7 @@ for (const width of [320, 390, 1440]) {
     });
     const snap = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
     try {
-      await page.goto(prefix + '/users/42?lang=en&tab=history');
+      await openWithMockSession(page, '/users/42?lang=en&tab=history');
       const drawer = page.getByRole('dialog', { name: 'User details' });
       const rows = drawer.locator('.user-detail-body [aria-hidden=true]').filter({ has: page.locator('[data-slot=skeleton]') });
       const body = drawer.locator('.user-detail-body');
@@ -138,7 +148,7 @@ for (const width of [320, 390, 1440]) {
       const before = await body.locator('h3').boundingBox();
       await snap('history-wait-detail');
       await expect.poll(() => gates.length).toBe(1);
-      gates[0]();
+      gates[0]!();
       await expect(drawer.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
       await expect(drawer.locator('.status-history')).toHaveAttribute('aria-busy', 'true');
       const after = await body.locator('h3').boundingBox();
@@ -148,7 +158,7 @@ for (const width of [320, 390, 1440]) {
       await expect.poll(() => gates.length).toBe(2);
       expect.soft(await rows.first().locator('.status-history-loading-row').count()).toBe(2);
       expect.soft(await drawer.getByRole('status').evaluate((node) => Boolean(node.closest('[aria-busy=true]')))).toBe(false);
-      gates[1]();
+      gates[1]!();
       await expect(drawer.getByText('No events recorded for this account.')).toBeVisible();
       await expect(body.locator('[data-slot=skeleton]')).toHaveCount(0);
 
@@ -160,7 +170,7 @@ for (const width of [320, 390, 1440]) {
       await expect.poll(() => gates.length).toBe(3);
       await snap('security-wait-actions');
       expect.soft(await drawer.getByRole('status').allTextContents()).toContain('Checking available security actions…');
-      gates[2]();
+      gates[2]!();
       await expect(drawer.getByRole('button', { name: /send verification/i })).toBeVisible();
       await expect(drawer.getByRole('status')).toHaveCount(0);
       await snap('security-ready');
@@ -200,7 +210,7 @@ test('drawer reopens cached identity without hiding it on background refresh', a
     await route.fulfill({ json: { data: second } });
   });
   await page.clock.install();
-  await page.goto(prefix + '/users?lang=en');
+  await openWithMockSession(page, '/users?lang=en');
   const drawer = page.getByRole('dialog', { name: 'User details' });
   async function open(name: string) {
     await page.getByRole('button', { name: 'Actions for ' + name }).click();
