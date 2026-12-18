@@ -73,13 +73,16 @@ final class ListActivity
         $ids = array_values(array_unique(array_filter(array_column($data, 'actor_id'))));
         if ($ids !== []) {
             $mayReadActorNames = $teamId === null && Gate::allows(PermissionCatalog::READ_USERS);
-            $actors = User::query()->whereIn('id', $ids)
-                ->get($mayReadActorNames ? ['id', 'name', 'is_disabled'] : ['id'])->keyBy('id');
+            $query = User::query()->whereIn('id', $ids)->select('id');
+            if ($mayReadActorNames) {
+                $query->selectRaw('CASE WHEN NOT is_disabled THEN name END AS name');
+            }
+            $actors = $query->get()->keyBy('id');
             foreach ($data as &$entry) {
                 $actor = $entry['actor_id'] === null ? null : $actors->get($entry['actor_id']);
                 $entry['actor_id'] = $actor?->id;
-                if ($mayReadActorNames && $actor !== null && ! $actor->is_disabled && trim($actor->name) !== '') {
-                    $entry['actor_name'] = $actor->name;
+                if ($mayReadActorNames && $actor !== null && is_string($name = $actor->getAttribute('name')) && trim($name) !== '') {
+                    $entry['actor_name'] = $name;
                 }
             }
             unset($entry);

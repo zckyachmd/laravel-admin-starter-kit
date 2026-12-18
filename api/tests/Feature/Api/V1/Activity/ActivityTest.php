@@ -243,7 +243,7 @@ final class ActivityTest extends TestCase
             ->assertJsonPath('data.1.actor_id', $disabled->id)->assertJsonMissingPath('data.1.actor_name')
             ->assertJsonPath('data.2.actor_name', 'Current Display Name')
             ->assertDontSee('private@example.test')->assertDontSee('Hidden Disabled Name');
-        $names = collect($connection->getQueryLog())->filter(static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select id, name, is_disabled from users'));
+        $names = collect($connection->getQueryLog())->filter(static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'CASE WHEN NOT is_disabled THEN name END AS name'));
         $this->assertCount(1, $names);
         $this->assertSame([$deletedId, $disabled->id, $actor->id], $names->first()['bindings']);
         $connection->flushQueryLog();
@@ -252,7 +252,7 @@ final class ActivityTest extends TestCase
         $this->getJson(self::ACTIVITY.'?kind=actions')->assertOk()->assertJsonCount(50, 'data')
             ->assertJsonMissingPath('data.2.actor_name')->assertDontSee('Current Display Name');
         $this->assertFalse(collect($connection->getQueryLog())->contains(
-            static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select id, name, is_disabled from users'),
+            static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'CASE WHEN NOT is_disabled THEN name END AS name'),
         ));
     }
 
