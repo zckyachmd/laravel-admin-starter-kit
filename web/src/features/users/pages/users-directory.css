@@ -511,6 +511,7 @@
 }
 @container users-directory (max-width: 21rem) {
   .users-toolbar:has(.users-export-trigger) { grid-template-columns: minmax(108px, 1fr) minmax(0, 2fr); }
+  .users-toolbar:not(:has(.users-export-trigger)) { grid-template-columns: minmax(0, 1fr) auto; }
   .users-toolbar .users-columns-caption { display: none; }
   .users-toolbar .users-columns-trigger { flex: 0 0 var(--users-control-height); }
   .users-toolbar .users-columns-trigger { padding-inline: 0; }

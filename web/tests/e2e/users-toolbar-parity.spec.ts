@@ -198,6 +198,15 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(exportButton).toHaveCount(0);
     await expect(columnButton).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 320) {
+      const filterBox = (await filter.boundingBox())!;
+      const columnsBox = (await columnButton.boundingBox())!;
+      const searchBox = (await searchSurface.boundingBox())!;
+      expect(columnsBox.width).toBe(44);
+      expect(columnsBox.height).toBe(44);
+      expect(columnsBox.x - filterBox.x - filterBox.width).toBeCloseTo(8, 0);
+      expect(columnsBox.x + columnsBox.width).toBeCloseTo(searchBox.x + searchBox.width, 0);
+    }
     await capture('without-export');
 
     if (width === 1440) {
