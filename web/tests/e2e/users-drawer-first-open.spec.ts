@@ -5,7 +5,8 @@ import { test, expect } from '../cross-app-test';
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
 
 for (const width of [320,390,1440]) test('first detail open keeps the same directory and scroll at '+width,async ({ page }) => {
-  await page.setViewportSize({width,height:500});
+  // At 390 px, force both a document scroll and an inner table scroll in the compact layout.
+  await page.setViewportSize({width,height:width === 390 ? 420 : 500});
   await page.emulateMedia({reducedMotion:'no-preference'});
   const teamRows = Array.from({length:25},(_,i)=>({id:fixtureId(100+i),name:'Fixture user '+String(i).padStart(2,'0'),email:'fixture-'+i+'@example.test',is_admin:false,is_disabled:false,teams:[]}));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/,route=>route.fulfill({json:{data:teamRows, meta:{current_page:1,last_page:1,per_page:25,total:25,next_cursor:null,prev_cursor:null,stats:{total:25,active:25,disabled:0,requires_setup:0}}}}));
