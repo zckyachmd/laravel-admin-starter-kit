@@ -3,6 +3,7 @@
 namespace App\Actions\Users;
 
 use App\Enums\UserDirectorySort;
+use App\Support\PublicIds;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\Crypt;
@@ -52,7 +53,7 @@ final readonly class UserDirectoryCursor
             if (is_array($data) && ($data[0] ?? null) === $this->context()) {
                 $columns = $this->sort()->cursorColumns();
                 if ($columns === ['name', 'id']
-                    && is_string($data[1] ?? null) && is_string($data[2] ?? null) && \App\Support\PublicIds::valid($data[2])
+                    && is_string($data[1] ?? null) && is_string($data[2] ?? null) && PublicIds::valid($data[2])
                     && is_bool($data[3] ?? null) && is_int($data[4] ?? null) && $data[4] > 0) {
                     return [new Cursor(['name' => $data[1], 'id' => $data[2]], $data[3]), $data[4]];
                 }
@@ -60,7 +61,8 @@ final readonly class UserDirectoryCursor
                 $values = $data[1] ?? null;
                 if ($columns !== ['name', 'id'] && is_array($values) && count($values) === count($columns)
                     && is_int($data[3] ?? null) && $data[3] > 0 && is_bool($data[2] ?? null)
-                    && array_all($values, static fn (mixed $value): bool => is_int($value) || is_string($value))) {
+                    && array_all($values, static fn (mixed $value): bool => is_int($value) || is_string($value))
+                    && is_string($id = end($values)) && PublicIds::valid($id)) {
                     return [new Cursor(array_combine($columns, $values), $data[2]), $data[3]];
                 }
             }
