@@ -30,7 +30,7 @@ for (const width of [320, 390, 1440]) {
 
     const count = reads.length;
     await page.clock.install();
-    await page.clock.pauseAt(new Date(Date.now() + 50));
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1_000)));
     await input.fill('first draft');
     await page.clock.runFor(100);
     await input.fill('Newest draft');
@@ -48,7 +48,7 @@ for (const width of [320, 390, 1440]) {
     expect(query.get('sort')).toBe('name_desc');
     await expect.poll(() => reads.at(-1)?.get('page')).toBe('1');
 
-    await page.clock.pauseAt(new Date(Date.now() + 20));
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1_000)));
     await input.fill('cancel this draft');
     await area.getByRole('button', { name: 'Clear search' }).click();
     await page.clock.runFor(300);
@@ -68,7 +68,7 @@ test('Users search waits for IME and combines concurrent filter changes', async 
   const input = page.getByRole('textbox', { name: 'Search by name or email' });
   await expect(page.getByRole('rowheader', { name: /Synthetic Member/ })).toBeVisible();
   await page.clock.install();
-  await page.clock.pauseAt(new Date(Date.now() + 50));
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1_000)));
 
   await input.dispatchEvent('compositionstart');
   await input.fill('日本');
