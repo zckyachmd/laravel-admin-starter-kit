@@ -25,8 +25,9 @@ for (const [width, locale, theme] of [[320, 'en', 'light'], [320, 'id', 'dark'],
     const table = page.getByRole('table', { name: locale === 'en' ? 'User Directory' : 'Pengguna' });
     await expect(table.getByRole('columnheader', { name: 'Status', exact: true })).toBeVisible();
     for (const state of states) {
-      const badge = table.getByRole('row', { name: new RegExp(state.name) })
-        .getByRole('cell', { name: locale === 'en' ? state.en : state.idLabel, exact: true }).locator('[data-slot=badge]');
+      const row = table.getByRole('row', { name: new RegExp(state.name) });
+      const status = row.getByRole('cell', { name: locale === 'en' ? state.en : state.idLabel, exact: true });
+      const badge = status.locator('[data-slot=badge]');
       await expect(badge).toHaveAttribute('data-status', state.status);
       await expect(badge).toHaveAttribute('data-variant', state.variant);
       await expect(badge).toHaveCSS('font-weight', '450');
@@ -44,6 +45,23 @@ for (const [width, locale, theme] of [[320, 'en', 'light'], [320, 'id', 'dark'],
         });
       });
       expect(wordRects).toEqual(Array.from({ length: wordRects.length }, () => ({ lines: 1, fits: true })));
+      if (width === 320) {
+        const name = (await row.getByText(state.name, { exact: true }).boundingBox())!;
+        const expand = (await row.getByRole('button', { name: /detail/i }).boundingBox())!;
+        const action = (await row.locator('[data-row-actions]').boundingBox())!;
+        const statusCell = (await status.boundingBox())!;
+        const statusBadge = (await badge.boundingBox())!;
+        expect(name.width).toBeGreaterThan(90);
+        expect(expand.width).toBe(44);
+        expect(expand.height).toBe(44);
+        expect(action.width).toBe(44);
+        expect(action.height).toBe(44);
+        expect(expand.x + expand.width).toBeLessThan(name.x);
+        expect(name.x + name.width).toBeLessThanOrEqual(statusCell.x);
+        expect(statusBadge.x).toBeGreaterThanOrEqual(statusCell.x);
+        expect(statusBadge.x + statusBadge.width).toBeLessThanOrEqual(statusCell.x + statusCell.width);
+        expect(statusCell.x + statusCell.width).toBeLessThanOrEqual(action.x + 1);
+      }
     }
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: info.outputPath('users-status.png'), animations: 'disabled' });

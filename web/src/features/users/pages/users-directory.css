@@ -245,10 +245,10 @@
 .users-detail-dialog .users-details dd { text-align: start; }
 @container (max-width: 620px) {
   .users-panel .data-table thead { display: block; }
-  .users-panel .data-table thead > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, 22%) 3rem; align-items: center; }
+  .users-panel .data-table thead > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(74px, 22%) 3rem; align-items: center; }
   .data-table [data-compact-hidden] { display: none; }
   .data-table, .data-table tbody { display: block; }
-  .data-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, 22%) 3rem; align-items: center; }
+  .data-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(74px, 22%) 3rem; align-items: center; }
   .data-table tbody > tr.data-table-expanded { display: block; }
   .data-table :is([data-column=name], [data-column=actions]) { width: auto; min-width: 0; }
   .data-table th, .data-table td { padding-inline: .35rem; }
@@ -278,6 +278,12 @@
   .users-row-expand svg { inline-size: 13px; block-size: 13px; color: var(--muted); }
   .users-row-expand[aria-expanded=false] svg { transform: rotate(-90deg); }
   .users-avatar { width: 1.95rem; height: 1.95rem; }
+}
+@container (max-width: 340px) {
+  /* Keep room for the name without shrinking either row action target. */
+  .users-panel .data-table tbody [data-column=name] { padding-inline-end: 1px; }
+  .users-panel .data-table .users-identity { gap: 4px; }
+  .users-panel .data-table .users-avatar { width: 28px; height: 28px; }
 }
 @media (max-width: 600px) {
   .users-dialog-actions > button { flex: 1; }
