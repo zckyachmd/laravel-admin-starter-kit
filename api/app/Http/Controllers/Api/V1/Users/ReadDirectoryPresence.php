@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Users;
 use App\Models\User;
 use App\Platform\Realtime\DirectoryPresence;
 use App\Support\PublicIds;
+use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -31,10 +32,11 @@ final class ReadDirectoryPresence
         foreach ($ids as $id) {
             $user = $users->get($id);
             if ($user instanceof User) {
+                $lastSeen = $user->getAttribute('last_seen_at');
                 $rows[] = [
                     'id' => $id,
                     'presence' => $statuses[$id] ?? null,
-                    'last_seen_at' => $user->last_seen_at?->toISOString(),
+                    'last_seen_at' => $lastSeen instanceof CarbonInterface ? $lastSeen->toISOString() : null,
                 ];
             }
         }
