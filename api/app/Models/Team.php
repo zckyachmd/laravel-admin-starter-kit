@@ -8,7 +8,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-/** @property string $name */
+/**
+ * @property string $name
+ * @property string $public_id
+ */
 class Team extends Model
 {
     use HasPublicId;

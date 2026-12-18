@@ -9,6 +9,7 @@ use App\Http\Requests\V1\Access\WriteTeamRoleAssignmentRequest;
 use App\Listeners\TraceApiRequest;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\PublicIds;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -24,7 +25,7 @@ final readonly class TeamAccessController
 
     public function assignments(Request $request): JsonResponse
     {
-        return $this->index($request, (int) $request->route('user'));
+        return $this->index($request, PublicIds::userKey($request->route('user')));
     }
 
     public function store(WriteRoleDefinitionRequest $request): JsonResponse
@@ -43,7 +44,7 @@ final readonly class TeamAccessController
         [$team, $actor] = $this->scope($request);
 
         return response()->json(['data' => $this->access->assign(
-            $team, $actor->id, (int) $request->route('user'), $request->validated('role_id'), $request->validated('assigned'),
+            $team, $actor->id, PublicIds::userKey($request->route('user')), $request->validated('role_id'), $request->validated('assigned'),
             $request->validated('password'), $request->validated('totp_code'), TraceApiRequest::requestId($request),
         )]);
     }
@@ -52,7 +53,7 @@ final readonly class TeamAccessController
     {
         $this->checkOrigin($request);
         [$team, $actor] = $this->scope($request);
-        $this->access->removeMember($team, $actor->id, (int) $request->route('user'), $request->validated('password'), $request->validated('totp_code'), TraceApiRequest::requestId($request));
+        $this->access->removeMember($team, $actor->id, PublicIds::userKey($request->route('user')), $request->validated('password'), $request->validated('totp_code'), TraceApiRequest::requestId($request));
 
         return response()->noContent();
     }

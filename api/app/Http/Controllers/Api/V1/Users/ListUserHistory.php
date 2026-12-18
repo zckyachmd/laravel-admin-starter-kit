@@ -24,8 +24,9 @@ class ListUserHistory
 
     private const string TEAM_MEMBER_ADDED = 'team_member_added';
 
-    public function __invoke(ListUserHistoryRequest $request, User $user, UserDirectory $directory, TeamPermissions $permissions): JsonResponse
+    public function __invoke(ListUserHistoryRequest $request, string $user, UserDirectory $directory, TeamPermissions $permissions): JsonResponse
     {
+        $user = User::query()->where('public_id', $user)->firstOrFail();
         $actor = $request->user();
         $reviewSessionReason = $actor->can(PermissionCatalog::READ_AUDIT_TRAIL);
         $reviewStatusReason = $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);

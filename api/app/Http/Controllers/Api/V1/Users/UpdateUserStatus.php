@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Api\V1\Users;
 use App\Actions\Users\ChangeUserStatus;
 use App\Http\Requests\V1\Users\UpdateUserStatusRequest;
 use App\Listeners\TraceApiRequest;
+use App\Support\PublicIds;
 use Illuminate\Http\JsonResponse;
 
 class UpdateUserStatus
 {
     public function __invoke(UpdateUserStatusRequest $request, ChangeUserStatus $changeStatus, string $user): JsonResponse
     {
-        $targetId = filter_var($user, FILTER_VALIDATE_INT);
-        abort_if($targetId === false, 404);
+        $targetId = PublicIds::userKey($user);
 
         $target = $changeStatus->handle($request->user()->id, $targetId, $request->validated('status.is_disabled'),
             $request->validated('status.status_revision'), TraceApiRequest::requestId($request),

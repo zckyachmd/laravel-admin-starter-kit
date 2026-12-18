@@ -13,14 +13,12 @@ use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\EnabledUserProvider;
 use App\Rules\AccountEmail;
 use App\Rules\NewAccountPassword;
-use App\Support\PublicIds;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
@@ -43,7 +41,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Route::bind('user', static fn (string $value): string => (string) PublicIds::userKey($value));
 
         Auth::provider('enabled-users', fn (Application $app, array $config) => new EnabledUserProvider(
             $app['hash'], $config['model'],

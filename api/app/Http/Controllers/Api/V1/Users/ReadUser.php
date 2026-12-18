@@ -23,7 +23,7 @@ final class ReadUser
         $canChangeStatus = $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $query = User::query();
         $directory->project($query, $showTeams ? array_column($directory->teams($actor), 'id') : null, $canChangeStatus);
-        $entry = $query->addSelect('username')->findOrFail((int) $user);
+        $entry = $query->addSelect('username')->where('public_id', $user)->firstOrFail();
         $role = PlatformRoles::namesForAccounts([$entry->id])[$entry->id] ?? null;
 
         $teamIds = $showTeams ? $entry->teams->modelKeys() : [];
