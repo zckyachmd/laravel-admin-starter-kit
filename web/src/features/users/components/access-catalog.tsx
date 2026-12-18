@@ -8,8 +8,8 @@ import type { Locale } from '@/locales';
 
 type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content']['application/json']['data'];
 
-export function AccessCatalog({ locale, expireSession, accountId, initiallyOpen = false }: {
-  locale: Locale; accountId: number; expireSession: () => void; initiallyOpen?: boolean;
+export function AccessCatalog({ locale, expireSession, initiallyOpen = false }: {
+  locale: Locale; expireSession: () => void; initiallyOpen?: boolean;
 }) {
   const t = copy[locale];
   const id = useId();
@@ -20,13 +20,13 @@ export function AccessCatalog({ locale, expireSession, accountId, initiallyOpen 
       <h2 className="roles-heading"><button type="button" className="roles-baseline-toggle" aria-expanded={open} aria-controls={id}
         onClick={() => setOpen(!open)}>{t.title}<ChevronDownIcon aria-hidden="true" size={14} /></button></h2>
       <div id={id} hidden={!open}>
-        {open && <AccessCatalogContent accountId={accountId} locale={locale} expireSession={expireSession} />}
+        {open && <AccessCatalogContent locale={locale} expireSession={expireSession} />}
       </div>
     </section>
   );
 }
 
-function AccessCatalogContent({ locale, expireSession, accountId }: { locale: Locale; accountId: number; expireSession: () => void }) {
+function AccessCatalogContent({ locale, expireSession }: { locale: Locale; expireSession: () => void }) {
   const t = copy[locale];
   const [result, setResult] = useState<Catalog | 'failed'>();
   const [attempt, setAttempt] = useState(0);

@@ -110,7 +110,7 @@ function RolesRoute() {
     <RoleManagement key={`${identity.id}:${teamId ?? 'application'}`} accountId={identity.id} teamId={teamId} locale={locale} expireSession={expireSession} />
     {teamId === undefined && <>
       {identity.navigation?.users === true && <InstanceRoleAssignments key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} />}
-      <AccessCatalog key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} initiallyOpen />
+      <AccessCatalog key={identity.id} locale={locale} expireSession={expireSession} initiallyOpen />
     </>}
   </div>;
 }
