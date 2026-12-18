@@ -66,8 +66,8 @@
 .teams-index-panel .teams-index-mark { color: var(--muted); background: var(--canvas); }
 .teams-index-compact-status { display: none; }
 @container (max-width: 620px) {
-  .teams-index-team-title { flex-wrap: wrap; }
-  .teams-index-compact-status { display: inline-block; color: var(--muted); font-size: .72rem; font-weight: 550; }
+  .teams-index .teams-index-panel .teams-index-team-title strong { min-inline-size: 0; overflow: hidden; }
+  .teams-index-compact-status { display: inline-block; flex: none; color: var(--muted); font-size: .72rem; font-weight: 550; }
 }
 
 @container (max-width: 620px) {
