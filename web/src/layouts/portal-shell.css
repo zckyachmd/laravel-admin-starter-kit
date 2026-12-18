@@ -391,9 +391,19 @@ html:has(.portal-workspace:not([hidden])),
 .ui-dialog-content:has(.portal-action-sheet-body),
 .ui-dialog-content:has(.portal-command-results) {
   scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 .portal-command-results { scrollbar-width: thin; }
+
+/* Inherit into table viewports and portaled overlays without changing their gutters. */
+@media (pointer: fine) and (forced-colors: none) {
+  html:has(.portal-workspace:not([hidden])) {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
+@media (prefers-contrast: more) {
+  html:has(.portal-workspace:not([hidden])) { --scrollbar-thumb: var(--text); }
+}
 
 @media (max-width: 767px) {
   .portal-signout-description { margin-block-end: 20px; }

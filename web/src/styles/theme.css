@@ -45,7 +45,7 @@
   --workspace-panel: light-dark(#fffefa, #202125);
   --workspace-border: light-dark(#e9e6df, #36383f);
   --shadow-workspace: 0 1px 2px light-dark(#3029200e, #0003);
-  --scrollbar-thumb: light-dark(#788493, #858b99);
+  --scrollbar-thumb: light-dark(#827b72, #86848a);
 
   /* Dashboard. */
   --dashboard-hero-border: #314e64;
