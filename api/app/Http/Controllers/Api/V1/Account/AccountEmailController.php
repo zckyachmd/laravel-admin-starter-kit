@@ -59,7 +59,7 @@ final class AccountEmailController
         $mailer = AccountEmailAvailability::deliveryMailer($request);
         abort_if($mailer === null, 503);
         abort_unless($request->isJson() && $request->header('Origin') === config('app.url'), 403);
-        abort_unless($request->header('X-Expected-Account') === (string) $account->id, 409);
+        abort_unless($request->header('X-Expected-Account') === $account->public_id, 409);
 
         return $account;
     }

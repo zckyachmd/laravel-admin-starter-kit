@@ -19,7 +19,7 @@ class UpdateUserStatus
             $request->validated('status.reason'), $request->validated('status.reason_detail'));
 
         return response()->json(['data' => [
-            'id' => $target->id,
+            'id' => $target->public_id,
             'name' => $target->name,
             'email' => $target->email,
             'is_admin' => $target->is_admin,

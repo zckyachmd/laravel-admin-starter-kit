@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Users;
 
+use App\Support\PublicIds;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ListUserStatusHistoryRequest extends FormRequest
@@ -14,7 +15,7 @@ class ListUserStatusHistoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'min:1'],
+            'user_id' => ['required', 'string', 'regex:/\A'.PublicIds::PATTERN.'\z/'],
             'page' => ['sometimes', 'required', 'integer', 'between:1,10000'],
         ];
     }

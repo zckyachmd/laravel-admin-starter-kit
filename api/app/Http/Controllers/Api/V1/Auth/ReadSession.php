@@ -29,9 +29,9 @@ class ReadSession extends Controller
             ? null : $permissions->current($user, TeamSelectionCookie::read($request, $user));
         if ($access === null) {
             // A denied but authenticated tab can bind logout without receiving the workspace identity.
-            return response()->json(['account_id' => (int) $user->getKey()], 403);
+            return response()->json(['account_id' => $user->public_id], 403);
         }
-        $data = $user->only(['id', 'name', 'email']);
+        $data = ['id' => $user->public_id] + $user->only(['name', 'email']);
         if (ReverbTransport::capability($request) !== null) {
             $data['realtime_session_channel'] = 'private-'.SessionRealtime::channel($request->session()->getId());
         }
@@ -40,6 +40,11 @@ class ReadSession extends Controller
         }
         $data += $access;
         $snapshot = $navigation->for($user, $data['active_team_id'] ?? null, ($data['active_team_read_only'] ?? false) === true);
+        if (isset($access['teams'])) {
+            $data['teams'] = array_map(static fn (array $entry): array => ['id' => $entry['public_id'], 'name' => $entry['name']]
+                + (isset($entry['read_only']) ? ['read_only' => true] : []), $access['teams']);
+            $data['active_team_id'] = collect($access['teams'])->firstWhere('id', '===', $access['active_team_id'])['public_id'] ?? null;
+        }
         if ($snapshot !== null) {
             $data['navigation'] = $snapshot;
         }

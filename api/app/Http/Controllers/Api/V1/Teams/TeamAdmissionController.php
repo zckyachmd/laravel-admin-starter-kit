@@ -11,6 +11,7 @@ use App\Listeners\TraceApiRequest;
 use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\SensitiveActionProof;
+use App\Support\PublicIds;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -56,7 +57,10 @@ final readonly class TeamAdmissionController
 
     public function inviteFromInstance(WriteTeamAdmissionRequest $request): Response
     {
-        return $this->issue($request, (int) $request->route('team'), true);
+        $teamId = PublicIds::teamKey($request->route('team'));
+        abort_if($teamId === null, 404);
+
+        return $this->issue($request, $teamId, true);
     }
 
     public function context(TeamInvitationProofRequest $request): JsonResponse

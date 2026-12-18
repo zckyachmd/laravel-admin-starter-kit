@@ -28,7 +28,7 @@ final class ReadUser
 
         $teamIds = $showTeams ? $entry->teams->modelKeys() : [];
         $manageableTeams = $showTeams
-            ? $entry->teams->filter(fn (Team $team): bool => $teamAccess->canAssignRoles($team, $actor))->modelKeys()
+            ? $entry->teams->filter(fn (Team $team): bool => $teamAccess->canAssignRoles($team, $actor))->pluck('public_id')->all()
             : [];
         $visibleRoles = array_values(array_filter($teamIds, fn (int $teamId): bool => $teamAccess->canReadRoles($teamId, $actor)));
 
@@ -49,7 +49,7 @@ final class ReadUser
     }
 
     /** @param list<int> $teamIds
-     * @return list<array{team_id: int, roles: list<string>}>
+     * @return list<array{team_id: string|null, roles: list<string>}>
      */
     private function teamRoles(User $entry, array $teamIds): array
     {
@@ -73,7 +73,7 @@ final class ReadUser
             ->groupBy('team_id');
 
         return array_map(static fn (int $teamId): array => [
-            'team_id' => $teamId,
+            'team_id' => $entry->teams->firstWhere('id', $teamId)?->public_id,
             'roles' => $roles->get($teamId, collect())->pluck('name')->unique()->values()->all(),
         ], $teamIds);
     }

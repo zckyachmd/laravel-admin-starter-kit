@@ -9,6 +9,7 @@ use App\Http\Middleware\RequireXsrfToken;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Support\PublicIds;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('docs')->name('api.docs.')->controller(ApiDocumentation::class)->group(function (): void {
@@ -46,7 +47,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     });
 
     if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
-        Route::prefix('teams/{team}')->name('teams.')->where(['team' => '[1-9][0-9]{0,17}'])
+        Route::prefix('teams/{team}')->name('teams.')->where(['team' => PublicIds::PATTERN])
             ->middleware(['auth:web', ResolveTeamContext::class])->group(__DIR__.'/api/v1/team-workspace.php');
     }
 
@@ -57,7 +58,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
 
     if (config('permission.teams') === true && config('auth.access.team_requests_allowed') === true) {
         Route::prefix('teams/{team}/access-requests')->name('teams.access-requests.')
-            ->where(['team' => '[1-9][0-9]{0,17}'])->middleware(['auth:web', ResolveTeamContext::class])
+            ->where(['team' => PublicIds::PATTERN])->middleware(['auth:web', ResolveTeamContext::class])
             ->group(__DIR__.'/api/v1/user-access-requests.php');
     }
 

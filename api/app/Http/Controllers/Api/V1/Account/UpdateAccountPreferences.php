@@ -17,7 +17,7 @@ class UpdateAccountPreferences extends Controller
     {
         /** @var User $user */
         $user = $request->user('web');
-        abort_unless($request->header('X-Expected-Account') === (string) $user->id, 409);
+        abort_unless($request->header('X-Expected-Account') === $user->public_id, 409);
         $preferences = $request->safe()->only(['preferences'])['preferences'];
 
         DB::transaction(function () use ($user, $preferences, $readPreferences, $audit, $request): void {

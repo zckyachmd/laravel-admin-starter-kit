@@ -81,6 +81,14 @@ final class ListActivity
             unset($entry);
         }
 
+        if ($data !== []) {
+            $publicIds = User::query()->whereIntegerInRaw('id', array_column($data, 'actor_id'))->pluck('public_id', 'id');
+            foreach ($data as &$entry) {
+                $entry['actor_id'] = $publicIds[$entry['actor_id']] ?? null;
+            }
+            unset($entry);
+        }
+
         $hasMore = $last !== null && $processed < count($rows);
         $payload = ['data' => $data, 'has_more' => $hasMore];
         if ($hasMore) {

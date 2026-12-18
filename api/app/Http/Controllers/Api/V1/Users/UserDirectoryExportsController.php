@@ -30,7 +30,7 @@ final class UserDirectoryExportsController
             'q' => $search === '' ? null : $search,
             'status' => $input['status'] ?? null,
             'role' => $input['role'] ?? null,
-            'team_id' => isset($input['team_id']) ? (int) $input['team_id'] : null,
+            'team_id' => isset($input['team_id']) ? $input['team_id'] : null,
             'sort' => $input['sort'] ?? 'name_asc',
         ], static fn (mixed $value): bool => $value !== null);
         $locale = $input['locale'] ?? 'en';
@@ -105,7 +105,7 @@ final class UserDirectoryExportsController
         abort_unless($actor instanceof User && WriteUserDirectoryExport::allowed($actor), 403);
         $record = UserDirectoryExport::query()->where('user_id', $actor->getKey())->findOrFail($id);
         abort_unless($record->expires_at->isFuture(), 410);
-        $directory->filtered($record->filters, $directory->teams($actor));
+        $directory->filteredStoredExport($record->filters, $directory->teams($actor));
 
         return $record;
     }

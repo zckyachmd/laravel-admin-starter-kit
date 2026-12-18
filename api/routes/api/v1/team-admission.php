@@ -3,10 +3,11 @@
 use App\Http\Controllers\Api\V1\Teams\TeamAdmissionController;
 use App\Http\Middleware\RequireTeamInvitations;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Support\PublicIds;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/team-administration/{team}/invitations', [TeamAdmissionController::class, 'inviteFromInstance'])
-    ->where('team', '[1-9][0-9]{0,17}')
+    ->where('team', PublicIds::PATTERN)
     ->middleware(['auth:web', 'can:access-admin', RequireXsrfToken::class, RequireTeamInvitations::class, 'throttle:6,1,team-invitation-issue:'])
     ->name('team-administration.invitations.store');
 

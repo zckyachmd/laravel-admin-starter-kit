@@ -18,7 +18,7 @@ class UpdateAccountProfile extends Controller
         /** @var User $user */
         $user = $request->user('web');
         $expectedAccount = $request->header('X-Expected-Account');
-        abort_if($expectedAccount !== null && $expectedAccount !== (string) $user->getKey(), 409);
+        abort_if($expectedAccount !== null && $expectedAccount !== $user->public_id, 409);
 
         try {
             $updated = $update($user, $request->validated('profile'), TraceApiRequest::requestId($request));
@@ -26,7 +26,7 @@ class UpdateAccountProfile extends Controller
             throw ValidationException::withMessages(['profile.username' => [__('validation.unique', ['attribute' => 'username'])]]);
         }
 
-        $data = $updated->only(['id', 'name', 'email']);
+        $data = ['id' => $updated->public_id] + $updated->only(['name', 'email']);
         if ($updated->username !== null) {
             $data['username'] = $updated->username;
         }

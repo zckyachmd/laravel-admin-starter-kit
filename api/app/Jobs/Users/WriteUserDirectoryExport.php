@@ -73,7 +73,7 @@ final class WriteUserDirectoryExport implements ShouldQueue
 
         $columns = $export->columns();
         try {
-            $query = $directory->filtered($export->filters, $directory->teams($actor))->select('name');
+            $query = $directory->filteredStoredExport($export->filters, $directory->teams($actor))->select('name');
             if (in_array(UserDirectoryExportColumn::ApplicationRole, $columns, true)) {
                 $query->addSelect('is_admin')->addSelect(['platform_role' => PlatformRoles::nameForAccountColumn('users.id')]);
             }
@@ -131,7 +131,7 @@ final class WriteUserDirectoryExport implements ShouldQueue
                 return;
             }
             try {
-                $directory->filtered($export->filters, $directory->teams($current));
+                $directory->filteredStoredExport($export->filters, $directory->teams($current));
             } catch (NotFoundHttpException) {
                 $this->markFailure($export, 'unavailable');
 

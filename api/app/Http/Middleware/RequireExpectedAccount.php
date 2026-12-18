@@ -12,7 +12,7 @@ final class RequireExpectedAccount
     {
         $account = $request->user('web');
         abort_if($account === null, 401);
-        abort_unless($request->header('X-Expected-Account') === (string) $account->getAuthIdentifier(), 409);
+        abort_unless($request->header('X-Expected-Account') === $account->public_id, 409);
 
         return $next($request);
     }

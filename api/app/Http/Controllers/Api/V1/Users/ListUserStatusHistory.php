@@ -7,6 +7,7 @@ use App\Http\Requests\V1\Users\ListUserStatusHistoryRequest;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Development\LocalUsersDemo;
+use App\Support\PublicIds;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
@@ -14,7 +15,7 @@ class ListUserStatusHistory
 {
     public function __invoke(ListUserStatusHistoryRequest $request): JsonResponse
     {
-        $targetId = (int) $request->validated('user_id');
+        $targetId = PublicIds::userKey($request->validated('user_id'));
         $target = User::query()->select('id')->findOrFail($targetId);
 
         $canReviewReasons = $request->user()->can(PermissionCatalog::CHANGE_MEMBER_STATUS);

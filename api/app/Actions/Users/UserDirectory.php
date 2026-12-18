@@ -12,7 +12,7 @@ final readonly class UserDirectory
 {
     public function __construct(private TeamPermissions $permissions) {}
 
-    /** @return list<array{id: int, name: string}> */
+    /** @return list<array{id: int, public_id: string, name: string}> */
     public function teams(User $actor): array
     {
         if (config('permission.teams') !== true || config('auth.access.team_workspace_enabled') !== true) {
@@ -28,8 +28,8 @@ final readonly class UserDirectory
     {
         $query = User::query();
         if (isset($filters['team_id'])) {
-            $teamId = (int) $filters['team_id'];
-            abort_unless(in_array($teamId, array_column($availableTeams, 'id'), true), 404);
+            $teamId = collect($availableTeams)->firstWhere('public_id', '===', $filters['team_id'])['id'] ?? null;
+            abort_if($teamId === null, 404);
             $query->whereHas('teams', fn (Builder $teams) => $teams->active()->whereKey($teamId));
         }
 
@@ -46,12 +46,25 @@ final readonly class UserDirectory
         return $query->forUserDirectory($filters['q'] ?? '', $filters['status'] ?? null, $filters['sort'] ?? 'name_asc');
     }
 
+    /** @return Builder<User> */
+    public function filteredStoredExport(array $filters, array $availableTeams): Builder
+    {
+        // Previously queued records contain a numeric team key. Only trusted stored filters use this adapter.
+        if (is_int($filters['team_id'] ?? null)) {
+            $team = collect($availableTeams)->firstWhere('id', '===', $filters['team_id']);
+            abort_if($team === null, 404);
+            $filters['team_id'] = $team['public_id'];
+        }
+
+        return $this->filtered($filters, $availableTeams);
+    }
+
     /** @param Builder<User> $query
      * @param  list<int>|null  $teamIds
      */
     public function project(Builder $query, ?array $teamIds, bool $canChangeStatus): void
     {
-        $query->select(['id', 'name', 'email', 'created_at', 'last_login_at', 'last_seen_at', 'is_admin', 'is_disabled', 'requires_setup']);
+        $query->select(['id', 'public_id', 'name', 'email', 'created_at', 'last_login_at', 'last_seen_at', 'is_admin', 'is_disabled', 'requires_setup']);
         if ($canChangeStatus) {
             $query->addSelect('status_revision')->selectRaw('CASE WHEN email_verified_at IS NULL THEN 0 ELSE 1 END AS email_verified')
                 ->selectRaw('CASE WHEN two_factor_secret IS NOT NULL AND two_factor_confirmed_at IS NOT NULL THEN 1 ELSE 0 END AS totp_configured')
@@ -59,13 +72,13 @@ final readonly class UserDirectory
         }
         if ($teamIds !== null) {
             $query->with(['teams' => fn ($relation) => $relation->active()->whereKey($teamIds)
-                ->orderBy('teams.name')->orderBy('teams.id')->select(['teams.id', 'teams.name'])]);
+                ->orderBy('teams.name')->orderBy('teams.id')->select(['teams.id', 'teams.public_id', 'teams.name'])]);
         }
 
     }
 
     /** @param iterable<User> $users
-     *  @return array<int, true>
+     * @return array<int, true>
      */
     public function securityAssistance(User $actor, iterable $users): array
     {

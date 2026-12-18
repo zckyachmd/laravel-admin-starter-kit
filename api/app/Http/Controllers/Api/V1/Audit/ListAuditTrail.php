@@ -50,6 +50,8 @@ final class ListAuditTrail
             });
         }
         $entries = $query->limit(self::SCAN_LIMIT + 1)->get();
+        $ids = $entries->pluck('causer_id')->merge($entries->pluck('subject_id'))->filter()->unique()->values()->all();
+        $publicIds = User::query()->whereIntegerInRaw('id', $ids)->pluck('public_id', 'id');
 
         $data = [];
         $last = null;
@@ -63,6 +65,11 @@ final class ListAuditTrail
             $row = $projection->project($entry, $userClass, $mayReadUserStatusReason, $mayReadUserRecoveryReason, $mayReadSessionEndReason);
             if ($row === null) {
                 continue;
+            }
+            foreach (['actor_id', 'subject_user_id'] as $field) {
+                if (isset($row[$field])) {
+                    $row[$field] = $publicIds[$row[$field]] ?? null;
+                }
             }
             $data[] = $row;
         }

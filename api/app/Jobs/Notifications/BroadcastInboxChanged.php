@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Notifications;
 
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Notifications\InboxScope;
 use App\Platform\Notifications\RealtimeInbox;
@@ -39,9 +40,14 @@ final class BroadcastInboxChanged implements ShouldQueue
             return;
         }
 
+        $teamPublicId = $this->teamId === null ? null : Team::query()->active()->whereKey($this->teamId)->value('public_id');
+        if ($this->teamId !== null && $teamPublicId === null) {
+            return;
+        }
+
         try {
             ReverbTransport::publishPrivate(
-                $broadcast, RealtimeInbox::channel($this->recipientId, $this->teamId), RealtimeInbox::EVENT,
+                $broadcast, RealtimeInbox::channel($recipient->public_id, $teamPublicId), RealtimeInbox::EVENT,
             );
         } catch (Throwable) {
             Log::warning('The Portal realtime inbox signal could not be delivered.');

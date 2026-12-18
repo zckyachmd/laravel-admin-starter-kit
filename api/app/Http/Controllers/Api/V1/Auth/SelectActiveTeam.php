@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Platform\Auth\Access\TeamSelectionCookie;
 use App\Platform\Auth\Access\TeamWorkspaceAccess;
 use App\Platform\Auth\Access\WorkspaceNavigation;
+use App\Support\PublicIds;
 use Illuminate\Http\JsonResponse;
 
 final class SelectActiveTeam extends Controller
@@ -17,13 +18,14 @@ final class SelectActiveTeam extends Controller
         /** @var User $user */
         $user = $request->user('web');
         $value = $request->validated('team_id');
-        $id = $value === null ? null : (int) $value;
+        $id = $value === null ? null : PublicIds::teamKey($value);
+        abort_if($value !== null && $id === null, 403);
         $team = $permissions->select($user, $id);
 
         $snapshot = $navigation->for($user, $id, ($team['read_only'] ?? false) === true);
 
         return response()->json(['data' => [
-            'active_team_id' => $id,
+            'active_team_id' => $team['public_id'] ?? null,
             ...($snapshot === null ? [] : ['navigation' => $snapshot]),
             ...($team === null ? [] : [
                 'active_team_name' => $team['name'],

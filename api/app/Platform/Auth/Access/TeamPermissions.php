@@ -55,12 +55,12 @@ final class TeamPermissions
         return $this->eligibleTeamQuery($user, $capability)?->exists() ?? false;
     }
 
-    /** @return list<array{id: int, name: string}> */
+    /** @return list<array{id: int, public_id: string, name: string}> */
     public function eligibleTeams(User $user, string $capability = PermissionCatalog::ACCESS): array
     {
         return $this->eligibleTeamQuery($user, $capability)
-            ?->orderBy('teams.id')->get(['teams.id', 'teams.name'])
-            ->map(fn (object $team): array => ['id' => (int) $team->id, 'name' => (string) $team->name])->all() ?? [];
+            ?->orderBy('teams.id')->get(['teams.id', 'teams.public_id', 'teams.name'])
+            ->map(fn (object $team): array => ['id' => (int) $team->id, 'public_id' => (string) $team->public_id, 'name' => (string) $team->name])->all() ?? [];
     }
 
     private function eligibleTeamQuery(User $user, string $capability): ?Builder
