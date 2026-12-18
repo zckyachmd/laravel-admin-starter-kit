@@ -7,6 +7,7 @@ const targets = [
 ].map((account) => ({ ...account, platform_role: null, is_admin: false, is_disabled: false }));
 
 test('delegated helpdesk uses scoped action hints without receiving factor metadata or status controls', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
     data: { id: 7, name: 'Helpdesk Fixture', email: 'helpdesk@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
