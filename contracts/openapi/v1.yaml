@@ -4928,6 +4928,11 @@ paths:
       operationId: listInAppTeamInvitations
       tags: [Teams]
       summary: List pending invitations privately bound to the signed-in recipient
+      parameters:
+        - in: header
+          name: X-Expected-Account
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
       responses:
         '200':
           description: Pending invitations
@@ -4941,6 +4946,7 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/InAppTeamInvitation' }
         '404': { description: Invitation flow is unavailable }
+        '409': { description: Expected account missing or changed }
   /api/v1/auth/team-invitations/in-app/{invitation}:
     get:
       operationId: readInAppTeamInvitation
@@ -4949,6 +4955,10 @@ paths:
       parameters:
         - in: path
           name: invitation
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
+        - in: header
+          name: X-Expected-Account
           required: true
           schema: { $ref: '#/components/schemas/PublicEntityId' }
       responses:
@@ -4962,6 +4972,7 @@ paths:
                 properties:
                   data: { $ref: '#/components/schemas/InAppTeamInvitation' }
         '404': { description: Invitation unavailable for this account }
+        '409': { description: Expected account missing or changed }
   /api/v1/auth/team-invitations/in-app/{invitation}/{decision}:
     post:
       operationId: decideInAppTeamInvitation

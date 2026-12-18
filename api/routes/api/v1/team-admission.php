@@ -22,11 +22,11 @@ Route::prefix('auth/team-invitations')->name('auth.team-invitations.')
     });
 
 Route::prefix('auth/team-invitations/in-app')->name('auth.team-invitations.in-app.')
-    ->middleware(['auth:web', RequireTeamInvitations::class])->group(function (): void {
+    ->middleware(['auth:web', RequireTeamInvitations::class, RequireExpectedAccount::class])->group(function (): void {
         Route::get('/', [InAppTeamInvitationsController::class, 'index'])->middleware('throttle:30,1,team-invitation-read:')->name('index');
         Route::get('/{invitation}', [InAppTeamInvitationsController::class, 'show'])->where('invitation', PublicIds::PATTERN)
             ->middleware('throttle:30,1,team-invitation-read:')->name('show');
         Route::post('/{invitation}/{decision}', [InAppTeamInvitationsController::class, 'decide'])
             ->where(['invitation' => PublicIds::PATTERN, 'decision' => 'accept|decline'])
-            ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:12,1,team-invitation-decision:'])->name('decide');
+            ->middleware([RequireXsrfToken::class, 'throttle:12,1,team-invitation-decision:'])->name('decide');
     });

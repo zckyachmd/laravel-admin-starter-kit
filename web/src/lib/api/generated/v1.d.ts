@@ -11504,7 +11504,9 @@ export interface operations {
     listInAppTeamInvitations: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-Expected-Account": components["schemas"]["PublicEntityId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -11528,12 +11530,21 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Expected account missing or changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     readInAppTeamInvitation: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-Expected-Account": components["schemas"]["PublicEntityId"];
+            };
             path: {
                 invitation: components["schemas"]["PublicEntityId"];
             };
@@ -11554,6 +11565,13 @@ export interface operations {
             };
             /** @description Invitation unavailable for this account */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expected account missing or changed */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

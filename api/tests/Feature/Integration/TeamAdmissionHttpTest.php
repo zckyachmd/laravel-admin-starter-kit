@@ -345,17 +345,21 @@ final class TeamAdmissionHttpTest extends TestCase
         $this->assertSame([], json_decode($notice->data, true, flags: JSON_THROW_ON_ERROR));
         $path = '/api/v1/auth/team-invitations/in-app';
         $item = $path.'/'.$notice->id;
-        $this->actingAs($unverified)->getJson($path)->assertOk()->assertJsonCount(0, 'data');
-        $this->actingAs($other)->getJson($item)->assertNotFound();
+        $this->actingAs($unverified)->getJson($path, ['X-Expected-Account' => $unverified->id])->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($other)->getJson($item, ['X-Expected-Account' => $other->id])->assertNotFound();
         $this->postJson($item.'/accept', [], self::ORIGIN + ['X-Expected-Account' => $other->id])->assertNotFound();
-        $this->actingAs($recipient)->getJson($path)->assertOk()->assertJsonCount(1, 'data');
-        $this->getJson($item)->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.inviter_name', $admin->name)
+        $this->actingAs($recipient)->getJson($path, ['X-Expected-Account' => $recipient->id])->assertOk()->assertJsonCount(1, 'data');
+        foreach ([$path, $item] as $read) {
+            $this->getJson($read)->assertConflict();
+            $this->getJson($read, ['X-Expected-Account' => $other->id])->assertConflict();
+        }
+        $this->getJson($item, ['X-Expected-Account' => $recipient->id])->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.inviter_name', $admin->name)
             ->assertJsonMissingPath('data.email')->assertJsonMissingPath('data.token');
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
 
         $this->postJson($item.'/accept', [], self::ORIGIN)->assertConflict();
         $this->postJson($item.'/accept', [], self::ORIGIN + ['X-Expected-Account' => $recipient->id])->assertNoContent();
-        $this->getJson($item)->assertOk()->assertJsonPath('data.status', 'accepted');
+        $this->getJson($item, ['X-Expected-Account' => $recipient->id])->assertOk()->assertJsonPath('data.status', 'accepted');
         $this->postJson($item.'/decline', [], self::ORIGIN + ['X-Expected-Account' => $recipient->id])->assertConflict();
         $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
         $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $recipient->id]);
@@ -375,10 +379,10 @@ final class TeamAdmissionHttpTest extends TestCase
         $path = '/api/v1/auth/team-invitations/in-app/'.$id;
         $original = $recipient->email;
         $recipient->forceFill(['email' => 'replacement@example.test'])->saveOrFail();
-        $this->actingAs($recipient)->getJson($path)->assertNotFound();
+        $this->actingAs($recipient)->getJson($path, ['X-Expected-Account' => $recipient->id])->assertNotFound();
         $recipient->forceFill(['email' => $original])->saveOrFail();
         DB::table('team_invitations')->where('in_app_id', $id)->update(['expires_at' => now('UTC')->subSecond()]);
-        $this->getJson($path)->assertOk()->assertJsonPath('data.status', 'expired');
+        $this->getJson($path, ['X-Expected-Account' => $recipient->id])->assertOk()->assertJsonPath('data.status', 'expired');
         $this->postJson($path.'/decline', [], self::ORIGIN + ['X-Expected-Account' => $recipient->id])->assertConflict();
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
     }
