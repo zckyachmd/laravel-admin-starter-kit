@@ -11,8 +11,8 @@ import { requestDirectoryExport, type UserExportColumn, type UserExportFilters, 
 
 const acknowledgedExports = new Set<string>();
 
-export function UsersExportMenu({ query, accountId, total, locale, columns, expireSession }: {
-  query: UserExportFilters; columns: UserExportColumn[]; accountId: number; total?: number; locale: Locale; expireSession?: () => void;
+export function UsersExportMenu({ query, accountId, total, locale, columns, expireSession, unavailable = false }: {
+  query: UserExportFilters; columns: UserExportColumn[]; accountId: number; total?: number; locale: Locale; expireSession?: () => void; unavailable?: boolean;
 }) {
   const copy = userExportsCopy[locale];
   const active = useRef<AbortController>(undefined);
@@ -21,7 +21,7 @@ export function UsersExportMenu({ query, accountId, total, locale, columns, expi
   useLayoutEffect(() => () => active.current?.abort(), [accountId]);
 
   async function queue(format: UserExportFormat) {
-    if (active.current) return;
+    if (unavailable || active.current) return;
     const controller = new AbortController();
     active.current = controller;
     setPending(true);
@@ -47,10 +47,10 @@ export function UsersExportMenu({ query, accountId, total, locale, columns, expi
   }
 
   const number = new Intl.NumberFormat(locale);
-  return <DropdownMenu open={open} onOpenChange={(next) => { if (!next || !active.current) setOpen(next); }} modal={false}>
+  return <DropdownMenu open={open && !unavailable} onOpenChange={(next) => { if (!next || (!unavailable && !active.current)) setOpen(next); }} modal={false}>
     <DropdownMenuTrigger asChild>
       <Button type="button" variant="secondary" className="users-toolbar-action users-export-trigger"
-        aria-busy={pending} aria-disabled={pending || undefined}>
+        aria-busy={pending} aria-disabled={pending || unavailable || undefined}>
         <DownloadIcon size={16} aria-hidden="true" />{copy.menu}<ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
       </Button>
     </DropdownMenuTrigger>

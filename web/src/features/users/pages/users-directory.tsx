@@ -77,6 +77,14 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     target?.focus({ preventScroll: true });
   }, [result, sort]);
   const meta = typeof result === 'object' ? result.meta : undefined;
+  const [resetOrigin, setResetOrigin] = useState<{ accountId: number; search: string; retainExport: boolean }>();
+  const navigatedAwayFromResetOrigin = resetOrigin && resetOrigin.search !== search.toString();
+  if (resetOrigin && (resetOrigin.accountId !== accountId || (navigatedAwayFromResetOrigin && result !== undefined))) {
+    setResetOrigin(undefined);
+  }
+  // Preserve the action's footprint, not the old query's permissions or count.
+  const retainExport = resetOrigin?.accountId === accountId && navigatedAwayFromResetOrigin &&
+    result === undefined && resetOrigin.retainExport;
   const stats = meta?.stats ?? priorMeta?.stats;
   const number = new Intl.NumberFormat(locale);
   const teamLabel = team_id === undefined ? undefined : priorMeta?.teams?.find(({ id }) => id === team_id)?.name ?? ui.teams;
@@ -124,17 +132,22 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     event.preventDefault();
     if (!composing) applySearch(nextQuery);
   }
+  function beginReset() {
+    setResetOrigin({ accountId, search: search.toString(), retainExport: meta?.can_export === true });
+  }
   function resetEmptyResults() {
+    beginReset();
     filterControls.current?.cancelDraft();
     resetSearchDraft();
     searchInput.current?.focus({ preventScroll: true });
     navigate({ q: undefined, team_id: undefined, status: undefined, page: 1 });
   }
 
-  function clearFilters() {
+  function clearFilters(keyboard: boolean) {
+    beginReset();
     filterControls.current?.cancelDraft();
     navigate({ status: undefined, team_id: undefined, page: 1 });
-    if (!filterControls.current?.focusStatus()) filterTrigger.current?.focus({ preventScroll: true });
+    if (keyboard && !filterControls.current?.focusStatus()) filterTrigger.current?.focus({ preventScroll: true });
   }
 
   function reload() {
@@ -162,7 +175,12 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
               onKeyDown={(event) => { if (event.key === 'Enter' && (composing || event.nativeEvent.isComposing)) event.preventDefault(); }}
               maxLength={maxSearchLength} />
             {(draft || q) && <InputGroupButton type="button" aria-label={labels.clearQuery}
+              onMouseDown={(event) => {
+                // The disappearing action must not take pointer focus for a frame.
+                if (event.button === 0) event.preventDefault();
+              }}
               onClick={(event) => {
+                if (q) beginReset();
                 resetSearchDraft();
                 applySearch(undefined);
                 const input = searchInput.current;
@@ -182,15 +200,15 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
         <DirectoryFilters ref={filterControls} open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
           apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
         <div className="users-toolbar-actions">
-          {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
+          {(meta?.can_export || retainExport) && <UsersExportMenu unavailable={!meta?.can_export} accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
             columns={directoryExportColumns(hidden)}
-            total={meta.total} expireSession={expireSession} />}
+            total={meta?.total} expireSession={expireSession} />}
           <DirectoryColumnsMenu locale={locale} hidden={hidden} toggle={toggleColumn} />
         </div>
       </div>
       <div className={filterCount || q ? 'users-toolbar-summary' : 'sr-only'}>
         <span aria-live="polite" data-slot="directory-result-count">{meta ? ui.results(number.format(meta.total), meta.total) : ''}</span>
-        {(statusLabel || teamLabel) && <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-compact" onClick={clearFilters}>{ui.clearFilters}</Button>}
+        {(statusLabel || teamLabel) && <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-compact" onClick={(event) => clearFilters(event.detail === 0)}>{ui.clearFilters}</Button>}
         {(statusLabel || teamLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
           {statusLabel && <Badge asChild variant="outline">
             <button type="button" aria-label={ui.removeFilter(statusLabel)} onClick={() => removeFilter('status')}>
@@ -202,7 +220,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
               <span>{teamLabel}</span><XIcon aria-hidden="true" />
             </button>
           </Badge>}
-          <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-wide" onClick={clearFilters}>{ui.clearFilters}</Button>
+          <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-wide" onClick={(event) => clearFilters(event.detail === 0)}>{ui.clearFilters}</Button>
         </div>}
       </div>
     </div>
