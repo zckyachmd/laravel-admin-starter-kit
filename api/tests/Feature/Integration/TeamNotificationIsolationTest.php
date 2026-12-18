@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Jobs\Notifications\BroadcastInboxChanged;
 use App\Jobs\Notifications\WriteNotificationInbox;
+use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Notifications\NotificationAudience;
@@ -57,8 +58,10 @@ final class TeamNotificationIsolationTest extends TestCase
         $this->assertDatabaseCount('notifications', 3);
 
         $this->actingAs($reviewer);
-        $designUri = "/api/v1/teams/$design/notifications";
-        $supportUri = "/api/v1/teams/$support/notifications";
+        $designPublicId = Team::query()->whereKey($design)->value('public_id');
+        $designUri = "/api/v1/teams/$designPublicId/notifications";
+        $supportPublicId = Team::query()->whereKey($support)->value('public_id');
+        $supportUri = "/api/v1/teams/$supportPublicId/notifications";
         $designId = DB::table('notifications')->where('team_id', $design)->value('id');
         $supportId = DB::table('notifications')->where('team_id', $support)->value('id');
         $this->getJson($designUri)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $designId)->assertJsonPath('meta.unread_count', 1);
@@ -102,7 +105,8 @@ final class TeamNotificationIsolationTest extends TestCase
         ]);
 
         $this->actingAs($reviewer);
-        $designUri = "/api/v1/teams/$design/notifications";
+        $designPublicId = Team::query()->whereKey($design)->value('public_id');
+        $designUri = "/api/v1/teams/$designPublicId/notifications";
         $instanceUri = '/api/v1/notifications';
         $query = static fn (string $filter, string $cursor): string => '?'.http_build_query(['filter' => $filter, 'cursor' => $cursor]);
 
@@ -114,7 +118,8 @@ final class TeamNotificationIsolationTest extends TestCase
             ->assertJsonPath('data.0.id', $uuid(35))->assertJsonPath('data.24.id', $uuid(11));
         $this->getJson($designUri.$query('unread', $all))->assertUnprocessable()->assertJsonValidationErrors('cursor');
         $this->getJson($instanceUri.$query('all', $all))->assertUnprocessable()->assertJsonValidationErrors('cursor');
-        $this->getJson("/api/v1/teams/$support/notifications".$query('all', $all))
+        $supportPublicId = Team::query()->whereKey($support)->value('public_id');
+        $this->getJson("/api/v1/teams/$supportPublicId/notifications".$query('all', $all))
             ->assertUnprocessable()->assertJsonValidationErrors('cursor');
 
         $unread = $this->getJson("$designUri?filter=unread")->assertOk()->assertJsonCount(25, 'data')
@@ -185,13 +190,15 @@ final class TeamNotificationIsolationTest extends TestCase
             'broadcasting.connections.reverb.secret' => self::SECRET,
         ]);
         $this->actingAs($reviewer);
-        $channel = "private-portal.inbox.{$reviewer->id}.team.$design";
-        $uri = self::ORIGIN."/api/v1/teams/$design/notifications/broadcast-auth";
+        $designPublicId = Team::query()->whereKey($design)->value('public_id');
+        $supportPublicId = Team::query()->whereKey($support)->value('public_id');
+        $channel = "private-portal.inbox.{$reviewer->public_id}.team.$designPublicId";
+        $uri = self::ORIGIN."/api/v1/teams/$designPublicId/notifications/broadcast-auth";
         $body = ['socket_id' => '123.456', 'channel_name' => $channel];
         $this->postJson($uri, $body)->assertOk()
             ->assertExactJson(['auth' => self::KEY.':'.hash_hmac('sha256', '123.456:'.$channel, self::SECRET)]);
-        $this->postJson($uri, [...$body, 'channel_name' => "private-portal.inbox.{$other->id}.team.$design"])->assertForbidden();
-        $this->postJson($uri, [...$body, 'channel_name' => "private-portal.inbox.{$reviewer->id}.team.$support"])->assertForbidden();
+        $this->postJson($uri, [...$body, 'channel_name' => "private-portal.inbox.{$other->public_id}.team.$designPublicId"])->assertForbidden();
+        $this->postJson($uri, [...$body, 'channel_name' => "private-portal.inbox.{$reviewer->public_id}.team.$supportPublicId"])->assertForbidden();
 
         $broadcast = $this->mock(BroadcastManager::class);
         $connection = $this->mock(PusherBroadcaster::class);

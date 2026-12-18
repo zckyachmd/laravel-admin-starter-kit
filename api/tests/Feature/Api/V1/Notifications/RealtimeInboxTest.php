@@ -85,7 +85,7 @@ final class RealtimeInboxTest extends TestCase
         $owner = $this->createPortalAdmin();
         $other = $this->createPortalAdmin();
         $member = User::factory()->create();
-        $channel = 'private-portal.inbox.'.$owner->id;
+        $channel = 'private-portal.inbox.'.$owner->public_id;
         $body = ['socket_id' => '123.456', 'channel_name' => $channel];
 
         $this->postJson(self::AUTH, $body)->assertUnauthorized();
@@ -143,7 +143,7 @@ final class RealtimeInboxTest extends TestCase
         $broadcast->shouldReceive('connection')->once()->with('reverb')->andReturn($connection);
         $connection->shouldReceive('broadcast')->once()->withArgs(
             fn (array $channels, string $event, array $payload = []): bool => count($channels) === 1
-                && $channels[0] instanceof PrivateChannel && $channels[0]->name === 'private-portal.inbox.'.$recipient->id
+                && $channels[0] instanceof PrivateChannel && $channels[0]->name === 'private-portal.inbox.'.$recipient->public_id
                 && $event === 'inbox.changed' && $payload === [],
         );
 
