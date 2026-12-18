@@ -11,6 +11,7 @@ use App\Platform\Installation\InstallationState;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use LogicException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -54,7 +55,7 @@ final class PermissionCatalogSeeder extends Seeder
                 if ($teams) {
                     if (! DB::table('teams')->where('slug', 'default')->exists()) {
                         DB::table('teams')->insertOrIgnore([
-                            'slug' => 'default', 'name' => InstallationDefaults::teamName(), 'created_at' => now(), 'updated_at' => now(),
+                            'public_id' => (string) Str::uuid7(), 'slug' => 'default', 'name' => InstallationDefaults::teamName(), 'created_at' => now(), 'updated_at' => now(),
                         ]);
                     }
                     $teamId = DB::table('teams')->where('slug', 'default')->value('id');

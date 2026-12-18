@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicId;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 /** @property string $name */
 class Team extends Model
 {
+    use HasPublicId;
+
     /** @param Builder<Team> $query */
     #[Scope]
     protected function active(Builder $query): void
