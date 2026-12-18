@@ -52,7 +52,8 @@ for (const width of [390, 1440]) {
       await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBe(scrollLeft);
       release?.();
       await expect(table.getByRole('rowheader', { name: new RegExp(sort) })).toBeVisible();
-      await page.locator('.users-filter-trigger').click();
+      const filterToggle = page.locator('.users-filter-trigger');
+      if (await filterToggle.isVisible()) await filterToggle.click();
       await page.locator('.users-filter-form button[id$="-status"]').click();
       await page.getByRole('menuitemradio', { name: 'Active', exact: true }).click();
       await inspect('active');
