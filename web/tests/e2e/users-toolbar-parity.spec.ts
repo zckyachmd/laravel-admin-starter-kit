@@ -169,6 +169,8 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
       expect((await surface(exportButton)).background).not.toBe(idle.background);
       await capture('export-open');
       await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(exportButton).toBeFocused();
 
       await columnButton.press('Enter');
       const columns = page.getByRole('menu', { name: 'Table columns' });
@@ -176,6 +178,8 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
       expect(Math.abs(columnsFrame.width - exportFrame.width)).toBeLessThanOrEqual(1);
       await capture('columns-open');
       await page.keyboard.press('Escape');
+      await expect(columns).toBeHidden();
+      await expect(columnButton).toBeFocused();
 
       await page.mouse.move(0, 0);
       await search.focus();
