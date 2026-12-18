@@ -4372,6 +4372,10 @@ components:
           properties:
             state: { type: string, enum: [online, idle, offline] }
             expires_at: { type: string, format: date-time }
+        can_open_security:
+          type: boolean
+          enum: [true]
+          description: The directory viewer has a sign-in recovery or verification assistance grant for an unprotected account. This hint never confirms a specific action or exposes credentials, factor state, or target eligibility.
         security:
           type: object
           additionalProperties: false

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\RequestsDirectoryExports;
 use Tests\TestCase;
@@ -61,7 +62,7 @@ class UserDirectoryTest extends TestCase
         $this->actingAs($admin, 'web')->getJson(self::PATH)->assertOk()->assertExactJson([
             'data' => [
                 ['id' => $first->id, 'created_at' => $first->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true, 'security' => $security, 'status_revision' => 0],
-                ['id' => $second->id, 'created_at' => $second->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'second@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
+                ['id' => $second->id, 'created_at' => $second->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'second@example.test', 'can_open_security' => true, 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
                 ['id' => $admin->id, 'created_at' => $admin->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
             ],
             'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 3, 'stats' => $stats, 'can_change_status' => true],
@@ -76,6 +77,34 @@ class UserDirectoryTest extends TestCase
         $descending = $this->getJson(self::PATH.'?sort=name_desc')->assertOk();
         $this->assertSame([$admin->id, $first->id, $second->id], array_column($descending->json('data'), 'id'));
         $this->getJson(self::PATH.'?team_id=1')->assertNotFound();
+    }
+
+    public function test_security_assistance_affordance_is_distinct_from_status_data_and_protects_targets(): void
+    {
+        $helper = $this->createPortalAdmin(['name' => 'Helper']);
+        $target = User::factory()->create(['name' => 'Target']);
+        $disabled = User::factory()->create(['name' => 'Disabled', 'is_disabled' => true]);
+        $privileged = User::factory()->create(['name' => 'Privileged', 'is_admin' => true]);
+        $this->actingAs($helper, 'web');
+
+        Gate::define(PermissionCatalog::CHANGE_MEMBER_STATUS, fn (User $user): bool => false);
+        Gate::define(PermissionCatalog::RESEND_USER_VERIFICATION, fn (User $user): bool => $user->is($helper));
+        Gate::define(PermissionCatalog::RECOVER_USER_SIGN_IN, fn (User $user): bool => false);
+
+        $this->getJson(self::PATH.'?q=Target')->assertOk()
+            ->assertJsonPath('data.0.can_open_security', true)
+            ->assertJsonMissingPath('data.0.security')->assertJsonMissingPath('data.0.status_revision')
+            ->assertJsonPath('meta.can_change_status', false);
+        $this->getJson(self::PATH.'/'.$target->id)->assertOk()
+            ->assertJsonPath('data.can_open_security', true)->assertJsonMissingPath('data.security');
+        foreach ([$helper, $disabled, $privileged] as $protected) {
+            $this->getJson(self::PATH.'/'.$protected->id)->assertOk()->assertJsonMissingPath('data.can_open_security');
+        }
+        Gate::define(PermissionCatalog::RESEND_USER_VERIFICATION, fn (User $user): bool => false);
+        Gate::define(PermissionCatalog::RECOVER_USER_SIGN_IN, fn (User $user): bool => $user->is($helper));
+        $this->getJson(self::PATH.'/'.$target->id)->assertOk()->assertJsonPath('data.can_open_security', true);
+        Gate::define(PermissionCatalog::RECOVER_USER_SIGN_IN, fn (User $user): bool => false);
+        $this->getJson(self::PATH.'/'.$target->id)->assertOk()->assertJsonMissingPath('data.can_open_security');
     }
 
     public function test_role_filter_uses_the_displayed_application_role_and_preserves_global_summary(): void

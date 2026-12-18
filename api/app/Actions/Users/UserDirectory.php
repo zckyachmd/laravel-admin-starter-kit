@@ -64,6 +64,32 @@ final readonly class UserDirectory
 
     }
 
+    /** @param iterable<User> $users
+     *  @return array<int, true>
+     */
+    public function securityAssistance(User $actor, iterable $users): array
+    {
+        if (! $actor->can(PermissionCatalog::RESEND_USER_VERIFICATION) && ! $actor->can(PermissionCatalog::RECOVER_USER_SIGN_IN)) {
+            return [];
+        }
+
+        $eligible = [];
+        foreach ($users as $user) {
+            if (! $user->is($actor) && ! $user->is_admin && ! $user->is_disabled && ! $user->requires_setup) {
+                $eligible[$user->id] = true;
+            }
+        }
+        if ($eligible === []) {
+            return [];
+        }
+
+        // All assignment records protect the target, including ones that no longer resolve to a display role.
+        $protected = $actor->getConnection()->table(PlatformRoles::ASSIGNMENTS)
+            ->whereIn('user_id', array_keys($eligible))->pluck('user_id');
+
+        return array_diff_key($eligible, array_fill_keys($protected->all(), true));
+    }
+
     /** @return array{total: int, active: int, disabled: int, requires_setup: int} */
     public function stats(): array
     {

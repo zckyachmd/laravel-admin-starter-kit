@@ -40,6 +40,7 @@ final class ReadUser
 
         return response()->json(['data' => [
             ...$data,
+            ...($directory->securityAssistance($actor, [$entry]) !== [] ? ['can_open_security' => true] : []),
             ...($sessionControl === null ? [] : ['session_control' => $sessionControl]),
             'username' => $entry->username,
             ...($manageableTeams === [] ? [] : ['role_manageable_team_ids' => array_values($manageableTeams)]),

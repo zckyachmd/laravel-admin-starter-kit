@@ -57,12 +57,14 @@ class ListUsers
 
         $platformRoles = PlatformRoles::namesForAccounts($users->getCollection()->modelKeys());
 
+        $assistance = $directory->securityAssistance($actor, $users->getCollection());
         $showPresence = DirectoryPresence::available($request);
         $statuses = $showPresence ? $presence->snapshot($users->getCollection()->modelKeys()) : [];
 
         return response()->json([
             'data' => $users->getCollection()->map(static fn (User $user): array => [
                 ...UserDirectoryEntry::listing($user, $platformRoles[$user->id] ?? null, $showTeams, $canChangeStatus),
+                ...(isset($assistance[$user->id]) ? ['can_open_security' => true] : []),
                 ...(! $user->is_disabled && isset($statuses[$user->id]) ? ['presence' => $statuses[$user->id]] : []),
             ]),
             'meta' => [
