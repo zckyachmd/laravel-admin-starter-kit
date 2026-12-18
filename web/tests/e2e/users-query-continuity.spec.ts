@@ -3,19 +3,19 @@ import { expect, test } from '../cross-app-test';
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
 
 for (const width of [390, 1440]) {
-  test('directory holds its viewport while sort, filter and search resolve at ' + width, async ({ page }) => {
+  test('directory holds its viewport while sort, filter and search resolve at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 844 });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
       data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     let release: (() => void) | undefined;
-    let requested = '';
+    let requested: string | undefined;
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, async (route) => {
       const params = new URL(route.request().url()).searchParams;
       const marker = params.get('q') ?? params.get('status') ?? params.get('sort') ?? '';
       requested = marker;
-      if (marker) await new Promise<void>((resolve) => { release = resolve; });
+      await new Promise<void>((resolve) => { release = resolve; });
       if (marker === 'fail') return route.fulfill({ status: 403, json: { message: 'Forbidden' } });
       return route.fulfill({ json: {
         data: [{ id: 42, name: marker || 'Initial reviewer', email: 'synthetic@example.test', is_disabled: false, is_admin: false }],
@@ -30,14 +30,27 @@ for (const width of [390, 1440]) {
       const exportButton = page.getByRole('button', { name: 'Export', exact: true });
       const input = page.getByRole('textbox', { name: 'Search by name or email' });
       const status = table.getByRole('columnheader', { name: width === 1440 ? 'Account created' : 'Status', exact: true }).getByRole('button');
+      await expect.poll(() => requested).toBe('');
+      const cold = panel.locator('.users-table-skeleton');
+      await expect(cold).toHaveAttribute('inert', '');
+      await expect(cold.locator('thead [data-column="name"]')).toBeVisible();
+      await expect(cold.locator('thead [data-column="created_at"]'))[width === 1440 ? 'toBeVisible' : 'toBeHidden']();
+      await expect(cold.locator('tbody tr')).toHaveCount(4);
+      await expect(table).toHaveCount(0);
+      await expect(panel.getByRole('status')).toHaveText('Loading users…');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await panel.screenshot({ path: info.outputPath('table-cold.png'), animations: 'disabled' });
+      release?.();
       await expect(table.getByRole('rowheader', { name: /Initial reviewer/ })).toBeVisible();
+      await expect(cold).toHaveCount(0);
       await status.scrollIntoViewIfNeeded();
       const scrollLeft = await viewport.evaluate((element) => element.scrollLeft);
       if (width === 1440) expect(scrollLeft).toBeGreaterThan(0);
       const originalHeight = (await panel.boundingBox())?.height;
       async function inspect(marker: string) {
         await expect.poll(() => requested).toBe(marker);
-        await expect(panel.getByRole('status', { name: '', exact: true }).filter({ hasText: 'Loading users…' })).toBeVisible();
+        await expect(panel.getByRole('status')).toHaveText('Updating…');
+        await expect(table.locator('thead [data-slot=directory-updating]')).toBeVisible();
         await expect(table.locator('tbody')).toHaveAttribute('inert', '');
         await expect(table.getByRole('rowheader')).toHaveCount(0);
         await expect(exportButton).toHaveAttribute('aria-disabled', 'true');
@@ -48,6 +61,7 @@ for (const width of [390, 1440]) {
       const sort = width === 1440 ? 'created_at_desc' : 'status_asc';
       await status.press('Enter');
       await inspect(sort);
+      await panel.screenshot({ path: info.outputPath('table-updating.png'), animations: 'disabled' });
       await expect(status).toBeFocused();
       await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBe(scrollLeft);
       release?.();

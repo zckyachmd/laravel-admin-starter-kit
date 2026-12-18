@@ -63,6 +63,7 @@ export const statusHistoryLabel = 'History';
 export const usersTitle = 'Users';
 
 export const directoryUi = {
+  updating: 'Updating…',
   rolesFilter: 'Roles', allRoles: 'All roles', lastLogin: 'Last login', accountCreated: 'Account created', notRecorded: 'Not recorded',
   lastSeen: (relative: string) => 'Last seen ' + relative,
   presence: { online: 'Online', idle: 'Idle', offline: 'Offline', unknown: 'Presence unavailable' },

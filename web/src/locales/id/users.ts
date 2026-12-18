@@ -63,6 +63,7 @@ export const statusHistoryLabel = 'Riwayat';
 export const usersTitle = usersDirectoryCopy.title;
 
 export const directoryUi = {
+  updating: 'Memperbarui…',
   rolesFilter: 'Peran', allRoles: 'Semua peran', lastLogin: 'Login terakhir', accountCreated: 'Akun dibuat', notRecorded: 'Belum tercatat',
   lastSeen: (relative: string) => 'Terakhir terlihat ' + relative,
   presence: { online: 'Daring', idle: 'Tidak aktif sementara', offline: 'Luring', unknown: 'Status koneksi belum tersedia' },

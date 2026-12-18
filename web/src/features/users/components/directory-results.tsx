@@ -68,20 +68,13 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
     return () => window.removeEventListener('scroll', onScroll, true);
   }, [menu, pendingPage, query.page, viewId, restoreDirectoryFocus, result]);
 
-  if (result === undefined) return <>
-    <p className="sr-only" role="status">{copy.loading}</p>
-    <div className="users-table-skeleton" aria-hidden="true">{[0, 1, 2, 3].map((row) => <div key={row}>
-      <Skeleton className="users-avatar" /><span><Skeleton /><Skeleton /></span><Skeleton className="users-skeleton-tail" />
-    </div>)}</div>
-  </>;
   if (typeof result === 'string') return <div className="users-table-feedback">
     <Alert variant="destructive"><AlertDescription>{result === 'forbidden' ? authCopy[locale].forbidden : coolingDown ? authCopy[locale].limited : copy.failed}</AlertDescription></Alert>
     {result !== 'forbidden' && <Button variant="secondary" disabled={result === 'failed' && coolingDown} onClick={result === 'missing' ? () => setQuery({ team_id: undefined, page: 1 }) : reload}>
       {result === 'missing' ? ui.clear : coolingDown ? directoryPagingCopy[locale].waitToRetry : copy.retry}
     </Button>}
   </div>;
-  if (!result.data.length && pendingPage) return <p className="users-table-feedback" role="status">{copy.loading}</p>;
-  if (!result.data.length) {
+  if (result && !pendingPage && !result.data.length) {
     if (result.meta.total > 0 && (query.page ?? 1) > 1) {
       return <DirectoryEmpty locale={locale} state="page" recover={() => {
         restoreDirectoryFocus();
@@ -93,14 +86,14 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
   }
 
   const number = new Intl.NumberFormat(locale);
-  const current = result.meta.current_page;
-  const last = Math.min(result.meta.last_page, maxPage);
-  const count = result.meta.total;
   function sortHeader(column: DirectorySortColumn, label: string) {
     const { direction, next } = directorySortHeader(column, query.sort);
     return {
       sort: pendingPage ? undefined : direction,
-      label: <DirectorySortHeader {...{ locale, column, label, direction, next, changeSort }} />,
+      label: column === 'name' ? <div className="users-name-heading">
+        <DirectorySortHeader {...{ locale, column, label, direction, next, changeSort }} />
+        {pendingPage && typeof result === 'object' && result.data.length > 0 && <span data-slot="directory-updating" aria-hidden="true">{ui.updating}</span>}
+      </div> : <DirectorySortHeader {...{ locale, column, label, direction, next, changeSort }} />,
     };
   }
   function restore(anchor: HTMLButtonElement) {
@@ -183,6 +176,16 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
         } },
   ];
   const visibleColumns = columns.filter(({ id }) => !isOptionalDirectoryColumn(id) || !hiddenColumns.has(id));
+  if (!result || !result.data.length) {
+    const skeletonColumns: DataColumn<{ id: number }>[] = visibleColumns.map(({ id, label, scope, hideOnCompact }) => ({
+      id, label, scope, hideOnCompact, render: () => <LoadingCell id={id} />,
+    }));
+    return <div inert aria-hidden="true" className={`users-table-skeleton ${table.mode === 'cursor' ? 'data-table-viewport' : 'users-page-rows'}`}>
+      <DataTable label={copy.title} columns={skeletonColumns} rows={[{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]} rowId={(row) => row.id} />
+    </div>;
+  }
+  const { current_page: current, total: count } = result.meta;
+  const last = Math.min(result.meta.last_page, maxPage);
   const contents = <TooltipProvider><DataTable pendingRows={pendingPage} label={copy.title} columns={visibleColumns} rows={result.data} rowId={(user) => user.id} wrapRow={(user, row) => {
         const choice = visibleChoice(user, 'context');
         return <DirectoryRowContext row={row} open={Boolean(choice)} close={() => closeMenu(choice)}
@@ -207,4 +210,14 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
         statusChanged(dialog.user.id);
       }} />}
   </>;
+}
+
+function LoadingCell({ id }: { id: string }) {
+  if (id === 'name') return <div className="users-row-person">
+    <span className="users-row-expand" />
+    <Skeleton className="users-avatar" />
+    <div className="users-identity-label"><Skeleton /><Skeleton /></div>
+  </div>;
+  if (id === 'security') return <div className="users-loading-factors">{[1, 2, 3].map((token) => <Skeleton key={token} />)}</div>;
+  return <Skeleton />;
 }

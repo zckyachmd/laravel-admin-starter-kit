@@ -234,7 +234,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
       </div>
     </div>
     <section className="users-panel" ref={panel} tabIndex={-1} data-status-hidden={hidden.has('status') || undefined}>
-      {directory.pendingPage && <p role="status" className="users-query-progress">{t.loading}</p>}
+      {(result === undefined || directory.pendingPage) && <p role="status" className="sr-only">{directory.pendingPage ? ui.updating : t.loading}</p>}
       <DirectoryResults key={key} hiddenColumns={hidden} accountId={accountId} canManageRoles={canManageRoles} canOpenTeams={canOpenTeams} locale={locale} query={{ q, status, page, sort, team_id, role }} result={result} expireSession={expireSession}
         viewId={directory.viewId} pendingPage={directory.pendingPage} coolingDown={directory.coolingDown}
         table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, retryDisabled: directory.coolingDown,

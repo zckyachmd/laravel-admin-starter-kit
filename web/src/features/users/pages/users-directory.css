@@ -40,7 +40,7 @@
   border-radius: var(--users-radius-card);
   background: var(--panel);
 }
-.users-panel { position: relative; container-type: inline-size; min-width: 0; }
+.users-panel { container-type: inline-size; min-width: 0; }
 .users-panel :is(.data-table-viewport, .users-page-rows) { min-block-size: clamp(7rem, 14dvh, 8rem); }
 .users-panel .users-table-empty {
   min-block-size: clamp(9rem, 21dvh, 12rem);
@@ -165,13 +165,24 @@
 }
 .users-table-feedback { display: grid; padding: 1rem; justify-items: start; gap: .6rem; }
 .users-table-feedback p { margin: 0; }
-.users-table-skeleton > div { border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: .65rem; padding: .7rem .86rem; }
-.users-table-skeleton > div:last-child { border: 0; }
-.users-table-skeleton > div > span:not(.users-avatar) { flex: 1; display: grid; gap: .34rem; }
-.users-table-skeleton [data-slot=skeleton] { width: min(52%, 10rem); height: .78rem; }
-.users-table-skeleton [data-slot=skeleton]:nth-child(2) { width: min(42%, 7rem); }
-.users-table-skeleton .users-avatar { width: 2.15rem; height: 2.15rem; }
-.users-table-skeleton .users-skeleton-tail { width: 4rem; }
+.users-table-skeleton [data-slot=skeleton] {
+  inline-size: min(68%, 5.5rem);
+  block-size: .625rem;
+  animation: none;
+  background: color-mix(in srgb, var(--line) 78%, var(--panel));
+}
+.users-table-skeleton .users-avatar { inline-size: 2.3rem; block-size: 2.3rem; }
+.users-table-skeleton .users-identity-label { flex: 1; max-inline-size: 12rem; }
+.users-table-skeleton .users-identity-label > :first-child { inline-size: 58%; block-size: .75rem; }
+.users-table-skeleton .users-identity-label > :last-child { inline-size: 77%; }
+.users-table-skeleton [data-column=status] [data-slot=skeleton] { inline-size: min(90%, 3.2rem); block-size: 1.25rem; border-radius: 999px; }
+.users-table-skeleton [data-column=actions] [data-slot=skeleton] { inline-size: 1rem; margin-inline: auto; }
+.users-table-skeleton [data-column=name] .users-row-person { min-block-size: 2.3rem; }
+.users-loading-factors { display: flex; gap: .25rem; }
+.users-table-skeleton .users-loading-factors [data-slot=skeleton] { inline-size: .85rem; block-size: .85rem; }
+@container (max-width: 620px) {
+  .users-table-skeleton .users-avatar { inline-size: 1.75rem; block-size: 1.75rem; }
+}
 .data-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .82rem; overflow-wrap: anywhere; }
 .data-table tr { border-bottom: 1px solid var(--line); }
 .data-table thead { background: var(--canvas); color: var(--muted); }
@@ -647,18 +658,19 @@
   }
 }
 
-.users-query-progress {
-  position: absolute;
-  z-index: 3;
-  inset-block-start: 0;
-  inset-inline-end: .65rem;
-  transform: translateY(-50%);
-  pointer-events: none;
-  margin: 0;
-  padding: .08rem .45rem;
-  border: 1px solid var(--line);
-  border-radius: .35rem;
-  background: var(--panel);
+.users-name-heading {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: .55rem;
+}
+.users-name-heading [data-slot=directory-updating] {
+  flex: none;
+  max-inline-size: 53%;
+  overflow: hidden;
   color: var(--muted);
   font-size: .75rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
