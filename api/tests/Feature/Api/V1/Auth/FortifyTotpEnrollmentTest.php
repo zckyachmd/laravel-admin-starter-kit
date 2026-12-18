@@ -235,7 +235,7 @@ class FortifyTotpEnrollmentTest extends TestCase
 
         $priorRememberToken = $admin->refresh()->getRememberToken();
         $knownLogin = now()->subHour()->startOfSecond();
-        User::query()->whereKey($admin->id)->toBase()->update(['last_login_at' => $knownLogin]);
+        $admin->newQuery()->whereKey($admin->id)->toBase()->update(['last_login_at' => $knownLogin]);
 
         // Enrollment and login consume different standard TOTP time steps.
         $authenticator->step += 2;
