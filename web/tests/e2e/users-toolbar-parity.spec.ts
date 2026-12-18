@@ -141,6 +141,19 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
       await expect(actionsHeader).toBeVisible();
       const sort = table.getByRole('button', { name: 'Name', exact: true });
       expect((await sort.boundingBox())!.height).toBe(44);
+      if (!touch) {
+        const ordinaryRow = table.locator('tbody > tr').first();
+        const shade = () => ordinaryRow.locator('th').evaluate(node => getComputedStyle(node, '::before').backgroundColor);
+        await page.mouse.move(0, 0);
+        const idleRow = await shade();
+        await ordinaryRow.getByRole('cell').first().hover();
+        expect(await shade()).not.toBe(idleRow);
+        await capture('body-hover');
+        await sort.hover();
+        await expect(sort).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(sort.locator('span')).toHaveCSS('text-decoration-line', 'underline');
+        await capture('sort-hover');
+      }
       expect((await table.getByRole('button', { name: /Actions for Nara Lestari/ }).boundingBox())!.height).toBe(44);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await capture('filters');
@@ -209,6 +222,7 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
       expect((await statusItem.boundingBox())!.height).toBe(rowHeight);
       await expect(statusItem).toHaveCSS('border-radius', '8px');
       await aligned(status, statusList);
+      const statusHover = await statusList.locator('[data-highlighted]').evaluate(node => getComputedStyle(node).backgroundColor);
       await capture('status-select');
       await page.keyboard.press('Escape');
       await expect(statusList).toBeHidden();
@@ -219,6 +233,7 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
       await expect(teamSelect.getByRole('combobox')).toBeFocused();
       await aligned(teams, teamSelect);
       await items(teamSelect, '[role=option]');
+      await expect(teamSelect.locator('[cmdk-item][data-selected=true]')).toHaveCSS('background-color', statusHover);
       const frame = (await teamSelect.boundingBox())!;
       const searchField = (await teamSelect.locator('.ui-select-search-input').boundingBox())!;
       expect(searchField.x - frame.x).toBeCloseTo(4, 0);

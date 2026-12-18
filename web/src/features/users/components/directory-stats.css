@@ -41,20 +41,31 @@
   gap: 4px;
   line-height: 16px;
 }
-.users-metric-info-icon { flex: none; }
+.users-metric-info-anchor {
+  display: grid;
+  align-items: center;
+  flex: none;
+}
+.users-metric-info-anchor > * { grid-area: 1 / 1; }
+.users-metric-info-icon { pointer-events: none; }
 .users-metric-info {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
+  inline-size: 14px;
+  block-size: 14px;
   padding: 0;
   border: 0;
-  border-radius: inherit;
   background: transparent;
   cursor: help;
 }
+/* The glyph anchors Radix while the pseudo-element keeps the whole tile tappable. */
+.users-metric-info::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--users-radius-item);
+}
 .users-metric:has(.users-metric-info:is(:hover, :focus-visible)) .users-metric-info-icon { color: var(--text); }
-.users-metric-info:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.users-metric-info:focus-visible { outline: none; }
+.users-metric-info:focus-visible::before { outline: 2px solid var(--ring); outline-offset: -2px; }
 .users-metric-tooltip { max-inline-size: min(14rem, var(--radix-tooltip-content-available-width)); }
 .users-metric dd {
   min-block-size: 1.25em;

@@ -109,13 +109,16 @@
   margin: calc(var(--select-inner-inset) - 1px) calc(var(--select-inner-inset) - 1px) 0;
   padding-inline: .45rem;
   gap: .35rem;
-  background: var(--canvas);
-  border: 1px solid transparent;
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--select-item-radius);
 }
 .ui-select-content[data-density=compact] .ui-select-search-input:focus-within {
-  border-color: var(--ring);
+  border-color: var(--control);
   box-shadow: none;
+}
+.ui-select-content[data-density=compact] :is(.ui-select-item[data-highlighted], [cmdk-item][data-selected=true]) {
+  background: color-mix(in srgb, var(--text) 4%, var(--panel));
 }
 .ui-select-content[data-density=compact] .ui-select-search-input > input { min-block-size: 1.875rem; font-size: .8125rem; }
 @media (hover: hover) {

@@ -357,6 +357,12 @@
 }
 .users-panel .data-table thead .users-sort-trigger svg { flex: none; inline-size: var(--users-control-chevron); block-size: var(--users-control-chevron); color: var(--muted); }
 .users-panel .data-table thead .users-sort-trigger:focus-visible { outline-offset: -2px; }
+.users-panel .data-table thead .users-sort-trigger:is(:hover, :active) { background: transparent; color: inherit; }
+.users-panel .data-table thead .users-sort-trigger:is(:active, :focus-visible) > span { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .users-panel .data-table thead .users-sort-trigger:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+  .users-panel .data-table thead .users-sort-trigger:hover svg { color: var(--text); }
+}
 .users-panel .users-page-rows {
   overflow: auto;
   max-block-size: min(60dvh, 36rem);
@@ -390,7 +396,7 @@
 .users-panel .data-table tbody > tr:not(.data-table-expanded):has(:focus-visible) > :first-child::before {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ring) 40%, transparent);
 }
-.users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button):active,
+.users-panel .data-table :is(.users-row-menu, .users-row-expand):active,
 .users-panel .data-table .users-row-menu:is([aria-expanded=true],[data-context-open]) {
   color: var(--text);
   background: color-mix(in srgb, var(--text) 7%, var(--panel));
@@ -402,14 +408,14 @@
   .users-panel .data-table tbody > tr:not(.data-table-expanded):hover:not(:active) > :first-child::before {
     background: color-mix(in srgb, var(--text) 4%, var(--panel));
   }
-  .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button):hover:not(:active):not([aria-expanded=true],[data-context-open]) {
+  .users-panel .data-table :is(.users-row-menu, .users-row-expand):hover:not(:active):not([aria-expanded=true],[data-context-open]) {
     color: var(--text);
     background: color-mix(in srgb, var(--text) 4%, var(--panel));
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion]) .users-panel .data-table tbody > tr:not(.data-table-expanded) > :first-child::before { transition: background-color 120ms ease-out; }
-  :root:not([data-reduce-motion]) .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button) {
+  :root:not([data-reduce-motion]) .users-panel .data-table :is(.users-row-menu, .users-row-expand) {
     transition: background-color 120ms ease-out, color 120ms ease-out;
   }
 }
@@ -460,7 +466,7 @@
   }
 }
 
-.users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button) { border-radius: var(--users-radius-item); }
+.users-panel .data-table :is(.users-row-menu, .users-row-expand, thead .users-sort-trigger) { border-radius: var(--users-radius-item); }
 /* Choice lists match their fields; command menus share a width floor and can grow for their labels. */
 :is(.users-export-options, .users-columns-options) {
   min-inline-size: min(11rem, var(--radix-dropdown-menu-content-available-width, calc(100vw - 16px)));

@@ -27,12 +27,13 @@ for (const width of [320, 390, 768, 1440]) {
           const { left, top, right, bottom } = tile.getBoundingClientRect();
           const trigger = tile.querySelector('.users-metric-info');
           const b = trigger?.getBoundingClientRect();
+          const hit = trigger && getComputedStyle(trigger, '::before');
           const label = tile.querySelector('.users-metric-label > span')?.getBoundingClientRect();
           const glyph = tile.querySelector('svg')?.getBoundingClientRect();
           const value = tile.querySelector('dd')?.getBoundingClientRect();
           return {
             tile: { left, top, right, bottom },
-            target: b?.toJSON(), label: label?.toJSON(), glyph: glyph?.toJSON(), value: value?.toJSON(),
+            target: b?.toJSON(), hit: hit && { position: hit.position, inset: hit.inset }, label: label?.toJSON(), glyph: glyph?.toJSON(), value: value?.toJSON(),
             edgeHits: trigger && document.elementFromPoint(left + 8, top + 8) === trigger
               && document.elementFromPoint(right - 8, bottom - 8) === trigger,
           };
@@ -42,10 +43,13 @@ for (const width of [320, 390, 768, 1440]) {
       await page.screenshot({ path: info.outputPath('metrics-idle.png') });
 
       expect(geometry.documentWidth).toBe(geometry.viewport);
-      for (const { tile, target, label, glyph, value, edgeHits } of geometry.tiles.slice(1)) {
+      for (const { tile, target, hit, label, glyph, value, edgeHits } of geometry.tiles.slice(1)) {
         expect(edgeHits).toBe(true);
-        expect(target.width).toBeGreaterThanOrEqual(44);
-        expect(target.height).toBeGreaterThanOrEqual(44);
+        expect(tile.right - tile.left).toBeGreaterThanOrEqual(44);
+        expect(tile.bottom - tile.top).toBeGreaterThanOrEqual(44);
+        expect(hit).toEqual({ position: 'absolute', inset: '0px' });
+        expect(target.left).toBeCloseTo(glyph.left, 0);
+        expect(target.top).toBeCloseTo(glyph.top, 0);
         expect(target.left).toBeGreaterThanOrEqual(tile.left);
         expect(target.right).toBeLessThanOrEqual(tile.right);
         expect(target.top).toBeGreaterThanOrEqual(tile.top);
@@ -57,12 +61,33 @@ for (const width of [320, 390, 768, 1440]) {
         expect(glyph.bottom).toBeLessThanOrEqual(value.top);
       }
 
+      const assertAnchor = async () => {
+        const proof = await page.locator('[data-slot=tooltip-content]').evaluate((panel) => {
+          const glyph = document.querySelector('.users-metric[data-kind=active] .users-metric-info-icon')!.getBoundingClientRect();
+          const arrow = panel.querySelector('svg')!.getBoundingClientRect();
+          const box = panel.getBoundingClientRect();
+          const sample = document.createElement('div');
+          sample.style.backgroundColor = 'var(--panel)';
+          document.body.append(sample);
+          const isPanelColor = getComputedStyle(panel).backgroundColor === getComputedStyle(sample).backgroundColor;
+          sample.remove();
+          return { delta: Math.abs((glyph.left + glyph.right - arrow.left - arrow.right) / 2),
+            top: box.top, left: box.left, right: box.right, viewport: innerWidth, isPanelColor };
+        });
+        expect(proof.delta).toBeLessThanOrEqual(2);
+        expect(proof.top).toBeGreaterThanOrEqual(7);
+        expect(proof.left).toBeGreaterThanOrEqual(7);
+        expect(proof.right).toBeLessThanOrEqual(proof.viewport - 7);
+        expect(proof.isPanelColor).toBe(true);
+      };
       if (touch) {
         // Deliberately tap near the edge, not on the glyph.
-        await active.tap({ position: { x: 8, y: 8 } });
+        const { tile } = geometry.tiles[1]!;
+        await page.touchscreen.tap(tile.left + 8, tile.top + 8);
         await expect(tips).toContainText('This is not online presence.');
+        await assertAnchor();
         await page.screenshot({ path: info.outputPath('metrics-open.png') });
-        await active.tap({ position: { x: 8, y: 8 } });
+        await page.touchscreen.tap(tile.left + 8, tile.top + 8);
         await expect(tips).toHaveCount(0);
         await active.tap();
         await disabled.tap();
@@ -73,6 +98,7 @@ for (const width of [320, 390, 768, 1440]) {
       } else {
         await active.hover();
         await expect(tips).toContainText('This is not online presence.');
+        await assertAnchor();
         await page.screenshot({ path: info.outputPath('metrics-open.png') });
         await disabled.hover();
         await expect(tips).toContainText('Sign-in is blocked');

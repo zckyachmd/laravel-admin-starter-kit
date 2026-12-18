@@ -30,7 +30,7 @@ function StatusInfo({ name, description, open, anotherOpen, onOpenChange }: {
         onOpenChange(!touchWasOpen.current);
         touchWasOpen.current = undefined;
       }} />
-    <TooltipContent side="top" collisionPadding={8} className="users-metric-tooltip">
+    <TooltipContent side="top" collisionPadding={8} className="users-metric-tooltip" surface="panel">
       {description}
     </TooltipContent>
   </Tooltip>;
@@ -64,10 +64,12 @@ export function DirectoryStats({ locale, stats, pending }: {
         <dt>
           <span className="users-metric-label">
             <span>{label}</span>
-            <InfoIcon className="users-metric-info-icon" size={14} aria-hidden="true" />
+            <span className="users-metric-info-anchor">
+              <InfoIcon className="users-metric-info-icon" size={14} aria-hidden="true" />
+              <StatusInfo name={ui.metricInfo(label)} description={description} open={openHint === kind} anotherOpen={openHint !== undefined && openHint !== kind}
+                onOpenChange={(open) => setOpenHint((current) => open ? kind : current === kind ? undefined : current)} />
+            </span>
           </span>
-          <StatusInfo name={ui.metricInfo(label)} description={description} open={openHint === kind} anotherOpen={openHint !== undefined && openHint !== kind}
-            onOpenChange={(open) => setOpenHint((current) => open ? kind : current === kind ? undefined : current)} />
         </dt>
         <dd>{valueOf(value)}</dd>
       </div>)}
