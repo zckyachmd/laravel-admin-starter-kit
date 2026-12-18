@@ -12,10 +12,11 @@ test('Members uses exact Users avatar tooltips, scoped picker, and standard 320p
   await page.setViewportSize({ width: 320, height: 844 });
   const writes: Array<{ path: string; body: unknown }> = [];
   const candidateSearches: string[] = [];
+  let asRecipient = false;
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { ...owner, email: 'owner@example.test', can_use_instance: true, active_team_id: null,
+    data: { ...(asRecipient ? { id: offline.id, name: offline.name } : owner), email: 'owner@example.test', can_use_instance: !asRecipient, active_team_id: asRecipient ? team : null,
       navigation: { users: true }, teams: [{ id: team, name: 'Demo Roster' }] },
-    meta: { account_preferences: { locale: 'en', theme: 'dark' } },
+    meta: { account_preferences: { locale: 'en', theme: 'dark', timezone: 'Asia/Jakarta' } },
   } }));
   await page.route('**/api/v1/auth/team', async (route) => {
     writes.push({ path: 'workspace-switch', body: route.request().postDataJSON() });
@@ -55,15 +56,20 @@ test('Members uses exact Users avatar tooltips, scoped picker, and standard 320p
       writes.push({ path: 'ownership', body: route.request().postDataJSON() });
       return route.fulfill({ status: 201, json: { data: { owner, can_start: false, requires_totp: false, pending } } });
     }
-    return route.fulfill({ json: { data: { owner, can_start: true, requires_totp: false, pending: null } } });
+    return route.fulfill({ json: { data: { owner, can_start: !asRecipient, requires_totp: false, pending: asRecipient ? { ...pending, can_accept: true } : null } } });
   });
 
+  await page.route(`**/api/v1/teams/${team}/ownership-transfer/${pending.id}/accept`, (route) => {
+    writes.push({ path: 'accept', body: route.request().postDataJSON() });
+    return route.fulfill({ status: 204 });
+  });
   await page.goto(`/teams/${team}?lang=en`);
   await expect(page.getByRole('heading', { name: /Team members.*Demo Roster/ })).toBeVisible();
   const avatar = page.getByRole('button', { name: /^Offline\. Last seen/ });
   await expect(avatar).toBeVisible();
   await avatar.focus();
-  await expect(page.getByRole('tooltip')).toContainText('Offline');
+  await expect(page.locator('[data-slot=tooltip-content]')).toContainText('Offline');
+  await expect(avatar).toHaveAttribute('aria-description', /Jan 2, 2026.*(?:GMT\+7|WIB)/);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('img', { name: 'Presence unavailable' })).toBeVisible();
   await expect(page.getByText('End of member list')).toHaveCount(0);
@@ -102,4 +108,41 @@ test('Members uses exact Users avatar tooltips, scoped picker, and standard 320p
     path: 'ownership', body: { recipient_id: offline.id, confirmation: 'Demo Roster', password },
   }]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  asRecipient = true;
+  await page.reload();
+  await page.getByRole('button', { name: 'Accept ownership', exact: true }).click();
+  const accept = page.getByRole('dialog', { name: 'Accept ownership' });
+  await accept.getByLabel('Your password').fill(password);
+  await accept.getByRole('button', { name: 'Accept ownership', exact: true }).click();
+  await expect(accept).toHaveCount(0);
+  expect(writes.at(-1)).toEqual({ path: 'accept', body: { password } });
+});
+
+test('member scroll loads one scoped page at a time and only reveals the last marker after scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const reads: number[] = [];
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { ...owner, email: 'owner@example.test', can_use_instance: false, active_team_id: team,
+      navigation: { users: true }, teams: [{ id: team, name: 'Demo Roster' }] },
+    meta: { account_preferences: { locale: 'en', theme: 'light' } },
+  } }));
+  await page.route(new RegExp('/api/v1/teams/' + team + '/users(?:\\?.*)?$'), (route) => {
+    const current = Number(new URL(route.request().url()).searchParams.get('page') ?? 1);
+    reads.push(current);
+    const data = (current === 1 ? Array.from({ length: 25 }, (_, index) => index + 1) : [26, 27]).map((index) =>
+      ({ id: fixtureId(index + 900), name: 'Synthetic member ' + index, email: 'member' + index + '@example.test' }));
+    return route.fulfill({ json: { data, meta: { current_page: current, last_page: 2, total: 27, per_page: 25, can_manage_access: false } } });
+  });
+  await page.goto('/teams?lang=en');
+  await expect(page).toHaveURL((url) => url.pathname === '/teams/' + team);
+  const scroll = page.getByRole('region', { name: 'Team members' });
+  await expect(scroll.getByRole('row')).toHaveCount(26);
+  await expect(page.getByText('End of member list')).toHaveCount(0);
+  expect(reads).toEqual([1]);
+  await scroll.hover();
+  await page.mouse.wheel(0, 2500);
+  await expect(scroll.getByRole('row')).toHaveCount(28);
+  await page.mouse.wheel(0, 400);
+  await expect(page.getByText('End of member list')).toBeVisible();
+  expect(reads).toEqual([1, 2]);
 });

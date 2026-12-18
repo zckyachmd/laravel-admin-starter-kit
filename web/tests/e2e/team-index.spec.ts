@@ -42,6 +42,15 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   await page.goto(prefix + '/teams?lang=en&q=Customer');
   const create = page.locator('[data-slot="page-heading-actions"]').getByRole('button', { name: 'Create team' });
   await expect(create).toBeVisible();
+  const archivedInfo = page.getByRole('button', { name: 'About Archived' });
+  await archivedInfo.hover();
+  await expect(page.getByRole('tooltip')).toContainText('Archived teams remain');
+  await page.keyboard.press('Escape');
+  expect(await create.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return !!hit && el.contains(hit);
+  })).toBe(true);
   const table = page.getByRole('table', { name: 'Teams' });
   const owner = table.locator('th[data-column=owner]');
   const memberCount = table.locator('th[data-column=members]');

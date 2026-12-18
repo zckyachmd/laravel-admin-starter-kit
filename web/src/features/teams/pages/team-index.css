@@ -5,7 +5,7 @@
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; padding: 6px;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--users-radius-card); margin: 0;
 }
-.teams-index-stats > div { background: var(--canvas); padding: 7px 9px; border-radius: 10px; min-inline-size: 0; }
+.teams-index-stats > div { position: relative; background: var(--canvas); padding: 7px 9px; border-radius: 10px; min-inline-size: 0; }
 .teams-index-stats dt { color: var(--muted); font-size: .76rem; font-weight: 650; }
 .teams-index-stats dd { margin: 1px 0 0; font-size: 1.375rem; font-weight: 760; overflow-wrap: anywhere; }
 .teams-index-panel { overflow: hidden; }
