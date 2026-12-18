@@ -43,7 +43,7 @@ final class TeamAuditProjectionTest extends TestCase
         });
 
         $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(0, 'data');
-        $request = Request::create("/api/v1/teams/{$team->id}/audit-trail?team_id=21");
+        $request = Request::create("/api/v1/teams/{$team->public_id}/audit-trail?team_id=21");
         $request->setUserResolver(fn () => $admin);
         $request->attributes->set(Team::class, $team);
         $rows = app(ListAuditTrail::class)(app(AuditTrailEntry::class), $request, app(TeamPermissions::class))->getData(true)['data'];
@@ -88,14 +88,14 @@ final class TeamAuditProjectionTest extends TestCase
         });
 
         $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(0, 'data');
-        $request = Request::create('/api/v1/teams/20/audit-trail?team_id=21');
+        $request = Request::create("/api/v1/teams/{$team->public_id}/audit-trail?team_id=21");
         $request->setUserResolver(fn () => $admin);
         $request->attributes->set(Team::class, $team);
         $rows = app(ListAuditTrail::class)(app(AuditTrailEntry::class), $request, app(TeamPermissions::class))->getData(true)['data'];
 
         $this->assertSame(['team_member_added', 'team_invitation_declined', 'team_invitation_accepted', 'team_invitation_issued'], array_column($rows, 'event'));
-        $this->assertSame([$admin->id, null, $admin->id, $admin->id], array_column($rows, 'actor_id'));
-        $this->assertSame([41, null, $admin->id, null], array_column($rows, 'subject_user_id'));
+        $this->assertSame([$admin->public_id, null, $admin->public_id, $admin->public_id], array_column($rows, 'actor_id'));
+        $this->assertSame([null, null, $admin->public_id, null], array_column($rows, 'subject_user_id'));
         $this->assertSame('instance', $rows[3]['issuer_scope']);
         $this->assertStringNotContainsString('private', json_encode($rows, JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString('secret', json_encode($rows, JSON_THROW_ON_ERROR));

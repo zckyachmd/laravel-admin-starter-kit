@@ -49,7 +49,7 @@ final class ActivityTest extends TestCase
         $this->getJson(self::ACTIVITY)->assertOk()->assertJsonCount(4, 'data')
             ->assertJsonPath('data.0.event', 'module_visited')
             ->assertJsonPath('data.0.module', 'dashboard')
-            ->assertJsonPath('data.0.actor_id', $admin->id)
+            ->assertJsonPath('data.0.actor_id', $admin->public_id)
             ->assertJsonMissingPath('data.0.request_id');
         $this->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(0, 'data');
     }
@@ -118,13 +118,13 @@ final class ActivityTest extends TestCase
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson([
                 'data' => [
-                    ['actor_id' => $admin->id, 'actor_name' => 'After', 'event' => 'display_name_changed', 'occurred_at' => '2026-12-15T00:00:01Z'],
-                    ['actor_id' => $admin->id, 'actor_name' => 'After', 'event' => 'user_deactivated', 'occurred_at' => '2026-12-15T00:00:00Z'],
+                    ['actor_id' => $admin->public_id, 'actor_name' => 'After', 'event' => 'display_name_changed', 'occurred_at' => '2026-12-15T00:00:01Z'],
+                    ['actor_id' => $admin->public_id, 'actor_name' => 'After', 'event' => 'user_deactivated', 'occurred_at' => '2026-12-15T00:00:00Z'],
                 ],
                 'has_more' => false,
             ]);
 
-        $this->getJson('/api/v1/users/status-history?user_id='.$member->id)
+        $this->getJson('/api/v1/users/status-history?user_id='.$member->public_id)
             ->assertOk()->assertJsonPath('data.0.new_is_disabled', true);
     }
 
@@ -239,8 +239,8 @@ final class ActivityTest extends TestCase
         $connection = DB::connection();
         $connection->enableQueryLog();
         $this->getJson(self::ACTIVITY.'?kind=actions')->assertOk()->assertJsonCount(50, 'data')
-            ->assertJsonPath('data.0.actor_id', $deletedId)->assertJsonMissingPath('data.0.actor_name')
-            ->assertJsonPath('data.1.actor_id', $disabled->id)->assertJsonMissingPath('data.1.actor_name')
+            ->assertJsonPath('data.0.actor_id', null)->assertJsonMissingPath('data.0.actor_name')
+            ->assertJsonPath('data.1.actor_id', $disabled->public_id)->assertJsonMissingPath('data.1.actor_name')
             ->assertJsonPath('data.2.actor_name', 'Current Display Name')
             ->assertDontSee('private@example.test')->assertDontSee('Hidden Disabled Name');
         $names = collect($connection->getQueryLog())->filter(static fn (array $query): bool => str_contains(str_replace(['"', '`'], '', $query['query']), 'select name, id from users'));

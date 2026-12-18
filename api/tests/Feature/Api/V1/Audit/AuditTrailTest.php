@@ -30,12 +30,12 @@ final class AuditTrailTest extends TestCase
             'X-Request-ID' => 'synthetic-untrusted-id',
         ])->assertAccepted();
         $this->runDirectoryExport($exportResponse->json('data.id'));
-        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => true, 'locale' => 'en', 'theme' => 'system'], ['X-Expected-Account' => (string) $admin->id])->assertOk();
+        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => true, 'locale' => 'en', 'theme' => 'system'], ['X-Expected-Account' => $admin->public_id])->assertOk();
         $this->assertDatabaseCount('activity_log', 1);
 
         $preferences = ['web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark'];
-        $auditResponse = $this->putJson('/api/v1/account/preferences', $preferences, ['X-Expected-Account' => (string) $admin->id])->assertOk();
-        $this->putJson('/api/v1/account/preferences', $preferences, ['X-Expected-Account' => (string) $admin->id])->assertOk();
+        $auditResponse = $this->putJson('/api/v1/account/preferences', $preferences, ['X-Expected-Account' => $admin->public_id])->assertOk();
+        $this->putJson('/api/v1/account/preferences', $preferences, ['X-Expected-Account' => $admin->public_id])->assertOk();
         $this->assertDatabaseCount('activity_log', 1);
         $this->assertDatabaseCount('audit_log', 1);
         $export = Activity::query()->where('log_name', ActivityRecorder::ACTIVITY)->sole();
@@ -50,12 +50,12 @@ final class AuditTrailTest extends TestCase
         $audit->update(['properties' => ['secret' => 'synthetic-secret']]);
 
         $this->getJson('/api/v1/activity')->assertExactJson([
-            'data' => [['actor_id' => $admin->id, 'actor_name' => $admin->name, 'event' => 'user_directory_exported', 'occurred_at' => '2026-12-16T00:00:00Z']],
+            'data' => [['actor_id' => $admin->public_id, 'actor_name' => $admin->name, 'event' => 'user_directory_exported', 'occurred_at' => '2026-12-16T00:00:00Z']],
             'has_more' => false,
         ]);
         $this->getJson('/api/v1/audit-trail')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertExactJson([
             'data' => [[
-                'actor_id' => $admin->id, 'subject_user_id' => $admin->id,
+                'actor_id' => $admin->public_id, 'subject_user_id' => $admin->public_id,
                 'event' => 'web_push_preference_changed', 'field' => 'web_push_enabled',
                 'before' => true, 'after' => false, 'occurred_at' => '2026-12-16T00:00:00Z',
             ]],
@@ -85,7 +85,7 @@ final class AuditTrailTest extends TestCase
         try {
             $this->actingAs($admin)->putJson('/api/v1/account/preferences', [
                 'web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark',
-            ], ['X-Expected-Account' => (string) $admin->id]);
+            ], ['X-Expected-Account' => $admin->public_id]);
             $this->fail('The change should not succeed without its audit record.');
         } catch (LogicException $exception) {
             $this->assertSame('Web push preference changed audit record was not written.', $exception->getMessage());

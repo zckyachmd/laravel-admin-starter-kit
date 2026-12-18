@@ -21,12 +21,14 @@ final class AuditEventCasesTest extends TestCase
         $admin = $this->createPortalAdmin();
         $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(9, 12, 0));
 
-        // Deliberate synthetic IDs; no user/role data is joined into the response.
-        $actor = 901;
-        $subject = 902;
-        $actedOnUser = ['actor_id' => $actor, 'subject_user_id' => $subject];
-        $actorOnly = ['actor_id' => $actor];
-        $noActor = ['actor_id' => null, 'subject_user_id' => $subject];
+        // Retain numeric storage keys; expose only UUIDs for existing actors and subjects.
+        $actorAccount = User::factory()->create();
+        $subjectAccount = User::factory()->create();
+        $actor = $actorAccount->id;
+        $subject = $subjectAccount->id;
+        $actedOnUser = ['actor_id' => $actorAccount->public_id, 'subject_user_id' => $subjectAccount->public_id];
+        $actorOnly = ['actor_id' => $actorAccount->public_id];
+        $noActor = ['actor_id' => null, 'subject_user_id' => $subjectAccount->public_id];
         $examples = [
             [
                 'console_user_created', $actor, $subject, ['first_admin' => false], [],
@@ -72,7 +74,7 @@ final class AuditEventCasesTest extends TestCase
             ['member_invitation.accepted', null, $subject, [], [], $noActor],
             [
                 'portal_access_request.submitted', $subject, $subject, ['access_request_id' => 77], [],
-                ['actor_id' => $subject, 'subject_user_id' => $subject, 'access_request_id' => 77],
+                ['actor_id' => $subjectAccount->public_id, 'subject_user_id' => $subjectAccount->public_id, 'access_request_id' => 77],
             ],
             [
                 'portal_access_request.resolved', null, $subject, ['access_request_id' => 77], [],
@@ -84,7 +86,7 @@ final class AuditEventCasesTest extends TestCase
             ],
             [
                 'web_push_preference_changed', $subject, $subject, [], $this->difference('web_push_enabled', true, false),
-                ['actor_id' => $subject, 'subject_user_id' => $subject, 'field' => 'web_push_enabled', 'before' => true, 'after' => false],
+                ['actor_id' => $subjectAccount->public_id, 'subject_user_id' => $subjectAccount->public_id, 'field' => 'web_push_enabled', 'before' => true, 'after' => false],
             ],
         ];
 
@@ -118,7 +120,7 @@ final class AuditEventCasesTest extends TestCase
             ->assertJsonMissingPath('data.0.reason')->assertJsonMissingPath('data.1.reason')
             ->assertJsonMissingPath('data.2.reason')->assertJsonMissingPath('data.3.reason')
             ->assertJsonMissingPath('data.4.request_id');
-        $this->getJson('/api/v1/users/status-history?user_id='.$target->id)->assertOk()
+        $this->getJson('/api/v1/users/status-history?user_id='.$target->public_id)->assertOk()
             ->assertJsonPath('data.3.reason_detail', $detail)
             ->assertJsonPath('data.0.reason_detail', null)->assertJsonPath('data.1.reason_detail', null)
             ->assertJsonPath('data.2.reason_detail', null);
@@ -131,7 +133,7 @@ final class AuditEventCasesTest extends TestCase
         $this->actingAs($admin->fresh())->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(5, 'data')
             ->assertJsonPath('data.4.before', false)->assertJsonMissingPath('data.4.reason')
             ->assertJsonMissingPath('data.4.reason_detail');
-        $this->getJson('/api/v1/users/status-history?user_id='.$target->id)->assertOk()
+        $this->getJson('/api/v1/users/status-history?user_id='.$target->public_id)->assertOk()
             ->assertJsonMissingPath('data.3.reason')->assertJsonMissingPath('data.3.reason_detail');
     }
 
@@ -152,8 +154,9 @@ final class AuditEventCasesTest extends TestCase
     {
         $admin = $this->createPortalAdmin();
         $this->travelTo(now('UTC')->setDate(2026, 12, 17)->setTime(10, 0));
-        for ($i = 1; $i <= 50; $i++) {
-            $this->auditCase('console_user_two_factor_reset', 900, $i);
+        $subjects = User::factory()->count(51)->create();
+        foreach ($subjects->take(50) as $account) {
+            $this->auditCase('console_user_two_factor_reset', 900, $account->id);
         }
 
         $this->auditCase('future_event', 900, 101);
@@ -170,12 +173,12 @@ final class AuditEventCasesTest extends TestCase
 
         $this->actingAs($admin)->getJson('/api/v1/audit-trail')
             ->assertOk()->assertJsonPath('has_more', false)->assertJsonCount(50, 'data')
-            ->assertJsonPath('data.0.subject_user_id', 50)->assertJsonPath('data.49.subject_user_id', 1);
+            ->assertJsonPath('data.0.subject_user_id', $subjects[49]->public_id)->assertJsonPath('data.49.subject_user_id', $subjects[0]->public_id);
 
-        $this->auditCase('console_user_two_factor_reset', 900, 51);
+        $this->auditCase('console_user_two_factor_reset', 900, $subjects[50]->id);
         $this->getJson('/api/v1/audit-trail')
             ->assertOk()->assertJsonPath('has_more', true)->assertJsonCount(50, 'data')
-            ->assertJsonPath('data.0.subject_user_id', 51)->assertJsonPath('data.49.subject_user_id', 2);
+            ->assertJsonPath('data.0.subject_user_id', $subjects[50]->public_id)->assertJsonPath('data.49.subject_user_id', $subjects[1]->public_id);
     }
 
     /** @return array<string, mixed> */

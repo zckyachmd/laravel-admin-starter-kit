@@ -60,15 +60,15 @@ final class PortalAccessRequestsTest extends TestCase
             ->assertCreated()->assertJsonPath('data.reason', 'Tugas operasional Portal.')
             ->assertJsonPath('data.status', 'pending')->assertJsonMissingPath('data.user');
         $id = $created->json('data.id');
-        $this->browser('GET', self::OWN.'?user_id='.$other->id, $memberCookies)->assertJsonPath('data.id', $id);
-        $this->browser('GET', self::OWN.'?user_id='.$member->id, $otherCookies)->assertExactJson(['data' => null, 'can_request_team' => false]);
+        $this->browser('GET', self::OWN.'?user_id='.$other->public_id, $memberCookies)->assertJsonPath('data.id', $id);
+        $this->browser('GET', self::OWN.'?user_id='.$member->public_id, $otherCookies)->assertExactJson(['data' => null, 'can_request_team' => false]);
         $this->browser('POST', self::OWN, $memberCookies, ['reason' => 'another reason'])->assertConflict();
 
         $resolve = self::ADMIN.'/'.$id.'/resolve';
         $this->browser('GET', self::ADMIN, $memberCookies)->assertForbidden();
         $this->browser('POST', $resolve, $otherCookies)->assertForbidden();
         $this->browser('GET', self::ADMIN, $adminCookies)->assertOk()
-            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.user.id', $member->id)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.user.id', $member->public_id)
             ->assertJsonPath('data.0.user.email_verified', false)->assertJsonMissingPath('data.0.user.email_verified_at')
             ->assertJsonPath('meta.total', 1);
         $this->browser('GET', self::ADMIN.'?status=all', $adminCookies)->assertUnprocessable();
@@ -272,7 +272,8 @@ final class PortalAccessRequestsTest extends TestCase
         $this->createPortalAdmin(['password' => self::PASSWORD]);
         $member = $this->member();
         $cookies = $this->login($member);
-        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'alpha', 'name' => 'Alpha']);
+        $teamPublicId = (string) Str::uuid7();
+        DB::table('teams')->insert(['public_id' => $teamPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
 
         $this->browser('GET', self::OWN, $cookies)->assertOk()->assertExactJson([
             'data' => null,
@@ -282,7 +283,7 @@ final class PortalAccessRequestsTest extends TestCase
             'team_requests' => [],
         ]);
         $this->browser('GET', self::OWN.'/teams', $cookies)->assertNotFound();
-        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$team], 'reason' => 'Team request'])->assertNotFound();
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$teamPublicId], 'reason' => 'Team request'])->assertNotFound();
         $this->assertDatabaseEmpty('user_access_requests');
         $this->browser('POST', self::OWN, $cookies, ['reason' => 'Instance request'])->assertCreated();
         $this->assertDatabaseHas('user_access_requests', ['user_id' => $member->id, 'team_id' => null]);
@@ -295,13 +296,14 @@ final class PortalAccessRequestsTest extends TestCase
         $this->createPortalAdmin(['password' => self::PASSWORD]);
         $requester = $this->member();
         $other = $this->member();
-        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'old-pending', 'name' => 'Old pending']);
+        $teamPublicId = (string) Str::uuid7();
+        DB::table('teams')->insert(['public_id' => $teamPublicId, 'slug' => 'old-pending', 'name' => 'Old pending']);
         $cookies = $this->login($requester);
         $otherCookies = $this->login($other);
         $this->browser('GET', self::OWN.'/teams?q=old', $cookies)->assertOk()->assertJsonPath('data.0.has_pending_request', false);
 
         // A different session for the same account submits after the search.
-        $this->browser('POST', self::OWN, $this->login($requester), ['team_ids' => [$team], 'reason' => 'Pending request'])->assertCreated();
+        $this->browser('POST', self::OWN, $this->login($requester), ['team_ids' => [$teamPublicId], 'reason' => 'Pending request'])->assertCreated();
         for ($index = 0; $index < 51; $index++) {
             $newer = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'recent-'.$index, 'name' => 'Recent '.$index]);
             UserAccessRequest::query()->insert([
@@ -310,12 +312,12 @@ final class PortalAccessRequestsTest extends TestCase
             ]);
         }
         $history = $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonCount(50, 'team_requests');
-        $this->assertNotContains($team, array_column($history->json('team_requests'), 'team_id'));
-        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$team], 'reason' => 'Stale selection'])->assertConflict();
+        $this->assertNotContains($teamPublicId, array_column($history->json('team_requests'), 'team_id'));
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$teamPublicId], 'reason' => 'Stale selection'])->assertConflict();
         $this->browser('GET', self::OWN.'/teams?q=old', $cookies)->assertOk()
-            ->assertJsonPath('data', [['id' => $team, 'name' => 'Old pending', 'has_pending_request' => true]]);
+            ->assertJsonPath('data', [['id' => $teamPublicId, 'name' => 'Old pending', 'has_pending_request' => true]]);
         $this->browser('GET', self::OWN.'/teams?q=old', $otherCookies)->assertOk()
-            ->assertJsonPath('data', [['id' => $team, 'name' => 'Old pending', 'has_pending_request' => false]]);
+            ->assertJsonPath('data', [['id' => $teamPublicId, 'name' => 'Old pending', 'has_pending_request' => false]]);
     }
 
     public function test_configured_team_requests_are_atomic_and_cannot_be_reviewed_across_scopes(): void
@@ -324,9 +326,12 @@ final class PortalAccessRequestsTest extends TestCase
         Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
         $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $requester = $this->member();
-        $first = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'alpha', 'name' => 'Alpha']);
-        $second = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'beta', 'name' => 'Beta']);
-        $archived = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
+        $firstPublicId = (string) Str::uuid7();
+        $first = DB::table('teams')->insertGetId(['public_id' => $firstPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
+        $secondPublicId = (string) Str::uuid7();
+        DB::table('teams')->insert(['public_id' => $secondPublicId, 'slug' => 'beta', 'name' => 'Beta']);
+        $archivedPublicId = (string) Str::uuid7();
+        DB::table('teams')->insert(['public_id' => $archivedPublicId, 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
         $teamRole = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $first]);
         $teamRole->givePermissionTo(Permission::findByName(PermissionCatalog::ACCESS, 'web'),
             Permission::findByName(PermissionCatalog::CHANGE_MEMBER_STATUS, 'web'));
@@ -339,36 +344,36 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('GET', self::OWN, $adminCookies)->assertOk()->assertJsonPath('can_request_instance', false)->assertJsonPath('can_request_team', false);
         $this->browser('GET', self::OWN.'/teams?q=ALPHA', $adminCookies)->assertOk()->assertJsonCount(0, 'data');
         $this->browser('GET', self::OWN.'/teams?q=ALPHA', $cookies)->assertOk()
-            ->assertJsonPath('data', [['id' => $first, 'name' => 'Alpha', 'has_pending_request' => false]]);
+            ->assertJsonPath('data', [['id' => $firstPublicId, 'name' => 'Alpha', 'has_pending_request' => false]]);
         $this->browser('GET', self::OWN.'/teams?q=archive', $cookies)->assertOk()->assertJsonCount(0, 'data');
-        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$first, $archived], 'reason' => 'Denied'])
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$firstPublicId, $archivedPublicId], 'reason' => 'Denied'])
             ->assertUnprocessable()->assertJsonValidationErrors('team_ids');
         $this->assertDatabaseEmpty('user_access_requests');
 
-        $created = $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second, $first], 'reason' => 'Two teams'])
-            ->assertCreated()->assertJsonPath('team_requests.0.team_id', $first)
-            ->assertJsonPath('team_requests.1.team_id', $second)->assertJsonPath('data', null);
+        $created = $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$secondPublicId, $firstPublicId], 'reason' => 'Two teams'])
+            ->assertCreated()->assertJsonPath('team_requests.0.team_id', $firstPublicId)
+            ->assertJsonPath('team_requests.1.team_id', $secondPublicId)->assertJsonPath('data', null);
         $firstRequest = $created->json('team_requests.0.id');
         $secondRequest = $created->json('team_requests.1.id');
         $this->assertDatabaseEmpty('notification_dispatches');
-        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$first], 'reason' => 'Duplicate'])->assertConflict();
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$firstPublicId], 'reason' => 'Duplicate'])->assertConflict();
         $this->browser('POST', self::OWN, $cookies, ['team_ids' => [], 'reason' => 'Instance only'])->assertCreated();
         $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonCount(2, 'team_requests')
             ->assertJsonPath('data.reason', 'Instance only')->assertJsonPath('can_request_instance', true)
             ->assertJsonPath('can_request_team', true);
         $this->browser('GET', self::ADMIN, $adminCookies)->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.reason', 'Instance only');
-        $teamReview = "/api/v1/teams/{$first}/access-requests";
+        $teamReview = "/api/v1/teams/{$firstPublicId}/access-requests";
         $this->browser('GET', $teamReview, $adminCookies)->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $firstRequest)->assertJsonPath('data.0.user.email_verified', true);
-        $this->browser('GET', "/api/v1/teams/{$second}/access-requests", $adminCookies)->assertNotFound();
+        $this->browser('GET', "/api/v1/teams/{$secondPublicId}/access-requests", $adminCookies)->assertNotFound();
         $this->browser('POST', $teamReview.'/'.$secondRequest.'/resolve', $adminCookies)->assertNotFound();
         $this->browser('POST', self::ADMIN.'/'.$firstRequest.'/resolve', $adminCookies)->assertNotFound();
         $this->browser('POST', $teamReview.'/'.$firstRequest.'/resolve', $adminCookies)->assertOk()
             ->assertJsonPath('data.status', 'resolved')->assertJsonPath('data.user.email_verified', true);
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $first, 'user_id' => $requester->id]);
 
-        $this->browser('POST', self::OWN, $adminCookies, ['team_ids' => [$second], 'reason' => 'Another team'])
+        $this->browser('POST', self::OWN, $adminCookies, ['team_ids' => [$secondPublicId], 'reason' => 'Another team'])
             ->assertForbidden();
         $this->browser('POST', self::OWN, $adminCookies, ['team_ids' => [], 'reason' => 'Already has Portal'])->assertForbidden();
     }
@@ -381,9 +386,12 @@ final class PortalAccessRequestsTest extends TestCase
         $member = $this->member();
         $roleOnly = $this->member();
         $history = $this->member();
-        $first = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'alpha', 'name' => 'Alpha']);
-        $second = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'beta', 'name' => 'Beta']);
-        $archived = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
+        $firstPublicId = (string) Str::uuid7();
+        $first = DB::table('teams')->insertGetId(['public_id' => $firstPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
+        $secondPublicId = (string) Str::uuid7();
+        DB::table('teams')->insert(['public_id' => $secondPublicId, 'slug' => 'beta', 'name' => 'Beta']);
+        $archivedPublicId = (string) Str::uuid7();
+        $archived = DB::table('teams')->insertGetId(['public_id' => $archivedPublicId, 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
         $member->teams()->attach($first);
         $history->teams()->attach($archived);
         $role = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $first]);
@@ -401,7 +409,7 @@ final class PortalAccessRequestsTest extends TestCase
                 ->assertJsonPath('can_request_instance', false);
             $this->browser('GET', self::OWN.'/teams', $cookies)->assertOk()->assertJsonCount(0, 'data');
             $this->browser('POST', self::OWN, $cookies, ['reason' => 'Instance'])->assertForbidden();
-            $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second], 'reason' => 'Different team'])->assertForbidden();
+            $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$secondPublicId], 'reason' => 'Different team'])->assertForbidden();
         }
         $this->assertDatabaseEmpty('user_access_requests');
 
@@ -409,8 +417,8 @@ final class PortalAccessRequestsTest extends TestCase
         $this->browser('GET', self::OWN, $cookies)->assertOk()->assertJsonPath('request_eligibility', 'eligible')
             ->assertJsonPath('can_request_instance', true);
         $this->browser('GET', self::OWN.'/teams?q=beta', $cookies)->assertOk()
-            ->assertJsonPath('data', [['id' => $second, 'name' => 'Beta', 'has_pending_request' => false]]);
-        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$second], 'reason' => 'Archived history only'])->assertCreated();
+            ->assertJsonPath('data', [['id' => $secondPublicId, 'name' => 'Beta', 'has_pending_request' => false]]);
+        $this->browser('POST', self::OWN, $cookies, ['team_ids' => [$secondPublicId], 'reason' => 'Archived history only'])->assertCreated();
     }
 
     private function member(array $attributes = []): User
@@ -426,7 +434,7 @@ final class PortalAccessRequestsTest extends TestCase
             'email' => $user->email, 'password' => self::PASSWORD,
         ])->assertOk()->assertJsonPath('two_factor', false));
 
-        return $cookies + ['test_expected_account' => (string) $user->id];
+        return $cookies + ['test_expected_account' => $user->public_id];
     }
 
     private function cookies(TestResponse $response): array
