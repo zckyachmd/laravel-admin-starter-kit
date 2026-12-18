@@ -25,7 +25,10 @@ final class UserAccessRequestResource
         $user = $request->user;
         abort_unless($user instanceof User, 500);
 
-        return self::own($request) + ['user' => [
+        return self::own($request) + ($request->team_id !== null ? [
+            'decision' => $request->getAttribute('decision'),
+            'decision_reason' => $request->getAttribute('decision_reason'),
+        ] : []) + ['user' => [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,

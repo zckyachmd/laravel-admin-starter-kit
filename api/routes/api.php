@@ -1,13 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\ApiDocumentation;
+use App\Http\Controllers\Api\V1\Access\UserAccessRequestsController;
 use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Controllers\Api\V1\System\ReportClientError;
 use App\Http\Controllers\Api\V1\Teams\ListTeams;
 use App\Http\Middleware\ApplySessionApiPolicy;
-use App\Http\Middleware\RequireXsrfToken;
 use App\Http\Middleware\RequireExpectedAccount;
+use App\Http\Middleware\RequireXsrfToken;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -64,7 +65,12 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     if (config('permission.teams') === true && config('auth.access.team_requests_allowed') === true) {
         Route::prefix('teams/{team}/access-requests')->name('teams.access-requests.')
             ->where(['team' => PublicIds::PATTERN])->middleware(['auth:web', ResolveTeamContext::class])
-            ->group(__DIR__.'/api/v1/user-access-requests.php');
+            ->group(function (): void {
+                Route::group([], __DIR__.'/api/v1/user-access-requests.php');
+                Route::post('/{accessRequest}/decision', [UserAccessRequestsController::class, 'decide'])
+                    ->where('accessRequest', '[1-9][0-9]{0,17}')
+                    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,team-access-decision:'])->name('decision');
+            });
     }
 
     Route::prefix('push')->name('portal.push.')->middleware(['auth:web', 'can:subscribe-own-device'])

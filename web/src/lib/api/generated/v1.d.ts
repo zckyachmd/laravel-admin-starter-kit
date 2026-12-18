@@ -439,6 +439,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teams/{team}/access-requests/{accessRequest}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve team membership without assigning a role, or reject with a reason */
+        post: operations["decideTeamAccessRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -2631,6 +2648,9 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "resolved";
             reason: string;
+            /** @enum {string|null} */
+            decision?: "approved" | "rejected" | null;
+            decision_reason?: string | null;
             /** Format: date-time */
             requested_at: string;
             /** Format: date-time */
@@ -4368,6 +4388,8 @@ export interface operations {
                             last_page: number;
                             per_page: number;
                             total: number;
+                            can_approve?: boolean;
+                            requires_totp?: boolean;
                         };
                     };
                 };
@@ -4453,6 +4475,97 @@ export interface operations {
             };
             /** @description Missing, invalid, or expired CSRF token */
             419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    decideTeamAccessRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+                accessRequest: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "approved" | "rejected";
+                    /** @description Required only when rejecting. */
+                    reason?: string;
+                    /** Format: password */
+                    password: string;
+                    totp_code?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Decision saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamAccessRequestForAdmin"];
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account cannot manage access requests */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request already resolved or expected account is missing or mismatched */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid, or expired CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid decision, missing reason, or invalid proof */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -429,6 +429,47 @@ final class PortalAccessRequestsTest extends TestCase
         return User::factory()->create($attributes + ['password' => self::PASSWORD, 'is_admin' => false]);
     }
 
+    public function test_scoped_team_decisions_require_reason_and_approve_only_membership(): void
+    {
+        config(['auth.access.team_requests_allowed' => true]);
+        Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
+        $admin = $this->createPortalAdmin(['password' => self::PASSWORD, 'email_verified_at' => now()]);
+        $approved = $this->member();
+        $rejected = $this->member();
+        $outside = $this->member();
+        $team = $this->insertTeamFixture(['slug' => 'decisions', 'name' => 'Decisions']);
+        $other = $this->insertTeamFixture(['slug' => 'outside', 'name' => 'Outside']);
+        $role = Role::create(['name' => 'admin', 'guard_name' => 'web', 'team_id' => $team]);
+        $role->givePermissionTo(PermissionCatalog::configured()['roles']['admin']);
+        DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $admin->id]);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $team, 'role_id' => $role->id, 'model_id' => $admin->id, 'model_type' => $admin->getMorphClass(),
+        ]);
+        $adminCookies = $this->login($admin);
+        $teamReview = "/api/v1/teams/{$team}/access-requests";
+        $requestIds = [];
+        foreach ([[$approved, $team], [$rejected, $team], [$outside, $other]] as [$member, $target]) {
+            $requestIds[] = $this->browser('POST', self::OWN, $this->login($member), [
+                'team_ids' => [$target], 'reason' => 'Fixture access requested.',
+            ])->assertCreated()->json('team_requests.0.id');
+        }
+        [$approveId, $rejectId, $otherId] = $requestIds;
+        $this->browser('GET', $teamReview, $adminCookies)->assertOk()->assertJsonPath('meta.can_approve', true)->assertJsonCount(2, 'data');
+        $rejectBody = ['decision' => 'rejected', 'password' => self::PASSWORD];
+        $this->browser('POST', "{$teamReview}/{$otherId}/decision", $adminCookies, $rejectBody + ['reason' => 'Other team'])->assertNotFound();
+        $this->browser('POST', "{$teamReview}/{$rejectId}/decision", $adminCookies, $rejectBody + ['reason' => '   '])
+            ->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->browser('POST', "{$teamReview}/{$rejectId}/decision", $adminCookies, $rejectBody + ['reason' => '  Not needed.  '])
+            ->assertOk()->assertJsonPath('data.decision', 'rejected')->assertJsonPath('data.decision_reason', 'Not needed.');
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $rejected->id]);
+        $this->browser('POST', "{$teamReview}/{$approveId}/decision", $adminCookies, ['decision' => 'approved', 'password' => self::PASSWORD])
+            ->assertOk()->assertJsonPath('data.decision', 'approved');
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $approved->id]);
+        $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $approved->id]);
+        $this->browser('POST', "{$teamReview}/{$approveId}/decision", $adminCookies, ['decision' => 'approved', 'password' => self::PASSWORD])->assertConflict();
+        $this->browser('GET', self::OWN, $this->login($rejected))->assertOk()->assertJsonMissingPath('team_requests.0.decision_reason');
+    }
+
     private function login(User $user): array
     {
         $guest = $this->cookies($this->browser('GET', '/api/v1/auth/csrf')->assertNoContent());

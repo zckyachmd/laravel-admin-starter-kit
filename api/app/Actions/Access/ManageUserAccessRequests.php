@@ -2,6 +2,8 @@
 
 namespace App\Actions\Access;
 
+use App\Actions\Teams\AddTeamMember;
+use App\Actions\Teams\TeamAdministratorGuard;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\UserAccessRequest;
@@ -10,6 +12,7 @@ use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Auth\Access\TeamPermissions;
+use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Auth\TotpContext;
 use App\Platform\Installation\InstallationState;
 use App\Platform\Notifications\NotificationAudience;
@@ -17,6 +20,7 @@ use App\Platform\Notifications\NotificationType;
 use App\Platform\Notifications\SendNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
+use SensitiveParameter;
 
 final class ManageUserAccessRequests
 {
@@ -141,6 +145,46 @@ final class ManageUserAccessRequests
         } catch (UniqueConstraintViolationException) {
             abort(409);
         }
+    }
+
+    public function canApprove(User $actor, string $teamId): bool
+    {
+        return $actor->hasVerifiedEmail() && $this->review->allows($actor, $teamId)
+            && $this->teamPermissions->allows($actor, $teamId, PermissionCatalog::INVITE_MEMBER)
+            && app(TeamAdministratorGuard::class)->holdsCompleteRole($teamId, $actor);
+    }
+
+    public function decide(string $actorId, int $requestId, string $teamId, string $decision, ?string $reason,
+        #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code): UserAccessRequest
+    {
+        $connection = (new UserAccessRequest)->getConnection();
+
+        return $connection->transaction(function () use ($connection, $actorId, $requestId, $teamId, $decision, $reason, $password, $code): UserAccessRequest {
+            Team::query()->active()->lockForUpdate()->findOrFail($teamId);
+            $entry = UserAccessRequest::query()->where('team_id', $teamId)->lockForUpdate()->findOrFail($requestId);
+            $accounts = User::query()->whereKey([$actorId, $entry->user_id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $actor = $accounts->get($actorId);
+            abort_unless($actor instanceof User && $this->review->allows($actor, $teamId)
+                && ($decision !== 'approved' || $this->canApprove($actor, $teamId)), 403);
+            abort_if($entry->pending_user_id === null, 409);
+            app(SensitiveActionProof::class)->verify($actor, $password, $code);
+            if ($decision === 'approved') {
+                $recipient = $accounts->get($entry->user_id);
+                abort_unless($recipient instanceof User && ! $recipient->is_disabled && ! $recipient->requires_setup
+                    && $recipient->hasVerifiedEmail(), 409);
+                AddTeamMember::attach($teamId, $recipient);
+            }
+            $entry->forceFill(['pending_user_id' => null, 'resolved_at' => now('UTC'), 'decision' => $decision,
+                'decision_reason' => $decision === 'rejected' ? $reason : null]);
+            abort_unless($entry->save(), 500);
+            $this->auditLog->record(
+                $connection, $actorId, $entry->user_id, 'portal_access_request.'.$decision,
+                $decision === 'approved' ? 'Team access request approved' : 'Team access request rejected',
+                properties: ['access_request_id' => $entry->id], teamId: $teamId,
+            );
+
+            return $entry->load(['user:id,name,email,email_verified_at', 'team:id,name']);
+        }, attempts: 3);
     }
 
     public function resolve(string $actorId, int $requestId, ?string $teamId = null): UserAccessRequest
