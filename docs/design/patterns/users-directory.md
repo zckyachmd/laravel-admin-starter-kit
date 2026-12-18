@@ -1,6 +1,6 @@
 # Users directory
 
-[Return to DESIGN.md](../../../DESIGN.md).
+[Return to DESIGN.md](../../../DESIGN.md). Use the [Control Room sizing and color standard](../ui-standard.md) for toolbar and header acceptance.
 
 ## Purpose and boundaries
 

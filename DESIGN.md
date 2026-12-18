@@ -20,6 +20,7 @@ Start with one end-to-end case. Show the highest-value decision early and second
 
 | What you are designing | Start here |
 | --- | --- |
+| Measurable sizes, responsive geometry, typography, contrast and states | [Control Room UI standard](docs/design/ui-standard.md) |
 | Tokens, type, radius, shell, auth and branding | [Foundations and shell](docs/design/patterns/foundations-and-shell.md) |
 | Controls, overlays, feedback and content states | [Interactions and feedback](docs/design/patterns/interactions-and-feedback.md) |
 | List, filter, drawer and safe account triage | [Users directory](docs/design/patterns/users-directory.md) |
