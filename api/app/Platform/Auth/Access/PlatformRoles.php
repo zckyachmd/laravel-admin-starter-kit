@@ -23,7 +23,7 @@ final class PlatformRoles
     public static function grants(string $role): array
     {
         return match ($role) {
-            self::SUPER_ADMIN => [...PermissionCatalog::configured()['permissions'], PermissionCatalog::OBSERVE_TEAMS],
+            self::SUPER_ADMIN => [...PermissionCatalog::configured()['permissions'], PermissionCatalog::OBSERVE_TEAMS, PermissionCatalog::CREATE_TEAMS],
             self::APP_ADMIN => [
                 PermissionCatalog::ACCESS, PermissionCatalog::MANAGE_OWN_ACCOUNT,
                 PermissionCatalog::OBSERVE_TEAMS, PermissionCatalog::READ_DIAGNOSTICS,

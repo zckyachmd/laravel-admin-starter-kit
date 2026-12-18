@@ -6,9 +6,11 @@ use App\Models\Team;
 use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PortalPermissions;
 use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -43,6 +45,25 @@ final readonly class ManageTeamLifecycle
         });
     }
 
+    public function createFromPortal(User $actor, string $name, ?string $description): Team
+    {
+        return DB::transaction(function () use ($actor, $name, $description): Team {
+            $owner = User::query()->lockForUpdate()->findOrFail($actor->id);
+            abort_unless($owner->email_verified_at !== null && app(PortalPermissions::class)->allows($owner, PermissionCatalog::CREATE_TEAMS), 403);
+
+            $team = new Team;
+            $team->forceFill([
+                'name' => $name, 'description' => $description, 'owner_user_id' => $owner->id,
+                'slug' => (Str::substr(Str::slug($name), 0, 25) ?: 'team').'-'.Str::uuid7(),
+            ])->saveOrFail();
+            $this->appointLocked($team, $owner->id, $owner->id);
+            $this->audit->record(DB::connection(), $owner->id, $owner->id, 'team_created', 'Team created in Portal',
+                properties: ['team_id' => $team->id], teamId: null);
+
+            return $team;
+        }, 3);
+    }
+
     public function appoint(string $teamId, string $adminId): void
     {
         $this->requireOperator();
@@ -74,7 +95,7 @@ final readonly class ManageTeamLifecycle
         });
     }
 
-    private function appointLocked(Team $team, string $adminId): void
+    private function appointLocked(Team $team, string $adminId, ?string $operatorId = null): void
     {
         $user = User::query()->whereKey($adminId)->where('is_disabled', false)->where('requires_setup', false)
             ->whereNotNull('password')->lockForUpdate()->first();
@@ -100,7 +121,8 @@ final readonly class ManageTeamLifecycle
             $roleKey => $role->getKey(),
         ]);
         if ($assigned > 0 || $changes['attached'] !== [] || $changes['detached'] !== []) {
-            $this->audit->record(DB::connection(), null, $adminId, 'team_admin_appointed', 'Team Admin appointed by deployment operator',
+            $this->audit->record(DB::connection(), $operatorId, $adminId, 'team_admin_appointed',
+                $operatorId === null ? 'Team Admin appointed by deployment operator' : 'Initial team Admin appointed in Portal',
                 properties: ['team_id' => $teamId, 'role_id' => (int) $role->getKey()], teamId: null);
         }
         DB::afterCommit(fn () => app(PermissionRegistrar::class)->forgetCachedPermissions());

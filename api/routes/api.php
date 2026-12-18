@@ -4,8 +4,10 @@ use App\Http\Controllers\Api\ApiDocumentation;
 use App\Http\Controllers\Api\V1\Auth\ReadAuthCapabilities;
 use App\Http\Controllers\Api\V1\System\HealthCheck;
 use App\Http\Controllers\Api\V1\System\ReportClientError;
+use App\Http\Controllers\Api\V1\Teams\ListTeams;
 use App\Http\Middleware\ApplySessionApiPolicy;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Platform\Auth\Access\AccessRequestReview;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -47,6 +49,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(['web', ApplySessionApiPolicy::
     });
 
     if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
+        Route::get('/teams', ListTeams::class)->middleware('auth:web')->name('teams.index');
+        Route::post('/teams', [ListTeams::class, 'store'])
+            ->middleware(['auth:web', RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,team-create:'])->name('teams.store');
         Route::prefix('teams/{team}')->name('teams.')->where(['team' => PublicIds::PATTERN])
             ->middleware(['auth:web', ResolveTeamContext::class])->group(__DIR__.'/api/v1/team-workspace.php');
     }

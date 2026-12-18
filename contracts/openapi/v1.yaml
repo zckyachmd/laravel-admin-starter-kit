@@ -4116,6 +4116,101 @@ paths:
         '422':
           description: Invalid audit cursor
 
+  /api/v1/teams:
+    get:
+      operationId: listTeams
+      tags: [Teams]
+      summary: List team directory metadata for instance-level team observers
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 100 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, maximum: 10000 }
+        - in: query
+          name: per_page
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - in: query
+          name: status
+          schema: { type: string, enum: [active, archived] }
+        - in: query
+          name: sort
+          description: Owner sorting uses the displayed name, placing unassigned owners last.
+          schema: { type: string, enum: [name_asc, name_desc, members_asc, members_desc, owner_asc, owner_desc] }
+      responses:
+        '200':
+          description: Teams without roster or contact details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TeamIndexEntry' }
+                  meta:
+                    type: object
+                    required: [current_page, last_page, per_page, total, can_create, summary]
+                    properties:
+                      current_page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+                      can_create: { type: boolean }
+                      summary:
+                        type: object
+                        description: Instance-wide counts before search and status filters.
+                        required: [active, archived]
+                        properties:
+                          active: { type: integer }
+                          archived: { type: integer }
+        '401': { description: Session required }
+        '403': { description: Team observer permission required }
+        '404': { description: Team workspace is disabled }
+        '422': { description: Invalid search, sort or pagination }
+    post:
+      operationId: createTeam
+      tags: [Teams]
+      summary: Create a team whose creator is its initial owner and Team Admin
+      parameters:
+        - in: header
+          name: X-Expected-Account
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
+        - in: header
+          name: X-XSRF-TOKEN
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                description: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '201':
+          description: Team created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TeamIndexEntry' }
+        '401': { description: Session required }
+        '403': { description: Verified instance team creation permission required }
+        '404': { description: Team workspace is disabled }
+        '409': { description: Expected account no longer matches }
+        '419': { description: CSRF proof missing or invalid }
+        '422': { description: Invalid team values }
+        '429': { description: Too many requests }
+        '503': { description: Installation is not ready to provision the team role }
   /api/v1/teams/{team}/users:
     get:
       operationId: listTeamUsers
@@ -4587,6 +4682,21 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    TeamIndexEntry:
+      type: object
+      required: [id, name, description, owner, member_count, status]
+      properties:
+        id: { $ref: '#/components/schemas/PublicEntityId' }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        owner:
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: { $ref: '#/components/schemas/PublicEntityId' }
+            name: { type: string }
+        member_count: { type: integer, minimum: 0 }
+        status: { type: string, enum: [active, archived] }
     PublicEntityId:
       type: string
       format: uuid
