@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../cross-app-test';
+
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'wait' }); });
 
 async function enterAccount(page: Page) {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
