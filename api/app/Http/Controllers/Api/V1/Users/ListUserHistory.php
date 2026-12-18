@@ -8,6 +8,7 @@ use App\Actions\Users\UserDirectory;
 use App\Enums\UserStatusReason;
 use App\Http\Requests\V1\Users\ListUserHistoryRequest;
 use App\Models\User;
+use App\Support\PublicIds;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
@@ -47,9 +48,8 @@ class ListUserHistory
         }
         $teamIds = array_keys($teamNames);
         $type = $user->getMorphClass();
-        $actorIdExpression = $user->getConnection()->getDriverName() === 'mysql' ? 'CAST(actor.id AS CHAR)' : 'CAST(actor.id AS TEXT)';
         $history = $user->getConnection()->table('audit_log as audit')
-            ->leftJoin('users as actor', fn ($join) => $join->on($user->getConnection()->raw($actorIdExpression), '=', 'audit.causer_id')
+            ->leftJoin('users as actor', fn ($join) => $join->on(PublicIds::asText($user->getConnection(), 'actor.id'), '=', 'audit.causer_id')
                 ->where('audit.causer_type', $type))
             ->whereNotNull('audit.created_at')
             ->where('audit.subject_type', $type)->where('audit.subject_id', $user->getKey())

@@ -8,6 +8,7 @@ use App\Actions\Users\UserDirectory;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\PublicIds;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
 use Illuminate\Http\JsonResponse;
@@ -60,9 +61,9 @@ final class ReadUser
 
         $roles = DB::table($tables['model_has_roles'].' as assignments')
             ->join($tables['roles'].' as roles', 'roles.id', '=', 'assignments.'.$roleKey)
-            ->join('team_memberships as memberships', function ($join) use ($columns, $teamKey): void {
+            ->join('team_memberships as memberships', function ($join) use ($columns, $teamKey, $entry): void {
                 $join->on('memberships.team_id', '=', 'assignments.'.$teamKey)
-                    ->on('memberships.user_id', '=', 'assignments.'.$columns['model_morph_key']);
+                    ->on(PublicIds::asText($entry->getConnection(), 'memberships.user_id'), '=', 'assignments.'.$columns['model_morph_key']);
             })
             ->whereColumn('roles.'.$teamKey, 'assignments.'.$teamKey)
             ->where('roles.guard_name', 'web')

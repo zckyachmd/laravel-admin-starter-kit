@@ -4,6 +4,7 @@ namespace App\Platform\Auth\Access;
 
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
+use App\Support\PublicIds;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +24,7 @@ final class TeamPermissions
      */
     public function allowedAccountIds(string $teamId, array $candidateIds, string $capability = PermissionCatalog::ACCESS): array
     {
-        if (! \App\Support\PublicIds::valid($teamId) || $candidateIds === [] || config('permission.teams') !== true
+        if (! PublicIds::valid($teamId) || $candidateIds === [] || config('permission.teams') !== true
             || ! in_array($capability, PermissionCatalog::configured()['permissions'], true)) {
             return [];
         }
@@ -124,7 +125,7 @@ final class TeamPermissions
             ->where('roles.guard_name', 'web')
             ->where('permissions.guard_name', 'web')
             ->where('permissions.name', $permission)
-            ->whereColumn('assignments.'.$columns['model_morph_key'], 'users.id');
+            ->whereColumn('assignments.'.$columns['model_morph_key'], PublicIds::asText(DB::connection(), 'users.id'));
 
         return $teamId === null ? $grants->whereColumn('roles.'.$teamKey, 'teams.id')
             : $grants->where('roles.'.$teamKey, $teamId);

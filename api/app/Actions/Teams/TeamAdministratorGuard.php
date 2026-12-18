@@ -4,6 +4,7 @@ namespace App\Actions\Teams;
 
 use App\Models\Team;
 use App\Models\User;
+use App\Support\PublicIds;
 use App\Platform\Auth\Access\PermissionCatalog;
 use DomainException;
 use Illuminate\Database\Query\Builder;
@@ -39,7 +40,7 @@ final class TeamAdministratorGuard
             $columns = config('permission.column_names');
             // A locking join, not a consistent-read subquery, observes grants committed before we acquired the team lock.
             $eligible = $team->members()
-                ->join($assignments, $assignments.'.'.$columns['model_morph_key'], '=', 'users.id')
+                ->join($assignments, $assignments.'.'.$columns['model_morph_key'], '=', PublicIds::asText($team->getConnection(), 'users.id'))
                 ->where($assignments.'.'.$columns['team_foreign_key'], $team->getKey())
                 ->where($assignments.'.model_type', (new User)->getMorphClass())
                 ->where($assignments.'.'.($columns['role_pivot_key'] ?? 'role_id'), $role->getKey())
