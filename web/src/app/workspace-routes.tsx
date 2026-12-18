@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { Outlet, useMatch } from '@tanstack/react-router';
 import { directoryReturnSearch } from '@/features/users/lib/user-detail-links';
-import { PortalLink, PortalRedirect, usePortalSearchParams } from '@/lib/portal-routing';
+import { PortalRedirect, usePortalSearchParams } from '@/lib/portal-routing';
 import { useWorkspaceOutlet } from './workspace-context';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
