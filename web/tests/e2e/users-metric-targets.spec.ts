@@ -76,7 +76,9 @@ for (const width of [320, 390, 768, 1440]) {
         await page.screenshot({ path: info.outputPath('metrics-open.png') });
         await disabled.hover();
         await expect(tips).toContainText('Sign-in is blocked');
-        const { tile } = geometry.tiles[2];
+        const disabledTile = geometry.tiles[2];
+        if (!disabledTile) throw new Error("Expected the Disabled metric tile");
+        const { tile } = disabledTile;
         // Move away from both trigger and hoverable tooltip, not through the tooltip corridor.
         await page.mouse.move((tile.left + tile.right) / 2, tile.bottom + 48, { steps: 8 });
         await expect(tips).toHaveCount(0);
