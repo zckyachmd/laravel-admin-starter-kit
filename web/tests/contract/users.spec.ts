@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type APIResponse } from '../cross
 import type { operations } from '../../src/lib/api/generated/v1';
 
 type UsersList = operations['listPortalUsers']['responses'][200]['content']['application/json'];
+type UsersValidation = operations['listPortalUsers']['responses'][422]['content']['application/json'];
 type ExportResponse = operations['createUserDirectoryExport']['responses'][202]['content']['application/json'];
 type ExportRequest = operations['createUserDirectoryExport']['requestBody']['content']['application/json'];
 
@@ -64,11 +65,11 @@ test('invalid Users pagination returns JSON field errors and its own request ID'
   });
   const response = await invalid();
   expectJsonResponse(response, 422);
-  const body = await response.json();
+  const body: UsersValidation = await response.json();
   expect(body).toEqual({
     message: expect.stringMatching(/\S/),
     errors: { page: [expect.stringMatching(/\S/)], per_page: [expect.stringMatching(/\S/)] },
-  });
+  } satisfies UsersValidation);
   const second = await invalid();
   expectJsonResponse(second, 422);
   expect(second.headers()['x-request-id']).not.toBe(response.headers()['x-request-id']);
