@@ -173,7 +173,7 @@ test('Teams Index fits at ' + width + 'px and never renders Create without serve
   await page.screenshot({ path: info.outputPath('teams-index-archived-summary.png'), animations: 'disabled' });
   await page.keyboard.press('Escape');
   await expect(archivedActions).toBeFocused();
-  await archivedRow.getByRole('cell', { name: '2', exact: true }).click({ button: 'right' });
+  await archivedRow.getByRole('cell', { name: 'Archived', exact: true }).click({ button: 'right' });
   await expect(menu.getByRole('menuitem', { name: 'Team summary' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL((url) => url.pathname === prefix + '/teams');
@@ -181,3 +181,39 @@ test('Teams Index fits at ' + width + 'px and never renders Create without serve
   expect(archivedScopeReads).toEqual([]);
 });
 }
+
+test('Teams Index retains shared geometry and offers recovery in empty and failed states', async ({ page }, info) => {
+  let failed = false;
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { id: account, name: 'Admin', email: 'admin@example.test', can_use_instance: true, active_team_id: null, navigation, teams: [] },
+    meta: { account_preferences: { locale: 'en', theme: 'light' } },
+  } }));
+  await page.route(/\/api\/v1\/teams(?:\?.*)?$/, (route) => {
+    if (failed) return route.fulfill({ status: 503 });
+    return route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0, can_create: true, summary: { active: 0, archived: 0 } } } });
+  });
+  await page.setViewportSize({ width: 768, height: 860 });
+  await page.goto(prefix + '/teams?lang=en');
+  await expect(page.getByRole('heading', { name: 'No teams yet' })).toBeVisible();
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 860 });
+    const create = page.getByRole('button', { name: 'Create team' });
+    const status = page.getByRole('button', { name: 'Status', exact: true });
+    await expect(create).toBeVisible();
+    expect(await create.evaluate((button) => Math.round(button.getBoundingClientRect().height))).toBe(44);
+    expect(await status.evaluate((button) => Math.round(button.getBoundingClientRect().height))).toBe(44);
+    expect(await create.evaluate((button) => button.getBoundingClientRect().width)).toBeLessThan(200);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.getByLabel('Search team or owner', { exact: true }).fill('Missing team');
+  await expect(page.getByRole('heading', { name: 'No teams found' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('teams-index-empty-320.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Show all teams' }).click();
+  await expect(page.getByRole('heading', { name: 'No teams yet' })).toBeVisible();
+  failed = true;
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('Could not load teams');
+  failed = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: 'No teams yet' })).toBeVisible();
+});
