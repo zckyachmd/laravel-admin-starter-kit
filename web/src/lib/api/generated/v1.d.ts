@@ -10685,6 +10685,11 @@ export interface operations {
                             can_export?: boolean;
                             /** @description A private subscription channel for this team, never exposed to observers. */
                             realtime_presence_channel?: string;
+                            /**
+                             * @description Names-only XLSX export is available under the same team permissions as CSV.
+                             * @constant
+                             */
+                            can_export_xlsx?: true;
                             /** @description Only same-team readers may filter account status and team role. */
                             can_filter_member_details?: boolean;
                             /** @description Same team role assignment eligibility as the management endpoint; false for observers. */
@@ -10883,6 +10888,10 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                status?: "active" | "disabled" | "setup";
+                role?: "owner" | "admin" | "member";
+                sort?: "name_asc" | "name_desc" | "status_asc" | "status_desc" | "role_asc" | "role_desc";
+                format?: "csv" | "xlsx";
             };
             header?: never;
             path: {
@@ -10892,13 +10901,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Names-only CSV attachment */
+            /** @description Names-only spreadsheet attachment */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             /** @description Team directory and export permissions required */
