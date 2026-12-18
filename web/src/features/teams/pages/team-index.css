@@ -64,6 +64,9 @@
 .teams-index-team-chevron { flex: none; align-self: center; color: var(--muted); }
 .teams-index-panel .teams-index-mark { color: var(--muted); background: var(--canvas); }
 @container (max-width: 620px) {
+  .teams-index .teams-index-panel .data-table .teams-index-team-title strong {
+    display: block; min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
   .teams-index .teams-index-panel .data-table :is(thead, tbody) > tr {
     grid-template-columns: minmax(0, 1fr) minmax(82px, 27%) 48px;
   }

@@ -159,6 +159,13 @@ test('Teams Index fits at ' + width + 'px and never renders Create without serve
   const headingStart = await page.locator('th[data-column=status] button > span').boundingBox();
   const valueStart = await page.locator('td[data-column=status] [data-slot=badge]').first().boundingBox();
   expect(headingStart && valueStart && Math.abs(headingStart.x - valueStart.x) < 2).toBe(true);
+  const identity = page.locator('.teams-index-team-title strong').first();
+  expect(await identity.evaluate((name) => {
+    const description = name.closest('.users-identity-label')?.querySelector('.teams-index-team-description');
+    return getComputedStyle(name).whiteSpace === 'nowrap'
+      && name.scrollWidth > name.clientWidth
+      && Boolean(description && description.getBoundingClientRect().top >= name.getBoundingClientRect().bottom);
+  })).toBe(true);
   await page.screenshot({ path: info.outputPath('teams-index-mobile.png'), animations: 'disabled' });
   const archivedRow = page.getByRole('row').filter({ hasText: archived.name });
   const archivedActions = archivedRow.getByRole('button', { name: `Actions for ${archived.name}` });
