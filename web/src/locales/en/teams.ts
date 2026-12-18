@@ -1,4 +1,5 @@
 export const teamAdmissionCopy = {
+  candidateSearch: 'Search registered accounts', candidateMinimum: 'Type at least 3 characters.', candidateLoading: 'Searching eligible accounts…', candidateEmpty: 'No eligible accounts match.', candidateFailed: 'Could not search eligible accounts.', changeCandidate: 'Change account',
   capabilitiesFailed: 'Couldn’t load team admission options.', retry: 'Try again',
   invite: { title: 'Invite member', description: 'Invite someone who already has an active account. They must accept to join; no role is assigned.', done: 'Invitation request received. Eligible accounts will receive an email.' },
   add: { title: 'Add directly', description: 'Add a registered user to this team without waiting for acceptance. Assign a role separately.', done: 'Team membership is active. No role was assigned.' },
@@ -13,10 +14,11 @@ export const teamSwitcherCopy = {
   failed: 'Couldn’t switch workspace', unchanged: 'Your current workspace is still active.', changed: 'Workspace switched', retry: 'Try again',
 } as const;
 
-export const teamDirectoryCopy = { title: 'Team members', readOnly: 'Read-only access', search: 'Search members', apply: 'Search', waiting: 'Loading members…', unavailable: 'This team directory is unavailable.',
+export const teamDirectoryCopy = { description: 'Manage membership and access for this team.', roles: 'Team roles', noRole: 'No team role', joined: 'Joined', actions: 'Member actions', retry: 'Try again', end: 'End of member list', noMembers: 'This team has no members yet.', title: 'Team members', readOnly: 'Read-only access', search: 'Search members', apply: 'Search', waiting: 'Loading members…', unavailable: 'This team directory is unavailable.',
   empty: 'No matching members.', previous: 'Previous', next: 'Next', name: 'Name', email: 'Email', export: 'Download team directory' } as const;
 
 export const teamIndexCopy = {
+  copyLink: 'Copy team link', linkCopied: 'Team link copied.', linkCopyFailed: 'Could not copy the team link.', requests: 'View access requests',
   metricInfo: (label: string) => `About ${label}`, activeMetricHint: 'Active teams can be opened as workspaces by people with access.', archivedMetricHint: 'Archived teams remain in the directory but can no longer be opened as workspaces.',
   title: 'Teams', description: 'Find a team, see who owns it, and manage access.',
   create: 'Create team', createDescription: 'Give the team a name and an optional description. You’ll become its owner and team admin.',
@@ -30,4 +32,16 @@ export const teamIndexCopy = {
   previous: 'Previous page', next: 'Next page', page: (page: string, last: string) => `Page ${page} of ${last}`,
   close: 'Close', cancel: 'Cancel', created: 'Team created.', createFailed: 'The team could not be created.',
   invalid: 'Check the team name and description, then try again.', openFailed: 'This workspace could not be opened.',
+};
+
+export const teamOwnershipCopy = {
+  actions: 'Team actions', transfer: 'Transfer ownership', accept: 'Accept ownership', search: 'Search eligible team members',
+  choose: 'Choose a team member. They must accept before ownership changes.', review: 'Review transfer',
+  confirm: 'Confirm ownership transfer', confirmCopy: 'Check the owner and recipient. There is no change until the recipient accepts.',
+  acceptCopy: 'Accept responsibility for this team. The current owner remains owner until you confirm.',
+  owner: 'Current owner', recipient: 'Recipient', pending: 'Pending acceptance', expires: 'Expires',
+  empty: 'No matching team members.', loading: 'Searching team members…', failedSearch: 'Could not search team members.',
+  confirmName: (team: string) => `Type ${team} to confirm`, back: 'Back', submit: 'Send transfer request',
+  invalid: 'Check the recipient and your verification details.', unavailable: 'This transfer is no longer available.',
+  failed: 'Could not complete the transfer request.', sent: 'Ownership transfer requested.', accepted: 'Ownership transferred.',
 };

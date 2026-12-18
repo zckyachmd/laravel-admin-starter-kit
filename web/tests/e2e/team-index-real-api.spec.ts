@@ -35,6 +35,13 @@ test('creates a team from the real index and opens its existing roster', async (
   await page.reload();
   await expect(table.locator('th[data-column=owner]')).toHaveAttribute('aria-sort', 'ascending');
   await expect(row.getByRole('link', { name: new RegExp(createdTeam) })).toBeVisible();
+  const links = page.getByRole('link', { name: new RegExp(createdTeam) });
+  const explicit = await links.getAttribute('href');
+  const writes: string[] = [];
+  page.on('request', (request) => { if (request.method() === 'PUT' && new URL(request.url()).pathname === '/api/v1/auth/team') writes.push(request.url()); });
   await row.getByRole('cell', { name: '1', exact: true }).click();
+  await expect(page).toHaveURL((url) => Boolean(explicit) && url.pathname === new URL(explicit ?? '/', url.origin).pathname);
+  await page.reload();
+  expect(writes).toHaveLength(0);
   await expect(page.getByRole('heading', { name: /Team members.*Portal Fixture Quality/ })).toBeVisible();
 });

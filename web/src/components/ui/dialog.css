@@ -5,7 +5,7 @@
   z-index: 71;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
-  width: min(32rem, calc(100vw - 24px));
+  width: min(var(--dialog-max-inline, 32rem), calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -15,12 +15,15 @@
   color: var(--text);
   box-shadow: var(--shadow-dialog);
 }
+.ui-dialog-content[data-dialog-size="compact"] { --dialog-max-inline: 25rem; }
+.ui-dialog-content[data-dialog-size="proof"] { --dialog-max-inline: 32rem; }
+.ui-dialog-content[data-dialog-size="task"] { --dialog-max-inline: 40rem; }
 .ui-dialog-overlay[data-dialog-layer="above-drawer"] { z-index: 72; }
 .ui-dialog-content[data-dialog-layer="above-drawer"] { z-index: 73; }
 .ui-dialog-content[data-placement="responsive"] {
   inset-block-start: clamp(12px, 12svh, 100px);
   transform: translateX(-50%);
-  width: min(40rem, calc(100vw - 24px));
+  width: min(var(--dialog-max-inline, 40rem), calc(100vw - 24px));
   max-height: calc(100dvh - clamp(12px, 12svh, 100px) - 12px);
 }
 .ui-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px var(--dialog-gutter); }

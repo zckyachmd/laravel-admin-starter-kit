@@ -1,0 +1,33 @@
+.team-roster-access { margin: 0; }
+.team-roster-panel { overflow: hidden; }
+.team-roster-panel .data-table-viewport { max-block-size: min(52dvh, 28rem); }
+.team-roster-panel .data-table-scroll-end { border-block-start: none; }
+.team-roster-panel .data-table tr { min-block-size: 54px; }
+.team-roster-panel :is(td, th)[data-column=roles] { width: 22%; }
+.team-roster-panel :is(td, th)[data-column=joined] { width: 18%; }
+.team-roster-panel :is(td, th)[data-column=actions] { width: 54px; }
+.team-roster-empty { display: grid; min-block-size: 10rem; place-content: center; justify-items: center; gap: .75rem; }
+.team-roster-empty p { margin: 0; }
+.team-roster-name, .team-roster-roles { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; min-width: 0; }
+.team-roster-name strong { max-inline-size: 100%; }
+.team-roster-action svg { color: var(--muted); flex: none; }
+.team-roster-admission-status { margin: 0; }
+@container (max-width: 620px) {
+  .team-roster-panel .data-table thead > tr,
+  .team-roster-panel .data-table tbody > tr:not(.data-table-expanded) { grid-template-columns: minmax(0,1fr) auto; }
+  .team-roster-panel :is(td, th)[data-column=actions] { width: 46px; }
+}
+@container users-directory (max-width: 42rem) {
+  .team-roster .users-toolbar-actions { grid-column: 1 / -1; justify-content: start; flex-wrap: wrap; }
+}
+
+.team-roster-team-actions,.team-roster-admission { display:inline-flex; align-items:center; gap:.4rem; min-block-size:44px; }
+.team-roster-pending { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
+.team-roster-recipient { display:grid; gap:.45rem; }
+.team-roster-recipient-list { list-style:none; margin:0; padding:0; max-block-size:10.5rem; overflow:auto; }
+.team-roster-recipient-list button { display:grid; justify-items:start; gap:.1rem; min-block-size:44px; width:100%; text-align:start; overflow-wrap:anywhere; }
+.team-roster-recipient-list button[aria-pressed=true] { background:var(--canvas); }
+
+.team-roster-selected-account { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.45rem; }
+.team-roster-selected-account > span { display:grid; min-width:0; overflow-wrap:anywhere; }
+.team-roster-selected-account button { min-block-size:44px; }

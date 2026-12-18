@@ -53,7 +53,8 @@ test('switching teams keeps the session and fetches only the explicit new team d
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
   await nav.getByRole('link', { name: 'Teams', exact: true }).click();
   await expect(page.getByText('Design Fixture', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Manage access · Design Fixture', exact: true }).click();
+  await page.getByRole('button', { name: 'Actions for Design Fixture', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Manage access', exact: true }).click();
   const access = page.getByRole('dialog', { name: /Manage access:/ });
   await expect(access).toContainText('Access scope: Team: Design');
   await expect(access.getByText('users.read', { exact: true })).toBeVisible();
@@ -62,7 +63,8 @@ test('switching teams keeps the session and fetches only the explicit new team d
   await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button').filter({ has: page.getByText('Support', { exact: true }) }).click();
   await expect(page.getByText('Support Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Design Fixture', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Manage access · Support Fixture', exact: true }).click();
+  await page.getByRole('button', { name: 'Actions for Support Fixture', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Manage access', exact: true }).click();
   await expect(access).toContainText('Access scope: Team: Support');
   await expect(access.getByText('activity.read', { exact: true })).toBeVisible();
   await expect(access.getByText('users.read', { exact: true })).toHaveCount(0);
@@ -239,7 +241,7 @@ test('stale team page recovers without clearing search, language or section', as
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/dashboard/);
   await page.goto('/teams?lang=en&q=Design&page=2');
-  await expect(page).toHaveURL(/\/teams\?lang=en&q=Design$/);
+  await expect(page).toHaveURL((url) => url.pathname === '/teams/' + fixtureId(11) && url.search === '?lang=en&q=Design');
   await expect(page.getByText('Design Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Couldn’t load team admission options.')).toHaveCount(0);
   expect(pages).toEqual(['2', '1']);

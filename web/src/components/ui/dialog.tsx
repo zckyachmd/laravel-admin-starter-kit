@@ -13,13 +13,14 @@ export const DialogTitle = Primitive.Title;
 type DialogContentProps = ComponentProps<typeof Primitive.Content> & {
   placement?: 'center' | 'responsive' | 'sheet';
   layer?: 'above-drawer';
+  size?: 'compact' | 'proof' | 'task';
 };
 
-export function DialogContent({ placement = 'center', layer, className, ...props }: DialogContentProps) {
+export function DialogContent({ placement = 'center', layer, size, className, ...props }: DialogContentProps) {
   return (
     <Primitive.Portal>
       <Primitive.Overlay className="ui-dialog-overlay" data-dialog-layer={layer} />
-      <Primitive.Content data-slot="dialog-content" data-overlay-open="" data-placement={placement} data-dialog-layer={layer}
+      <Primitive.Content data-slot="dialog-content" data-overlay-open="" data-placement={placement} data-dialog-layer={layer} data-dialog-size={size}
         className={cn('ui-dialog-content', className)} {...props} />
     </Primitive.Portal>
   );

@@ -2,10 +2,10 @@ import { accountSectionFromHash, accountSectionHash, accountSectionId } from '@/
 import { AccountPageSkeleton } from '@/features/account/components/account-page-skeleton';
 import { accountLayoutCopy } from '@/locales/account';
 import type { ReactNode } from 'react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { Outlet, useMatch } from '@tanstack/react-router';
 import { directoryReturnSearch } from '@/features/users/lib/user-detail-links';
-import { usePortalSearchParams } from '@/lib/portal-routing';
+import { PortalRedirect, usePortalSearchParams } from '@/lib/portal-routing';
 import { useWorkspaceOutlet } from './workspace-context';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
@@ -21,6 +21,12 @@ import type { Locale } from '@/locales';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import { portalHref } from '@/layouts/portal-navigation';
 import { workspacePaths } from './portal-paths';
+import { PageHeading } from '@/components/page-heading';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ApiHttpError } from '@/lib/api/errors';
+import { teamDirectoryCopy, teamIndexCopy } from '@/locales/teams';
+import { teamWorkspaceHref, type TeamDestination } from '@/features/teams/lib/team-workspace-links';
+import { readTeamWorkspaceNavigation, type ScopedTeamNavigation } from '@/features/teams/api/team-workspace-navigation-api';
 import { workspaceVisibility, type WorkspaceModule } from './workspace-access';
 
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
@@ -94,12 +100,62 @@ function UsersRoute() { return null; }
 
 function TeamsRoute() {
   const { identity, locale, expireSession, controlsDisabled, updateIdentity } = useWorkspaceOutlet();
-  const teamId = identity.active_team_id;
-  const readOnly = identity.active_team_read_only === true;
-  if (teamId) return <TeamDirectory key={`${identity.id}:${teamId}:${readOnly}`} accountId={identity.id} teamId={teamId} readOnly={readOnly}
-    teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />;
-  return identity.can_use_instance === true && Array.isArray(identity.teams)
-    ? <TeamIndex key={identity.id} {...{ identity, locale, expireSession, controlsDisabled, updateIdentity }} /> : null;
+  const [search] = usePortalSearchParams();
+  if (identity.can_use_instance === true && Array.isArray(identity.teams)) {
+    return <TeamIndex key={identity.id} {...{ identity, locale, expireSession, controlsDisabled, updateIdentity }} />;
+  }
+  const choices = identity.teams?.filter((choice) => choice.read_only !== true) ?? [];
+  const selected = choices.find((choice) => choice.id === identity.active_team_id)
+    ?? (choices.length === 1 ? choices[0] : undefined);
+  return selected ? <PortalRedirect replace to={{ pathname: teamWorkspaceHref(selected.id, 'members', null), search: search.toString() }} />
+    : <ScopedTeamUnavailable locale={locale} />;
+}
+
+export function ScopedTeamRoute({ teamId, destination }: { teamId: string; destination: TeamDestination }) {
+  const { identity, locale, expireSession, directoryPresenceTransport } = useWorkspaceOutlet();
+  const choice = identity.teams?.find((item) => item.id === teamId);
+  const active = identity.active_team_id === teamId;
+  const name = choice?.name ?? (active ? identity.active_team_name ?? undefined : undefined);
+  const readOnly = choice?.read_only === true || (active && identity.active_team_read_only === true);
+  const authorizedRoster = Boolean(choice || active);
+  if (!authorizedRoster) return <ScopedTeamUnavailable locale={locale} />;
+  const key = `${identity.id}:${teamId}:${readOnly}`;
+  if (destination === 'members') return <TeamDirectory key={key} accountId={identity.id} teamId={teamId} teamName={name} locale={locale}
+    readOnly={readOnly} expireSession={expireSession} presenceTransport={directoryPresenceTransport} />;
+  if (readOnly) return <ScopedTeamUnavailable locale={locale} />;
+  return <ScopedTeamDestination key={key + ':' + destination} {...{ teamId, destination, locale, expireSession }} accountId={identity.id} />;
+}
+
+function ScopedTeamUnavailable({ locale }: { locale: Locale }) {
+  return <><PageHeading title={teamIndexCopy[locale].title}/><Alert variant="warning"><AlertDescription>
+    {teamDirectoryCopy[locale].unavailable}
+  </AlertDescription></Alert></>;
+}
+
+function ScopedTeamDestination({ teamId, destination, accountId, locale, expireSession }: {
+  teamId: string; destination: Exclude<TeamDestination, 'members'>; accountId: string; locale: Locale; expireSession: () => void;
+}) {
+  const [navigation, setNavigation] = useState<ScopedTeamNavigation | null>();
+  const expire = useEffectEvent(expireSession);
+  useEffect(() => {
+    const controller = new AbortController();
+    readTeamWorkspaceNavigation(teamId, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setNavigation(result);
+    }).catch((cause: unknown) => {
+      if (controller.signal.aborted) return;
+      if (cause instanceof ApiHttpError && cause.status === 401) expire();
+      setNavigation(null);
+    });
+    return () => controller.abort();
+  }, [teamId]);
+  if (navigation === undefined) return <p role="status">{teamDirectoryCopy[locale].waiting}</p>;
+  if (destination === 'activity' && navigation?.activity) return <ActivityPage {...{ accountId, teamId, locale, expireSession }}/>;
+  if (destination === 'audit-trail' && navigation?.audit_trail) return <AuditTrailPage {...{ accountId, teamId, locale, expireSession }} readOnly={false}/>;
+  if (destination === 'access-requests' && navigation?.access_requests) return <>
+    <PageHeading title={accessTitles[locale].accessRequests}/>
+    <AccessRequestMonitor {...{ accountId, teamId, locale, expireSession }}/>
+  </>;
+  return <ScopedTeamUnavailable locale={locale}/>;
 }
 
 function RolesRoute() {

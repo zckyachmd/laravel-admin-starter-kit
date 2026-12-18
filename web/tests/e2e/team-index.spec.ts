@@ -10,7 +10,8 @@ const navigation = { users: true, activity: true, audit_trail: true };
 
 test('Teams Index uses the header slot, persists Owner/Members sorting, and opens the existing team workspace', async ({ page }, info) => {
   const requests: URLSearchParams[] = [];
-  let selection: unknown;
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  let selection = 0;
   let created: unknown;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
@@ -31,9 +32,12 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
     return route.fulfill({ json: { data, meta: { current_page: 1, last_page: 1, per_page: 25, total: data.length, can_create: true, summary } } });
   });
   await page.route('**/api/v1/auth/team', (route) => {
-    selection = route.request().postDataJSON();
-    return route.fulfill({ json: { data: { active_team_id: active.id, active_team_name: active.name, active_team_read_only: false, navigation } } });
+    selection++;
+    return route.abort();
   });
+  await page.route(`**/api/v1/teams/${active.id}/workspace-navigation`, (route) => route.fulfill({ json: {
+    data: { access_requests: true, activity: true, audit_trail: true },
+  } }));
   await page.route(`**/api/v1/teams/${active.id}/users*`, (route) => route.fulfill({ json: { data: [], meta: { last_page: 1 } } }));
   await page.goto(prefix + '/teams?lang=en&q=Customer');
   const create = page.locator('[data-slot="page-heading-actions"]').getByRole('button', { name: 'Create team' });
@@ -66,12 +70,21 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   const menu = page.getByRole('menu', { name: `Actions for ${active.name}` });
   await expect(menu.getByRole('menuitem', { name: 'View activity' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Open team' })).toHaveCount(0);
+  await expect(menu.getByRole('menuitem', { name: 'View access requests' })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Copy team link' }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp('/teams/' + active.id));
+  await expect(page.getByText('Team link copied.', { exact: true })).toBeVisible();
+  await row.getByRole('button', { name: `Actions for ${active.name}` }).click();
   await page.keyboard.press('Escape');
   await expect(row.getByRole('button', { name: `Actions for ${active.name}` })).toBeFocused();
   await page.screenshot({ path: info.outputPath('teams-index-desktop.png'), animations: 'disabled' });
   await row.getByRole('cell', { name: '24', exact: true }).click();
-  await expect.poll(() => selection).toEqual({ team_id: active.id });
+  await expect(page).toHaveURL((url) => url.pathname === prefix + '/teams/' + active.id);
   await expect(page.getByRole('heading', { name: /Team members.*Customer Support/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Team members.*Customer Support/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
+  expect(selection).toBe(0);
 });
 
 test('Teams Index mobile fits without collapse, and never renders Create without server capability', async ({ page }, info) => {
@@ -87,7 +100,10 @@ test('Teams Index mobile fits without collapse, and never renders Create without
   await page.goto(prefix + '/teams?lang=en');
   await expect(page.getByRole('link', { name: /Customer Support/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create team' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: `Actions for ${active.name}` })).toHaveCount(0);
+  await page.getByRole('button', { name: `Actions for ${active.name}` }).click();
+  await expect(page.getByRole('menuitem', { name: 'Copy team link' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'View activity' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Sort owner', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Sort by Owner, ascending' }).click();
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'owner_asc');

@@ -48,7 +48,7 @@ export function CreateTeamDialog({ accountId, locale, close, restoreFocus, expir
   }
 
   return <Dialog open onOpenChange={(open) => { if (!open && !mutation.current) close(); }}>
-    <DialogContent className="users-dialog" onPointerDownOutside={(event) => event.preventDefault()}
+    <DialogContent placement="responsive" size="compact" onPointerDownOutside={(event) => event.preventDefault()}
       onEscapeKeyDown={(event) => { if (mutation.current) event.preventDefault(); }}
       onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader title={t.create} closeLabel={t.close} />

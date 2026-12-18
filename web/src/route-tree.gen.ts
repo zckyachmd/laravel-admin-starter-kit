@@ -29,7 +29,11 @@ import { Route as WorkspaceRolesRouteImport } from './routes/_workspace.roles';
 import { Route as WorkspaceSettingsRouteImport } from './routes/_workspace.settings';
 import { Route as WorkspaceTeamsRouteImport } from './routes/_workspace.teams';
 import { Route as WorkspaceUsersUsersRouteImport } from './routes/_workspace._users.users';
+import { Route as WorkspaceTeamsTeamIdRouteImport } from './routes/_workspace.teams_.$teamId';
 import { Route as WorkspaceUsersUsersUserIdRouteImport } from './routes/_workspace._users.users_.$userId';
+import { Route as WorkspaceTeamsTeamIdAccessRequestsRouteImport } from './routes/_workspace.teams_.$teamId_.access-requests';
+import { Route as WorkspaceTeamsTeamIdActivityRouteImport } from './routes/_workspace.teams_.$teamId_.activity';
+import { Route as WorkspaceTeamsTeamIdAuditTrailRouteImport } from './routes/_workspace.teams_.$teamId_.audit-trail';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -128,11 +132,34 @@ const WorkspaceUsersUsersRoute = WorkspaceUsersUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => WorkspaceUsersRoute,
 } as any);
+const WorkspaceTeamsTeamIdRoute = WorkspaceTeamsTeamIdRouteImport.update({
+  id: '/teams_/$teamId',
+  path: '/teams/$teamId',
+  getParentRoute: () => WorkspaceRoute,
+} as any);
 const WorkspaceUsersUsersUserIdRoute =
   WorkspaceUsersUsersUserIdRouteImport.update({
     id: '/users_/$userId',
     path: '/users/$userId',
     getParentRoute: () => WorkspaceUsersRoute,
+  } as any);
+const WorkspaceTeamsTeamIdAccessRequestsRoute =
+  WorkspaceTeamsTeamIdAccessRequestsRouteImport.update({
+    id: '/teams_/$teamId_/access-requests',
+    path: '/teams/$teamId/access-requests',
+    getParentRoute: () => WorkspaceRoute,
+  } as any);
+const WorkspaceTeamsTeamIdActivityRoute =
+  WorkspaceTeamsTeamIdActivityRouteImport.update({
+    id: '/teams_/$teamId_/activity',
+    path: '/teams/$teamId/activity',
+    getParentRoute: () => WorkspaceRoute,
+  } as any);
+const WorkspaceTeamsTeamIdAuditTrailRoute =
+  WorkspaceTeamsTeamIdAuditTrailRouteImport.update({
+    id: '/teams_/$teamId_/audit-trail',
+    path: '/teams/$teamId/audit-trail',
+    getParentRoute: () => WorkspaceRoute,
   } as any);
 
 export interface FileRoutesByFullPath {
@@ -153,7 +180,11 @@ export interface FileRoutesByFullPath {
   '/settings': typeof WorkspaceSettingsRoute;
   '/teams': typeof WorkspaceTeamsRoute;
   '/users': typeof WorkspaceUsersUsersRoute;
+  '/teams/$teamId': typeof WorkspaceTeamsTeamIdRoute;
   '/users/$userId': typeof WorkspaceUsersUsersUserIdRoute;
+  '/teams/$teamId/access-requests': typeof WorkspaceTeamsTeamIdAccessRequestsRoute;
+  '/teams/$teamId/activity': typeof WorkspaceTeamsTeamIdActivityRoute;
+  '/teams/$teamId/audit-trail': typeof WorkspaceTeamsTeamIdAuditTrailRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
@@ -173,7 +204,11 @@ export interface FileRoutesByTo {
   '/settings': typeof WorkspaceSettingsRoute;
   '/teams': typeof WorkspaceTeamsRoute;
   '/users': typeof WorkspaceUsersUsersRoute;
+  '/teams/$teamId': typeof WorkspaceTeamsTeamIdRoute;
   '/users/$userId': typeof WorkspaceUsersUsersUserIdRoute;
+  '/teams/$teamId/access-requests': typeof WorkspaceTeamsTeamIdAccessRequestsRoute;
+  '/teams/$teamId/activity': typeof WorkspaceTeamsTeamIdActivityRoute;
+  '/teams/$teamId/audit-trail': typeof WorkspaceTeamsTeamIdAuditTrailRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -197,7 +232,11 @@ export interface FileRoutesById {
   '/_workspace/settings': typeof WorkspaceSettingsRoute;
   '/_workspace/teams': typeof WorkspaceTeamsRoute;
   '/_workspace/_users/users': typeof WorkspaceUsersUsersRoute;
+  '/_workspace/teams_/$teamId': typeof WorkspaceTeamsTeamIdRoute;
   '/_workspace/_users/users_/$userId': typeof WorkspaceUsersUsersUserIdRoute;
+  '/_workspace/teams_/$teamId_/access-requests': typeof WorkspaceTeamsTeamIdAccessRequestsRoute;
+  '/_workspace/teams_/$teamId_/activity': typeof WorkspaceTeamsTeamIdActivityRoute;
+  '/_workspace/teams_/$teamId_/audit-trail': typeof WorkspaceTeamsTeamIdAuditTrailRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -219,7 +258,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/teams'
     | '/users'
-    | '/users/$userId';
+    | '/teams/$teamId'
+    | '/users/$userId'
+    | '/teams/$teamId/access-requests'
+    | '/teams/$teamId/activity'
+    | '/teams/$teamId/audit-trail';
   fileRoutesByTo: FileRoutesByTo;
   to:
     | '/'
@@ -239,7 +282,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/teams'
     | '/users'
-    | '/users/$userId';
+    | '/teams/$teamId'
+    | '/users/$userId'
+    | '/teams/$teamId/access-requests'
+    | '/teams/$teamId/activity'
+    | '/teams/$teamId/audit-trail';
   id:
     | '__root__'
     | '/'
@@ -262,7 +309,11 @@ export interface FileRouteTypes {
     | '/_workspace/settings'
     | '/_workspace/teams'
     | '/_workspace/_users/users'
-    | '/_workspace/_users/users_/$userId';
+    | '/_workspace/teams_/$teamId'
+    | '/_workspace/_users/users_/$userId'
+    | '/_workspace/teams_/$teamId_/access-requests'
+    | '/_workspace/teams_/$teamId_/activity'
+    | '/_workspace/teams_/$teamId_/audit-trail';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -414,12 +465,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceUsersUsersRouteImport;
       parentRoute: typeof WorkspaceUsersRoute;
     };
+    '/_workspace/teams_/$teamId': {
+      id: '/_workspace/teams_/$teamId';
+      path: '/teams/$teamId';
+      fullPath: '/teams/$teamId';
+      preLoaderRoute: typeof WorkspaceTeamsTeamIdRouteImport;
+      parentRoute: typeof WorkspaceRoute;
+    };
     '/_workspace/_users/users_/$userId': {
       id: '/_workspace/_users/users_/$userId';
       path: '/users/$userId';
       fullPath: '/users/$userId';
       preLoaderRoute: typeof WorkspaceUsersUsersUserIdRouteImport;
       parentRoute: typeof WorkspaceUsersRoute;
+    };
+    '/_workspace/teams_/$teamId_/access-requests': {
+      id: '/_workspace/teams_/$teamId_/access-requests';
+      path: '/teams/$teamId/access-requests';
+      fullPath: '/teams/$teamId/access-requests';
+      preLoaderRoute: typeof WorkspaceTeamsTeamIdAccessRequestsRouteImport;
+      parentRoute: typeof WorkspaceRoute;
+    };
+    '/_workspace/teams_/$teamId_/activity': {
+      id: '/_workspace/teams_/$teamId_/activity';
+      path: '/teams/$teamId/activity';
+      fullPath: '/teams/$teamId/activity';
+      preLoaderRoute: typeof WorkspaceTeamsTeamIdActivityRouteImport;
+      parentRoute: typeof WorkspaceRoute;
+    };
+    '/_workspace/teams_/$teamId_/audit-trail': {
+      id: '/_workspace/teams_/$teamId_/audit-trail';
+      path: '/teams/$teamId/audit-trail';
+      fullPath: '/teams/$teamId/audit-trail';
+      preLoaderRoute: typeof WorkspaceTeamsTeamIdAuditTrailRouteImport;
+      parentRoute: typeof WorkspaceRoute;
     };
   }
 }
@@ -466,6 +545,10 @@ interface WorkspaceRouteChildren {
   WorkspaceRolesRoute: typeof WorkspaceRolesRoute;
   WorkspaceSettingsRoute: typeof WorkspaceSettingsRoute;
   WorkspaceTeamsRoute: typeof WorkspaceTeamsRoute;
+  WorkspaceTeamsTeamIdRoute: typeof WorkspaceTeamsTeamIdRoute;
+  WorkspaceTeamsTeamIdAccessRequestsRoute: typeof WorkspaceTeamsTeamIdAccessRequestsRoute;
+  WorkspaceTeamsTeamIdActivityRoute: typeof WorkspaceTeamsTeamIdActivityRoute;
+  WorkspaceTeamsTeamIdAuditTrailRoute: typeof WorkspaceTeamsTeamIdAuditTrailRoute;
 }
 
 const WorkspaceRouteChildren: WorkspaceRouteChildren = {
@@ -480,6 +563,11 @@ const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceRolesRoute: WorkspaceRolesRoute,
   WorkspaceSettingsRoute: WorkspaceSettingsRoute,
   WorkspaceTeamsRoute: WorkspaceTeamsRoute,
+  WorkspaceTeamsTeamIdRoute: WorkspaceTeamsTeamIdRoute,
+  WorkspaceTeamsTeamIdAccessRequestsRoute:
+    WorkspaceTeamsTeamIdAccessRequestsRoute,
+  WorkspaceTeamsTeamIdActivityRoute: WorkspaceTeamsTeamIdActivityRoute,
+  WorkspaceTeamsTeamIdAuditTrailRoute: WorkspaceTeamsTeamIdAuditTrailRoute,
 };
 
 const WorkspaceRouteWithChildren = WorkspaceRoute._addFileChildren(

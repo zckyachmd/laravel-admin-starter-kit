@@ -17,7 +17,7 @@ export function workspaceVisibility(identity: WorkspaceNavigationIdentity): Reco
     help: true,
     users: !teamActive && !observer && navigation?.users === true,
     roles: !observer && navigation?.roles === true,
-    teams: teamActive ? navigation?.users === true : Boolean(identity.teams?.length) || (Array.isArray(identity.teams) && identity.can_use_instance === true),
+    teams: (Array.isArray(identity.teams) && identity.can_use_instance === true) || (teamActive ? navigation?.users === true : Boolean(identity.teams?.length)),
     accessRequests: !observer && navigation?.access_requests === true,
     activity: !observer && navigation?.activity === true,
     auditTrail: !observer && navigation?.audit_trail === true,
