@@ -6,7 +6,7 @@ import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import './directory-stats.css';
 
-function StatusInfo({ name, description, open, anotherOpen, onOpenChange }: {
+export function StatusInfo({ name, description, open, anotherOpen, onOpenChange }: {
   name: string; description: string; open: boolean; anotherOpen: boolean; onOpenChange: (open: boolean) => void;
 }) {
   const touchWasOpen = useRef<boolean | undefined>(undefined);

@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ListFilterIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, InfoIcon, ListFilterIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { workspacePaths } from '@/app/portal-paths';
@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { StatusInfo } from '@/features/users/components/directory-stats';
 import type { Identity, IdentityPatch } from '@/features/auth';
 import { ApiHttpError } from '@/lib/api/errors';
 import { usePortalLocation, usePortalNavigate, usePortalSearchParams } from '@/lib/portal-routing';
@@ -31,6 +33,7 @@ export function TeamIndex({ identity, locale, controlsDisabled, updateIdentity, 
   const navigate = usePortalNavigate();
   const { q, status, sort, page } = readTeamIndexQuery(search);
   const [draft, setDraft] = useState(q ?? '');
+  const [openHint, setOpenHint] = useState<TeamIndexStatus>();
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ key: string; page?: TeamsPage; error?: number }>();
   const [previous, setPrevious] = useState<TeamsPage>();
@@ -158,10 +161,18 @@ export function TeamIndex({ identity, locale, controlsDisabled, updateIdentity, 
       actions={canCreate && <Button ref={createTrigger} disabled={controlsDisabled || opening} onClick={() => setCreate(true)}>
         <PlusIcon size={16} aria-hidden="true" />{t.create}
       </Button>} />
-    {summary && <dl className="teams-index-stats">
-      {[[t.total, summary.active + summary.archived], [t.active, summary.active], [t.archived, summary.archived]].map(([label, value]) =>
-        <div key={label}><dt>{label}</dt><dd>{format.format(Number(value))}</dd></div>)}
-    </dl>}
+    {summary && <TooltipProvider><dl className="teams-index-stats">
+      <div><dt>{t.total}</dt><dd>{format.format(summary.active + summary.archived)}</dd></div>
+      {(['active', 'archived'] as const).map((kind) => <div key={kind}>
+        <dt><span className="users-metric-label"><span>{t[kind]}</span><span className="users-metric-info-anchor">
+          <InfoIcon className="users-metric-info-icon" size={14} aria-hidden="true"/>
+          <StatusInfo name={t.metricInfo(t[kind])} description={t[kind === 'active' ? 'activeMetricHint' : 'archivedMetricHint']}
+            open={openHint === kind} anotherOpen={openHint !== undefined && openHint !== kind}
+            onOpenChange={(open) => setOpenHint((current) => open ? kind : current === kind ? undefined : current)} />
+        </span></span></dt>
+        <dd>{format.format(summary[kind])}</dd>
+      </div>)}
+    </dl></TooltipProvider>}
     {!summary && !current && <div className="teams-index-stats" aria-hidden="true">{[0, 1, 2].map((index) => <div key={index}><Skeleton className="block h-9" /></div>)}</div>}
     <div className="users-toolbar">
       <form role="search" onSubmit={(event) => { event.preventDefault(); patchQuery({ q: draft.trim() || undefined, page: undefined }, true); }}>

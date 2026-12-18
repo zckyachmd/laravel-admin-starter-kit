@@ -17,6 +17,7 @@ export const teamDirectoryCopy = { title: 'Anggota tim', readOnly: 'Akses hanya 
   empty: 'Tidak ada anggota yang cocok.', previous: 'Sebelumnya', next: 'Selanjutnya', name: 'Nama', email: 'Email', export: 'Unduh direktori tim' } as const;
 
 export const teamIndexCopy = {
+  metricInfo: (label: string) => `Tentang ${label}`, activeMetricHint: 'Tim aktif dapat dibuka sebagai ruang kerja oleh pengguna yang memiliki akses.', archivedMetricHint: 'Tim yang diarsipkan tetap tercantum di direktori, tetapi tidak dapat dibuka sebagai ruang kerja.',
   title: 'Tim', description: 'Cari tim, lihat pemiliknya, dan kelola akses.',
   create: 'Buat tim', createDescription: 'Isi nama tim dan deskripsi jika diperlukan. Anda akan menjadi pemilik dan admin tim.',
   name: 'Tim', nameField: 'Nama tim', descriptionField: 'Deskripsi (opsional)',
