@@ -21,6 +21,8 @@ Route::get('/users/export', ExportTeamUsers::class)->name('users.export');
 
 if (config('auth.access.team_member_admission_allowed') === true) {
     Route::get('/users/admission', [TeamAdmissionController::class, 'capabilities'])->name('users.admission.show');
+    Route::get('/users/admission-candidates', [TeamAdmissionController::class, 'candidates'])
+        ->middleware([RequireExpectedAccount::class, 'throttle:12,1,team-admission-candidates:'])->name('users.admission.candidates');
     Route::post('/users/invitations', [TeamAdmissionController::class, 'invite'])
         ->middleware([RequireXsrfToken::class, RequireTeamInvitations::class, 'throttle:6,1,team-invitation-issue:'])->name('users.invitations.store');
     Route::post('/users/admissions', [TeamAdmissionController::class, 'add'])

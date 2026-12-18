@@ -44,27 +44,40 @@ final readonly class ManageTeamInvitations
     public function invite(
         string $teamId,
         string $actorId,
-        #[SensitiveParameter] string $email,
+        #[SensitiveParameter] ?string $email,
         string $requestId,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $code,
         bool $instanceIssuer = false,
+        ?string $candidateId = null,
     ): void {
         abort_unless($this->enabled() && ! InstanceSettings::values()['team_direct_add'], 404);
-        $validated = Validator::make(['email' => trim($email)], ['email' => AccountEmail::rules(limitFirst: true)])->validate();
-        $email = strtolower($validated['email']);
+        abort_if($candidateId !== null && $instanceIssuer, 422);
+        if ($candidateId === null) {
+            $validated = Validator::make(['email' => trim($email ?? '')], ['email' => AccountEmail::rules(limitFirst: true)])->validate();
+            $email = strtolower($validated['email']);
+        }
         $origin = (string) config('app.url');
         abort_if(InvitationAvailability::preview()
             && preg_match('~\Ahttps?://(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?\z~D', $origin) !== 1, 404);
         $queue = $this->queueConnection();
 
         try {
-            DB::transaction(function () use ($teamId, $actorId, $email, $requestId, $origin, $queue, $password, $code, $instanceIssuer): void {
+            DB::transaction(function () use ($teamId, $actorId, $email, $requestId, $origin, $queue, $password, $code, $instanceIssuer, $candidateId): void {
                 Team::query()->active()->lockForUpdate()->findOrFail($teamId);
-                $actor = User::query()->lockForUpdate()->find($actorId);
+                $accounts = User::query()->whereKey($candidateId === null ? [$actorId] : [$actorId, $candidateId])
+                    ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                $actor = $accounts->get($actorId);
                 $this->ensureEnabledForWrite(issuing: true);
                 abort_unless($actor instanceof User && $this->canIssue($actor, $teamId, $instanceIssuer), 403);
                 $this->proof->verify($actor, $password, $code);
+
+                if ($candidateId !== null) {
+                    $candidate = $accounts->get($candidateId);
+                    abort_unless($candidate instanceof User
+                        && TeamAdmissionCandidates::query($teamId, $actorId, requireVerified: false)->whereKey($candidateId)->exists(), 404);
+                    $email = strtolower($candidate->email);
+                }
 
                 // Check only the invitation owned by this team, never global identities or membership elsewhere.
                 $recipient = $this->recipientDigest($email);

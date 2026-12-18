@@ -2025,6 +2025,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teams/{team}/users/admission-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find an eligible existing account to admit to this team
+         * @description Only authorized admission operators within the team may search. The query matches the beginning of a name or an exact email, returns at most eight eligible nonmembers, and never returns an unmasked address.
+         */
+        get: operations["searchTeamAdmissionCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/team-invitations/context": {
         parameters: {
             query?: never;
@@ -2865,6 +2885,18 @@ export interface components {
                     password: string;
                     totp_code?: string;
                 };
+            };
+        };
+        TeamScopedAdmissionWrite: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email?: string;
+                    candidate_id?: components["schemas"]["PublicEntityId"];
+                    /** Format: password */
+                    password: string;
+                    totp_code?: string | null;
+                } & (unknown | unknown);
             };
         };
         TeamInvitationToken: {
@@ -10955,7 +10987,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["TeamAdmissionWrite"];
+        requestBody: components["requestBodies"]["TeamScopedAdmissionWrite"];
         responses: {
             /** @description Invitation submission accepted without identifying the recipient account */
             202: {
@@ -11000,7 +11032,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["TeamAdmissionWrite"];
+        requestBody: components["requestBodies"]["TeamScopedAdmissionWrite"];
         responses: {
             /** @description Invitation submission accepted without identifying the recipient account */
             202: {
@@ -11045,7 +11077,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["TeamAdmissionWrite"];
+        requestBody: components["requestBodies"]["TeamScopedAdmissionWrite"];
         responses: {
             /** @description Membership active without a role */
             204: {
@@ -11099,6 +11131,8 @@ export interface operations {
                         data: {
                             can_invite: boolean;
                             can_add_directly: boolean;
+                            /** @description Omitted when this actor cannot admit accounts. */
+                            can_search_candidates?: boolean;
                             requires_totp: boolean;
                         };
                     };
@@ -11120,6 +11154,81 @@ export interface operations {
             };
             /** @description Team admission is unavailable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    searchTeamAdmissionCandidates: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header: {
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Filtered candidates for the single active global admission method */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: components["schemas"]["PublicEntityId"];
+                            name: string;
+                            email_hint: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team admission authority required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team scope or admission unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expected account changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid search term */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many candidate searches */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -36,19 +36,20 @@ final readonly class AddTeamMember
     public function execute(
         string $teamId,
         string $actorId,
-        #[SensitiveParameter] string $email,
+        #[SensitiveParameter] ?string $email,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $code,
         string $requestId,
+        ?string $candidateId = null,
     ): void {
         abort_unless(config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true
             && config('auth.access.team_member_admission_allowed') === true, 404);
 
-        DB::transaction(function () use ($teamId, $actorId, $email, $password, $code, $requestId): void {
+        DB::transaction(function () use ($teamId, $actorId, $email, $password, $code, $requestId, $candidateId): void {
             Team::query()->active()->lockForUpdate()->findOrFail($teamId);
-            $email = strtolower(trim($email));
-            $candidates = User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->pluck('id');
-            $recipientId = $candidates->count() === 1 ? $candidates->first() : null;
+            $email = $email === null ? null : strtolower(trim($email));
+            $candidates = $candidateId !== null || $email === null ? collect() : User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->pluck('id');
+            $recipientId = $candidateId ?? ($candidates->count() === 1 ? $candidates->first() : null);
             $accounts = User::query()->whereKey($recipientId === null ? [$actorId] : [$actorId, $recipientId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $actor = $accounts->get($actorId);
             abort_unless($actor instanceof User && $this->allowed($actor, $teamId), 403);
@@ -57,7 +58,9 @@ final readonly class AddTeamMember
             $this->proof->verify($actor, $password, $code);
             $recipient = $recipientId === null ? null : $accounts->get($recipientId);
             abort_unless($recipient instanceof User && ! $recipient->is_disabled && ! $recipient->requires_setup
-                && $recipient->email_verified_at !== null && strtolower($recipient->email) === $email, 404);
+                && $recipient->email_verified_at !== null && ($candidateId !== null
+                    ? TeamAdmissionCandidates::query($teamId, $actorId)->whereKey($candidateId)->exists()
+                    : strtolower($recipient->email) === $email), 404);
             if (self::attach($teamId, $recipient)) {
                 $this->audit->record(DB::connection(), $actorId, $recipientId, 'team_member_added', 'Team member added',
                     properties: ['request_id' => $requestId], teamId: $teamId);

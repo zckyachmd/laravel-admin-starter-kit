@@ -4716,7 +4716,7 @@ paths:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - $ref: '#/components/parameters/SessionXsrfToken'
       requestBody:
-        $ref: '#/components/requestBodies/TeamAdmissionWrite'
+        $ref: '#/components/requestBodies/TeamScopedAdmissionWrite'
       responses:
         '202': { description: Invitation submission accepted without identifying the recipient account }
         '401': { description: Authentication required }
@@ -4733,7 +4733,7 @@ paths:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - $ref: '#/components/parameters/SessionXsrfToken'
       requestBody:
-        $ref: '#/components/requestBodies/TeamAdmissionWrite'
+        $ref: '#/components/requestBodies/TeamScopedAdmissionWrite'
       responses:
         '202': { description: Invitation submission accepted without identifying the recipient account }
         '401': { description: Authentication required }
@@ -4750,7 +4750,7 @@ paths:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - $ref: '#/components/parameters/SessionXsrfToken'
       requestBody:
-        $ref: '#/components/requestBodies/TeamAdmissionWrite'
+        $ref: '#/components/requestBodies/TeamScopedAdmissionWrite'
       responses:
         '204': { description: Membership active without a role }
         '401': { description: Authentication required }
@@ -4781,10 +4781,50 @@ paths:
                     properties:
                       can_invite: { type: boolean }
                       can_add_directly: { type: boolean }
+                      can_search_candidates: { type: boolean, description: Omitted when this actor cannot admit accounts. }
                       requires_totp: { type: boolean }
         '401': { description: Authentication required }
         '403': { description: Team authority required }
         '404': { description: Team admission is unavailable }
+  /api/v1/teams/{team}/users/admission-candidates:
+    get:
+      operationId: searchTeamAdmissionCandidates
+      tags: [Teams]
+      summary: Find an eligible existing account to admit to this team
+      description: Only authorized admission operators within the team may search. The query matches the beginning of a name or an exact email, returns at most eight eligible nonmembers, and never returns an unmasked address.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 100 }
+      responses:
+        '200':
+          description: Filtered candidates for the single active global admission method
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    maxItems: 8
+                    items:
+                      type: object
+                      required: [id, name, email_hint]
+                      additionalProperties: false
+                      properties:
+                        id: { $ref: '#/components/schemas/PublicEntityId' }
+                        name: { type: string }
+                        email_hint: { type: string }
+        '401': { description: Authentication required }
+        '403': { description: Team admission authority required }
+        '404': { description: Team scope or admission unavailable }
+        '409': { description: Expected account changed }
+        '422': { description: Invalid search term }
+        '429': { description: Too many candidate searches }
   /api/v1/auth/team-invitations/context:
     post:
       operationId: readTeamInvitation
@@ -4915,6 +4955,22 @@ components:
               email: { type: string, format: email }
               password: { type: string, format: password }
               totp_code: { type: string }
+    TeamScopedAdmissionWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [password]
+            additionalProperties: false
+            oneOf:
+              - required: [email]
+              - required: [candidate_id]
+            properties:
+              email: { type: string, format: email }
+              candidate_id: { $ref: '#/components/schemas/PublicEntityId' }
+              password: { type: string, format: password }
+              totp_code: { type: [string, 'null'] }
     TeamInvitationToken:
       required: true
       content:

@@ -54,13 +54,13 @@ final class TeamAdmissionHttpTest extends TestCase
         $admission = '/api/v1/teams/'.$team.'/users/admission';
         $this->artisan('sync:settings')->assertSuccessful();
         $this->getJson($admission)->assertOk()->assertExactJson(['data' => [
-            'can_invite' => false, 'can_add_directly' => true, 'requires_totp' => false,
+            'can_invite' => false, 'can_add_directly' => true, 'can_search_candidates' => true, 'requires_totp' => false,
         ]]);
         $invite = '/api/v1/teams/'.$team.'/users/invitations';
         $this->postJson($invite, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
         InstanceSettings::set('team_direct_add', false);
         $this->getJson($admission)->assertOk()->assertExactJson(['data' => [
-            'can_invite' => true, 'can_add_directly' => false, 'requires_totp' => false,
+            'can_invite' => true, 'can_add_directly' => false, 'can_search_candidates' => true, 'requires_totp' => false,
         ]]);
         $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD])->assertForbidden();
         $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
@@ -82,6 +82,46 @@ final class TeamAdmissionHttpTest extends TestCase
         InstanceSettings::set('team_direct_add', false);
         $this->getJson($admission)->assertOk()->assertJsonPath('data.can_add_directly', false);
         $this->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
+    }
+
+    public function test_candidate_search_is_scoped_bounded_masked_and_revalidated_on_write(): void
+    {
+        $this->migratePermissionSchema();
+        $admin = $this->createPortalAdmin();
+        $this->artisan('sync:settings')->assertSuccessful();
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
+        $otherTeam = $this->insertTeamFixture(['slug' => 'other', 'name' => 'Other']);
+        $eligible = User::factory()->create(['name' => 'Alice Fixture', 'email' => 'alice@example.test']);
+        $disabled = User::factory()->create(['name' => 'Alice Disabled', 'is_disabled' => true]);
+        $member = User::factory()->create(['name' => 'Alice Member']);
+        User::factory()->unverified()->create(['name' => 'Alice Unverified']);
+        DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $member->id]);
+
+        $this->actingAs($admin);
+        $url = '/api/v1/teams/'.$team.'/users/';
+        $headers = ['X-Expected-Account' => $admin->id];
+        $this->getJson($url.'admission-candidates?q=al', $headers)->assertUnprocessable();
+        $this->getJson($url.'admission-candidates?q=Alice', $headers)->assertOk()
+            ->assertExactJson(['data' => [['id' => $eligible->id, 'name' => 'Alice Fixture', 'email_hint' => 'a•••@e•••']]]);
+        $this->getJson($url.'admission-candidates?q=alice%40example.test', $headers)->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/teams/'.$otherTeam.'/users/admission-candidates?q=Alice', $headers)->assertNotFound();
+        $this->postJson($url.'admissions', ['candidate_id' => $disabled->id, 'password' => self::PASSWORD], self::ORIGIN)
+            ->assertNotFound();
+        $this->postJson($url.'admissions', ['candidate_id' => $eligible->id, 'email' => $eligible->email, 'password' => self::PASSWORD], self::ORIGIN)
+            ->assertUnprocessable();
+        $this->postJson($url.'admissions', ['candidate_id' => $eligible->id, 'password' => self::PASSWORD], self::ORIGIN)
+            ->assertNoContent();
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $eligible->id]);
+        $this->getJson($url.'admission-candidates?q=Alice', $headers)->assertOk()->assertJsonCount(0, 'data');
+
+        InstanceSettings::set('team_direct_add', false);
+        $invited = User::factory()->unverified()->create(['name' => 'Invitee Without Verification']);
+        $this->getJson($url.'admission-candidates?q=Invitee', $headers)->assertOk()->assertJsonPath('data.0.id', $invited->id);
+        $this->postJson($url.'invitations', ['candidate_id' => $invited->id, 'password' => self::PASSWORD], self::ORIGIN)
+            ->assertNoContent(202);
+        $this->assertDatabaseCount('team_invitations', 1);
+        $this->assertDatabaseCount('jobs', 1);
+        $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $invited->id]);
     }
 
     #[DataProvider('decisions')]
