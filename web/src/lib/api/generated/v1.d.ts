@@ -1951,6 +1951,11 @@ export interface components {
              * @description Last recorded successful explicit sign-in, null for accounts without a recorded sign-in.
              */
             last_login_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Last sampled server-accepted Portal presence heartbeat, active or idle, at most once per minute. Null means no recorded observation. Not a login or offline timestamp.
+             */
+            last_seen_at?: string | null;
             teams?: components["schemas"]["UserDirectoryTeam"][];
             presence?: {
                 /** @enum {string} */
