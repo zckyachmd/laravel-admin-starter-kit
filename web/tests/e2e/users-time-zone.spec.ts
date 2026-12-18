@@ -9,11 +9,11 @@ test('user directory dates use account preference after the application fallback
     app_name: 'Starter Kit', portal_prefix: '', password_recovery: 'off', passkey_sign_in: false, display_timezone: 'Asia/Jakarta',
   } } }));
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: '019b0000-0000-7000-8000-000000000007', name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light', timezone } },
   } }));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
-    data: [{ id: 42, name: 'Fixture Person', email: 'fixture@example.test', is_admin: false, is_disabled: false,
+    data: [{ id: '019b0000-0000-7000-8000-00000000002a', name: 'Fixture Person', email: 'fixture@example.test', is_admin: false, is_disabled: false,
       last_login_at: instant, created_at: instant }],
     meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, next_cursor: null },
   } }));
