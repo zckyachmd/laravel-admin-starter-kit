@@ -154,6 +154,16 @@ its original application revision and a verified backup. Do not point this
 release's migrate command at that database. Plan any data migration separately;
 do not mix workers or browser builds across incompatible releases.
 
+## Existing installations: schema and worker cutover
+
+Use the reviewed schema plan and matching API, web, and worker artifacts.
+Pause producers and let active jobs finish before replacing workers. Do not
+expose the new directory export UI/API while an older worker can still consume
+its jobs: an older worker could ignore the selected columns and write the
+legacy projection. The new worker can process queued legacy export requests.
+In staging, verify an export that hides one optional field, then open the
+result and confirm the field is absent and the remaining columns are in order.
+
 ## Installer concurrency
 
 `php artisan app:install` acquires a file lock before migrations, including when the default cache uses the database. A second invocation using the same configured file lock directory exits with status `1` and reports that the installer is already running. Wait for the first process to finish before retrying. Laravel's default lock expires one hour after acquisition if it is still held.
