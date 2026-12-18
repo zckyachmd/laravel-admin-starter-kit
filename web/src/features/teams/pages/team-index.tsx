@@ -1,8 +1,7 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, InfoIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CircleAlertIcon, InfoIcon, NetworkIcon, PlusIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeading } from '@/components/page-heading';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
@@ -20,6 +19,7 @@ import { TeamIndexTable } from '../components/team-index-table';
 import { teamWorkspaceHref, type TeamDestination } from '../lib/team-workspace-links';
 import { readTeamIndexQuery, teamIndexMaxSearch, teamIndexSearch, teamIndexSorts, type TeamIndexColumn, type TeamIndexQuery, type TeamIndexStatus } from '../lib/team-index-query';
 import '@/features/users/pages/users-directory.css';
+import '@/features/users/components/directory-empty.css';
 import './team-index.css';
 
 export function TeamIndex({ identity, locale, controlsDisabled, updateIdentity, expireSession }: {
@@ -161,12 +161,20 @@ export function TeamIndex({ identity, locale, controlsDisabled, updateIdentity, 
       </div>
     </div>
     <section className="users-panel teams-index-panel" aria-busy={!current} aria-label={t.title}>
-      {current?.error !== undefined ? <div className="teams-index-feedback">
-        <Alert variant="warning"><AlertDescription>{current.error === 403 ? t.denied : t.unavailable}</AlertDescription></Alert>
+      {current?.error !== undefined ? <div className="users-table-empty">
+        <div className="users-empty-mark" aria-hidden="true"><CircleAlertIcon size={21} strokeWidth={1.7} /></div>
+        <div className="users-empty-message" role="alert">
+          <h2>{current.error === 403 ? t.denied : t.unavailableTitle}</h2>
+          {current.error !== 403 && <p>{t.unavailable}</p>}
+        </div>
         {current.error !== 403 && <Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>{t.retry}</Button>}
-      </div> : current?.page && !data?.data.length ? <div className="teams-index-feedback">
-        <p role="status">{q || status ? t.noMatches : t.empty}</p>
-        {(q || status) && <Button variant="secondary" onClick={clearFilters}>{t.clearFilters}</Button>}
+      </div> : current?.page && !data?.data.length ? <div className="users-table-empty">
+        <div className="users-empty-mark" aria-hidden="true">{q || status ? <SearchXIcon size={21} strokeWidth={1.7} /> : <NetworkIcon size={21} strokeWidth={1.7} />}</div>
+        <div className="users-empty-message" role="status" aria-atomic="true">
+          <h2>{q || status ? t.noMatchesTitle : t.empty}</h2>
+          <p>{q || status ? t.noMatches : t.emptyDescription}</p>
+        </div>
+        {(q || status) && <Button variant="secondary" onClick={clearFilters}>{t.showAll}</Button>}
       </div> : <>
         {!current && <span role="status" className="sr-only">{t.loading}</span>}
         <div className="users-page-rows"><TeamIndexTable rows={data?.data ?? []} loading={!current} sort={sort} locale={locale}

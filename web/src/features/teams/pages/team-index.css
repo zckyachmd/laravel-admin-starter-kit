@@ -22,8 +22,6 @@
 .teams-index-team-link { text-decoration: none; color: inherit; }
 .teams-index-team-link:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .teams-index-team-description { color: var(--muted); font-size: .75rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.teams-index-feedback { min-block-size: 9rem; display: grid; align-content: center; justify-items: center; padding: 1rem; gap: .6rem; text-align: center; }
-.teams-index-feedback p { margin: 0; }
 .teams-index-pager { display: flex; justify-content: end; align-items: center; gap: .5rem; padding: .5rem; border-block-start: 1px solid var(--line); }
 .teams-index-pager span { color: var(--muted); font-size: .8rem; }
 .teams-index-pager button { min-block-size: 44px; }
