@@ -15,6 +15,8 @@ for (const width of [320,390,1440]) test('first detail open keeps the same direc
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await expect(page).toHaveURL(/dashboard/);
   await page.goto(prefix + '/users?lang=en');
+  const bar = page.locator('.portal-route-progress');
+  await expect(bar).toHaveAttribute('data-state', 'idle');
   const row = page.getByRole('button',{name:'Actions for Fixture user 12'});
   await row.scrollIntoViewIfNeeded();
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -33,6 +35,15 @@ for (const width of [320,390,1440]) test('first detail open keeps the same direc
     const dir = document.querySelector<HTMLElement>('.users-directory')!;
     const table = dir.querySelector<HTMLElement>('.data-table-viewport')!;
     dir.dataset.motionFixture = 'same';
+    const bar = document.querySelector<HTMLElement>('.portal-route-progress')!;
+    bar.dataset.drawerFixture = 'same';
+    const routeProgress: string[] = [];
+    const watchProgress = new MutationObserver(() => {
+      const progress = document.querySelector<HTMLElement>('.portal-route-progress');
+      if (progress !== bar || progress?.dataset.state !== 'idle') routeProgress.push(progress?.dataset.state ?? 'remounted');
+    });
+    watchProgress.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+    (window as typeof window & { drawerProgress?: string[] }).drawerProgress = routeProgress;
     const samples: Array<{ at:number; directory?:string; scroll?:number; workspace?:number; document?:number; pending:boolean; drawerLeft?:number }> = [];
     const start=performance.now();
     function frame(){
@@ -64,6 +75,8 @@ for (const width of [320,390,1440]) test('first detail open keeps the same direc
   await page.getByRole('menuitem',{name:'View details'}).click();
   const drawer=page.getByRole('dialog',{name:'User details'});
   await expect(drawer).toBeVisible();
+  await expect(drawer.locator('[data-slot="skeleton"]').first()).toBeVisible();
+  await expect(bar).toHaveAttribute('data-state', 'idle');
   const dir=process.env.FIRST_DRAWER_CAPTURE_DIR;
   if(dir) await page.screenshot({path:dir+'/opening-'+width+'.png',animations:'allow'});
   await expect(drawer.getByRole('heading',{name:'Fixture user 12'})).toBeVisible();
@@ -85,5 +98,8 @@ for (const width of [320,390,1440]) test('first detail open keeps the same direc
   await drawer.getByRole('button',{name:'Close user details'}).click();
   await expect(page).toHaveURL(/\/users\?lang=en$/);
   await expect(row).toBeFocused();
+  await expect(bar).toHaveAttribute('data-drawer-fixture', 'same');
+  await expect(bar).toHaveAttribute('data-state', 'idle');
+  expect(await page.evaluate(() => (window as typeof window & { drawerProgress?: string[] }).drawerProgress)).toEqual([]);
   expect(await read()).toMatchObject({ top: original.table, workspace: original.workspace, document: original.document });
 });

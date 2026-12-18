@@ -9,7 +9,7 @@ import './route-chrome.css';
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    portal?: { title?: (locale: Locale) => string | undefined };
+    portal?: { title?: (locale: Locale) => string | undefined; progressGroup?: string };
   }
 }
 
@@ -49,18 +49,26 @@ export function useWorkspacePresentation(title: string, locale?: Locale) {
 }
 
 export function RouteChrome() {
-  const { pathname, search, key } = usePortalLocation();
+  const { search, key } = usePortalLocation();
   const [workspacePending, setWorkspacePending] = useState(false);
   const [workspacePresentation, setWorkspacePresentation] = useState<WorkspacePresentation | null>(null);
-  const [routeProgress, setRouteProgress] = useState({ pathname, changed: false });
   const router = useRouter();
+  // Routes within one visible surface (such as a list and its drawer) use local loading feedback.
+  const progressKey = (pathname: string) => {
+    const group = router.getMatchedRoutes(pathname)[0].findLast((route) => route.options.staticData?.portal?.progressGroup)
+      ?.options.staticData?.portal?.progressGroup;
+    return group ? 'group:' + group : pathname;
+  };
+  const surface = useRouterState({ select: (state) => progressKey(state.location.pathname) });
+  const [routeProgress, setRouteProgress] = useState({ surface, changed: false });
   const action = useRef('REPLACE');
   const history: RouterHistory = router.history;
   useLayoutEffect(() => history.subscribe(({ action: change }) => { action.current = change.type; }), [history]);
   // An automatic entry redirect belongs to the existing boot bar, not a new completion.
-  if (routeProgress.pathname !== pathname) setRouteProgress({ pathname, changed: action.current !== 'REPLACE' });
+  if (routeProgress.surface !== surface) setRouteProgress({ surface, changed: action.current !== 'REPLACE' });
   const pathPending = useRouterState({ select: (state) =>
-    state.isLoading && state.location.pathname !== state.resolvedLocation?.pathname,
+    state.isLoading && state.location.pathname !== state.resolvedLocation?.pathname
+      && (!state.resolvedLocation || progressKey(state.location.pathname) !== progressKey(state.resolvedLocation.pathname)),
   });
   const fallbackLocale = useAuthLocale(new URLSearchParams(search).get('lang'));
   const activeWorkspace = workspacePresentation?.locationKey === key ? workspacePresentation : undefined;
@@ -75,7 +83,7 @@ export function RouteChrome() {
   const pending = pathPending || (routeProgress.changed && workspacePending);
   // Search-only changes (e.g. changing language) keep both the page and bar mounted.
   return <>
-    <div aria-hidden="true" key={pathname}
+    <div aria-hidden="true" key={surface}
       className="portal-route-progress" data-state={pending ? 'pending' : routeProgress.changed ? 'settled' : 'idle'} />
     <WorkspacePresentationContext value={setWorkspacePresentation}>
       <WorkspacePendingContext value={setWorkspacePending}><Outlet /></WorkspacePendingContext>

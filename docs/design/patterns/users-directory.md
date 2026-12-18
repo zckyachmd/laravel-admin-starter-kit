@@ -59,3 +59,8 @@ from sign-in methods; show the count only when the API provides it for the
 reviewer, distinguish unknown from zero, and never substitute a device list
 or an unsupported per-device action. History keeps its flat event list and a
 separate event detail with reason before normally collapsed changes.
+
+Opening, switching tabs in, or closing a directory drawer stays on the same
+workspace surface and does not start the global navigation progress bar.
+Use the drawer's own skeleton for pending data. Full page navigation keeps
+its existing progress treatment.
