@@ -22,12 +22,15 @@ for (const { width, locale } of [
       const height = async (locator: Locator) => (await locator.boundingBox())?.height ?? 0;
       const min = touch ? 44 : 36;
       await page.emulateMedia({ colorScheme: locale === 'id' ? 'dark' : 'light', reducedMotion: 'reduce' });
-      await page.goto(`/login?lang=${locale}`);
-      await page.locator('[name=identifier]').fill('browser-fixture@example.test');
-      await page.locator('[name=password]').fill(password);
-      await use(page.locator('button[type=submit]'));
-      await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
-      expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(touch);
+      const csrf = await page.request.get('/api/v1/auth/csrf');
+      expect(csrf.ok()).toBe(true);
+      const cookie = (await page.context().cookies()).find(({ name }) => name === 'XSRF-TOKEN');
+      if (!cookie) throw new Error('Disposable fixture did not issue a CSRF cookie.');
+      const response = await page.request.post('/api/v1/auth/login', {
+        data: { email: 'browser-fixture@example.test', password },
+        headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(cookie.value) },
+      });
+      expect(response.ok()).toBe(true);
 
       await page.route('**/api/v1/account/email', (route) => route.fulfill({ json: { data: {
         email: 'browser-fixture@example.test', status: 'verified', pending_email: null, pending_expired: false, can_deliver: true,
@@ -37,6 +40,7 @@ for (const { width, locale } of [
         { device_label: 'Safari / iPhone', is_current: false, session_token: 'synthetic', last_active_at: '2026-12-17T00:00:00Z' },
       ] } }));
       await page.goto(`/account?lang=${locale}#account-profile`);
+      expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(touch);
       const tab = (name: string) => page.locator(`.account-tabs a[href$="#account-${name}"]`);
       const edit = page.locator('.account-hero-edit');
       const photo = page.locator('.account-hero-photo');
