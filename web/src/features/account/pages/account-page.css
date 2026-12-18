@@ -330,5 +330,7 @@
     max-inline-size: 100%;
   }
   .account-signin-methods > .account-row > button, .account-method-menu-trigger { padding-inline: .75rem; }
+  /* The wrapped action is now left-aligned, so open the menu into the row. */
+  .portal-popover-content.account-method-menu { inset-inline: 0 auto; }
   .account-preferences form > .account-dialog-footer { flex-direction: column; }
 }
