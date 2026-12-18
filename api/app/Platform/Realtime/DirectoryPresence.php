@@ -2,6 +2,7 @@
 
 namespace App\Platform\Realtime;
 
+use App\Models\User;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -27,23 +28,42 @@ final class DirectoryPresence
             && ReverbTransport::capability($request) !== null;
     }
 
-    public function renew(int $account, string $sessionId, string $tabId, bool $active): void
+    public function renew(int $account, string $sessionId, string $tabId, bool $active): ?int
     {
         $key = self::key($account);
         $tab = hash('sha256', $sessionId.'|'.$tabId);
         try {
-            Cache::lock($key.':lock', 5)->block(1, static function () use ($key, $tab, $active): void {
+            return Cache::lock($key.':lock', 5)->block(1, static function () use ($key, $tab, $active): ?int {
                 $now = now()->timestamp;
                 $entries = Cache::get($key, []);
                 $entries = array_filter($entries, static fn (array $entry) => $entry['until'] > $now);
                 if (! isset($entries[$tab]) && count($entries) >= 12) {
-                    return;
+                    return null;
                 }
                 $entries[$tab] = ['active' => $active, 'until' => $now + self::LEASE_SECONDS];
-                Cache::put($key, $entries, self::OBSERVATION_SECONDS);
+
+                return Cache::put($key, $entries, self::OBSERVATION_SECONDS) ? $now : null;
             });
         } catch (LockTimeoutException) {
             abort(503, 'Presence is temporarily unavailable.');
+        }
+    }
+
+    public function recordLastSeen(int $account, int $observedAt): void
+    {
+        try {
+            if (! Cache::add(self::key($account).':last-seen', true, 60)) {
+                return;
+            }
+
+            $observed = Carbon::createFromTimestampUTC($observedAt);
+            $threshold = $observed->copy()->subMinute();
+            User::query()->toBase()->where('id', $account)->where('is_disabled', false)->where('requires_setup', false)
+                ->where(fn ($query) => $query->whereNull('last_seen_at')->orWhere('last_seen_at', '<=', $threshold))
+                ->update(['last_seen_at' => $observed]);
+        } catch (\Exception $exception) {
+            // Last seen is supplemental; an accepted live lease remains usable.
+            report($exception);
         }
     }
 

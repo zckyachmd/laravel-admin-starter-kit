@@ -25,6 +25,7 @@ final class UserDirectoryEntry
             'platform_role' => $platformRole,
             'created_at' => $user->created_at?->toISOString(),
             'last_login_at' => $user->last_login_at?->toISOString(),
+            'last_seen_at' => $user->last_seen_at?->toISOString(),
             'is_admin' => $user->is_admin,
             'is_disabled' => $user->is_disabled,
             ...($showTeams ? ['teams' => $user->teams->map(static fn (Team $team): array => ['id' => $team->id, 'name' => $team->name])->all()] : []),

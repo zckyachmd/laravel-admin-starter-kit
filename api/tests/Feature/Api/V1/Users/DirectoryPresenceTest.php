@@ -49,12 +49,26 @@ final class DirectoryPresenceTest extends TestCase
         $this->actingAs($admin)->postJson($origin.self::AUTH, $signal, $header)->assertOk()->assertJsonStructure(['auth']);
         $this->postJson($origin.self::AUTH, [...$signal, 'channel_name' => 'private-directory.other'], $header)->assertForbidden();
         $this->postJson($origin.self::RENEW, $pulse, ['X-Expected-Account' => (string) $other->id])->assertConflict();
+        $this->assertNull($admin->fresh()->last_seen_at);
+        $this->assertNull($other->fresh()->last_seen_at);
         $this->freezeTime();
+        $firstSeen = now()->startOfSecond();
         Queue::fake();
         $this->postJson($origin.self::RENEW, $pulse, $header)->assertNoContent();
         $this->postJson($origin.self::RENEW, $pulse, $header)->assertNoContent();
         Queue::assertPushed(BroadcastDirectoryPresenceChanged::class, 1);
         Queue::assertPushed(BroadcastDirectoryPresenceChanged::class, fn ($job) => $job->dueAt > now()->timestamp && $job->dueAt <= now()->timestamp + 10);
+
+        $this->assertEquals($firstSeen, $admin->fresh()->last_seen_at);
+        $this->getJson($origin.'/api/v1/users?q=Viewer')->assertOk()
+            ->assertJsonPath('data.0.last_seen_at', $firstSeen->toISOString());
+        $this->travel(59)->seconds();
+        $this->postJson($origin.self::RENEW, [...$pulse, 'active' => false], $header)->assertNoContent();
+        $this->assertEquals($firstSeen, $admin->fresh()->last_seen_at);
+        $this->travel(1)->seconds();
+        $this->postJson($origin.self::RENEW, [...$pulse, 'active' => false], $header)->assertNoContent();
+        $lastSeen = now()->startOfSecond();
+        $this->assertEquals($lastSeen, $admin->fresh()->last_seen_at);
 
         $presence = app(DirectoryPresence::class);
         $presence->renew($other->id, 'session', 'tab-1', false);
@@ -63,7 +77,7 @@ final class DirectoryPresenceTest extends TestCase
             ->assertJsonPath('meta.realtime_presence_channel', 'private-directory.presence');
         $presence->renew($other->id, 'session', 'tab-2', true);
         $this->getJson($origin.'/api/v1/users?q=Observed')->assertOk()->assertJsonPath('data.0.presence.state', 'online');
-        $this->getJson($origin.'/api/v1/users?q=Unobserved')->assertOk()->assertJsonMissingPath('data.0.presence');
+        $this->getJson($origin.'/api/v1/users?q=Unobserved')->assertOk()->assertJsonMissingPath('data.0.presence')->assertJsonPath('data.0.last_seen_at', null);
         $this->assertArrayNotHasKey($never->id, $presence->snapshot([$never->id]));
 
         $this->travel(91)->seconds();
@@ -71,6 +85,11 @@ final class DirectoryPresenceTest extends TestCase
         $this->travel(10)->minutes();
         $this->getJson($origin.'/api/v1/users?q=Observed')->assertOk()->assertJsonMissingPath('data.0.presence');
 
+        $this->getJson($origin.'/api/v1/users?q=Viewer')->assertOk()
+            ->assertJsonMissingPath('data.0.presence')
+            ->assertJsonPath('data.0.last_seen_at', $lastSeen->toISOString());
+        $this->actingAs($other)->getJson($origin.'/api/v1/users?q=Viewer')->assertForbidden();
+        $this->actingAs($admin);
         config(['realtime.enabled' => false]);
         $this->postJson($origin.self::RENEW, $pulse, $header)->assertNotFound();
         $this->getJson($origin.'/api/v1/users')->assertOk()->assertJsonMissingPath('meta.realtime_presence_channel');

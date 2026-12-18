@@ -4357,6 +4357,10 @@ components:
           type: [string, 'null']
           format: date-time
           description: Last recorded successful explicit sign-in, null for accounts without a recorded sign-in.
+        last_seen_at:
+          type: [string, 'null']
+          format: date-time
+          description: Last sampled server-accepted Portal presence heartbeat, active or idle, at most once per minute. Null means no recorded observation. Not a login or offline timestamp.
         teams:
           type: array
           items:

@@ -60,9 +60,9 @@ class UserDirectoryTest extends TestCase
         $security = ['email_verified' => true, 'passkey_configured' => false, 'totp_configured' => false];
         $this->actingAs($admin, 'web')->getJson(self::PATH)->assertOk()->assertExactJson([
             'data' => [
-                ['id' => $first->id, 'created_at' => $first->created_at->toISOString(), 'last_login_at' => null, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true, 'security' => $security, 'status_revision' => 0],
-                ['id' => $second->id, 'created_at' => $second->created_at->toISOString(), 'last_login_at' => null, 'name' => 'Alex', 'email' => 'second@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
-                ['id' => $admin->id, 'created_at' => $admin->created_at->toISOString(), 'last_login_at' => null, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
+                ['id' => $first->id, 'created_at' => $first->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'first@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => true, 'security' => $security, 'status_revision' => 0],
+                ['id' => $second->id, 'created_at' => $second->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Alex', 'email' => 'second@example.test', 'platform_role' => null, 'is_admin' => false, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
+                ['id' => $admin->id, 'created_at' => $admin->created_at->toISOString(), 'last_login_at' => null, 'last_seen_at' => null, 'name' => 'Zoe', 'email' => 'zoe@example.test', 'platform_role' => 'super-admin', 'is_admin' => true, 'is_disabled' => false, 'security' => $security, 'status_revision' => 0],
             ],
             'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 3, 'stats' => $stats, 'can_change_status' => true],
         ]);

@@ -20,7 +20,10 @@ final class RenewPresence
         abort_unless($actor->can('access-admin') || (config('permission.teams') === true
             && config('auth.access.team_workspace_enabled') === true && $workspaces->current($actor, null) !== null), 403);
         $data = $request->validate(['tab_id' => ['required', 'uuid'], 'active' => ['required', 'boolean:strict']]);
-        $presence->renew($actor->id, $request->session()->getId(), strtolower($data['tab_id']), $data['active']);
+        $observedAt = $presence->renew($actor->id, $request->session()->getId(), strtolower($data['tab_id']), $data['active']);
+        if ($observedAt !== null) {
+            $presence->recordLastSeen($actor->id, $observedAt);
+        }
 
         // Read at the end of the window so a later heartbeat cannot be lost behind an earlier one.
         $dueAt = (intdiv(now()->timestamp, 10) + 1) * 10;

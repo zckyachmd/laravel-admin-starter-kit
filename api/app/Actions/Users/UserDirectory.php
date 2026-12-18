@@ -51,7 +51,7 @@ final readonly class UserDirectory
      */
     public function project(Builder $query, ?array $teamIds, bool $canChangeStatus): void
     {
-        $query->select(['id', 'name', 'email', 'created_at', 'last_login_at', 'is_admin', 'is_disabled', 'requires_setup']);
+        $query->select(['id', 'name', 'email', 'created_at', 'last_login_at', 'last_seen_at', 'is_admin', 'is_disabled', 'requires_setup']);
         if ($canChangeStatus) {
             $query->addSelect('status_revision')->selectRaw('CASE WHEN email_verified_at IS NULL THEN 0 ELSE 1 END AS email_verified')
                 ->selectRaw('CASE WHEN two_factor_secret IS NOT NULL AND two_factor_confirmed_at IS NOT NULL THEN 1 ELSE 0 END AS totp_configured')
