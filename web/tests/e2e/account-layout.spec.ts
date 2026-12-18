@@ -64,7 +64,7 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   const cleared = page.waitForResponse((response) => response.url().endsWith('/account/preferences') && response.request().method() === 'PUT');
   await save.click();
   expect((await (await cleared).json()).data.timezone).toBeNull();
-  await expect(zone).toHaveText('Application default');
+  await expect(zone).toHaveText('Application default (Asia/Jakarta)');
   await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
   await tabs.getByRole('link', { name: 'Security' }).click();
   const passwordTrigger = page.getByRole('button', { name: 'Change password' });

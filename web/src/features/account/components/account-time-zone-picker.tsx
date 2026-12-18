@@ -19,6 +19,8 @@ export function AccountTimeZonePicker({ locale, value, onChange, disabled }: {
   locale: Locale; value: string; onChange: (timeZone: string) => void; disabled: boolean;
 }) {
   const t = accountLayoutCopy[locale];
+  const applicationZone = applicationDisplayTimeZone();
+  const displayedZone = value || `${t.defaultZone} (${applicationZone})`;
   const description = useId();
   const group = useId();
   const [open, setOpen] = useState(false);
@@ -35,8 +37,8 @@ export function AccountTimeZonePicker({ locale, value, onChange, disabled }: {
     if (next) { setQuery(''); setSelected(value); }
     setOpen(next);
   }}>
-    <DialogTrigger asChild><Button variant="secondary" disabled={disabled} aria-label={`${t.timezone}: ${value || t.defaultZone}`}>
-      {value || t.defaultZone}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant="secondary" disabled={disabled} aria-label={`${t.timezone}: ${displayedZone}`}>
+      {displayedZone}</Button></DialogTrigger>
     <DialogContent className="account-zone-dialog" aria-describedby={description}>
       <DialogHeader title={t.chooseZone} closeLabel={t.close} />
       <div className="account-dialog-body account-zone-body">
@@ -50,7 +52,7 @@ export function AccountTimeZonePicker({ locale, value, onChange, disabled }: {
           {options.map((timeZone) => <label key={timeZone} className="account-row">
             <input type="radio" name={group} checked={selected === timeZone} onChange={() => setSelected(timeZone)} />
             <span className="account-row-copy"><strong>{timeZone ? city(timeZone) : t.defaultZone}</strong>
-              <small>{timeZone || applicationDisplayTimeZone()}</small></span>
+              <small>{timeZone || applicationZone}</small></span>
           </label>)}
           {!options.length && <p className="ui-muted pt-2 text-sm" role="status">{t.noZones}</p>}
         </fieldset>
