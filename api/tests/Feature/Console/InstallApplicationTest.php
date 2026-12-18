@@ -92,7 +92,7 @@ class InstallApplicationTest extends TestCase
             'username' => 'SETUP.ADMIN', 'password' => 'disposable-test-passphrase',
         ])->assertOk()->assertExactJson(['two_factor' => false]);
         $this->getJson('/api/v1/auth/session')
-            ->assertOk()->assertJsonPath('data.id', $admin->id)->assertJsonPath('data.username', 'setup.admin');
+            ->assertOk()->assertJsonPath('data.id', $admin->public_id)->assertJsonPath('data.username', 'setup.admin');
     }
 
     public function test_install_rejects_an_invalid_username_before_provisioning(): void

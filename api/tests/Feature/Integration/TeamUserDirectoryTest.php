@@ -56,7 +56,7 @@ class TeamUserDirectoryTest extends TestCase
         $url = "/api/fixture/teams/{$this->teamPublicId($design)}/users";
         $this->getJson($url.'?per_page=1')->assertOk()
             ->assertExactJson([
-                'data' => [['id' => $designer->id, 'name' => 'Alex Shared', 'email' => 'designer@example.test']],
+                'data' => [['id' => $designer->public_id, 'name' => 'Alex Shared', 'email' => 'designer@example.test']],
                 'meta' => ['current_page' => 1, 'last_page' => 2, 'per_page' => 1, 'total' => 2, 'can_manage_access' => false],
             ]);
         $this->getJson($url.'?per_page=1&page=2')->assertOk()->assertJsonPath('data.0.id', $actor->public_id);

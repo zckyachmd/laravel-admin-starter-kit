@@ -57,7 +57,7 @@ final class TeamObserverTest extends TestCase
             ->assertJsonPath('data.0.teams.0.id', $this->teamPublicId($default))->assertJsonCount(1, 'meta.teams')
             ->assertJsonPath('meta.stats.total', 2);
         $this->getJson('/api/v1/users?team_id='.$this->teamPublicId($observer))->assertNotFound();
-        $this->requestDirectoryExport($actor, ['team_id' => $observer, 'format' => 'xlsx'])->assertNotFound();
+        $this->requestDirectoryExport($actor, ['team_id' => $this->teamPublicId($observer), 'format' => 'xlsx'])->assertNotFound();
         $export = $this->requestDirectoryExport($actor, ['team_id' => $this->teamPublicId($default), 'q' => 'Synthetic'])->assertAccepted()->json('data.id');
         $this->runDirectoryExport($export);
         $this->get('/api/v1/users/exports/'.$export.'/download')->assertOk()
@@ -124,9 +124,9 @@ final class TeamObserverTest extends TestCase
         $this->useTeamSelection($selected);
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($team));
         $this->getJson($path.'/users')->assertOk()
-            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->id)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->public_id)
             ->assertJsonPath('meta.can_manage_access', false)
-            ->assertJsonMissing(['id' => $outsider->id]);
+            ->assertJsonMissing(['id' => $outsider->public_id]);
 
         $this->assertDatabaseHas('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team, 'causer_id' => $admin->id]);
         foreach (['/users/export', '/users/admission', '/roles', '/activity', '/audit-trail', '/notifications'] as $suffix) {
