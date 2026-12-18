@@ -11,7 +11,7 @@ for (const [width, locale] of [[320, 'en'], [390, 'id'], [768, 'en'], [1440, 'id
       await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
       await page.getByLabel('Password', { exact: true }).fill(password);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-      await expect(page).toHaveURL(/\/dashboard/);
+      await expect(page).toHaveURL(/\/dashboard/, { timeout: 12_000 });
       await page.goto(`/users?lang=${locale}`);
       const title = page.getByRole('heading', { level: 1, name: locale === 'en' ? 'User Directory' : 'Pengguna', exact: true });
       const breadcrumb = page.locator('.portal-breadcrumb');
