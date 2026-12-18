@@ -56,15 +56,18 @@ final class TeamAdministratorGuard
         $teamColumn = $columns['team_foreign_key'];
         $memberColumn = $columns['model_morph_key'];
         $roleColumn = $columns['role_pivot_key'] ?? 'role_id';
+        $connection = $team->getConnection();
+        $grammar = $connection->getQueryGrammar();
+        $memberMatch = $grammar->wrap('assignment.'.$memberColumn).' = '.PublicIds::asText($connection, 'users.id')->getValue($grammar);
 
-        return DB::table(config('permission.table_names.model_has_roles').' as assignment')
+        return $connection->table(config('permission.table_names.model_has_roles').' as assignment')
             ->selectRaw('1')
             ->join(config('permission.table_names.roles').' as role', 'role.id', '=', 'assignment.'.$roleColumn)
             ->where('role.'.$teamColumn, $team->id)
             ->where('role.guard_name', 'web')->where('role.name', 'admin')
             ->where('assignment.'.$teamColumn, $team->id)
             ->where('assignment.model_type', (new User)->getMorphClass())
-            ->whereColumn('assignment.'.$memberColumn, '=', PublicIds::asText($team->getConnection(), 'users.id'));
+            ->whereRaw($memberMatch);
     }
 
     /** Call inside a transaction with the affected team row locked. */
