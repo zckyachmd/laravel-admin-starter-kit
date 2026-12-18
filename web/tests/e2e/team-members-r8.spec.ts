@@ -105,6 +105,11 @@ test('Members uses exact Users avatar tooltips, scoped picker, and standard 320p
   await expect(confirm.getByRole('button', { name: 'Send transfer request' })).toBeDisabled();
   await confirm.getByLabel('Type Demo Roster to confirm').fill('Demo Roster');
   await confirm.getByLabel('Your password').fill(password);
+  const send = confirm.getByRole('button', { name: 'Send transfer request' });
+  const back = confirm.getByRole('button', { name: 'Back', exact: true });
+  const confirmPrimary = await send.boundingBox();
+  const confirmSecondary = await back.boundingBox();
+  expect(confirmPrimary && confirmSecondary && confirmPrimary.width > confirmSecondary.width && confirmPrimary.height < 54).toBe(true);
   await page.screenshot({ path: info.outputPath('members-transfer-proof-320.png'), animations: 'disabled' });
   await confirm.getByRole('button', { name: 'Send transfer request' }).click();
   await expect(page.getByText('Pending acceptance', { exact: true })).toBeVisible();

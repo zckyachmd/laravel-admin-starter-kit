@@ -31,3 +31,4 @@
 .team-roster-selected-account { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.45rem; }
 .team-roster-selected-account > span { display:grid; min-width:0; overflow-wrap:anywhere; }
 .team-roster-selected-account button { min-block-size:44px; }
+.team-roster-ownership-details > div { grid-template-columns: minmax(6rem, 38%) minmax(0,1fr); }

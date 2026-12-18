@@ -135,7 +135,7 @@ function HandoffDialog({ mode, ownership, teamId, accountId, teamName, locale, e
             <Button disabled={!recipient} onClick={() => setReview(true)}>{t.review}</Button>
           </div>
         </> : <form ref={reviewBody} tabIndex={-1} className="users-status-form" onSubmit={(event) => void submit(event)}>
-          <dl className="users-details">
+          <dl className="users-details team-roster-ownership-details">
             {ownership.owner && <div><dt>{t.owner}</dt><dd>{ownership.owner.name}</dd></div>}
             {(recipient || ownership.pending) && <div><dt>{t.recipient}</dt><dd>{recipient?.name ?? ownership.pending?.recipient.name}</dd></div>}
           </dl>
@@ -149,10 +149,10 @@ function HandoffDialog({ mode, ownership, teamId, accountId, teamName, locale, e
             <input id={uid + '-totp'} className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" disabled={busy} required/>
           </Field>}
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-          <div className="users-dialog-actions">
+          <div className="users-dialog-actions" data-slot="dialog-footer">
             <Button variant="secondary" disabled={busy} onClick={close}>{proofCopy.cancel}</Button>
             {mode === 'request' && <Button variant="secondary" disabled={busy} onClick={() => { setReview(false); setConfirmed(''); setError(undefined); }}>{t.back}</Button>}
-            <Button type="submit" disabled={busy || (mode === 'request' && confirmed !== teamName)} aria-busy={busy}>
+            <Button type="submit" data-dialog-primary disabled={busy || (mode === 'request' && confirmed !== teamName)} aria-busy={busy}>
               {mode === 'accept' ? t.accept : t.submit}
             </Button>
           </div>
