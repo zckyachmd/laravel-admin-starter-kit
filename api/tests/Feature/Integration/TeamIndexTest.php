@@ -23,7 +23,7 @@ final class TeamIndexTest extends TestCase
         $member = User::factory()->create();
         $a = $this->insertTeamFixture(['name' => 'Sample Alpha', 'slug' => 'sample-a']);
         $b = $this->insertTeamFixture(['name' => 'Sample Beta', 'slug' => 'sample-b']);
-        $this->insertTeamFixture(['name' => 'Sample Archived', 'slug' => 'sample-archived', 'archived_at' => now()]);
+        $archived = $this->insertTeamFixture(['name' => 'Sample Archived', 'slug' => 'sample-archived', 'archived_at' => now()]);
         DB::table('team_memberships')->insert(['team_id' => $b, 'user_id' => $member->id]);
 
         $path = '/api/v1/teams';
@@ -36,6 +36,9 @@ final class TeamIndexTest extends TestCase
         $this->getJson($path.'?q=sample&status=active&sort=owner_desc&page=2&per_page=1')->assertOk()->assertJsonPath('data.0.id', $b);
         $this->getJson($path.'?q=%25')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($path.'?sort=unknown')->assertUnprocessable();
+        $this->getJson($path.'?q=sample&sort=status_asc&per_page=1')->assertOk()->assertJsonPath('data.0.id', $a);
+        $this->getJson($path.'?q=sample&sort=status_asc&per_page=1&page=3')->assertOk()->assertJsonPath('data.0.id', $archived);
+        $this->getJson($path.'?q=sample&sort=status_desc&per_page=1')->assertOk()->assertJsonPath('data.0.id', $archived);
         $this->getJson($path.'?status=archived')->assertOk()->assertJsonPath('data.0.status', 'archived');
         $observerOnly = User::factory()->create();
         DB::transaction(fn () => app(PortalPermissions::class)->grant($observerOnly, PlatformRoles::APP_ADMIN));

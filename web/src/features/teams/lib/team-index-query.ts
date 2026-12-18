@@ -2,6 +2,7 @@ export const teamIndexSorts = {
   name: ['name_asc', 'name_desc'],
   owner: ['owner_asc', 'owner_desc'],
   members: ['members_asc', 'members_desc'],
+  status: ['status_asc', 'status_desc'],
 } as const;
 
 export type TeamIndexColumn = keyof typeof teamIndexSorts;

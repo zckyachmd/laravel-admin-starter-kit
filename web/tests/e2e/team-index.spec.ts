@@ -36,7 +36,7 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
     return route.abort();
   });
   await page.route(`**/api/v1/teams/${active.id}/workspace-navigation`, (route) => route.fulfill({ json: {
-    data: { access_requests: true, activity: true, audit_trail: true },
+    data: { invitations: true, access_requests: true, activity: true, audit_trail: true },
   } }));
   await page.route(`**/api/v1/teams/${active.id}/users*`, (route) => route.fulfill({ json: { data: [], meta: { last_page: 1 } } }));
   await page.goto(prefix + '/teams?lang=en&q=Customer');
@@ -61,6 +61,13 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   await memberCount.getByRole('button').click();
   await expect(memberCount).toHaveAttribute('aria-sort', 'descending');
   await expect.poll(() => requests.at(-1)?.get('sort')).toBe('members_desc');
+  const status = table.locator('th[data-column=status]');
+  await status.getByRole('button').click();
+  await expect(status).toHaveAttribute('aria-sort', 'ascending');
+  await expect.poll(() => requests.at(-1)?.get('sort')).toBe('status_asc');
+  await status.getByRole('button').press('Enter');
+  await expect(status).toHaveAttribute('aria-sort', 'descending');
+  await expect.poll(() => requests.at(-1)?.get('sort')).toBe('status_desc');
   await page.getByRole('button', { name: 'Status', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Archived', exact: true }).click();
   await expect(table.getByText('Recruitment 2025')).toBeVisible();
@@ -80,7 +87,7 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   await expect(menu.getByRole('menuitem', { name: 'Activity' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Open team' })).toHaveCount(0);
   await expect(menu.getByRole('menuitem', { name: 'Access requests' })).toBeVisible();
-  await expect(menu.getByRole('menuitem')).toHaveText(['Access requests', 'Activity', 'Audit trail', 'Team summary', 'Copy team link']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['Members', 'Invitations', 'Access requests', 'Activity', 'Audit trail', 'Team summary', 'Copy team link']);
   await expect(menu.getByRole('separator')).toHaveCount(1);
   await expect(menu.locator('[role="separator"] + [role="menuitem"]')).toHaveText('Team summary');
   await expect(menu.locator('.users-row-options-title')).toHaveText(active.name);
@@ -145,12 +152,12 @@ test('Teams Index fits at ' + width + 'px and never renders Create without serve
   expect(touchItem && touchItem.height >= 44).toBe(true);
   await page.screenshot({ path: info.outputPath('teams-index-observer-menu-' + width + '.png'), animations: 'disabled' });
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Sort owner', exact: true }).click();
+  await page.getByRole('button', { name: 'Sort', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Sort by Owner, ascending' }).click();
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'owner_asc');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-  const headingStart = await page.locator('th[data-column=members] button > span').boundingBox();
-  const valueStart = await page.locator('.teams-index-member-count').first().boundingBox();
+  const headingStart = await page.locator('th[data-column=status] button > span').boundingBox();
+  const valueStart = await page.locator('td[data-column=status] [data-slot=badge]').first().boundingBox();
   expect(headingStart && valueStart && Math.abs(headingStart.x - valueStart.x) < 2).toBe(true);
   await page.screenshot({ path: info.outputPath('teams-index-mobile.png'), animations: 'disabled' });
   const archivedRow = page.getByRole('row').filter({ hasText: archived.name });

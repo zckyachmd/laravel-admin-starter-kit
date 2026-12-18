@@ -8,6 +8,9 @@ it('persists Owner/Members sorting, status, and search without disturbing portal
     .toBe('lang=id&q=Bima&status=archived&sort=members_desc');
   expect(teamIndexSortHeader('owner', 'owner_desc')).toEqual({ direction: 'descending', next: 'owner_asc' });
   expect(teamIndexSortHeader('members', 'owner_desc')).toEqual({ direction: undefined, next: 'members_desc' });
+  expect(teamIndexSortHeader('name', undefined)).toEqual({ direction: 'ascending', next: 'name_desc' });
+  expect(teamIndexSortHeader('status', 'status_asc')).toEqual({ direction: 'ascending', next: 'status_desc' });
+  expect(readTeamIndexQuery(new URLSearchParams('sort=status_desc')).sort).toBe('status_desc');
 });
 
 it('normalizes unknown filters and invalid or over-limit API pages', () => {

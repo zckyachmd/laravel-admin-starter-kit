@@ -1,5 +1,5 @@
 .teams-index [data-slot=page-heading-actions] .ui-button {
-  display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; border-radius: var(--users-radius-control);
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; border-radius: var(--users-radius-control); padding-inline: 12px; font-size: .875rem; line-height: 1.25rem; font-weight: 600; white-space: nowrap;
 }
 .teams-index-stats {
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; padding: 6px;
@@ -27,17 +27,18 @@
 .teams-index-pager { display: flex; justify-content: end; align-items: center; gap: .5rem; padding: .5rem; border-block-start: 1px solid var(--line); }
 .teams-index-pager span { color: var(--muted); font-size: .8rem; }
 .teams-index-pager button { min-block-size: 44px; }
-.teams-index .users-toolbar .teams-index-compact-owner-sort { display: none; }
+.teams-index .users-toolbar .teams-index-compact-sort { display: none; }
 @container users-directory (max-width: 620px) {
-  .teams-index .users-toolbar .teams-index-compact-owner-sort { display: inline-flex; }
-  .teams-index-panel .data-table :is(th,td)[data-column=members] { width: auto; }
+  .teams-index .users-toolbar .teams-index-compact-sort { display: inline-flex; }
 }
 @container users-directory (max-width: 42rem) {
   .teams-index .users-toolbar-actions { grid-column: 1 / -1; justify-content: start; }
   .teams-index .users-toolbar-actions > button { flex: 0 0 auto; }
 }
 @container users-directory (max-width: 420px) {
-  .teams-index [data-slot=page-heading-actions], .teams-index [data-slot=page-heading-actions] button { inline-size: 100%; justify-content: center; }
+  .teams-index [data-slot=page-heading]:has([data-slot=page-heading-actions]) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px;
+  }
   .teams-index .users-toolbar-actions { margin-inline-start: 0; }
 }
 
@@ -64,20 +65,14 @@
 .teams-index-team-title { display: flex; align-items: baseline; gap: 4px; min-inline-size: 0; }
 .teams-index-team-chevron { flex: none; align-self: center; color: var(--muted); }
 .teams-index-panel .teams-index-mark { color: var(--muted); background: var(--canvas); }
-.teams-index-compact-status { display: none; }
-@container (max-width: 620px) {
-  .teams-index .teams-index-panel .teams-index-team-title strong { min-inline-size: 0; overflow: hidden; }
-  .teams-index-compact-status { display: inline-block; flex: none; color: var(--muted); font-size: .72rem; font-weight: 550; }
-}
-
 @container (max-width: 620px) {
   .teams-index .teams-index-panel .data-table :is(thead, tbody) > tr {
-    grid-template-columns: minmax(0, 1fr) minmax(82px, 25%) 48px;
+    grid-template-columns: minmax(0, 1fr) minmax(82px, 27%) 48px;
   }
-  .teams-index .teams-index-panel .data-table :is(th, td)[data-column=members] {
-    padding-inline: 5px;
+  .teams-index .teams-index-panel .data-table :is(th, td)[data-column=status] {
+    inline-size: auto; padding-inline: 5px;
   }
-  .teams-index .teams-index-panel .data-table thead [data-column=members] .users-sort-trigger {
+  .teams-index .teams-index-panel .data-table thead [data-column=status] .users-sort-trigger {
     margin-inline: 0;
     padding-inline: 0;
     inline-size: 100%;

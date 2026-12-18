@@ -1,4 +1,4 @@
-import { ActivityIcon, ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronRightIcon, ClipboardListIcon, EllipsisIcon, InfoIcon, Link2Icon, NetworkIcon, UserRoundPlusIcon } from 'lucide-react';
+import { ActivityIcon, ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, ClipboardListIcon, EllipsisIcon, InfoIcon, Link2Icon, MailIcon, NetworkIcon, UserRoundPlusIcon, UsersIcon } from 'lucide-react';
 import { cloneElement, useEffect, useState, type ComponentProps, type ReactElement } from 'react';
 import { DataTable, type DataColumn } from '@/components/data-table';
 import { Badge } from '@/components/ui/badge';
@@ -62,18 +62,19 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
 
   function sortHeader(column: TeamIndexColumn, label: string) {
     const { direction, next } = teamIndexSortHeader(column, sort);
-    const Icon = !direction ? ArrowUpDownIcon : direction === 'ascending' ? ArrowUpIcon : ArrowDownIcon;
+    const Icon = direction === 'ascending' ? ArrowUpIcon : ArrowDownIcon;
     return {
       sort: loading ? undefined : direction,
       label: <Button variant="ghost" className="users-sort-trigger" aria-label={t.sort(label, next.endsWith('_desc'))}
         onClick={() => { setMenu(undefined); changeSort(next); }}>
-        <span>{label}</span><Icon aria-hidden="true" size={14} />
+        <span>{label}</span>{direction && <Icon aria-hidden="true" size={14} />}
       </Button>,
     };
   }
   const renderedMenu = (choice: Menu, team: IndexTeam) => {
     const allowed = navigation?.choice === choice && access(team).canCheckShortcuts ? navigation.data : undefined;
     const shortcuts = [
+      ...(allowed?.invitations ? [{ id: 'invitations', label: t.invitations, icon: <MailIcon size={16} aria-hidden="true" />, select: () => open(team, 'invitations') }] : []),
       ...(allowed?.access_requests ? [{ id: 'requests', label: t.requests, icon: <UserRoundPlusIcon size={16} aria-hidden="true" />, select: () => open(team, 'access-requests') }] : []),
       ...(allowed?.activity ? [{ id: 'activity', label: t.activity, icon: <ActivityIcon size={16} aria-hidden="true" />, select: () => open(team, 'activity') }] : []),
       ...(allowed?.audit_trail ? [{ id: 'audit', label: t.audit, icon: <ClipboardListIcon size={16} aria-hidden="true" />, select: () => open(team, 'audit-trail') }] : []),
@@ -81,6 +82,8 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
     return <DirectoryRowMenu kind={choice.kind} label={t.actions(team.name)} visualLabel={team.name} className="teams-index-row-options"
       close={() => setMenu(undefined)} restore={() => choice.anchor.isConnected && choice.anchor.focus({ preventScroll: true })}
       items={[
+        ...(shortcuts.length > 0 && access(team).canOpen ? [{ id: 'members', label: t.members,
+          icon: <UsersIcon size={16} aria-hidden="true" />, select: () => open(team, 'members') }] : []),
         ...shortcuts,
         { id: 'summary', label: t.summary, separatorBefore: shortcuts.length > 0,
           icon: <InfoIcon size={16} aria-hidden="true" />, select: () => setSummary({ team, anchor: choice.anchor }) },
@@ -95,8 +98,7 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
     { id: 'name', scope: 'row', ...sortHeader('name', t.name), render: (team) => {
       const identity = <><span className="users-avatar teams-index-mark" aria-hidden="true"><NetworkIcon size={16} /></span>
         <span className="users-identity-label"><span className="teams-index-team-title"><strong>{team.name}</strong>
-          {access(team).canOpen && <ChevronRightIcon size={13} className="teams-index-team-chevron" aria-hidden="true"/>}
-          {team.status === 'archived' && <span className="teams-index-compact-status">{t.archived}</span>}</span>
+          {access(team).canOpen && <ChevronRightIcon size={13} className="teams-index-team-chevron" aria-hidden="true"/>}</span>
           {team.description && <span title={team.description} className="teams-index-team-description">{team.description}</span>}</span></>;
       return access(team).canOpen ? <a href={link(team)} className="users-identity teams-index-team-link"
         onClick={(event) => {
@@ -105,8 +107,8 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
         }}>{identity}</a> : <span className="users-identity">{identity}</span>;
     } },
     { id: 'owner', hideOnCompact: true, ...sortHeader('owner', t.owner), render: (team) => team.owner ? team.owner.name : <span className="ui-muted">{t.noOwner}</span> },
-    { id: 'members', ...sortHeader('members', t.members), render: (team) => <span className="teams-index-member-count">{number.format(team.member_count)}</span> },
-    { id: 'status', hideOnCompact: true, label: t.status, render: (team) => <Badge variant="outline">{team.status === 'archived' ? t.archived : t.active}</Badge> },
+    { id: 'members', hideOnCompact: true, ...sortHeader('members', t.members), render: (team) => <span className="teams-index-member-count">{number.format(team.member_count)}</span> },
+    { id: 'status', ...sortHeader('status', t.status), render: (team) => <Badge variant="outline">{team.status === 'archived' ? t.archived : t.active}</Badge> },
     { id: 'actions', label: <span className="sr-only">{t.actions('')}</span>, render: (team: IndexTeam) => {
       const current = !loading && menu?.id === team.id && menu.kind === 'dropdown' ? menu : undefined;
       return <DirectoryRowDropdown open={!!current} close={() => setMenu((previous) => previous?.id === team.id && previous.kind === 'dropdown' ? undefined : previous)}

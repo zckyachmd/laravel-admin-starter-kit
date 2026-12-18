@@ -25,7 +25,7 @@ final class ListTeams
             'page' => ['sometimes', 'integer', 'between:1,10000'],
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
             'status' => ['sometimes', Rule::in(['active', 'archived'])],
-            'sort' => ['sometimes', Rule::in(['name_asc', 'name_desc', 'members_asc', 'members_desc', 'owner_asc', 'owner_desc'])],
+            'sort' => ['sometimes', Rule::in(['name_asc', 'name_desc', 'members_asc', 'members_desc', 'owner_asc', 'owner_desc', 'status_asc', 'status_desc'])],
         ]);
         $query = Team::query()->select(['teams.id', 'teams.name', 'teams.description', 'teams.archived_at', 'owner.id as owner_id', 'owner.name as owner_name'])
             ->leftJoin('users as owner', 'owner.id', '=', 'teams.owner_user_id')->withCount('members');
@@ -46,6 +46,8 @@ final class ListTeams
             'name_desc' => $query->orderByRaw('LOWER(teams.name) DESC'),
             'owner_asc' => $query->orderByRaw('CASE WHEN owner.id IS NULL THEN 1 ELSE 0 END')->orderByRaw('LOWER(owner.name)'),
             'owner_desc' => $query->orderByRaw('CASE WHEN owner.id IS NULL THEN 1 ELSE 0 END')->orderByRaw('LOWER(owner.name) DESC'),
+            'status_asc' => $query->orderByRaw('CASE WHEN teams.archived_at IS NULL THEN 0 ELSE 1 END'),
+            'status_desc' => $query->orderByRaw('CASE WHEN teams.archived_at IS NULL THEN 1 ELSE 0 END'),
             default => null,
         };
         if (($filters['sort'] ?? null) !== 'name_desc') {

@@ -10332,7 +10332,7 @@ export interface operations {
                 per_page?: number;
                 status?: "active" | "archived";
                 /** @description Owner sorting uses the displayed name, placing unassigned owners last. */
-                sort?: "name_asc" | "name_desc" | "members_asc" | "members_desc" | "owner_asc" | "owner_desc";
+                sort?: "name_asc" | "name_desc" | "members_asc" | "members_desc" | "owner_asc" | "owner_desc" | "status_asc" | "status_desc";
             };
             header?: never;
             path?: never;

@@ -4314,7 +4314,7 @@ paths:
         - in: query
           name: sort
           description: Owner sorting uses the displayed name, placing unassigned owners last.
-          schema: { type: string, enum: [name_asc, name_desc, members_asc, members_desc, owner_asc, owner_desc] }
+          schema: { type: string, enum: [name_asc, name_desc, members_asc, members_desc, owner_asc, owner_desc, status_asc, status_desc] }
       responses:
         '200':
           description: Teams without roster or contact details

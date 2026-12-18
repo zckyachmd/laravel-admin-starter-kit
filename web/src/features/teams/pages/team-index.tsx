@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, InfoIcon, ListFilterIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, InfoIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeading } from '@/components/page-heading';
@@ -18,7 +18,7 @@ import { listTeams, type IndexTeam, type TeamsPage } from '../api/team-index-api
 import { CreateTeamDialog } from '../components/create-team-dialog';
 import { TeamIndexTable } from '../components/team-index-table';
 import { teamWorkspaceHref, type TeamDestination } from '../lib/team-workspace-links';
-import { readTeamIndexQuery, teamIndexMaxSearch, teamIndexSearch, type TeamIndexQuery, type TeamIndexStatus } from '../lib/team-index-query';
+import { readTeamIndexQuery, teamIndexMaxSearch, teamIndexSearch, teamIndexSorts, type TeamIndexColumn, type TeamIndexQuery, type TeamIndexStatus } from '../lib/team-index-query';
 import '@/features/users/pages/users-directory.css';
 import './team-index.css';
 
@@ -140,17 +140,23 @@ export function TeamIndex({ identity, locale, controlsDisabled, updateIdentity, 
       </form>
       <div className="users-toolbar-actions">
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="secondary" className="users-toolbar-action" aria-label={t.status}>
-          <ListFilterIcon aria-hidden="true" />{statusLabel(status)}<ChevronDownIcon className="users-toolbar-chevron" aria-hidden="true" />
+          {statusLabel(status)}<ChevronDownIcon className="users-toolbar-chevron" aria-hidden="true" />
         </Button></DropdownMenuTrigger><DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => patchQuery({ status: undefined, page: undefined })}>{t.allStatuses}</DropdownMenuItem>
           {(['active', 'archived'] as const).map((choice) => <DropdownMenuItem key={choice}
             onSelect={() => patchQuery({ status: choice, page: undefined })}>{statusLabel(choice)}</DropdownMenuItem>)}
         </DropdownMenuContent></DropdownMenu>
-        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="secondary" className="users-toolbar-action teams-index-compact-owner-sort">
-          {t.sortOwner}<ChevronDownIcon className="users-toolbar-chevron" aria-hidden="true" />
+        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="secondary" className="users-toolbar-action teams-index-compact-sort">
+          {t.sortMenu}<ChevronDownIcon className="users-toolbar-chevron" aria-hidden="true" />
         </Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => patchQuery({ sort: 'owner_asc', page: undefined })}><ArrowUpIcon size={16} aria-hidden="true" />{t.sort(t.owner, false)}</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => patchQuery({ sort: 'owner_desc', page: undefined })}><ArrowDownIcon size={16} aria-hidden="true" />{t.sort(t.owner, true)}</DropdownMenuItem>
+          {(['name', 'owner', 'members', 'status'] satisfies TeamIndexColumn[]).flatMap((column) =>
+            teamIndexSorts[column].map((choice, index) => {
+              const Icon = index ? ArrowDownIcon : ArrowUpIcon;
+              return <DropdownMenuItem key={choice} onSelect={() => patchQuery({ sort: choice, page: undefined })}>
+                <Icon size={16} aria-hidden="true" />{t.sort(t[column], Boolean(index))}
+              </DropdownMenuItem>;
+            }),
+          )}
         </DropdownMenuContent></DropdownMenu>
       </div>
     </div>
