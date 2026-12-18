@@ -44,9 +44,9 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await rowHeader.click({ button: 'right', position: { x: 15, y: 12 } });
   await expect(menu).toBeVisible();
   expect(Math.abs((await menu.boundingBox())!.x - (rowBounds.x + 15))).toBeLessThan(2);
-  await expect(menu.getByRole('group', { name: 'Access management' })).toBeVisible();
+  await expect(menu.getByRole('group', { name: 'Access management' })).toHaveCount(0);
   await expect(menu.getByRole('menuitem', { name: 'Security', exact: true })).toBeVisible();
-  await expect(menu.getByRole('separator')).toHaveCount(3);
+  await expect(menu.getByRole('separator')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
   await expect(action).toBeFocused();
@@ -410,9 +410,9 @@ for (const width of [320, 390]) {
       await trigger.tap();
       const menu = page.getByRole('menu', { name: 'Actions for Nara Lestari' });
       await expect(menu).toBeVisible();
-      await expect(menu.getByRole('group', { name: 'Access management' })).toBeVisible();
+      await expect(menu.getByRole('group', { name: 'Access management' })).toHaveCount(0);
       await expect(menu.getByRole('menuitem', { name: 'Security', exact: true })).toBeVisible();
-      await expect(menu.getByRole('separator')).toHaveCount(3);
+      await expect(menu.getByRole('separator')).toHaveCount(1);
       const { x, width: menuWidth } = (await menu.boundingBox())!;
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x + menuWidth).toBeLessThanOrEqual(width);

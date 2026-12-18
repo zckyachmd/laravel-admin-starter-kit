@@ -6,7 +6,7 @@ import type { operations } from '@/lib/api/generated/v1';
 import type { UsersQuery } from './users-api';
 
 type ExportPayload = operations['createUserDirectoryExport']['requestBody']['content']['application/json'];
-export type UserExportColumn = 'name' | 'application_role' | 'account_status';
+export type UserExportColumn = NonNullable<ExportPayload['columns']>[number];
 export type UserExportFormat = NonNullable<ExportPayload['format']>;
 export type UserExportFilters = Pick<UsersQuery, 'q' | 'status' | 'team_id' | 'sort'>;
 
