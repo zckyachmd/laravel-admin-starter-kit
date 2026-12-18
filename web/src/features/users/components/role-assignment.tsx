@@ -29,7 +29,8 @@ export function roleAssignmentAction(role: AssignableRole, hasAssignment: boolea
 
 type PlatformRole = 'super-admin' | 'app-admin' | null;
 
-export function RoleAssignmentDialog({ user, accountId, locale, close, expireSession, teamId, teamName, platformRole, canEdit = true, onChanged }: {
+export function RoleAssignmentDialog({ user, accountId, locale, close, expireSession, teamId, teamName, platformRole, canEdit = true, onChanged, contentClassName }: {
+  contentClassName?: string;
   user: { id: number; name: string }; accountId: number; teamId?: number; teamName?: string; platformRole?: PlatformRole;
   canEdit?: boolean; onChanged?: () => void; locale: Locale; close: () => void; expireSession: () => void;
 }) {
@@ -117,7 +118,7 @@ export function RoleAssignmentDialog({ user, accountId, locale, close, expireSes
   }
 
   return <Dialog open onOpenChange={(open) => { if (!open && !saving) close(); }}>
-    <DialogContent placement="responsive" className="p-4 sm:p-5" onPointerDownOutside={(event) => event.preventDefault()}
+    <DialogContent placement="responsive" className={`p-4 sm:p-5 ${contentClassName ?? ''}`} onPointerDownOutside={(event) => event.preventDefault()}
       onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }}
       onOpenAutoFocus={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
       onCloseAutoFocus={(event) => {

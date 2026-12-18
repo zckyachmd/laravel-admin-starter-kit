@@ -65,9 +65,9 @@ function InstanceRolePicker({ locale, expireSession, accountId, targetId }: Prop
   const canAssign = data?.meta.custom_role_assignment_available === true;
   const canEdit = (row: UserRow) => canAssign && !row.is_disabled && !row.is_admin && !row.platform_role && row.requires_setup !== true;
   const rows = data?.data.filter((row) => !!row.platform_role || canEdit(row));
-  return <section className="ui-panel mt-4 grid gap-3" aria-busy={!current}>
-    <h2 className="font-semibold">{headings[locale]}</h2>
-    <form onSubmit={search} role="search" className="flex flex-wrap items-end gap-2">
+  return <section className="roles-card roles-assignment ui-panel" aria-label={headings[locale]} aria-busy={!current}>
+    <h2 className="roles-heading">{headings[locale]}</h2>
+    <form onSubmit={search} role="search" className="roles-search">
       <label className="ui-field min-w-0 flex-1"><span>{t.search}</span>
         <input className="ui-input" type="search" name="q" defaultValue={filters.q} maxLength={maxSearchLength} />
       </label>
@@ -77,8 +77,8 @@ function InstanceRolePicker({ locale, expireSession, accountId, targetId }: Prop
     {current === 'failed' && <Alert variant="warning"><AlertDescription>{t.failed}</AlertDescription>
       <AlertAction><Button variant="secondary" onClick={() => { show(undefined); reload((revision) => revision + 1); }}>{t.retry}</Button></AlertAction>
     </Alert>}
-    {rows && (rows.length > 0 ? <ul className="divide-y divide-[var(--line)]">
-      {rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+    {rows && (rows.length > 0 ? <ul className="roles-rows">
+      {rows.map((row) => <li key={row.id} className="roles-row">
         <div className="min-w-0 wrap-anywhere"><strong>{row.name}</strong><p className="text-sm text-[var(--muted)]">{row.email}</p></div>
         <Button variant="secondary" aria-label={`${roleAssignmentLabel[locale]} · ${row.name}`} disabled={Boolean(selected)}
           onClick={(event) => { target.current = event.currentTarget; select(row); }}>{roleAssignmentLabel[locale]}</Button>
@@ -88,7 +88,7 @@ function InstanceRolePicker({ locale, expireSession, accountId, targetId }: Prop
       <Button variant="secondary" disabled={filters.page <= 1} onClick={() => filter({ ...filters, page: filters.page - 1 })}>{t.previous}</Button>
       <Button variant="secondary" disabled={filters.page >= data.meta.last_page} onClick={() => filter({ ...filters, page: filters.page + 1 })}>{t.next}</Button>
     </nav>}
-    {selected && <RoleAssignmentDialog accountId={accountId} user={selected} locale={locale} expireSession={expireSession}
+    {selected && <RoleAssignmentDialog contentClassName="roles-assignment-dialog" accountId={accountId} user={selected} locale={locale} expireSession={expireSession}
       platformRole={selected.platform_role} canEdit={canEdit(selected)} close={() => { select(undefined); requestAnimationFrame(() => target.current?.focus()); }} />}
   </section>;
 }

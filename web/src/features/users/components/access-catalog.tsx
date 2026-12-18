@@ -1,10 +1,10 @@
+import { ChevronDownIcon } from 'lucide-react';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { accessCatalogCopy as copy } from '@/locales/users';
 import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 import type { Locale } from '@/locales';
-import { RoleManagement } from './role-management';
 
 type Catalog = operations['readPortalAccessCatalog']['responses'][200]['content']['application/json']['data'];
 
@@ -16,13 +16,13 @@ export function AccessCatalog({ locale, expireSession, accountId, initiallyOpen 
   const [open, setOpen] = useState(initiallyOpen);
 
   return (
-    <div className="mt-4">
-      <button type="button" className="ui-button-secondary" aria-expanded={open} aria-controls={id}
-        onClick={() => setOpen(!open)}>{t.title}</button>
+    <section className="roles-card ui-panel" aria-label={t.title}>
+      <h2 className="roles-heading"><button type="button" className="roles-baseline-toggle" aria-expanded={open} aria-controls={id}
+        onClick={() => setOpen(!open)}>{t.title}<ChevronDownIcon aria-hidden="true" size={14} /></button></h2>
       <div id={id} hidden={!open}>
         {open && <AccessCatalogContent accountId={accountId} locale={locale} expireSession={expireSession} />}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -45,7 +45,7 @@ function AccessCatalogContent({ locale, expireSession, accountId }: { locale: Lo
   }, [attempt]);
 
   return (
-    <section className="ui-panel mt-4" aria-label={t.title}>
+    <>
       <p className="text-sm text-[var(--muted)]">{t.description}</p>
       {!result && <p role="status">{t.loading}</p>}
       {result === 'failed' ? (
@@ -57,7 +57,7 @@ function AccessCatalogContent({ locale, expireSession, accountId }: { locale: Lo
           }}>{t.retry}</button></AlertAction>
         </Alert>
       ) : result && (
-        <table className="mt-3 w-full text-left" aria-label={t.title}>
+        <table className="roles-baseline-table" aria-label={t.title}>
           <thead><tr>
             <th scope="col" className="pb-2 pr-2">{t.role}</th>
             <th scope="col" className="pb-2 pr-2">{t.signIn}</th>
@@ -72,7 +72,6 @@ function AccessCatalogContent({ locale, expireSession, accountId }: { locale: Lo
           ))}</tbody>
         </table>
       )}
-      <RoleManagement accountId={accountId} locale={locale} expireSession={expireSession} />
-    </section>
+    </>
   );
 }

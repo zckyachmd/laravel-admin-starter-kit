@@ -5,6 +5,7 @@ import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
+import './roles-page.css';
 import { readRoles, RoleWriteError, saveRole, type RoleDefinition, type RoleCatalog } from '../api/roles-api';
 
 export function RoleManagement({ locale, expireSession, teamId, accountId }: { locale: Locale; accountId: number; expireSession: () => void; teamId?: number }) {
@@ -46,9 +47,9 @@ export function RoleManagement({ locale, expireSession, teamId, accountId }: { l
     <AlertAction><Button variant="secondary" onClick={() => { setCatalog(undefined); setAttempt((current) => current + 1); }}>{t.retry}</Button></AlertAction>
   </Alert>;
 
-  return <section className="mt-5 border-t border-[var(--line)] pt-4" aria-labelledby={heading}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h3 id={heading} className="font-semibold">{t.title}</h3><p className="text-sm text-[var(--muted)]">{t.description}</p></div>
+  return <section className="roles-card ui-panel" aria-labelledby={heading}>
+    <div className="roles-section-header">
+      <div><h2 id={heading} className="roles-heading">{t.title}</h2><p className="text-sm text-[var(--muted)]">{t.description}</p></div>
       <Button variant="secondary" onClick={(event) => { trigger.current = event.currentTarget; setSaved(false); setEditor('new'); }}>{t.add}</Button>
     </div>
     {saved && <Alert role="status" variant="success" autoDismiss className="mt-3"><AlertDescription>{t.success}</AlertDescription></Alert>}
@@ -77,12 +78,16 @@ export function RoleManagement({ locale, expireSession, teamId, accountId }: { l
 export function RoleList({ locale, roles, edit }: { locale: Locale; roles: RoleDefinition[]; edit: (role: RoleDefinition, trigger: HTMLButtonElement) => void }) {
   const t = text[locale];
   return (
-    <ul className="mt-3 divide-y divide-[var(--line)]">
-      {roles.map((role) => <li key={role.id} className="flex flex-wrap justify-between gap-2 py-3">
+    <ul className="roles-rows">
+      {roles.map((role) => <li key={role.id} className="roles-row">
         <div className="min-w-0">
           <span className="break-words font-medium">{role.name}</span>
           <p className="text-xs text-[var(--muted)]">{role.is_system ? t.system : t.custom}</p>
-          <p className="mt-1 break-words text-sm text-[var(--muted)]">{role.permissions.join(', ') || t.noPermissions}</p>
+          {role.permissions.length > 0
+            ? <div className="roles-permission-tags" aria-label={t.permissions} role="group">
+              {role.permissions.map((permission) => <span key={permission}>{permission}</span>)}
+            </div>
+            : <p className="text-sm">{t.noPermissions}</p>}
         </div>
         {!role.is_system && <Button variant="secondary" aria-label={`${t.edit}: ${role.name}`} onClick={(event) => edit(role, event.currentTarget)}>{t.edit}</Button>}
       </li>)}
@@ -153,19 +158,19 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
   }
 
   return <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) dismiss(stale); }}
-    className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-[var(--native-dialog-backdrop)]">
-    <h3 id={heading} className="text-lg font-semibold">{role ? t.editRole : t.add}</h3>
+    className="roles-editor ui-panel">
+    <h2 id={heading} className="roles-heading">{role ? t.editRole : t.add}</h2>
     <p className="mt-1 text-sm text-[var(--muted)]">{t.description}</p>
     <form className="mt-4 grid gap-4" onSubmit={submit}>
       <label className="grid gap-1"><span>{t.name}</span><input className="ui-input" name="name" defaultValue={role?.name} required pattern="[a-z][a-z0-9]*(?:[.\-][a-z0-9]+)*" maxLength={64} disabled={saving} />
         <span className="text-xs text-[var(--muted)]">{t.nameHint}</span></label>
-      <fieldset className="grid gap-2" disabled={saving}><legend>{t.permissions}</legend>
+      <fieldset className="roles-permissions" disabled={saving}><legend>{t.permissions}</legend>
         {catalog.permissions.length === 0 && <p>{t.noPermissions}</p>}
-        {catalog.permissions.map((permission) => <label key={permission} className="flex min-w-0 items-start gap-2">
-          <input type="checkbox" className="mt-1 shrink-0" checked={selected.has(permission)} onChange={(event) => {
+        {catalog.permissions.map((permission) => <label key={permission} className="roles-permission-option">
+          <input type="checkbox" className="shrink-0" checked={selected.has(permission)} onChange={(event) => {
             const checked = event.currentTarget.checked;
             setSelected((old) => { const next = new Set(old); if (checked) next.add(permission); else next.delete(permission); return next; });
-          }} /><span className="break-all">{permission}</span>
+          }} /><span className="wrap-anywhere">{permission}</span>
         </label>)}
       </fieldset>
       <div className="grid gap-1">

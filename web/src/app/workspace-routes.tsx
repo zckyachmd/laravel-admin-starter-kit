@@ -106,10 +106,13 @@ function TeamsRoute() {
 function RolesRoute() {
   const { identity, locale, expireSession } = useWorkspaceOutlet();
   const teamId = identity.active_team_id ?? undefined;
-  return <><h1 className="ui-title">{accessTitles[locale].roles}</h1>
-    {teamId === undefined ? <><AccessCatalog key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} initiallyOpen />
-      {identity.navigation?.users === true && <InstanceRoleAssignments key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} />}</>
-      : <RoleManagement key={`${identity.id}:${teamId}`} accountId={identity.id} teamId={teamId} locale={locale} expireSession={expireSession} />}</>;
+  return <div className="roles-page"><h1 className="ui-title">{accessTitles[locale].roles}</h1>
+    <RoleManagement key={`${identity.id}:${teamId ?? 'application'}`} accountId={identity.id} teamId={teamId} locale={locale} expireSession={expireSession} />
+    {teamId === undefined && <>
+      {identity.navigation?.users === true && <InstanceRoleAssignments key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} />}
+      <AccessCatalog key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} initiallyOpen />
+    </>}
+  </div>;
 }
 
 function AccessRequestsRoute() {

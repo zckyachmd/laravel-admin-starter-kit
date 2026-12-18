@@ -40,7 +40,8 @@ test('admin creates and edits a custom role, but system roles are read only', as
 
   await page.reload();
   const customRole = roles.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Edit: review-team', exact: true }) });
-  await expect(customRole).toContainText('access.read, users.read');
+  await expect(customRole.getByText('access.read', { exact: true })).toBeVisible();
+  await expect(customRole.getByText('users.read', { exact: true })).toBeVisible();
   await expect(roles.getByRole('button', { name: 'Edit: reviewer', exact: true })).toHaveCount(0);
 });
 
@@ -123,6 +124,17 @@ for (const width of [320, 390, 768]) {
 
       const opener = page.getByRole('button', { name: 'Add custom role', exact: true });
       const dialog = page.getByRole('dialog');
+      const baseline = page.getByRole('region', { name: 'Role access', exact: true });
+      const assignments = page.getByRole('region', { name: 'Application role assignments', exact: true });
+      const search = assignments.getByRole('searchbox');
+      const apply = assignments.getByRole('button', { name: 'Apply filters' });
+      for (const control of [opener, search, apply]) {
+        expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      await baseline.getByRole('button', { name: 'Role access', exact: true }).tap();
+      await expect(baseline.getByRole('table')).toHaveCount(0);
+      await expect(opener).toBeVisible();
+      await expect(search).toBeVisible();
 
       await opener.tap();
       await expect(dialog).toBeVisible();
