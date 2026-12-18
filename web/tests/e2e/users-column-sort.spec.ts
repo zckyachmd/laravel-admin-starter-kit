@@ -50,8 +50,14 @@ for (const width of [390, 1440]) {
       const created = table.getByRole('columnheader', { name: 'Account created', exact: true });
       await login.getByRole('button').click();
       await expect(login).toHaveAttribute('aria-sort', 'descending');
-      await created.getByRole('button').click();
+      const viewport = page.locator('.users-page-rows');
+      const createdButton = created.getByRole('button');
+      await createdButton.scrollIntoViewIfNeeded();
+      const horizontal = await viewport.evaluate((element) => element.scrollLeft);
+      await createdButton.press('Enter');
       await expect(created).toHaveAttribute('aria-sort', 'descending');
+      await expect(createdButton).toBeFocused();
+      await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBe(horizontal);
       await expect(table.locator('th[aria-sort]')).toHaveCount(1);
       selectedSort = 'created_at_desc';
     } else {
@@ -59,12 +65,12 @@ for (const width of [390, 1440]) {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
+    await page.screenshot({ path: info.outputPath('directory-sort.png'), animations: 'disabled' });
     await page.goBack();
     await expect(page).not.toHaveURL((url) => url.searchParams.get('sort') === selectedSort);
     await page.goForward();
     await expect(page).toHaveURL((url) => url.searchParams.get('sort') === selectedSort);
     await expect(table.locator('th[aria-sort]')).toHaveCount(1);
-    await page.screenshot({ path: info.outputPath('directory-sort.png'), animations: 'disabled' });
 
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Export CSV' }).click();

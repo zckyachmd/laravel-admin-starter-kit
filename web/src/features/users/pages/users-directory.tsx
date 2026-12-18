@@ -21,6 +21,8 @@ import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
 import { useUserDirectory } from '../hooks/use-users-query';
 import './users-directory.css';
 
+const tableScrollSelector = '.data-table-viewport, .users-page-rows';
+
 export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, canOpenTeams = false, backgroundSearch, drawer }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; canOpenTeams?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; drawer?: ReactNode }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -47,7 +49,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const panel = useRef<HTMLElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const restoredAt = useRef<string>(null);
-  const pendingSort = useRef<{ column: DirectorySortColumn; sort: UsersQuery['sort'] }>(null);
+  const pendingSort = useRef<{ column: DirectorySortColumn; sort: UsersQuery['sort']; scrollLeft: number }>(null);
   const filterCount = Number(status !== undefined) + Number(team_id !== undefined) + Number(role !== undefined);
   const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id, role,
     ...(mode === 'page' ? { page, per_page: pageSize } : { pagination: 'cursor', per_page: 25 }),
@@ -65,6 +67,8 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     const pending = pendingSort.current;
     if (!pending || !result || pending.sort !== sort) return;
     pendingSort.current = null;
+    const viewport = panel.current?.querySelector<HTMLElement>(tableScrollSelector);
+    if (viewport) viewport.scrollLeft = pending.scrollLeft;
     if (document.activeElement !== document.body) return;
     const target = panel.current?.querySelector<HTMLButtonElement>(`[data-users-sort="${pending.column}"]`) ?? panel.current;
     target?.focus({ preventScroll: true });
@@ -114,7 +118,8 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   }
   function changeSort(column: DirectorySortColumn, next: DirectorySort) {
     const sort = next === 'name_asc' ? undefined : next;
-    pendingSort.current = { column, sort };
+    const scrollLeft = panel.current?.querySelector<HTMLElement>(tableScrollSelector)?.scrollLeft ?? 0;
+    pendingSort.current = { column, sort, scrollLeft };
     navigate({ sort, page: 1 });
   }
   function removeFilter(filter: 'status' | 'team_id' | 'role') {
