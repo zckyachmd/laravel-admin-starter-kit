@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -50,7 +52,7 @@ final class NotificationRecipientPermissionsTest extends TestCase
         DB::flushQueryLog();
         DB::enableQueryLog();
         try {
-            $actual = $permissions->allowedRecipientIds([...$ids, $eligible->id, max($ids) + 1], $capability);
+            $actual = $permissions->allowedRecipientIds([...$ids, $eligible->id, (string) Str::uuid7()], $capability);
             $this->assertEqualsCanonicalizing($expected, $actual);
             $this->assertLessThanOrEqual(4, count(DB::getQueryLog()));
         } finally {
