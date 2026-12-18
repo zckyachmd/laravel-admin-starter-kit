@@ -50,7 +50,14 @@ for (const [width, touch] of [[320, true], [390, true], [768, true], [768, false
 
       if (!touch) {
         const row = page.getByRole('rowheader', { name: /Nara Lestari/ });
-        await row.click({ button: 'right', position: { x: 12, y: 12 } });
+        const name = row.getByText('Nara Lestari', { exact: true });
+        // The compact row's left edge belongs to its interactive expand target.
+        expect(await name.evaluate((label) => {
+          const box = label.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return label.contains(hit) && !hit?.closest('a, button, input, textarea, select, [contenteditable], [role=button]');
+        })).toBe(true);
+        await name.click({ button: 'right' });
         await verifyMenu(menu, 'context');
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
