@@ -124,6 +124,47 @@ class UserDirectoryTest extends TestCase
         $this->getJson(self::PATH.'?role=team-admin')->assertUnprocessable()->assertJsonValidationErrors('role');
     }
 
+    public function test_column_sorting_uses_status_rank_null_last_and_deterministic_ties(): void
+    {
+        $admin = $this->createPortalAdmin(['name' => 'Viewer']);
+        $first = User::factory()->create(['name' => 'Target A', 'last_login_at' => '2026-12-17 09:00:00', 'created_at' => '2026-12-16 09:00:00']);
+        $second = User::factory()->create(['name' => 'Target B', 'last_login_at' => '2026-12-17 09:00:00', 'created_at' => '2026-12-16 09:00:00', 'is_disabled' => true]);
+        $third = User::factory()->create(['name' => 'Target C', 'last_login_at' => null, 'created_at' => '2026-12-15 09:00:00', 'requires_setup' => true, 'is_disabled' => true]);
+        $fourth = User::factory()->create(['name' => 'Target D', 'last_login_at' => '2026-12-16 09:00:00', 'created_at' => '2026-12-17 09:00:00']);
+        $this->actingAs($admin, 'web');
+
+        foreach ([
+            'status_asc' => [$first, $fourth, $second, $third],
+            'status_desc' => [$third, $second, $first, $fourth],
+            'last_login_at_asc' => [$fourth, $first, $second, $third],
+            'last_login_at_desc' => [$first, $second, $fourth, $third],
+            'created_at_asc' => [$third, $first, $second, $fourth],
+            'created_at_desc' => [$fourth, $first, $second, $third],
+        ] as $sort => $expected) {
+            $response = $this->getJson(self::PATH.'?q=Target&sort='.$sort)->assertOk();
+            $this->assertSame(array_map(fn (User $user): int => $user->id, $expected), array_column($response->json('data'), 'id'));
+        }
+        $this->getJson(self::PATH.'?sort=last_seen_at_asc')->assertUnprocessable()->assertJsonValidationErrors('sort');
+    }
+
+    public function test_non_name_cursors_seek_across_nulls_and_ties_in_both_directions(): void
+    {
+        $admin = $this->createPortalAdmin(['name' => 'Viewer']);
+        User::factory()->count(12)->create(['name' => 'Target', 'last_login_at' => '2026-12-17 09:00:00', 'is_disabled' => true]);
+        User::factory()->count(11)->create(['name' => 'Target', 'last_login_at' => null]);
+        $this->actingAs($admin, 'web');
+        foreach (['last_login_at_asc', 'last_login_at_desc', 'status_desc', 'created_at_desc'] as $sort) {
+            $url = self::PATH.'?q=Target&pagination=cursor&per_page=10&sort=';
+            $expected = $this->getJson(self::PATH.'?q=Target&sort='.$sort)->assertOk()->json('data');
+            $first = $this->getJson($url.$sort)->assertOk();
+            $second = $this->getJson($url.$sort.'&cursor='.urlencode($first->json('meta.next_cursor')))->assertOk();
+            $third = $this->getJson($url.$sort.'&cursor='.urlencode($second->json('meta.next_cursor')))->assertOk();
+            $this->assertSame(array_column($expected, 'id'), array_column([...$first->json('data'), ...$second->json('data'), ...$third->json('data')], 'id'));
+            $this->getJson($url.$sort.'&cursor='.urlencode($second->json('meta.prev_cursor')))->assertOk()->assertJsonPath('data', $first->json('data'));
+            $this->getJson($url.'name_asc&cursor='.urlencode($first->json('meta.next_cursor')))->assertUnprocessable();
+        }
+    }
+
     public function test_search_matches_literal_substrings_and_groups_name_and_email_under_status(): void
     {
         $admin = $this->createPortalAdmin(['name' => 'Admin', 'email' => 'admin@example.test']);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\V1\Users;
 
+use App\Enums\UserDirectorySort;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,7 @@ class UserDirectoryFiltersRequest extends FormRequest
     {
         return [
             'team_id' => ['sometimes', 'required', 'integer', 'min:1'],
-            'sort' => ['sometimes', 'required', Rule::in(['name_asc', 'name_desc'])],
+            'sort' => ['sometimes', 'required', Rule::enum(UserDirectorySort::class)],
 
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'role' => ['sometimes', 'required', Rule::in(['super-admin', 'app-admin', 'admin', 'user'])],

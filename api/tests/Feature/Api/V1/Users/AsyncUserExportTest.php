@@ -149,6 +149,20 @@ final class AsyncUserExportTest extends TestCase
         );
     }
 
+    public function test_export_preserves_selected_date_order_even_when_the_column_is_hidden(): void
+    {
+        $owner = $this->createPortalAdmin();
+        User::factory()->create(['name' => 'Target No login', 'last_login_at' => null]);
+        User::factory()->create(['name' => 'Target Latest', 'last_login_at' => '2026-12-17 09:00:00']);
+        User::factory()->create(['name' => 'Target Oldest', 'last_login_at' => '2026-12-16 09:00:00']);
+        $id = $this->queue($owner, ['q' => 'Target', 'sort' => 'last_login_at_asc', 'columns' => ['name']]);
+        $job = Queue::connection('database')->pop('default');
+        $this->assertNotNull($job);
+        $job->fire();
+        $this->get(self::PATH.'/'.$id.'/download')->assertOk()
+            ->assertStreamedContent("\xef\xbb\xbfName\r\n\"Target Oldest\"\r\n\"Target Latest\"\r\n\"Target No login\"\r\n");
+    }
+
     public function test_export_idempotency_respects_the_selected_columns_and_order(): void
     {
         $owner = $this->createPortalAdmin();

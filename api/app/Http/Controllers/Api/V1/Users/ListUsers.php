@@ -6,6 +6,7 @@ use App\Actions\Access\ManageRoleAssignments;
 use App\Actions\Users\UserDirectory;
 use App\Actions\Users\UserDirectoryCursor;
 use App\Actions\Users\UserExportFiles;
+use App\Enums\UserDirectorySort;
 use App\Http\Requests\V1\Users\ListUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Jobs\Users\WriteUserDirectoryExport;
@@ -27,6 +28,8 @@ class ListUsers
         $showTeams = config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true;
         $canChangeStatus = $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $directory->project($query, $showTeams ? $teamIds : null, $canChangeStatus);
+
+        UserDirectorySort::from($filters['sort'] ?? UserDirectorySort::NameAsc->value)->apply($query);
 
         $perPage = (int) ($filters['per_page'] ?? 25);
         $stats = $directory->stats();

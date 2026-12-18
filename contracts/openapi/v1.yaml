@@ -2773,7 +2773,7 @@ paths:
       operationId: listPortalUsers
       tags: [Users]
       summary: List application accounts for an enabled administrator
-      description: Application accounts ordered by the selected name direction, then ascending ID. Summary counts precede all filters. Team names are limited to visible teams. Security indicators are boolean and only returned to accounts with the existing status management permission.
+      description: Application accounts ordered by the selected column direction, then ascending ID. Status ascending is active, disabled, then setup required. Missing timestamps sort last in both directions. Summary counts precede all filters. Team names are limited to visible teams. Security indicators are boolean and only returned to accounts with the existing status management permission.
       parameters:
         - name: q
           in: query
@@ -2803,7 +2803,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [name_asc, name_desc]
+            enum: [name_asc, name_desc, status_asc, status_desc, last_login_at_asc, last_login_at_desc, created_at_asc, created_at_desc]
             default: name_asc
         - name: pagination
           in: query
@@ -2951,7 +2951,7 @@ paths:
                 status: { type: string, enum: [active, disabled] }
                 role: { type: string, enum: [super-admin, app-admin, admin, user] }
                 team_id: { type: integer, minimum: 1 }
-                sort: { type: string, enum: [name_asc, name_desc] }
+                sort: { type: string, enum: [name_asc, name_desc, status_asc, status_desc, last_login_at_asc, last_login_at_desc, created_at_asc, created_at_desc] }
                 format: { type: string, enum: [csv, xlsx], default: csv }
                 locale: { type: string, enum: [en, id], default: en }
                 columns:

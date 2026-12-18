@@ -5,6 +5,7 @@ namespace App\Jobs\Users;
 use App\Actions\Users\UserDirectory;
 use App\Actions\Users\UserExportFiles;
 use App\Enums\UserDirectoryExportColumn;
+use App\Enums\UserDirectorySort;
 use App\Events\NotificationCreated;
 use App\Models\User;
 use App\Models\UserDirectoryExport;
@@ -84,6 +85,7 @@ final class WriteUserDirectoryExport implements ShouldQueue
                     $query->addSelect($timestamp->value);
                 }
             }
+            UserDirectorySort::from($export->filters['sort'] ?? UserDirectorySort::NameAsc->value)->apply($query);
             $users = $query->limit(self::MAX_ROWS + 1)->get();
         } catch (NotFoundHttpException) {
             $this->finishFailure('unavailable');
