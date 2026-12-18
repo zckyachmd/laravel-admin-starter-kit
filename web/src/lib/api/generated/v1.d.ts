@@ -1941,6 +1941,16 @@ export interface components {
              * @enum {string|null}
              */
             platform_role: "super-admin" | "app-admin" | null;
+            /**
+             * Format: date-time
+             * @description Account creation time.
+             */
+            created_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Last recorded successful explicit sign-in, null for accounts without a recorded sign-in.
+             */
+            last_login_at?: string | null;
             teams?: components["schemas"]["UserDirectoryTeam"][];
             presence?: {
                 /** @enum {string} */
@@ -7741,6 +7751,8 @@ export interface operations {
             query?: {
                 q?: string;
                 status?: "active" | "disabled";
+                /** @description Match the displayed application role, not team membership roles. */
+                role?: "super-admin" | "app-admin" | "admin" | "user";
                 /** @description Filter accounts by an active team the caller is authorized to see; does not switch data scope. */
                 team_id?: number;
                 sort?: "name_asc" | "name_desc";
@@ -7928,6 +7940,8 @@ export interface operations {
                     q?: string;
                     /** @enum {string} */
                     status?: "active" | "disabled";
+                    /** @enum {string} */
+                    role?: "super-admin" | "app-admin" | "admin" | "user";
                     team_id?: number;
                     /** @enum {string} */
                     sort?: "name_asc" | "name_desc";
@@ -7941,8 +7955,8 @@ export interface operations {
                      * @enum {string}
                      */
                     locale?: "en" | "id";
-                    /** @description Ordered, unique exportable columns. Must include name. Omit to keep the legacy name, application role, and account status order. */
-                    columns?: ("name" | "application_role" | "account_status")[];
+                    /** @description Ordered, unique exportable columns. Must include name. Omit to keep the legacy name, application role, and account status order. Optional timestamp columns contain an ISO 8601 UTC timestamp or an empty cell. */
+                    columns?: ("name" | "application_role" | "account_status" | "last_login_at" | "created_at")[];
                 };
             };
         };
