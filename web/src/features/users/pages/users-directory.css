@@ -210,6 +210,13 @@
 .users-avatar [data-presence=unknown] { background: var(--panel); box-shadow: inset 0 0 0 1px var(--muted); }
 .users-role { display: inline; border-radius: 6px; padding: .16rem .32rem; background: color-mix(in srgb, var(--line) 65%, var(--panel)); font-size: .72rem; font-weight: 720; width: fit-content; }
 .users-status { white-space: normal; line-height: 1.2; }
+.users-panel .data-table .users-status {
+  padding: 1px 6px;
+  font-weight: 450;
+}
+.users-panel .data-table .users-status[data-status=active] {
+  border-color: color-mix(in srgb, var(--line) 72%, transparent);
+}
 .users-security { display: inline-flex; align-items: center; gap: .24rem; flex-wrap: wrap; }
 .users-security-icon { display: grid; place-items: center; width: 1.58rem; height: 1.58rem; border: 1px dashed var(--line); border-radius: 5px; color: var(--muted); }
 .users-security-icon[data-verified=true] { background: var(--alert-success-surface); border: 1px solid var(--alert-success-border); color: var(--alert-success-text); }

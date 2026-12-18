@@ -1,0 +1,45 @@
+import { expect, test } from '../cross-app-test';
+
+const states = [
+  { id: 1, name: 'Ari Wijaya', status: 'active', variant: 'outline', en: 'Active', idLabel: 'Aktif' },
+  { id: 2, name: 'Dea Prameswari', status: 'disabled', variant: 'destructive', en: 'Disabled', idLabel: 'Nonaktif' },
+  { id: 3, name: 'Nara Lestari', status: 'setup', variant: 'secondary', en: 'Setup required', idLabel: 'Perlu penyiapan akun' },
+] as const;
+
+for (const [width, locale, theme] of [[320, 'en', 'light'], [320, 'id', 'dark'], [1440, 'id', 'light'], [1440, 'en', 'dark']] as const) {
+  test(`${width}px ${locale} ${theme}: account status stays readable and compact`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 840 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      meta: { account_preferences: { locale, theme } },
+    } }));
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: states.map(({ id, name, status }) => ({ id, name, email: `demo-${id}@example.test`, teams: [],
+        is_admin: false, is_disabled: status === 'disabled', requires_setup: status === 'setup' })),
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 3, next_cursor: null,
+        stats: { total: 3, active: 1, disabled: 1, requires_setup: 1 }, teams: [] },
+    } }));
+    await page.goto(`/users?lang=${locale}`);
+    await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
+    const table = page.getByRole('table', { name: locale === 'en' ? 'User Directory' : 'Pengguna' });
+    await expect(table.getByRole('columnheader', { name: 'Status', exact: true })).toBeVisible();
+    for (const state of states) {
+      const badge = table.getByRole('row', { name: new RegExp(state.name) })
+        .getByRole('cell', { name: locale === 'en' ? state.en : state.idLabel, exact: true }).locator('[data-slot=badge]');
+      await expect(badge).toHaveAttribute('data-status', state.status);
+      await expect(badge).toHaveAttribute('data-variant', state.variant);
+      await expect(badge).toHaveCSS('font-weight', '450');
+      await expect(badge).toHaveCSS('padding', '1px 6px');
+    }
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath('users-status.png'), animations: 'disabled' });
+    if (width === 320) {
+      const row = table.getByRole('row', { name: /Ari Wijaya/ });
+      await row.getByRole('button', { name: /detail/i }).click();
+      await expect(table.locator('.data-table-expanded')).toBeVisible();
+      await expect(table.locator('[data-status=active]')).toHaveCount(1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
