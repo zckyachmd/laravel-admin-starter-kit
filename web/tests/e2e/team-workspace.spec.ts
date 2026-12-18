@@ -183,6 +183,7 @@ test('application admin can view a team directory without seeing team actions, t
 
   await page.getByRole('button', { name: 'Switch team: Application' }).click();
   await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button', { name: 'Delivery Read only' }).click();
+  await expect(page.getByRole('button', { name: 'Switch team: Delivery' })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
   await page.goto('/teams/' + team.id + '?lang=en');
   await expect(page.getByText('Delivery Fixture', { exact: true })).toBeVisible();

@@ -135,7 +135,7 @@ test('member scroll loads one scoped page at a time and only reveals the last ma
   });
   await page.goto('/teams?lang=en');
   await expect(page).toHaveURL((url) => url.pathname === '/teams/' + team);
-  const scroll = page.getByRole('region', { name: 'Team members' });
+  const scroll = page.locator('.team-roster-panel .data-table-viewport');
   await expect(scroll.getByRole('row')).toHaveCount(26);
   await expect(page.getByText('End of member list')).toHaveCount(0);
   expect(reads).toEqual([1]);
