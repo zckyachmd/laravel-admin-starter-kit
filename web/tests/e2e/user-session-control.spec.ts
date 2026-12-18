@@ -164,7 +164,7 @@ test('320px Security uses the localized authenticator confirmation without remov
   const action = page.getByRole('button', { name: 'Pulihkan 2FA' });
   await expect(action).toBeVisible();
   await expect(page.getByRole('button', { name: 'Kirim verifikasi' })).toHaveCount(0);
-  const sessions = page.getByRole('region', { name: 'Sesi', exact: true });
+  const sessions = page.getByRole('listitem', { name: 'Sesi', exact: true });
   await expect(sessions.getByText('Jumlah sesi aktif tidak tersedia')).toBeVisible();
   await expect(sessions.getByRole('button')).toHaveCount(0);
   await action.click();
@@ -194,7 +194,7 @@ test('Security explains unavailable factor recovery and zero sessions without sh
   const drawer = page.getByRole('dialog', { name: 'User details' });
   await expect(drawer.getByText('Sign-in recovery is unavailable for this account.')).toHaveCount(1);
   await expect(drawer.getByText('No active sessions', { exact: true })).toBeVisible();
-  await expect(drawer.getByRole('button', { name: /recover|end all sessions/i })).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: /recover|force logout|end all sessions/i })).toHaveCount(0);
 });
 
 for (const width of [320, 390, 1440]) {
