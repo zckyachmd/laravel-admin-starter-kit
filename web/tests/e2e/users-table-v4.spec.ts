@@ -91,10 +91,13 @@ for (const width of [320, 390, 768, 1440]) {
 
     const name = table.getByRole('button', { name: 'Name', exact: true });
     await name.click();
-    await page.getByRole('menuitem', { name: 'Sort descending' }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(page).toHaveURL(/sort=name_desc/);
     await expect(table.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
     await expect(table.locator('th[aria-sort]')).toHaveCount(1);
+    await name.press('Enter');
+    await expect(table.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending');
+    await expect(name).toBeFocused();
     await expect(table.getByRole('columnheader', { name: 'Status' })).toHaveCount(0);
     await columnButton.click();
     await columns.getByRole('menuitemcheckbox', { name: 'Status' }).click();

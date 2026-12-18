@@ -48,6 +48,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const panel = useRef<HTMLElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const restoredAt = useRef<string>(null);
+  const pendingNameSort = useRef<{ direction: UsersQuery['sort'] }>(null);
   const filterCount = Number(status !== undefined) + Number(team_id !== undefined);
   const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id,
     ...(mode === 'page' ? { page, per_page: pageSize } : { pagination: 'cursor', per_page: 25 }),
@@ -60,6 +61,15 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     if (document.activeElement !== document.body) return;
     panel.current?.querySelector<HTMLButtonElement>('[data-directory-user-action="' + restoreUserId + '"]')?.focus({ preventScroll: true });
   }, [backgroundSearch, locationKey, restoreUserId, result]);
+  // A new sort reloads and remounts the results. Return keyboard focus only if it was lost.
+  useLayoutEffect(() => {
+    const pending = pendingNameSort.current;
+    if (!pending || !result || pending.direction !== sort) return;
+    pendingNameSort.current = null;
+    if (document.activeElement !== document.body) return;
+    const target = panel.current?.querySelector<HTMLButtonElement>('[data-users-name-sort]') ?? panel.current;
+    target?.focus({ preventScroll: true });
+  }, [result, sort]);
   const meta = typeof result === 'object' ? result.meta : undefined;
   const stats = meta?.stats ?? priorMeta?.stats;
   const number = new Intl.NumberFormat(locale);
@@ -75,6 +85,11 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     }
     if (mode === 'page' && !params.has('page') && !params.has('view')) params.set('view', 'page');
     if (params.toString() !== search.toString()) setSearch(params);
+  }
+  function changeNameSort(descending: boolean) {
+    const direction = descending ? 'name_desc' : undefined;
+    pendingNameSort.current = { direction };
+    navigate({ sort: direction, page: 1 });
   }
   function removeFilter(filter: 'status' | 'team_id') {
     navigate({ [filter]: undefined, page: 1 });
@@ -152,7 +167,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
             label: t.pages, range: ui.range, pageSize: ui.rowsPerPage, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
-        setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
+        setQuery={navigate} changeNameSort={changeNameSort} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
     </section>
   </div>{drawer && <UserDirectoryPresenceContext value={directory.presence}>{drawer}</UserDirectoryPresenceContext>}</>;
 }

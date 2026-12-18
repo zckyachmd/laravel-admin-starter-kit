@@ -63,7 +63,7 @@ export const directoryUi = {
   manageRoles: 'Manage roles', requestVerification: 'Send verification',
   description: 'Find an account, manage access, or help someone sign in.', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
   columns: 'Columns', tableColumns: 'Table columns', applicationRole: 'Application role',
-  nameSort: 'Sort by name', sortAscending: 'Sort ascending', sortDescending: 'Sort descending',
+  sortAscending: 'Sort ascending', sortDescending: 'Sort descending',
   rowsPerPage: 'Rows per page', allStatuses: 'All statuses',
   submitSearch: 'Search',
   metricInfo: (label: string) => 'About ' + label,

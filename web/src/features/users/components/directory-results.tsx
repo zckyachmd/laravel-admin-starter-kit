@@ -26,9 +26,9 @@ type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableVi
   | { mode: 'page'; pageSize: TablePageSize; changePageSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
+export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeNameSort, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
   hiddenColumns: HiddenDirectoryColumns; accountId: number; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
-  table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
+  changeNameSort: (descending: boolean) => void; table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -128,7 +128,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
   const columns: DataColumn<DirectoryUser>[] = [
         { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
           label: <DirectoryNameSort locale={locale} descending={descending}
-            changeDirection={(desc) => { if (desc !== descending) setQuery({ sort: desc ? 'name_desc' : undefined, page: 1 }); }} />,
+            changeDirection={changeNameSort} />,
           render: (user) => <div className="users-row-person">
             <Button variant="ghost" className="users-row-expand" aria-label={(expanded === user.id ? ui.hide : ui.show) + ' · ' + user.name}
               aria-controls={expanded === user.id ? rowId + user.id : undefined} aria-expanded={expanded === user.id}

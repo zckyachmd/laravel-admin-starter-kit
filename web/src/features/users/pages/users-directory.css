@@ -121,7 +121,6 @@
 .data-table [data-column=teams] { width: 19%; }
 .data-table [data-column=security] { width: 14%; }
 .data-table [data-column=actions] { width: 3.65rem; text-align: center; padding-inline: .4rem; }
-.data-table [aria-sort] button { display: inline-flex; align-items: center; gap: .22rem; white-space: nowrap; margin-inline-start: -.3rem; padding: .08rem .45rem; min-height: 32px; }
 .data-table tbody > tr[data-expanded], .data-table-expanded { background: color-mix(in srgb, var(--text) 3%, var(--panel)); }
 .data-table tbody > tr[data-expanded] { border-bottom-color: transparent; }
 .data-table-expanded { display: none; }
@@ -238,16 +237,23 @@
 .users-panel .data-table thead tr { border-block-end: 0; }
 .users-panel .data-table thead th:first-child { border-start-start-radius: calc(var(--users-radius-card) - 1px); }
 .users-panel .data-table thead th:last-child { border-start-end-radius: calc(var(--users-radius-card) - 1px); }
-.users-panel .data-table thead th[data-column=actions] { text-align: start; }
+.users-panel .data-table thead th[data-column=actions] { text-align: center; }
+.users-panel .data-table thead th[aria-sort] { padding-block: 0; }
 .users-panel .data-table thead .users-sort-trigger {
   display: flex;
   justify-content: space-between;
-  inline-size: 100%;
-  margin: 0;
-  padding-inline: 0;
-  min-block-size: 38px;
+  margin-block: 0;
+  inline-size: calc(100% + .9rem);
+  margin-inline: -.45rem;
+  padding-inline: .45rem;
+  min-block-size: 44px;
+  gap: .5rem;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
 }
-.users-panel .data-table thead .users-sort-trigger svg { flex: none; }
+.users-panel .data-table thead .users-sort-trigger svg { flex: none; color: var(--muted); }
+.users-panel .data-table thead .users-sort-trigger:focus-visible { outline-offset: -2px; }
 .users-panel .users-page-rows {
   overflow: auto;
   max-block-size: min(60dvh, 36rem);
@@ -307,7 +313,6 @@
 @container (max-width: 620px) {
   .users-panel .data-table thead { display: block; }
   .users-panel[data-status-hidden] .data-table :is(thead, tbody) > tr:not(.data-table-expanded) { grid-template-columns: minmax(0, 1fr) 3rem; }
-  .users-panel .data-table thead .users-sort-trigger { min-block-size: 44px; padding-inline: .4rem; }
   .users-panel .data-table thead th { padding-block: 0; }
 }
 @container (max-width: 620px) {
@@ -360,11 +365,10 @@
   text-align: start;
 }
 .users-export-options { max-inline-size: min(16rem, calc(100vw - 1rem)); white-space: normal; }
-.users-sort-options [role=menuitem] > svg { flex: none; }
 .users-columns-heading { padding: .4rem .5rem .25rem; font-size: .76rem; color: var(--muted); }
 .users-columns-indicator { display: grid; place-items: center; inline-size: 16px; block-size: 16px; }
 @media (max-width: 720px), (pointer: coarse) {
-  :is(.users-export-options, .users-sort-options, .users-columns-options) :is([role=menuitem], [role=menuitemcheckbox]) { min-block-size: 44px; }
+  :is(.users-export-options, .users-columns-options) :is([role=menuitem], [role=menuitemcheckbox]) { min-block-size: 44px; }
 }
 /* Radix owns positioning, collision handling and keyboard navigation. */
 .users-row-options[role=menu] {

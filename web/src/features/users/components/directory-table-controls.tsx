@@ -1,6 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronDownIcon, Columns3Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuItemIndicator, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItemIndicator, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { directoryColumnLabels, optionalDirectoryColumns, type HiddenDirectoryColumns, type OptionalDirectoryColumn } from '../lib/directory-columns';
@@ -38,15 +38,8 @@ export function DirectoryNameSort({ locale, descending, changeDirection }: {
 }) {
   const ui = directoryUi[locale];
   const SortIcon = descending ? ArrowDownIcon : ArrowUpIcon;
-  return <DropdownMenu modal={false}>
-    <DropdownMenuTrigger asChild>
-      <Button variant="ghost" className="users-sort-trigger">
-        <span>{usersDirectoryCopy[locale].name}</span><SortIcon size={14} aria-hidden="true" />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" aria-label={ui.nameSort} className="users-sort-options" loop>
-      <DropdownMenuItem onSelect={() => changeDirection(false)}><ArrowUpIcon size={14} aria-hidden="true" />{ui.sortAscending}</DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => changeDirection(true)}><ArrowDownIcon size={14} aria-hidden="true" />{ui.sortDescending}</DropdownMenuItem>
-    </DropdownMenuContent>
-  </DropdownMenu>;
+  return <Button type="button" variant="ghost" className="users-sort-trigger" data-users-name-sort=""
+    title={descending ? ui.sortAscending : ui.sortDescending} onClick={() => changeDirection(!descending)}>
+    <span>{usersDirectoryCopy[locale].name}</span><SortIcon size={14} aria-hidden="true" />
+  </Button>;
 }

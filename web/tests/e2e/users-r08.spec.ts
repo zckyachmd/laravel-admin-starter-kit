@@ -66,7 +66,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await sort.hover();
   expect(await sort.evaluate((button) => parseFloat(getComputedStyle(button).borderTopLeftRadius))).toBeGreaterThan(0);
   await sort.click();
-  await page.getByRole('menuitem', { name: 'Sort descending' }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page).toHaveURL(/sort=name_desc/);
   await expect(page.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
   await expect(page.getByRole('button', { name: /^Filter/ })).toBeHidden();

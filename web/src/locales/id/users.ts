@@ -63,7 +63,7 @@ export const directoryUi = {
   manageRoles: 'Kelola peran', requestVerification: 'Kirim verifikasi',
   description: 'Cari akun, kelola akses, atau bantu pengguna masuk.', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
   columns: 'Kolom', tableColumns: 'Kolom tabel', applicationRole: 'Peran aplikasi',
-  nameSort: 'Urutkan menurut nama', sortAscending: 'Urutkan naik', sortDescending: 'Urutkan turun',
+  sortAscending: 'Urutkan naik', sortDescending: 'Urutkan turun',
   rowsPerPage: 'Baris per halaman', allStatuses: 'Semua status',
   submitSearch: 'Cari',
   metricInfo: (label: string) => 'Arti status ' + label,
