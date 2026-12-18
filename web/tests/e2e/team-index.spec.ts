@@ -108,13 +108,14 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
 for (const width of [320, 390]) {
 test('Teams Index fits at ' + width + 'px and never renders Create without server capability', async ({ page }, info) => {
   await page.setViewportSize({ width, height: 844 });
+  const observerTeam = { ...active, name: 'Customer Support and Service Operations Directory' };
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
     data: { id: account, name: 'Observer', email: 'observer@example.test', can_use_instance: true, active_team_id: null,
-      teams: [{ id: active.id, name: active.name, read_only: true }], navigation },
+      teams: [{ id: active.id, name: observerTeam.name, read_only: true }], navigation },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   await page.route(/\/api\/v1\/teams(?:\?.*)?$/, (route) => route.fulfill({ json: {
-    data: [active, archived], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2, can_create: false, summary },
+    data: [observerTeam, archived], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2, can_create: false, summary },
   } }));
   const writes: string[] = [];
   const archivedScopeReads: string[] = [];
@@ -126,12 +127,15 @@ test('Teams Index fits at ' + width + 'px and never renders Create without serve
   await page.goto(prefix + '/teams?lang=en');
   await expect(page.getByRole('link', { name: /Customer Support/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create team' })).toHaveCount(0);
-  await page.getByRole('button', { name: `Actions for ${active.name}` }).click();
+  await page.getByRole('button', { name: `Actions for ${observerTeam.name}` }).click();
   await expect(page.getByRole('menuitem', { name: 'Copy team link' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Activity' })).toHaveCount(0);
-  const observerMenu = page.getByRole('menu', { name: `Actions for ${active.name}` });
+  const observerMenu = page.getByRole('menu', { name: `Actions for ${observerTeam.name}` });
   await expect(observerMenu.getByRole('menuitem')).toHaveText(['Team summary', 'Copy team link']);
   await expect(observerMenu.getByRole('separator')).toHaveCount(0);
+  const visibleTitle = observerMenu.locator('.users-row-options-title');
+  await expect(visibleTitle).toHaveAttribute('title', observerTeam.name);
+  expect(await visibleTitle.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   const touchItem = await observerMenu.getByRole('menuitem').first().boundingBox();
   expect(touchItem && touchItem.height >= 44).toBe(true);
   await page.screenshot({ path: info.outputPath('teams-index-observer-menu-' + width + '.png'), animations: 'disabled' });
