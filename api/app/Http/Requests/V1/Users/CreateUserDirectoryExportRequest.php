@@ -29,7 +29,7 @@ final class CreateUserDirectoryExportRequest extends ExportUsersRequest
         return [
             ...parent::rules(),
             'locale' => ['sometimes', 'required', Rule::in(['en', 'id'])],
-            'columns' => ['bail', 'sometimes', 'required', 'array', 'list', 'min:1', 'max:3', 'contains:'.UserDirectoryExportColumn::Name->value],
+            'columns' => ['bail', 'sometimes', 'required', 'array', 'list', 'min:1', 'max:5', 'contains:'.UserDirectoryExportColumn::Name->value],
             'columns.*' => ['bail', 'required', 'string', 'distinct:strict', Rule::enum(UserDirectoryExportColumn::class)],
         ];
     }

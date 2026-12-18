@@ -4,6 +4,7 @@ namespace App\Actions\Users;
 
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -32,6 +33,16 @@ final readonly class UserDirectory
             $query->whereHas('teams', fn (Builder $teams) => $teams->active()->whereKey($teamId));
         }
 
+        if (isset($filters['role'])) {
+            $role = $filters['role'];
+            $platformRole = PlatformRoles::nameForAccountColumn('users.id');
+            if ($role === 'super-admin' || $role === 'app-admin') {
+                $query->where($platformRole, '=', $role);
+            } else {
+                $query->whereNotExists($platformRole)->where('users.is_admin', $role === 'admin');
+            }
+        }
+
         return $query->forUserDirectory($filters['q'] ?? '', $filters['status'] ?? null, $filters['sort'] ?? 'name_asc');
     }
 
@@ -40,7 +51,7 @@ final readonly class UserDirectory
      */
     public function project(Builder $query, ?array $teamIds, bool $canChangeStatus): void
     {
-        $query->select(['id', 'name', 'email', 'is_admin', 'is_disabled', 'requires_setup']);
+        $query->select(['id', 'name', 'email', 'created_at', 'last_login_at', 'is_admin', 'is_disabled', 'requires_setup']);
         if ($canChangeStatus) {
             $query->addSelect('status_revision')->selectRaw('CASE WHEN email_verified_at IS NULL THEN 0 ELSE 1 END AS email_verified')
                 ->selectRaw('CASE WHEN two_factor_secret IS NOT NULL AND two_factor_confirmed_at IS NOT NULL THEN 1 ELSE 0 END AS totp_configured')

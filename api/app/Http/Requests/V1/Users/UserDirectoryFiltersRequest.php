@@ -19,6 +19,7 @@ class UserDirectoryFiltersRequest extends FormRequest
             'sort' => ['sometimes', 'required', Rule::in(['name_asc', 'name_desc'])],
 
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'role' => ['sometimes', 'required', Rule::in(['super-admin', 'app-admin', 'admin', 'user'])],
             'status' => ['sometimes', 'required', Rule::in(['active', 'disabled'])],
         ];
     }

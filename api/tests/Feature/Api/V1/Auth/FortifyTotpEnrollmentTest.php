@@ -234,6 +234,8 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();
 
         $priorRememberToken = $admin->refresh()->getRememberToken();
+        $knownLogin = now()->subHour()->startOfSecond();
+        User::query()->whereKey($admin->id)->toBase()->update(['last_login_at' => $knownLogin]);
 
         // Enrollment and login consume different standard TOTP time steps.
         $authenticator->step += 2;
@@ -242,6 +244,7 @@ class FortifyTotpEnrollmentTest extends TestCase
         ])->assertNoContent();
         $this->assertGreaterThan(now()->timestamp, $challenge->getCookie(config('session.cookie'))->getExpiresTime());
         $this->assertSame($priorRememberToken, $admin->refresh()->getRememberToken());
+        $this->assertGreaterThan($knownLogin, $admin->last_login_at);
         $this->assertCount(2, $this->browserCookies($challenge));
         $signedIn = $this->browserCookies($challenge);
         $this->assertTrue(

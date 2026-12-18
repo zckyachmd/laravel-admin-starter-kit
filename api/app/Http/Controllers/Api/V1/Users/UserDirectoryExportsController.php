@@ -29,6 +29,7 @@ final class UserDirectoryExportsController
         $filters = array_filter([
             'q' => $search === '' ? null : $search,
             'status' => $input['status'] ?? null,
+            'role' => $input['role'] ?? null,
             'team_id' => isset($input['team_id']) ? (int) $input['team_id'] : null,
             'sort' => $input['sort'] ?? 'name_asc',
         ], static fn (mixed $value): bool => $value !== null);

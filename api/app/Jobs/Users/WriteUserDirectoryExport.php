@@ -79,6 +79,11 @@ final class WriteUserDirectoryExport implements ShouldQueue
             if (in_array(UserDirectoryExportColumn::AccountStatus, $columns, true)) {
                 $query->addSelect(['is_disabled', 'requires_setup']);
             }
+            foreach ([UserDirectoryExportColumn::LastLoginAt, UserDirectoryExportColumn::CreatedAt] as $timestamp) {
+                if (in_array($timestamp, $columns, true)) {
+                    $query->addSelect($timestamp->value);
+                }
+            }
             $users = $query->limit(self::MAX_ROWS + 1)->get();
         } catch (NotFoundHttpException) {
             $this->finishFailure('unavailable');
@@ -102,6 +107,8 @@ final class WriteUserDirectoryExport implements ShouldQueue
                         PlatformRoles::APP_ADMIN => $id ? 'Admin Aplikasi' : 'App Admin',
                         default => $user->is_admin ? 'Admin' : ($id ? 'Pengguna' : 'User'),
                     },
+                    UserDirectoryExportColumn::LastLoginAt => $user->last_login_at?->toISOString() ?? '',
+                    UserDirectoryExportColumn::CreatedAt => $user->created_at?->toISOString() ?? '',
                     UserDirectoryExportColumn::AccountStatus => $user->requires_setup ? ($id ? 'Perlu penyiapan' : 'Setup required')
                         : ($user->is_disabled ? ($id ? 'Nonaktif' : 'Disabled') : ($id ? 'Aktif' : 'Active')),
                 }, $columns);

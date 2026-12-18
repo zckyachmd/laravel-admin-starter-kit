@@ -60,6 +60,7 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'last_login_at' => 'datetime',
             'is_disabled' => 'boolean',
             'status_revision' => 'integer',
             'mfa_revision' => 'integer',

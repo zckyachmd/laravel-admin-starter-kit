@@ -16,7 +16,7 @@ final readonly class UserDirectoryCursor
     private function context(): string
     {
         return hash('sha256', json_encode(['users-directory:v1', $this->actorId, $this->visibleTeams,
-            $this->filters['q'] ?? '', $this->filters['status'] ?? null, $this->filters['sort'] ?? 'name_asc',
+            $this->filters['q'] ?? '', $this->filters['role'] ?? null, $this->filters['status'] ?? null, $this->filters['sort'] ?? 'name_asc',
             isset($this->filters['team_id']) ? (int) $this->filters['team_id'] : null, (int) ($this->filters['per_page'] ?? 25)], JSON_THROW_ON_ERROR));
     }
 

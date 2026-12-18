@@ -33,7 +33,7 @@ class ListUsers
         if (($filters['pagination'] ?? null) === 'cursor') {
             $cursorCodec = new UserDirectoryCursor($actor->id, $filters, $teamIds);
             [$cursor, $currentPage] = isset($filters['cursor']) ? $cursorCodec->decode($filters['cursor']) : [null, 1];
-            $total = ($filters['q'] ?? '') === '' && ! isset($filters['status']) && ! isset($filters['team_id'])
+            $total = ($filters['q'] ?? '') === '' && ! isset($filters['role']) && ! isset($filters['status']) && ! isset($filters['team_id'])
                 ? $stats['total']
                 : (clone $query)->toBase()->getCountForPagination();
             $users = $query->cursorPaginate(perPage: $perPage, cursor: $cursor);

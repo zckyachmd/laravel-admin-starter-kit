@@ -2787,6 +2787,10 @@ paths:
           schema:
             type: string
             enum: [active, disabled]
+        - name: role
+          in: query
+          description: Match the displayed application role, not team membership roles.
+          schema: { type: string, enum: [super-admin, app-admin, admin, user] }
         - name: team_id
           in: query
           required: false
@@ -2945,19 +2949,20 @@ paths:
               properties:
                 q: { type: string, maxLength: 100 }
                 status: { type: string, enum: [active, disabled] }
+                role: { type: string, enum: [super-admin, app-admin, admin, user] }
                 team_id: { type: integer, minimum: 1 }
                 sort: { type: string, enum: [name_asc, name_desc] }
                 format: { type: string, enum: [csv, xlsx], default: csv }
                 locale: { type: string, enum: [en, id], default: en }
                 columns:
                   type: array
-                  description: Ordered, unique exportable columns. Must include name. Omit to keep the legacy name, application role, and account status order.
+                  description: Ordered, unique exportable columns. Must include name. Omit to keep the legacy name, application role, and account status order. Optional timestamp columns contain an ISO 8601 UTC timestamp or an empty cell.
                   minItems: 1
-                  maxItems: 3
+                  maxItems: 5
                   uniqueItems: true
                   items:
                     type: string
-                    enum: [name, application_role, account_status]
+                    enum: [name, application_role, account_status, last_login_at, created_at]
                   contains:
                     const: name
       responses:
@@ -4344,6 +4349,14 @@ components:
           type: [string, 'null']
           enum: [super-admin, app-admin, null]
           description: Explicit application role assignment, not a team role or legacy account flag.
+        created_at:
+          type: [string, 'null']
+          format: date-time
+          description: Account creation time.
+        last_login_at:
+          type: [string, 'null']
+          format: date-time
+          description: Last recorded successful explicit sign-in, null for accounts without a recorded sign-in.
         teams:
           type: array
           items:

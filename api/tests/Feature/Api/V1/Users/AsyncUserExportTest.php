@@ -134,6 +134,21 @@ final class AsyncUserExportTest extends TestCase
         $zip->close();
     }
 
+    public function test_role_filter_and_opt_in_dates_are_shared_by_the_csv_job(): void
+    {
+        $owner = $this->createPortalAdmin(['name' => 'Fixture owner', 'last_login_at' => now()->subHour()]);
+        $user = User::factory()->create(['name' => 'Fixture target', 'last_login_at' => null]);
+        $id = $this->queue($owner, ['q' => 'Fixture', 'role' => 'user', 'columns' => ['name', 'last_login_at', 'created_at']]);
+        $this->assertSame('user', UserDirectoryExport::query()->findOrFail($id)->filters['role']);
+        $job = Queue::connection('database')->pop('default');
+        $this->assertNotNull($job);
+        $job->fire();
+        $this->getJson(self::PATH.'/'.$id)->assertOk()->assertJsonPath('data.row_count', 1);
+        $this->get(self::PATH.'/'.$id.'/download')->assertOk()->assertStreamedContent(
+            "\xef\xbb\xbfName,\"Last login (UTC)\",\"Created (UTC)\"\r\n\"Fixture target\",,".$user->created_at->toISOString()."\r\n",
+        );
+    }
+
     public function test_export_idempotency_respects_the_selected_columns_and_order(): void
     {
         $owner = $this->createPortalAdmin();

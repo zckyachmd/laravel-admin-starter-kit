@@ -113,8 +113,12 @@ class AuthTest extends TestCase
         $this->requestAuth('POST', '/login', $anonymous, $credentials, $anonymous['XSRF-TOKEN'], 'same-site')
             ->assertForbidden();
 
+        $this->assertNull(User::query()->sole()->last_login_at);
         $login = $this->requestAuth('POST', '/login', $anonymous, $credentials, $anonymous['XSRF-TOKEN'])
             ->assertOk()->assertExactJson(['two_factor' => false]);
+        $this->assertNotNull(User::query()->sole()->last_login_at);
+        $knownLogin = now()->subMinutes(5)->startOfSecond();
+        User::query()->toBase()->update(['last_login_at' => $knownLogin]);
         $signedIn = $this->cookiesFrom($login);
         $this->assertCount(2, $signedIn);
         $expires = $login->getCookie(config('session.cookie'))->getExpiresTime();
@@ -132,6 +136,7 @@ class AuthTest extends TestCase
                 'audit_trail' => true, 'settings' => true, 'diagnostics' => true,
             ],
         ]]);
+        $this->assertEquals($knownLogin, User::query()->sole()->last_login_at);
         $this->assertGreaterThan(now()->timestamp, $reopened->getCookie(config('session.cookie'))->getExpiresTime());
         $this->requestAuth('GET', '/session', $signedIn, site: 'cross-site')->assertForbidden();
         $this->requestAuth('POST', '/login', $signedIn, $credentials, $signedIn['XSRF-TOKEN'])->assertConflict();
