@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Notifications\AuthorizeInboxBroadcast;
 use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
 use App\Http\Controllers\Api\V1\Teams\ReadTeamWorkspaceNavigation;
 use App\Http\Controllers\Api\V1\Teams\TeamAdmissionController;
+use App\Http\Controllers\Api\V1\Teams\TeamInvitationReviewController;
 use App\Http\Controllers\Api\V1\Teams\TeamOwnershipTransferController;
 use App\Http\Controllers\Api\V1\Users\ExportTeamUsers;
 use App\Http\Middleware\RequireExpectedAccount;
@@ -20,6 +21,9 @@ Route::get('/workspace-navigation', ReadTeamWorkspaceNavigation::class)->name('w
 Route::get('/users/export', ExportTeamUsers::class)->name('users.export');
 
 if (config('auth.access.team_member_admission_allowed') === true) {
+    Route::get('/invitations', [TeamInvitationReviewController::class, 'index'])->name('invitations.index');
+    Route::post('/invitations/{invitation}/revoke', [TeamInvitationReviewController::class, 'revoke'])->where('invitation', PublicIds::PATTERN)
+        ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:10,1,team-invitation-revoke:'])->name('invitations.revoke');
     Route::get('/users/admission', [TeamAdmissionController::class, 'capabilities'])->name('users.admission.show');
     Route::get('/users/admission-candidates', [TeamAdmissionController::class, 'candidates'])
         ->middleware([RequireExpectedAccount::class, 'throttle:12,1,team-admission-candidates:'])->name('users.admission.candidates');

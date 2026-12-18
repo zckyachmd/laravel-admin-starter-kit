@@ -91,8 +91,10 @@ final readonly class ManageTeamInvitations
 
                 // Check only the invitation owned by this team, never global identities or membership elsewhere.
                 $recipient = $this->recipientDigest($email);
-                $existing = DB::table('team_invitations')->where('team_id', $teamId)->where('recipient_digest', $recipient)->first();
-                if ($existing !== null && Carbon::parse($existing->expires_at, 'UTC')->isFuture()) {
+                $pending = DB::table('team_invitations')->where('team_id', $teamId)->where('recipient_digest', $recipient)
+                    ->whereNull('accepted_at')->whereNull('declined_at')->whereNull('revoked_at')
+                    ->where('expires_at', '>', now('UTC'))->exists();
+                if ($pending) {
                     return;
                 }
                 $bound = $bindingId === null ? null : $accounts->get($bindingId);
@@ -103,6 +105,8 @@ final readonly class ManageTeamInvitations
                 $inboxId = $bound === null ? null : (string) Str::uuid7();
                 $token = bin2hex(random_bytes(32));
                 $values = [
+                    'admin_id' => (string) Str::uuid7(),
+                    'created_at' => now('UTC'),
                     'team_id' => $teamId,
                     'in_app_id' => $inboxId,
                     'in_app_recipient_id' => $bound?->id,
@@ -115,12 +119,7 @@ final readonly class ManageTeamInvitations
                     'declined_at' => null,
                     'issued_by_instance' => $instanceIssuer,
                 ];
-                $id = $existing === null
-                    ? DB::table('team_invitations')->insertGetId($values)
-                    : (int) $existing->id;
-                if ($existing !== null) {
-                    DB::table('team_invitations')->where('id', $id)->update($values);
-                }
+                $id = DB::table('team_invitations')->insertGetId($values);
 
                 if ($bound !== null) {
                     $type = NotificationType::TeamInvitationReceived->value;
@@ -322,7 +321,7 @@ final readonly class ManageTeamInvitations
     /** @phpstan-assert-if-true \stdClass $entry */
     private function usable(?\stdClass $entry): bool
     {
-        if ($entry === null || $entry->issuer_id === null || $entry->accepted_at !== null || $entry->declined_at !== null
+        if ($entry === null || $entry->issuer_id === null || $entry->accepted_at !== null || $entry->declined_at !== null || $entry->revoked_at !== null
             || ! hash_equals($entry->origin_digest, hash('sha256', (string) config('app.url')))
             || ! Carbon::parse($entry->expires_at, 'UTC')->isFuture()) {
             return false;

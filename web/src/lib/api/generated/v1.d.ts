@@ -1681,6 +1681,40 @@ export interface paths {
         patch: operations["markTeamNotificationRead"];
         trace?: never;
     };
+    "/api/v1/teams/{team}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review invitations for a team without exposing mailbox or link data */
+        get: operations["listTeamInvitations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/invitations/{invitation}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a pending invitation without changing any existing memberships */
+        post: operations["revokeTeamInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams/{team}/workspace-navigation": {
         parameters: {
             query?: never;
@@ -2257,6 +2291,22 @@ export interface components {
         UserDirectoryTeam: {
             id: components["schemas"]["PublicEntityId"];
             name: string;
+        };
+        TeamInvitationReview: {
+            id: components["schemas"]["PublicEntityId"];
+            /** @enum {string} */
+            status: "pending" | "accepted" | "declined" | "expired" | "revoked";
+            can_revoke: boolean;
+            issuer_name: string | null;
+            recipient_name: string | null;
+            /** Format: date-time */
+            issued_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            revoked_by_name: string | null;
+            revocation_reason: string | null;
         };
         /** @description Display hints for the validated workspace, not authorization grants. */
         WorkspaceNavigation: {
@@ -9886,6 +9936,145 @@ export interface operations {
             };
         };
     };
+    listTeamInvitations: {
+        parameters: {
+            query?: {
+                status?: "pending" | "accepted" | "declined" | "expired" | "revoked";
+                page?: number;
+            };
+            header?: never;
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated invitations, newest first. Legacy and declined recipients are not identified. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamInvitationReview"][];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account cannot review invitations in this team */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team is absent or unavailable to the account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revokeTeamInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+                invitation: components["schemas"]["PublicEntityId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Invitation revoked; link no longer valid */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamInvitationReview"];
+                    };
+                };
+            };
+            /** @description No valid authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account cannot review invitations in this team */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invitation not found in this team */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invitation is no longer pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or stale CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Revoke reason is required or invalid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     readTeamWorkspaceNavigation: {
         parameters: {
             query?: never;
@@ -9906,6 +10095,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            invitations?: boolean;
                             access_requests: boolean;
                             activity: boolean;
                             audit_trail: boolean;

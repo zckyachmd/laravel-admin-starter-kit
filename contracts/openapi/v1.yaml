@@ -4035,6 +4035,83 @@ paths:
           description: Missing, invalid, or expired CSRF token
         '429':
           description: Too many attempts
+  /api/v1/teams/{team}/invitations:
+    get:
+      tags: [Teams]
+      operationId: listTeamInvitations
+      summary: Review invitations for a team without exposing mailbox or link data
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, accepted, declined, expired, revoked] }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, maximum: 10000 }
+      responses:
+        '200':
+          description: Paginated invitations, newest first. Legacy and declined recipients are not identified.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TeamInvitationReview'
+                  meta:
+                    type: object
+                    required: [current_page, last_page, per_page, total]
+                    properties:
+                      current_page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+        '401': { description: No valid authenticated session }
+        '403': { description: Account cannot review invitations in this team }
+        '404': { description: Team is absent or unavailable to the account }
+  /api/v1/teams/{team}/invitations/{invitation}/revoke:
+    post:
+      tags: [Teams]
+      operationId: revokeTeamInvitation
+      summary: Revoke a pending invitation without changing any existing memberships
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+        - in: path
+          name: invitation
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200':
+          description: Invitation revoked; link no longer valid
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TeamInvitationReview'
+        '401': { description: No valid authenticated session }
+        '403': { description: Account cannot review invitations in this team }
+        '404': { description: Invitation not found in this team }
+        '409': { description: Invitation is no longer pending, or the expected account changed }
+        '419': { description: Missing or stale CSRF token }
+        '422': { description: Revoke reason is required or invalid }
+        '429': { description: Too many attempts }
   /api/v1/teams/{team}/workspace-navigation:
     get:
       tags: [Teams]
@@ -4058,6 +4135,7 @@ paths:
                     type: object
                     required: [access_requests, activity, audit_trail]
                     properties:
+                      invitations: { type: boolean }
                       access_requests: { type: boolean }
                       activity: { type: boolean }
                       audit_trail: { type: boolean }
@@ -5230,6 +5308,21 @@ components:
       properties:
         id: { $ref: '#/components/schemas/PublicEntityId' }
         name: { type: string }
+    TeamInvitationReview:
+      type: object
+      additionalProperties: false
+      required: [id, status, can_revoke, issuer_name, recipient_name, issued_at, expires_at, revoked_at, revoked_by_name, revocation_reason]
+      properties:
+        id: { $ref: '#/components/schemas/PublicEntityId' }
+        status: { type: string, enum: [pending, accepted, declined, expired, revoked] }
+        can_revoke: { type: boolean }
+        issuer_name: { type: [string, 'null'] }
+        recipient_name: { type: [string, 'null'] }
+        issued_at: { type: [string, 'null'], format: date-time }
+        expires_at: { type: [string, 'null'], format: date-time }
+        revoked_at: { type: [string, 'null'], format: date-time }
+        revoked_by_name: { type: [string, 'null'] }
+        revocation_reason: { type: [string, 'null'], maxLength: 500 }
     WorkspaceNavigation:
       type: object
       description: Display hints for the validated workspace, not authorization grants.

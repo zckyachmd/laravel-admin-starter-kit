@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Teams;
 
+use App\Actions\Teams\ReviewTeamInvitations;
 use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\TeamWorkspaceAccess;
@@ -11,7 +12,7 @@ use Illuminate\Http\Request;
 
 final class ReadTeamWorkspaceNavigation
 {
-    public function __invoke(Request $request, WorkspaceNavigation $navigation): JsonResponse
+    public function __invoke(Request $request, WorkspaceNavigation $navigation, ReviewTeamInvitations $invitations): JsonResponse
     {
         $actor = $request->user('web');
         $team = $request->attributes->get(Team::class);
@@ -21,6 +22,7 @@ final class ReadTeamWorkspaceNavigation
         $snapshot = $observer ? null : $navigation->for($actor, $team->id, false);
 
         return response()->json(['data' => [
+            'invitations' => ! $observer && $invitations->allowed($actor, $team->id),
             'access_requests' => ($snapshot['access_requests'] ?? false) === true,
             'activity' => ($snapshot['activity'] ?? false) === true,
             'audit_trail' => ($snapshot['audit_trail'] ?? false) === true,

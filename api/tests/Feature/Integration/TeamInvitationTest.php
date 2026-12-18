@@ -3,6 +3,7 @@
 namespace Tests\Feature\Integration;
 
 use App\Actions\Teams\ManageTeamInvitations;
+use App\Actions\Teams\ReviewTeamInvitations;
 use App\Actions\Teams\SendTeamInvitation;
 use App\Jobs\Auth\DeliverTeamInvitation;
 use App\Models\AuditLog;
@@ -143,7 +144,60 @@ final class TeamInvitationTest extends TestCase
         $this->assertRejected($service, $recipient->id, $token);
     }
 
-    /** @return array{User, int, int} */
+    public function test_review_revokes_only_pending_invitation_and_preserves_legacy_privacy(): void
+    {
+        [$issuer, $team, $other] = $this->setupTeams();
+        $recipient = User::factory()->create(['email' => 'target@example.test']);
+        $sender = app(ManageTeamInvitations::class);
+        $review = app(ReviewTeamInvitations::class);
+        $sender->invite($team, $issuer->id, $recipient->email, 'issue-test', self::PASSWORD, null);
+        $stored = DB::table('team_invitations')->where('team_id', $team)->first();
+        $job = $this->decryptJob(DB::table('jobs')->value('payload'));
+        $transport = new class implements SendTeamInvitation
+        {
+            public string $url = '';
+
+            public function handle(string $email, string $url): string
+            {
+                $this->url = $url;
+
+                return 'test';
+            }
+        };
+        $job->handle($sender, $transport);
+        $token = substr((string) parse_url($transport->url, PHP_URL_FRAGMENT), strlen('token='));
+
+        $this->assertFalse($review->allowed($recipient, $team));
+        $this->assertFalse($review->allowed($issuer, $other));
+        $pending = $review->listing($issuer, $team, 'pending', 1)['data'][0];
+        $this->assertSame($stored->admin_id, $pending['id']);
+        $this->assertNull($pending['recipient_name']);
+        $this->assertTrue($pending['can_revoke']);
+        foreach (['recipient_digest', 'token_digest', 'email', 'in_app_id'] as $secret) {
+            $this->assertArrayNotHasKey($secret, $pending);
+        }
+        // Membership might have been added by a different workflow since the invitation was issued.
+        DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $recipient->id]);
+        try {
+            $review->revoke($issuer->id, $team, $stored->admin_id, '   ');
+            $this->fail('A whitespace-only reason must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reason', $exception->errors());
+        }
+        $revoked = $review->revoke($issuer->id, $team, $stored->admin_id, '  Duplicate request.  ');
+        $this->assertSame('revoked', $revoked['status']);
+        $this->assertSame('Duplicate request.', $revoked['revocation_reason']);
+        $this->assertFalse($revoked['can_revoke']);
+        $this->assertSame([$revoked], $review->listing($issuer, $team, 'revoked', 1)['data']);
+        $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
+        $this->assertRejected($sender, $recipient->id, $token);
+
+        $sender->invite($team, $issuer->id, $recipient->email, 'new-test', self::PASSWORD, null);
+        $this->assertDatabaseCount('team_invitations', 2);
+        $this->assertDatabaseHas('team_invitations', ['admin_id' => $stored->admin_id, 'revocation_reason' => 'Duplicate request.']);
+    }
+
+    /** @return array{User, string, string} */
     private function setupTeams(): array
     {
         config([
