@@ -62,8 +62,8 @@ export function DirectoryRowDropdown({ open, close, choose, button, children }: 
   </DropdownMenu>;
 }
 
-export function DirectoryRowMenu({ kind, label, items, close, restore }: {
-  kind: 'dropdown' | 'context'; label: string;
+export function DirectoryRowMenu({ kind, label, visualLabel = label, className, items, close, restore }: {
+  kind: 'dropdown' | 'context'; label: string; visualLabel?: string; className?: string;
   items: readonly MenuAction[]; close: () => void; restore: () => void;
 }) {
   const Content = kind === 'dropdown' ? DropdownMenuContent : ContextMenuContent;
@@ -83,7 +83,7 @@ export function DirectoryRowMenu({ kind, label, items, close, restore }: {
   const common: ComponentProps<typeof ContextMenuContent> = {
     ref: content,
     'aria-label': label,
-    className: 'users-row-options',
+    className: className ? 'users-row-options ' + className : 'users-row-options',
     onCloseAutoFocus: (event) => event.preventDefault(),
     onEscapeKeyDown: () => requestAnimationFrame(restore),
     onKeyDown: (event) => {
@@ -95,7 +95,7 @@ export function DirectoryRowMenu({ kind, label, items, close, restore }: {
     },
   };
   return <Content {...common} {...(kind === 'dropdown' ? { align: 'end' as const, sideOffset: 6, loop: true } : { sideOffset: 0, sticky: 'always' as const })}>
-    <Label aria-hidden="true" className="users-row-options-title" title={label}>{label}</Label>
+    <Label aria-hidden="true" className="users-row-options-title" title={visualLabel}>{visualLabel}</Label>
     {items.map((action, index) => <Fragment key={action.id}>
       {index > 0 && action.separatorBefore && <Separator />}
       <Item data-destructive={action.destructive || undefined} onSelect={() => { close(); action.select(); }}>

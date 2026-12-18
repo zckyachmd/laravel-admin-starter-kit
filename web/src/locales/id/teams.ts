@@ -19,14 +19,14 @@ export const teamDirectoryCopy = { backToTeams: 'Semua tim', sectionsLoading: 'M
 
 export const teamIndexCopy = {
   summary: 'Ringkasan tim', summaryDescription: 'Ikhtisar tim dalam mode hanya baca.',
-  copyLink: 'Salin tautan tim', linkCopied: 'Tautan tim disalin.', linkCopyFailed: 'Tautan tim tidak dapat disalin.', requests: 'Lihat permintaan akses',
+  copyLink: 'Salin tautan tim', linkCopied: 'Tautan tim disalin.', linkCopyFailed: 'Tautan tim tidak dapat disalin.', requests: 'Permintaan akses',
   metricInfo: (label: string) => `Tentang ${label}`, activeMetricHint: 'Tim aktif dapat dibuka sebagai ruang kerja oleh pengguna yang memiliki akses.', archivedMetricHint: 'Tim yang diarsipkan tetap tercantum di direktori, tetapi tidak dapat dibuka sebagai ruang kerja.',
   title: 'Tim', description: 'Cari tim, lihat pemiliknya, dan kelola akses.',
   create: 'Buat tim', createDescription: 'Isi nama tim dan deskripsi jika diperlukan. Anda akan menjadi pemilik dan admin tim.',
   name: 'Tim', nameField: 'Nama tim', descriptionField: 'Deskripsi (opsional)',
   total: 'Total tim', active: 'Aktif', archived: 'Diarsipkan', owner: 'Pemilik', members: 'Anggota', status: 'Status',
   allStatuses: 'Semua status', search: 'Cari tim atau pemilik', clearSearch: 'Hapus pencarian', clearFilters: 'Hapus filter',
-  noOwner: 'Tanpa pemilik', actions: (team: string) => `Aksi untuk ${team}`, activity: 'Lihat aktivitas', audit: 'Lihat jejak audit',
+  noOwner: 'Tanpa pemilik', actions: (team: string) => `Aksi untuk ${team}`, activity: 'Aktivitas', audit: 'Jejak audit',
   sortOwner: 'Urutkan pemilik', sort: (label: string, descending: boolean) => `Urutkan menurut ${label}, ${descending ? 'menurun' : 'menaik'}`,
   empty: 'Belum ada tim.', noMatches: 'Tidak ada tim yang sesuai dengan pencarian atau filter.', unavailable: 'Daftar tim tidak dapat dimuat.',
   denied: 'Anda tidak punya akses ke direktori tim ini.', retry: 'Coba lagi', loading: 'Memuat tim…',

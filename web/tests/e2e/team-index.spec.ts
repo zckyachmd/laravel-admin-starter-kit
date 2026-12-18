@@ -77,9 +77,16 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   await expect(row).toBeVisible();
   await row.getByRole('cell', { name: '24', exact: true }).click({ button: 'right' });
   const menu = page.getByRole('menu', { name: `Actions for ${active.name}` });
-  await expect(menu.getByRole('menuitem', { name: 'View activity' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Activity' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Open team' })).toHaveCount(0);
-  await expect(menu.getByRole('menuitem', { name: 'View access requests' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Access requests' })).toBeVisible();
+  await expect(menu.getByRole('menuitem')).toHaveText(['Team summary', 'Access requests', 'Activity', 'Audit trail', 'Copy team link']);
+  await expect(menu.getByRole('separator')).toHaveCount(1);
+  await expect(menu.locator('.users-row-options-title')).toHaveText(active.name);
+  const desktopMenu = await menu.boundingBox();
+  const desktopItem = await menu.getByRole('menuitem').first().boundingBox();
+  expect(desktopMenu && desktopMenu.width <= 196 && desktopItem && desktopItem.height >= 36).toBe(true);
+  await page.screenshot({ path: info.outputPath('teams-index-dark-shortcuts-1440.png'), animations: 'disabled' });
   await menu.getByRole('menuitem', { name: 'Copy team link' }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp('/teams/' + active.id));
   await expect(page.getByText('Team link copied.', { exact: true })).toBeVisible();
@@ -98,8 +105,9 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   expect(selection).toBe(0);
 });
 
-test('Teams Index mobile fits without collapse, and never renders Create without server capability', async ({ page }, info) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const width of [320, 390]) {
+test('Teams Index fits at ' + width + 'px and never renders Create without server capability', async ({ page }, info) => {
+  await page.setViewportSize({ width, height: 844 });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
     data: { id: account, name: 'Observer', email: 'observer@example.test', can_use_instance: true, active_team_id: null,
       teams: [{ id: active.id, name: active.name, read_only: true }], navigation },
@@ -120,12 +128,18 @@ test('Teams Index mobile fits without collapse, and never renders Create without
   await expect(page.getByRole('button', { name: 'Create team' })).toHaveCount(0);
   await page.getByRole('button', { name: `Actions for ${active.name}` }).click();
   await expect(page.getByRole('menuitem', { name: 'Copy team link' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'View activity' })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Activity' })).toHaveCount(0);
+  const observerMenu = page.getByRole('menu', { name: `Actions for ${active.name}` });
+  await expect(observerMenu.getByRole('menuitem')).toHaveText(['Team summary', 'Copy team link']);
+  await expect(observerMenu.getByRole('separator')).toHaveCount(0);
+  const touchItem = await observerMenu.getByRole('menuitem').first().boundingBox();
+  expect(touchItem && touchItem.height >= 44).toBe(true);
+  await page.screenshot({ path: info.outputPath('teams-index-observer-menu-' + width + '.png'), animations: 'disabled' });
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Sort owner', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Sort by Owner, ascending' }).click();
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'owner_asc');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   await page.screenshot({ path: info.outputPath('teams-index-mobile.png'), animations: 'disabled' });
   const archivedRow = page.getByRole('row').filter({ hasText: archived.name });
   const archivedActions = archivedRow.getByRole('button', { name: `Actions for ${archived.name}` });
@@ -147,3 +161,4 @@ test('Teams Index mobile fits without collapse, and never renders Create without
   expect(writes).toEqual([]);
   expect(archivedScopeReads).toEqual([]);
 });
+}

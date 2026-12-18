@@ -39,3 +39,32 @@
   .teams-index [data-slot=page-heading-actions], .teams-index [data-slot=page-heading-actions] button { inline-size: 100%; justify-content: center; }
   .teams-index .users-toolbar-actions { margin-inline-start: 0; }
 }
+
+/* The Teams variant keeps the same shared interactions and row height. */
+.teams-index-row-options.users-row-options[role=menu] {
+  inline-size: min(12.25rem, calc(100vw - 1.25rem));
+  min-inline-size: 0;
+  max-inline-size: min(12.25rem, calc(100vw - 1.25rem));
+  padding: 4px;
+}
+.teams-index-row-options .users-row-options-title {
+  padding: 5px 8px 4px;
+  font-size: .75rem;
+  font-weight: 550;
+}
+.teams-index-row-options.users-row-options[role=menu] [role=menuitem] {
+  gap: 8px;
+  padding-inline: 8px;
+  font-weight: 550;
+}
+.teams-index-row-options [role=menuitem] > svg { color: var(--muted); }
+.teams-index-row-options [role=menuitem][data-highlighted] > svg { color: var(--text); }
+.teams-index-row-options.users-row-options[role=menu] [role=separator] { margin: 3px 5px; }
+.teams-index-team-title { display: flex; align-items: baseline; gap: 4px; min-inline-size: 0; }
+.teams-index-team-chevron { flex: none; align-self: center; color: var(--muted); }
+.teams-index-panel .teams-index-mark { color: var(--muted); background: var(--canvas); }
+.teams-index-compact-status { display: none; }
+@container (max-width: 620px) {
+  .teams-index-team-title { flex-wrap: wrap; }
+  .teams-index-compact-status { display: inline-block; color: var(--muted); font-size: .72rem; font-weight: 550; }
+}
