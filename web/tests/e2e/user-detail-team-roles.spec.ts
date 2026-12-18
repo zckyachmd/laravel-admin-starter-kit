@@ -5,10 +5,11 @@ const person = { id: 42, name: 'Nara Lestari', email: 'nara@example.test' };
 
 for (const width of [390, 1440]) {
   test('read-only team roles link to the member filter in the active Teams scope at ' + width, async ({ page }) => {
+    let activeTeam: number | null = null;
     await page.setViewportSize({ width, height: 800 });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
       data: { id: 7, name: 'Reviewer', email: 'operator@example.test', can_use_instance: true,
-        active_team_id: 3, active_team_name: 'Editorial', teams: [{ id: 3, name: 'Editorial' }],
+        active_team_id: activeTeam, active_team_name: activeTeam ? 'Editorial' : undefined, teams: [{ id: 3, name: 'Editorial' }],
         navigation: { users: true, teams: true },
       },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
@@ -34,8 +35,12 @@ for (const width of [390, 1440]) {
     await expect(drawer.getByRole('button', { name: /Manage team roles/ })).toHaveCount(0);
     const open = drawer.getByRole('link', { name: 'View teams' });
     await expect(open).toHaveAttribute('href', prefix + '/teams?q=Nara+Lestari&lang=en');
-    const filtered = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/v1/teams/3/users');
     await open.click();
+    await expect(page.getByText('Use the workspace switcher to choose a team.')).toBeVisible();
+    await expect(drawer).toHaveCount(0);
+    activeTeam = 3;
+    const filtered = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/v1/teams/3/users');
+    await page.reload();
     expect(new URL((await filtered).url()).searchParams.get('q')).toBe(person.name);
     await expect(page.getByRole('search').getByRole('searchbox')).toHaveValue(person.name);
     await expect(drawer).toHaveCount(0);
