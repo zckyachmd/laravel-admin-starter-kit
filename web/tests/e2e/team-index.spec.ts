@@ -92,7 +92,11 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   await expect(page.getByText('Team link copied.', { exact: true })).toBeVisible();
   await row.getByRole('button', { name: `Actions for ${active.name}` }).click();
   await page.keyboard.press('Escape');
-  await expect(row.getByRole('button', { name: `Actions for ${active.name}` })).toBeFocused();
+  const action = row.getByRole('button', { name: `Actions for ${active.name}` });
+  await expect(action).toBeFocused();
+  await page.mouse.move(110, 30);
+  expect(await action.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+  expect(await row.getByRole('rowheader').evaluate((el) => getComputedStyle(el, '::before').boxShadow)).toBe('none');
   await page.screenshot({ path: info.outputPath('teams-index-desktop.png'), animations: 'disabled' });
   await row.getByRole('cell', { name: '24', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === prefix + '/teams/' + active.id);
@@ -144,6 +148,9 @@ test('Teams Index fits at ' + width + 'px and never renders Create without serve
   await page.getByRole('menuitem', { name: 'Sort by Owner, ascending' }).click();
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'owner_asc');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  const headingStart = await page.locator('th[data-column=members] button > span').boundingBox();
+  const valueStart = await page.locator('.teams-index-member-count').first().boundingBox();
+  expect(headingStart && valueStart && Math.abs(headingStart.x - valueStart.x) < 2).toBe(true);
   await page.screenshot({ path: info.outputPath('teams-index-mobile.png'), animations: 'disabled' });
   const archivedRow = page.getByRole('row').filter({ hasText: archived.name });
   const archivedActions = archivedRow.getByRole('button', { name: `Actions for ${archived.name}` });

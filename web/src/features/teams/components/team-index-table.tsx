@@ -103,8 +103,8 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
           event.preventDefault(); open(team, 'members');
         }}>{identity}</a> : <span className="users-identity">{identity}</span>;
     } },
-    { id: 'owner', hideOnCompact: true, ...sortHeader('owner', t.owner), render: (team) => team.owner?.name ?? t.noOwner },
-    { id: 'members', ...sortHeader('members', t.members), render: (team) => number.format(team.member_count) },
+    { id: 'owner', hideOnCompact: true, ...sortHeader('owner', t.owner), render: (team) => team.owner ? team.owner.name : <span className="ui-muted">{t.noOwner}</span> },
+    { id: 'members', ...sortHeader('members', t.members), render: (team) => <span className="teams-index-member-count">{number.format(team.member_count)}</span> },
     { id: 'status', hideOnCompact: true, label: t.status, render: (team) => <Badge variant="outline">{team.status === 'archived' ? t.archived : t.active}</Badge> },
     { id: 'actions', label: <span className="sr-only">{t.actions('')}</span>, render: (team: IndexTeam) => {
       const current = !loading && menu?.id === team.id && menu.kind === 'dropdown' ? menu : undefined;

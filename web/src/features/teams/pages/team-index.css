@@ -10,14 +10,15 @@
 .teams-index-stats dd { margin: 1px 0 0; font-size: 1.375rem; font-weight: 760; overflow-wrap: anywhere; }
 .teams-index-panel { overflow: hidden; }
 .teams-index-panel .data-table { min-inline-size: min(100%,26rem); }
-.teams-index-panel .data-table tr { grid-template-columns: minmax(0,1fr) minmax(5rem, 24%) auto; }
 .teams-index-panel .data-table :is(th,td)[data-column=owner] { width: 22%; }
 .teams-index-panel .data-table :is(th,td)[data-column=members] { width: 18%; }
 .teams-index-panel .data-table :is(th,td)[data-column=status] { width: 14%; }
 .teams-index-panel .data-table :is(th,td)[data-column=actions] { width: 56px; }
 .teams-index-panel tbody tr { min-block-size: 54px; }
 .teams-index-panel tbody tr.teams-index-openable { cursor: pointer; }
-.teams-index-panel tbody tr.teams-index-openable:focus-within { background: var(--canvas); }
+.teams-index .teams-index-panel .data-table tbody > tr:has(:focus-visible) > :first-child::before { box-shadow: none; }
+.teams-index .teams-index-panel .users-row-menu:focus-visible { outline: 2px solid var(--ring); outline-offset: -5px; }
+.teams-index-member-count { font-variant-numeric: tabular-nums; }
 .teams-index-team-link { text-decoration: none; color: inherit; }
 .teams-index-team-link:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .teams-index-team-description { color: var(--muted); font-size: .75rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -67,4 +68,20 @@
 @container (max-width: 620px) {
   .teams-index-team-title { flex-wrap: wrap; }
   .teams-index-compact-status { display: inline-block; color: var(--muted); font-size: .72rem; font-weight: 550; }
+}
+
+@container (max-width: 620px) {
+  .teams-index .teams-index-panel .data-table :is(thead, tbody) > tr {
+    grid-template-columns: minmax(0, 1fr) minmax(82px, 25%) 48px;
+  }
+  .teams-index .teams-index-panel .data-table :is(th, td)[data-column=members] {
+    padding-inline: 5px;
+  }
+  .teams-index .teams-index-panel .data-table thead [data-column=members] .users-sort-trigger {
+    margin-inline: 0;
+    padding-inline: 0;
+    inline-size: 100%;
+    gap: 4px;
+  }
+  .teams-index .teams-index-panel .data-table :is(th, td)[data-column=actions] { inline-size: auto; }
 }
