@@ -7,12 +7,13 @@ import type { Locale } from '@/locales';
 import { directoryUi } from '@/locales/users';
 import { auditTrailCopy as copy, auditEventLabel, auditFieldLabel } from '@/locales/audit-trail';
 
+import { TeamSectionHeading } from '@/features/teams/components/team-detail-header';
 import { TeamAuditEvents } from './team-audit-events';
 import { useAuditTrailQuery } from './use-audit-trail-query';
 
 const filters = ['all', 'changes', 'lifecycle'] as const;
 
-type AuditTrailPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string; teamName?: string; readOnly: boolean };
+type AuditTrailPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string; teamName?: string; readOnly: boolean; embedded?: boolean };
 
 export function AuditTrailPage(props: AuditTrailPageProps) {
   return <AuditTrailQueryScope key={`${props.accountId}:${props.teamId ?? 'instance'}:${props.readOnly}`} {...props} />;
@@ -30,7 +31,7 @@ function AuditTrailQueryScope(props: AuditTrailPageProps) {
   return <QueryClientProvider client={client}><ScopedAuditTrail {...props} /></QueryClientProvider>;
 }
 
-function ScopedAuditTrail({ accountId, locale, expireSession, teamId, teamName, readOnly }: AuditTrailPageProps) {
+function ScopedAuditTrail({ accountId, locale, expireSession, teamId, teamName, readOnly, embedded }: AuditTrailPageProps) {
   const t = copy[locale];
   const reasonCopy = directoryUi[locale];
   const [kind, setKind] = useState<(typeof filters)[number]>('all');
@@ -49,9 +50,9 @@ function ScopedAuditTrail({ accountId, locale, expireSession, teamId, teamName, 
     || (kind === 'changes') === ('before' in row || 'assigned' in row || row.event === 'user_sign_in_factor_disabled')) : [];
 
   return <>
-    <h1 className="ui-title">{t.title}</h1>
-    <p className="ui-muted">{t.description}</p>
-    <section className="ui-panel mt-5 grid gap-3" aria-label={t.title}>
+    {embedded ? <TeamSectionHeading title={t.title} description={t.description}/> :
+      <><h1 className="ui-title">{t.title}</h1><p className="ui-muted">{t.description}</p></>}
+    <section className={embedded ? "ui-panel grid gap-3" : "ui-panel mt-5 grid gap-3"} aria-label={t.title}>
       {!result && <div role="status"><span className="sr-only">{t.loading}</span>
         {[0, 1, 2].map((row) => <div key={row} aria-hidden="true" className="my-3 h-5 w-3/4 rounded bg-[var(--line)] motion-safe:animate-pulse" />)}
       </div>}

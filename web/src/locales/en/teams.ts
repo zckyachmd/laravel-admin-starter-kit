@@ -14,7 +14,7 @@ export const teamSwitcherCopy = {
   failed: 'Couldn’t switch workspace', unchanged: 'Your current workspace is still active.', changed: 'Workspace switched', retry: 'Try again',
 } as const;
 
-export const teamDirectoryCopy = { teamAdmin: 'Team admin', sections: 'Team sections', membersSection: 'Members', description: 'Manage membership and access for this team.', roles: 'Team roles', noRole: 'No team role', joined: 'Joined', actions: 'Member actions', retry: 'Try again', end: 'End of member list', noMembers: 'This team has no members yet.', title: 'Team members', readOnly: 'Read-only access', search: 'Search members', apply: 'Search', waiting: 'Loading members…', unavailable: 'This team directory is unavailable.',
+export const teamDirectoryCopy = { backToTeams: 'All teams', sectionsLoading: 'Loading team section…', requestsDescription: 'Review requests to join this team.', rosterDescription: 'View the people in this team.',  teamAdmin: 'Team admin', sections: 'Team sections', membersSection: 'Members', description: 'Manage membership and access for this team.', roles: 'Team roles', noRole: 'No team role', joined: 'Joined', actions: 'Member actions', retry: 'Try again', end: 'End of member list', noMembers: 'This team has no members yet.', title: 'Team members', readOnly: 'Read-only access', search: 'Search members', apply: 'Search', waiting: 'Loading members…', unavailable: 'This team directory is unavailable.',
   empty: 'No matching members.', previous: 'Previous', next: 'Next', name: 'Name', email: 'Email', export: 'Download team directory' } as const;
 
 export const teamIndexCopy = {

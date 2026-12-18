@@ -1,7 +1,7 @@
 import { FileTextIcon, MoreHorizontalIcon, XCircleIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { DataTable } from '@/components/data-table';
-import { PageHeading } from '@/components/page-heading';
+import { TeamSectionHeading } from '../components/team-detail-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -153,7 +153,7 @@ export function TeamInvitationsPage({ accountId, locale, teamId, teamName, expir
   }
 
   return <>
-    <PageHeading title={t.title} description={t.description} actions={
+    <TeamSectionHeading title={t.title} description={t.description} actions={
       <TeamAdmission team={teamId} {...{ teamName, accountId, locale, expireSession }} inviteOnly
         onInvited={refresh} refreshMembers={refresh}/>
     }/>

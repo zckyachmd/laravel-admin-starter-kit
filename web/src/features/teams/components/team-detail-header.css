@@ -1,0 +1,21 @@
+.team-detail { display: grid; min-inline-size: 0; gap: 1.25rem; }
+.team-detail-header { display: grid; min-inline-size: 0; gap: .625rem; border-block-end: 1px solid var(--line); }
+.team-detail-back { display: inline-flex; justify-self: start; align-items: center; gap: .425rem; min-block-size: 32px; padding-inline: .25rem; margin-inline-start: -.25rem; border-radius: 6px; font-size: .8125rem; font-weight: 550; color: var(--muted); text-decoration: none; }
+.team-detail-back:hover, .team-detail-rail > a:hover { color: var(--text); }
+.team-detail-title { min-inline-size: 0; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; }
+.team-detail-title h1 { min-inline-size: 0; overflow-wrap: anywhere; }
+.team-detail-header:not(:has(nav)) { padding-block-end: .8rem; }
+.team-detail-rail { display: flex; gap: clamp(.5rem, 1.3vw, 1.25rem); min-inline-size: 0; overflow-x: auto; scrollbar-width: thin; }
+.team-detail-rail > a { display: grid; align-items: center; flex: none; min-block-size: 44px; padding-inline: .45rem; border-block-end: 2px solid transparent; font-size: .875rem; font-weight: 550; color: var(--muted); white-space: nowrap; text-decoration: none; }
+.team-detail-rail > a[aria-current="page"] { color: var(--text); font-weight: 650; border-color: var(--ring); }
+.team-detail :is(.team-detail-back, .team-detail-rail > a):focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.team-section-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.team-section-heading > div { min-inline-size: 0; }
+.team-section-heading h2 { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.4; }
+.team-section-heading p { margin: .25rem 0 0; font-size: .875rem; line-height: 1.45; color: var(--muted); }
+.team-detail-content { min-inline-size: 0; display: grid; gap: .875rem; }
+@media (max-width: 639px) {
+  .team-detail { gap: 1rem; }
+  .team-detail-back { min-block-size: 44px; }
+  .team-detail-rail > a { padding-inline: .3rem; }
+}

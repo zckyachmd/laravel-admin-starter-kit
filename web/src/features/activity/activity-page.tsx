@@ -6,6 +6,7 @@ import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { activityCopy as copy } from '@/locales/activity';
 
+import { TeamSectionHeading } from '@/features/teams/components/team-detail-header';
 import { TeamActivityList, teamActivityCopy } from './team-activity-list';
 import { useActivityQuery, type ActivityKind, type ActivityRow, type TeamActivityRow } from './use-activity-query';
 
@@ -24,7 +25,7 @@ function activityModule(item: TeamActivityRow) {
     ? legacyModules[item.event as keyof typeof legacyModules] : undefined;
 }
 
-type ActivityPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string };
+type ActivityPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string; embedded?: boolean };
 
 export function ActivityPage(props: ActivityPageProps) {
   return <ActivityQueryScope key={`${props.accountId}:${props.teamId ?? 'instance'}`} {...props} />;
@@ -42,7 +43,7 @@ function ActivityQueryScope(props: ActivityPageProps) {
   return <QueryClientProvider client={client}><ScopedActivity {...props} /></QueryClientProvider>;
 }
 
-function ScopedActivity({ accountId, locale, expireSession, teamId }: ActivityPageProps) {
+function ScopedActivity({ accountId, locale, expireSession, teamId, embedded }: ActivityPageProps) {
   const t = copy[locale];
   const { kind, changeKind, result, moreError, loadingMore, coolingDown, reload, loadMore } = useActivityQuery(accountId, teamId, expireSession);
   const timeZone = useDisplayTimeZone();
@@ -51,9 +52,9 @@ function ScopedActivity({ accountId, locale, expireSession, teamId }: ActivityPa
 
   const team = teamId !== undefined ? teamActivityCopy[locale] : undefined;
   return <>
-    <h1 className="ui-title">{t.title}</h1>
-    <p className="ui-muted">{team?.description ?? t.description}</p>
-    <section className={team ? 'mt-5' : 'ui-panel mt-5'} aria-label={team?.title ?? t.title}>
+    {embedded ? <TeamSectionHeading title={t.title} description={team?.description ?? t.description}/> :
+      <><h1 className="ui-title">{t.title}</h1><p className="ui-muted">{team?.description ?? t.description}</p></>}
+    <section className={team ? embedded ? undefined : 'mt-5' : 'ui-panel mt-5'} aria-label={team?.title ?? t.title}>
       <div role="group" aria-label={t.filter}
         className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-[var(--line)] bg-[var(--canvas)] p-1">
         {kinds.map((value) => <Button key={value} variant={value === kind ? 'secondary' : 'ghost'}

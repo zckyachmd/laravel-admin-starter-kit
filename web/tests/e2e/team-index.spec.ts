@@ -89,9 +89,11 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   await page.screenshot({ path: info.outputPath('teams-index-desktop.png'), animations: 'disabled' });
   await row.getByRole('cell', { name: '24', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === prefix + '/teams/' + active.id);
-  await expect(page.getByRole('heading', { name: /Team members.*Customer Support/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Customer Support', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Members', level: 2, exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: /Team members.*Customer Support/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Customer Support', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Members', level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
   expect(selection).toBe(0);
 });

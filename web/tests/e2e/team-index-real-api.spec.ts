@@ -43,5 +43,6 @@ test('creates a team from the real index and opens its existing roster', async (
   await expect(page).toHaveURL((url) => Boolean(explicit) && url.pathname === new URL(explicit ?? '/', url.origin).pathname);
   await page.reload();
   expect(writes).toHaveLength(0);
-  await expect(page.getByRole('heading', { name: /Team members.*Portal Fixture Quality/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Portal Fixture Quality', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Members', level: 2, exact: true })).toBeVisible();
 });

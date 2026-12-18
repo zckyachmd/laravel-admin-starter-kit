@@ -1,4 +1,3 @@
-.team-roster-access { margin: 0; }
 .team-roster-panel { overflow: hidden; }
 .team-roster-panel .data-table-viewport { max-block-size: min(52dvh, 28rem); }
 .team-roster-panel .data-table-scroll-end { border-block-start: none; }

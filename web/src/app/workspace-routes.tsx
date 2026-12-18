@@ -25,6 +25,7 @@ import { PageHeading } from '@/components/page-heading';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ApiHttpError } from '@/lib/api/errors';
 import { teamDirectoryCopy, teamIndexCopy } from '@/locales/teams';
+import { TeamDetailHeader, TeamSectionHeading } from '@/features/teams/components/team-detail-header';
 import { teamWorkspaceHref, type TeamDestination } from '@/features/teams/lib/team-workspace-links';
 import { readTeamWorkspaceNavigation, type ScopedTeamNavigation } from '@/features/teams/api/team-workspace-navigation-api';
 import { workspaceVisibility, type WorkspaceModule } from './workspace-access';
@@ -122,7 +123,7 @@ export function ScopedTeamRoute({ teamId, destination }: { teamId: string; desti
   const authorizedRoster = Boolean(choice || active);
   if (!authorizedRoster) return <ScopedTeamUnavailable locale={locale} />;
   const key = `${identity.id}:${teamId}:${readOnly}`;
-  return <ScopedTeamWorkspace key={key} {...{ teamId, destination, locale, expireSession, readOnly }} teamName={name}
+  return <ScopedTeamWorkspace key={key} {...{ teamId, destination, locale, expireSession, readOnly }} teamName={name} canReturnToIndex={identity.can_use_instance === true && Array.isArray(identity.teams)}
     accountId={identity.id} presenceTransport={directoryPresenceTransport} />;
 }
 
@@ -132,9 +133,9 @@ function ScopedTeamUnavailable({ locale }: { locale: Locale }) {
   </AlertDescription></Alert></>;
 }
 
-function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSession, readOnly, teamName, presenceTransport }: {
+function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSession, readOnly, teamName, canReturnToIndex, presenceTransport }: {
   teamId: string; destination: TeamDestination; accountId: string; locale: Locale; expireSession: () => void;
-  readOnly: boolean; teamName?: string; presenceTransport?: Parameters<typeof TeamDirectory>[0]['presenceTransport'];
+  readOnly: boolean; teamName?: string; canReturnToIndex: boolean; presenceTransport?: Parameters<typeof TeamDirectory>[0]['presenceTransport'];
 }) {
   const [search] = usePortalSearchParams();
   const [navigation, setNavigation] = useState<ScopedTeamNavigation | null>();
@@ -159,29 +160,30 @@ function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSes
     ['activity', activityCopy[locale].title, navigation?.activity],
     ['audit-trail', auditTrailCopy[locale].title, navigation?.audit_trail],
   ] as const;
-  const available = sections.filter((section) => section[2]);
-  const sectionLinks = !readOnly && available.length > 1 ? <nav aria-label={t.sections}
-    className="mb-3 flex max-w-full items-center gap-4 overflow-x-auto text-sm">
-    {available.map(([path, label]) => <PortalLink key={path} to={teamWorkspaceHref(teamId, path, search.get('lang'))}
-      aria-current={destination === path ? 'page' : undefined}
-      className="shrink-0 whitespace-nowrap border-b-2 border-transparent px-1 py-2 text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)] aria-[current=page]:border-[var(--text)] aria-[current=page]:text-[var(--text)]">
-      {label}
-    </PortalLink>)}
-  </nav> : null;
-  if (destination === 'members') return <TeamDirectory {...{ accountId, teamId, teamName, locale, readOnly, expireSession, presenceTransport }}
-    sectionLinks={sectionLinks}/>;
-  if (!readOnly && navigation === undefined) return <p role="status">{t.waiting}</p>;
-  if (!readOnly && destination === 'invitations' && navigation?.invitations) return <>{sectionLinks}
-    <TeamInvitationsPage {...{ accountId, teamId, teamName, locale, expireSession }}/></>;
-  if (!readOnly && destination === 'activity' && navigation?.activity) return <>{sectionLinks}
-    <ActivityPage {...{ accountId, teamId, locale, expireSession }}/></>;
-  if (!readOnly && destination === 'audit-trail' && navigation?.audit_trail) return <>{sectionLinks}
-    <AuditTrailPage {...{ accountId, teamId, teamName, locale, expireSession }} readOnly={false}/></>;
-  if (!readOnly && destination === 'access-requests' && navigation?.access_requests) return <>{sectionLinks}
-    <PageHeading title={accessTitles[locale].accessRequests}/>
-    <TeamAccessRequests {...{ accountId, teamId, locale, expireSession }}/>
-  </>;
-  return <ScopedTeamUnavailable locale={locale}/>;
+  const language = search.get('lang');
+  const links = sections.filter((section) => section[2]).map(([path, label]) => ({
+    href: teamWorkspaceHref(teamId, path, language), name: label, current: destination === path,
+  }));
+  let content: ReactNode;
+  if (destination === 'members') content = <TeamDirectory {...{ accountId, teamId, teamName, locale, readOnly, expireSession, presenceTransport }}/>;
+  else if (!readOnly && navigation === undefined) content = <p role="status">{t.sectionsLoading}</p>;
+  else if (!readOnly && destination === 'invitations' && navigation?.invitations)
+    content = <TeamInvitationsPage {...{ accountId, teamId, teamName, locale, expireSession }}/>;
+  else if (!readOnly && destination === 'activity' && navigation?.activity)
+    content = <ActivityPage {...{ accountId, teamId, locale, expireSession }} embedded/>;
+  else if (!readOnly && destination === 'audit-trail' && navigation?.audit_trail)
+    content = <AuditTrailPage {...{ accountId, teamId, teamName, locale, expireSession }} readOnly={false} embedded/>;
+  else if (!readOnly && destination === 'access-requests' && navigation?.access_requests)
+    content = <><TeamSectionHeading title={accessTitles[locale].accessRequests} description={t.requestsDescription}/>
+      <TeamAccessRequests {...{ accountId, teamId, locale, expireSession }}/>
+    </>;
+  else content = <Alert variant="warning"><AlertDescription>{t.unavailable}</AlertDescription></Alert>;
+  return <article className="team-detail">
+    <TeamDetailHeader title={teamName?.trim() || teamIndexCopy[locale].title} sectionLabel={t.sections}
+      back={canReturnToIndex ? { href: portalHref(workspacePaths.teams, language ? '?' + new URLSearchParams({lang: language}).toString() : ''), label: t.backToTeams } : undefined}
+      access={readOnly ? t.readOnly : undefined} sections={links}/>
+    <div className="team-detail-content">{content}</div>
+  </article>;
 }
 
 function RolesRoute() {

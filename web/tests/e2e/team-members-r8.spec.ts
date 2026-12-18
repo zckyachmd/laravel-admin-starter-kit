@@ -64,7 +64,8 @@ test('Members uses exact Users avatar tooltips, scoped picker, and standard 320p
     return route.fulfill({ status: 204 });
   });
   await page.goto(`/teams/${team}?lang=en`);
-  await expect(page.getByRole('heading', { name: /Team members.*Demo Roster/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Demo Roster', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Members', level: 2, exact: true })).toBeVisible();
   const ownerRow = page.getByRole('row').filter({ hasText: owner.name });
   await expect(ownerRow.getByText('Owner', { exact: true })).toBeVisible();
   await expect(ownerRow.getByText('Team admin', { exact: true })).toBeVisible();
