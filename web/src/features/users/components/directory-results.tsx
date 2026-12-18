@@ -25,7 +25,7 @@ import { DirectoryTimestamp, useDirectoryTimestampFormat } from '../lib/director
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
-type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children' | 'resetKey' | 'pendingLabel'>
+type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children' | 'resetKey'>
   | { mode: 'page'; pageSize: TablePageSize; changePageSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
@@ -194,7 +194,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
       details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} labelled showStatus={false} hiddenColumns={hiddenColumns} /> } : undefined} /></TooltipProvider>;
 
   return <>
-    {table.mode === 'cursor' ? <DataTableViewport label={copy.title} resetKey={resolvedView} pendingLabel={copy.loading} {...table}>{contents}</DataTableViewport> : <>
+    {table.mode === 'cursor' ? <DataTableViewport label={copy.title} resetKey={resolvedView} {...table}>{contents}</DataTableViewport> : <>
       <div className="users-page-rows" aria-busy={pendingPage || undefined}>{contents}</div>
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
         count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePageSize={table.changePageSize}

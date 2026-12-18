@@ -5,9 +5,9 @@ import './data-table-viewport.css';
 
 type LoadState = 'pending' | 'ready' | 'loading' | 'failed' | 'end';
 
-export function DataTableViewport({ label, state, copy, loadMore, retryDisabled, resetKey, pendingLabel, children }: {
+export function DataTableViewport({ label, state, copy, loadMore, retryDisabled, resetKey, children }: {
   label: string; state: LoadState; copy: { more: string; loading: string; retry: string; end: string };
-  loadMore: () => void; retryDisabled?: boolean; resetKey?: string; pendingLabel?: string; children: ReactNode;
+  loadMore: () => void; retryDisabled?: boolean; resetKey?: string; children: ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
@@ -61,7 +61,6 @@ export function DataTableViewport({ label, state, copy, loadMore, retryDisabled,
     }} aria-busy={state === 'loading' || state === 'pending'}>
       {children}
       <div ref={marker} className="data-table-sentinel" aria-hidden="true" />
-      {state === 'pending' && <p role="status" className="sr-only">{pendingLabel ?? copy.loading}</p>}
       {state === 'loading' && <div className="data-table-scroll-status" role="status"><Skeleton aria-hidden="true" />{copy.loading}</div>}
       {(state === 'failed' || (state === 'ready' && needsManualLoad)) && <div className="data-table-scroll-status">
         <Button type="button" variant="ghost" disabled={state === 'failed' && retryDisabled} onClick={loadMore}>{state === 'failed' ? copy.retry : copy.more}</Button>

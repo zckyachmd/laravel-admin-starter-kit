@@ -56,7 +56,7 @@ export function DataTable<Row extends RowData>({ label, rows, rowId, columns, de
         })}
       </TableRow>)}
     </TableHeader>
-    <TableBody role="rowgroup" inert={pendingRows || undefined} aria-hidden={pendingRows || undefined} data-pending={pendingRows || undefined}>
+    <TableBody role="rowgroup" inert={pendingRows || undefined} aria-hidden={pendingRows || undefined}>
       {table.getRowModel().rows.map((row) => {
         const detail = details?.(row.original);
         const element = <TableRow role="row" data-expanded={Boolean(detail) || undefined}>

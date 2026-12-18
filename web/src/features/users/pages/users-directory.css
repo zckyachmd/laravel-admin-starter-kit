@@ -40,7 +40,7 @@
   border-radius: var(--users-radius-card);
   background: var(--panel);
 }
-.users-panel { container-type: inline-size; min-width: 0; }
+.users-panel { position: relative; container-type: inline-size; min-width: 0; }
 .users-panel :is(.data-table-viewport, .users-page-rows) { min-block-size: clamp(7rem, 14dvh, 8rem); }
 .users-panel .users-table-empty {
   min-block-size: clamp(9rem, 21dvh, 12rem);
@@ -647,5 +647,18 @@
   }
 }
 
-/* Keep the viewport/header in place while the next result is fetched. */
-.users-panel .data-table tbody[data-pending] { opacity: .45; }
+.users-query-progress {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 0;
+  inset-inline-end: .65rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+  margin: 0;
+  padding: .08rem .45rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: .75rem;
+}
