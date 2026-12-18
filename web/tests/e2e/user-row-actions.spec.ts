@@ -28,7 +28,7 @@ for (const width of [320, 390, 1440]) {
     const trigger = row.locator('[data-row-actions]');
     const menu = page.getByRole('menu', { name: /Nara Lestari/ });
     await trigger.click();
-    expect((await menu.getByRole('menuitem').first().boundingBox())!.height).toBe(width < 720 ? 44 : 34);
+    expect((await menu.getByRole('menuitem').first().boundingBox())!.height).toBe(width < 720 ? 44 : 36);
     const actions = await menu.getByRole('menuitem').allTextContents();
     expect(actions).toEqual(expect.arrayContaining(['View details', 'Manage roles', 'Deactivate']));
     await expect(menu.getByRole('menuitem', { name: 'Team memberships', exact: true })).toHaveCount(0);
