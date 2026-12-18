@@ -131,7 +131,7 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, re
             {visible.map((item) => {
               const exportNotice = exportNotification(item, locale, timeZone);
               const recoveryNotice = factorRecoveryNotification(item, locale);
-              const link = recoveryNotice && recoveryHref ? recoveryHref
+              const link = item.type === 'user_sign_in_factor_recovery_requested' && recoveryHref ? recoveryHref
                 : exportNotice && exportHref ? exportHref : item.type === 'portal_access_request_submitted' ? reviewHref : undefined;
               const choose = () => { if (!item.read_at) void markRead(item.id); onNavigate(); };
               const content = <>

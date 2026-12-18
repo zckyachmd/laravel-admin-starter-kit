@@ -90,3 +90,29 @@ test('an authenticated account without workspace access can review a bound pendi
   await expect(page.getByRole('heading', { name: 'Pending team invitations' })).toHaveCount(0);
   expect(decisions).toBe(1);
 });
+
+test('informational notifications open a detail dialog without navigating, while actionable approval retains its link', async ({ page }) => {
+  const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
+  if (!password) throw new Error('Use the disposable cross-app fixture.');
+  const createdAt = '2026-12-18T06:00:00Z';
+  await page.route((url) => url.pathname === '/api/v1/notifications', (route) => route.fulfill({
+    json: { data: [
+      { id: fixtureId(71), type: 'user_sign_in_factor_recovery_completed', created_at: createdAt, read_at: createdAt },
+      { id: fixtureId(72), type: 'user_sign_in_factor_recovery_requested', created_at: createdAt, read_at: createdAt },
+    ], meta: { unread_count: 0, next_cursor: null } },
+  }));
+  await page.goto('/login?lang=en');
+  await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  const current = page.url();
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Sign-in recovery approval requested/ })).toHaveAttribute('href', /\/account/);
+  await page.getByRole('button', { name: /Sign-in recovery completed/ }).click();
+  const details = page.getByRole('dialog', { name: 'Sign-in recovery completed', exact: true });
+  await expect(details).toContainText('A sign-in factor recovery was completed for your account.');
+  await expect(page).toHaveURL(current);
+  await details.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeFocused();
+});

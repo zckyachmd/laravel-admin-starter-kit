@@ -25,7 +25,7 @@ function requiredStatus(response: Response, expected: number) {
 
 export async function readPendingInvitations(accountId: string, signal: AbortSignal) {
   const { response, data } = await api.GET('/api/v1/auth/team-invitations/in-app', {
-    signal, headers: { 'X-Expected-Account': accountId }, cache: 'no-store',
+    signal, cache: 'no-store', params: { header: { 'X-Expected-Account': accountId } },
   });
   requiredStatus(response, 200);
   if (!Array.isArray(data?.data)) throw new InvalidApiResponse();
@@ -35,7 +35,7 @@ export async function readPendingInvitations(accountId: string, signal: AbortSig
 export async function readInAppInvitation(id: string, accountId: string, signal: AbortSignal) {
   if (!isPublicEntityId(id)) throw new InvalidApiResponse();
   const { response, data } = await api.GET('/api/v1/auth/team-invitations/in-app/{invitation}', {
-    signal, headers: { 'X-Expected-Account': accountId }, cache: 'no-store', params: { path: { invitation: id } },
+    signal, cache: 'no-store', params: { path: { invitation: id }, header: { 'X-Expected-Account': accountId } },
   });
   requiredStatus(response, 200);
   const item = parseInvitation(data?.data);

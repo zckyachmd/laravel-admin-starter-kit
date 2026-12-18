@@ -10,6 +10,7 @@ export const notificationsCopy = {
   emptyHint: 'New access requests will appear here.',
   unread: (count: number) => `${count} unread`,
   informationTitle: 'Notification details', informationDescription: 'No action is required for this notification.', closeDetails: 'Close notification details', close: 'Close',
+  recoveryCompletedDetails: 'A sign-in factor recovery was completed for your account.',
   markFailed: 'The notification could not be marked as read.',
   push: 'Device notifications', enable: 'Enable', enabling: 'Enabling…',
   pushOff: 'Get notifications even when the Portal is closed.',

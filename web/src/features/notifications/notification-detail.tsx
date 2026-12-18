@@ -29,7 +29,8 @@ export function NotificationDetail({ item, locale, close, restoreFocus }: {
     <DialogContent className="notification-info-dialog" onCloseAutoFocus={(event) => { event.preventDefault(); restoreFocus(); }}>
       <DialogHeader title={informationalNotificationTitle(item, locale)} closeLabel={copy.closeDetails} />
       <div className="notification-info-body">
-        <DialogDescription>{copy.informationDescription}</DialogDescription>
+        <DialogDescription>{item.type === 'user_sign_in_factor_recovery_completed'
+          ? copy.recoveryCompletedDetails : copy.informationDescription}</DialogDescription>
         {Number.isFinite(observed.getTime()) && <time className="ui-muted" dateTime={item.created_at}>
           {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(observed)}
         </time>}
