@@ -667,6 +667,7 @@
 .users-name-heading [data-slot=directory-updating] {
   flex: none;
   max-inline-size: 53%;
+  margin-inline-end: .45rem;
   overflow: hidden;
   color: var(--muted);
   font-size: .75rem;
