@@ -49,7 +49,12 @@ for (const sample of [
     expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({ path: info.outputPath('empty-filtered.png'), animations: 'disabled' });
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1_000)));
+    await search.fill('uncommitted draft');
     await reset.press('Enter');
+    await page.clock.runFor(300);
+    await page.clock.resume();
     await expect(page).toHaveURL(new RegExp('/users\\?lang=' + locale + '$'));
     await expect(search).toHaveValue('');
     await expect(search).toBeFocused();
