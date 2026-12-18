@@ -34,14 +34,16 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     return () => abort.abort();
   }, [id, recoveryRevision]);
 
-  const canSend = capabilities?.can_resend_verification === true;
+  // Redacted metadata must not hide a granted action; known contradictory data should still fail closed.
+  const canSend = capabilities?.can_resend_verification === true && security?.email_verified !== true;
   const confirming = canSend && open;
   useLayoutEffect(() => {
     onConfirmingChange(confirming || factor !== undefined);
     return () => { if (confirming || factor !== undefined) onConfirmingChange(false); };
   }, [confirming, factor, onConfirmingChange]);
-  const canRecover = (method: RecoveryFactor) => (method === 'passkeys'
-    ? capabilities?.can_disable_passkeys === true : capabilities?.can_disable_totp === true);
+  const canRecover = (method: RecoveryFactor) => method === 'passkeys'
+    ? capabilities?.can_disable_passkeys === true && security?.passkey_configured !== false
+    : capabilities?.can_disable_totp === true && security?.totp_configured !== false;
   const registered = passkeyCount == null ? t.registered : new Intl.NumberFormat(locale).format(passkeyCount) + ' ' + t.registered.toLocaleLowerCase(locale);
   const methods = [
     { name: t.email, enabled: security?.email_verified, positive: t.verified, negative: t.unverified },
