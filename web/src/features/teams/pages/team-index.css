@@ -16,7 +16,7 @@
 .teams-index-panel .data-table :is(th,td)[data-column=actions] { width: 56px; }
 .teams-index-panel tbody tr { min-block-size: 54px; }
 .teams-index-panel tbody tr.teams-index-openable { cursor: pointer; }
-.teams-index .teams-index-panel .data-table tbody > tr:has(:focus-visible) > :first-child::before { box-shadow: none; }
+.teams-index .teams-index-panel .data-table tbody > tr:not(.data-table-expanded):has(:focus-visible) > :first-child::before { box-shadow: none; }
 .teams-index .teams-index-panel .users-row-menu:focus-visible { outline: 2px solid var(--ring); outline-offset: -5px; }
 .teams-index-member-count { font-variant-numeric: tabular-nums; }
 .teams-index-team-link { text-decoration: none; color: inherit; }
