@@ -31,11 +31,27 @@ for (const [width, locale, theme] of [[320, 'en', 'light'], [320, 'id', 'dark'],
       await expect(badge).toHaveAttribute('data-variant', state.variant);
       await expect(badge).toHaveCSS('font-weight', '450');
       await expect(badge).toHaveCSS('padding', '1px 6px');
+      const wordRects = await badge.evaluate((element) => {
+        const node = element.firstChild!;
+        const content = node.textContent!;
+        return [...content.matchAll(/\S+/g)].map(({ 0: word, index }) => {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + word.length);
+          const bounds = element.getBoundingClientRect();
+          const rects = [...range.getClientRects()];
+          return { lines: rects.length, fits: rects.every(({ left, right }) => left >= bounds.left && right <= bounds.right) };
+        });
+      });
+      expect(wordRects).toEqual(Array.from({ length: wordRects.length }, () => ({ lines: 1, fits: true })));
     }
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: info.outputPath('users-status.png'), animations: 'disabled' });
     if (width === 320) {
       const row = table.getByRole('row', { name: /Ari Wijaya/ });
+      const action = row.locator('[data-row-actions]');
+      expect((await action.boundingBox())?.width).toBe(44);
+      expect((await row.locator('[data-column=name]').boundingBox())!.width).toBeGreaterThanOrEqual(160);
       await row.getByRole('button', { name: /detail/i }).click();
       await expect(table.locator('.data-table-expanded')).toBeVisible();
       await expect(table.locator('[data-status=active]')).toHaveCount(1);

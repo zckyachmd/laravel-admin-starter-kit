@@ -213,6 +213,7 @@
 .users-panel .data-table .users-status {
   padding: 1px 6px;
   font-weight: 450;
+  overflow-wrap: normal;
 }
 .users-panel .data-table .users-status[data-status=active] {
   border-color: color-mix(in srgb, var(--line) 72%, transparent);
@@ -244,10 +245,10 @@
 .users-detail-dialog .users-details dd { text-align: start; }
 @container (max-width: 620px) {
   .users-panel .data-table thead { display: block; }
-  .users-panel .data-table thead > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4rem, 22%) 3rem; align-items: center; }
+  .users-panel .data-table thead > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, 22%) 3rem; align-items: center; }
   .data-table [data-compact-hidden] { display: none; }
   .data-table, .data-table tbody { display: block; }
-  .data-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4rem, 22%) 3rem; align-items: center; }
+  .data-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, 22%) 3rem; align-items: center; }
   .data-table tbody > tr.data-table-expanded { display: block; }
   .data-table :is([data-column=name], [data-column=actions]) { width: auto; min-width: 0; }
   .data-table th, .data-table td { padding-inline: .35rem; }
