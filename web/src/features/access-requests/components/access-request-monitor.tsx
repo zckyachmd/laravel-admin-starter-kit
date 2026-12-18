@@ -6,6 +6,7 @@ import { ApiHttpError } from '@/lib/api/errors';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { accessRequestCopy, accessRequestDate } from '@/locales/access-requests';
+import { TeamAccessRequests } from './team-access-requests';
 import { listAccessRequests, resolveAccessRequest, type AccessRequestPage, type AccessRequestStatus } from '../api/access-requests-api';
 
 type Result = {
@@ -15,7 +16,11 @@ type Result = {
 };
 type Selection = { status: AccessRequestStatus; page: number };
 
-export function AccessRequestMonitor({ accountId, locale, expireSession, teamId }: {
+export function AccessRequestMonitor(props: { accountId: string; locale: Locale; expireSession: () => void; teamId?: string }) {
+  return props.teamId === undefined ? <InstanceAccessRequestMonitor {...props} /> : <TeamAccessRequests key={`${props.accountId}:${props.teamId}`} {...props} teamId={props.teamId} />;
+}
+
+function InstanceAccessRequestMonitor({ accountId, locale, expireSession, teamId }: {
   accountId: string; locale: Locale; expireSession: () => void; teamId?: string;
 }) {
   const timeZone = useDisplayTimeZone();

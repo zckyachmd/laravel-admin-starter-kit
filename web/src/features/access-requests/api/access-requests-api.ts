@@ -56,3 +56,24 @@ export async function resolveAccessRequest(accessRequest: number, expectedAccoun
     });
   if (response.status !== 200) throw new ApiHttpError(response.status);
 }
+
+export type TeamAccessRequestPage = operations['listTeamAccessRequests']['responses'][200]['content']['application/json'];
+export type TeamRequestDecision = operations['decideTeamAccessRequest']['requestBody']['content']['application/json'];
+
+export async function readTeamAccessRequests(teamId: string, status: AccessRequestStatus, page: number, signal: AbortSignal): Promise<TeamAccessRequestPage> {
+  const { data, response } = await api.GET('/api/v1/teams/{team}/access-requests', {
+    signal, params: { path: { team: teamId }, query: { status, page } },
+  });
+  if (response.status !== 200) throw new ApiHttpError(response.status);
+  if (!data) throw new InvalidApiResponse();
+  return data;
+}
+
+export async function decideTeamAccessRequest(team: string, accessRequest: number, account: string, body: TeamRequestDecision, signal: AbortSignal) {
+  const header = { ...await csrfHeaders(signal), 'X-Expected-Account': account };
+  signal.throwIfAborted();
+  const { response } = await api.POST('/api/v1/teams/{team}/access-requests/{accessRequest}/decision', {
+    body, signal, params: { header, path: { team, accessRequest } },
+  });
+  if (response.status !== 200) throw new ApiHttpError(response.status);
+}

@@ -1,0 +1,19 @@
+.team-requests { overflow: hidden; }
+.team-requests-toolbar, .team-requests-pager { padding: .75rem; display: flex; align-items: end; justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
+.team-requests-toolbar select { min-height: 42px; }
+.team-requests-note { padding: 1.25rem; margin: 0; color: var(--muted); }
+.team-requests-table { overflow-x: auto; }
+.team-requests-table :is(td, th) { overflow-wrap: anywhere; }
+.team-requests-table [data-column=applicant] span { display: block; font-size: .8125rem; font-weight: 400; }
+.team-requests-table [data-column=actions] { width: 3.25rem; text-align: end; }
+.team-requests-truncate { max-width: 23ch; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.team-request-menu-trigger { min-height: 44px; min-width: 44px; }
+.team-request-dialog { width: min(32rem, calc(100vw - 24px)); }
+.team-request-dialog-body { display: grid; padding: 0 var(--dialog-gutter) var(--dialog-gutter); gap: .8rem; overflow-wrap: anywhere; }
+.team-request-dialog-body > :is(p,dl), .team-request-dialog-body form p { margin: 0; }
+.team-request-dialog-body form { display: grid; gap: .8rem; }
+.team-request-dialog-body dd { margin: 0 0 .6rem; white-space: pre-wrap; }
+.team-request-dialog-body dt { font-size: .8125rem; color: var(--muted); }
+.team-request-dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+@media (max-width: 640px) { .team-requests-table [data-compact-hidden] { display: none; } }
+.team-request-danger { background: var(--destructive); color: #fff; }
