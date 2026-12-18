@@ -156,7 +156,15 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
               onKeyDown={(event) => { if (event.key === 'Enter' && (composing || event.nativeEvent.isComposing)) event.preventDefault(); }}
               maxLength={maxSearchLength} />
             {(draft || q) && <InputGroupButton type="button" aria-label={labels.clearQuery}
-              onClick={() => { resetSearchDraft(); applySearch(undefined); searchInput.current?.focus({ preventScroll: true }); }}><XIcon size={16} aria-hidden="true" /></InputGroupButton>}
+              onClick={(event) => {
+                resetSearchDraft();
+                applySearch(undefined);
+                const input = searchInput.current;
+                // Restore keyboard position only when its focused clear control disappears.
+                if (event.detail === 0 && document.activeElement === event.currentTarget) input?.focus({ preventScroll: true });
+                // Some touch browsers leave the input focused when tapping a button.
+                else if (input && document.activeElement === input) input.blur();
+              }}><XIcon size={16} aria-hidden="true" /></InputGroupButton>}
           </InputGroup>
         </form>
         <Button ref={filterTrigger} type="button" variant="secondary" className="users-toolbar-action users-filter-trigger"
