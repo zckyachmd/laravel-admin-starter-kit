@@ -81,8 +81,7 @@ for (const width of [1440, 768, 390, 320]) {
     await page.mouse.move(0, 0);
     await search.focus();
     await page.keyboard.press('Tab');
-    await expect(searchSurface.getByRole('button', { name: 'Search', exact: true })).toBeFocused();
-    await page.keyboard.press('Tab');
+    await expect(searchSurface.getByRole('button', { name: 'Search', exact: true })).toHaveCount(0);
     if (compact) {
       await expect(filter).toBeFocused();
       await page.keyboard.press('Tab');

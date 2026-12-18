@@ -65,7 +65,6 @@ export const directoryUi = {
   columns: 'Kolom', tableColumns: 'Kolom tabel', applicationRole: 'Peran aplikasi',
   sortAscending: 'Urutkan naik', sortDescending: 'Urutkan turun',
   rowsPerPage: 'Baris per halaman', allStatuses: 'Semua status',
-  submitSearch: 'Cari',
   metricInfo: (label: string) => 'Arti status ' + label,
   activeMetricHint: 'Sudah menyelesaikan penyiapan akun dan tidak dinonaktifkan. Bukan status online.',
   disabledMetricHint: 'Akses masuk diblokir sampai admin mengaktifkan kembali akun.',

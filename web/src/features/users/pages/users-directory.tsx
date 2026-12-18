@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
 import { UserDirectoryPresenceContext } from '../user-directory-presence-context';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { UsersExportMenu } from '../components/users-export-menu';
 import { DirectoryStats } from '../components/directory-stats';
 import { DirectoryColumnsMenu } from '../components/directory-table-controls';
 import { directoryExportColumns, type OptionalDirectoryColumn } from '../lib/directory-columns';
-import { DirectoryFilters, type DirectoryFilterHandle } from '../components/directory-filters';
+import { DirectoryFilters, directoryDebounce, type DirectoryFilterHandle } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
@@ -40,8 +40,14 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
       return { accountId, hidden: next };
     });
   }
-  const [input, setInput] = useState({ q, text: q ?? '' });
-  const draft = input.q === q ? input.text : q ?? '';
+  const background = Boolean(backgroundSearch);
+  const initialInput = { accountId, background, q, text: q ?? '', composing: false };
+  const [input, setInput] = useState(initialInput);
+  const currentInput = input.accountId === accountId && input.background === background && input.q === q ? input : initialInput;
+  if (currentInput !== input) setInput(currentInput);
+  const { text: draft, composing } = currentInput;
+  const pendingSearchTimer = useRef<number>(undefined);
+  const nextQuery = usersQuery(new URLSearchParams({ q: draft })).q;
   const filtersId = useId();
   const filterTrigger = useRef<HTMLButtonElement>(null);
   const filterControls = useRef<DirectoryFilterHandle>(null);
@@ -96,10 +102,27 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     panel.current?.focus({ preventScroll: true });
   }
 
-  function applySearch(event: FormEvent<HTMLFormElement>) {
+  function resetSearchDraft() {
+    window.clearTimeout(pendingSearchTimer.current);
+    setInput({ ...currentInput, text: '', composing: false });
+  }
+  function applySearch(value: UsersQuery['q']) {
+    window.clearTimeout(pendingSearchTimer.current);
+    if (background || value === q) return;
+    // If a filter interaction is still debouncing, commit both as one URL update.
+    navigate({ ...filterControls.current?.takeDraft(), q: value, page: 1 });
+  }
+  const applyDebouncedSearch = useEffectEvent(applySearch);
+  useEffect(() => {
+    if (background || composing || nextQuery === q) return;
+    const timer = window.setTimeout(() => applyDebouncedSearch(nextQuery), directoryDebounce);
+    pendingSearchTimer.current = timer;
+    return () => window.clearTimeout(timer);
+  }, [background, composing, draft, nextQuery, q, accountId]);
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = new FormData(event.currentTarget).get('q');
-    if (typeof value === 'string') navigate({ q: usersQuery(new URLSearchParams({ q: value })).q, page: 1 });
+    if (!composing) applySearch(nextQuery);
   }
   function reload() {
     directory.reload();
@@ -113,13 +136,20 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     <DirectoryStats locale={locale} stats={stats} pending={result === undefined} />
     <div className="users-table-controls">
       <div className="users-toolbar">
-        <form role="search" aria-label={t.title} onSubmit={applySearch}>
+        <form role="search" aria-label={t.title} onSubmit={submitSearch}>
           <InputGroup className="users-search">
             <SearchIcon size={17} aria-hidden="true" />
-            <InputGroupInput ref={searchInput} aria-label={t.search} name="q" type="text" inputMode="search" enterKeyHint="search" placeholder={t.searchPlaceholder} value={draft} onChange={(event) => setInput({ q, text: event.currentTarget.value })} maxLength={maxSearchLength} />
+            <InputGroupInput ref={searchInput} aria-label={t.search} name="q" type="text" inputMode="search" enterKeyHint="search" placeholder={t.searchPlaceholder} value={draft}
+              onChange={(event) => setInput({ ...currentInput, text: event.currentTarget.value })}
+              onCompositionStart={() => {
+                window.clearTimeout(pendingSearchTimer.current);
+                setInput({ ...currentInput, composing: true });
+              }}
+              onCompositionEnd={(event) => setInput({ ...currentInput, text: event.currentTarget.value, composing: false })}
+              onKeyDown={(event) => { if (event.key === 'Enter' && (composing || event.nativeEvent.isComposing)) event.preventDefault(); }}
+              maxLength={maxSearchLength} />
             {(draft || q) && <InputGroupButton type="button" aria-label={labels.clearQuery}
-              onClick={() => { setInput({ q: undefined, text: '' }); navigate({ q: undefined, page: 1 }); searchInput.current?.focus({ preventScroll: true }); }}><XIcon size={16} aria-hidden="true" /></InputGroupButton>}
-            <InputGroupButton type="submit" className="users-search-submit">{ui.submitSearch}</InputGroupButton>
+              onClick={() => { resetSearchDraft(); applySearch(undefined); searchInput.current?.focus({ preventScroll: true }); }}><XIcon size={16} aria-hidden="true" /></InputGroupButton>}
           </InputGroup>
         </form>
         <Button ref={filterTrigger} type="button" variant="secondary" className="users-toolbar-action users-filter-trigger"

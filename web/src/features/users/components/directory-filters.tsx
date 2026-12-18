@@ -9,7 +9,9 @@ import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import type { DirectoryTeam, UsersQuery } from '../api/users-api';
 
-export type DirectoryFilterHandle = { cancelDraft: () => void; focusStatus: () => boolean };
+export type DirectoryFilterDraft = Pick<UsersQuery, 'status' | 'team_id'>;
+export const directoryDebounce = 250;
+export type DirectoryFilterHandle = { cancelDraft: () => void; takeDraft: () => DirectoryFilterDraft | undefined; focusStatus: () => boolean };
 
 export function DirectoryFilters({ id, open, locale, query, teams, apply, close, ref }: {
   ref?: Ref<DirectoryFilterHandle>; id: string; open: boolean; locale: Locale; query: UsersQuery; teams?: DirectoryTeam[]; apply: (filter: UsersQuery) => void; close: () => void;
@@ -20,8 +22,7 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
   const { key: locationKey } = usePortalLocation();
   const statusTrigger = useRef<HTMLButtonElement>(null);
   const commitTimer = useRef<number>(undefined);
-  type Filter = Pick<UsersQuery, 'status' | 'team_id'>;
-  const [pending, setPending] = useState<{ key: string; filter: Filter }>();
+  const [pending, setPending] = useState<{ key: string; filter: DirectoryFilterDraft }>();
   const draft = pending?.key === locationKey ? pending.filter : query;
   const commit = useEffectEvent(apply);
   function cancelDraft() {
@@ -30,6 +31,11 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
   }
   useImperativeHandle(ref, () => ({
     cancelDraft,
+    takeDraft() {
+      if (pending?.key !== locationKey) return;
+      cancelDraft();
+      return pending.filter;
+    },
     focusStatus() {
       if (!statusTrigger.current?.offsetWidth) return false;
       statusTrigger.current.focus({ preventScroll: true });
@@ -40,12 +46,12 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
   useEffect(() => {
     if (!pending || pending.key !== locationKey ||
         (pending.filter.status === query.status && pending.filter.team_id === query.team_id)) return;
-    const timer = window.setTimeout(() => commit({ ...pending.filter, page: 1 }), 250);
+    const timer = window.setTimeout(() => commit({ ...pending.filter, page: 1 }), directoryDebounce);
     commitTimer.current = timer;
     return () => window.clearTimeout(timer);
   }, [pending, locationKey, query.status, query.team_id]);
 
-  function select(filter: Filter) {
+  function select(filter: DirectoryFilterDraft) {
     setPending({ key: locationKey, filter });
   }
 

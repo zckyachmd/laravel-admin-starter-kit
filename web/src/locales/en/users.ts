@@ -65,7 +65,6 @@ export const directoryUi = {
   columns: 'Columns', tableColumns: 'Table columns', applicationRole: 'Application role',
   sortAscending: 'Sort ascending', sortDescending: 'Sort descending',
   rowsPerPage: 'Rows per page', allStatuses: 'All statuses',
-  submitSearch: 'Search',
   metricInfo: (label: string) => 'About ' + label,
   activeMetricHint: 'Account setup is complete and the account is enabled. This is not online presence.',
   disabledMetricHint: 'Sign-in is blocked until an admin reactivates the account.',

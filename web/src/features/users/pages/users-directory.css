@@ -87,7 +87,6 @@
 .users-search.ui-input-group { gap: .15rem; padding-inline-start: .66rem; border-radius: var(--users-radius-control); }
 .users-search > svg { flex: none; color: var(--muted); }
 .users-search.ui-input-group > input { padding-inline-start: .35rem; }
-.users-search .users-search-submit { inline-size: auto; flex: none; white-space: nowrap; padding-inline: .62rem; font-weight: 700; }
 
 .users-toolbar-summary { min-height: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; font-size: .78rem; font-weight: 720; }
 .users-filter-chips { display: flex; min-width: 0; flex-wrap: wrap; justify-content: start; gap: .3rem; }
