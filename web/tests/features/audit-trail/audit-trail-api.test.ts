@@ -45,7 +45,7 @@ test('projects only reviewed team audit facts and exact changes without exposing
       { label: 'ID pelaku', value: fixtureId(1) }, { label: 'ID akun', value: fixtureId(2) },
     ], changes: [{ label: 'Keanggotaan tim', before: 'Ya', after: 'Tidak' }], outcomes: [],
   });
-  expect(teamAuditEvent({ event: 'team_invitation_declined', actor_id: null, subject_user_id: null, occurred_at: event.occurred_at }, 'en').facts)
+  expect(teamAuditEvent({ event: 'team_invitation_declined', occurred_at: event.occurred_at }, 'en').facts)
     .toEqual([{ label: 'Module', value: 'Teams' }]);
 });
 
