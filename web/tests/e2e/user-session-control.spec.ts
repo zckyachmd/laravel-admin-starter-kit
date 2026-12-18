@@ -260,7 +260,8 @@ for (const width of [320, 390, 1440]) {
         const isProof = name === 'End all sessions';
         await expect(dialog).toHaveAttribute('data-security-dialog-size', isProof ? 'proof' : 'compact');
         const bounds = (await dialog.boundingBox())!;
-        expect(Math.round(bounds.width)).toBe(Math.min(width - 24, isProof ? 512 : 400));
+        const rootFont = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+        expect(Math.round(bounds.width)).toBe(Math.round(Math.min(width - 24, (isProof ? 32 : 25) * rootFont)));
         expect(bounds.x).toBeGreaterThanOrEqual(12);
         const buttons = await dialog.locator('.users-dialog-actions button').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
         expect(buttons.every((height) => height >= 44)).toBe(true);
