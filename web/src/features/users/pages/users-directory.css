@@ -593,31 +593,31 @@
   }
 }
 
-/* Extra date columns get readable widths, not space squeezed out of identity.
-   The existing viewport remains the only horizontal and vertical scroll owner. */
+/* Append date columns to the normal flex of column widths instead of
+   re-fitting existing columns into the same space. Use the panel, not the
+   expanded table, as the reference for the original percentage tracks. */
 @container (width > 620px) {
   .users-panel :is(.data-table-viewport, .users-page-rows):has(th:is([data-column=last_login_at], [data-column=created_at])) {
-    --users-frozen-name-width: 13rem;
-    scroll-padding-inline-start: var(--users-frozen-name-width);
-  }
-  .users-panel .data-table:has(th:is([data-column=last_login_at], [data-column=created_at])) {
-    --users-status-width: 7rem;
-    --users-role-width: 8.5rem;
-    --users-teams-width: 9rem;
-    --users-security-width: 7rem;
+    --users-status-width: 13cqi;
+    --users-role-width: 17cqi;
+    --users-teams-width: 19cqi;
+    --users-security-width: 14cqi;
     --users-date-width: 9.75rem;
     --users-actions-width: 76px;
-    min-inline-size: calc(var(--users-frozen-name-width) + var(--users-actions-width) +
-      var(--users-status-track, 0px) + var(--users-role-track, 0px) + var(--users-teams-track, 0px) +
-      var(--users-security-track, 0px) + var(--users-last-login-track, 0px) + var(--users-created-track, 0px));
+    --users-existing-tracks: calc(var(--users-actions-width) + var(--users-status-track, 0px) +
+      var(--users-role-track, 0px) + var(--users-teams-track, 0px) + var(--users-security-track, 0px));
+    --users-frozen-name-width: max(13rem, calc(100cqi - var(--users-existing-tracks)));
+    scroll-padding-inline-start: var(--users-frozen-name-width);
+    &:has(thead [data-column=status]) { --users-status-track: var(--users-status-width); }
+    &:has(thead [data-column=role]) { --users-role-track: var(--users-role-width); }
+    &:has(thead [data-column=teams]) { --users-teams-track: var(--users-teams-width); }
+    &:has(thead [data-column=security]) { --users-security-track: var(--users-security-width); }
+    &:has(thead [data-column=last_login_at]) { --users-last-login-track: var(--users-date-width); }
+    &:has(thead [data-column=created_at]) { --users-created-track: var(--users-date-width); }
   }
-  .users-panel .data-table:has(thead [data-column=status]) { --users-status-track: var(--users-status-width); }
-  .users-panel .data-table:has(thead [data-column=role]) { --users-role-track: var(--users-role-width); }
-  .users-panel .data-table:has(thead [data-column=teams]) { --users-teams-track: var(--users-teams-width); }
-  .users-panel .data-table:has(thead [data-column=security]) { --users-security-track: var(--users-security-width); }
-  .users-panel .data-table:has(thead [data-column=last_login_at]) { --users-last-login-track: var(--users-date-width); }
-  .users-panel .data-table:has(thead [data-column=created_at]) { --users-created-track: var(--users-date-width); }
   .users-panel .data-table:has(th:is([data-column=last_login_at], [data-column=created_at])) {
+    min-inline-size: calc(var(--users-frozen-name-width) + var(--users-existing-tracks) +
+      var(--users-last-login-track, 0px) + var(--users-created-track, 0px));
     & [data-column=status] { width: var(--users-status-width); }
     & [data-column=role] { width: var(--users-role-width); }
     & [data-column=teams] { width: var(--users-teams-width); }
@@ -629,13 +629,6 @@
       inset-inline-start: 0;
       z-index: 1;
       width: var(--users-frozen-name-width);
-    }
-    & [data-column=name]::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-inline-end: 1px solid var(--line);
-      pointer-events: none;
     }
     & thead { z-index: 2; }
     & thead [data-column=name] { background: var(--canvas); }

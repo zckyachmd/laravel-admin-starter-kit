@@ -27,6 +27,10 @@ for (const [width, mode, theme] of [[1024, 'cursor', 'dark'], [1100, 'page', 'li
       await expect(first.getByRole('rowheader')).toContainText('Demo Operator 1');
       const scroll = () => viewport.evaluate(el => ({ x: el.scrollLeft, y: el.scrollTop, max: el.scrollWidth - el.clientWidth }));
       expect((await scroll()).max).toBe(0);
+      const widths = () => table.locator('thead th').evaluateAll(headers => Object.fromEntries(headers.map(header => [
+        header.getAttribute('data-column'), header.getBoundingClientRect().width,
+      ])));
+      const original = await widths();
       await page.getByRole('button', { name: 'Table columns' }).click();
       const options = page.getByRole('menu', { name: 'Table columns' });
       for (const label of ['Last login', 'Account created']) await options.getByRole('menuitemcheckbox', { name: label, exact: true }).click();
@@ -43,6 +47,11 @@ for (const [width, mode, theme] of [[1024, 'cursor', 'dark'], [1100, 'page', 'li
       }
 
       await expect(created).toBeVisible();
+      const widened = await widths();
+      for (const [column, initial] of Object.entries(original)) {
+        expect(widened[column], column).toBeGreaterThanOrEqual(initial - 1);
+      }
+      expect(await nameHead.evaluate(node => getComputedStyle(node, '::after').content)).toBe('none');
       await expect(table.getByRole('columnheader', { name: 'Last login' })).toHaveCSS('white-space', 'nowrap');
       const identity = first.getByRole('rowheader');
       const geometry = () => viewport.evaluate(el => {
