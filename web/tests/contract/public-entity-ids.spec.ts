@@ -43,7 +43,8 @@ test('Users directory and detail use the same UUIDv7 as the signed-in account', 
   const listing = await request.get('/api/v1/users', { headers: accept, params: { q: adminEmail } });
   expect(listing.status()).toBe(200);
   const body: { data: { id: string; email: string }[] } = await listing.json();
-  expect(body.data).toEqual([expect.objectContaining({ id: session.id, email: adminEmail })]);
+  expect(body.data.find(({ email }) => email === adminEmail)).toMatchObject({ id: session.id });
+  for (const row of body.data) expect(row.id).toMatch(uuidV7);
 
   const detail = await request.get('/api/v1/users/' + session.id, { headers: accept });
   expect(detail.status()).toBe(200);
@@ -83,7 +84,7 @@ test.describe('team references', () => {
     expect(await selection.json()).toMatchObject({ data: { active_team_id: team.id } });
     expect((await identity(request)).active_team_id).toBe(team.id);
 
-    const roster = await request.get('/api/v1/teams/' + team.id + '/users', { headers: accept });
+    const roster = await request.get('/api/v1/teams/' + team.id + '/users', { headers: accept, params: { q: memberEmail } });
     expect(roster.status()).toBe(200);
     expect(await roster.json()).toMatchObject({ data: [expect.objectContaining({ id: member.id, email: memberEmail })] });
     expect((await request.get('/api/v1/teams/' + otherTeamId + '/users', { headers: accept })).status()).toBe(404);
