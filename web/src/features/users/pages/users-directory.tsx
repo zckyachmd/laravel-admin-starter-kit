@@ -14,6 +14,7 @@ import { DirectoryColumnsMenu } from '../components/directory-table-controls';
 import { directoryExportColumns, readDirectoryColumns, writeDirectoryColumns, type OptionalDirectoryColumn } from '../lib/directory-columns';
 import { DirectoryFilters, directoryDebounce, type DirectoryFilterHandle } from '../components/directory-filters';
 import { directoryRoleLabel } from '../components/user-summary';
+import type { DirectorySort, DirectorySortColumn } from '../lib/directory-sort';
 import { DirectoryResults } from '../components/directory-results';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
@@ -46,7 +47,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const panel = useRef<HTMLElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const restoredAt = useRef<string>(null);
-  const pendingNameSort = useRef<{ direction: UsersQuery['sort'] }>(null);
+  const pendingSort = useRef<{ column: DirectorySortColumn; sort: UsersQuery['sort'] }>(null);
   const filterCount = Number(status !== undefined) + Number(team_id !== undefined) + Number(role !== undefined);
   const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id, role,
     ...(mode === 'page' ? { page, per_page: pageSize } : { pagination: 'cursor', per_page: 25 }),
@@ -61,11 +62,11 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   }, [backgroundSearch, locationKey, restoreUserId, result]);
   // A new sort reloads and remounts the results. Return keyboard focus only if it was lost.
   useLayoutEffect(() => {
-    const pending = pendingNameSort.current;
-    if (!pending || !result || pending.direction !== sort) return;
-    pendingNameSort.current = null;
+    const pending = pendingSort.current;
+    if (!pending || !result || pending.sort !== sort) return;
+    pendingSort.current = null;
     if (document.activeElement !== document.body) return;
-    const target = panel.current?.querySelector<HTMLButtonElement>('[data-users-name-sort]') ?? panel.current;
+    const target = panel.current?.querySelector<HTMLButtonElement>(`[data-users-sort="${pending.column}"]`) ?? panel.current;
     target?.focus({ preventScroll: true });
   }, [result, sort]);
   const meta = typeof result === 'object' ? result.meta : undefined;
@@ -111,10 +112,10 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
       return params;
     });
   }
-  function changeNameSort(descending: boolean) {
-    const direction = descending ? 'name_desc' : undefined;
-    pendingNameSort.current = { direction };
-    navigate({ sort: direction, page: 1 });
+  function changeSort(column: DirectorySortColumn, next: DirectorySort) {
+    const sort = next === 'name_asc' ? undefined : next;
+    pendingSort.current = { column, sort };
+    navigate({ sort, page: 1 });
   }
   function removeFilter(filter: 'status' | 'team_id' | 'role') {
     navigate({ [filter]: undefined, page: 1 });
@@ -249,7 +250,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
             label: t.pages, range: ui.range, pageSize: ui.rowsPerPage, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
-        setQuery={navigate} resetEmptyResults={resetEmptyResults} changeNameSort={changeNameSort} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
+        setQuery={navigate} resetEmptyResults={resetEmptyResults} changeSort={changeSort} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
     </section>
   </div>{drawer && <UserDirectoryPresenceContext value={directory.presence}>{drawer}</UserDirectoryPresenceContext>}</>;
 }

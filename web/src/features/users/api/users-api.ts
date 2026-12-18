@@ -3,6 +3,7 @@ import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
 import { retryAfterTime } from '@/lib/api/connection-retry';
 import { csrfHeaders } from '@/lib/api/csrf';
+import { readDirectorySort } from '../lib/directory-sort';
 import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 
 type ListUsers = operations['listPortalUsers'];
@@ -32,7 +33,7 @@ export function usersQuery(search: URLSearchParams) {
   const q = Array.from(search.get('q')?.trim() ?? '').slice(0, maxSearchLength).join('');
   const status = search.get('status');
   const role = parseDirectoryRole(search.get('role'));
-  const sort = search.get('sort') === 'name_desc' ? 'name_desc' : undefined;
+  const sort = readDirectorySort(search.get('sort'));
   const rawTeam = search.get('team_id') ?? '';
   const team = /^[1-9][0-9]*$/.test(rawTeam) ? Number(rawTeam) : 0;
   const rawPage = search.get('page') ?? '';
@@ -43,7 +44,7 @@ export function usersQuery(search: URLSearchParams) {
     ...(role ? { role } : {}),
     status: status === 'active' || status === 'disabled' ? status : undefined,
     page: page >= 1 && page <= maxPage ? page : 1,
-    ...(sort ? { sort: sort as 'name_desc' } : {}),
+    ...(sort ? { sort } : {}),
     ...(Number.isSafeInteger(team) && team > 0 ? { team_id: team } : {}),
   } satisfies UsersQuery;
 }

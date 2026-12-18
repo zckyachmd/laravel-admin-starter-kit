@@ -26,7 +26,10 @@ The API still authorizes every read; cache state is not permission state.
 The Users URL also stores optional column visibility as a canonical allowlist
 (`columns` absent uses defaults; `columns=` hides all optional columns).
 This presentation choice preserves router history and shareable links without
-changing the directory API query or its cache key.
+changing the directory API query or its cache key. Name, account status, last
+sign-in and account creation support server sorting; selecting a new sort
+starts from the first page and export uses the same order. Presence is not a
+sort field.
 
 Lists and detail reads use the generated OpenAPI client and its abort signal.
 Only numbered navigation with the same filters, sort, and page size retains

@@ -17,7 +17,8 @@ import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '..
 import { useNavigate } from '@tanstack/react-router';
 import { usePortalSearchParams } from '@/lib/portal-routing';
 import { userDetailLink, userRolesLink, userTeamsLink, type UserDetailTarget } from '../lib/user-detail-links';
-import { DirectoryNameSort } from './directory-table-controls';
+import { DirectorySortHeader } from './directory-table-controls';
+import { directorySortHeader, type DirectorySort, type DirectorySortColumn } from '../lib/directory-sort';
 import { DirectoryEmpty } from './directory-empty';
 import { directoryColumnLabels, isOptionalDirectoryColumn, type HiddenDirectoryColumns } from '../lib/directory-columns';
 import { DirectoryTimestamp, useDirectoryTimestampFormat } from '../lib/directory-timestamps';
@@ -28,9 +29,9 @@ type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableVi
   | { mode: 'page'; pageSize: TablePageSize; changePageSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeNameSort, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus, resetEmptyResults }: {
+export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeSort, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus, resetEmptyResults }: {
   hiddenColumns: HiddenDirectoryColumns; accountId: number; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
-  changeNameSort: (descending: boolean) => void; table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
+  changeSort: (column: DirectorySortColumn, sort: DirectorySort) => void; table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -88,7 +89,13 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
   const current = result.meta.current_page;
   const last = Math.min(result.meta.last_page, maxPage);
   const count = result.meta.total;
-  const descending = query.sort === 'name_desc';
+  function sortHeader(column: DirectorySortColumn, label: string) {
+    const { direction, next } = directorySortHeader(column, query.sort);
+    return {
+      sort: direction,
+      label: <DirectorySortHeader {...{ locale, column, label, direction, next, changeSort }} />,
+    };
+  }
   function restore(anchor: HTMLButtonElement) {
     if (anchor.isConnected) anchor.focus({ preventScroll: true });
     else restoreDirectoryFocus();
@@ -136,9 +143,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
   }
 
   const columns: DataColumn<DirectoryUser>[] = [
-        { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
-          label: <DirectoryNameSort locale={locale} descending={descending}
-            changeDirection={changeNameSort} />,
+        { id: 'name', scope: 'row', ...sortHeader('name', copy.name),
           render: (user) => <div className="users-row-person">
             <Button variant="ghost" className="users-row-expand" aria-label={(expanded === user.id ? ui.hide : ui.show) + ' · ' + user.name}
               aria-controls={expanded === user.id ? rowId + user.id : undefined} aria-expanded={expanded === user.id}
@@ -146,16 +151,16 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
               <ChevronDownIcon size={17} aria-hidden="true" />
             </Button><UserIdentity user={user} locale={locale} getPresence={getPresence} />
           </div> },
-        { id: 'status', label: copy.status, render: (user) => <AccountStatus user={user} locale={locale} /> },
+        { id: 'status', ...sortHeader('status', copy.status), render: (user) => <AccountStatus user={user} locale={locale} /> },
         { id: 'role', label: copy.role, hideOnCompact: true, render: (user) => <span className="users-role users-table-text" title={roleLabel(user, locale)}>{roleLabel(user, locale)}</span> },
         { id: 'teams', label: ui.teams, hideOnCompact: true, render: (user) => user.teams?.length ? <span className="users-team-cell">
           <span className="users-table-text" title={user.teams[0]?.name}>{user.teams[0]?.name}</span>
           {user.teams.length > 1 && <span className="users-count" title={user.teams.slice(1).map((team) => team.name).join(', ')}>+{number.format(user.teams.length - 1)}</span>}
         </span> : <span aria-label={user.teams ? ui.noTeam : undefined}>—</span> },
         { id: 'security', label: ui.security, hideOnCompact: true, render: (user) => <UserSecurity user={user} locale={locale} /> },
-        { id: 'last_login_at', label: fields.last_login_at, hideOnCompact: true,
+        { id: 'last_login_at', ...sortHeader('last_login_at', fields.last_login_at), hideOnCompact: true,
           render: (user) => <DirectoryTimestamp value={user.last_login_at} {...{ locale, format }} relative /> },
-        { id: 'created_at', label: fields.created_at, hideOnCompact: true,
+        { id: 'created_at', ...sortHeader('created_at', fields.created_at), hideOnCompact: true,
           render: (user) => <DirectoryTimestamp value={user.created_at} {...{ locale, format }} /> },
         { id: 'actions', label: <span className="users-actions-heading">{ui.action}</span>, render: (user): ReactNode => {
           const choice = visibleChoice(user, 'dropdown');
