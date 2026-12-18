@@ -37,7 +37,7 @@ test('pending invitation revocation requires a reason and terminal rows offer de
   await expect(page.getByRole('button', { name: 'Add directly' })).toHaveCount(0);
   const trigger = page.getByRole('button', { name: 'Actions: Reviewer Fixture' });
   await trigger.click();
-  await expect(page.getByRole('separator')).toHaveCount(1);
+  await expect(page.getByRole('menu').getByRole('separator')).toHaveCount(1);
   await page.getByRole('menuitem', { name: 'Revoke invitation' }).click();
   const dialog = page.getByRole('dialog', { name: 'Revoke invitation' });
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();

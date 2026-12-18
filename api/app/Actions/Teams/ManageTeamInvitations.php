@@ -91,10 +91,10 @@ final readonly class ManageTeamInvitations
 
                 // Check only the invitation owned by this team, never global identities or membership elsewhere.
                 $recipient = $this->recipientDigest($email);
-                $pending = DB::table('team_invitations')->where('team_id', $teamId)->where('recipient_digest', $recipient)
-                    ->whereNull('accepted_at')->whereNull('declined_at')->whereNull('revoked_at')
-                    ->where('expires_at', '>', now('UTC'))->exists();
-                if ($pending) {
+                // Preserve the existing cooldown even after a recipient accepts or declines.
+                $duplicate = DB::table('team_invitations')->where('team_id', $teamId)->where('recipient_digest', $recipient)
+                    ->whereNull('revoked_at')->where('expires_at', '>', now('UTC'))->exists();
+                if ($duplicate) {
                     return;
                 }
                 $bound = $bindingId === null ? null : $accounts->get($bindingId);
@@ -215,7 +215,7 @@ final readonly class ManageTeamInvitations
         }
 
         return DB::table('team_invitations')->where('in_app_recipient_id', $actor->id)
-            ->whereNotNull('in_app_id')->whereNull('accepted_at')->whereNull('declined_at')
+            ->whereNotNull('in_app_id')->whereNull('accepted_at')->whereNull('declined_at')->whereNull('revoked_at')
             ->where('expires_at', '>', now('UTC'))->latest('id')->limit(50)->get()
             ->map(fn ($entry) => $this->presentInApp($actor, $entry))->filter(fn ($invite) => ($invite['status'] ?? null) === 'pending')->values()->all();
     }

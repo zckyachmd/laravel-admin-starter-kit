@@ -147,7 +147,7 @@ final class TeamInvitationTest extends TestCase
     public function test_review_revokes_only_pending_invitation_and_preserves_legacy_privacy(): void
     {
         [$issuer, $team, $other] = $this->setupTeams();
-        $recipient = User::factory()->create(['email' => 'target@example.test']);
+        $recipient = User::factory()->create(['email' => 'target@example.test', 'email_verified_at' => null]);
         $sender = app(ManageTeamInvitations::class);
         $review = app(ReviewTeamInvitations::class);
         $sender->invite($team, $issuer->id, $recipient->email, 'issue-test', self::PASSWORD, null);
