@@ -13,15 +13,19 @@ async function portIsAvailable(port: number) {
   });
 }
 
-export const test = base.extend<{ isolatedServer: void; directoryExportFixture: boolean }>({
+export const test = base.extend<{ isolatedServer: void; directoryExportFixture: boolean; teamWorkspaceFixture: boolean }>({
   directoryExportFixture: [false, { option: true }],
-  isolatedServer: [async ({ baseURL, directoryExportFixture }, runFixture) => {
+  teamWorkspaceFixture: [false, { option: true }],
+  isolatedServer: [async ({ baseURL, directoryExportFixture, teamWorkspaceFixture }, runFixture) => {
     if (!baseURL) throw new Error('The cross-app fixture requires a base URL.');
     const port = Number(new URL(baseURL).port);
     if (!await portIsAvailable(port)) throw new Error(`The cross-app fixture port ${port} is already in use.`);
     const server = spawn('sh', ['scripts/serve-cross-app-fixture.sh'], {
       cwd: process.cwd(),
-      env: { ...process.env, CROSS_APP_PORT: String(port), CROSS_APP_DIRECTORY_EXPORT: String(directoryExportFixture) },
+      env: {
+        ...process.env, CROSS_APP_PORT: String(port),
+        CROSS_APP_DIRECTORY_EXPORT: String(directoryExportFixture), CROSS_APP_TEAM_WORKSPACE: String(teamWorkspaceFixture),
+      },
       detached: true,
       stdio: 'ignore',
     });

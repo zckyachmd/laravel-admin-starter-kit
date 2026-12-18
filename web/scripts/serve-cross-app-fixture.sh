@@ -58,6 +58,9 @@ if [ "${CROSS_APP_PASSKEY_TOTP:-false}" = true ]; then
 fi
 export TEAM_INVITATIONS_LOCAL_PREVIEW=false ACCOUNT_PASSWORD_RECOVERY_ENABLED=false
 export USER_FACTOR_RECOVERY_ENABLED=false
+if [ "${CROSS_APP_TEAM_WORKSPACE:-false}" = true ]; then
+    export TEAM_WORKSPACE_ENABLED=true
+fi
 if [ "${CROSS_APP_USER_FACTOR_RECOVERY:-false}" = true ]; then
     [ "${CROSS_APP_PASSKEY_TOTP:-false}" = true ] || exit 1
     export USER_FACTOR_RECOVERY_ENABLED=true TEAM_WORKSPACE_ENABLED=true
@@ -130,6 +133,19 @@ fi
         if (!$member->save()) exit(1);
         App\Platform\Installation\InstallationState::create(true);
         app(Database\Seeders\PermissionCatalogSeeder::class)->run();
+        if (getenv("CROSS_APP_TEAM_WORKSPACE") === "true") {
+            $team = App\Models\Team::query()->where("slug", "default")->firstOrFail();
+            $other = new App\Models\Team;
+            $other->name = "Other Fixture Team";
+            $other->slug = "other-fixture-team";
+            $other->saveOrFail();
+            $role = Spatie\Permission\Models\Role::query()->create(["team_id" => $team->id, "guard_name" => "web", "name" => "fixture-roster-reader"]);
+            $role->givePermissionTo(["portal.access", "account.manage-own", "users.read"]);
+            $team->members()->syncWithoutDetaching([$member->id]);
+            Illuminate\Support\Facades\DB::table("model_has_roles")->insert([
+                "team_id" => $team->id, "role_id" => $role->id, "model_type" => $member->getMorphClass(), "model_id" => $member->id,
+            ]);
+        }
         if (getenv("CROSS_APP_USER_FACTOR_RECOVERY") === "true") {
             $team = Illuminate\Support\Facades\DB::table("teams")->where("slug", "default")->value("id");
             $role = Spatie\Permission\Models\Role::query()->create(["team_id" => $team, "guard_name" => "web", "name" => "fixture-holder"]);
