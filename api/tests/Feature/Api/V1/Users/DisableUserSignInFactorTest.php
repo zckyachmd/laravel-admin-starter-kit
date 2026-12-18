@@ -61,7 +61,10 @@ final class DisableUserSignInFactorTest extends TestCase
 
         $approval = $this->seededApprovedHolderProof($operator, $target, 'totp');
         $this->postJson($this->path($target, 'disable-totp'), $this->payload($code, $approval), $this->headers($operator))->assertNoContent();
-        $this->assertNotNull(UserFactorRecoveryRequest::query()->findOrFail($approval)->consumed_at);
+        $consumed = UserFactorRecoveryRequest::query()->findOrFail($approval);
+        $this->assertSame($operator->id, $consumed->actor_id);
+        $this->assertSame($target->id, $consumed->target_id);
+        $this->assertNotNull($consumed->consumed_at);
         $target->refresh();
         $this->assertSame($password, $target->getAuthPassword());
         $this->assertSame(1, $target->mfa_revision);

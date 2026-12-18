@@ -125,7 +125,7 @@ final class TeamPermissions
             ->where('roles.guard_name', 'web')
             ->where('permissions.guard_name', 'web')
             ->where('permissions.name', $permission)
-            ->whereColumn('assignments.'.$columns['model_morph_key'], PublicIds::asText(DB::connection(), 'users.id'));
+            ->whereColumn('assignments.'.$columns['model_morph_key'], '=', PublicIds::asText(DB::connection(), 'users.id'));
 
         return $teamId === null ? $grants->whereColumn('roles.'.$teamKey, 'teams.id')
             : $grants->where('roles.'.$teamKey, $teamId);

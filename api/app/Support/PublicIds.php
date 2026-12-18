@@ -4,7 +4,7 @@ namespace App\Support;
 
 use App\Models\Team;
 use Illuminate\Database\Connection;
-use Illuminate\Database\Query\Expression;
+use Illuminate\Contracts\Database\Query\Expression;
 
 final class PublicIds
 {

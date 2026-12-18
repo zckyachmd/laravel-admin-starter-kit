@@ -63,7 +63,7 @@ final class PortalPermissions
         return $this->ready() && $this->completeSuperAdminRole()->exists();
     }
 
-    /** @return array<string, int>|null */
+    /** @return array<string, string>|null */
     public function roleDefinitionScope(): ?array
     {
         if (! $this->ready()) {

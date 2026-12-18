@@ -198,17 +198,22 @@ final class WriteUserDirectoryExport implements ShouldQueue
 
     private function notify(UserDirectoryExport $export, NotificationType $type): void
     {
+        $recipient = $export->user_id;
+        if ($recipient === null) {
+            return;
+        }
+
         DB::table('notifications')->insert([
             'id' => $export->id,
             'type' => $type->value,
             'notifiable_type' => (new User)->getMorphClass(),
-            'notifiable_id' => $export->user_id,
+            'notifiable_id' => $recipient,
             'data' => json_encode(['expires_at' => $export->expires_at->toISOString(), 'failure' => $export->failure, 'format' => $export->format], JSON_THROW_ON_ERROR),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
         // The existing private inbox refresh signal carries no notification data.
-        NotificationCreated::dispatch($export->id, $export->user_id, $type->value, false);
+        NotificationCreated::dispatch($export->id, $recipient, $type->value, false);
     }
 }

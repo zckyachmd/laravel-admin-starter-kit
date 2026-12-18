@@ -4,7 +4,17 @@ namespace App\Models;
 
 use App\Enums\UserSecurityFactor;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property string $id
+ * @property string $actor_id
+ * @property string $target_id
+ * @property UserSecurityFactor $factor
+ * @property Carbon $expires_at
+ * @property Carbon|null $approved_at
+ * @property Carbon|null $consumed_at
+ */
 final class UserFactorRecoveryRequest extends Model
 {
     protected $table = 'user_factor_recovery_requests';
@@ -20,8 +30,6 @@ final class UserFactorRecoveryRequest extends Model
     protected function casts(): array
     {
         return [
-            'actor_id' => 'integer',
-            'target_id' => 'integer',
             'factor' => UserSecurityFactor::class,
             'expires_at' => 'datetime',
             'approved_at' => 'datetime',
