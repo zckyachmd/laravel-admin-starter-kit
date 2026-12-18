@@ -60,6 +60,15 @@ class BaselineTest extends TestCase
             ->assertHeader('Content-Type', 'application/json');
     }
 
+    public function test_public_display_time_zone_does_not_change_storage_time_zone(): void
+    {
+        foreach ([[null, 'Asia/Jakarta'], ['Not/AZone', 'Asia/Jakarta'], ['America/New_York', 'America/New_York']] as [$setting, $expected]) {
+            config(['app.display_timezone' => $setting]);
+            $this->getJson('/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.display_timezone', $expected);
+            $this->assertSame('UTC', config('app.timezone'));
+        }
+    }
+
     public function test_public_auth_capabilities_only_publish_an_explicit_release(): void
     {
         foreach ([null, '', '8f002491', '1.2.3+private', str_repeat('1', 49).'.2.3', "1.2.3\n<secret>"] as $invalid) {

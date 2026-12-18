@@ -5,8 +5,7 @@ import { dashboardClock, minuteDelay } from '../lib/dashboard-clock';
 export function DashboardHero({ name, locale, timeZone }: { name: string; locale: Locale; timeZone?: string }) {
   const wave = useId();
   const [now, setNow] = useState(() => new Date());
-  const deviceTimeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const format = useMemo(() => dashboardClock(locale, timeZone ?? deviceTimeZone), [locale, timeZone, deviceTimeZone]);
+  const format = useMemo(() => dashboardClock(locale, timeZone), [locale, timeZone]);
 
   useEffect(() => {
     let timer: number | undefined;

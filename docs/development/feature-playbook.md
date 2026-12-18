@@ -46,3 +46,5 @@ independent. Status history, role screens, exports, and other modules are not
 part of the pilot.
 
 The Users directory keeps the table header and scroll viewport during same-account filter, search and sort reads. Previous rows are temporarily inactive and hidden from assistive technology; the new result count and export eligibility are only applied from the matching response. Errors replace the pending presentation normally.
+
+Date displays in the workspace use the account's saved IANA time zone, or the application default (`APP_DISPLAY_TIMEZONE`, normally `Asia/Jakarta`). Selecting the application default keeps the account preference unset; it does not snapshot a zone or use the browser's zone. API datetime values and CSV/XLSX timestamp columns remain UTC ISO 8601 so that files can be compared and imported without ambiguity.

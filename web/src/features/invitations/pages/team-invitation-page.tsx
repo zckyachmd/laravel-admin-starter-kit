@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useEffect, useRef, useState } from 'react';
 import { PortalLink } from '@/lib/portal-routing';
@@ -29,6 +30,7 @@ export function TeamInvitationPage({ locale, token, clearToken, onChangeLocale }
   const action = useRef<AbortController | null>(null);
   const clear = useRef(clearToken);
   const t = teamInvitationCopy[locale];
+  const timeZone = useDisplayTimeZone();
   const nextLanguage = alternativeLocale(locale);
 
   useEffect(() => {
@@ -90,7 +92,7 @@ export function TeamInvitationPage({ locale, token, clearToken, onChangeLocale }
         {state === 'ready' && context ? <>
           <p>{t.from} <strong>{context.team_name}</strong>.</p>
           <p className="ui-muted">{t.expires}: <time dateTime={context.expires_at}>
-            {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(context.expires_at))}
+            {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(context.expires_at))}
           </time></p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => void decide('accept')}>{t.accept}</Button>

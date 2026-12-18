@@ -1,4 +1,5 @@
 import { dailyNotes, dashboardGreeting } from '@/locales/dashboard';
+import { resolveDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 
 const noteEpoch = Date.parse('2026-12-15T00:00:00Z');
@@ -7,12 +8,7 @@ const dayMs = 86_400_000;
 export const minuteDelay = (now: number) => 60_000 - (now % 60_000);
 
 export function dashboardClock(locale: Locale, preferredTimeZone?: string) {
-  let timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if (preferredTimeZone) {
-    try {
-      timeZone = new Intl.DateTimeFormat('en', { timeZone: preferredTimeZone }).resolvedOptions().timeZone;
-    } catch { /* Ignore an unavailable or invalid preference. */ }
-  }
+  const timeZone = resolveDisplayTimeZone(preferredTimeZone);
   const language = locale === 'id' ? 'id-ID' : 'en-GB';
   const clock = new Intl.DateTimeFormat(language, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' });
   const date = new Intl.DateTimeFormat(language, { timeZone, weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
