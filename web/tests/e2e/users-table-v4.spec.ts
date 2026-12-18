@@ -129,6 +129,7 @@ for (const width of [390, 1440]) {
       return route.fulfill({ status: 202, json: { data: { id: 'fixture-export', status: 'queued' } } });
     });
     await page.goto('/users?lang=en');
+    await expect(page.getByRole('heading', { name: 'User Directory' })).toBeVisible();
     const toolbar = page.locator('.users-toolbar');
     const filter = toolbar.getByRole('button', { name: /^Filter/ });
     if (await filter.isVisible()) await filter.click();
