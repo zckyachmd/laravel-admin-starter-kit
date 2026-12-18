@@ -173,7 +173,7 @@ test('Teams Index fits at ' + width + 'px and never renders Create without serve
   await page.screenshot({ path: info.outputPath('teams-index-archived-summary.png'), animations: 'disabled' });
   await page.keyboard.press('Escape');
   await expect(archivedActions).toBeFocused();
-  await archivedRow.getByRole('cell', { name: 'Archived', exact: true }).click({ button: 'right' });
+  await archivedRow.getByRole('rowheader').click({ button: 'right' });
   await expect(menu.getByRole('menuitem', { name: 'Team summary' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL((url) => url.pathname === prefix + '/teams');
