@@ -19,3 +19,47 @@
   .team-detail-back { min-block-size: 44px; }
   .team-detail-rail > a { padding-inline: .3rem; }
 }
+
+/* Shared control geometry for team-scoped tab tools; global Activity/Audit stay unchanged. */
+.team-detail {
+  container: team-detail / inline-size;
+  --team-tool-height: 44px;
+  --team-tool-radius: 14px;
+  --team-tool-gap: 8px;
+}
+.team-detail :is(.team-invitations-toolbar, .team-requests-toolbar) {
+  align-items: end;
+  justify-content: flex-start;
+  gap: var(--team-tool-gap);
+}
+.team-detail :is(.team-invitations-toolbar, .team-requests-toolbar) > label {
+  flex: 1 1 11rem;
+  min-inline-size: min(11rem, 100%);
+  max-inline-size: 17rem;
+}
+.team-detail :is(.team-invitations-toolbar, .team-requests-toolbar, .team-section-heading)
+  :is(select, .ui-button, .ui-button-secondary) {
+  min-block-size: var(--team-tool-height);
+  border-radius: var(--team-tool-radius);
+}
+.team-detail :is(.team-invitations-toolbar, .team-requests-toolbar) > button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+.team-detail [data-team-event-tools] {
+  display: flex;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  gap: var(--team-tool-gap);
+}
+.team-detail [data-team-event-tools] > button {
+  min-block-size: var(--team-tool-height);
+  border-radius: var(--team-tool-radius);
+}
+@container team-detail (max-width: 30rem) {
+  .team-detail :is(.team-invitations-toolbar, .team-requests-toolbar) > label {
+    max-inline-size: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { FileTextIcon, MoreHorizontalIcon, XCircleIcon } from 'lucide-react';
+import { FileTextIcon, MoreHorizontalIcon, XCircleIcon, RefreshCwIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { DataTable } from '@/components/data-table';
 import { TeamSectionHeading } from '../components/team-detail-header';
@@ -167,7 +167,7 @@ export function TeamInvitationsPage({ accountId, locale, teamId, teamName, expir
               <option key={status} value={status}>{t[status]}</option>)}
           </select>
         </label>
-        <Button variant="secondary" disabled={busy || !current} onClick={refresh}>{t.refresh}</Button>
+        <Button variant="secondary" disabled={busy || !current} onClick={refresh}><RefreshCwIcon size={16} aria-hidden="true"/>{t.refresh}</Button>
       </div>
       {!current && <p role="status" className="team-invitations-note">{t.checking}</p>}
       {feedback && <p role="status" className="team-invitations-note">{feedback}</p>}

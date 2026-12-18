@@ -61,7 +61,7 @@ function ScopedAuditTrail({ accountId, locale, expireSession, teamId, teamName, 
         <AlertAction><Button variant="secondary" disabled={coolingDown} onClick={reload}>{t.retry}</Button></AlertAction>
       </Alert>}
       {typeof result === 'object' && <>
-        <div role="group" aria-label={t.filter} className="flex flex-wrap gap-1">
+        <div role="group" aria-label={t.filter} className="flex flex-wrap gap-1" data-team-event-tools={embedded || undefined}>
           {filters.map((value) => <Button key={value} variant={kind === value ? 'secondary' : 'ghost'}
             aria-pressed={kind === value} onClick={() => setKind(value)}>{t.filters[value]}</Button>)}
         </div>

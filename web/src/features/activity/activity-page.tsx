@@ -55,10 +55,10 @@ function ScopedActivity({ accountId, locale, expireSession, teamId, embedded }: 
     {embedded ? <TeamSectionHeading title={t.title} description={team?.description ?? t.description}/> :
       <><h1 className="ui-title">{t.title}</h1><p className="ui-muted">{team?.description ?? t.description}</p></>}
     <section className={team ? embedded ? undefined : 'mt-5' : 'ui-panel mt-5'} aria-label={team?.title ?? t.title}>
-      <div role="group" aria-label={t.filter}
+      <div role="group" aria-label={t.filter} data-team-event-tools={embedded || undefined}
         className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-[var(--line)] bg-[var(--canvas)] p-1">
         {kinds.map((value) => <Button key={value} variant={value === kind ? 'secondary' : 'ghost'}
-          className="min-h-8! min-w-0! rounded-md! px-3! py-1! text-sm"
+          className={embedded ? "min-w-0 px-3 text-sm" : "min-h-8! min-w-0! rounded-md! px-3! py-1! text-sm"}
           aria-pressed={value === kind} onClick={() => changeKind(value)}>{t.filters[value]}</Button>)}
       </div>
       {!result && <div role="status" className="mt-3">

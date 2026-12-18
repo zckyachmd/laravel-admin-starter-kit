@@ -1,4 +1,4 @@
-import { CheckIcon, FileTextIcon, MoreHorizontalIcon, XIcon } from 'lucide-react';
+import { CheckIcon, FileTextIcon, MoreHorizontalIcon, XIcon, RefreshCwIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DataTable } from '@/components/data-table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -150,7 +150,7 @@ export function TeamAccessRequests({ accountId, locale, expireSession, teamId }:
           setStatus(event.target.value === 'resolved' ? 'resolved' : 'pending'); setPage(1); setFeedback('');
         }}><option value="pending">{labels.pending}</option><option value="resolved">{labels.resolved}</option></select>
       </label>
-      <Button variant="secondary" disabled={busy || !current} onClick={() => { setFeedback(''); setReload((value) => value + 1); }}>{labels.refresh}</Button>
+      <Button variant="secondary" disabled={busy || !current} onClick={() => { setFeedback(''); setReload((value) => value + 1); }}><RefreshCwIcon size={16} aria-hidden="true"/>{labels.refresh}</Button>
     </div>
     {!current && <p className="team-requests-note" role="status">{labels.checking}</p>}
     {feedback && <p className="team-requests-note" role="status">{feedback}</p>}
