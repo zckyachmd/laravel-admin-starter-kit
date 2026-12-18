@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { DirectoryUser } from '../api/users-api';
 import { toast } from 'sonner';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -16,7 +16,7 @@ const copy = {
 
 export const signInMethodsLabel = { id: copy.id.heading, en: copy.en.heading } as const;
 
-export function RecoveryControls({ id, accountId, locale, expireSession, security, name, email, passkeyCount, refresh, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; email?: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void }) {
+export function RecoveryControls({ id, accountId, locale, expireSession, security, name, email, passkeyCount, refresh, onConfirmingChange, sessionRow }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; email?: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void; sessionRow?: ReactNode }) {
   const t = copy[locale];
   const [capabilities, setCapabilities] = useState<Awaited<ReturnType<typeof readUserSecurityRecovery>> | null>();
   const [factor, setFactor] = useState<RecoveryFactor>();
@@ -81,6 +81,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
           onClick={() => setOpen(true)}>{directoryUi[locale].requestVerification}</SecurityRowAction>}
       </li>;
     })}
+    {sessionRow}
     </ul>
     {confirming && <UserVerificationConfirm {...{ id, accountId, locale, expireSession }} close={() => setOpen(false)}
       dialog={{ target: email ? name + ' · ' + email : name, restoreFocus: () => actionButton.current?.focus({ preventScroll: true }) }} />}

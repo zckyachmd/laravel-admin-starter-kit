@@ -28,7 +28,7 @@
 .user-detail-body h3 { font-weight: 650; }
 .user-detail-summary { display: grid; gap: .75rem; }
 .user-detail-summary > section { display: grid; justify-items: start; gap: .3rem; }
-.user-detail-summary > section + section, .user-detail-sessions { padding-block-start: .75rem; border-block-start: 1px solid var(--detail-section-line); }
+.user-detail-summary > section + section { padding-block-start: .75rem; border-block-start: 1px solid var(--detail-section-line); }
 .user-detail-summary .user-detail-teams { inline-size: 100%; }
 .user-detail-membership-header p { font-size: .77rem; margin-block-start: .16rem; }
 .user-detail-membership-header { inline-size: 100%; display: flex; justify-content: space-between; align-items: center; gap: .5rem; min-block-size: 36px; }
@@ -76,7 +76,6 @@
 
 .user-detail-section-heading p { margin: .25rem 0 0; color: var(--muted); font-size: .875rem; }
 .user-detail-security .user-detail-section-heading { padding-block-end: .5rem; }
-.user-detail-sessions { margin-block-start: 1rem; }
 .user-detail-methods { display: grid; margin: 0; padding: 0; list-style: none; }
 .user-detail-method {
   display: grid;
@@ -93,7 +92,6 @@
   border-radius: 7px;
   color: var(--muted);
 }
-.user-detail-method-label { display: grid; justify-items: start; gap: .25rem; font-size: .875rem; }
 .user-detail-method-action { border-radius: 7px; font-size: .8125rem; font-weight: 650; padding-inline: .5rem; text-align: end; max-inline-size: 10rem; min-block-size: 2.5rem; white-space: normal; }
 .user-detail-method-confirm {
   grid-column: 2 / -1;

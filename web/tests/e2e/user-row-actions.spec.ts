@@ -160,7 +160,7 @@ for (const width of [390, 1440]) {
     const verify = drawer.getByRole('button', { name: 'Send verification', exact: true });
     await expect(drawer.getByRole('button', { name: 'Recover passkey sign-in' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Recover 2FA' })).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'End all sessions' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Force logout' })).toBeVisible();
     await verify.click();
     const confirmation = page.getByRole('dialog', { name: 'Send verification email?' });
     await expect(confirmation.getByText(email, { exact: false })).toBeVisible();

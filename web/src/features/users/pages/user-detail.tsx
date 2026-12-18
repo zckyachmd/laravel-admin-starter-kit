@@ -1,4 +1,4 @@
-import { UserSessionsSection } from '../components/end-user-sessions';
+import { UserSessionsRow } from '../components/end-user-sessions';
 import { sessionControl, safePasskeyCount } from '../api/user-session-control-api';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { PortalLink, usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
@@ -158,9 +158,11 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
             })}</ul> : <p className="ui-muted">{detail.teams ? t.noTeams : t.unavailable}</p>}
           </section>
         </div>}
-        {tab === 'security' && <div className="user-detail-security"><RecoveryControls key={id} name={detail.name} email={detail.email} security={detail.security} passkeyCount={safePasskeyCount(detail.security)} refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }} />
-          {sessions && <UserSessionsSection name={detail.name} email={detail.email} control={sessions} onEnded={retry}
-            onConfirmingChange={setSessionConfirming} {...{ id, accountId, locale, expireSession }} />}
+        {tab === 'security' && <div className="user-detail-security">
+          <RecoveryControls key={id} name={detail.name} email={detail.email} security={detail.security} passkeyCount={safePasskeyCount(detail.security)}
+            refresh={retry} onConfirmingChange={setEmailConfirming} {...{ id, accountId, locale, expireSession }}
+            sessionRow={sessions ? <UserSessionsRow name={detail.name} email={detail.email} control={sessions} onEnded={retry}
+              onConfirmingChange={setSessionConfirming} {...{ id, accountId, locale, expireSession }} /> : undefined} />
         </div>}
         {tab === 'history' && <div className="user-detail-history"><h3>{t.historyTitle}</h3><StatusHistory id="user-detail-history" user={detail} locale={locale} expireSession={expireSession} onDetailOpenChange={setHistoryOpen} /></div>}
         </>}

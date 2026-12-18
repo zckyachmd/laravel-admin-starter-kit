@@ -25,15 +25,13 @@
 .security-action-impact[data-destructive] { border-color: var(--alert-danger-border); background: var(--alert-danger-surface); color: var(--alert-danger-text); }
 .security-action-impact[data-destructive] p { color: inherit; }
 .security-action-proof-hint { margin: .2rem 0 0; font-size: .8rem; color: var(--muted); }
-.user-detail-method.security-method,
-.user-detail-method.security-sessions { grid-template-columns: minmax(0, 1fr) auto; column-gap: .55rem; min-block-size: 3.2rem; font-size: .875rem; }
+.user-detail-method.security-method { grid-template-columns: minmax(0, 1fr) auto; column-gap: .55rem; min-block-size: 3.2rem; font-size: .875rem; }
 .security-method-state { color: var(--muted); font-size: .8rem; justify-self: end; }
 .security-method-state[data-slot="badge"] { color: var(--text); }
 .security-method[data-has-action] { row-gap: .2rem; }
 .security-method[data-has-action] > strong { grid-column: 1; grid-row: 1; align-self: end; }
 .security-method[data-has-action] > .security-method-state { grid-column: 1; grid-row: 2; justify-self: start; align-self: start; }
 .security-method[data-has-action] > button { grid-column: 2; grid-row: 1 / span 2; }
-.security-sessions .security-method-state { justify-self: start; }
 .security-row-action.portal-ghost {
   display: inline-flex;
   justify-content: end;
@@ -67,5 +65,5 @@
 .security-row-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (max-width: 720px), (pointer: coarse) {
   .security-row-action.portal-ghost { min-block-size: 44px; }
-  .user-detail-method.security-method, .user-detail-method.security-sessions { padding-block: .5rem; }
+  .user-detail-method.security-method { padding-block: .5rem; }
 }

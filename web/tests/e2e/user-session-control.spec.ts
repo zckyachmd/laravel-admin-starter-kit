@@ -36,9 +36,9 @@ test('detail Security shows passkey count and requires explicit actor proof befo
 
   await page.goto('/users/42?lang=en&tab=security');
   await expect(page.getByText('2 registered', { exact: true })).toBeVisible();
-  const sessions = page.getByRole('region', { name: 'Sessions', exact: true });
+  const sessions = page.getByRole('listitem', { name: 'Sessions', exact: true });
   await expect(sessions.getByText('2 active sessions', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'End all sessions' }).click();
+  await page.getByRole('button', { name: 'Force logout' }).click();
   const confirm = page.getByRole('dialog', { name: 'End all sessions?' });
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await expect(confirm.getByText(/password, passkeys and authenticator settings stay unchanged/i)).toBeVisible();
@@ -69,7 +69,7 @@ test('Security tab confirmation does not replay a 409', async ({ page }) => {
   await expect(page.getByRole('menuitem', { name: 'End all sessions' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Security', exact: true }).click();
   await expect(page).toHaveURL(/\/users\/42.*tab=security/);
-  const endSessions = page.getByRole('dialog', { name: 'User details' }).getByRole('button', { name: 'End all sessions' });
+  const endSessions = page.getByRole('dialog', { name: 'User details' }).getByRole('button', { name: 'Force logout' });
   await endSessions.click();
   const confirm = page.getByRole('dialog', { name: 'End all sessions?' });
   await expect(confirm.getByLabel('Your authenticator code')).toHaveCount(0);
@@ -104,10 +104,10 @@ test('Security drawer exposes only available recovery actions and never starts r
   });
   await page.goto('/users/42?lang=en&tab=security');
   await expect(page.getByRole('heading', { name: 'Sign-in methods' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Sessions', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('listitem', { name: 'Sessions', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Recover passkey sign-in' }).click();
   await expect(page.getByRole('button', { name: 'Recover 2FA' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Force logout' })).toHaveCount(0);
   const dialog = page.getByRole('dialog', { name: 'Request passkey recovery?' });
   await expect(dialog).toBeVisible();
   expect(starts).toBe(0);
@@ -130,10 +130,10 @@ test('authorized session section distinguishes unavailable count from zero witho
   await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
     session_control: { can_end_all: true, requires_totp: false, active_sessions: null } } } }));
   await page.goto('/users/42?lang=en&tab=security');
-  const sessions = page.getByRole('region', { name: 'Sessions', exact: true });
+  const sessions = page.getByRole('listitem', { name: 'Sessions', exact: true });
   await expect(sessions.getByText('Active session count unavailable')).toBeVisible();
   await expect(sessions.getByText('No active sessions')).toHaveCount(0);
-  await expect(sessions.getByRole('button', { name: 'End all sessions' })).toHaveCount(0);
+  await expect(sessions.getByRole('button', { name: 'Force logout' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
@@ -239,9 +239,9 @@ for (const width of [320, 390, 1440]) {
       const actions: [string, string][] = state.id === 43 ? [['Send verification', 'Send verification email?']] : state.id === 45 ? [
         ['Recover passkey sign-in', 'Request passkey recovery?'],
         ['Recover 2FA', 'Request authenticator recovery?'],
-        ['End all sessions', 'End all sessions?'],
+        ['Force logout', 'End all sessions?'],
       ] : [];
-      for (const title of ['Send verification', 'Recover passkey sign-in', 'Recover 2FA', 'End all sessions']) {
+      for (const title of ['Send verification', 'Recover passkey sign-in', 'Recover 2FA', 'Force logout']) {
         await expect(drawer.getByRole('button', { name: title, exact: true })).toHaveCount(actions.some(([action]) => action === title) ? 1 : 0);
       }
       await page.screenshot({ path: info.outputPath(state.label + '.png'), animations: 'disabled' });
@@ -257,7 +257,7 @@ for (const width of [320, 390, 1440]) {
         if (name === 'Send verification') await expect(button).toHaveText(name);
         await button.click();
         const dialog = page.getByRole('dialog', { name: title, exact: true });
-        const isProof = name === 'End all sessions';
+        const isProof = name === 'Force logout';
         await expect(dialog).toHaveAttribute('data-security-dialog-size', isProof ? 'proof' : 'compact');
         const bounds = (await dialog.boundingBox())!;
         const rootFont = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
@@ -273,7 +273,7 @@ for (const width of [320, 390, 1440]) {
         }
         const confirm = dialog.getByRole('button', { name: 'Cancel' });
         await expect(confirm).toBeFocused();
-        if (name === 'End all sessions') {
+        if (name === 'Force logout') {
           await expect(dialog.getByLabel('Your current password')).toBeVisible();
           await expect(dialog.getByLabel('Your authenticator code')).toBeVisible();
           const password = (await dialog.getByLabel('Your current password').boundingBox())!;
@@ -339,8 +339,9 @@ for (const width of [320, 390, 768, 1440]) {
     await page.screenshot({ path: info.outputPath('overview.png'), animations: 'disabled' });
     await drawer.getByRole('link', { name: 'Security', exact: true }).click();
     await expect(activation).toBeVisible();
-    const sessions = section('Sessions');
-    await expect(sessions.getByRole('heading', { name: 'Sessions on devices' })).toBeVisible();
+    const sessions = drawer.getByRole('listitem', { name: 'Sessions', exact: true });
+    await expect(drawer.getByRole('heading', { name: 'Sessions on devices' })).toHaveCount(0);
+    await expect(sessions).toHaveClass(/security-method/);
     await expect(sessions.getByText('Active session count unavailable')).toBeVisible();
     await expect(sessions.getByRole('button')).toHaveCount(0);
     await expectNoOverflow();
