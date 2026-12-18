@@ -16,11 +16,11 @@ export function SecurityRowAction({ children, ...props }: Omit<ComponentProps<ty
   </Button>;
 }
 
-export function SecurityActionDialog({ locale, title, target, pending, close, restoreFocus, children }: {
-  locale: Locale; title: string; target: string; pending: boolean; close: () => void; restoreFocus: () => void; children: ReactNode;
+export function SecurityActionDialog({ locale, title, target, pending, close, restoreFocus, children, size = 'compact' }: {
+  locale: Locale; title: string; target: string; pending: boolean; close: () => void; restoreFocus: () => void; children: ReactNode; size?: 'compact' | 'proof';
 }) {
   return <Dialog open onOpenChange={(open) => { if (!open && !pending) close(); }}>
-    <DialogContent layer="above-drawer" className="users-dialog security-action-dialog"
+    <DialogContent layer="above-drawer" className="users-dialog security-action-dialog" data-security-dialog-size={size}
       onPointerDownOutside={(event) => event.preventDefault()}
       onOpenAutoFocus={(event) => {
         const safeButton = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLButtonElement>('[data-security-cancel]');

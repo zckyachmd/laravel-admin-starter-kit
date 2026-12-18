@@ -74,7 +74,7 @@ export function AssistedFactorDialog({ user, name, email, factor, accountId, loc
   }
 
   return <SecurityActionDialog {...{ locale, pending, close, restoreFocus, target }}
-    title={initial ? (factor === 'passkeys' ? t.passkeyTitle : t.totpTitle) : t.title}>
+    size={!completed && approval?.approved ? "proof" : "compact"} title={initial ? (factor === 'passkeys' ? t.passkeyTitle : t.totpTitle) : t.title}>
       {initial ? <SecurityActionForm {...{ locale, pending, close }} impact={factor === 'passkeys' ? t.passkeyImpact : t.totpImpact} label={t.ask} error={message}
         submit={(reason) => void request(reason)} /> : <>
         <p role="status">{completed ? t.completed : approval?.approved ? t.approved : t.pending}</p>
@@ -87,10 +87,12 @@ export function AssistedFactorDialog({ user, name, email, factor, accountId, loc
           });
         }}>{t.check}</Button>}
         {!completed && approval?.approved && <form className="users-status-form" onSubmit={submit}>
-          <label>{t.password}<input className="ui-input" name="password" type="password" autoComplete="current-password" maxLength={72} required /></label>
-          <label>{t.code}<input className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
-          <label>{t.reason}<select className="ui-input" name="reason">{reasons.map((reason, index) => <option value={reason} key={reason}>{t.options[index]}</option>)}</select></label>
-          <label>{t.detail}<textarea className="ui-input" name="detail" maxLength={500} required /></label>
+          <div className="security-action-fields" data-has-totp="true">
+            <label className="security-action-field">{t.password}<input className="ui-input" name="password" type="password" autoComplete="current-password" maxLength={72} required /></label>
+            <label className="security-action-field">{t.code}<input className="ui-input" name="totp_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
+          </div>
+          <label className="security-action-field">{t.reason}<select className="ui-input" name="reason">{reasons.map((reason, index) => <option value={reason} key={reason}>{t.options[index]}</option>)}</select></label>
+          <label className="security-action-field">{t.detail}<textarea className="ui-input" name="detail" maxLength={500} required /></label>
           <Button type="submit" disabled={pending}>{t.remove}</Button>
         </form>}
       </>}

@@ -1,6 +1,22 @@
-.security-action-dialog { width: min(100% - 1.5rem, 27rem); }
-.security-action-dialog .ui-dialog-header { padding-block-end: .45rem; }
-.security-action-target { overflow-wrap: anywhere; color: var(--text); }
+.ui-dialog-content.security-action-dialog {
+  --security-dialog-width: 25rem;
+  width: min(var(--security-dialog-width), calc(100% - 24px));
+}
+.ui-dialog-content.security-action-dialog[data-security-dialog-size="proof"] { --security-dialog-width: 32rem; }
+.security-action-dialog .users-dialog-body { gap: .8rem; }
+.security-action-dialog .users-status-form { min-inline-size: 0; gap: .75rem; }
+.security-action-dialog .users-status-form textarea { min-block-size: 3.6rem; }
+.security-action-dialog .ui-dialog-header { padding-block-end: .3rem; }
+.security-action-target { margin: 0; overflow-wrap: anywhere; color: var(--muted); font-size: .84rem; }
+.security-action-fields { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .75rem; }
+.security-action-field { display: grid; min-inline-size: 0; gap: .26rem; }
+@media (min-width: 768px) {
+  .security-action-fields[data-has-totp] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .security-action-dialog .users-dialog-actions { flex-wrap: wrap; }
+  .security-action-dialog .users-dialog-actions > button { flex: 1 1 7.5rem; white-space: normal; }
+}
 .security-action-impact { border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); padding: .58rem .7rem; font-size: .82rem; }
 .security-action-impact p { margin: .14rem 0 0; color: var(--muted); }
 .security-action-reason { display: grid; gap: .26rem; }

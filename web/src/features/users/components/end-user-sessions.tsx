@@ -74,19 +74,23 @@ function EndUserSessions({ id, name, email, accountId, locale, control, expireSe
   }
 
   const target = email ? name + ' · ' + email : name;
-  return <SecurityActionDialog {...{ locale, pending, close, restoreFocus, target }} title={t.action + '?'}>
+  return <SecurityActionDialog {...{ locale, pending, close, restoreFocus, target }} title={t.action + '?'} size="proof">
         <SecurityActionImpact locale={locale} destructive>{t.prompt}</SecurityActionImpact>
         <form className="users-status-form" onSubmit={submit}>
           <label htmlFor={field + '-reason'}>{t.reason}</label>
           <textarea id={field + '-reason'} className="ui-input" name="reason" maxLength={500} rows={2} placeholder={locale === 'id' ? 'Tambahkan konteks tindakan' : 'Add context for this action'} disabled={pending || stale} />
           <p className="security-action-proof-hint">{t.identity}</p>
-          <label htmlFor={field + '-password'}>{t.password}</label>
-          <PasswordInput locale={locale} id={field + '-password'} name="password" autoComplete="current-password" maxLength={72} disabled={pending || stale} required />
-          {control.requires_totp && <>
-            <label htmlFor={field + '-code'}>{t.code}</label>
-            <input className="ui-input" id={field + '-code'} name="totp_code" autoComplete="one-time-code" inputMode="numeric" maxLength={6}
-              pattern="[0-9]{6}" disabled={pending || stale} required />
-          </>}
+          <div className="security-action-fields" data-has-totp={control.requires_totp || undefined}>
+            <div className="security-action-field">
+              <label htmlFor={field + '-password'}>{t.password}</label>
+              <PasswordInput locale={locale} id={field + '-password'} name="password" autoComplete="current-password" maxLength={72} disabled={pending || stale} required />
+            </div>
+            {control.requires_totp && <div className="security-action-field">
+              <label htmlFor={field + '-code'}>{t.code}</label>
+              <input className="ui-input" id={field + '-code'} name="totp_code" autoComplete="one-time-code" inputMode="numeric" maxLength={6}
+                pattern="[0-9]{6}" disabled={pending || stale} required />
+            </div>}
+          </div>
           {error && <p role="alert">{error}</p>}
           <div className="users-dialog-actions">
             <Button type="button" data-security-cancel variant="secondary" disabled={pending} onClick={close}>{t.cancel}</Button>

@@ -183,6 +183,20 @@ test('320px Security uses the localized authenticator confirmation without remov
   expect(removals).toBe(0);
 });
 
+test('Security explains unavailable factor recovery and zero sessions without showing unsafe actions', async ({ page }) => {
+  await fixtures(page);
+  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+    session_control: { can_end_all: true, requires_totp: false, active_sessions: 0 } } } }));
+  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: {
+    data: { can_resend_verification: false, can_disable_passkeys: false, can_disable_totp: false },
+  } }));
+  await page.goto('/users/42?lang=en&tab=security');
+  const drawer = page.getByRole('dialog', { name: 'User details' });
+  await expect(drawer.getByText('Sign-in recovery is unavailable for this account.')).toHaveCount(1);
+  await expect(drawer.getByText('No active sessions', { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: /recover|end all sessions/i })).toHaveCount(0);
+});
+
 for (const width of [320, 390, 1440]) {
   test(`R11 Security matches the action states and confirmations at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 780 });
@@ -243,6 +257,13 @@ for (const width of [320, 390, 1440]) {
         if (name === 'Send verification') await expect(button).toHaveText(name);
         await button.click();
         const dialog = page.getByRole('dialog', { name: title, exact: true });
+        const isProof = name === 'End all sessions';
+        await expect(dialog).toHaveAttribute('data-security-dialog-size', isProof ? 'proof' : 'compact');
+        const bounds = (await dialog.boundingBox())!;
+        expect(Math.round(bounds.width)).toBe(Math.min(width - 24, isProof ? 512 : 400));
+        expect(bounds.x).toBeGreaterThanOrEqual(12);
+        const buttons = await dialog.locator('.users-dialog-actions button').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+        expect(buttons.every((height) => height >= 44)).toBe(true);
         await expect(dialog.getByText('What happens')).toBeVisible();
         await expect(dialog.getByText(state.name + ' · ' + state.email)).toBeVisible();
         await expect(dialog.getByLabel('Reason (optional)')).toBeVisible();
@@ -254,6 +275,10 @@ for (const width of [320, 390, 1440]) {
         if (name === 'End all sessions') {
           await expect(dialog.getByLabel('Your current password')).toBeVisible();
           await expect(dialog.getByLabel('Your authenticator code')).toBeVisible();
+          const password = (await dialog.getByLabel('Your current password').boundingBox())!;
+          const code = (await dialog.getByLabel('Your authenticator code').boundingBox())!;
+          if (width >= 768) expect(Math.abs(password.y - code.y)).toBeLessThan(2);
+          else expect(code.y).toBeGreaterThan(password.y + password.height);
         }
         expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
