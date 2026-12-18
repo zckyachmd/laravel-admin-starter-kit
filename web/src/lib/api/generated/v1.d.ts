@@ -1931,6 +1931,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Standard Laravel error; message is for display, not branching. */
+        ApiError: {
+            message: string;
+        };
+        /** @description Laravel field validation failure. Keys may use dotted field paths. */
+        ApiValidationError: {
+            message: string;
+            errors: {
+                [key: string]: string[];
+            };
+        };
         UserDirectoryAccount: {
             id: number;
             name: string;
@@ -2680,7 +2691,12 @@ export interface components {
             };
         };
     };
-    headers: never;
+    headers: {
+        /** @description Seconds until a rate-limited request can be tried again, when a wait time is supplied. */
+        ApiRetryAfter: number;
+        /** @description Server-issued correlation identifier for support and request logs. Do not supply it as an authorization token. */
+        ApiRequestId: string;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -3067,6 +3083,7 @@ export interface operations {
             /** @description Application HTTP process is responding */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4742,6 +4759,7 @@ export interface operations {
             /** @description Current enabled admin identity with Cache-Control private, no-store */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4789,6 +4807,7 @@ export interface operations {
             /** @description No authenticated session. A valid pending authenticator challenge in this browser may be reported without account details. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4803,6 +4822,7 @@ export interface operations {
             /** @description Account disabled, admin access denied, or browser request from another origin. Only an authenticated account denied workspace access receives its own id for account-bound sign-out. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7783,6 +7803,7 @@ export interface operations {
             /** @description Matching accounts, with Cache-Control private, no-store */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7821,30 +7842,42 @@ export interface operations {
             /** @description No valid authenticated session */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Admin access denied or request from another origin */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Selected team is not available to the caller */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Invalid filter or page parameters */
             422: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiValidationError"];
+                };
             };
         };
     };
@@ -7974,6 +8007,7 @@ export interface operations {
             /** @description Export request accepted */
             202: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7983,58 +8017,83 @@ export interface operations {
             /** @description No valid authenticated session */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Export permission required */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Selected team is unavailable */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description The authenticated account changed */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description CSRF token missing or expired */
             419: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Invalid export filters or columns */
             422: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiValidationError"];
+                };
             };
             /** @description Export request limit reached */
             429: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
+                    "Retry-After": components["headers"]["ApiRetryAfter"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Private storage or database queue is not configured */
             503: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
         };
     };
@@ -8052,6 +8111,7 @@ export interface operations {
             /** @description Owned export status */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8061,30 +8121,42 @@ export interface operations {
             /** @description No valid authenticated session */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Export permission required */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Export or selected team not available to caller */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Export expired */
             410: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
         };
     };
@@ -8102,6 +8174,7 @@ export interface operations {
             /** @description Private user directory export */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     "Cache-Control"?: string;
                     "Content-Disposition"?: string;
                     [name: string]: unknown;
@@ -8114,44 +8187,62 @@ export interface operations {
             /** @description No valid authenticated session */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Export permission required */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Export or selected team not available to caller */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Export is not ready */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Export expired or file unavailable */
             410: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Private storage is not configured */
             503: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
         };
     };
@@ -8963,6 +9054,7 @@ export interface operations {
             /** @description Saved account state; an already applied state is a no-op */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8982,58 +9074,83 @@ export interface operations {
             /** @description No valid authenticated session */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Admin access denied or request from another origin */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Account not found */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Protected account, stale status revision, or missing or mismatched expected account */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Missing, invalid, or expired CSRF token */
             419: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Invalid requested status */
             422: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiValidationError"];
+                };
             };
             /** @description Too many updates */
             429: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
+                    "Retry-After": components["headers"]["ApiRetryAfter"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description Changing status requires database sessions on the application connection */
             503: {
                 headers: {
+                    "X-Request-ID": components["headers"]["ApiRequestId"];
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
         };
     };
