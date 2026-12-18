@@ -1,4 +1,4 @@
-import { factorRecoveryNotification } from './factor-recovery-notification';
+import { factorRecoveryNotification, recoveryNotificationHasAction } from './factor-recovery-notification';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BellIcon, BellOffIcon, DownloadIcon, InfoIcon, KeyRoundIcon, MailPlusIcon } from 'lucide-react';
@@ -131,7 +131,7 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, re
             {visible.map((item) => {
               const exportNotice = exportNotification(item, locale, timeZone);
               const recoveryNotice = factorRecoveryNotification(item, locale);
-              const link = item.type === 'user_sign_in_factor_recovery_requested' && recoveryHref ? recoveryHref
+              const link = recoveryNotificationHasAction(item) && recoveryHref ? recoveryHref
                 : exportNotice && exportHref ? exportHref : item.type === 'portal_access_request_submitted' ? reviewHref : undefined;
               const choose = () => { if (!item.read_at) void markRead(item.id); onNavigate(); };
               const content = <>

@@ -9,3 +9,7 @@ export function factorRecoveryNotification(item: NotificationPage['data'][number
     return locale === 'id' ? 'Pemulihan akses masuk selesai' : 'Sign-in recovery completed';
   }
 }
+
+export function recoveryNotificationHasAction(item: NotificationPage['data'][number] | undefined) {
+  return item?.type === 'user_sign_in_factor_recovery_requested';
+}

@@ -1,4 +1,4 @@
-import { factorRecoveryNotification } from './factor-recovery-notification';
+import { factorRecoveryNotification, recoveryNotificationHasAction } from './factor-recovery-notification';
 import { createElement, useEffect, useEffectEvent, useRef } from 'react';
 import { BellIcon, DownloadIcon } from 'lucide-react';
 import { usePortalNavigate } from '@/lib/portal-routing';
@@ -91,7 +91,7 @@ export function useForegroundNotificationToasts({ scope, feedVersion, feed, mark
           ...visual, bodyAction: { to: reviewHref, canActivate: () => !signal.aborted },
         });
       } else if (recovery) {
-        showAppToast(recovery, recoveryHref ? { ...visual, bodyAction: {
+        showAppToast(recovery, recoveryNotificationHasAction(item) && recoveryHref ? { ...visual, bodyAction: {
           to: recoveryHref, canActivate: () => !signal.aborted, run: () => { if (!signal.aborted) void markRead(first); },
         } } : openDetail && item ? { ...visual, action: {
           label: copy.review, onClick: () => { if (!signal.aborted) { void markRead(item.id); openDetail(item); } },
