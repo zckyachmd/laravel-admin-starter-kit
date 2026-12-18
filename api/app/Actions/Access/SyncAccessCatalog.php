@@ -57,9 +57,11 @@ final class SyncAccessCatalog
             }
 
             $adminGrants = $this->grants($admin);
-            $storedPermissions = Permission::query()->where('guard_name', 'web')->whereIn('name', $catalog['permissions'])
+            $permissionNames = array_values(array_unique([...$catalog['permissions'], ...PlatformRoles::grants(PlatformRoles::SUPER_ADMIN),
+                ...PlatformRoles::grants(PlatformRoles::APP_ADMIN)]));
+            $storedPermissions = Permission::query()->where('guard_name', 'web')->whereIn('name', $permissionNames)
                 ->get()->toBase()->keyBy('name');
-            $newPermissions = array_diff($catalog['permissions'], $storedPermissions->keys()->all());
+            $newPermissions = array_diff($permissionNames, $storedPermissions->keys()->all());
             $adminAdditions = array_diff($catalog['roles']['admin'], $adminGrants);
 
             if (! in_array('portal.access', $adminGrants, true) || array_diff($adminGrants, $catalog['roles']['admin']) !== []

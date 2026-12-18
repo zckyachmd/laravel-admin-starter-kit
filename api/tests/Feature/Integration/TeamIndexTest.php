@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Integration;
 
-use App\Models\User;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Models\User;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,10 +45,29 @@ final class TeamIndexTest extends TestCase
         $this->actingAs($observer)->postJson($path, ['name' => 'Stale'])->assertConflict();
         $created = $this->postJson($path, ['name' => 'Created', 'description' => 'Fixture only.', 'owner_user_id' => $member->id],
             ['X-Expected-Account' => $observer->id])->assertCreated()->assertJsonPath('data.owner.id', $observer->id)->json('data.id');
+        $this->postJson($path, ['name' => ' cReAtEd '], ['X-Expected-Account' => $observer->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->assertDatabaseHas('teams', ['id' => $created, 'owner_user_id' => $observer->id]);
         $this->assertDatabaseHas('team_memberships', ['team_id' => $created, 'user_id' => $observer->id]);
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $created, 'user_id' => $member->id]);
         $this->getJson($path.'?sort=owner_desc')->assertOk()->assertJsonPath('data.0.id', $created);
 
+    }
+
+    public function test_existing_install_sync_only_adds_the_reserved_platform_grant(): void
+    {
+        $this->createPortalAdmin();
+        $permission = DB::table('permissions')->where('name', 'teams.create')->value('id');
+        DB::table('role_has_permissions')->where('permission_id', $permission)->delete();
+        DB::table('permissions')->where('id', $permission)->delete();
+        $before = DB::table('platform_role_assignments')->get()->all();
+
+        $this->artisan('sync:access')->assertSuccessful();
+
+        $this->assertEquals($before, DB::table('platform_role_assignments')->get()->all());
+        $this->assertSame(['super-admin'], DB::table('role_has_permissions as grants')
+            ->join('roles', 'roles.id', '=', 'grants.role_id')
+            ->join('permissions', 'permissions.id', '=', 'grants.permission_id')
+            ->where('permissions.name', 'teams.create')->pluck('roles.name')->all());
     }
 }

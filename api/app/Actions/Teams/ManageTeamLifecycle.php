@@ -11,6 +11,7 @@ use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -49,7 +50,14 @@ final readonly class ManageTeamLifecycle
     {
         return DB::transaction(function () use ($actor, $name, $description): Team {
             $owner = User::query()->lockForUpdate()->findOrFail($actor->id);
+            // Match role-assignment's account then installation order. The claim serializes creation across owners.
+            $this->requireInstallation(lock: true);
             abort_unless($owner->email_verified_at !== null && app(PortalPermissions::class)->allows($owner, PermissionCatalog::CREATE_TEAMS), 403);
+
+            $name = trim($name);
+            if ($name === '' || Team::query()->whereRaw('LOWER(TRIM(name)) = LOWER(?)', [$name])->exists()) {
+                throw ValidationException::withMessages(['name' => __('Choose a team name that is not already in use.')]);
+            }
 
             $team = new Team;
             $team->forceFill([
@@ -128,9 +136,9 @@ final readonly class ManageTeamLifecycle
         DB::afterCommit(fn () => app(PermissionRegistrar::class)->forgetCachedPermissions());
     }
 
-    private function requireInstallation(): void
+    private function requireInstallation(bool $lock = false): void
     {
-        $state = InstallationState::read();
+        $state = InstallationState::read(lock: $lock);
         if (config('permission.teams') !== true || $state?->permission_teams !== true || $state->permission_catalog_ready_at === null) {
             throw new DomainException('An initialized Teams installation is required.');
         }
