@@ -83,17 +83,22 @@ test('only network failure on a known document uses the snapshot, never actual H
   expect(html).toContain('href="/workspace/login?lang=id"');
 });
 
-test('offline documents include the scoped entry and valid user details, but not invalid IDs', async () => {
+test('offline documents recognize valid scoped User and Team details, but not invalid IDs', async () => {
   const { scope, cache, get, navigate } = setup();
   await cache.put(scope + 'offline.html', new Response(offline));
   const online = new Response('upstream status', { status: 404 });
   get.mockResolvedValueOnce(online);
   expect(await navigate(`users/${fixtureId(7)}`)).toBe(online);
-  for (const path of ['', `users/${fixtureId(7)}`, `users/${fixtureId(8)}/`]) {
+  const team = `teams/${fixtureId(19)}`;
+  for (const path of ['', `users/${fixtureId(7)}`, `users/${fixtureId(8)}/`, team, `${team}/access-requests`,
+    `${team}/activity/`, `${team}/audit-trail`]) {
     get.mockRejectedValueOnce(new TypeError('network offline'));
     expect((await navigate(path))?.status).toBe(503);
   }
   for (const path of ['/workspace//', 'users/0', 'users/007', 'users/7', 'users/9007199254740992', 'users/99999999999999999', 'users/019b0000-0000-4000-8000-000000000008', `users/${fixtureId(42).toUpperCase()}`, `users/${fixtureId(7)}/history`, '/api/v1/users/7']) {
+    expect(navigate(path)).toBeUndefined();
+  }
+  for (const path of ['teams/1', `teams/${fixtureId(19).toUpperCase()}`, `${team}/unknown`, `${team}/audit-trail/history`]) {
     expect(navigate(path)).toBeUndefined();
   }
 });
@@ -105,14 +110,15 @@ test('the production document regex follows the generated routes and UUIDv7 deta
   const fullPathInterface = routes.split('export interface FileRoutesByFullPath {')[1]?.split('}')[0] ?? '';
   const paths = [...fullPathInterface.matchAll(/^ {2}'([^']+)'/gm)].map((match) => match[1]!);
   expect(paths).toContain('/users/$userId');
+  expect(paths).toContain('/teams/$teamId/audit-trail');
   expect(configured).toBeDefined();
   const eligible = new RegExp(configured!);
   for (const path of paths.filter((path) => path !== '/')) {
-    const documentPath = path.replace('$userId', fixtureId(42));
+    const documentPath = path.replace(/\$(?:user|team)Id/g, fixtureId(42));
     expect(eligible.test(documentPath), documentPath).toBe(true);
     expect(eligible.test(documentPath + '/'), documentPath).toBe(true);
   }
-  for (const path of ['/unregistered', '/users/7', '/users/019b0000-0000-4000-8000-000000000008', `/users/${fixtureId(42).toUpperCase()}`, '/users/0', '/users/007', '/users/7/history', '/api/v1/users/7', '/portal-assets/missing.css']) {
+  for (const path of ['/unregistered', '/users/7', '/users/019b0000-0000-4000-8000-000000000008', `/users/${fixtureId(42).toUpperCase()}`, '/users/0', '/users/007', '/users/7/history', '/api/v1/users/7', '/portal-assets/missing.css', '/teams/7', `/teams/${fixtureId(42).toUpperCase()}`, `/teams/${fixtureId(42)}/unrecognized`]) {
     expect(eligible.test(path), path).toBe(false);
   }
 });

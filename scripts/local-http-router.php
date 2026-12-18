@@ -6,7 +6,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 $public = $_SERVER['DOCUMENT_ROOT'];
 $segment = (string) getenv('PORTAL_PREFIX');
 $prefix = $segment === '' ? '' : '/'.$segment;
-$documents = 'login|register|forgot-password|reset-password|accept-team-invitation|dashboard|users(?:/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})?|roles|teams|access-requests|activity|audit-trail|settings|diagnostics|help|account';
+$documents = 'login|register|forgot-password|reset-password|accept-team-invitation|dashboard|users(?:/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})?|roles|teams(?:/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?:/(?:access-requests|activity|audit-trail))?)?|access-requests|activity|audit-trail|settings|diagnostics|help|account';
 
 if ($path === '/api' || (is_string($path) && str_starts_with($path, '/api/')) || $path === '/up' || $path === '/robots.txt' || $path === $prefix.'/manifest.webmanifest') {
     $api = dirname(__DIR__).'/api';

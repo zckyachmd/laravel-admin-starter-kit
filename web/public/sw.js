@@ -86,7 +86,8 @@ self.addEventListener('fetch', (event) => {
   const relative = url.pathname.slice(scope.pathname.length);
   const page = relative.replace(/\/$/, '');
   const isUserDetail = /^users\/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(page);
-  if (relative !== '' && !knownPages.has(page) && !isUserDetail) return;
+  const isTeamDetail = /^teams\/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?:\/(?:access-requests|activity|audit-trail))?$/.test(page);
+  if (relative !== '' && !knownPages.has(page) && !isUserDetail && !isTeamDetail) return;
 
   event.respondWith((async () => {
     try {
