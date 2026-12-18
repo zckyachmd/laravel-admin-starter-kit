@@ -91,7 +91,7 @@ test('offline documents recognize valid scoped User and Team details, but not in
   expect(await navigate(`users/${fixtureId(7)}`)).toBe(online);
   const team = `teams/${fixtureId(19)}`;
   for (const path of ['', `users/${fixtureId(7)}`, `users/${fixtureId(8)}/`, team, `${team}/access-requests`,
-    `${team}/activity/`, `${team}/audit-trail`]) {
+    `${team}/activity/`, `${team}/audit-trail`, `${team}/invitations`]) {
     get.mockRejectedValueOnce(new TypeError('network offline'));
     expect((await navigate(path))?.status).toBe(503);
   }

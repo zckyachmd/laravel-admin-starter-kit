@@ -46,7 +46,7 @@ test('Teams Index creates an owned UUIDv7 team and sorts actual owners and membe
   if (!observerTeam) throw new Error('Expected an observed fixture team without a membership.');
   const observerTabs = await request.get(`/api/v1/teams/${observerTeam.id}/workspace-navigation`, { headers: accept });
   expect(observerTabs.status()).toBe(200);
-  expect(await observerTabs.json()).toEqual({ data: { access_requests: false, activity: false, audit_trail: false } });
+  expect(await observerTabs.json()).toEqual({ data: { access_requests: false, activity: false, audit_trail: false, invitations: false } });
 
   const creation = await request.post(listing, {
     data: body, headers: { ...accept, ...await csrf(request), 'X-Expected-Account': actor.id },
