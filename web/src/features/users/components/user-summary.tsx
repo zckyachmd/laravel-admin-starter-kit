@@ -29,7 +29,7 @@ function AvatarLastSeen({ locale, state, seen }: { locale: Locale; state: 'offli
       }}>
       <span aria-hidden="true" data-presence={state} />
     </button></TooltipTrigger>
-    <TooltipContent aria-label={exact}>
+    <TooltipContent surface="panel" aria-label={exact}>
       <span className="block font-semibold">{status}</span>
       <span className="block">{relative}</span>
       <time className="block" dateTime={seen.toISOString()}>{exact}</time>
