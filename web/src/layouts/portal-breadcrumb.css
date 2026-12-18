@@ -12,7 +12,7 @@
 .portal-breadcrumb a:is(:hover, :focus-visible) { color: var(--text); text-decoration: underline; }
 .portal-breadcrumb a:focus-visible { outline-offset: -2px; border-radius: 3px; }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .portal-breadcrumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .portal-breadcrumb li:not(:first-child, :last-child) { display: none; }
   .portal-breadcrumb ol, .portal-breadcrumb li { gap: .3rem; }
