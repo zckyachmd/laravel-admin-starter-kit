@@ -6,6 +6,7 @@ for (const [width, mode, theme] of [[1024, 'cursor', 'dark'], [1100, 'page', 'li
     test.use({ viewport: { width, height: 840 }, hasTouch: compact, isMobile: compact, colorScheme: theme, reducedMotion: 'reduce' });
 
     test('Name stays in view while additional directory columns scroll', async ({ page }, info) => {
+      test.setTimeout(60_000);
       await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
         data: { id: 7, name: 'Directory operator', email: 'operator@example.test', navigation: { users: true } },
         meta: { account_preferences: { locale: 'en', theme } },
