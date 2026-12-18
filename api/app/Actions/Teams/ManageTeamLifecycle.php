@@ -142,12 +142,32 @@ final readonly class ManageTeamLifecycle
             abort_unless($owner instanceof User && $recipient instanceof User && ! $owner->is($recipient)
                 && $this->transferEligible($team, $owner) && $this->transferEligible($team, $recipient), 409);
             app(SensitiveActionProof::class)->verify($recipient, $password, $code);
-            $this->appointLocked($team, $recipient->id, $recipient->id);
+            $this->assignExistingAdminRole($team, $recipient);
             $team->forceFill(['owner_user_id' => $recipient->id])->saveOrFail();
             DB::table('team_ownership_transfers')->where('team_id', $team->id)->where('id', $id)->delete();
             $this->audit->record(DB::connection(), $recipient->id, $owner->id, 'team_ownership_transferred',
-                'Team ownership transfer accepted', teamId: $team->id);
+                'Team ownership transfer accepted', properties: ['previous_owner_id' => $owner->id, 'new_owner_id' => $recipient->id], teamId: $team->id);
         }, 3);
+    }
+
+    private function assignExistingAdminRole(Team $team, User $recipient): void
+    {
+        $tables = config('permission.table_names');
+        $columns = config('permission.column_names');
+        $teamKey = $columns['team_foreign_key'];
+        $role = Role::query()->where([$teamKey => $team->id, 'name' => 'admin', 'guard_name' => 'web'])
+            ->lockForUpdate()->first();
+        // An owner transfer must never rebuild or reconcile a team's permission definitions.
+        abort_unless($role !== null && $role->permissions()->where([
+            'name' => PermissionCatalog::ACCESS, 'guard_name' => 'web',
+        ])->exists(), 409);
+
+        DB::table($tables['model_has_roles'])->insertOrIgnore([
+            $teamKey => $team->id, 'model_type' => $recipient->getMorphClass(),
+            $columns['model_morph_key'] => $recipient->id,
+            ($columns['role_pivot_key'] ?? 'role_id') => $role->getKey(),
+        ]);
+        DB::afterCommit(fn () => app(PermissionRegistrar::class)->forgetCachedPermissions());
     }
 
     private function pendingTransfer(Team $team): Builder

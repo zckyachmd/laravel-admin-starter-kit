@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 final class TeamOwnershipTransferTest extends TestCase
@@ -23,6 +24,9 @@ final class TeamOwnershipTransferTest extends TestCase
         $outsider = User::factory()->create();
         $team = $this->insertTeamFixture(['slug' => 'ownership-test', 'name' => 'Fixture team', 'owner_user_id' => $owner->id]);
         DB::table('team_memberships')->insert(array_map(fn (User $user) => ['team_id' => $team, 'user_id' => $user->id], [$owner, $recipient, $other]));
+        $role = Role::query()->create(['name' => 'admin', 'guard_name' => 'web', 'team_id' => $team]);
+        $role->givePermissionTo('portal.access', 'users.read');
+        $originalGrants = $role->permissions()->orderBy('name')->pluck('name')->all();
         $path = '/api/v1/teams/'.$team.'/ownership-transfer';
         $this->withoutMiddleware(RequireXsrfToken::class)->actingAs($owner);
         $body = ['recipient_id' => $recipient->id, 'confirmation' => 'Fixture team', 'password' => 'password'];
@@ -42,9 +46,11 @@ final class TeamOwnershipTransferTest extends TestCase
         $this->postJson($accept, ['password' => 'password'], ['X-Expected-Account' => $recipient->id])->assertNotFound();
         $this->assertDatabaseHas('teams', ['id' => $team, 'owner_user_id' => $recipient->id]);
         $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $owner->id]);
-        $this->assertDatabaseHas('model_has_roles', ['model_id' => $recipient->id, 'team_id' => $team]);
+        $this->assertDatabaseHas('model_has_roles', ['model_id' => $recipient->id, 'team_id' => $team, 'role_id' => $role->id]);
+        $this->assertSame($originalGrants, $role->permissions()->orderBy('name')->pluck('name')->all());
         $this->assertDatabaseMissing('platform_role_assignments', ['user_id' => $recipient->id]);
-        $this->assertDatabaseHas('audit_log', ['event' => 'team_ownership_transferred', 'causer_id' => $recipient->id, 'team_id' => $team]);
+        $this->assertDatabaseHas('audit_log', ['event' => 'team_ownership_transferred', 'causer_id' => $recipient->id, 'team_id' => $team,
+            'properties->previous_owner_id' => $owner->id, 'properties->new_owner_id' => $recipient->id]);
     }
 
     public function test_expired_transfer_never_changes_owner_and_can_be_replaced(): void
