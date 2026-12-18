@@ -2935,6 +2935,59 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApiValidationError' }
+  /api/v1/users/presence:
+    get:
+      operationId: readDirectoryPresence
+      tags: [Users]
+      summary: Read the compact presence snapshot for visible User Directory accounts
+      description: Authorized application directory readers only. At most 50 requested accounts; omitted IDs do not produce rows. Results keep the requested order and include no user profile fields. Limited to 60 requests per minute per authenticated account.
+      parameters:
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+        - name: 'ids[]'
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 50
+            uniqueItems: true
+            items: { $ref: '#/components/schemas/PublicEntityId' }
+      responses:
+        '200':
+          description: Private, no-store snapshot in request order; presence is null when the account is disabled or observation is unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [id, presence, last_seen_at]
+                      additionalProperties: false
+                      properties:
+                        id: { $ref: '#/components/schemas/PublicEntityId' }
+                        presence:
+                          anyOf:
+                            - $ref: '#/components/schemas/DirectoryPresenceState'
+                            - { type: 'null' }
+                        last_seen_at: { type: [string, 'null'], format: date-time }
+        '401': { description: No authenticated session }
+        '403': { description: Application directory access denied }
+        '404': { description: Presence is not enabled for this origin }
+        '409': { description: The authenticated account changed }
+        '422':
+          description: Missing, duplicate, malformed, or too many account IDs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiValidationError' }
+        '429': { description: Too many attempts }
   /api/v1/users/presence/broadcast-auth:
     post:
       operationId: authorizeDirectoryPresenceBroadcast
@@ -4560,6 +4613,16 @@ components:
           additionalProperties:
             type: array
             items: { type: string }
+    DirectoryPresenceState:
+      type: object
+      required: [state, expires_at]
+      additionalProperties: false
+      properties:
+        state: { type: string, enum: [online, idle, offline] }
+        expires_at:
+          type: string
+          format: date-time
+          description: Server-observed boundary of this state; the following state must be recomputed after expiry.
     UserDirectoryAccount:
       type: object
       required: [id, name, email, is_admin, is_disabled, platform_role]
@@ -4593,12 +4656,7 @@ components:
           items:
             $ref: '#/components/schemas/UserDirectoryTeam'
         presence:
-          type: object
-          required: [state, expires_at]
-          additionalProperties: false
-          properties:
-            state: { type: string, enum: [online, idle, offline] }
-            expires_at: { type: string, format: date-time }
+          $ref: '#/components/schemas/DirectoryPresenceState'
         can_open_security:
           type: boolean
           enum: [true]

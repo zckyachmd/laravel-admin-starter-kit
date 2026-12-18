@@ -28,21 +28,30 @@ final class DirectoryPresence
             && ReverbTransport::capability($request) !== null;
     }
 
-    public function renew(string $account, string $sessionId, string $tabId, bool $active): ?int
+    /** @return array{observed_at: int, state_changed: bool}|null */
+    public function renew(string $account, string $sessionId, string $tabId, bool $active): ?array
     {
         $key = self::key($account);
         $tab = hash('sha256', $sessionId.'|'.$tabId);
         try {
-            return Cache::lock($key.':lock', 5)->block(1, static function () use ($key, $tab, $active): ?int {
+            return Cache::lock($key.':lock', 5)->block(1, static function () use ($key, $tab, $active): ?array {
                 $now = now()->timestamp;
                 $entries = Cache::get($key, []);
+                $before = self::status($entries, $now);
                 $entries = array_filter($entries, static fn (array $entry) => $entry['until'] > $now);
                 if (! isset($entries[$tab]) && count($entries) >= 12) {
                     return null;
                 }
                 $entries[$tab] = ['active' => $active, 'until' => $now + self::LEASE_SECONDS];
 
-                return Cache::put($key, $entries, self::OBSERVATION_SECONDS) ? $now : null;
+                if (! Cache::put($key, $entries, self::OBSERVATION_SECONDS)) {
+                    return null;
+                }
+
+                return [
+                    'observed_at' => $now,
+                    'state_changed' => ($before['state'] ?? null) !== (self::status($entries, $now)['state'] ?? null),
+                ];
             });
         } catch (LockTimeoutException) {
             abort(503, 'Presence is temporarily unavailable.');
@@ -77,29 +86,40 @@ final class DirectoryPresence
         $statuses = [];
         foreach ($accounts as $account) {
             $leases = $entries[self::key($account)] ?? null;
-            if (! is_array($leases) || $leases === []) {
-                continue;
-            }
-            $live = $active = $last = 0;
-            foreach ($leases as $lease) {
-                $last = max($last, $lease['until']);
-                if ($lease['until'] > $now) {
-                    $live = max($live, $lease['until']);
-                    if ($lease['active']) {
-                        $active = max($active, $lease['until']);
-                    }
-                }
-            }
-            $until = $active ?: ($live ?: ($last - self::LEASE_SECONDS + self::OBSERVATION_SECONDS));
-            if ($until > $now) {
+            if (is_array($leases) && ($status = self::status($leases, $now)) !== null) {
                 $statuses[$account] = [
-                    'state' => $active ? 'online' : ($live ? 'idle' : 'offline'),
-                    'expires_at' => Carbon::createFromTimestampUTC($until)->toIso8601String(),
+                    'state' => $status['state'],
+                    'expires_at' => Carbon::createFromTimestampUTC($status['until'])->toIso8601String(),
                 ];
             }
         }
 
         return $statuses;
+    }
+
+    /** @return array{state: 'online'|'idle'|'offline', until: int}|null */
+    private static function status(array $leases, int $now): ?array
+    {
+        $live = $active = $last = 0;
+        foreach ($leases as $lease) {
+            $last = max($last, $lease['until']);
+            if ($lease['until'] > $now) {
+                $live = max($live, $lease['until']);
+                if ($lease['active']) {
+                    $active = max($active, $lease['until']);
+                }
+            }
+        }
+        if ($last === 0) {
+            return null;
+        }
+
+        $until = $active ?: ($live ?: ($last - self::LEASE_SECONDS + self::OBSERVATION_SECONDS));
+
+        return $until > $now ? [
+            'state' => $active ? 'online' : ($live ? 'idle' : 'offline'),
+            'until' => $until,
+        ] : null;
     }
 
     private static function key(string $account): string

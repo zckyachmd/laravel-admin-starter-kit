@@ -20,23 +20,41 @@ final class RenewPresence
         abort_unless($actor->can('access-admin') || (config('permission.teams') === true
             && config('auth.access.team_workspace_enabled') === true && $workspaces->current($actor, null) !== null), 403);
         $data = $request->validate(['tab_id' => ['required', 'uuid'], 'active' => ['required', 'boolean:strict']]);
-        $observedAt = $presence->renew($actor->id, $request->session()->getId(), strtolower($data['tab_id']), $data['active']);
-        if ($observedAt !== null) {
-            $presence->recordLastSeen($actor->id, $observedAt);
+        $renewal = $presence->renew($actor->id, $request->session()->getId(), strtolower($data['tab_id']), $data['active']);
+        if ($renewal === null) {
+            return response()->noContent();
         }
 
-        // Read at the end of the window so a later heartbeat cannot be lost behind an earlier one.
-        $dueAt = (intdiv(now()->timestamp, 10) + 1) * 10;
-        $signal = 'directory-presence:signal:'.$dueAt;
-        if (Cache::add($signal, true, 20)) {
+        $now = $renewal['observed_at'];
+        $presence->recordLastSeen($actor->id, $now);
+        if ($renewal['state_changed']) {
             try {
-                BroadcastDirectoryPresenceChanged::dispatch($dueAt)->delay(Carbon::createFromTimestampUTC($dueAt));
+                BroadcastDirectoryPresenceChanged::dispatch($now);
             } catch (\Exception $exception) {
-                Cache::forget($signal);
                 report($exception);
+                $this->scheduleRenewalSignal($now);
             }
+        } else {
+            $this->scheduleRenewalSignal($now);
         }
 
         return response()->noContent();
+    }
+
+    private function scheduleRenewalSignal(int $now): void
+    {
+        // Read at the end of the window so a later heartbeat cannot be lost behind an earlier one.
+        $dueAt = (intdiv($now, 10) + 1) * 10;
+        $signal = 'directory-presence:signal:'.$dueAt;
+        if (! Cache::add($signal, true, 20)) {
+            return;
+        }
+
+        try {
+            BroadcastDirectoryPresenceChanged::dispatch($dueAt)->delay(Carbon::createFromTimestampUTC($dueAt));
+        } catch (\Exception $exception) {
+            Cache::forget($signal);
+            report($exception);
+        }
     }
 }

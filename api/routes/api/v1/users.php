@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Users\EndUserSessionsController;
 use App\Http\Controllers\Api\V1\Users\ListUserHistory;
 use App\Http\Controllers\Api\V1\Users\ListUsers;
 use App\Http\Controllers\Api\V1\Users\ListUserStatusHistory;
+use App\Http\Controllers\Api\V1\Users\ReadDirectoryPresence;
 use App\Http\Controllers\Api\V1\Users\ReadUser;
 use App\Http\Controllers\Api\V1\Users\UpdateUserStatus;
 use App\Http\Controllers\Api\V1\Users\UserDirectoryExportsController;
@@ -25,6 +26,11 @@ Route::prefix('exports')->name('exports.')->can(PermissionCatalog::EXPORT_USERS)
     Route::get('/{export}', 'show')->whereUuid('export')->name('show');
     Route::get('/{export}/download', 'download')->whereUuid('export')->name('download');
 });
+
+Route::get('/presence', ReadDirectoryPresence::class)
+    ->can(PermissionCatalog::READ_USERS)
+    ->middleware([RequireExpectedAccount::class, 'throttle:60,1,directory-presence-snapshot:'])
+    ->name('presence.show');
 
 Route::post('/presence/broadcast-auth', AuthorizePresenceBroadcast::class)
     ->can(PermissionCatalog::READ_USERS)

@@ -1271,6 +1271,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the compact presence snapshot for visible User Directory accounts
+         * @description Authorized application directory readers only. At most 50 requested accounts; omitted IDs do not produce rows. Results keep the requested order and include no user profile fields. Limited to 60 requests per minute per authenticated account.
+         */
+        get: operations["readDirectoryPresence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/presence/broadcast-auth": {
         parameters: {
             query?: never;
@@ -1948,6 +1968,15 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        DirectoryPresenceState: {
+            /** @enum {string} */
+            state: "online" | "idle" | "offline";
+            /**
+             * Format: date-time
+             * @description Server-observed boundary of this state; the following state must be recomputed after expiry.
+             */
+            expires_at: string;
+        };
         UserDirectoryAccount: {
             id: components["schemas"]["PublicEntityId"];
             name: string;
@@ -1974,12 +2003,7 @@ export interface components {
              */
             last_seen_at?: string | null;
             teams?: components["schemas"]["UserDirectoryTeam"][];
-            presence?: {
-                /** @enum {string} */
-                state: "online" | "idle" | "offline";
-                /** Format: date-time */
-                expires_at: string;
-            };
+            presence?: components["schemas"]["DirectoryPresenceState"];
             /**
              * @description The directory viewer has a sign-in recovery or verification assistance grant for an unprotected account. This hint never confirms a specific action or exposes credentials, factor state, or target eligibility.
              * @enum {boolean}
@@ -7889,6 +7913,82 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApiValidationError"];
                 };
+            };
+        };
+    };
+    readDirectoryPresence: {
+        parameters: {
+            query: {
+                "ids[]": components["schemas"]["PublicEntityId"][];
+            };
+            header: {
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private, no-store snapshot in request order; presence is null when the account is disabled or observation is unavailable */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: components["schemas"]["PublicEntityId"];
+                            presence: components["schemas"]["DirectoryPresenceState"] | null;
+                            /** Format: date-time */
+                            last_seen_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Application directory access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Presence is not enabled for this origin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The authenticated account changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, duplicate, malformed, or too many account IDs */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiValidationError"];
+                };
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
