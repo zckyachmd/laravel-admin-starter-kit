@@ -28,3 +28,13 @@ test('editor asks for current password, and only shows TOTP field when required'
   expect(stepped).toContain('Kode autentikator');
   expect(stepped).toContain('name="totp_code"');
 });
+
+test('role permission labels preserve catalog IDs and expose unknown permissions verbatim', async () => {
+  const { groupRolePermissions } = await import('@/features/users/components/role-permissions');
+  expect(groupRolePermissions('id', ['users.export', 'custom.review-orders', 'users.read', 'account.manage-own']))
+    .toEqual([
+      { group: 'workspace', label: 'Portal & akun', options: [{ id: 'account.manage-own', label: 'Kelola akun sendiri' }] },
+      { group: 'users', label: 'Pengelolaan pengguna', options: [{ id: 'users.export', label: 'Ekspor pengguna' }, { id: 'users.read', label: 'Lihat pengguna' }] },
+      { group: 'other', label: 'Izin lainnya', options: [{ id: 'custom.review-orders', label: 'custom.review-orders' }] },
+    ]);
+});

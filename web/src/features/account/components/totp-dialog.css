@@ -2,8 +2,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  width: min(35rem, calc(100vw - 24px));
+  width: min(var(--totp-dialog-width, 35rem), calc(100vw - 24px));
 }
+
+.ui-dialog-content.totp-dialog[data-totp-proof] { --totp-dialog-width: 32rem; }
 
 .totp-dialog-description {
   margin: 0;

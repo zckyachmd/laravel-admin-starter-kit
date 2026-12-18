@@ -172,7 +172,7 @@ export function SignInForm({ locale, auth, notice }: {
                 <span aria-hidden="true" className="h-px flex-1 bg-[var(--line)]" />{copy.signInOr}
                 <span aria-hidden="true" className="h-px flex-1 bg-[var(--line)]" />
               </div>
-              <Button variant="secondary" className="flex min-h-11 w-full items-center justify-center gap-2"
+              <Button variant="secondary" className="portal-sign-in-alternate flex w-full items-center justify-center gap-2"
                 disabled={auth.busy} onClick={() => selectMethod('passkey')}>
                 <KeyIcon />{copy.passkeySignIn}
               </Button>

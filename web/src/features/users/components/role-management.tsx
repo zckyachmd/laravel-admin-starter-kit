@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } fr
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/locales';
 import './roles-page.css';
+import { groupRolePermissions } from './role-permissions';
 import { readRoles, RoleWriteError, saveRole, type RoleDefinition, type RoleCatalog } from '../api/roles-api';
 
 export function RoleManagement({ locale, expireSession, teamId, accountId }: { locale: Locale; accountId: number; expireSession: () => void; teamId?: number }) {
@@ -84,15 +85,34 @@ export function RoleList({ locale, roles, edit }: { locale: Locale; roles: RoleD
           <span className="break-words font-medium">{role.name}</span>
           <p className="text-xs text-[var(--muted)]">{role.is_system ? t.system : t.custom}</p>
           {role.permissions.length > 0
-            ? <div className="roles-permission-tags" aria-label={t.permissions} role="group">
-              {role.permissions.map((permission) => <span key={permission}>{permission}</span>)}
-            </div>
+            ? <PermissionSummary locale={locale} permissions={role.permissions} />
             : <p className="text-sm">{t.noPermissions}</p>}
         </div>
         {!role.is_system && <Button variant="secondary" aria-label={`${t.edit}: ${role.name}`} onClick={(event) => edit(role, event.currentTarget)}>{t.edit}</Button>}
       </li>)}
     </ul>
   );
+}
+
+function PermissionSummary({ locale, permissions }: { locale: Locale; permissions: string[] }) {
+  const t = text[locale];
+  const groups = groupRolePermissions(locale, permissions);
+  return <>
+    <ul className="roles-permission-overview" aria-label={t.permissions}>
+      {groups.map(({ group, label, options }) => <li key={group}>{label} · {options.length}</li>)}
+    </ul>
+    <details className="roles-permission-summary">
+      <summary><span>{t.permissionDetails}</span><span>{t.permissionCount(permissions.length)}</span></summary>
+      <div className="roles-permission-details">
+        {groups.map(({ group, label, options }) => <div key={group}>
+          <p>{label}</p>
+          <ul>{options.map(({ id, label: name }) => <li key={id}>
+            <span>{name}</span>{name !== id && <code>{id}</code>}
+          </li>)}</ul>
+        </div>)}
+      </div>
+    </details>
+  </>;
 }
 
 export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession, teamId, accountId }: {
@@ -166,12 +186,18 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
         <span className="text-xs text-[var(--muted)]">{t.nameHint}</span></label>
       <fieldset className="roles-permissions" disabled={saving}><legend>{t.permissions}</legend>
         {catalog.permissions.length === 0 && <p>{t.noPermissions}</p>}
-        {catalog.permissions.map((permission) => <label key={permission} className="roles-permission-option">
-          <input type="checkbox" className="shrink-0" checked={selected.has(permission)} onChange={(event) => {
-            const checked = event.currentTarget.checked;
-            setSelected((old) => { const next = new Set(old); if (checked) next.add(permission); else next.delete(permission); return next; });
-          }} /><span className="wrap-anywhere">{permission}</span>
-        </label>)}
+        {groupRolePermissions(locale, catalog.permissions).map(({ group, label, options }) =>
+          <fieldset key={group} className="roles-permission-group">
+            <legend>{label}</legend>
+            <div className="roles-permission-grid">
+              {options.map(({ id, label: name }) => <label key={id} className="roles-permission-option">
+                <input type="checkbox" value={id} className="shrink-0" checked={selected.has(id)} onChange={(event) => {
+                  const checked = event.currentTarget.checked;
+                  setSelected((old) => { const next = new Set(old); if (checked) next.add(id); else next.delete(id); return next; });
+                }} /><span className="wrap-anywhere">{name}</span>
+              </label>)}
+            </div>
+          </fieldset>)}
       </fieldset>
       <div className="grid gap-1">
         <label htmlFor="role-definition-password">{t.password}</label>

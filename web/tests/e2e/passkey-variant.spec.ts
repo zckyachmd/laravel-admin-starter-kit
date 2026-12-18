@@ -102,3 +102,38 @@ test('passkey options 429 shows one Sonner without requesting a device or retryi
   expect(attempts).toBe(1);
   await expect(page.locator('html')).not.toHaveAttribute('data-unexpected-device-prompt');
 });
+
+test('password and passkey actions have equal 44px targets in English and Indonesian', async ({ browser, baseURL }) => {
+  test.setTimeout(65_000);
+  for (const width of [320, 390, 768, 1440]) {
+    const touch = width < 1440;
+    const locale = width === 320 || width === 768 ? 'id' : 'en';
+    const context = await browser.newContext({
+      baseURL, viewport: { width, height: 900 }, isMobile: touch, hasTouch: touch,
+      colorScheme: locale === 'id' ? 'dark' : 'light', reducedMotion: 'reduce',
+    });
+    try {
+      const page = await context.newPage();
+      await page.route('**/api/v1/auth/capabilities', (route) => route.fulfill({
+        json: { data: { portal_prefix: '', password_recovery: 'off', passkey_sign_in: true } },
+      }));
+      await page.goto('/login?lang=' + locale);
+      const primary = page.getByRole('button', { name: locale === 'id' ? 'Masuk' : 'Sign in', exact: true });
+      const alternate = page.getByRole('button', { name: locale === 'id' ? 'Masuk dengan passkey' : 'Sign in with a passkey', exact: true });
+      await expect(alternate).toBeVisible();
+      const primaryRect = (await primary.boundingBox())!;
+      const alternateRect = (await alternate.boundingBox())!;
+      expect(primaryRect.height).toBe(44);
+      expect(alternateRect.height).toBe(primaryRect.height);
+      expect(alternateRect.width).toBe(primaryRect.width);
+      expect(await primary.evaluate((button) => getComputedStyle(button).backgroundColor))
+        .not.toBe(await alternate.evaluate((button) => getComputedStyle(button).backgroundColor));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      if (process.env.AUTH_CAPTURE_DIR) {
+        await page.screenshot({ path: process.env.AUTH_CAPTURE_DIR + '/sign-in-' + width + '-' + locale + '.png' });
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});

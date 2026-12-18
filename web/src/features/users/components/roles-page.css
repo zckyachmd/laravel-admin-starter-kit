@@ -23,18 +23,46 @@
 .roles-rows { margin-block-start: 12px; }
 .roles-row { padding-block: 12px; border-block-start: 1px solid var(--line); }
 .roles-row:last-child { padding-block-end: 0; }
-.roles-permission-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: 8px; }
-.roles-permission-tags > span {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 2px 6px;
-  font-size: .75rem;
-  line-height: 1rem;
+.roles-permission-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-block-start: 8px;
   color: var(--muted);
-  background: var(--canvas);
+  font-size: .8125rem;
 }
+.roles-permission-summary { margin-block-start: 4px; }
+.roles-permission-summary > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-block-size: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 600;
+  list-style: none;
+}
+.roles-permission-summary > summary::-webkit-details-marker { display: none; }
+.roles-permission-summary > summary::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-inline-end: 1px solid currentColor;
+  border-block-end: 1px solid currentColor;
+  rotate: -45deg;
+}
+.roles-permission-summary[open] > summary::before { rotate: 45deg; }
+.roles-permission-summary > summary > span:last-child { color: var(--muted); font-weight: 500; }
+.roles-permission-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 12px;
+}
+.roles-permission-details p { margin-block: 0 4px; color: var(--text); font-size: .875rem; font-weight: 650; }
+.roles-permission-details li { padding-block: 4px; font-size: .875rem; overflow-wrap: anywhere; }
+.roles-permission-details code { display: block; color: var(--muted); font-size: .75rem; }
 
 .roles-assignment { display: grid; gap: 12px; }
 .roles-search { align-items: end; }
@@ -68,13 +96,15 @@
   color: var(--text);
 }
 .roles-editor::backdrop { background: var(--native-dialog-backdrop); }
-.roles-permissions {
+.roles-permissions { display: grid; gap: 12px; min-inline-size: 0; }
+.roles-permissions > legend { margin-block-end: 8px; font-weight: 700; }
+.roles-permission-group { min-inline-size: 0; }
+.roles-permission-group > legend { margin-block-end: 4px; color: var(--muted); font-size: .8125rem; font-weight: 650; }
+.roles-permission-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
   gap: 8px;
-  min-inline-size: 0;
 }
-.roles-permissions legend { margin-block-end: 8px; font-weight: 650; }
 .roles-permission-option {
   display: flex;
   align-items: center;

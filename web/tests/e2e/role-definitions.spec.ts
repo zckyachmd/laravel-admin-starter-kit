@@ -1,4 +1,4 @@
-import { expect, test } from '../cross-app-test';
+import { expect, test, type Locator } from '../cross-app-test';
 
 test('admin creates and edits a custom role, but system roles are read only', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
@@ -21,7 +21,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   const modal = page.getByRole('dialog');
   await expect(modal).toBeVisible();
   await modal.getByLabel('Role name').fill('reviewer');
-  await modal.getByRole('checkbox', { name: 'users.read', exact: true }).check();
+  await modal.getByRole('checkbox', { name: 'View users', exact: true }).check();
   await modal.getByLabel('Confirm your current password').fill(password);
   await modal.getByRole('button', { name: 'Save role' }).click();
   await expect(modal).toHaveCount(0);
@@ -30,16 +30,19 @@ test('admin creates and edits a custom role, but system roles are read only', as
 
   await roles.getByRole('button', { name: 'Edit: reviewer', exact: true }).click();
   await expect(modal.getByLabel('Role name')).toHaveValue('reviewer');
-  await expect(modal.getByRole('checkbox', { name: 'users.read', exact: true })).toBeChecked();
+  await expect(modal.getByRole('checkbox', { name: 'View users', exact: true })).toBeChecked();
   await expect(modal.getByLabel('Confirm your current password')).toBeEmpty();
   await modal.getByLabel('Role name').fill('review-team');
-  await modal.getByRole('checkbox', { name: 'access.read', exact: true }).check();
+  await modal.getByRole('checkbox', { name: 'View access catalog', exact: true }).check();
   await modal.getByLabel('Confirm your current password').fill(password);
   await modal.getByRole('button', { name: 'Save role' }).click();
   await expect(modal).toHaveCount(0);
 
   await page.reload();
   const customRole = roles.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Edit: review-team', exact: true }) });
+  await expect(customRole.getByText('access.read', { exact: true })).toBeHidden();
+  await customRole.locator('summary').click();
+  await expect(customRole.getByText('View access catalog', { exact: true })).toBeVisible();
   await expect(customRole.getByText('access.read', { exact: true })).toBeVisible();
   await expect(customRole.getByText('users.read', { exact: true })).toBeVisible();
   await expect(roles.getByRole('button', { name: 'Edit: reviewer', exact: true })).toHaveCount(0);
@@ -109,16 +112,18 @@ test('an older role dialog cannot overwrite a role saved from a second tab', asy
   await expect(roles.getByRole('button', { name: 'Edit: old-tab-draft' })).toHaveCount(0);
 });
 
-for (const width of [320, 390, 768]) {
-  test.describe(`role editor dismissal on a ${width}px touch viewport`, () => {
-    test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+for (const width of [320, 390, 768, 1440]) {
+  const touch = width < 1440;
+  test.describe(`role editor dismissal on a ${width}px viewport`, () => {
+    test.use({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch });
 
-    test('Cancel tap and Escape restore focus to the opener', async ({ page }) => {
+    test('permission summary, visible editor and restored focus', async ({ page }, info) => {
+      const activate = (target: Locator) => touch ? target.tap() : target.click();
       const password = process.env.CROSS_APP_FIXTURE_PASSWORD!;
       await page.goto('/login');
       await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
       await page.getByLabel('Password', { exact: true }).fill(password);
-      await page.getByRole('button', { name: 'Sign in', exact: true }).tap();
+      await activate(page.getByRole('button', { name: 'Sign in', exact: true }));
       await expect(page).toHaveURL(/\/dashboard$/);
       await page.goto('/roles');
 
@@ -131,15 +136,35 @@ for (const width of [320, 390, 768]) {
       for (const control of [opener, search, apply]) {
         expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       }
-      await baseline.getByRole('button', { name: 'Role access', exact: true }).tap();
+      await activate(baseline.getByRole('button', { name: 'Role access', exact: true }));
       await expect(baseline.getByRole('table')).toHaveCount(0);
       await expect(opener).toBeVisible();
       await expect(search).toBeVisible();
 
-      await opener.tap();
+      const definitions = page.getByRole('region', { name: 'Role definitions' });
+      await expect(definitions.getByText(/^User management · /)).toBeVisible();
+      await expect(definitions.getByText('users.read', { exact: true })).toBeHidden();
+      await expect(page.locator('main')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.screenshot({ path: info.outputPath('role-summary.png') });
+      const permissionDetails = definitions.locator('summary').first();
+      await activate(permissionDetails);
+      await expect(definitions.getByText('View users', { exact: true })).toBeVisible();
+      await expect(definitions.getByText('users.read', { exact: true })).toBeVisible();
+      await page.screenshot({ path: info.outputPath('role-permission-details.png') });
+      await activate(permissionDetails);
+      await expect(definitions.getByText('users.read', { exact: true })).toBeHidden();
+
+      await activate(opener);
       await expect(dialog).toBeVisible();
+      const usersPermission = dialog.getByRole('checkbox', { name: 'View users', exact: true });
+      await expect(usersPermission).toBeVisible();
+      await expect(usersPermission).toHaveAttribute('value', 'users.read');
+      await activate(usersPermission);
+      await expect(usersPermission).toBeChecked();
+      await page.screenshot({ path: info.outputPath('role-permission-editor.png') });
       await dialog.getByLabel('Role name').fill('unsaved-draft');
-      await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+      await activate(dialog.getByRole('button', { name: 'Cancel', exact: true }));
       await expect(dialog).toHaveCount(0);
       await expect(opener).toBeFocused();
 

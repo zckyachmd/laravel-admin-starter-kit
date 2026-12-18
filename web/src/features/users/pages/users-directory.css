@@ -493,11 +493,11 @@
   display: flex;
   align-items: center;
   border-radius: max(0px, calc(var(--users-radius-surface) - 4px));
-  min-block-size: 34px;
+  min-block-size: 36px;
   gap: .45rem;
   padding: .3rem .55rem;
-  font-size: .875rem;
-  line-height: 1.2;
+  font-size: 14px;
+  line-height: 20px;
   user-select: none;
 }
 .users-row-options[role=menu] [role=menuitem] > svg { flex: none; }

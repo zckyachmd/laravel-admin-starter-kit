@@ -117,3 +117,9 @@ relevant, and the [reflow requirement](https://www.w3.org/WAI/WCAG22/Understandi
 List routes/states not exercised and label browser emulation honestly.
 Record deliberate exceptions (such as transactional email and OTP) with an
 owning pattern rather than forcing their rendering to mimic a toolbar.
+
+## 6. Utility screens and transactional email
+
+- **404, 500 and offline:** Use the utility shell rather than portal table density. The display heading is intentionally larger and tighter; explanatory copy uses a readable line length. Preserve the utility shell's 24 px minimum content gutters, 16 px illustration surface radius, and compact status label. The illustration is decorative; convey the state in words. Keep the main recovery action at least 46 px tall and full-width on narrow screens. Header controls and focus must remain reachable when text grows; verify layout at 320 CSS px, 200% text, and forced colors independently of ordinary light/dark captures.
+- **Standalone offline document:** Keep local colors, system fonts, and embedded styling so the fallback does not need the app bundle. Its compact 10 px control radius and narrower header/footer gutters are intentional. Preserve light/dark and language controls, text alongside the connection indicator, and a keyboard-reachable recovery link.
+- **Transactional email:** Email is not a web toolbar. Allow table-based layout, inline styling, practical gutters that survive a narrow client, and square-corner or system-font fallbacks where email clients ignore the preferred styles. Keep the main action identifiable without color or imagery and include a usable plain-text alternative. Verify a synthetic HTML and plain-text render locally; do not infer Outlook, Gmail, Apple Mail, or physical-device compatibility from a browser screenshot. Never use real recipients for visual QA.

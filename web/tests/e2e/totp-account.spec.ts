@@ -192,6 +192,13 @@ test('desktop rotation uses password only and explains immediate invalidation', 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('alert')).toContainText('Old codes will stop working immediately');
   await expect(dialog.getByLabel('Authenticator code')).toHaveCount(0);
+  await expect(dialog.getByLabel('Current password')).toBeFocused();
+  const compactViewport = page.viewportSize()!;
+  expect((await dialog.boundingBox())!.width).toBeLessThanOrEqual(compactViewport.width - 16);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const rootFontSize = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  await expect(dialog).toHaveCSS('width', `${32 * rootFontSize}px`);
+  await page.setViewportSize(compactViewport);
   await dialog.getByLabel('Current password').fill('test-rotation-password');
   await dialog.getByRole('button', { name: 'Create new codes' }).click();
   await expect(dialog).toHaveAccessibleName('Save your new backup codes');

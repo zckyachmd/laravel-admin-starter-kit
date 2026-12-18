@@ -53,7 +53,7 @@ export function TotpDisableDialog({ locale, disabled, running, run, onDisabled, 
     });
   }
 
-  return <TotpDialog open setOpen={toggle} disabled={disabled}
+  return <TotpDialog open proof setOpen={toggle} disabled={disabled}
     title={copy.disable} description={copy.disableDescription} locale={locale} busy={running}>
     <form method="post" onSubmit={submit} aria-busy={running}>
       <div className="totp-dialog-body">

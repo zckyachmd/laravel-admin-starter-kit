@@ -24,6 +24,7 @@
 .auth-body { align-self: center; }
 .auth-body > h1 { font-size: clamp(1.75rem, 3.4vw, 2.4rem); line-height: 1.18; }
 .auth .ui-input, .auth .ui-button { min-height: 44px; }
+.auth .portal-sign-in-alternate { min-block-size: 44px; }
 @media (max-width: 720px) {
   .auth-content { align-content: start; padding-block-start: clamp(2.5rem, 14vw, 3.5rem); }
   .auth-card { grid-template-columns: minmax(0, 1fr); max-width: 28rem; }

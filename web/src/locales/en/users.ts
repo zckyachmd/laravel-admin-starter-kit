@@ -44,6 +44,7 @@ export const roleAssignmentCopy = {
 export const roleAssignmentLabel = roleAssignmentCopy.title;
 
 export const roleManagementCopy = {
+  permissionDetails: 'Permission details', permissionCount: (count: number) => String(count) + (count === 1 ? ' permission' : ' permissions'),
   title: 'Role definitions', description: 'Define permission sets here. This does not assign roles to users.',
   add: 'Add custom role', edit: 'Edit', editRole: 'Edit custom role', system: 'System role · read only',
   custom: 'Custom role', noPermissions: 'No permissions', empty: 'No role definitions.', loading: 'Loading role definitions…',

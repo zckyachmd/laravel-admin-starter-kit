@@ -44,6 +44,7 @@ export const roleAssignmentCopy = {
 export const roleAssignmentLabel = roleAssignmentCopy.title;
 
 export const roleManagementCopy = {
+  permissionDetails: 'Detail izin', permissionCount: (count: number) => String(count) + ' izin',
   title: 'Definisi peran', description: 'Atur kumpulan izin di sini. Pengaturan ini tidak menetapkan peran ke pengguna.',
   add: 'Tambah peran khusus', edit: 'Edit', editRole: 'Edit peran khusus', system: 'Peran sistem · hanya baca',
   custom: 'Peran khusus', noPermissions: 'Tidak ada izin', empty: 'Belum ada definisi peran.', loading: 'Memuat definisi peran…',
