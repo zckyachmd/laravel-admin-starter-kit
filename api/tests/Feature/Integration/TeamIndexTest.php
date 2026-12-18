@@ -19,7 +19,7 @@ final class TeamIndexTest extends TestCase
     {
         config(['auth.access.team_workspace_enabled' => true]);
         Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
-        $observer = $this->createPortalAdmin();
+        $observer = $this->createPortalAdmin(['name' => 'Fixture Owner']);
         $member = User::factory()->create();
         $a = $this->insertTeamFixture(['name' => 'Sample Alpha', 'slug' => 'sample-a']);
         $b = $this->insertTeamFixture(['name' => 'Sample Beta', 'slug' => 'sample-b']);
@@ -51,6 +51,9 @@ final class TeamIndexTest extends TestCase
         $this->assertDatabaseHas('team_memberships', ['team_id' => $created, 'user_id' => $observer->id]);
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $created, 'user_id' => $member->id]);
         $this->getJson($path.'?sort=owner_desc')->assertOk()->assertJsonPath('data.0.id', $created);
+        $this->getJson($path.'?q=fixture+owner&status=active')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $created);
+        $this->getJson($path.'?q=fixture+owner&status=archived')->assertOk()->assertJsonCount(0, 'data');
 
     }
 

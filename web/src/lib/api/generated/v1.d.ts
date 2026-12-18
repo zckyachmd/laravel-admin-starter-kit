@@ -9740,6 +9740,7 @@ export interface operations {
     listTeams: {
         parameters: {
             query?: {
+                /** @description Search team names or owner display names. */
                 q?: string;
                 page?: number;
                 per_page?: number;

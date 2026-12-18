@@ -4124,6 +4124,7 @@ paths:
       parameters:
         - in: query
           name: q
+          description: Search team names or owner display names.
           schema: { type: string, maxLength: 100 }
         - in: query
           name: page

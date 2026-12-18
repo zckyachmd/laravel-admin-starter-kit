@@ -35,7 +35,9 @@ final class ListTeams
         $search = trim($filters['q'] ?? '');
         if ($search !== '') {
             $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->whereRaw("LOWER(teams.name) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+            $query->where(fn ($matches) => $matches
+                ->whereRaw("LOWER(teams.name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                ->orWhereRaw("LOWER(owner.name) LIKE LOWER(?) ESCAPE '!'", [$pattern]));
         }
 
         match ($filters['sort'] ?? 'name_asc') {
